@@ -10,6 +10,9 @@ const App = (() => {
       ownedSafeboxes: ['safe2'],
       ownedHeroes: ['whale'],
       ownedSkins: ['azure'],
+      weaponDurability: { bubble_smg: 100 },
+      armorDurability: { cloth: 100 },
+      repairKits: { rk_t2: 1 },
       heroPicked: false,
       equipped: {
         heroId: 'whale',
@@ -56,6 +59,9 @@ const App = (() => {
         ...parsed,
         equipped: { ...base.equipped, ...(parsed.equipped || {}) },
         stats: { ...base.stats, ...(parsed.stats || {}) },
+        weaponDurability: { ...base.weaponDurability, ...(parsed.weaponDurability || {}) },
+        armorDurability: { ...base.armorDurability, ...(parsed.armorDurability || {}) },
+        repairKits: { ...base.repairKits, ...(parsed.repairKits || {}) },
       };
       if (!Array.isArray(merged.ownedHeroes) || merged.ownedHeroes.length === 0) {
         merged.ownedHeroes = ['whale'];
@@ -69,6 +75,25 @@ const App = (() => {
     } catch {
       return defaultSave();
     }
+  }
+
+  function getItemDurability(kind, id) {
+    const def = kind === 'weapon'
+      ? (WEAPONS.find(x => x.id === id) || WEAPONS[0])
+      : (ARMORS.find(x => x.id === id) || ARMORS[0]);
+    const max = def.maxDurability || 100;
+    const map = kind === 'weapon' ? save.weaponDurability : save.armorDurability;
+    const cur = map[id] !== undefined ? Math.max(0, Math.min(max, Math.round(map[id]))) : max;
+    const pct = Math.round((cur / max) * 100);
+    return { cur, max, pct, tier: def.tier || 1, def };
+  }
+
+  function findUsableRepairKit(tier) {
+    return REPAIR_KITS.find(k => k.maxTier >= tier && (save.repairKits[k.id] || 0) > 0) || null;
+  }
+
+  function findMinRequiredKit(tier) {
+    return REPAIR_KITS.find(k => k.maxTier >= tier) || REPAIR_KITS[REPAIR_KITS.length - 1];
   }
 
   let cloudSyncTimer = null;
@@ -125,12 +150,20 @@ const App = (() => {
     const a = ARMORS.find(x => x.id === save.equipped.armorId) || ARMORS[0];
     const b = BACKPACKS.find(x => x.id === save.equipped.backpackId) || BACKPACKS[0];
     const sb = SAFEBOXES.find(x => x.id === save.equipped.safeboxId) || SAFEBOXES[0];
+    const wDur = getItemDurability('weapon', w.id);
+    const aDur = getItemDurability('armor', a.id);
 
     $('loadoutSummary').innerHTML = `
       <div class="loadout-row"><span>当前特工</span><strong>${curHero.badge} ${curHero.name}</strong></div>
       <div class="loadout-row"><span>专属技能</span><strong>${curHero.skillIcon} ${curHero.skillName}</strong></div>
-      <div class="loadout-row"><span>主武器</span><strong>${w.icon} ${w.name}</strong></div>
-      <div class="loadout-row"><span>护甲/格数</span><strong>🛡️+${a.maxShield} · 🎒${b.slots} 🔒${sb.slots}</strong></div>
+      <div class="loadout-row">
+        <span>主武器 (${wDur.pct}%)</span>
+        <strong style="color:${wDur.pct <= 30 ? '#ef4444' : 'inherit'}">${w.icon} ${w.name}</strong>
+      </div>
+      <div class="loadout-row">
+        <span>防具 (${aDur.pct}%)</span>
+        <strong style="color:${aDur.pct <= 30 ? '#ef4444' : 'inherit'}">🛡️+${a.maxShield} · 🎒${b.slots} 🔒${sb.slots}</strong>
+      </div>
     `;
 
     const cloudSt = typeof Cloud !== 'undefined' ? Cloud.getSession() : { loggedIn: false };
@@ -296,28 +329,79 @@ const App = (() => {
   }
 
   function renderShopTab(panel) {
-    const renderGroup = (title, list, ownedArr, equippedId, kind, extraFn) => `
+    const renderRepairSection = () => `
+      <div class="section-h">
+        <span>🔧 修理包补给（对应品阶修理武器与防具）</span>
+      </div>
+      <div class="shop-grid">
+        ${REPAIR_KITS.map(k => {
+          const cnt = save.repairKits[k.id] || 0;
+          return `
+            <div class="shop-card">
+              <div>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                  <strong style="font-size:14px;">${k.icon} ${k.name}</strong>
+                  <span class="loot-badge" style="background:${k.color};">持有 ${cnt}</span>
+                </div>
+                <div style="font-size:11.5px;color:#475569;margin-top:4px;line-height:1.4;">${k.desc}</div>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">
+                <strong style="font-size:13px;color:#b45309;">${formatMoney(k.price)}</strong>
+                <button class="btn btn-sm btn-gold" ${save.money < k.price ? 'disabled' : ''} onclick="App.buyRepairKit('${k.id}')">购买 +1</button>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+
+    const renderGroup = (title, list, ownedArr, equippedId, kind, extraFn, hasDurability = false) => `
       <div class="section-h"><span>${title}</span></div>
       <div class="shop-grid">
         ${list.map(item => {
           const owned = ownedArr.includes(item.id);
           const eq = equippedId === item.id;
+          let durHtml = '';
+          let repairBtn = '';
+          if (hasDurability && owned) {
+            const d = getItemDurability(kind, item.id);
+            const cls = d.pct <= 30 ? 'bad' : d.pct <= 65 ? 'warn' : '';
+            durHtml = `
+              <div class="dur-bar-wrap">
+                <span style="color:${d.pct <= 30 ? '#ef4444' : '#475569'};">${d.tier}阶 · 耐久 ${d.cur}/${d.max}</span>
+                <div class="dur-track"><div class="dur-fill ${cls}" style="width:${d.pct}%"></div></div>
+              </div>
+            `;
+            if (d.cur < d.max) {
+              const kit = findUsableRepairKit(d.tier);
+              const minKit = findMinRequiredKit(d.tier);
+              if (kit) {
+                repairBtn = `<button class="btn btn-sm btn-green" onclick="App.repairEquipment('${kind}','${item.id}')">🔧 修理(${kit.icon})</button>`;
+              } else {
+                repairBtn = `<button class="btn btn-sm btn-gold" ${save.money < minKit.price ? 'disabled' : ''} title="需${minKit.name}" onclick="App.buyAndRepair('${kind}','${item.id}','${minKit.id}')">🔧 ${formatMoney(minKit.price)}</button>`;
+              }
+            }
+          }
           return `
             <div class="shop-card ${eq ? 'equipped' : ''}">
               <div>
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-                  <strong style="font-size:14.5px;">${item.icon ? item.icon + ' ' : ''}${item.name}</strong>
+                  <strong style="font-size:14px;">${item.icon ? item.icon + ' ' : ''}${item.name}</strong>
                   ${eq ? '<span class="loot-badge" style="background:#0ea5e9;">装备中</span>' : ''}
                 </div>
                 <div style="font-size:11.5px;color:#475569;margin-top:4px;line-height:1.4;">${item.desc}</div>
                 <div style="font-size:11.5px;font-weight:800;color:#1d4ed8;margin-top:5px;">${extraFn(item)}</div>
+                ${durHtml}
               </div>
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:6px;flex-wrap:wrap;">
                 <strong style="font-size:13px;color:#b45309;">${owned ? '已拥有' : formatMoney(item.price)}</strong>
-                ${owned
-                  ? `<button class="btn btn-sm ${eq ? '' : 'btn-primary'}" ${eq ? 'disabled' : ''} onclick="App.equipItem('${kind}','${item.id}')">${eq ? '已装备' : '装备'}</button>`
-                  : `<button class="btn btn-sm btn-gold" ${save.money < item.price ? 'disabled' : ''} onclick="App.buyItem('${kind}','${item.id}')">购买</button>`
-                }
+                <div style="display:flex;gap:5px;">
+                  ${repairBtn}
+                  ${owned
+                    ? `<button class="btn btn-sm ${eq ? '' : 'btn-primary'}" ${eq ? 'disabled' : ''} onclick="App.equipItem('${kind}','${item.id}')">${eq ? '已装备' : '装备'}</button>`
+                    : `<button class="btn btn-sm btn-gold" ${save.money < item.price ? 'disabled' : ''} onclick="App.buyItem('${kind}','${item.id}')">购买</button>`
+                  }
+                </div>
               </div>
             </div>
           `;
@@ -326,10 +410,11 @@ const App = (() => {
     `;
 
     panel.innerHTML =
+      renderRepairSection() +
       renderGroup(`🔫 卡通军火库（${WEAPONS.length}款）`, WEAPONS, save.ownedWeapons, save.equipped.weaponId, 'weapon',
-        w => `伤害 ${w.damage}${w.pellets > 1 ? '×' + w.pellets : ''} · 弹匣 ${w.magSize} · ${w.tag || w.type}`) +
+        w => `伤害 ${w.damage}${w.pellets > 1 ? '×' + w.pellets : ''} · 弹匣 ${w.magSize} · ${w.tag || w.type}`, true) +
       renderGroup(`🛡️ 潮汐护甲（${ARMORS.length}款）`, ARMORS, save.ownedArmors, save.equipped.armorId, 'armor',
-        a => `护盾 +${a.maxShield}${a.hpBonus ? ' · 生命+' + a.hpBonus : ''} · 减伤 ${Math.round(a.dmgReduce * 100)}%${a.tier >= 4 ? ' · 自动回盾' : ''}`) +
+        a => `${a.tier}阶 · 护盾 +${a.maxShield}${a.hpBonus ? ' · 生命+' + a.hpBonus : ''} · 减伤 ${Math.round(a.dmgReduce * 100)}%${a.tier >= 4 ? ' · 自动回盾' : ''}`, true) +
       renderGroup(`🎒 扩容背包（${BACKPACKS.length}款）`, BACKPACKS, save.ownedBackpacks, save.equipped.backpackId, 'backpack',
         b => `局内可携带 ${b.slots} 件战利品`) +
       renderGroup(`🔒 安全箱升级（${SAFEBOXES.length}款）`, SAFEBOXES, save.ownedSafeboxes, save.equipped.safeboxId, 'safebox',
@@ -817,12 +902,62 @@ const App = (() => {
     if (!item || save.money < item.price) return;
     save.money -= item.price;
     if (!save[mapCfg.owned].includes(id)) save[mapCfg.owned].push(id);
+    if (kind === 'weapon') save.weaponDurability[id] = item.maxDurability || 100;
+    if (kind === 'armor') save.armorDurability[id] = item.maxDurability || 100;
     save.equipped[mapCfg.eq] = id;
+    if (kind === 'skin') {
+      const sk = SKIN_BY_ID[id];
+      if (sk && sk.heroId) save.equipped.heroId = sk.heroId;
+      mascotMood = 'default';
+    }
     SFX.lootReveal('epic');
     mascotMood = 'cheer';
     mascotLine = `太棒啦！已解锁并装备【${item.name}】，快去实战试试吧～🐳✨`;
     persist();
     showToast(`✨ 购买并装备【${item.name}】！`, 'good');
+    renderLobby();
+  }
+
+  function buyRepairKit(kitId) {
+    const k = REPAIR_KITS.find(x => x.id === kitId);
+    if (!k || save.money < k.price) return;
+    save.money -= k.price;
+    save.repairKits[k.id] = (save.repairKits[k.id] || 0) + 1;
+    SFX.pickup();
+    persist();
+    showToast(`${k.icon} 购入 1 个【${k.name}】`, 'good', 2000);
+    renderLobby();
+  }
+
+  function repairEquipment(kind, id) {
+    const d = getItemDurability(kind, id);
+    if (d.cur >= d.max) return;
+    const kit = findUsableRepairKit(d.tier);
+    if (!kit) {
+      showToast(`缺少能修理 ${d.tier} 阶装备的修理包，请先在上方购买！`, 'warn', 2400);
+      return;
+    }
+    save.repairKits[kit.id]--;
+    const newDur = Math.min(d.max, d.cur + kit.repairAmount);
+    if (kind === 'weapon') save.weaponDurability[id] = newDur;
+    else save.armorDurability[id] = newDur;
+    SFX.reload();
+    persist();
+    showToast(`🔧 已使用【${kit.name}】修复【${d.def.name}】至 ${newDur}/${d.max}`, 'good', 2200);
+    renderLobby();
+  }
+
+  function buyAndRepair(kind, id, kitId) {
+    const kit = REPAIR_KITS.find(x => x.id === kitId);
+    const d = getItemDurability(kind, id);
+    if (!kit || save.money < kit.price || d.cur >= d.max) return;
+    save.money -= kit.price;
+    const newDur = Math.min(d.max, d.cur + kit.repairAmount);
+    if (kind === 'weapon') save.weaponDurability[id] = newDur;
+    else save.armorDurability[id] = newDur;
+    SFX.reload();
+    persist();
+    showToast(`🔧 花费 ${formatMoney(kit.price)} 修理【${d.def.name}】至 ${newDur}/${d.max}`, 'good', 2200);
     renderLobby();
   }
 
@@ -948,12 +1083,17 @@ const App = (() => {
       });
     }
 
+    const wDurInfo = getItemDurability('weapon', save.equipped.weaponId);
+    const aDurInfo = getItemDurability('armor', save.equipped.armorId);
+
     RaidEngine.startRaid({
       mapId: save.selectedMapId,
       difficultyId: save.selectedDifficultyId || 'normal',
       raidSeed,
       weaponId: save.equipped.weaponId,
       armorId: save.equipped.armorId,
+      weaponDurability: wDurInfo.cur,
+      armorDurability: aDurInfo.cur,
       backpackId: save.equipped.backpackId,
       safeboxId: save.equipped.safeboxId,
       skinId: save.equipped.skinId,
@@ -993,6 +1133,18 @@ const App = (() => {
     $('raidValText').textContent = `💰 ${formatMoney(h.totalValue)}  |  🎒 ${h.bagCount}/${h.bagSlots}  🔒 ${h.safeCount}/${h.safeSlots}`;
     $('weaponHudText').textContent = `${h.weaponIcon} ${h.weaponName}`;
     $('ammoText').textContent = h.reloading ? '换弹中...' : `${h.ammo} / ${h.magSize}`;
+    const wDurEl = $('weaponDurHud');
+    if (wDurEl && h.weaponMaxDurability) {
+      const wp = Math.round((h.weaponDurability / h.weaponMaxDurability) * 100);
+      wDurEl.textContent = `🔧 ${h.weaponDurability}/${h.weaponMaxDurability}`;
+      wDurEl.style.color = wp <= 0 ? '#ef4444' : wp <= 30 ? '#fbbf24' : '#93c5fd';
+    }
+    const aDurEl = $('armorDurHud');
+    if (aDurEl && h.armorMaxDurability) {
+      const ap = Math.round((h.armorDurability / h.armorMaxDurability) * 100);
+      aDurEl.textContent = `🛡️ 甲耐 ${h.armorDurability}/${h.armorMaxDurability}`;
+      aDurEl.style.color = ap <= 0 ? '#ef4444' : ap <= 30 ? '#fbbf24' : '#cbd5e1';
+    }
     $('medBadge').textContent = `x${h.medkits}`;
     if (h.heroDef) {
       const si = $('skillBtnIcon');
@@ -1099,9 +1251,48 @@ const App = (() => {
     }
   }
 
+  function repairInRaid(kind, kitId) {
+    const kit = REPAIR_KITS.find(x => x.id === kitId);
+    if (!kit || (save.repairKits[kitId] || 0) <= 0) return;
+    const h = RaidEngine.getHUDState();
+    if (!h) return;
+    const tier = kind === 'weapon' ? h.weaponTier : h.armorTier;
+    if (kit.maxTier < tier) {
+      showToast(`该修理包最高修 ${kit.maxTier} 阶，当前装备为 ${tier} 阶！`, 'warn');
+      return;
+    }
+    save.repairKits[kitId]--;
+    RaidEngine.applyFieldRepair(kind, kit.repairAmount);
+    persist();
+    renderBagModal(RaidEngine.getHUDState());
+  }
+
   function renderBagModal(h) {
     if (!h) return;
+    const wKit = findUsableRepairKit(h.weaponTier || 1);
+    const aKit = findUsableRepairKit(h.armorTier || 1);
     $('bagModalBody').innerHTML = `
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-bottom:10px;">
+        <div style="padding:8px 10px;border-radius:12px;border:2px solid var(--ink);background:#f8fafc;">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;">
+            <span>${h.weaponIcon} ${h.weaponName} (${h.weaponTier}阶)</span>
+            <span>${h.weaponDurability}/${h.weaponMaxDurability}</span>
+          </div>
+          ${wKit && h.weaponDurability < h.weaponMaxDurability
+            ? `<button class="btn btn-sm btn-green" style="width:100%;margin-top:5px;" onclick="App.repairInRaid('weapon','${wKit.id}')">🔧 用${wKit.name}(+${wKit.repairAmount})</button>`
+            : `<div style="font-size:11px;color:#64748b;margin-top:4px;">${h.weaponDurability >= h.weaponMaxDurability ? '耐久满格' : '无可用同阶修理包'}</div>`}
+        </div>
+        <div style="padding:8px 10px;border-radius:12px;border:2px solid var(--ink);background:#f8fafc;">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;">
+            <span>🛡️ ${h.armorName} (${h.armorTier}阶)</span>
+            <span>${h.armorDurability}/${h.armorMaxDurability}</span>
+          </div>
+          ${aKit && h.armorDurability < h.armorMaxDurability
+            ? `<button class="btn btn-sm btn-green" style="width:100%;margin-top:5px;" onclick="App.repairInRaid('armor','${aKit.id}')">🔧 用${aKit.name}(+${aKit.repairAmount})</button>`
+            : `<div style="font-size:11px;color:#64748b;margin-top:4px;">${h.armorDurability >= h.armorMaxDurability ? '耐久满格' : '无可用同阶修理包'}</div>`}
+        </div>
+      </div>
+
       <div class="section-h">
         <span>🔒 安全箱（${h.safeCount}/${h.safeSlots} · 阵亡绝不掉落 · ${formatMoney(h.safeValue)}）</span>
       </div>
@@ -1151,6 +1342,14 @@ const App = (() => {
     save.stats.kills += res.kills;
     if (res.success) save.stats.extracts++;
     if (res.totalValue > save.stats.bestRun) save.stats.bestRun = res.totalValue;
+
+    // 同步局内武器与防具损耗后的剩余耐久度
+    if (res.weaponId && typeof res.weaponDurability === 'number') {
+      save.weaponDurability[res.weaponId] = Math.max(0, res.weaponDurability);
+    }
+    if (res.armorId && typeof res.armorDurability === 'number') {
+      save.armorDurability[res.armorId] = Math.max(0, res.armorDurability);
+    }
 
     // 带回的物品全部入库并点亮图鉴
     let hasMythic = false;
@@ -1569,6 +1768,10 @@ const App = (() => {
     sellTrash,
     sellAllStash,
     buyItem,
+    buyRepairKit,
+    repairEquipment,
+    buyAndRepair,
+    repairInRaid,
     equipItem,
     createCoopRoom,
     joinCoopRoom,

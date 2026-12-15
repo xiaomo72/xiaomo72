@@ -945,16 +945,66 @@ body.compact-landscape .diff-card {
   transform: rotate(-3deg);
 }
 
-/* ==================== 手机竖屏自适应 ==================== */
+/* 耐久度迷你进度条 */
+.dur-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 800;
+}
+.dur-track {
+  flex: 1;
+  height: 7px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid rgba(24, 36, 66, 0.2);
+}
+.dur-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: #10b981;
+  transition: width 0.2s;
+}
+.dur-fill.warn { background: #f59e0b; }
+.dur-fill.bad { background: #ef4444; }
+
+/* ==================== 手机竖屏舒适自适应 ==================== */
 @media (max-width: 780px) {
+  body:not(.compact-landscape) .topbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: max(8px, env(safe-area-inset-top)) 10px 8px;
+  }
+  body:not(.compact-landscape) .brand {
+    justify-content: space-between;
+  }
+  body:not(.compact-landscape) .brand-badge {
+    width: 30px;
+    height: 30px;
+    font-size: 17px;
+  }
+  body:not(.compact-landscape) .brand-title { font-size: 15.5px; }
+  body:not(.compact-landscape) .top-stats {
+    justify-content: flex-start;
+    gap: 5px;
+  }
+  body:not(.compact-landscape) .pill {
+    font-size: 11px;
+    padding: 3.5px 8px;
+  }
   body:not(.compact-landscape) .lobby-body {
     grid-template-columns: 1fr;
     overflow-y: auto;
-    padding: 8px;
-    gap: 8px;
+    padding: 8px 10px 18px;
+    gap: 9px;
   }
   body:not(.compact-landscape) .hero-col {
     overflow: visible;
+    gap: 8px;
   }
   body:not(.compact-landscape) .mascot-card {
     flex-direction: row;
@@ -963,40 +1013,152 @@ body.compact-landscape .diff-card {
     padding: 8px 10px;
   }
   body:not(.compact-landscape) .mascot-stage {
-    width: 92px;
-    height: 94px;
+    width: 84px;
+    height: 86px;
     flex-shrink: 0;
   }
   body:not(.compact-landscape) .speech-bubble {
     margin-top: 0;
     text-align: left;
     font-size: 12px;
+    padding: 7px 10px;
   }
   body:not(.compact-landscape) .loadout-summary {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 6px;
-    padding: 8px;
+    gap: 5px;
+    padding: 7px;
+  }
+  body:not(.compact-landscape) .loadout-row {
+    font-size: 11px;
+    padding: 4px 7px;
   }
   body:not(.compact-landscape) .main-col {
     overflow: visible;
+    gap: 8px;
+  }
+  body:not(.compact-landscape) .nav-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 6px;
+    padding: 2px 2px 4px;
+  }
+  body:not(.compact-landscape) .nav-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  body:not(.compact-landscape) .tab-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+    padding: 7px 12px;
+    font-size: 12.5px;
+    border-radius: 12px;
   }
   body:not(.compact-landscape) .tab-panel {
     overflow: visible;
     padding: 10px;
   }
-  body:not(.compact-landscape) .topbar {
-    padding: 8px 10px;
+  body:not(.compact-landscape) .shop-grid {
+    grid-template-columns: 1fr;
   }
-  body:not(.compact-landscape) .brand-title { font-size: 15px; }
-  body:not(.compact-landscape) .pill { font-size: 11.5px; padding: 4px 8px; }
-  body:not(.compact-landscape) .bars-wrap { min-width: 126px; }
-  body:not(.compact-landscape) #minimapCanvas { width: 96px; height: 74px; }
-  body:not(.compact-landscape) .weapon-hud { padding: 6px 9px; font-size: 12px; }
-  body:not(.compact-landscape) .ammo-big { font-size: 16px; }
-  body:not(.compact-landscape) .action-pad { grid-template-columns: repeat(3, 52px); gap: 6px; }
-  body:not(.compact-landscape) .act-btn { width: 52px; height: 52px; font-size: 10.5px; }
-  body:not(.compact-landscape) .act-btn.fire { width: 60px; height: 60px; }
+  body:not(.compact-landscape) .item-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  body:not(.compact-landscape) .deploy-bar {
+    padding: 10px 12px;
+  }
+  body:not(.compact-landscape) .btn-deploy {
+    width: 100%;
+    padding: 11px 16px;
+    font-size: 16px;
+  }
+
+  /* 局内竖屏 HUD：防遮挡 + 拇指顺手 */
+  body:not(.compact-landscape) .hud-top {
+    top: max(8px, env(safe-area-inset-top));
+    left: 8px;
+    right: 8px;
+    gap: 6px;
+  }
+  body:not(.compact-landscape) .hud-box {
+    padding: 5px 8px;
+    border-radius: 12px;
+  }
+  body:not(.compact-landscape) .bars-wrap {
+    min-width: 118px;
+    max-width: 37vw;
+    gap: 3px;
+  }
+  body:not(.compact-landscape) .bar-row {
+    font-size: 10.5px;
+    gap: 4px;
+  }
+  body:not(.compact-landscape) .timer-pill {
+    font-size: 12.5px;
+    padding: 4px 10px;
+    white-space: nowrap;
+  }
+  body:not(.compact-landscape) .extract-banner {
+    min-width: 160px;
+    font-size: 12px;
+    padding: 5px 10px;
+  }
+  body:not(.compact-landscape) #minimapCanvas {
+    width: 88px;
+    height: 66px;
+  }
+  body:not(.compact-landscape) .mini-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: 132px;
+    gap: 4px;
+  }
+  body:not(.compact-landscape) .mini-actions .btn-sm {
+    padding: 3.5px 7px;
+    font-size: 10.5px;
+  }
+  body:not(.compact-landscape) .hud-bottom {
+    left: 8px;
+    right: 8px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    gap: 8px;
+  }
+  body:not(.compact-landscape) .weapon-hud {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 7px 9px;
+    font-size: 11.5px;
+    max-width: 44vw;
+  }
+  body:not(.compact-landscape) .ammo-big { font-size: 15.5px; }
+  body:not(.compact-landscape) .action-pad {
+    grid-template-columns: repeat(3, 53px);
+    gap: 7px;
+  }
+  body:not(.compact-landscape) .act-btn {
+    width: 53px;
+    height: 53px;
+    font-size: 10.5px;
+  }
+  body:not(.compact-landscape) .act-btn.fire {
+    width: 62px;
+    height: 62px;
+    font-size: 12.5px;
+  }
+  body:not(.compact-landscape) #lootDrawer {
+    bottom: 148px;
+    width: min(92%, 350px);
+    padding: 8px;
+  }
+  body:not(.compact-landscape) .loot-slots {
+    max-height: 150px;
+  }
+  body:not(.compact-landscape) #toastWrap {
+    top: 96px;
+  }
 }
 
 /* ==================== 手机横屏专属紧凑布局（真横屏 & 强制横屏通用） ==================== */
@@ -1211,6 +1373,9 @@ body.compact-landscape #toastWrap {
         <div id="raidValText" style="font-size:11.5px;color:#fde047;font-weight:900;margin-top:2px;">
           💰 ¥0 | 🎒 0/10 🔒 0/2
         </div>
+        <div id="armorDurHud" style="font-size:10.5px;color:#cbd5e1;font-weight:800;">
+          🛡️ 甲耐 100/100
+        </div>
       </div>
 
       <div class="hud-center">
@@ -1242,9 +1407,12 @@ body.compact-landscape #toastWrap {
       <div class="hud-box weapon-hud">
         <div>
           <div id="weaponHudText" style="font-size:13px;font-weight:900;">🫧 泡泡冲锋枪</div>
-          <div id="ammoText" class="ammo-big">28 / 28</div>
+          <div style="display:flex;align-items:baseline;gap:8px;">
+            <div id="ammoText" class="ammo-big">28 / 28</div>
+            <span id="weaponDurHud" style="font-size:10.5px;font-weight:800;color:#93c5fd;">🔧 100/100</span>
+          </div>
         </div>
-        <button class="btn btn-sm btn-gold" onclick="App.toggleBagModal()">🎒 背包/安全箱</button>
+        <button class="btn btn-sm btn-gold" onclick="App.toggleBagModal()">🎒 背包/修理</button>
       </div>
 
       <div class="action-pad">
@@ -1594,6 +1762,8 @@ const WEAPONS = [
     id: 'bubble_smg',
     name: '泡泡冲锋枪',
     type: 'SMG',
+    tier: 1,
+    maxDurability: 100,
     icon: '🫧',
     price: 0,
     damage: 18,
@@ -1605,13 +1775,15 @@ const WEAPONS = [
     bulletSpeed: 640,
     range: 460,
     color: '#38bdf8',
-    tag: '轻便连射',
+    tag: '1阶 · 轻便连射',
     desc: '轻巧可爱的海洋冲锋枪，射速快、换弹快，最适合新手搜刮跑刀。',
   },
   {
     id: 'coral_dual',
     name: '珊瑚双子手枪',
     type: 'DUAL',
+    tier: 1,
+    maxDurability: 110,
     icon: '🌸',
     price: 38000,
     damage: 16,
@@ -1625,13 +1797,15 @@ const WEAPONS = [
     bulletSpeed: 700,
     range: 480,
     color: '#f472b6',
-    tag: '双持齐射 · 移速+9%',
+    tag: '1阶 · 双持齐射 +9%速',
     desc: '左右双手各持一把粉白珊瑚手枪，一次并行射出两发樱花光弹，跑图超轻快！',
   },
   {
     id: 'azure_ar',
     name: '深蓝突击步枪',
     type: 'AR',
+    tier: 2,
+    maxDurability: 120,
     icon: '🔫',
     price: 75000,
     damage: 28,
@@ -1643,13 +1817,15 @@ const WEAPONS = [
     bulletSpeed: 760,
     range: 580,
     color: '#2563eb',
-    tag: '精准均衡',
+    tag: '2阶 · 精准均衡',
     desc: '精准均衡的鲸鱼港制式步枪，中远距离点射极稳，综合战力优秀。',
   },
   {
     id: 'tidal_sg',
     name: '潮汐星浪霰弹',
     type: 'SG',
+    tier: 2,
+    maxDurability: 120,
     icon: '🌊',
     price: 118000,
     damage: 17,
@@ -1661,13 +1837,15 @@ const WEAPONS = [
     bulletSpeed: 580,
     range: 310,
     color: '#06b6d4',
-    tag: '6发近战秒杀',
+    tag: '2阶 · 6发近战秒杀',
     desc: '一次喷出6发高能水珠弹，转角遭遇战与贴脸爆发无人能挡！',
   },
   {
     id: 'frost_spray',
     name: '霜鲸极寒喷射器',
     type: 'FROST',
+    tier: 3,
+    maxDurability: 140,
     icon: '❄️',
     price: 175000,
     damage: 15,
@@ -1680,13 +1858,15 @@ const WEAPONS = [
     bulletSpeed: 520,
     range: 350,
     color: '#7dd3fc',
-    tag: '冰霜减速45%',
+    tag: '3阶 · 冰霜减速45%',
     desc: '持续喷射极寒冰晶霜雾，命中大幅冻结减速敌人，专克高速突进的章鱼海盗！',
   },
   {
     id: 'aurora_sniper',
     name: '极光磁轨狙击',
     type: 'SR',
+    tier: 3,
+    maxDurability: 140,
     icon: '⚡',
     price: 250000,
     damage: 98,
@@ -1699,13 +1879,15 @@ const WEAPONS = [
     bulletSpeed: 1080,
     range: 840,
     color: '#a855f7',
-    tag: '直线穿透 · 高暴击',
+    tag: '3阶 · 直线穿透高暴击',
     desc: '发射贯穿敌阵的极光射线，高穿透、超高单发暴击，专克重甲与Boss。',
   },
   {
     id: 'jelly_laser',
     name: '水母电弧脉冲枪',
     type: 'CHAIN',
+    tier: 4,
+    maxDurability: 160,
     icon: '🪼',
     price: 340000,
     damage: 36,
@@ -1719,13 +1901,15 @@ const WEAPONS = [
     bulletSpeed: 820,
     range: 590,
     color: '#2dd4bf',
-    tag: '连锁闪电 ×2',
+    tag: '4阶 · 连锁闪电 ×2',
     desc: '深海发光水母生物线圈驱动！命中目标自动弹射高压电弧攻击附近2名敌人！',
   },
   {
     id: 'shark_minigun',
     name: '鲨齿潮汐加特林',
     type: 'MG',
+    tier: 4,
+    maxDurability: 180,
     icon: '🦈',
     price: 460000,
     damage: 22,
@@ -1738,13 +1922,15 @@ const WEAPONS = [
     bulletSpeed: 760,
     range: 550,
     color: '#0ea5e9',
-    tag: '80发狂暴压制',
+    tag: '4阶 · 80发狂暴压制',
     desc: '鲨鱼涂装六管旋转重机枪！80发超大弹鼓倾泻海啸火力，正面推进无所畏惧！',
   },
   {
     id: 'whale_cannon',
     name: '鲸鸣星光炮',
     type: 'SPLASH',
+    tier: 5,
+    maxDurability: 180,
     icon: '🌟',
     price: 620000,
     damage: 82,
@@ -1757,13 +1943,15 @@ const WEAPONS = [
     bulletSpeed: 580,
     range: 580,
     color: '#f59e0b',
-    tag: '范围星光爆炸',
+    tag: '5阶 · 范围星光爆炸',
     desc: '汐鲸亲手改装的梦幻星光重炮！命中即引发璀璨鲸跃水波范围爆炸。',
   },
   {
     id: 'star_bow',
     name: '星海回旋鲸弓',
     type: 'BOOMERANG',
+    tier: 5,
+    maxDurability: 190,
     icon: '🏹',
     price: 820000,
     damage: 66,
@@ -1778,13 +1966,15 @@ const WEAPONS = [
     bulletSpeed: 740,
     range: 880,
     color: '#818cf8',
-    tag: '穿透 + 碰墙反弹×2',
+    tag: '5阶 · 穿透反弹×2',
     desc: '发射高速旋转的星月光刃，可穿透多名敌人并在墙壁间弹射2次，拐角隔墙克星！',
   },
   {
     id: 'prism_beam',
     name: '海晶棱镜光束枪',
     type: 'BEAM',
+    tier: 6,
+    maxDurability: 210,
     icon: '💎',
     price: 1080000,
     damage: 42,
@@ -1797,13 +1987,15 @@ const WEAPONS = [
     bulletSpeed: 1040,
     range: 760,
     color: '#ec4899',
-    tag: '高射速穿透激光',
+    tag: '6阶 · 高射速穿透激光',
     desc: '【高阶神武】折射深海棱镜的粉紫激光束，零延迟高穿透连射，一线敌人瞬间蒸发！',
   },
   {
     id: 'nova_launcher',
     name: '深海星核榴弹炮',
     type: 'NOVA',
+    tier: 6,
+    maxDurability: 210,
     icon: '💥',
     price: 1380000,
     damage: 112,
@@ -1817,13 +2009,15 @@ const WEAPONS = [
     bulletSpeed: 540,
     range: 620,
     color: '#fb7185',
-    tag: '128px超大核爆 + 震荡减速',
+    tag: '6阶 · 128px超大核爆减速',
     desc: '【高阶神武】发射压缩深海星核重弹，引发超广域星云震荡爆破并冻结减速群敌！',
   },
   {
     id: 'abyss_trident',
     name: '深渊鲸姬圣戟',
     type: 'TRIDENT',
+    tier: 6,
+    maxDurability: 220,
     icon: '🔱',
     price: 1880000,
     damage: 48,
@@ -1837,13 +2031,15 @@ const WEAPONS = [
     bulletSpeed: 760,
     range: 640,
     color: '#fbbf24',
-    tag: '三叉爆破 · 命中回盾',
+    tag: '6阶 · 三叉爆破+回盾',
     desc: '【准毕业神武】挥射三道海神星渊戟浪，附带范围水爆与命中自动回盾，刚正面无敌！',
   },
   {
     id: 'celestial_rail',
     name: '苍穹鲸皇·终焉星炮',
     type: 'OMEGA',
+    tier: 7,
+    maxDurability: 260,
     icon: '👑',
     price: 2880000,
     damage: 62,
@@ -1862,19 +2058,26 @@ const WEAPONS = [
     bulletSpeed: 920,
     range: 780,
     color: '#fde047',
-    tag: '毕业神器 · 3发穿透爆破+连锁+双吸',
+    tag: '7阶毕业 · 穿透+爆破+连锁+双吸',
     desc: '【终极毕业神器】鲸渊最高工艺结晶！三道苍穹星辉光弹兼具穿透、连锁闪电、星爆与命中回血回盾！',
   },
 ];
 
 const ARMORS = [
-  { id: 'cloth',               name: '水手便服',         tier: 1, price: 0,       maxShield: 35,  hpBonus: 0,   dmgReduce: 0.05, speedMod: 1.02, desc: '轻便灵活的鲸鱼娘水手装，自带薄薄的水泡护膜。' },
-  { id: 'coral',               name: '珊瑚轻型甲',       tier: 2, price: 48000,   maxShield: 80,  hpBonus: 10,  dmgReduce: 0.15, speedMod: 1.01, desc: '海晶纤维编织的战术背心，兼顾防护与跑图速度。' },
-  { id: 'tide_vest',           name: '潮汐反射背心',     tier: 3, price: 135000,  maxShield: 125, hpBonus: 20,  dmgReduce: 0.23, speedMod: 1.03, desc: '轻量化深海纳米涂层护甲，护盾厚实还加 3% 移速！' },
-  { id: 'glacier',             name: '霜鲸重装护盾',     tier: 4, price: 280000,  maxShield: 175, hpBonus: 35,  dmgReduce: 0.30, speedMod: 0.98, desc: '极地冰晶复合装甲，自带基础护盾微弱自动恢复。' },
-  { id: 'abyss',               name: '星渊女武神甲',     tier: 5, price: 580000,  maxShield: 240, hpBonus: 55,  dmgReduce: 0.38, speedMod: 1.00, desc: '深海传说级能量护甲，高减伤+每秒恢复护盾，稳健挑战Boss！' },
-  { id: 'leviathan_plate',     name: '利维坦钛晶战甲',   tier: 6, price: 1150000, maxShield: 330, hpBonus: 80,  dmgReduce: 0.45, speedMod: 1.02, desc: '拆解利维坦核心锻造的重型幻彩战铠，硬扛狂暴弹幕！' },
-  { id: 'whale_emperor_aegis', name: '星渊鲸皇圣铠',     tier: 7, price: 2400000, maxShield: 460, hpBonus: 120, dmgReduce: 0.54, speedMod: 1.06, desc: '【终极毕业防具】+120生命、+460护盾、54%减伤、高速自动回盾且移速+6%！' },
+  { id: 'cloth',               name: '水手便服',         tier: 1, maxDurability: 100, price: 0,       maxShield: 35,  hpBonus: 0,   dmgReduce: 0.05, speedMod: 1.02, desc: '轻便灵活的鲸鱼娘水手装，自带薄薄的水泡护膜。' },
+  { id: 'coral',               name: '珊瑚轻型甲',       tier: 2, maxDurability: 120, price: 48000,   maxShield: 80,  hpBonus: 10,  dmgReduce: 0.15, speedMod: 1.01, desc: '海晶纤维编织的战术背心，兼顾防护与跑图速度。' },
+  { id: 'tide_vest',           name: '潮汐反射背心',     tier: 3, maxDurability: 145, price: 135000,  maxShield: 125, hpBonus: 20,  dmgReduce: 0.23, speedMod: 1.03, desc: '轻量化深海纳米涂层护甲，护盾厚实还加 3% 移速！' },
+  { id: 'glacier',             name: '霜鲸重装护盾',     tier: 4, maxDurability: 165, price: 280000,  maxShield: 175, hpBonus: 35,  dmgReduce: 0.30, speedMod: 0.98, desc: '极地冰晶复合装甲，自带基础护盾微弱自动恢复。' },
+  { id: 'abyss',               name: '星渊女武神甲',     tier: 5, maxDurability: 190, price: 580000,  maxShield: 240, hpBonus: 55,  dmgReduce: 0.38, speedMod: 1.00, desc: '深海传说级能量护甲，高减伤+每秒恢复护盾，稳健挑战Boss！' },
+  { id: 'leviathan_plate',     name: '利维坦钛晶战甲',   tier: 6, maxDurability: 220, price: 1150000, maxShield: 330, hpBonus: 80,  dmgReduce: 0.45, speedMod: 1.02, desc: '拆解利维坦核心锻造的重型幻彩战铠，硬扛狂暴弹幕！' },
+  { id: 'whale_emperor_aegis', name: '星渊鲸皇圣铠',     tier: 7, maxDurability: 260, price: 2400000, maxShield: 460, hpBonus: 120, dmgReduce: 0.54, speedMod: 1.06, desc: '【终极毕业防具】+120生命、+460护盾、54%减伤、高速自动回盾且移速+6%！' },
+];
+
+const REPAIR_KITS = [
+  { id: 'rk_t2', name: '基础维修工具包',     maxTier: 2, repairAmount: 70,  price: 18000,  icon: '🔧', color: '#10b981', desc: '可修理 1~2 阶武器或防具，恢复 70 点耐久度。' },
+  { id: 'rk_t4', name: '精良深海修理箱',     maxTier: 4, repairAmount: 110, price: 55000,  icon: '🧰', color: '#3b82f6', desc: '可修理 1~4 阶武器或防具，恢复 110 点耐久度。' },
+  { id: 'rk_t6', name: '军工纳米维护套件',   maxTier: 6, repairAmount: 160, price: 145000, icon: '🛠️', color: '#a855f7', desc: '可修理 1~6 阶高阶神武与战甲，恢复 160 点耐久度。' },
+  { id: 'rk_t7', name: '鲸皇圣源修复核心',   maxTier: 7, repairAmount: 300, price: 320000, icon: '💠', color: '#f59e0b', desc: '可修复全部 1~7 阶（含终极毕业神装），一次直接满修耐久！' },
 ];
 
 const BACKPACKS = [
@@ -1951,7 +2154,7 @@ const MAPS = [
     tagColor: '#10b981',
     duration: 210, // 3分30秒
     lootMult: 1.0,
-    rarityBias: { common: 52, uncommon: 29, rare: 12.5, epic: 5.0, legend: 1.25, mythic: 0.25 },
+    rarityBias: { common: 58, uncommon: 28.5, rare: 9.8, epic: 3.1, legend: 0.50, mythic: 0.08 },
     enemyCount: 15,
     hasBoss: false,
     worldW: 2200,
@@ -1975,7 +2178,7 @@ const MAPS = [
     tagColor: '#3b82f6',
     duration: 240, // 4分钟
     lootMult: 1.38,
-    rarityBias: { common: 39, uncommon: 31, rare: 18, epic: 8.8, legend: 2.6, mythic: 0.6 },
+    rarityBias: { common: 46, uncommon: 31, rare: 15.5, epic: 5.9, legend: 1.35, mythic: 0.25 },
     enemyCount: 22,
     hasBoss: false,
     worldW: 2500,
@@ -1999,7 +2202,7 @@ const MAPS = [
     tagColor: '#ef4444',
     duration: 270, // 4分30秒
     lootMult: 1.9,
-    rarityBias: { common: 27, uncommon: 28, rare: 23, epic: 14.5, legend: 5.8, mythic: 1.7 },
+    rarityBias: { common: 34, uncommon: 30, rare: 22, epic: 10.6, legend: 2.8, mythic: 0.6 },
     enemyCount: 24,
     hasBoss: true,
     worldW: 2700,
@@ -2014,7 +2217,7 @@ const MAPS = [
       accent: '#2dd4bf',
       water: '#1d4ed8',
     },
-    desc: '发光水母照亮的古老星海圣殿！深处盘踞着二阶段狂暴 Boss「机械利维坦」。',
+    desc: '发光水母照亮的古老星海圣殿！深处盘踞着二阶段狂暴 Boss「机械利维坦」，高概率掉落传说大红！',
   },
 ];
 
@@ -2109,7 +2312,7 @@ const ENEMY_TYPES = {
     sight: 720,
     armorReduce: 0.15,
     lootRolls: 5,
-    guaranteedMythic: true,
+    bossMythicChance: 0.42,
     isBoss: true,
     score: 2500,
   },
@@ -2161,13 +2364,13 @@ const DIFFICULTIES = [
     bulletSpeedMult: 0.78,
     countMult: 0.78,
     tierBoost: -0.35,
-    rarityMult: 0.62,
+    rarityMult: 0.55,
     valueMult: 0.85,
     extraItemChance: 0,
     safeBonus: 0,
     mapDesc: '宽门疏散地形 · 撤离点更近',
     enemyBadge: '怪物强度 65%',
-    lootBadge: '爆率 x0.62 · 估值 x0.85',
+    lootBadge: '爆率 x0.55 · 估值 x0.85',
     desc: '地形开阔宽敞、怪物弹速偏慢，适合新手摸图熟悉撤离路线。',
   },
   {
@@ -2183,13 +2386,13 @@ const DIFFICULTIES = [
     bulletSpeedMult: 0.92,
     countMult: 1.00,
     tierBoost: 0,
-    rarityMult: 1.00,
+    rarityMult: 0.90,
     valueMult: 1.00,
     extraItemChance: 0.08,
     safeBonus: 0,
     mapDesc: '标准海域建筑 · 均衡掩体',
     enemyBadge: '怪物强度 100%',
-    lootBadge: '标准爆率 x1.0 · 估值 x1.0',
+    lootBadge: '标准爆率 x0.9 · 估值 x1.0',
     desc: '标准搜打撤地形与节奏，稀有度珍贵、出货有惊喜感。',
   },
   {
@@ -2204,14 +2407,14 @@ const DIFFICULTIES = [
     fireRateMult: 0.84,
     bulletSpeedMult: 1.04,
     countMult: 1.22,
-    tierBoost: 0.55,
-    rarityMult: 1.38,
+    tierBoost: 0.42,
+    rarityMult: 1.18,
     valueMult: 1.28,
-    extraItemChance: 0.30,
+    extraItemChance: 0.25,
     safeBonus: 1,
     mapDesc: '增设战术防线碉堡 + 额外秘库',
     enemyBadge: '怪物强度 138%',
-    lootBadge: '高阶爆率 x1.38 · 估值 x1.28',
+    lootBadge: '高阶爆率 x1.18 · 估值 x1.28',
     desc: '精锐小队驻守！海域新增警戒碉堡房与更多保险柜，爆率提升。',
   },
   {
@@ -2226,14 +2429,14 @@ const DIFFICULTIES = [
     fireRateMult: 0.72,
     bulletSpeedMult: 1.15,
     countMult: 1.45,
-    tierBoost: 1.10,
-    rarityMult: 1.85,
+    tierBoost: 0.85,
+    rarityMult: 1.50,
     valueMult: 1.65,
-    extraItemChance: 0.55,
+    extraItemChance: 0.45,
     safeBonus: 2,
     mapDesc: '戒严迷宫封锁 + 秘密禁区金库',
     enemyBadge: '怪物强度 185%',
-    lootBadge: '稀世爆率 x1.85 · 估值 x1.65',
+    lootBadge: '稀世爆率 x1.50 · 估值 x1.65',
     desc: '深渊戒严迷宫结构！新增重兵把守的秘密禁区金库，保险柜+2、单件估值飙升！',
   },
 ];
@@ -5197,27 +5400,31 @@ const RaidEngine = (() => {
   function randInt(min, max) { return Math.floor(rand(min, max + 1)); }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
-  // 按稀有度权重与当前难度爆率抽取战利品（已收紧出货率，让大金/大红真正稀缺刺激！）
-  function rollLootItem(mapDef, tierBoost = 0, forceMythic = false, diffDef = DIFFICULTIES[1], specificId = null) {
+  // 按稀有度权重与当前难度爆率抽取战利品（进一步收紧大金/大红爆率，稀世感拉满！）
+  function rollLootItem(mapDef, tierBoost = 0, forceRarity = null, diffDef = DIFFICULTIES[1], specificId = null) {
     const d = diffDef || DIFFICULTIES[1];
     const totalMult = mapDef.lootMult * (d.valueMult || 1);
     if (specificId && LOOT_BY_ID[specificId]) {
       return makeLootInstance(LOOT_BY_ID[specificId], totalMult);
     }
-    if (forceMythic) {
+    if (forceRarity === true || forceRarity === 'mythic') {
       const mythics = LOOT_ITEMS.filter(i => i.rarity === 'mythic' && i.id !== 'open_weights');
       return makeLootInstance(mythics[randInt(0, mythics.length - 1)], totalMult);
+    }
+    if (forceRarity === 'legend') {
+      const legs = LOOT_ITEMS.filter(i => i.rarity === 'legend');
+      return makeLootInstance(legs[randInt(0, legs.length - 1)], totalMult);
     }
     const base = mapDef.rarityBias;
     const boost = Math.max(-0.5, tierBoost + (d.tierBoost || 0));
     const rMult = d.rarityMult || 1;
     const weights = {
-      common:   Math.max(8.0, base.common - boost * 6.0),
-      uncommon: Math.max(8.0, base.uncommon - boost * 2.0),
-      rare:     Math.max(6.0, base.rare + boost * 2.8),
-      epic:     Math.max(2.0, (base.epic + boost * 2.4) * (0.85 + 0.15 * rMult)),
-      legend:   Math.max(0.4, (base.legend + boost * 1.45) * rMult),
-      mythic:   Math.max(0.08, (base.mythic + boost * 0.42) * rMult),
+      common:   Math.max(12.0, base.common - boost * 4.5),
+      uncommon: Math.max(10.0, base.uncommon - boost * 1.4),
+      rare:     Math.max(6.0, base.rare + boost * 2.5),
+      epic:     Math.max(1.8, (base.epic + boost * 1.9) * (0.88 + 0.12 * rMult)),
+      legend:   Math.max(0.22, (base.legend + boost * 0.72) * rMult),
+      mythic:   Math.max(0.03, (base.mythic + boost * 0.16) * rMult),
     };
     const entries = Object.entries(weights);
     const total = entries.reduce((s, [, w]) => s + w, 0);
@@ -5660,6 +5867,11 @@ const RaidEngine = (() => {
     const activeSkin = Art.getSkin(config.skinId || 'azure');
     const heroDef = (typeof HERO_BY_ID !== 'undefined' && HERO_BY_ID[activeSkin.heroId]) || HEROES[0];
     const playerMaxHp = Math.max(80, 100 + (heroDef.hpBonus || 0) + (armor.hpBonus || 0));
+    const wMaxDur = weapon.maxDurability || 100;
+    const aMaxDur = armor.maxDurability || 100;
+    const wDur = clamp(config.weaponDurability ?? wMaxDur, 0, wMaxDur);
+    const aDur = clamp(config.armorDurability ?? aMaxDur, 0, aMaxDur);
+    const initMaxShield = aDur <= 0 ? 0 : (aDur / aMaxDur <= 0.30 ? Math.round(armor.maxShield * 0.65) : armor.maxShield);
 
     state = {
       raidSeed,
@@ -5679,6 +5891,8 @@ const RaidEngine = (() => {
       doubaoKilled: false,
       searchedBoxes: 0,
       searchedSafes: 0,
+      warnedLowWepDur: wDur / wMaxDur <= 0.30,
+      warnedLowArmDur: aDur / aMaxDur <= 0.30,
       ended: false,
       remotePlayers: new Map(),
       netSyncAccum: 0,
@@ -5694,10 +5908,14 @@ const RaidEngine = (() => {
         angle: -0.4,
         hp: playerMaxHp,
         maxHp: playerMaxHp,
-        shield: armor.maxShield,
-        maxShield: armor.maxShield,
+        shield: initMaxShield,
+        maxShield: initMaxShield,
         armor,
         weapon,
+        weaponDurability: wDur,
+        weaponMaxDurability: wMaxDur,
+        armorDurability: aDur,
+        armorMaxDurability: aMaxDur,
         ammo: weapon.magSize,
         fireCd: 0,
         reloadTimer: 0,
@@ -6403,15 +6621,17 @@ const RaidEngine = (() => {
         const d = state.diffDef || DIFFICULTIES[1];
         const items = [];
         if (def.secretRewardId) {
-          items.push(rollLootItem(state.mapDef, 3, true, d, def.secretRewardId));
-          items.push(rollLootItem(state.mapDef, 2.2, false, d));
+          items.push(rollLootItem(state.mapDef, 3, 'mythic', d, def.secretRewardId));
+          items.push(rollLootItem(state.mapDef, 2.0, 'legend', d));
+        } else if (def.bossMythicChance) {
+          const mChance = def.bossMythicChance * (d.id === 'extreme' ? 1.55 : d.id === 'hard' ? 1.25 : d.id === 'easy' ? 0.55 : 1.0);
+          items.push(rollLootItem(state.mapDef, 2.0, rnd() < mChance ? 'mythic' : 'legend', d));
         } else if (def.guaranteedMythic) {
-          items.push(rollLootItem(state.mapDef, 2.5, true, d));
-          if (d.id === 'extreme') items.push(rollLootItem(state.mapDef, 2.0, false, d));
+          items.push(rollLootItem(state.mapDef, 2.2, 'mythic', d));
         }
-        const extraRoll = (d.id === 'extreme' || (d.id === 'hard' && rnd() < 0.45)) ? 1 : 0;
+        const extraRoll = (d.id === 'extreme' || (d.id === 'hard' && rnd() < 0.40)) ? 1 : 0;
         for (let k = 0; k < def.lootRolls + extraRoll; k++) {
-          items.push(rollLootItem(state.mapDef, e.isBoss ? 1.6 : e.isElite ? 1.25 : e.typeId === 'crab' ? 0.95 : 0.45, false, d));
+          items.push(rollLootItem(state.mapDef, e.isBoss ? 1.15 : e.isElite ? 0.85 : e.typeId === 'crab' ? 0.65 : 0.30, false, d));
         }
         clearSeed();
         state.map.containers.push({
@@ -6439,7 +6659,28 @@ const RaidEngine = (() => {
   function damagePlayer(rawDmg) {
     const p = state.player;
     if (p.dashTimer > 0 || state.ended) return;
-    let dmg = Math.max(2, Math.round(rawDmg * (1 - p.armor.dmgReduce)));
+
+    // 防具耐久折算减伤与盾限
+    const aRatio = p.armorMaxDurability > 0 ? p.armorDurability / p.armorMaxDurability : 1;
+    const effReduce = aRatio <= 0 ? 0 : (aRatio <= 0.30 ? p.armor.dmgReduce * 0.55 : p.armor.dmgReduce);
+    if (p.armorDurability > 0) {
+      p.armorDurability = Math.max(0, +(p.armorDurability - Math.max(0.45, rawDmg * 0.14)).toFixed(1));
+      const newRatio = p.armorDurability / p.armorMaxDurability;
+      if (newRatio <= 0) {
+        p.maxShield = 0;
+        p.shield = 0;
+        if (callbacks.onToast) callbacks.onToast('🛡️ 警告！防具耐久已耗尽损坏，护盾与减伤失效！', 'warn', 3200);
+      } else if (newRatio <= 0.30) {
+        p.maxShield = Math.round(p.armor.maxShield * 0.65);
+        p.shield = Math.min(p.shield, p.maxShield);
+        if (!state.warnedLowArmDur) {
+          state.warnedLowArmDur = true;
+          if (callbacks.onToast) callbacks.onToast('⚠️ 防具耐久低于 30%，防护能力已下降！', 'warn', 2800);
+        }
+      }
+    }
+
+    let dmg = Math.max(2, Math.round(rawDmg * (1 - effReduce)));
     if (p.shield > 0) {
       const absorb = Math.min(p.shield, dmg);
       p.shield -= absorb;
@@ -6493,7 +6734,7 @@ const RaidEngine = (() => {
         x: bx, y: by,
         vx: Math.cos(ang) * w.bulletSpeed,
         vy: Math.sin(ang) * w.bulletSpeed,
-        damage: w.damage,
+        damage: Math.max(4, Math.round(w.damage * (w.dmgMultOverride || 1))),
         color: w.color,
         radius,
         pierce: !!w.pierce,
@@ -6521,15 +6762,33 @@ const RaidEngine = (() => {
       return;
     }
 
+    const wRatio = p.weaponMaxDurability > 0 ? p.weaponDurability / p.weaponMaxDurability : 1;
+    const dmgMult = wRatio <= 0 ? 0.48 : wRatio <= 0.30 ? 0.78 : 1.0;
+    const rateMult = wRatio <= 0 ? 1.38 : wRatio <= 0.30 ? 1.15 : 1.0;
+
     p.ammo--;
-    p.fireCd = w.fireRate;
+    p.fireCd = w.fireRate * rateMult;
     p.recoil = 1;
     p.muzzleFlash = 0.06;
+
+    // 消耗武器耐久度
+    if (p.weaponDurability > 0) {
+      const wear = 4.2 / Math.max(8, w.magSize);
+      p.weaponDurability = Math.max(0, +(p.weaponDurability - wear).toFixed(2));
+      const nr = p.weaponDurability / p.weaponMaxDurability;
+      if (nr <= 0) {
+        if (callbacks.onToast) callbacks.onToast('🔫 武器耐久已耗尽！伤害与射速大幅降低，返航记得修理！', 'warn', 3200);
+      } else if (nr <= 0.30 && !state.warnedLowWepDur) {
+        state.warnedLowWepDur = true;
+        if (callbacks.onToast) callbacks.onToast('⚠️ 武器耐久低于 30%，出现磨损降伤！', 'warn', 2800);
+      }
+    }
+
     SFX.shoot(w.type);
     // 开枪枪声会吸引周围 480px 内的警戒敌人！
     alertNearbyEnemies(p.x, p.y, 480);
 
-    spawnWeaponBullets(p.x, p.y, p.angle, w, false);
+    spawnWeaponBullets(p.x, p.y, p.angle, { ...w, dmgMultOverride: dmgMult }, false);
 
     if (p.ammo === 0) triggerReload();
     if (typeof Net !== 'undefined') {
@@ -6672,6 +6931,10 @@ const RaidEngine = (() => {
     const lostItems = success ? [] : [...state.bag];
     const totalValue = keptItems.reduce((s, i) => s + i.value, 0);
     const lostValue = lostItems.reduce((s, i) => s + i.value, 0);
+    const finalWeaponId = state.player.weapon.id;
+    const finalWeaponDur = Math.round(state.player.weaponDurability);
+    const finalArmorId = state.player.armor.id;
+    const finalArmorDur = Math.round(state.player.armorDurability);
 
     if (success) SFX.victory();
     else SFX.defeat();
@@ -6691,6 +6954,10 @@ const RaidEngine = (() => {
           kills: state.kills,
           bossKilled: state.bossKilled,
           timeUsed: Math.round(state.time),
+          weaponId: finalWeaponId,
+          weaponDurability: finalWeaponDur,
+          armorId: finalArmorId,
+          armorDurability: finalArmorDur,
         });
       }
     }, 350);
@@ -6732,9 +6999,11 @@ const RaidEngine = (() => {
     if (p.hurtFlash > 0) p.hurtFlash -= dt;
     if (p.joyFlash > 0) p.joyFlash -= dt;
 
-    // 高阶护甲自动回盾（4阶起逐渐增强：3.5 / 6 / 8.5 / 12 每秒）
-    if (p.armor.tier >= 4 && p.shield < p.maxShield && p.hurtFlash <= 0) {
-      const regenRate = p.armor.tier >= 7 ? 12 : p.armor.tier >= 6 ? 8.5 : p.armor.tier >= 5 ? 6 : 3.5;
+    // 高阶护甲自动回盾（受当前护甲耐久影响）
+    if (p.armor.tier >= 4 && p.armorDurability > 0 && p.shield < p.maxShield && p.hurtFlash <= 0) {
+      const aRatio = p.armorDurability / p.armorMaxDurability;
+      const baseRegen = p.armor.tier >= 7 ? 12 : p.armor.tier >= 6 ? 8.5 : p.armor.tier >= 5 ? 6 : 3.5;
+      const regenRate = aRatio <= 0.30 ? baseRegen * 0.5 : baseRegen;
       p.shield = Math.min(p.maxShield, p.shield + dt * regenRate);
     }
 
@@ -7747,6 +8016,15 @@ const RaidEngine = (() => {
       reloading: p.reloadTimer > 0,
       weaponName: p.weapon.name,
       weaponIcon: p.weapon.icon,
+      weaponId: p.weapon.id,
+      weaponTier: p.weapon.tier || 1,
+      weaponDurability: Math.round(p.weaponDurability),
+      weaponMaxDurability: p.weaponMaxDurability,
+      armorName: p.armor.name,
+      armorId: p.armor.id,
+      armorTier: p.armor.tier || 1,
+      armorDurability: Math.round(p.armorDurability),
+      armorMaxDurability: p.armorMaxDurability,
       medkits: p.medkits,
       dashCd: Math.max(0, p.dashCd),
       skillCd: Math.max(0, p.skillCd),
@@ -7791,6 +8069,25 @@ const RaidEngine = (() => {
     lootAllRevealed,
     moveBagSafe,
     dropItem,
+    applyFieldRepair(kind, amount) {
+      if (!state || state.ended) return false;
+      const p = state.player;
+      if (kind === 'weapon') {
+        p.weaponDurability = Math.min(p.weaponMaxDurability, p.weaponDurability + amount);
+        state.warnedLowWepDur = p.weaponDurability / p.weaponMaxDurability <= 0.30;
+        spawnFloatText(p.x, p.y - 36, `🔧 武器耐久+${amount}`, '#38bdf8');
+      } else {
+        p.armorDurability = Math.min(p.armorMaxDurability, p.armorDurability + amount);
+        state.warnedLowArmDur = p.armorDurability / p.armorMaxDurability <= 0.30;
+        const aRatio = p.armorDurability / p.armorMaxDurability;
+        p.maxShield = aRatio <= 0 ? 0 : (aRatio <= 0.30 ? Math.round(p.armor.maxShield * 0.65) : p.armor.maxShield);
+        p.shield = Math.min(p.maxShield, p.shield + Math.round(amount * 0.4));
+        spawnFloatText(p.x, p.y - 36, `🛡️ 防具耐久+${amount}`, '#4ade80');
+      }
+      SFX.reload();
+      if (callbacks.onHUDUpdate) callbacks.onHUDUpdate(getHUDState());
+      return true;
+    },
     getHUDState,
     setTouchFire(v) { input.touchFireBtn = !!v; if (v) input.aimMode = 'touch'; },
     toggleAutoAim() { input.autoAim = !input.autoAim; return input.autoAim; },
@@ -7816,6 +8113,9 @@ const App = (() => {
       ownedSafeboxes: ['safe2'],
       ownedHeroes: ['whale'],
       ownedSkins: ['azure'],
+      weaponDurability: { bubble_smg: 100 },
+      armorDurability: { cloth: 100 },
+      repairKits: { rk_t2: 1 },
       heroPicked: false,
       equipped: {
         heroId: 'whale',
@@ -7862,6 +8162,9 @@ const App = (() => {
         ...parsed,
         equipped: { ...base.equipped, ...(parsed.equipped || {}) },
         stats: { ...base.stats, ...(parsed.stats || {}) },
+        weaponDurability: { ...base.weaponDurability, ...(parsed.weaponDurability || {}) },
+        armorDurability: { ...base.armorDurability, ...(parsed.armorDurability || {}) },
+        repairKits: { ...base.repairKits, ...(parsed.repairKits || {}) },
       };
       if (!Array.isArray(merged.ownedHeroes) || merged.ownedHeroes.length === 0) {
         merged.ownedHeroes = ['whale'];
@@ -7875,6 +8178,25 @@ const App = (() => {
     } catch {
       return defaultSave();
     }
+  }
+
+  function getItemDurability(kind, id) {
+    const def = kind === 'weapon'
+      ? (WEAPONS.find(x => x.id === id) || WEAPONS[0])
+      : (ARMORS.find(x => x.id === id) || ARMORS[0]);
+    const max = def.maxDurability || 100;
+    const map = kind === 'weapon' ? save.weaponDurability : save.armorDurability;
+    const cur = map[id] !== undefined ? Math.max(0, Math.min(max, Math.round(map[id]))) : max;
+    const pct = Math.round((cur / max) * 100);
+    return { cur, max, pct, tier: def.tier || 1, def };
+  }
+
+  function findUsableRepairKit(tier) {
+    return REPAIR_KITS.find(k => k.maxTier >= tier && (save.repairKits[k.id] || 0) > 0) || null;
+  }
+
+  function findMinRequiredKit(tier) {
+    return REPAIR_KITS.find(k => k.maxTier >= tier) || REPAIR_KITS[REPAIR_KITS.length - 1];
   }
 
   let cloudSyncTimer = null;
@@ -7931,12 +8253,20 @@ const App = (() => {
     const a = ARMORS.find(x => x.id === save.equipped.armorId) || ARMORS[0];
     const b = BACKPACKS.find(x => x.id === save.equipped.backpackId) || BACKPACKS[0];
     const sb = SAFEBOXES.find(x => x.id === save.equipped.safeboxId) || SAFEBOXES[0];
+    const wDur = getItemDurability('weapon', w.id);
+    const aDur = getItemDurability('armor', a.id);
 
     $('loadoutSummary').innerHTML = `
       <div class="loadout-row"><span>当前特工</span><strong>${curHero.badge} ${curHero.name}</strong></div>
       <div class="loadout-row"><span>专属技能</span><strong>${curHero.skillIcon} ${curHero.skillName}</strong></div>
-      <div class="loadout-row"><span>主武器</span><strong>${w.icon} ${w.name}</strong></div>
-      <div class="loadout-row"><span>护甲/格数</span><strong>🛡️+${a.maxShield} · 🎒${b.slots} 🔒${sb.slots}</strong></div>
+      <div class="loadout-row">
+        <span>主武器 (${wDur.pct}%)</span>
+        <strong style="color:${wDur.pct <= 30 ? '#ef4444' : 'inherit'}">${w.icon} ${w.name}</strong>
+      </div>
+      <div class="loadout-row">
+        <span>防具 (${aDur.pct}%)</span>
+        <strong style="color:${aDur.pct <= 30 ? '#ef4444' : 'inherit'}">🛡️+${a.maxShield} · 🎒${b.slots} 🔒${sb.slots}</strong>
+      </div>
     `;
 
     const cloudSt = typeof Cloud !== 'undefined' ? Cloud.getSession() : { loggedIn: false };
@@ -8102,28 +8432,79 @@ const App = (() => {
   }
 
   function renderShopTab(panel) {
-    const renderGroup = (title, list, ownedArr, equippedId, kind, extraFn) => `
+    const renderRepairSection = () => `
+      <div class="section-h">
+        <span>🔧 修理包补给（对应品阶修理武器与防具）</span>
+      </div>
+      <div class="shop-grid">
+        ${REPAIR_KITS.map(k => {
+          const cnt = save.repairKits[k.id] || 0;
+          return `
+            <div class="shop-card">
+              <div>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                  <strong style="font-size:14px;">${k.icon} ${k.name}</strong>
+                  <span class="loot-badge" style="background:${k.color};">持有 ${cnt}</span>
+                </div>
+                <div style="font-size:11.5px;color:#475569;margin-top:4px;line-height:1.4;">${k.desc}</div>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">
+                <strong style="font-size:13px;color:#b45309;">${formatMoney(k.price)}</strong>
+                <button class="btn btn-sm btn-gold" ${save.money < k.price ? 'disabled' : ''} onclick="App.buyRepairKit('${k.id}')">购买 +1</button>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+
+    const renderGroup = (title, list, ownedArr, equippedId, kind, extraFn, hasDurability = false) => `
       <div class="section-h"><span>${title}</span></div>
       <div class="shop-grid">
         ${list.map(item => {
           const owned = ownedArr.includes(item.id);
           const eq = equippedId === item.id;
+          let durHtml = '';
+          let repairBtn = '';
+          if (hasDurability && owned) {
+            const d = getItemDurability(kind, item.id);
+            const cls = d.pct <= 30 ? 'bad' : d.pct <= 65 ? 'warn' : '';
+            durHtml = `
+              <div class="dur-bar-wrap">
+                <span style="color:${d.pct <= 30 ? '#ef4444' : '#475569'};">${d.tier}阶 · 耐久 ${d.cur}/${d.max}</span>
+                <div class="dur-track"><div class="dur-fill ${cls}" style="width:${d.pct}%"></div></div>
+              </div>
+            `;
+            if (d.cur < d.max) {
+              const kit = findUsableRepairKit(d.tier);
+              const minKit = findMinRequiredKit(d.tier);
+              if (kit) {
+                repairBtn = `<button class="btn btn-sm btn-green" onclick="App.repairEquipment('${kind}','${item.id}')">🔧 修理(${kit.icon})</button>`;
+              } else {
+                repairBtn = `<button class="btn btn-sm btn-gold" ${save.money < minKit.price ? 'disabled' : ''} title="需${minKit.name}" onclick="App.buyAndRepair('${kind}','${item.id}','${minKit.id}')">🔧 ${formatMoney(minKit.price)}</button>`;
+              }
+            }
+          }
           return `
             <div class="shop-card ${eq ? 'equipped' : ''}">
               <div>
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-                  <strong style="font-size:14.5px;">${item.icon ? item.icon + ' ' : ''}${item.name}</strong>
+                  <strong style="font-size:14px;">${item.icon ? item.icon + ' ' : ''}${item.name}</strong>
                   ${eq ? '<span class="loot-badge" style="background:#0ea5e9;">装备中</span>' : ''}
                 </div>
                 <div style="font-size:11.5px;color:#475569;margin-top:4px;line-height:1.4;">${item.desc}</div>
                 <div style="font-size:11.5px;font-weight:800;color:#1d4ed8;margin-top:5px;">${extraFn(item)}</div>
+                ${durHtml}
               </div>
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:6px;flex-wrap:wrap;">
                 <strong style="font-size:13px;color:#b45309;">${owned ? '已拥有' : formatMoney(item.price)}</strong>
-                ${owned
-                  ? `<button class="btn btn-sm ${eq ? '' : 'btn-primary'}" ${eq ? 'disabled' : ''} onclick="App.equipItem('${kind}','${item.id}')">${eq ? '已装备' : '装备'}</button>`
-                  : `<button class="btn btn-sm btn-gold" ${save.money < item.price ? 'disabled' : ''} onclick="App.buyItem('${kind}','${item.id}')">购买</button>`
-                }
+                <div style="display:flex;gap:5px;">
+                  ${repairBtn}
+                  ${owned
+                    ? `<button class="btn btn-sm ${eq ? '' : 'btn-primary'}" ${eq ? 'disabled' : ''} onclick="App.equipItem('${kind}','${item.id}')">${eq ? '已装备' : '装备'}</button>`
+                    : `<button class="btn btn-sm btn-gold" ${save.money < item.price ? 'disabled' : ''} onclick="App.buyItem('${kind}','${item.id}')">购买</button>`
+                  }
+                </div>
               </div>
             </div>
           `;
@@ -8132,10 +8513,11 @@ const App = (() => {
     `;
 
     panel.innerHTML =
+      renderRepairSection() +
       renderGroup(`🔫 卡通军火库（${WEAPONS.length}款）`, WEAPONS, save.ownedWeapons, save.equipped.weaponId, 'weapon',
-        w => `伤害 ${w.damage}${w.pellets > 1 ? '×' + w.pellets : ''} · 弹匣 ${w.magSize} · ${w.tag || w.type}`) +
+        w => `伤害 ${w.damage}${w.pellets > 1 ? '×' + w.pellets : ''} · 弹匣 ${w.magSize} · ${w.tag || w.type}`, true) +
       renderGroup(`🛡️ 潮汐护甲（${ARMORS.length}款）`, ARMORS, save.ownedArmors, save.equipped.armorId, 'armor',
-        a => `护盾 +${a.maxShield}${a.hpBonus ? ' · 生命+' + a.hpBonus : ''} · 减伤 ${Math.round(a.dmgReduce * 100)}%${a.tier >= 4 ? ' · 自动回盾' : ''}`) +
+        a => `${a.tier}阶 · 护盾 +${a.maxShield}${a.hpBonus ? ' · 生命+' + a.hpBonus : ''} · 减伤 ${Math.round(a.dmgReduce * 100)}%${a.tier >= 4 ? ' · 自动回盾' : ''}`, true) +
       renderGroup(`🎒 扩容背包（${BACKPACKS.length}款）`, BACKPACKS, save.ownedBackpacks, save.equipped.backpackId, 'backpack',
         b => `局内可携带 ${b.slots} 件战利品`) +
       renderGroup(`🔒 安全箱升级（${SAFEBOXES.length}款）`, SAFEBOXES, save.ownedSafeboxes, save.equipped.safeboxId, 'safebox',
@@ -8623,12 +9005,62 @@ const App = (() => {
     if (!item || save.money < item.price) return;
     save.money -= item.price;
     if (!save[mapCfg.owned].includes(id)) save[mapCfg.owned].push(id);
+    if (kind === 'weapon') save.weaponDurability[id] = item.maxDurability || 100;
+    if (kind === 'armor') save.armorDurability[id] = item.maxDurability || 100;
     save.equipped[mapCfg.eq] = id;
+    if (kind === 'skin') {
+      const sk = SKIN_BY_ID[id];
+      if (sk && sk.heroId) save.equipped.heroId = sk.heroId;
+      mascotMood = 'default';
+    }
     SFX.lootReveal('epic');
     mascotMood = 'cheer';
     mascotLine = `太棒啦！已解锁并装备【${item.name}】，快去实战试试吧～🐳✨`;
     persist();
     showToast(`✨ 购买并装备【${item.name}】！`, 'good');
+    renderLobby();
+  }
+
+  function buyRepairKit(kitId) {
+    const k = REPAIR_KITS.find(x => x.id === kitId);
+    if (!k || save.money < k.price) return;
+    save.money -= k.price;
+    save.repairKits[k.id] = (save.repairKits[k.id] || 0) + 1;
+    SFX.pickup();
+    persist();
+    showToast(`${k.icon} 购入 1 个【${k.name}】`, 'good', 2000);
+    renderLobby();
+  }
+
+  function repairEquipment(kind, id) {
+    const d = getItemDurability(kind, id);
+    if (d.cur >= d.max) return;
+    const kit = findUsableRepairKit(d.tier);
+    if (!kit) {
+      showToast(`缺少能修理 ${d.tier} 阶装备的修理包，请先在上方购买！`, 'warn', 2400);
+      return;
+    }
+    save.repairKits[kit.id]--;
+    const newDur = Math.min(d.max, d.cur + kit.repairAmount);
+    if (kind === 'weapon') save.weaponDurability[id] = newDur;
+    else save.armorDurability[id] = newDur;
+    SFX.reload();
+    persist();
+    showToast(`🔧 已使用【${kit.name}】修复【${d.def.name}】至 ${newDur}/${d.max}`, 'good', 2200);
+    renderLobby();
+  }
+
+  function buyAndRepair(kind, id, kitId) {
+    const kit = REPAIR_KITS.find(x => x.id === kitId);
+    const d = getItemDurability(kind, id);
+    if (!kit || save.money < kit.price || d.cur >= d.max) return;
+    save.money -= kit.price;
+    const newDur = Math.min(d.max, d.cur + kit.repairAmount);
+    if (kind === 'weapon') save.weaponDurability[id] = newDur;
+    else save.armorDurability[id] = newDur;
+    SFX.reload();
+    persist();
+    showToast(`🔧 花费 ${formatMoney(kit.price)} 修理【${d.def.name}】至 ${newDur}/${d.max}`, 'good', 2200);
     renderLobby();
   }
 
@@ -8754,12 +9186,17 @@ const App = (() => {
       });
     }
 
+    const wDurInfo = getItemDurability('weapon', save.equipped.weaponId);
+    const aDurInfo = getItemDurability('armor', save.equipped.armorId);
+
     RaidEngine.startRaid({
       mapId: save.selectedMapId,
       difficultyId: save.selectedDifficultyId || 'normal',
       raidSeed,
       weaponId: save.equipped.weaponId,
       armorId: save.equipped.armorId,
+      weaponDurability: wDurInfo.cur,
+      armorDurability: aDurInfo.cur,
       backpackId: save.equipped.backpackId,
       safeboxId: save.equipped.safeboxId,
       skinId: save.equipped.skinId,
@@ -8799,6 +9236,18 @@ const App = (() => {
     $('raidValText').textContent = `💰 ${formatMoney(h.totalValue)}  |  🎒 ${h.bagCount}/${h.bagSlots}  🔒 ${h.safeCount}/${h.safeSlots}`;
     $('weaponHudText').textContent = `${h.weaponIcon} ${h.weaponName}`;
     $('ammoText').textContent = h.reloading ? '换弹中...' : `${h.ammo} / ${h.magSize}`;
+    const wDurEl = $('weaponDurHud');
+    if (wDurEl && h.weaponMaxDurability) {
+      const wp = Math.round((h.weaponDurability / h.weaponMaxDurability) * 100);
+      wDurEl.textContent = `🔧 ${h.weaponDurability}/${h.weaponMaxDurability}`;
+      wDurEl.style.color = wp <= 0 ? '#ef4444' : wp <= 30 ? '#fbbf24' : '#93c5fd';
+    }
+    const aDurEl = $('armorDurHud');
+    if (aDurEl && h.armorMaxDurability) {
+      const ap = Math.round((h.armorDurability / h.armorMaxDurability) * 100);
+      aDurEl.textContent = `🛡️ 甲耐 ${h.armorDurability}/${h.armorMaxDurability}`;
+      aDurEl.style.color = ap <= 0 ? '#ef4444' : ap <= 30 ? '#fbbf24' : '#cbd5e1';
+    }
     $('medBadge').textContent = `x${h.medkits}`;
     if (h.heroDef) {
       const si = $('skillBtnIcon');
@@ -8905,9 +9354,48 @@ const App = (() => {
     }
   }
 
+  function repairInRaid(kind, kitId) {
+    const kit = REPAIR_KITS.find(x => x.id === kitId);
+    if (!kit || (save.repairKits[kitId] || 0) <= 0) return;
+    const h = RaidEngine.getHUDState();
+    if (!h) return;
+    const tier = kind === 'weapon' ? h.weaponTier : h.armorTier;
+    if (kit.maxTier < tier) {
+      showToast(`该修理包最高修 ${kit.maxTier} 阶，当前装备为 ${tier} 阶！`, 'warn');
+      return;
+    }
+    save.repairKits[kitId]--;
+    RaidEngine.applyFieldRepair(kind, kit.repairAmount);
+    persist();
+    renderBagModal(RaidEngine.getHUDState());
+  }
+
   function renderBagModal(h) {
     if (!h) return;
+    const wKit = findUsableRepairKit(h.weaponTier || 1);
+    const aKit = findUsableRepairKit(h.armorTier || 1);
     $('bagModalBody').innerHTML = `
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-bottom:10px;">
+        <div style="padding:8px 10px;border-radius:12px;border:2px solid var(--ink);background:#f8fafc;">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;">
+            <span>${h.weaponIcon} ${h.weaponName} (${h.weaponTier}阶)</span>
+            <span>${h.weaponDurability}/${h.weaponMaxDurability}</span>
+          </div>
+          ${wKit && h.weaponDurability < h.weaponMaxDurability
+            ? `<button class="btn btn-sm btn-green" style="width:100%;margin-top:5px;" onclick="App.repairInRaid('weapon','${wKit.id}')">🔧 用${wKit.name}(+${wKit.repairAmount})</button>`
+            : `<div style="font-size:11px;color:#64748b;margin-top:4px;">${h.weaponDurability >= h.weaponMaxDurability ? '耐久满格' : '无可用同阶修理包'}</div>`}
+        </div>
+        <div style="padding:8px 10px;border-radius:12px;border:2px solid var(--ink);background:#f8fafc;">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;">
+            <span>🛡️ ${h.armorName} (${h.armorTier}阶)</span>
+            <span>${h.armorDurability}/${h.armorMaxDurability}</span>
+          </div>
+          ${aKit && h.armorDurability < h.armorMaxDurability
+            ? `<button class="btn btn-sm btn-green" style="width:100%;margin-top:5px;" onclick="App.repairInRaid('armor','${aKit.id}')">🔧 用${aKit.name}(+${aKit.repairAmount})</button>`
+            : `<div style="font-size:11px;color:#64748b;margin-top:4px;">${h.armorDurability >= h.armorMaxDurability ? '耐久满格' : '无可用同阶修理包'}</div>`}
+        </div>
+      </div>
+
       <div class="section-h">
         <span>🔒 安全箱（${h.safeCount}/${h.safeSlots} · 阵亡绝不掉落 · ${formatMoney(h.safeValue)}）</span>
       </div>
@@ -8957,6 +9445,14 @@ const App = (() => {
     save.stats.kills += res.kills;
     if (res.success) save.stats.extracts++;
     if (res.totalValue > save.stats.bestRun) save.stats.bestRun = res.totalValue;
+
+    // 同步局内武器与防具损耗后的剩余耐久度
+    if (res.weaponId && typeof res.weaponDurability === 'number') {
+      save.weaponDurability[res.weaponId] = Math.max(0, res.weaponDurability);
+    }
+    if (res.armorId && typeof res.armorDurability === 'number') {
+      save.armorDurability[res.armorId] = Math.max(0, res.armorDurability);
+    }
 
     // 带回的物品全部入库并点亮图鉴
     let hasMythic = false;
@@ -9375,6 +9871,10 @@ const App = (() => {
     sellTrash,
     sellAllStash,
     buyItem,
+    buyRepairKit,
+    repairEquipment,
+    buyAndRepair,
+    repairInRaid,
     equipItem,
     createCoopRoom,
     joinCoopRoom,

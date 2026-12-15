@@ -51,27 +51,31 @@ const RaidEngine = (() => {
   function randInt(min, max) { return Math.floor(rand(min, max + 1)); }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
-  // 按稀有度权重与当前难度爆率抽取战利品（已收紧出货率，让大金/大红真正稀缺刺激！）
-  function rollLootItem(mapDef, tierBoost = 0, forceMythic = false, diffDef = DIFFICULTIES[1], specificId = null) {
+  // 按稀有度权重与当前难度爆率抽取战利品（进一步收紧大金/大红爆率，稀世感拉满！）
+  function rollLootItem(mapDef, tierBoost = 0, forceRarity = null, diffDef = DIFFICULTIES[1], specificId = null) {
     const d = diffDef || DIFFICULTIES[1];
     const totalMult = mapDef.lootMult * (d.valueMult || 1);
     if (specificId && LOOT_BY_ID[specificId]) {
       return makeLootInstance(LOOT_BY_ID[specificId], totalMult);
     }
-    if (forceMythic) {
+    if (forceRarity === true || forceRarity === 'mythic') {
       const mythics = LOOT_ITEMS.filter(i => i.rarity === 'mythic' && i.id !== 'open_weights');
       return makeLootInstance(mythics[randInt(0, mythics.length - 1)], totalMult);
+    }
+    if (forceRarity === 'legend') {
+      const legs = LOOT_ITEMS.filter(i => i.rarity === 'legend');
+      return makeLootInstance(legs[randInt(0, legs.length - 1)], totalMult);
     }
     const base = mapDef.rarityBias;
     const boost = Math.max(-0.5, tierBoost + (d.tierBoost || 0));
     const rMult = d.rarityMult || 1;
     const weights = {
-      common:   Math.max(8.0, base.common - boost * 6.0),
-      uncommon: Math.max(8.0, base.uncommon - boost * 2.0),
-      rare:     Math.max(6.0, base.rare + boost * 2.8),
-      epic:     Math.max(2.0, (base.epic + boost * 2.4) * (0.85 + 0.15 * rMult)),
-      legend:   Math.max(0.4, (base.legend + boost * 1.45) * rMult),
-      mythic:   Math.max(0.08, (base.mythic + boost * 0.42) * rMult),
+      common:   Math.max(12.0, base.common - boost * 4.5),
+      uncommon: Math.max(10.0, base.uncommon - boost * 1.4),
+      rare:     Math.max(6.0, base.rare + boost * 2.5),
+      epic:     Math.max(1.8, (base.epic + boost * 1.9) * (0.88 + 0.12 * rMult)),
+      legend:   Math.max(0.22, (base.legend + boost * 0.72) * rMult),
+      mythic:   Math.max(0.03, (base.mythic + boost * 0.16) * rMult),
     };
     const entries = Object.entries(weights);
     const total = entries.reduce((s, [, w]) => s + w, 0);
@@ -514,6 +518,11 @@ const RaidEngine = (() => {
     const activeSkin = Art.getSkin(config.skinId || 'azure');
     const heroDef = (typeof HERO_BY_ID !== 'undefined' && HERO_BY_ID[activeSkin.heroId]) || HEROES[0];
     const playerMaxHp = Math.max(80, 100 + (heroDef.hpBonus || 0) + (armor.hpBonus || 0));
+    const wMaxDur = weapon.maxDurability || 100;
+    const aMaxDur = armor.maxDurability || 100;
+    const wDur = clamp(config.weaponDurability ?? wMaxDur, 0, wMaxDur);
+    const aDur = clamp(config.armorDurability ?? aMaxDur, 0, aMaxDur);
+    const initMaxShield = aDur <= 0 ? 0 : (aDur / aMaxDur <= 0.30 ? Math.round(armor.maxShield * 0.65) : armor.maxShield);
 
     state = {
       raidSeed,
@@ -533,6 +542,8 @@ const RaidEngine = (() => {
       doubaoKilled: false,
       searchedBoxes: 0,
       searchedSafes: 0,
+      warnedLowWepDur: wDur / wMaxDur <= 0.30,
+      warnedLowArmDur: aDur / aMaxDur <= 0.30,
       ended: false,
       remotePlayers: new Map(),
       netSyncAccum: 0,
@@ -548,10 +559,14 @@ const RaidEngine = (() => {
         angle: -0.4,
         hp: playerMaxHp,
         maxHp: playerMaxHp,
-        shield: armor.maxShield,
-        maxShield: armor.maxShield,
+        shield: initMaxShield,
+        maxShield: initMaxShield,
         armor,
         weapon,
+        weaponDurability: wDur,
+        weaponMaxDurability: wMaxDur,
+        armorDurability: aDur,
+        armorMaxDurability: aMaxDur,
         ammo: weapon.magSize,
         fireCd: 0,
         reloadTimer: 0,
@@ -1257,15 +1272,17 @@ const RaidEngine = (() => {
         const d = state.diffDef || DIFFICULTIES[1];
         const items = [];
         if (def.secretRewardId) {
-          items.push(rollLootItem(state.mapDef, 3, true, d, def.secretRewardId));
-          items.push(rollLootItem(state.mapDef, 2.2, false, d));
+          items.push(rollLootItem(state.mapDef, 3, 'mythic', d, def.secretRewardId));
+          items.push(rollLootItem(state.mapDef, 2.0, 'legend', d));
+        } else if (def.bossMythicChance) {
+          const mChance = def.bossMythicChance * (d.id === 'extreme' ? 1.55 : d.id === 'hard' ? 1.25 : d.id === 'easy' ? 0.55 : 1.0);
+          items.push(rollLootItem(state.mapDef, 2.0, rnd() < mChance ? 'mythic' : 'legend', d));
         } else if (def.guaranteedMythic) {
-          items.push(rollLootItem(state.mapDef, 2.5, true, d));
-          if (d.id === 'extreme') items.push(rollLootItem(state.mapDef, 2.0, false, d));
+          items.push(rollLootItem(state.mapDef, 2.2, 'mythic', d));
         }
-        const extraRoll = (d.id === 'extreme' || (d.id === 'hard' && rnd() < 0.45)) ? 1 : 0;
+        const extraRoll = (d.id === 'extreme' || (d.id === 'hard' && rnd() < 0.40)) ? 1 : 0;
         for (let k = 0; k < def.lootRolls + extraRoll; k++) {
-          items.push(rollLootItem(state.mapDef, e.isBoss ? 1.6 : e.isElite ? 1.25 : e.typeId === 'crab' ? 0.95 : 0.45, false, d));
+          items.push(rollLootItem(state.mapDef, e.isBoss ? 1.15 : e.isElite ? 0.85 : e.typeId === 'crab' ? 0.65 : 0.30, false, d));
         }
         clearSeed();
         state.map.containers.push({
@@ -1293,7 +1310,28 @@ const RaidEngine = (() => {
   function damagePlayer(rawDmg) {
     const p = state.player;
     if (p.dashTimer > 0 || state.ended) return;
-    let dmg = Math.max(2, Math.round(rawDmg * (1 - p.armor.dmgReduce)));
+
+    // 防具耐久折算减伤与盾限
+    const aRatio = p.armorMaxDurability > 0 ? p.armorDurability / p.armorMaxDurability : 1;
+    const effReduce = aRatio <= 0 ? 0 : (aRatio <= 0.30 ? p.armor.dmgReduce * 0.55 : p.armor.dmgReduce);
+    if (p.armorDurability > 0) {
+      p.armorDurability = Math.max(0, +(p.armorDurability - Math.max(0.45, rawDmg * 0.14)).toFixed(1));
+      const newRatio = p.armorDurability / p.armorMaxDurability;
+      if (newRatio <= 0) {
+        p.maxShield = 0;
+        p.shield = 0;
+        if (callbacks.onToast) callbacks.onToast('🛡️ 警告！防具耐久已耗尽损坏，护盾与减伤失效！', 'warn', 3200);
+      } else if (newRatio <= 0.30) {
+        p.maxShield = Math.round(p.armor.maxShield * 0.65);
+        p.shield = Math.min(p.shield, p.maxShield);
+        if (!state.warnedLowArmDur) {
+          state.warnedLowArmDur = true;
+          if (callbacks.onToast) callbacks.onToast('⚠️ 防具耐久低于 30%，防护能力已下降！', 'warn', 2800);
+        }
+      }
+    }
+
+    let dmg = Math.max(2, Math.round(rawDmg * (1 - effReduce)));
     if (p.shield > 0) {
       const absorb = Math.min(p.shield, dmg);
       p.shield -= absorb;
@@ -1347,7 +1385,7 @@ const RaidEngine = (() => {
         x: bx, y: by,
         vx: Math.cos(ang) * w.bulletSpeed,
         vy: Math.sin(ang) * w.bulletSpeed,
-        damage: w.damage,
+        damage: Math.max(4, Math.round(w.damage * (w.dmgMultOverride || 1))),
         color: w.color,
         radius,
         pierce: !!w.pierce,
@@ -1375,15 +1413,33 @@ const RaidEngine = (() => {
       return;
     }
 
+    const wRatio = p.weaponMaxDurability > 0 ? p.weaponDurability / p.weaponMaxDurability : 1;
+    const dmgMult = wRatio <= 0 ? 0.48 : wRatio <= 0.30 ? 0.78 : 1.0;
+    const rateMult = wRatio <= 0 ? 1.38 : wRatio <= 0.30 ? 1.15 : 1.0;
+
     p.ammo--;
-    p.fireCd = w.fireRate;
+    p.fireCd = w.fireRate * rateMult;
     p.recoil = 1;
     p.muzzleFlash = 0.06;
+
+    // 消耗武器耐久度
+    if (p.weaponDurability > 0) {
+      const wear = 4.2 / Math.max(8, w.magSize);
+      p.weaponDurability = Math.max(0, +(p.weaponDurability - wear).toFixed(2));
+      const nr = p.weaponDurability / p.weaponMaxDurability;
+      if (nr <= 0) {
+        if (callbacks.onToast) callbacks.onToast('🔫 武器耐久已耗尽！伤害与射速大幅降低，返航记得修理！', 'warn', 3200);
+      } else if (nr <= 0.30 && !state.warnedLowWepDur) {
+        state.warnedLowWepDur = true;
+        if (callbacks.onToast) callbacks.onToast('⚠️ 武器耐久低于 30%，出现磨损降伤！', 'warn', 2800);
+      }
+    }
+
     SFX.shoot(w.type);
     // 开枪枪声会吸引周围 480px 内的警戒敌人！
     alertNearbyEnemies(p.x, p.y, 480);
 
-    spawnWeaponBullets(p.x, p.y, p.angle, w, false);
+    spawnWeaponBullets(p.x, p.y, p.angle, { ...w, dmgMultOverride: dmgMult }, false);
 
     if (p.ammo === 0) triggerReload();
     if (typeof Net !== 'undefined') {
@@ -1526,6 +1582,10 @@ const RaidEngine = (() => {
     const lostItems = success ? [] : [...state.bag];
     const totalValue = keptItems.reduce((s, i) => s + i.value, 0);
     const lostValue = lostItems.reduce((s, i) => s + i.value, 0);
+    const finalWeaponId = state.player.weapon.id;
+    const finalWeaponDur = Math.round(state.player.weaponDurability);
+    const finalArmorId = state.player.armor.id;
+    const finalArmorDur = Math.round(state.player.armorDurability);
 
     if (success) SFX.victory();
     else SFX.defeat();
@@ -1545,6 +1605,10 @@ const RaidEngine = (() => {
           kills: state.kills,
           bossKilled: state.bossKilled,
           timeUsed: Math.round(state.time),
+          weaponId: finalWeaponId,
+          weaponDurability: finalWeaponDur,
+          armorId: finalArmorId,
+          armorDurability: finalArmorDur,
         });
       }
     }, 350);
@@ -1586,9 +1650,11 @@ const RaidEngine = (() => {
     if (p.hurtFlash > 0) p.hurtFlash -= dt;
     if (p.joyFlash > 0) p.joyFlash -= dt;
 
-    // 高阶护甲自动回盾（4阶起逐渐增强：3.5 / 6 / 8.5 / 12 每秒）
-    if (p.armor.tier >= 4 && p.shield < p.maxShield && p.hurtFlash <= 0) {
-      const regenRate = p.armor.tier >= 7 ? 12 : p.armor.tier >= 6 ? 8.5 : p.armor.tier >= 5 ? 6 : 3.5;
+    // 高阶护甲自动回盾（受当前护甲耐久影响）
+    if (p.armor.tier >= 4 && p.armorDurability > 0 && p.shield < p.maxShield && p.hurtFlash <= 0) {
+      const aRatio = p.armorDurability / p.armorMaxDurability;
+      const baseRegen = p.armor.tier >= 7 ? 12 : p.armor.tier >= 6 ? 8.5 : p.armor.tier >= 5 ? 6 : 3.5;
+      const regenRate = aRatio <= 0.30 ? baseRegen * 0.5 : baseRegen;
       p.shield = Math.min(p.maxShield, p.shield + dt * regenRate);
     }
 
@@ -2601,6 +2667,15 @@ const RaidEngine = (() => {
       reloading: p.reloadTimer > 0,
       weaponName: p.weapon.name,
       weaponIcon: p.weapon.icon,
+      weaponId: p.weapon.id,
+      weaponTier: p.weapon.tier || 1,
+      weaponDurability: Math.round(p.weaponDurability),
+      weaponMaxDurability: p.weaponMaxDurability,
+      armorName: p.armor.name,
+      armorId: p.armor.id,
+      armorTier: p.armor.tier || 1,
+      armorDurability: Math.round(p.armorDurability),
+      armorMaxDurability: p.armorMaxDurability,
       medkits: p.medkits,
       dashCd: Math.max(0, p.dashCd),
       skillCd: Math.max(0, p.skillCd),
@@ -2645,6 +2720,25 @@ const RaidEngine = (() => {
     lootAllRevealed,
     moveBagSafe,
     dropItem,
+    applyFieldRepair(kind, amount) {
+      if (!state || state.ended) return false;
+      const p = state.player;
+      if (kind === 'weapon') {
+        p.weaponDurability = Math.min(p.weaponMaxDurability, p.weaponDurability + amount);
+        state.warnedLowWepDur = p.weaponDurability / p.weaponMaxDurability <= 0.30;
+        spawnFloatText(p.x, p.y - 36, `🔧 武器耐久+${amount}`, '#38bdf8');
+      } else {
+        p.armorDurability = Math.min(p.armorMaxDurability, p.armorDurability + amount);
+        state.warnedLowArmDur = p.armorDurability / p.armorMaxDurability <= 0.30;
+        const aRatio = p.armorDurability / p.armorMaxDurability;
+        p.maxShield = aRatio <= 0 ? 0 : (aRatio <= 0.30 ? Math.round(p.armor.maxShield * 0.65) : p.armor.maxShield);
+        p.shield = Math.min(p.maxShield, p.shield + Math.round(amount * 0.4));
+        spawnFloatText(p.x, p.y - 36, `🛡️ 防具耐久+${amount}`, '#4ade80');
+      }
+      SFX.reload();
+      if (callbacks.onHUDUpdate) callbacks.onHUDUpdate(getHUDState());
+      return true;
+    },
     getHUDState,
     setTouchFire(v) { input.touchFireBtn = !!v; if (v) input.aimMode = 'touch'; },
     toggleAutoAim() { input.autoAim = !input.autoAim; return input.autoAim; },

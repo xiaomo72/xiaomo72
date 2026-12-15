@@ -1,7 +1,14 @@
 // ==================== 纯 Web Audio 动漫音效合成器 ====================
 const SFX = (() => {
   let ctx = null;
-  let muted = false;
+  let muted = false, lastEnemy=-1;
+  try{muted=localStorage.getItem('whale.muted')==='1';}catch{}
+  function setMuted(m){
+    muted=!!m;
+    try{localStorage.setItem('whale.muted',muted?'1':'0');}catch{}
+    if(typeof Music!=='undefined') Music.sync();
+    return muted;
+  }
 
   function ensure() {
     if (muted) return null;
@@ -59,12 +66,20 @@ const SFX = (() => {
   }
 
   return {
+    context:ensure,
     unlock() { ensure(); },
     isMuted() { return muted; },
-    setMuted(m) { muted = !!m; },
-    toggleMute() { muted = !muted; return muted; },
+    setMuted,
+    toggleMute() { return setMuted(!muted); },
 
     shoot(weaponType) {
+      if(weaponType==='ENEMY'){
+        const c=ensure();
+        if(!c||c.currentTime-lastEnemy<.16)return;
+        lastEnemy=c.currentTime;
+        tone(220,.09,'sine',.043,96);
+        return;
+      }
       if (weaponType === 'SMG') {
         tone(540, 0.06, 'triangle', 0.10, 210);
         noise(0.04, 0.06, 2600);
@@ -227,6 +242,10 @@ const SFX = (() => {
       tone(220, 0.65, 'sawtooth', 0.12, 110, 0.72);
     },
 
+    resonance(boss){
+      tone(boss?108:315,.34,'sine',boss ? .095:.046,boss?49:180);
+      if(boss)tone(73,.45,'sine',.055,45,.1);
+    },
     heavySlam() {
       // 肌肉重拳砸地震波！
       tone(130, 0.36, 'sawtooth', 0.18, 36);

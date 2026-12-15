@@ -900,7 +900,7 @@ const RaidEngine = (() => {
       safe: [],
 
       enemies,
-      bullets: [],
+      bullets: [], impacts: [], musicTick:0, threat:0, musicUntil:0,
       particles: [],
       floatTexts: [],
       shockwaves: [],
@@ -933,6 +933,7 @@ const RaidEngine = (() => {
     running = true;
     lastTs = performance.now();
     SFX.unlock();
+    Music.play(mapDef.id);
 
     if (callbacks.onToast) {
       if (state.arena) callbacks.onToast(`第 ${state.player.team+1} 队 · ${config.roster.filter(x=>x.startsWith('wh_')).length} 真人 · ${config.roster.filter(x=>x.startsWith('bot_')).length} 人机 · 青色队友免伤 · 前5秒免怪伤`, 'good',3200);
@@ -945,6 +946,7 @@ const RaidEngine = (() => {
   }
 
   function stopRaid() {
+    Music.play("harbor");
     running = false;
     cancelAnimationFrame(rafId);
     unbindInputs();
@@ -1871,13 +1873,22 @@ const RaidEngine = (() => {
 
     if (msg.raidSeed !== state.raidSeed) return;
     if (state.arena?.receive(msg)) return;
+    if(msg.t==='telegraph'){
+      if(!state.arena?.isLeader(msg.sid))return;
+      const e=state.enemies.find(a=>a.id===msg.eid&&a.hp>0);
+      if(!e)return;
+      if(msg.key==='cancel'){e.cast=null;return;}
+      if(!Object.hasOwn(moves,msg.key)||![msg.x,msg.y,msg.tx,msg.ty].every(Number.isFinite))return;
+      cast(e,msg.key,msg.tx,msg.ty,!!msg.hard,{x:msg.x,y:msg.y});
+      return;
+    }
     if (state.arena && msg.t==='secret_request' && state.arena.owns()) checkSecretBossTrigger({request:true,progress:msg.progress});
     if (state.arena && msg.t==='secret_spawn' && state.arena.isLeader(msg.sid) &&
         Number.isFinite(msg.x) && Number.isFinite(msg.y)) checkSecretBossTrigger(msg);
     if (state.arena && msg.t==='slam' && state.arena.isLeader(msg.sid) &&
         Math.hypot(state.player.x-msg.x,state.player.y-msg.y)<=150) {
       const boss=state.enemies.find(e=>e.isSecretBoss);
-      if (boss) damagePlayer(boss.damage+5);
+      if (boss && hasLineOfSight(msg.x,msg.y,state.player.x,state.player.y,state.map.walls)) damagePlayer(boss.damage+5);
     }
     if (msg.t === 'pos') {
       const w = WEAPONS.find(x => x.id === msg.weaponId) || WEAPONS[0];
@@ -2015,6 +2026,7 @@ const RaidEngine = (() => {
     const finalArmorId = state.player.armor.id;
     const finalArmorDur = Math.round(state.player.armorDurability);
 
+    Music.play("harbor");
     if (success) SFX.victory();
     else SFX.defeat();
 
@@ -2044,6 +2056,150 @@ const RaidEngine = (() => {
     }, 350);
   }
 
+  // Geometry is shared between warning paint and the single damage check.
+  const patterns={
+    diver:['bubble','shot'],octo:['ink','sweep'],crab:['claw','shot','crush'],
+    eel:['arc','arc','shot'],jelly:['bloom','halo'],ray:['frost','fork'],
+    doubao:['echo','beat','shot'],boss:['tide','rift','vortex','shot'],
+    muscle_liang:['quake','cross','fist','shot']
+  };
+  const moves={
+    bubble:['泡爆',.88,'#ffa45c'],ink:['墨池',.95,'#cb79ff'],sweep:['触腕',.79,'#dd79ff'],
+    pincer:['夹击',.97,'#ff9655'],claw:['钳击',.83,'#ff9856'],crush:['碎甲震',.94,'#ff9655'],arc:['闪电',.66,'#ffdd65'],
+    bloom:['星灯',1.05,'#fe83ce'],halo:['光环',1.02,'#ff87e3'],frost:['冰痕',.87,'#78dcff'],
+    fork:['双翼',.9,'#94ddff'],echo:['回声',.94,'#ff80bf'],beat:['重拍',.97,'#7fe5ff'],
+    tide:['潮汐断层',1.15,'#ff8065'],rift:['深海裂隙',1.08,'#ff667e'],vortex:['涡心',1.18,'#ff889b'],
+    slam:['震地',.76,'#ffb44d'],quake:['地裂',1,'#ffbe56'],cross:['十字震荡',1.08,'#ffbd50'],fist:['重拳',.92,'#ff944d']
+  };
+  function makeZones(key,x,y,tx,ty,ang,hard) {
+    const zones=[];
+    const circle=(cx,cy,r,inner=0)=>zones.push({shape:'disc',x:cx,y:cy,r,inner});
+    const fan=(r,half)=>zones.push({shape:'fan',x,y,r,ang,half});
+    function line(a,len,width,cx=x,cy=y){
+      const dx=Math.cos(a),dy=Math.sin(a);
+      let lo=0,hi=len;
+      if(!hasLineOfSight(cx,cy,cx+dx*len,cy+dy*len,state.map.walls)){
+        for(let i=0;i<10;i++){
+          const m=(lo+hi)*.5;
+          if(hasLineOfSight(cx,cy,cx+dx*m,cy+dy*m,state.map.walls))lo=m;else hi=m;
+        }
+        len=lo;
+      }
+      zones.push({shape:'line',x:cx,y:cy,ang:a,len,width});
+    }
+    const side=(d,r)=>circle(tx-Math.sin(ang)*d,ty+Math.cos(ang)*d,r);
+    switch(key){
+      case 'bubble':circle(tx,ty,46);break;
+      case 'ink':circle(tx,ty,64);break;
+      case 'sweep':fan(153,1.04);break;
+      case 'pincer':side(-59,65);side(59,65);break;
+      case 'claw':fan(195,.84);break;
+      case 'crush':circle(x,y,137);break;
+      case 'arc':line(ang,266,17);break;
+      case 'bloom':side(-89,35);side(0,44);side(89,35);break;
+      case 'halo':circle(x,y,348,233);break;
+      case 'frost':line(ang,595,24);break;
+      case 'fork':line(ang-.16,566,19);line(ang+.16,566,19);break;
+      case 'echo':side(-112,45);side(0,56);side(112,45);break;
+      case 'beat':circle(x,y,302,155);break;
+      case 'tide':circle(x,y,hard?400:360,hard?174:202);break;
+      case 'rift':for(let i=-1;i<=1;i++)line(ang,683,hard?29:23,x-i*Math.sin(ang)*115,y+i*Math.cos(ang)*115);break;
+      case 'vortex':side(0,hard?88:73);side(-180,52);side(180,52);break;
+      case 'slam':circle(x,y,150);break;
+      case 'quake':circle(x,y,hard?226:190);break;
+      case 'cross':for(let i=0;i<4;i++)line(ang+i*Math.PI/2,292,hard?38:30,tx,ty);break;
+      case 'fist':fan(382,hard ? .71:.56);break;
+    }
+    return zones;
+  }
+  function insideZone(z,p){
+    const dx=p.x-z.x,dy=p.y-z.y,d=Math.hypot(dx,dy);
+    if(z.shape==='disc')return d>=z.inner&&d<=z.r;
+    const forward=dx*Math.cos(z.ang)+dy*Math.sin(z.ang);
+    if(z.shape==='fan')return d<=z.r&&forward>=d*Math.cos(z.half);
+    return forward>=0&&forward<=z.len&&Math.abs(dy*Math.cos(z.ang)-dx*Math.sin(z.ang))<=z.width;
+  }
+  function cast(e,key,tx,ty,hard=false,remote=false){
+    const origin=remote||e;
+    const ang=Math.atan2(ty-origin.y,tx-origin.x);
+    const [label,delay,color]=moves[key];
+    const duration=delay-(hard ? .10:0);
+    e.cast={label,color,key,remaining:duration,duration,ox:origin.x,oy:origin.y,
+      zones:makeZones(key,origin.x,origin.y,tx,ty,ang,hard)};
+    e.vx=e.vy=0;e.angle=ang;
+    if(state.arena&&!remote) Net.sendGame({t:'telegraph',eid:e.id,key,x:e.x,y:e.y,tx,ty,hard});
+  }
+  function castHits(c,a){
+    const walls=state.map.walls;
+    return c.zones.some(z=>insideZone(z,a)&&hasLineOfSight(z.x,z.y,a.x,a.y,walls))&&
+      hasLineOfSight(c.ox,c.oy,a.x,a.y,walls);
+  }
+  function advanceCast(e,dt){
+    const c=e.cast;
+    if(!c)return false;
+    if(e.hp<=0||(e.stunTimer>0&&(!state.arena||state.arena.owns()))){
+      if(state.arena?.owns())Net.sendGame({t:'telegraph',eid:e.id,key:'cancel'});
+      e.cast=null;return false;
+    }
+    c.remaining-=dt;
+    if(c.remaining>0)return true;
+    e.cast=null;
+    const hits=a=>castHits(c,a);
+    const damage=Math.max(1,Math.round(e.damage*(e.isBoss?1.2:1)));
+    if((e.isBoss||e.isElite)&&Math.hypot(state.player.x-c.ox,state.player.y-c.oy)<730)
+      SFX.resonance(e.isBoss);
+    if(hits(state.player))damagePlayer(damage);
+    state.arena?.hazard(hits,damage);
+    state.impacts.push({...c,remaining:.22});
+    return true;
+  }
+  function paintCast(c,impact=false){
+    const k=impact?1:1-c.remaining/c.duration;
+    ctx.save();
+    ctx.fillStyle=ctx.strokeStyle=c.color;
+    for(const z of c.zones){
+      ctx.save();ctx.translate(z.x,z.y);ctx.rotate(z.ang||0);
+      ctx.beginPath();
+      if(z.shape==='disc'){
+        ctx.arc(0,0,z.r,0,Math.PI*2);
+        if(z.inner){ctx.moveTo(z.inner,0);ctx.arc(0,0,z.inner,0,Math.PI*2,true);}
+      }else if(z.shape==='line')ctx.rect(0,-z.width,z.len,z.width*2);
+      else{ctx.moveTo(0,0);ctx.arc(0,0,z.r,-z.half,z.half);ctx.closePath();}
+      ctx.globalAlpha=impact ? .65*c.remaining/.22:.11+.17*k;
+      ctx.fill();ctx.globalAlpha=impact?c.remaining/.22:.93;
+      ctx.lineWidth=impact?5:2.5;ctx.stroke();
+      if(!impact){
+        ctx.strokeStyle='#fff';ctx.lineWidth=2;
+        ctx.beginPath();
+        if(z.shape==='line'){ctx.moveTo(0,0);ctx.lineTo(z.len*k,0);}
+        else ctx.arc(0,0,z.r-3,z.shape==='fan'?-z.half:-Math.PI/2,z.shape==='fan'?z.half*(2*k-1):2*Math.PI*k-Math.PI/2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+  function soundscape(dt){
+    state.musicTick=(state.musicTick||0)-dt;
+    if(state.musicTick>0)return;
+    state.musicTick=.2;
+    const p=state.player;
+    let priority=0;
+    for(const e of state.enemies){
+      if(e.hp<=0||(!e.isBoss&&!e.isElite))continue;
+      const dist=Math.hypot(e.x-p.x,e.y-p.y);
+      if(dist<e.sight&&hasLineOfSight(e.x,e.y,p.x,p.y,state.map.walls))
+        priority=Math.max(priority,e.isSecretBoss?3:e.isBoss?2:1);
+    }
+    if(priority>=state.threat||state.time>=state.musicUntil){
+      state.threat=priority;
+    }
+    if(priority===state.threat&&priority)state.musicUntil=state.time+3;
+    const cue=['','elite','boss','secret'][state.threat];
+    Music.play(cue||(state.activeExtractZone||state.timeLeft<35?'extract':state.mapDef.id));
+  }
+
+
   // ==================== 主循环 Update ====================
   function loop(ts) {
     if (!running || !state) return;
@@ -2059,6 +2215,10 @@ const RaidEngine = (() => {
   function update(dt) {
     if (state.ended) return;
     state.time += dt;
+    soundscape(dt);
+    for(let i=state.impacts.length-1;i>=0;i--){
+      if((state.impacts[i].remaining-=dt)<=0) state.impacts.splice(i,1);
+    }
     if (state.arena) {
       const now=performance.now();
       state.timeLeft -= Math.max(0,(now-(state.clock ?? now))/1000);
@@ -2239,6 +2399,7 @@ const RaidEngine = (() => {
       const e = state.enemies[i];
       if (e.hp <= 0) { state.enemies.splice(i, 1); continue; }
       if (e.hitFlash > 0) e.hitFlash -= dt;
+      if(advanceCast(e,dt))continue;
       if (!simulate) continue;
       const p=arena ? arena.nearest(e) : state.player;
       if (e.alertBubble > 0) e.alertBubble -= dt;
@@ -2335,11 +2496,9 @@ const RaidEngine = (() => {
             spawnParticle(e.x, e.y, rand(-30, 30), rand(-30, 30), 5, e.isSecretBoss ? '#fbbf24' : '#c084fc', 0.25, 'bubble');
           }
           if (e.isSecretBoss && e.lungeTimer <= 0) {
-            SFX.heavySlam();
-            state.camera.shake = Math.max(state.camera.shake, 9);
-            state.shockwaves.push({ x: e.x, y: e.y, r: 16, maxR: 160, life: 0.4, maxLife: 0.4, color: '#fbbf24' });
-            if (arena) Net.sendGame({t:'slam',x:e.x,y:e.y});
-            if (Math.hypot(state.player.x-e.x,state.player.y-e.y)<=150) damagePlayer(e.damage + 5);
+            cast(e,'slam',p.x,p.y,!!e.enraged);
+            e.fireCd=Math.max(e.fireCd,.5);
+            continue;
           }
         } else {
           const idealDist = ENEMY_TYPES[e.typeId].idealDist || (e.typeId === 'octo' ? 115 : e.isBoss ? 225 : e.typeId === 'crab' ? 185 : 200);
@@ -2433,67 +2592,35 @@ const RaidEngine = (() => {
         e.fireCd -= dt;
         if (e.burstLeft > 0) {
           e.burstTick -= dt;
-          if (e.burstTick <= 0 && canSee) {
+          if(!canSee)e.burstLeft=0;
+          else if (e.burstTick <= 0) {
             e.burstLeft--;
             e.burstTick = 0.14;
             shootVolley();
           }
         }
 
-        if (e.isBoss) {
-          if (canSee || distToP < 320) {
-            e.burstCd -= dt;
-            if (e.burstCd <= 0.72 && e.burstCd > 0) {
-              e.chargeTimer = e.burstCd;
-            } else if (e.burstCd <= 0) {
-              e.chargeTimer = 0;
-              e.burstCd = e.enraged ? 2.8 : 3.6;
-              const ringCount = e.enraged ? 14 : 10;
-              const ringSpeed = e.enraged ? 285 : 240;
-              for (let k = 0; k < ringCount; k++) {
-                const ba = e.angle + (k * Math.PI * 2) / ringCount;
-                state.bullets.push({
-                  fromPlayer: false,
-                  x: e.x + Math.cos(ba) * 34,
-                  y: e.y + Math.sin(ba) * 34,
-                  vx: Math.cos(ba) * ringSpeed,
-                  vy: Math.sin(ba) * ringSpeed,
-                  damage: e.damage,
-                  color: e.enraged ? '#f43f5e' : '#2dd4bf',
-                  radius: 7.2,
-                  distLeft: 580,
-                });
-              }
-              // 蓄力激光线落点同步发射预警狙击弹（速度更合理可走位躲避！）
-              if (canSee) {
-                for (let s = -1; s <= 1; s++) {
-                  const ba = e.angle + s * 0.06;
-                  state.bullets.push({
-                    fromPlayer: false,
-                    x: e.x + Math.cos(ba) * 36,
-                    y: e.y + Math.sin(ba) * 36,
-                    vx: Math.cos(ba) * 440,
-                    vy: Math.sin(ba) * 440,
-                    damage: e.damage + 6,
-                    color: '#fde047',
-                    radius: 6.5,
-                    distLeft: 660,
-                  });
-                }
-              }
-              SFX.shoot('SPLASH');
-            }
-          } else {
-            e.chargeTimer = 0;
-          }
-        }
-
-        if (e.fireCd <= 0 && canSee && distToP < e.range) {
-          e.fireCd = e.fireRate * rand(0.84, 1.12);
-          shootVolley();
-          if (e.burstCount > 1) {
-            e.burstLeft = e.burstCount - 1;
-            e.burstTick = 0.15;
+        // Replace a normal attack slot. No overlapping burst during a tell.
+        if(e.fireCd<=0 && canSee && distToP<e.range && !(e.lungeTimer>0) && !e.burstLeft){
+          const cycle=patterns[e.typeId]||['shot'];
+          const index=e.moveIndex||0;
+          let key=cycle[index%cycle.length];
+          e.moveIndex=index+1;
+          if(key==='sweep'&&distToP>170)key='ink';
+          if(key==='claw'&&distToP>200)key='shot';
+          if(key==='crush'&&distToP>150)key='pincer';
+          if(key==='quake'&&distToP>230)key='cross';
+          if(key==='fist'&&distToP>390)key='cross';
+          if(key==='tide'&&distToP>405)key='rift';
+          if(key==='beat'&&distToP>320)key='echo';
+          if(key==='halo'&&distToP>360)key='bloom';
+          e.fireCd=e.fireRate*rand(.88,1.1);
+          if(key==='shot'){
+            shootVolley();
+            if(e.burstCount>1){e.burstLeft=e.burstCount-1;e.burstTick=.15;}
+          }else{
+            cast(e,key,p.x,p.y,!!e.enraged);
+            if(e.isBoss)e.fireCd*=e.enraged ? .69:.9;
           }
         }
 
@@ -2891,6 +3018,9 @@ const RaidEngine = (() => {
       Art.drawExtractZone(ctx, z, state.time, ratio);
     }
 
+    for(const e of state.enemies)if(e.cast&&e.hp>0)paintCast(e.cast);
+    for(const impact of state.impacts)paintCast(impact,true);
+
     // 建筑墙体与卡通集装箱掩体（带立体顶面 + 粗描边）
     for (const w of state.map.walls) {
       // 投影
@@ -2933,6 +3063,12 @@ const RaidEngine = (() => {
     // 敌人
     for (const e of state.enemies) {
       Art.drawEnemy(ctx, e, state.time);
+      if(e.cast&&(e.isElite||e.isBoss)){
+        ctx.save();ctx.font='bold 14px sans-serif';ctx.textAlign='center';
+        ctx.strokeStyle='#081633';ctx.lineWidth=4;ctx.fillStyle='#fff';
+        const y=e.y+e.radius+23;
+        ctx.strokeText(e.cast.label,e.x,y);ctx.fillText(e.cast.label,e.x,y);ctx.restore();
+      }
     }
 
     // 远程联机队友鲸鱼娘渲染
@@ -2982,6 +3118,18 @@ const RaidEngine = (() => {
 
     // 主角鲸鱼娘
     Art.drawChibiWhalePlayer(ctx, state.player, state.skinId, state.time);
+    let danger=null;
+    for(const e of state.enemies){
+      if(e.hp>0&&e.cast&&(!danger||e.cast.remaining<danger.remaining)&&castHits(e.cast,state.player))danger=e.cast;
+    }
+    if(danger){
+      ctx.save();ctx.translate(state.player.x,state.player.y+39);
+      ctx.fillStyle='#621731';ctx.strokeStyle='#ffd6bb';ctx.lineWidth=1.5;
+      Art.roundRect(ctx,-41,-11,82,22,10);ctx.fill();ctx.stroke();
+      ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 13px sans-serif';ctx.fillStyle='#fff3cf';
+      ctx.fillText('快躲 '+(Math.ceil(danger.remaining*10)/10).toFixed(1)+'s',0,0);
+      ctx.restore();
+    }
     if (state.calloutTimer > 0 && state.calloutText) {
       ctx.save();
       ctx.translate(state.player.x, state.player.y);

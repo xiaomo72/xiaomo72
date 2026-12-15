@@ -29,7 +29,7 @@
         <button id="cloudTopBtn" class="btn btn-sm" onclick="App.setTab('cloud')">☁️ 未登录</button>
         <button id="helpLobbyBtn" class="btn btn-sm" onclick="App.toggleHelpModal()" title="玩法与联机说明">❓</button>
         <button id="landscapeLobbyBtn" class="btn btn-sm btn-primary" onclick="App.toggleLandscape()">📱 横屏</button>
-        <button id="muteLobbyBtn" class="btn btn-sm" onclick="App.toggleMute()">🔊 音效</button>
+        <button id="muteLobbyBtn" class="btn btn-sm" onclick="App.toggleMute()">🔊 声音</button>
       </div>
     </header>
 
@@ -263,6 +263,17 @@
         <button class="btn btn-sm" onclick="App.toggleHelpModal()">知道了</button>
       </div>
       <div style="display:flex;flex-direction:column;gap:10px;font-size:12.5px;line-height:1.65;color:#334155;">
+        <div style="padding:10px 12px;border-radius:14px;background:#f0f9ff;border:1.8px solid #bae6fd;">
+          <label for="bgmLevel" style="display:flex;align-items:center;gap:10px;font-weight:bold">🎵 配乐
+            <input type="range" id="bgmLevel" min="0" max="100" step="5" style="min-width:0;flex:1;accent-color:#067c9c">
+            <output id="bgmValue" for="bgmLevel"></output>
+          </label>
+          调至 0 可只保留音效。顶部喇叭可关闭全部声音。
+          <details><summary>曲目与作者 · CC0</summary>
+          大厅 · Exploration Theme — Cleyton Kauffman<br>
+          浅湾 · Aurora — Cal McEachern<br>
+          霜鲸港 · Airy，遗迹 · Sector，精英及撤离 · Pulse，首领 · Urgent — SRG774</details>
+        </div>
         <div style="padding:10px 12px;border-radius:14px;background:#f0f9ff;border:1.8px solid #bae6fd;">
           <div style="font-weight:900;color:#0369a1;margin-bottom:4px;">📖 搜打撤核心流程</div>
           ① 靠近箱子点搜刮或按 F。蓝鲸保险柜需长按 3 秒，松手或离开会中断。紫色菱形是精英箱，金冠与赤冠标记首领箱；<br/>

@@ -158,6 +158,10 @@ function createArena(s, roster, {damagePlayer,damageEnemy,moveWithSlide,getFlowS
       .map(b=>[b.x,b.y,b.vx,b.vy,b.radius,b.damage,b.distLeft,b.botId||'']);
     if (shots.length) Net.sendGame({t:'volley',shots});
   }
+  function hazard(hits,damage){
+    if(!owns())return;
+    for(const a of actors.values())if(a.bot&&a.hp>0&&hits(a))hurtBot(a,Math.ceil(damage*.22));
+  }
   function collide(b) {
     if (b.fromPlayer) {
       if (b.fromRemote) return false;
@@ -255,7 +259,7 @@ function createArena(s, roster, {damagePlayer,damageEnemy,moveWithSlide,getFlowS
     const count=new Set([mine,...Array.from(actors.values(),a=>a.team)]).size;
     return "我方"+(mine+1)+"队\n剩"+count+"队";
   }
-  return {owns,isLeader:id=>leader()===id,step,collide,receive,nearest,fieldFor,targets,other,hitArea,publishShots,status,
+  return {hazard,owns,isLeader:id=>leader()===id,step,collide,receive,nearest,fieldFor,targets,other,hitArea,publishShots,status,
     frags:()=>frag,
     result:()=>`第 ${mine+1} 队 · 击败对手 ${frag} 人`,
     exit:source=>Net.sendGame({t:'duo_exit',source})};

@@ -10,7 +10,7 @@ const artCss = Array.from({length:5}, (_,sheet)=>{
 }).join('\n');
 const css = fs.readFileSync(path.join(srcDir, 'styles.css'), 'utf8') + '\n' + artCss;
 
-const jsFiles = ['data.js', 'honors.js', 'audio.js', 'art.js', 'net.js', 'duo.js', 'arena.js', 'cloud.js', 'engine.js', 'ui.js'];
+const jsFiles = ['data.js', 'honors.js', 'audio.js', 'music.js', 'art.js', 'net.js', 'duo.js', 'arena.js', 'cloud.js', 'engine.js', 'ui.js'];
 const jsBundle = jsFiles
   .map(f => `\n// ----- ${f} -----\n` + fs.readFileSync(path.join(srcDir, f), 'utf8'))
   .join('\n');
@@ -29,3 +29,12 @@ fs.writeFileSync(path.join(pubDir, 'index.html'), outHtml, 'utf8');
 fs.writeFileSync(path.join(__dirname, '.bundle-check.js'), jsBundle, 'utf8');
 
 console.log(`Built ${outPath} & public/index.html (${(Buffer.byteLength(outHtml, 'utf8') / 1024).toFixed(1)} KB)`);
+
+// node build.js --offline <output.html> packs the six tracks for local play.
+if(process.argv[2]==='--offline'){
+  const files=path.join(pubDir,'music');
+  const tracks=Object.fromEntries(fs.readdirSync(files).filter(f=>f.endsWith('.mp3')).map(f=>[
+    f.slice(0,-4),'data:audio/mpeg;base64,'+fs.readFileSync(path.join(files,f)).toString('base64')
+  ]));
+  fs.writeFileSync(process.argv[3]||'offline.html',outHtml.replace('const Music=(()=>',()=> 'const PACKED_MUSIC='+JSON.stringify(tracks)+';\nconst Music=(()=>'));
+}

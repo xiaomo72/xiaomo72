@@ -201,7 +201,7 @@ const App = (() => {
     $('topMoney').textContent = formatMoney(save.money);
     $('topStashVal').textContent = formatMoney(stashVal);
     $('topExtracts').textContent = `${save.stats.extracts}/${save.stats.raids}`;
-    $('muteLobbyBtn').textContent = SFX.isMuted() ? '🔇 静音' : '🔊 音效';
+    $('muteLobbyBtn').textContent = SFX.isMuted() ? '🔇 静音' : '🔊 声音';
 
     // 当前英雄立绘与整备概要
     const curHero = getCurrentHero();
@@ -1909,6 +1909,7 @@ const App = (() => {
   }
 
   function returnLobby() {
+    Music.play("harbor");
     SFX.uiClick();
     renderLobby();
   }
@@ -1980,12 +1981,14 @@ const App = (() => {
   function toggleMute() {
     const m = SFX.toggleMute();
     if (!m) SFX.uiClick();
-    $('muteLobbyBtn').textContent = m ? '🔇 静音' : '🔊 音效';
+    $('muteLobbyBtn').textContent = m ? '🔇 静音' : '🔊 声音';
     const rm = $('muteRaidBtn');
     if (rm) rm.textContent = m ? '🔇' : '🔊';
   }
 
   function init() {
+    Music.init();
+    $('muteRaidBtn').textContent=SFX.isMuted()?'🔇':'🔊';
     const account=Cloud.getSession();
     const initialName=displayNickname(save.nickname,account.loggedIn?account.username:Net.myName);
     if (initialName!==Net.myName) Net.setName(initialName);

@@ -1355,6 +1355,100 @@ body.compact-landscape #toastWrap {
 }
 
 
+/* 潮汐主题与搜索反馈 */
+button { touch-action: manipulation; }
+#lobbyView {
+  background: radial-gradient(ellipse at 75% 0%, #fff9, transparent 48%),
+    repeating-radial-gradient(ellipse at 10% 100%, transparent 0 40px, #ffffff38 41px 42px),
+    linear-gradient(155deg,#9cece5,#aedaff 56%,#cdcaff);
+}
+.topbar { background:linear-gradient(110deg,#11294e,#125374); color:white; border-bottom:3px solid #55dfda; }
+.topbar .pill { color:#182442; }
+.brand-title { letter-spacing:2px; }
+.anime-card { border-color:#294466; box-shadow:0 3px 0 #16425b29,0 8px 24px #26487612; }
+.tab-btn.active,.btn-deploy { background:linear-gradient(115deg,#144785,#087386);color:white; }
+.map-card { position:relative;overflow:hidden;isolation:isolate; }
+.map-card::before {
+  content:""; position:absolute;inset:0;z-index:-1;
+  background:repeating-radial-gradient(circle at 85% 120%,transparent 0 12px,#ffffff8c 13px 14px),
+    linear-gradient(100deg,#fff 15%,var(--sea,#a7f3df));
+}
+.map-card:nth-child(2) { --sea:#a6d6ff; }
+.map-card:nth-child(3) { --sea:#c5b3ff; }
+.map-card.selected { border-color:#115e70;box-shadow:0 0 0 2px #22d3ee,0 4px 0 #114464; }
+.hud-box,.act-btn { backdrop-filter:none; border-color:#a5f3fcab; background-color:#0e2546e8; }
+#interactBtn { touch-action:none; -webkit-touch-callout:none; }
+#interactBtn.interact { animation:none; box-shadow:0 0 0 3px #fff9,0 0 15px #ffce42; }
+#interactBtn::after {
+  content:"";position:absolute;inset:-6px;border-radius:50%;pointer-events:none;
+  background:conic-gradient(#2affdf var(--unlock,0deg),transparent 0);
+  mask:radial-gradient(closest-side, transparent 84%,black 86%);
+}
+#bagModal .modal-card { padding:0; background:#eff8ff; overscroll-behavior:contain; }
+#bagModal .modal-card > :first-child { position:sticky;top:0;background:#112e52;color:white;z-index:2;padding:10px 14px; }
+#bagEquipment,#bagModalBody {padding:0 10px;}
+#bagModalBody { padding-bottom:14px; }
+#bagModalBody .loot-tile { min-width:0; padding:7px; }
+#bagModalBody button,.loot-slot-card button {min-height:38px;padding:4px!important;font-size:12px!important;white-space:nowrap;}
+#bagModalBody .btn-pink { min-width:40px; }
+.loot-slot-card {min-width:0;}
+.loot-drawer-head > div {flex-shrink:0;}
+@media (max-width:780px) {
+  body:not(.compact-landscape) .hud-top { display:grid;grid-template-columns:minmax(0,1fr) auto 84px;gap:4px; }
+  body:not(.compact-landscape) .bars-wrap { max-width:210px;min-width:0; }
+  body:not(.compact-landscape) .timer-pill {font-size:14px;padding:5px;letter-spacing:0;font-variant-numeric:tabular-nums;}
+  body:not(.compact-landscape) .timer-pill span {display:none;}
+  body:not(.compact-landscape) #minimapCanvas { width:84px;height:64px; }
+  body:not(.compact-landscape) .hud-right {gap:4px;}
+  body:not(.compact-landscape) .mini-actions { position:absolute;top:100%;right:0;max-width:100%;margin-top:6px; }
+  body:not(.compact-landscape) #coopCalloutBar { margin-top:42px; }
+  body:not(.compact-landscape) .mini-actions button { min-height:31px; }
+  body:not(.compact-landscape) .extract-banner { position:absolute;top:calc(100% + 82px);left:50%;transform:translateX(-50%);width:max-content;max-width:100%; }
+  body:not(.compact-landscape) .action-pad { --size:clamp(46px,14vw,60px);grid-template-columns:repeat(3,var(--size));gap:8px; }
+  body:not(.compact-landscape) .action-pad .act-btn { width:var(--size);height:var(--size); }
+  body:not(.compact-landscape) .action-pad .fire {border-color:#fff;box-shadow:0 0 0 3px #ff799a88;}
+  body:not(.compact-landscape) .weapon-hud {min-width:0;max-width:42vw;gap:4px;}
+  body:not(.compact-landscape) .weapon-hud>div {max-width:100%;}
+  body:not(.compact-landscape) #weaponHudText {overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:11px!important;}
+  body:not(.compact-landscape) #ammoText {font-size:13px;white-space:nowrap;}
+  body:not(.compact-landscape) #weaponDurHud {font-size:9px!important;}
+  body:not(.compact-landscape) #bagModal { padding:6px; }
+  body:not(.compact-landscape) #bagModal .modal-card {width:100%;max-height:90%;}
+  body:not(.compact-landscape) #lootDrawer {width:min(96%,390px);bottom:calc(148px + env(safe-area-inset-bottom));}
+  body:not(.compact-landscape) .loot-slots {grid-template-columns:repeat(2,minmax(0,1fr));max-height:min(24vh,180px);}
+  body:not(.compact-landscape) .loot-drawer-head button {padding:6px;font-size:11px;}
+  body:not(.compact-landscape) .lobby-body {grid-template-rows:auto auto;align-content:start;}
+  body:not(.compact-landscape) .nav-tabs {position:sticky;top:0;background:#cdeeff;z-index:3;border-radius:9px;}
+  body:not(.compact-landscape) .deploy-bar {flex-direction:column;align-items:stretch;}
+  body:not(.compact-landscape) .top-stats {flex-wrap:nowrap;overflow:auto;scrollbar-width:none;}
+  body:not(.compact-landscape) .top-stats > * {flex:none;}
+}
+@media(max-width:780px){
+  body:not(.compact-landscape) .tab-panel { flex:none; }
+  body:not(.compact-landscape) .main-col, body:not(.compact-landscape) .hero-col {min-height:max-content;}
+  body:not(.compact-landscape) .topbar {position:relative;}
+  body:not(.compact-landscape) .top-stats button:not(#cloudTopBtn) {position:absolute;top:max(8px,env(safe-area-inset-top));padding:5px;font-size:11px;}
+  body:not(.compact-landscape) #helpLobbyBtn { right:127px; }
+  body:not(.compact-landscape) #landscapeLobbyBtn { right:68px; }
+  body:not(.compact-landscape) #muteLobbyBtn { right:8px; }
+  body:not(.compact-landscape) .top-stats .pill {padding:4px;font-size:10px;}
+  body:not(.compact-landscape) #cloudTopBtn {font-size:10px;padding:5px;}
+  body:not(.compact-landscape):has(#raidView:not(.hidden)) #toastWrap {top:calc(170px + env(safe-area-inset-top));}
+  body:not(.compact-landscape):has(#bagModal:not(.hidden)) #toastWrap {top:auto;bottom:5%;}
+  body:not(.compact-landscape) .toast {font-size:12px;padding:5px 9px;}
+}
+#interactBtnLabel {white-space:nowrap;}
+@media (max-width:360px) {
+  body:not(.compact-landscape) #raidValText {font-size:10px!important;word-break:keep-all;}
+  body:not(.compact-landscape) #interactBtnLabel {font-size:10px;}
+  body:not(.compact-landscape) #bagModalBody button {font-size:11px!important;}
+}
+@media (max-width:780px) and (max-height:650px) {
+  body:not(.compact-landscape):has(#raidView:not(.hidden)) #toastWrap {top:auto;bottom:24%;}
+  body:not(.compact-landscape):has(#bagModal:not(.hidden)) #toastWrap {bottom:3%;}
+  body:not(.compact-landscape) #lootDrawer {bottom:122px;}
+}
+
   </style>
 </head>
 <body>
@@ -1473,7 +1567,7 @@ body.compact-landscape #toastWrap {
       </div>
 
       <div class="action-pad">
-        <button id="interactBtn" class="act-btn" onclick="RaidEngine.triggerInteract()">
+        <button id="interactBtn" class="act-btn" aria-label="搜刮，保险柜需长按">
           <span style="font-size:16px;">📦</span>
           <span id="interactBtnLabel">搜刮</span>
         </button>
@@ -1520,10 +1614,10 @@ body.compact-landscape #toastWrap {
   <div id="bagModal" class="modal-backdrop hidden" onclick="if(event.target===this) App.toggleBagModal()">
     <div class="modal-card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <strong style="font-size:17px;">🎒 战术背包 & 🔒 鲸鱼安全箱</strong>
+        <strong style="font-size:17px;">战术背包</strong>
         <button class="btn btn-sm" onclick="App.toggleBagModal()">继续战斗</button>
       </div>
-      <div id="bagModalBody"></div>
+      <div id="bagEquipment"></div><div id="bagModalBody"></div>
     </div>
   </div>
 
@@ -1544,7 +1638,7 @@ body.compact-landscape #toastWrap {
       <div style="display:flex;flex-direction:column;gap:10px;font-size:12.5px;line-height:1.65;color:#334155;">
         <div style="padding:10px 12px;border-radius:14px;background:#f0f9ff;border:1.8px solid #bae6fd;">
           <div style="font-weight:900;color:#0369a1;margin-bottom:4px;">📖 搜打撤核心流程</div>
-          ① 靠近各类箱子与<strong>蓝鲸保险柜</strong>按 <code>F</code>（或点亮起的搜刮键）开启逐格检索；<br/>
+          ① 靠近箱子点搜刮或按 F。蓝鲸保险柜需长按 3 秒，松手或离开会中断。紫色菱形是精英箱，金冠与赤冠标记首领箱；<br/>
           ② 摸到大金/大红第一时间点 <code>🔒</code> 放进<strong>安全箱</strong>，就算撤离失败也绝对不会掉落；<br/>
           ③ 每次出击免费配发 <strong>2 个鲸鱼曲奇医疗包</strong>（开启粉色医疗箱还可额外补充）；<br/>
           ④ 跟随屏幕绿色箭头前往<strong>鲸鱼潜艇撤离点</strong>坚持 5 秒即可满载撤离、解锁大红图鉴！
@@ -2408,6 +2502,9 @@ const CONTAINER_TYPES = {
   medbox:  { id: 'medbox',  name: '珊瑚医疗箱',   color: '#ec4899', top: '#fbcfe8', w: 44, h: 38, items: [2, 3], tierBoost: 0.15, medBonus: true },
   gunbox:  { id: 'gunbox',  name: '军备武器箱',   color: '#2563eb', top: '#60a5fa', w: 58, h: 40, items: [2, 3], tierBoost: 0.45 },
   safe:    { id: 'safe',    name: '蓝鲸保险柜',   color: '#0f172a', top: '#38bdf8', w: 52, h: 52, items: [3, 4], tierBoost: 1.35 },
+  elitebox: { name: '精英晶匣', badge: '💎', color: '#512595', top: '#b296ff', accent: '#e2bcff', w: 46, h: 38 },
+  bossbox: { name: '鲸王宝藏', badge: '👑', color: '#804015', top: '#ffa620', accent: '#ffea79', w: 56, h: 44 },
+  secretbox: { name: '极秘圣匣', badge: '🔱', color: '#761635', top: '#ef3563', accent: '#ff789d', w: 56, h: 44 },
   deathbox:{ id: 'deathbox',name: '战利品礼盒',   color: '#7c3aed', top: '#c4b5fd', w: 42, h: 42, items: [2, 3], tierBoost: 0.50 },
 };
 
@@ -4583,6 +4680,18 @@ const Art = (() => {
     ctx.save();
     ctx.translate(c.x, c.y);
 
+    if (!empty && def.accent) {
+      const glow = ctx.createLinearGradient(0, -hh - 58, 0, 0);
+      glow.addColorStop(0, def.accent + '00');
+      glow.addColorStop(1, def.accent + 'bd');
+      ctx.fillStyle = glow;
+      ctx.fillRect(-hw + 4, -hh - 58, def.w - 8, hh + 58);
+      ctx.strokeStyle = def.accent;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(0, hh - 2, hw + 8 + Math.sin(time * 4) * 3, 10, 0, 0, Math.PI*2);
+      ctx.stroke();
+    }
     // 底座阴影
     ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
     roundRect(ctx, -hw + 2, -hh + 5, def.w, def.h, 8);
@@ -4630,7 +4739,7 @@ const Art = (() => {
       ctx.strokeStyle = '#e0f2fe';
       ctx.lineWidth = 2.2;
       ctx.stroke();
-      ctx.fillStyle = empty ? '#64748b' : '#22c55e';
+      ctx.fillStyle = empty ? '#64748b' : c.searched ? '#22c55e' : '#fbbf24';
       ctx.beginPath();
       ctx.arc(hw - 10, -hh + 10, 3.5, 0, Math.PI * 2);
       ctx.fill();
@@ -4645,6 +4754,21 @@ const Art = (() => {
       roundRect(ctx, -6, -2, 12, 8, 2);
       ctx.fill();
       ctx.stroke();
+    } else if (def.accent) {
+      ctx.fillStyle = def.accent;
+      ctx.fillRect(-hw + 2, -3, def.w - 4, 6);
+      ctx.fillRect(-hw + 6, -hh + 2, 4, def.h - 4);
+      ctx.fillRect(hw - 10, -hh + 2, 4, def.h - 4);
+      ctx.strokeStyle = '#231840';
+      ctx.lineWidth = 2.5;
+      const points = c.type === 'elitebox'
+        ? [[0,-13],[11,0],[0,13],[-11,0]]
+        : [[-14,-8],[-6,-2],[0,-14],[6,-2],[14,-8],[10,9],[-10,9]];
+      ctx.beginPath();
+      points.forEach(([x,y]) => ctx.lineTo(x,y));
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(-2,-3,4,6);
     } else if (c.type === 'deathbox') {
       ctx.fillStyle = '#fde047';
       roundRect(ctx, -3.5, -hh + 2, 7, def.h - 4, 2);
@@ -4673,7 +4797,7 @@ const Art = (() => {
     // 最近箱子弹出漫画提示条
     if (isNearest && !empty) {
       ctx.globalAlpha = 1;
-      const label = c.searched ? `${def.name} (继续查看)` : `按 F / 点击 搜刮 ${def.name}`;
+      const label = c.type === 'safe' && !c.searched ? '长按搜刮 / F  3 秒解锁' : c.searched ? `${def.name} (继续查看)` : `按 F / 点击 搜刮 ${def.name}`;
       ctx.font = 'bold 12px "PingFang SC", "Microsoft YaHei", sans-serif';
       const tw = ctx.measureText(label).width + 18;
       ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
@@ -4805,17 +4929,11 @@ const Net = (() => {
   const enc = new TextEncoder();
   const dec = new TextDecoder();
 
-  function getClientId() {
-    let cid = '';
-    try { cid = sessionStorage.getItem('whale_net_cid') || ''; } catch {}
-    if (!cid) {
-      cid = 'wh_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36).slice(-4);
-      try { sessionStorage.setItem('whale_net_cid', cid); } catch {}
-    }
-    return cid;
-  }
-
-  const myId = getClientId();
+  // 复制标签页会复制 sessionStorage，每个页面使用独立的联机身份。
+  const myId = 'wh_' + Math.random().toString(36).slice(2, 12) + Date.now().toString(36).slice(-5);
+  let sequence = 0, retryTimer, lastRx = 0, retryCount = 0;
+  const received = new Set();
+  const lastPos = new Map();
   let myName = '汐鲸特工' + myId.slice(-3).toUpperCase();
   try {
     const savedName = localStorage.getItem('whale_player_name');
@@ -4904,10 +5022,13 @@ const Net = (() => {
 
   function sendRawJson(obj) {
     if (!roomCode) return;
-    const msg = { ...obj, sid: myId, sname: myName, ts: Date.now() };
+    const msg = { ...obj, seq: ++sequence, sid: myId, sname: myName, ts: Date.now() };
     const json = JSON.stringify(msg);
     if (ws && ws.readyState === 1 && connected) {
-      try { ws.send(pktPublish(roomTopic(roomCode), json)); } catch {}
+      // 拥塞时只省略过期的位置帧，仍通过同机通道发送。
+      if (msg.t !== 'pos' || ws.bufferedAmount < 32768) {
+        try { ws.send(pktPublish(roomTopic(roomCode), json)); } catch {}
+      }
     }
     if (bc) {
       try { bc.postMessage({ room: roomCode, json }); } catch {}
@@ -4919,9 +5040,23 @@ const Net = (() => {
     try { msg = JSON.parse(json); } catch { return; }
     if (!msg || !msg.sid || msg.sid === myId) return;
 
+    // 同机广播与 MQTT 可能投递同一个包。
+    if (Number.isSafeInteger(msg.seq)) {
+      const key = msg.sid + ':' + msg.seq;
+      if (received.has(key)) return;
+      received.add(key);
+      if (received.size > 2048) received.delete(received.values().next().value);
+      if (msg.t === 'pos') {
+        if (msg.seq <= (lastPos.get(msg.sid) || 0)) return;
+        lastPos.set(msg.sid, msg.seq);
+      }
+    }
+    if ((msg.t === 'raid_start' || msg.t === 'cfg') && msg.sid !== hostId) return;
     // 房间成员心跳与房主协调
     if (msg.t === 'hello') {
       const prev = peers.get(msg.sid);
+      const beforeHost = hostId;
+      const beforeConfig = roomConfig;
       peers.set(msg.sid, {
         id: msg.sid,
         name: msg.sname || '特工',
@@ -4932,7 +5067,7 @@ const Net = (() => {
         lastSeen: Date.now(),
       });
       // 若两个都自称房主（极少数并发），按 sid 字典序裁决
-      if (msg.isHost && (!hostId || msg.sid < hostId || !isHost)) {
+      if (msg.isHost && (!hostId || msg.sid <= hostId)) {
         hostId = msg.sid;
         if (isHost && msg.sid < myId) {
           isHost = false;
@@ -4942,16 +5077,22 @@ const Net = (() => {
         sendHello(true);
         if (listeners.onToast) listeners.onToast(`🐳 队友【${msg.sname}】加入了联机房间！`, 'good', 2200);
       }
-      if (msg.isHost && msg.cfg && !isHost) {
+      if (msg.sid === hostId && msg.isHost && msg.cfg && !isHost) {
         roomConfig = { ...roomConfig, ...msg.cfg };
       }
-      emitRoomChange();
+      const next = peers.get(msg.sid);
+      if (beforeHost !== hostId || beforeConfig.mapId !== roomConfig.mapId ||
+          beforeConfig.difficultyId !== roomConfig.difficultyId || !prev ||
+          ['name','skinId','weaponId','isHost','inRaid'].some(k => prev[k] !== next[k])) {
+        emitRoomChange();
+      }
       return;
     }
 
     if (msg.t === 'bye') {
       const left = peers.get(msg.sid);
       peers.delete(msg.sid);
+      lastPos.delete(msg.sid);
       if (msg.sid === hostId) {
         // 原房主退出，选举剩余最小 ID 为新房主
         const ids = [myId, ...peers.keys()].sort();
@@ -5008,6 +5149,7 @@ const Net = (() => {
       if (type === 2) {
         // CONNACK
         if (body.length >= 2 && body[1] === 0) {
+          retryCount = 0;
           connected = true;
           connecting = false;
           try { ws.send(pktSubscribe(roomTopic(roomCode))); } catch {}
@@ -5042,7 +5184,7 @@ const Net = (() => {
     emitRoomChange();
 
     const broker = BROKERS[brokerIdx % BROKERS.length];
-    let opened = false;
+    clearTimeout(retryTimer);
     try {
       ws = new WebSocket(broker.url, 'mqtt');
       ws.binaryType = 'arraybuffer';
@@ -5051,19 +5193,21 @@ const Net = (() => {
       return;
     }
 
+    const socket = ws;
     const connectGuard = setTimeout(() => {
-      if (!opened && !manualClose) {
+      if (socket === ws && !connected && !manualClose) {
         try { ws.close(); } catch {}
       }
     }, 5500);
 
     ws.onopen = () => {
-      opened = true;
-      clearTimeout(connectGuard);
+      if (ws !== socket) return;
       try { ws.send(pktConnect(myId)); } catch {}
     };
 
     ws.onmessage = (ev) => {
+      if (ws !== socket) return;
+      lastRx = Date.now();
       if (ev.data instanceof ArrayBuffer) {
         processMqttRx(new Uint8Array(ev.data));
       }
@@ -5073,6 +5217,8 @@ const Net = (() => {
 
     ws.onclose = () => {
       clearTimeout(connectGuard);
+      if (ws !== socket) return;
+      ws = null;
       connected = false;
       connecting = false;
       emitRoomChange();
@@ -5084,12 +5230,14 @@ const Net = (() => {
 
   function scheduleNextBroker() {
     if (manualClose || !roomCode) return;
+    connecting = false;
+    clearTimeout(retryTimer);
     brokerIdx = (brokerIdx + 1) % BROKERS.length;
-    setTimeout(() => {
+    retryTimer = setTimeout(() => {
       if (!manualClose && roomCode && !connected && !connecting) {
         startSocket();
       }
-    }, 1200);
+    }, Math.min(10000, 800 * 2 ** Math.min(4, retryCount++)));
   }
 
   let localProfileGetter = () => ({ skinId: 'azure', weaponId: 'bubble_smg', inRaid: false });
@@ -5113,6 +5261,7 @@ const Net = (() => {
     if (!clean) return false;
 
     leaveRoom(true);
+    retryCount = brokerIdx = 0;
     manualClose = false;
     roomCode = clean;
     isHost = !!asHost;
@@ -5137,7 +5286,8 @@ const Net = (() => {
     clearInterval(pingTimer);
     pingTimer = setInterval(() => {
       if (ws && ws.readyState === 1 && connected) {
-        try { ws.send(pktPing()); } catch {}
+        if (Date.now() - lastRx > 40000) ws.close();
+        else try { ws.send(pktPing()); } catch { ws.close(); }
       }
     }, 18000);
 
@@ -5153,6 +5303,7 @@ const Net = (() => {
       for (const [id, p] of peers.entries()) {
         if (now - p.lastSeen > 12000) {
           peers.delete(id);
+          lastPos.delete(id);
           changed = true;
           if (id === hostId) {
             const ids = [myId, ...peers.keys()].sort();
@@ -5175,7 +5326,10 @@ const Net = (() => {
   }
 
   function leaveRoom(silent = false) {
-    if (roomCode && !silent) {
+    clearTimeout(retryTimer);
+    received.clear();
+    lastPos.clear();
+    if (roomCode) {
       sendRawJson({ t: 'bye' });
     }
     manualClose = true;
@@ -5199,7 +5353,18 @@ const Net = (() => {
     if (!silent) emitRoomChange();
   }
 
+  function resumeConnection() {
+    if (!roomCode || manualClose || connecting) return;
+    if (!connected || Date.now() - lastRx > 40000) startSocket();
+    else sendHello(true);
+  }
+  window.addEventListener('online', resumeConnection);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) resumeConnection();
+  });
+
   function setConfig(cfg) {
+    if (roomCode && !isHost) return;
     roomConfig = { ...roomConfig, ...cfg };
     if (roomCode && isHost) {
       sendRawJson({ t: 'cfg', cfg: roomConfig });
@@ -5240,7 +5405,9 @@ const Net = (() => {
     leaveRoom,
     setConfig,
     sendHello,
-    sendGame(msg) { sendRawJson(msg); },
+    sendGame(msg) {
+      if (roomCode) sendRawJson({ ...msg, raidSeed: msg.raidSeed || localProfileGetter().raidSeed });
+    },
     sendChat(text) { sendRawJson({ t: 'chat', text: String(text || '').slice(0, 60) }); },
     getStatus,
     setProfileGetter(fn) { localProfileGetter = fn; },
@@ -5535,10 +5702,11 @@ const RaidEngine = (() => {
 
     // 生成带门洞的精致房间
     function addRoom(rx, ry, rw, rh, label, doors = ['bottom'], safeCount = 0, crateCount = 3) {
-      rooms.push({ x: rx, y: ry, w: rw, h: rh, label });
+
       const wallT = 26;
       const dw = Math.min(doorW, Math.max(70, Math.min(rw, rh) - 64));
 
+      rooms.push({ x: rx, y: ry, w: rw, h: rh, label, doors, dw });
       if (doors.includes('top')) {
         const seg = (rw - dw) / 2;
         walls.push({ x: rx, y: ry, w: seg, h: wallT });
@@ -5617,7 +5785,7 @@ const RaidEngine = (() => {
       addRoom(cx - 220, cy - 155, 440, 310, '蓝鲸中央科研金库', ['top', 'bottom', 'left', 'right'], 2 + safeBonus, 3);
       addRoom(150, 140, 420, 290, '珊瑚医疗培育室', ['right', 'bottom'], 1, 3);
       addRoom(W - 570, 140, 420, 290, '潮汐光学实验室', ['left', 'bottom'], 1, 3);
-      addRoom(140, H - 440, 370, 280, '浅湾着陆补给站', ['top', 'right'], 0, 3);
+      addRoom(140, H - 440, 370, 280, '浅湾着陆补给站', ['top', 'right', 'bottom'], 0, 3);
       addRoom(cx - 190, 110, 380, 220, '观鲸声呐塔', ['bottom', 'left', 'right'], 1, 2);
 
       // 环形遮阳掩体
@@ -5642,14 +5810,15 @@ const RaidEngine = (() => {
       addRoom(cx - 240, cy - 165, 480, 330, '港务调度金库', ['top', 'bottom', 'left', 'right'], 2 + safeBonus, 4);
       addRoom(140, 150, 460, 300, '冷链货柜A区', ['right', 'bottom'], 1, 4);
       addRoom(W - 600, 150, 460, 300, '重型军械货栈B区', ['left', 'bottom'], 1, 4);
-      addRoom(140, H - 460, 460, 300, '破冰轮修船坞', ['top', 'right'], 0, 3);
-      addRoom(W - 600, H - 460, 460, 300, '远洋珍宝货舱C区', ['top', 'left'], 1, 4);
+      addRoom(140, H - 460, 460, 300, '破冰轮修船坞', ['top', 'right', 'left'], 0, 3);
+      addRoom(W - 600, H - 460, 460, 300, '远洋珍宝货舱C区', ['top', 'left', 'right'], 1, 4);
 
       // 港口集装箱长条阵列（营造巷战感）
       [
         [cx - 460, cy - 150, 46, 150], [cx + 414, cy - 150, 46, 150],
         [cx - 460, cy + 40, 46, 150],  [cx + 414, cy + 40, 46, 150],
-        [cx - 150, 190, 300, 42],      [cx - 150, H - 230, 300, 42],
+        [cx - 220, 220, 144, 42], [cx + 76, 220, 144, 42],
+        [cx - 220, H - 230, 144, 42], [cx + 76, H - 230, 144, 42],
         [720, cy - 30, 110, 60],       [W - 830, cy - 30, 110, 60],
       ].forEach(([x, y, w, h]) => walls.push({ x, y, w, h, isCrateWall: true }));
 
@@ -5674,14 +5843,14 @@ const RaidEngine = (() => {
       addRoom(W - 540, 160, 370, 290, '东北潮汐秘殿', ['left', 'bottom'], 1, 3);
       addRoom(170, H - 450, 370, 290, '西南古鲸神龛', ['top', 'right'], 1, 3);
       addRoom(W - 540, H - 450, 370, 290, '东南海晶宝库', ['top', 'left'], 1, 3);
-      addRoom(cx - 180, 110, 360, 210, '深渊北祭坛', ['bottom', 'left', 'right'], 1, 2);
+      addRoom(cx - 180, 110, 360, 210, '深渊北祭坛', ['top', 'bottom', 'left', 'right'], 1, 2);
 
       // 古代圣殿方尖石柱阵
       [
         [cx - 460, cy - 220, 68, 68], [cx + 392, cy - 220, 68, 68],
         [cx - 460, cy + 152, 68, 68], [cx + 392, cy + 152, 68, 68],
         [cx - 420, cy - 34, 68, 68],  [cx + 352, cy - 34, 68, 68],
-        [cx - 34, H - 270, 68, 68],   [cx - 34, 380, 68, 68],
+        [cx - 165, 450, 68, 68], [cx + 97, 450, 68, 68],
       ].forEach(([x, y, w, h]) => walls.push({ x, y, w, h, isCrateWall: true }));
 
       // 出生在正南神殿入口广场！
@@ -5700,18 +5869,23 @@ const RaidEngine = (() => {
           ];
     }
 
+    // 南侧碉堡占用原掩体区域，清出内部和出入口。
     // ===== 按难度动态改造地图结构（困难增设防线碉堡；高难新增戒严迷宫 + 秘密禁区金库！） =====
     if (did === 'hard' || did === 'extreme') {
+      for (let i = walls.length - 1; i >= 0; i--) {
+        const w = walls[i];
+        if (w.isCrateWall && w.y >= H - 455 && w.x < cx + 250 && w.x + w.w > cx - 250) walls.splice(i,1);
+      }
       // 困难及以上：在南/北主干道增设战术碉堡掩体
       walls.push({ x: cx - 320, y: H - 310, w: 120, h: 36, isCrateWall: true });
       walls.push({ x: cx + 200, y: H - 310, w: 120, h: 36, isCrateWall: true });
-      addRoom(cx - 180, H - 455, 360, 210, did === 'extreme' ? '戒严秘密禁区金库' : '前线警戒碉堡', ['top', 'left', 'right'], did === 'extreme' ? 2 : 1, 3);
+      addRoom(cx - 180, H - 455, 360, 210, did === 'extreme' ? '戒严秘密禁区金库' : '前线警戒碉堡', ['top', 'left', 'right', 'bottom'], did === 'extreme' ? 2 : 1, 3);
     }
     if (did === 'extreme') {
       // 高难专属：东西通道增设封锁集装箱迷宫掩体
       walls.push({ x: cx - 540, y: cy - 110, w: 38, h: 220, isCrateWall: true });
       walls.push({ x: cx + 502, y: cy - 110, w: 38, h: 220, isCrateWall: true });
-      walls.push({ x: cx - 120, y: 385, w: 240, h: 34, isCrateWall: true });
+      for (const offset of [-250, 90]) walls.push({ x: cx + offset, y: 385, w: 160, h: 34, isCrateWall: true });
     }
 
     // 室外零散箱子
@@ -6218,6 +6392,7 @@ const RaidEngine = (() => {
       warnedLowArmDur: aDur / aMaxDur <= 0.30,
       ended: false,
       remotePlayers: new Map(),
+      pendingLoot: new Set(),
       netSyncAccum: 0,
       calloutText: '',
       calloutTimer: 0,
@@ -6347,7 +6522,7 @@ const RaidEngine = (() => {
     if (k === 'r') triggerReload();
     if (k === 'q') triggerHeal();
     if (k === 'e') triggerWhaleSkill();
-    if (k === 'f') triggerInteract();
+    if (k === 'f' && !e.repeat) triggerInteract('key');
     if (k === 'tab' || k === 'b') {
       e.preventDefault();
       if (callbacks.onToggleBag) callbacks.onToggleBag();
@@ -6358,6 +6533,7 @@ const RaidEngine = (() => {
   }
   function onKeyUp(e) {
     input.keys[e.key.toLowerCase()] = false;
+    if (e.key.toLowerCase() === 'f') cancelUnlock('key');
   }
   function onMouseMove(e) {
     const pt = toGamePoint(e.clientX, e.clientY);
@@ -6433,12 +6609,25 @@ const RaidEngine = (() => {
   }
 
   let bound = false;
+  function pressSearch(e) {
+    if (e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    triggerInteract(e.pointerId);
+  }
+  function releaseSearch(e) { cancelUnlock(e.pointerId); }
+  function blurSearch() { cancelUnlock(); }
   function bindInputs() {
     if (bound) return;
     bound = true;
     window.addEventListener('resize', resizeCanvas);
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', blurSearch);
+    const search = document.getElementById('interactBtn');
+    search.addEventListener('pointerdown', pressSearch);
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      search.addEventListener(type, releaseSearch);
+    }
     window.addEventListener('mousemove', onMouseMove);
     window.addEventListener('mousedown', onMouseDown);
     window.addEventListener('mouseup', onMouseUp);
@@ -6454,6 +6643,12 @@ const RaidEngine = (() => {
     window.removeEventListener('resize', resizeCanvas);
     window.removeEventListener('keydown', onKeyDown);
     window.removeEventListener('keyup', onKeyUp);
+    window.removeEventListener('blur', blurSearch);
+    const search = document.getElementById('interactBtn');
+    search.removeEventListener('pointerdown', pressSearch);
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      search.removeEventListener(type, releaseSearch);
+    }
     window.removeEventListener('mousemove', onMouseMove);
     window.removeEventListener('mousedown', onMouseDown);
     window.removeEventListener('mouseup', onMouseUp);
@@ -6693,15 +6888,29 @@ const RaidEngine = (() => {
     }
   }
 
-  function triggerInteract() {
+  function cancelUnlock(source) {
+    if (state?.unlock && (source === undefined || state.unlock.source === source)) {
+      state.unlock = null;
+      callbacks.onHUDUpdate?.(getHUDState());
+    }
+  }
+
+  function triggerInteract(source) {
     if (!state || state.ended) return;
     if (state.openContainerId) {
       closeOpenContainer();
       return;
     }
     const c = state.nearestContainer;
-    if (!c || c.items.length === 0) return;
+    if (!c || !c.items.length || state.unlock || !document.getElementById('bagModal').classList.contains('hidden')) return;
+    if (c.type === 'safe' && !c.searched) {
+      state.unlock = { c, source, started: performance.now(), elapsed: 0 };
+      return;
+    }
+    openContainer(c);
+  }
 
+  function openContainer(c) {
     if (!c.searched) {
       state.searchedBoxes++;
       if (c.type === 'safe') state.searchedSafes++;
@@ -6722,6 +6931,7 @@ const RaidEngine = (() => {
   }
 
   function closeOpenContainer() {
+    cancelUnlock();
     if (!state || !state.openContainerId) return;
     state.openContainerId = null;
     if (callbacks.onContainerChange) callbacks.onContainerChange(null);
@@ -6969,13 +7179,15 @@ const RaidEngine = (() => {
         for (let k = 0; k < def.lootRolls + extraRoll; k++) {
           items.push(rollLootItem(state.mapDef, e.isBoss ? 1.15 : e.isElite ? 0.85 : e.typeId === 'crab' ? 0.65 : 0.30, false, d));
         }
+        // 各端击杀顺序可能不同。战利品编号只依赖敌人和格位。
+        items.forEach((it, i) => { it.uid = deathId + '_' + i; });
         clearSeed();
         state.map.containers.push({
           id: deathId,
-          type: 'deathbox',
+          type: e.isSecretBoss ? 'secretbox' : e.isBoss ? 'bossbox' : e.isElite ? 'elitebox' : 'deathbox',
           x: e.x,
           y: e.y,
-          items,
+          items: items.filter(it => !state.pendingLoot.delete(it.uid)),
           searched: false,
         });
       }
@@ -7143,6 +7355,7 @@ const RaidEngine = (() => {
   function onNetMessage(msg) {
     if (!running || !state || state.ended || !msg) return;
 
+    if (msg.raidSeed !== state.raidSeed) return;
     if (msg.t === 'pos') {
       const w = WEAPONS.find(x => x.id === msg.weaponId) || WEAPONS[0];
       let rp = state.remotePlayers.get(msg.sid);
@@ -7222,6 +7435,9 @@ const RaidEngine = (() => {
 
     if (msg.t === 'loot_take') {
       const c = state.map.containers.find(x => x.id === msg.cid);
+      if (!c && String(msg.cid).startsWith('death_') && state.pendingLoot.size < 512) {
+        state.pendingLoot.add(msg.uid);
+      }
       if (c) {
         const idx = c.items.findIndex(it => it.uid === msg.uid);
         if (idx !== -1) {
@@ -7427,14 +7643,28 @@ const RaidEngine = (() => {
     for (const c of state.map.containers) {
       if (c.items.length === 0) continue;
       const d = Math.hypot(c.x - p.x, c.y - p.y);
-      if (d < nearestD) { nearestD = d; nearest = c; }
+      if (d < nearestD && hasLineOfSight(p.x, p.y, c.x, c.y, walls)) { nearestD = d; nearest = c; }
+    }
+    if (state.unlock) {
+      const lock = state.unlock;
+      const c = lock.c;
+      if (!c.items.length || Math.hypot(c.x-p.x, c.y-p.y) > 74 || !hasLineOfSight(p.x,p.y,c.x,c.y,walls)) {
+        cancelUnlock();
+      } else {
+        nearest = c;
+        lock.elapsed = (performance.now() - lock.started) / 1000;
+        if (lock.elapsed >= 3) {
+          state.unlock = null;
+          openContainer(c);
+        }
+      }
     }
     state.nearestContainer = nearest;
 
     // 远离已打开容器时自动关闭面板
     if (state.openContainerId) {
       const oc = state.map.containers.find(c => c.id === state.openContainerId);
-      if (!oc || Math.hypot(oc.x - p.x, oc.y - p.y) > 105) {
+      if (!oc || Math.hypot(oc.x - p.x, oc.y - p.y) > 105 || !hasLineOfSight(p.x,p.y,oc.x,oc.y,walls)) {
         closeOpenContainer();
       } else {
         // 搜打撤经典：逐格转圈揭晓物品！
@@ -8003,8 +8233,9 @@ const RaidEngine = (() => {
         state.remotePlayers.delete(sid);
         continue;
       }
-      rp.x += (rp.tx - rp.x) * Math.min(1, dt * 14);
-      rp.y += (rp.ty - rp.y) * Math.min(1, dt * 14);
+      const blend = Math.hypot(rp.tx-rp.x, rp.ty-rp.y) > 280 ? 1 : 1 - Math.exp(-18 * dt);
+      rp.x += (rp.tx - rp.x) * blend;
+      rp.y += (rp.ty - rp.y) * blend;
       if (rp.recoil > 0) rp.recoil = Math.max(0, rp.recoil - dt * 7);
       if (rp.muzzleFlash > 0) rp.muzzleFlash -= dt;
       if (rp.joyFlash > 0) rp.joyFlash -= dt;
@@ -8049,7 +8280,28 @@ const RaidEngine = (() => {
     for (const r of state.map.rooms) {
       ctx.fillStyle = pal.roomFloor;
       ctx.fillRect(r.x, r.y, r.w, r.h);
-      ctx.fillStyle = state.mapDef.id === 'abyss_ruins' ? 'rgba(94, 234, 212, 0.12)' : 'rgba(30, 58, 95, 0.10)';
+      // 双箭头沿门洞中线指向室内。
+      for (const side of r.doors) {
+        const horizontal = side === 'left' || side === 'right';
+        const x = r.x + (horizontal ? (side === 'left' ? 13 : r.w - 13) : r.w / 2);
+        const y = r.y + (horizontal ? r.h / 2 : (side === 'top' ? 13 : r.h - 13));
+        ctx.save();
+        ctx.translate(x,y);
+        ctx.rotate(({ top: 0, bottom: Math.PI, left: -Math.PI/2, right: Math.PI/2 })[side]);
+        ctx.fillStyle = '#113457';
+        ctx.globalAlpha = .64;
+        ctx.fillRect(-r.dw/2, -12, r.dw, 24);
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = '#73ffef';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (const offset of [-6,2]) {
+          ctx.moveTo(-9,offset); ctx.lineTo(0,offset+6); ctx.lineTo(9,offset);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.fillStyle = state.mapDef.id === 'abyss_ruins' ? 'rgba(94, 234, 212, 0.33)' : 'rgba(30, 58, 95, 0.25)';
       ctx.font = '900 22px "PingFang SC", "Microsoft YaHei", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -8109,7 +8361,8 @@ const RaidEngine = (() => {
     // 搜刮容器
     for (const c of state.map.containers) {
       const isNear = state.nearestContainer && state.nearestContainer.id === c.id;
-      Art.drawContainer(ctx, c, state.time, isNear);
+      if (Math.abs(c.x - state.camera.x) > vw/2 + 160 || Math.abs(c.y - state.camera.y) > vh/2 + 110) continue;
+      Art.drawContainer(ctx, c, state.time, isNear && !state.openContainerId);
     }
 
     // 鲸歌冲击波 & 爆炸波纹
@@ -8431,6 +8684,17 @@ const RaidEngine = (() => {
 
     // 未开启的高级蓝鲸保险柜
     for (const c of state.map.containers) {
+      const accent = CONTAINER_TYPES[c.type]?.accent;
+      if (accent && c.items.length) {
+        miniCtx.save();
+        miniCtx.translate(c.x * sx, c.y * sy);
+        miniCtx.rotate(Math.PI / 4);
+        miniCtx.fillStyle = accent;
+        miniCtx.strokeStyle = '#162340';
+        miniCtx.fillRect(-3,-3,6,6);
+        miniCtx.strokeRect(-3,-3,6,6);
+        miniCtx.restore();
+      }
       if (c.type === 'safe' && c.items.length > 0) {
         miniCtx.fillStyle = '#38bdf8';
         miniCtx.fillRect(c.x * sx - 2.5, c.y * sy - 2.5, 5, 5);
@@ -8512,6 +8776,8 @@ const RaidEngine = (() => {
       safeSlots: state.safeboxSlots,
       totalValue: bagValue + safeValue,
       safeValue,
+      unlockRatio: state.unlock ? state.unlock.elapsed / 3 : 0,
+      locked: state.nearestContainer?.type === 'safe' && !state.nearestContainer.searched,
       canInteract: !!(state.nearestContainer && state.nearestContainer.items.length > 0),
       nearestName: state.nearestContainer ? (CONTAINER_TYPES[state.nearestContainer.type]?.name || '容器') : '',
       extracting: !!state.activeExtractZone,
@@ -8531,6 +8797,7 @@ const RaidEngine = (() => {
     startRaid,
     stopRaid,
     isRunning() { return running && !!state && !state.ended; },
+    isSettling() { return running && !!state?.ended; },
     resize: resizeCanvas,
     onNetMessage,
     sendCallout,
@@ -8863,7 +9130,7 @@ const App = (() => {
           </div>
         </div>
         <button class="btn btn-primary btn-deploy" onclick="App.launchRaid()">
-          ${netSt.inRoom ? `🐳 小队同步出击 (${netSt.peers.length + 1}人)` : '🐳 立即空降出击！'}
+          ${netSt.inRoom ? (netSt.isHost ? `🐳 小队同步出击 (${netSt.peers.length + 1}人)` : '等待房主出击') : '🐳 立即空降出击！'}
         </button>
       </div>
     `;
@@ -9145,9 +9412,9 @@ const App = (() => {
 
           <div class="deploy-bar" style="margin-top:6px;">
             <div style="font-size:14px;font-weight:900;">
-              ${st.isHost ? '👑 房主发起全队同步空降' : '🐳 等待房主空降或直接会合'}
+              ${st.isHost ? '👑 房主发起全队同步空降' : '🐳 等待房主选择海域并出击'}
             </div>
-            <button class="btn btn-primary btn-deploy" onclick="App.launchRaid()">🐳 小队同步空降！</button>
+            <button class="btn btn-primary btn-deploy" onclick="App.launchRaid()">${st.isHost ? '🐳 小队同步空降！' : '等待房主出击'}</button>
           </div>
         </div>
       `}
@@ -9290,6 +9557,7 @@ const App = (() => {
   }
 
   function selectMap(id) {
+    if (waitingForHost()) return;
     SFX.uiClick();
     save.selectedMapId = id;
     if (typeof Net !== 'undefined') {
@@ -9300,6 +9568,7 @@ const App = (() => {
   }
 
   function selectDifficulty(id) {
+    if (waitingForHost()) return;
     SFX.uiClick();
     save.selectedDifficultyId = id;
     if (typeof Net !== 'undefined') {
@@ -9627,9 +9896,16 @@ const App = (() => {
   }
 
   let currentCoopSeed = '';
+  function waitingForHost() {
+    const st = Net.getStatus();
+    if (!st.inRoom || st.isHost) return false;
+    showToast('地图和出击时间由房主统一选择', 'info');
+    return true;
+  }
 
   // ==================== 启动局内搜打撤 ====================
   function launchRaid(remoteRaidCfg = null) {
+    if (RaidEngine.isRunning() || RaidEngine.isSettling() || (!remoteRaidCfg && waitingForHost())) return;
     SFX.unlock();
     SFX.uiClick();
     $('lobbyView').classList.add('hidden');
@@ -9652,8 +9928,9 @@ const App = (() => {
       raidSeed = remoteRaidCfg.raidSeed;
       currentCoopSeed = raidSeed;
     } else if (netSt.inRoom) {
-      raidSeed = currentCoopSeed || ('coop_' + netSt.roomCode + '_' + Math.floor(Date.now() / 15000));
+      raidSeed = 'coop_' + netSt.roomCode + '_' + Date.now() + '_' + netSt.myId;
       currentCoopSeed = raidSeed;
+      Net.sendHello(true);
       Net.sendGame({
         t: 'raid_start',
         mapId: save.selectedMapId,
@@ -9705,11 +9982,16 @@ const App = (() => {
     const mm = String(Math.floor(h.timeLeft / 60)).padStart(2, '0');
     const ss = String(h.timeLeft % 60).padStart(2, '0');
     const timerEl = $('raidTimer');
-    const dTag = h.diffDef ? `${h.diffDef.icon}${h.diffDef.name} · ` : '';
-    timerEl.textContent = `${dTag}⏱️ ${mm}:${ss}`;
+    const timer = `${mm}:${ss}`;
+    if (timerEl.dataset.clock !== timer || timerEl.dataset.level !== h.diffDef.id) {
+      timerEl.dataset.clock = timer;
+      timerEl.dataset.level = h.diffDef.id;
+      timerEl.innerHTML = `<span>${h.diffDef.icon}${h.diffDef.name} · </span>${timer}`;
+    }
     timerEl.classList.toggle('urgent', h.timeLeft <= 45);
 
-    $('raidValText').textContent = `💰 ${formatMoney(h.totalValue)}  |  🎒 ${h.bagCount}/${h.bagSlots}  🔒 ${h.safeCount}/${h.safeSlots}`;
+    const raidValue = `💰${formatMoney(h.totalValue)}  🎒${h.bagCount}/${h.bagSlots}  🔒${h.safeCount}/${h.safeSlots}`;
+    if ($('raidValText').textContent !== raidValue) $('raidValText').textContent = raidValue;
     $('weaponHudText').textContent = `${h.weaponIcon} ${h.weaponName}`;
     $('ammoText').textContent = h.reloading ? '换弹中...' : `${h.ammo} / ${h.magSize}`;
     const wDurEl = $('weaponDurHud');
@@ -9754,7 +10036,8 @@ const App = (() => {
     // 附近有箱子时高亮搜刮按钮
     const interBtn = $('interactBtn');
     interBtn.classList.toggle('interact', h.canInteract);
-    $('interactBtnLabel').textContent = h.canInteract ? '搜刮!' : '搜刮';
+    interBtn.style.setProperty('--unlock', (h.unlockRatio * 360) + 'deg');
+    $('interactBtnLabel').textContent = h.locked ? (h.unlockRatio ? (3 * (1 - h.unlockRatio)).toFixed(1) + 's' : '按住3s') : h.canInteract ? '搜刮!' : '搜刮';
 
     $('autoAimBtn').textContent = h.autoAim ? '🎯锁敌:开' : '🎯锁敌:关';
 
@@ -9767,17 +10050,35 @@ const App = (() => {
     const drawer = $('lootDrawer');
     if (!c || c.items.length === 0) {
       drawer.classList.add('hidden');
+      $('lootSlots').replaceChildren();
       return;
     }
     drawer.classList.remove('hidden');
     const def = CONTAINER_TYPES[c.type] || CONTAINER_TYPES.crate;
-    $('lootDrawerTitle').textContent = `📦 ${def.name} (${c.items.length})`;
+    drawer.style.borderColor = def.accent || '';
+    $('lootDrawerTitle').textContent = `${def.badge || '📦'} ${def.name} (${c.items.length})`;
 
     const allRevealedCount = c.items.filter(x => x.revealed).length;
     $('lootAllBtn').disabled = allRevealedCount === 0;
     $('lootAllBtn').onclick = () => RaidEngine.lootAllRevealed(c.id);
 
-    $('lootSlots').innerHTML = c.items.map(it => {
+    const slots = $('lootSlots');
+    const existing = new Map([...slots.children].map(el => [el.dataset.uid, el]));
+    for (const it of c.items) {
+      const prev = existing.get(it.uid);
+      existing.delete(it.uid);
+      if (prev && prev.dataset.ready === String(!!it.revealed)) continue;
+      const tpl = document.createElement('template');
+      tpl.innerHTML = lootSlotHTML(it);
+      const card = tpl.content.firstElementChild;
+      card.dataset.uid = it.uid;
+      card.dataset.ready = !!it.revealed;
+      if (prev) prev.replaceWith(card);
+      else slots.append(card);
+    }
+    existing.forEach(el => el.remove());
+
+    function lootSlotHTML(it) {
       if (!it.revealed) {
         return `
           <div class="loot-slot-card" id="slot_${it.uid}">
@@ -9806,7 +10107,7 @@ const App = (() => {
           </div>
         </div>
       `;
-    }).join('');
+    }
   }
 
   function updateLootDrawerProgress(c) {
@@ -9825,6 +10126,7 @@ const App = (() => {
     bagModalOpen = !bagModalOpen;
     $('bagModal').classList.toggle('hidden', !bagModalOpen);
     if (bagModalOpen) {
+      inventoryKey = equipmentKey = null;
       RaidEngine.closeOpenContainer();
       renderBagModal(RaidEngine.getHUDState());
     }
@@ -9846,11 +10148,15 @@ const App = (() => {
     renderBagModal(RaidEngine.getHUDState());
   }
 
+  let equipmentKey, inventoryKey;
   function renderBagModal(h) {
     if (!h) return;
     const wKit = findUsableRepairKit(h.weaponTier || 1);
     const aKit = findUsableRepairKit(h.armorTier || 1);
-    $('bagModalBody').innerHTML = `
+    const gear = [h.weaponDurability, h.armorDurability, wKit?.id, aKit?.id].join('/');
+    if (gear !== equipmentKey) {
+      equipmentKey = gear;
+      $('bagEquipment').innerHTML = `
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-bottom:10px;">
         <div style="padding:8px 10px;border-radius:12px;border:2px solid var(--ink);background:#f8fafc;">
           <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;">
@@ -9872,6 +10178,13 @@ const App = (() => {
         </div>
       </div>
 
+      `;
+    }
+    // 战斗 HUD 和装备会独立刷新，保持按下的物品按钮直到触摸结束。
+    const key = h.safe.map(i => i.uid).join(',') + '/' + h.bag.map(i => i.uid).join(',');
+    if (key === inventoryKey) return;
+    inventoryKey = key;
+    $('bagModalBody').innerHTML = `
       <div class="section-h">
         <span>🔒 安全箱（${h.safeCount}/${h.safeSlots} · 阵亡绝不掉落 · ${formatMoney(h.safeValue)}）</span>
       </div>
@@ -9904,8 +10217,8 @@ const App = (() => {
                 <strong style="font-size:12px;">${it.name}</strong>
                 <div style="font-size:11.5px;font-weight:900;color:#b45309;">${formatMoney(it.value)}</div>
                 <div style="display:flex;gap:4px;">
-                  <button class="btn btn-sm btn-gold" style="flex:1;" onclick="RaidEngine.moveBagSafe('${it.uid}',false)">🔒进安全箱</button>
-                  <button class="btn btn-sm btn-pink" onclick="RaidEngine.dropItem('${it.uid}',false)">丢</button>
+                  <button class="btn btn-sm btn-gold" style="flex:1;" onclick="RaidEngine.moveBagSafe('${it.uid}',false)">存入安全箱</button>
+                  <button class="btn btn-sm btn-pink" onclick="RaidEngine.dropItem('${it.uid}',false)">丢弃</button>
                 </div>
               </div>
             `;
@@ -9917,6 +10230,8 @@ const App = (() => {
 
   // ==================== 撤离结算 ====================
   function handleRaidEnd(res) {
+    bagModalOpen = false;
+    $('bagModal').classList.add('hidden');
     save.stats.raids++;
     save.stats.kills += res.kills;
     if (res.success) save.stats.extracts++;
@@ -9933,7 +10248,7 @@ const App = (() => {
     // 带回的物品全部入库并点亮图鉴
     let hasMythic = false;
     res.keptItems.forEach(it => {
-      save.stash.push(it);
+      save.stash.push({ ...it, uid: "stash_" + Date.now() + "_" + save.stash.length });
       if (it.rarity === 'mythic') hasMythic = true;
       if (!save.discovered.includes(it.id)) save.discovered.push(it.id);
     });
@@ -10106,6 +10421,7 @@ const App = (() => {
         skinId: save.equipped.skinId,
         weaponId: save.equipped.weaponId,
         inRaid: RaidEngine.isRunning(),
+        raidSeed: currentCoopSeed,
       }));
       Net.setListeners({
         onToast: showToast,
@@ -10123,8 +10439,8 @@ const App = (() => {
         },
         onGameMsg(msg) {
           if (msg.t === 'raid_start') {
-            currentCoopSeed = msg.raidSeed;
-            if (!RaidEngine.isRunning()) {
+            if (!msg.raidSeed || currentCoopSeed === msg.raidSeed || RaidEngine.isRunning()) return;
+            if (!RaidEngine.isSettling()) {
               showToast(`🐳 房主【${msg.sname || '队友'}】发起了小队空降，正在同步进入海域！`, 'good', 2600);
               launchRaid(msg);
             }

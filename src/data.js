@@ -826,6 +826,9 @@ const CONTAINER_TYPES = {
   medbox:  { id: 'medbox',  name: '珊瑚医疗箱',   color: '#ec4899', top: '#fbcfe8', w: 44, h: 38, items: [2, 3], tierBoost: 0.15, medBonus: true },
   gunbox:  { id: 'gunbox',  name: '军备武器箱',   color: '#2563eb', top: '#60a5fa', w: 58, h: 40, items: [2, 3], tierBoost: 0.45 },
   safe:    { id: 'safe',    name: '蓝鲸保险柜',   color: '#0f172a', top: '#38bdf8', w: 52, h: 52, items: [3, 4], tierBoost: 1.35 },
+  elitebox: { name: '精英晶匣', badge: '💎', color: '#512595', top: '#b296ff', accent: '#e2bcff', w: 46, h: 38 },
+  bossbox: { name: '鲸王宝藏', badge: '👑', color: '#804015', top: '#ffa620', accent: '#ffea79', w: 56, h: 44 },
+  secretbox: { name: '极秘圣匣', badge: '🔱', color: '#761635', top: '#ef3563', accent: '#ff789d', w: 56, h: 44 },
   deathbox:{ id: 'deathbox',name: '战利品礼盒',   color: '#7c3aed', top: '#c4b5fd', w: 42, h: 42, items: [2, 3], tierBoost: 0.50 },
 };
 

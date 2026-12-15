@@ -1733,6 +1733,18 @@ const Art = (() => {
     ctx.save();
     ctx.translate(c.x, c.y);
 
+    if (!empty && def.accent) {
+      const glow = ctx.createLinearGradient(0, -hh - 58, 0, 0);
+      glow.addColorStop(0, def.accent + '00');
+      glow.addColorStop(1, def.accent + 'bd');
+      ctx.fillStyle = glow;
+      ctx.fillRect(-hw + 4, -hh - 58, def.w - 8, hh + 58);
+      ctx.strokeStyle = def.accent;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(0, hh - 2, hw + 8 + Math.sin(time * 4) * 3, 10, 0, 0, Math.PI*2);
+      ctx.stroke();
+    }
     // 底座阴影
     ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
     roundRect(ctx, -hw + 2, -hh + 5, def.w, def.h, 8);
@@ -1780,7 +1792,7 @@ const Art = (() => {
       ctx.strokeStyle = '#e0f2fe';
       ctx.lineWidth = 2.2;
       ctx.stroke();
-      ctx.fillStyle = empty ? '#64748b' : '#22c55e';
+      ctx.fillStyle = empty ? '#64748b' : c.searched ? '#22c55e' : '#fbbf24';
       ctx.beginPath();
       ctx.arc(hw - 10, -hh + 10, 3.5, 0, Math.PI * 2);
       ctx.fill();
@@ -1795,6 +1807,21 @@ const Art = (() => {
       roundRect(ctx, -6, -2, 12, 8, 2);
       ctx.fill();
       ctx.stroke();
+    } else if (def.accent) {
+      ctx.fillStyle = def.accent;
+      ctx.fillRect(-hw + 2, -3, def.w - 4, 6);
+      ctx.fillRect(-hw + 6, -hh + 2, 4, def.h - 4);
+      ctx.fillRect(hw - 10, -hh + 2, 4, def.h - 4);
+      ctx.strokeStyle = '#231840';
+      ctx.lineWidth = 2.5;
+      const points = c.type === 'elitebox'
+        ? [[0,-13],[11,0],[0,13],[-11,0]]
+        : [[-14,-8],[-6,-2],[0,-14],[6,-2],[14,-8],[10,9],[-10,9]];
+      ctx.beginPath();
+      points.forEach(([x,y]) => ctx.lineTo(x,y));
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(-2,-3,4,6);
     } else if (c.type === 'deathbox') {
       ctx.fillStyle = '#fde047';
       roundRect(ctx, -3.5, -hh + 2, 7, def.h - 4, 2);
@@ -1823,7 +1850,7 @@ const Art = (() => {
     // 最近箱子弹出漫画提示条
     if (isNearest && !empty) {
       ctx.globalAlpha = 1;
-      const label = c.searched ? `${def.name} (继续查看)` : `按 F / 点击 搜刮 ${def.name}`;
+      const label = c.type === 'safe' && !c.searched ? '长按搜刮 / F  3 秒解锁' : c.searched ? `${def.name} (继续查看)` : `按 F / 点击 搜刮 ${def.name}`;
       ctx.font = 'bold 12px "PingFang SC", "Microsoft YaHei", sans-serif';
       const tw = ctx.measureText(label).width + 18;
       ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';

@@ -284,7 +284,7 @@ const App = (() => {
           </div>
         </div>
         <button class="btn btn-primary btn-deploy" onclick="App.launchRaid()">
-          ${netSt.inRoom ? `🐳 小队同步出击 (${netSt.peers.length + 1}人)` : '🐳 立即空降出击！'}
+          ${netSt.inRoom ? (netSt.isHost ? `🐳 小队同步出击 (${netSt.peers.length + 1}人)` : '等待房主出击') : '🐳 立即空降出击！'}
         </button>
       </div>
     `;
@@ -566,9 +566,9 @@ const App = (() => {
 
           <div class="deploy-bar" style="margin-top:6px;">
             <div style="font-size:14px;font-weight:900;">
-              ${st.isHost ? '👑 房主发起全队同步空降' : '🐳 等待房主空降或直接会合'}
+              ${st.isHost ? '👑 房主发起全队同步空降' : '🐳 等待房主选择海域并出击'}
             </div>
-            <button class="btn btn-primary btn-deploy" onclick="App.launchRaid()">🐳 小队同步空降！</button>
+            <button class="btn btn-primary btn-deploy" onclick="App.launchRaid()">${st.isHost ? '🐳 小队同步空降！' : '等待房主出击'}</button>
           </div>
         </div>
       `}
@@ -711,6 +711,7 @@ const App = (() => {
   }
 
   function selectMap(id) {
+    if (waitingForHost()) return;
     SFX.uiClick();
     save.selectedMapId = id;
     if (typeof Net !== 'undefined') {
@@ -721,6 +722,7 @@ const App = (() => {
   }
 
   function selectDifficulty(id) {
+    if (waitingForHost()) return;
     SFX.uiClick();
     save.selectedDifficultyId = id;
     if (typeof Net !== 'undefined') {
@@ -1048,9 +1050,16 @@ const App = (() => {
   }
 
   let currentCoopSeed = '';
+  function waitingForHost() {
+    const st = Net.getStatus();
+    if (!st.inRoom || st.isHost) return false;
+    showToast('地图和出击时间由房主统一选择', 'info');
+    return true;
+  }
 
   // ==================== 启动局内搜打撤 ====================
   function launchRaid(remoteRaidCfg = null) {
+    if (RaidEngine.isRunning() || RaidEngine.isSettling() || (!remoteRaidCfg && waitingForHost())) return;
     SFX.unlock();
     SFX.uiClick();
     $('lobbyView').classList.add('hidden');
@@ -1073,8 +1082,9 @@ const App = (() => {
       raidSeed = remoteRaidCfg.raidSeed;
       currentCoopSeed = raidSeed;
     } else if (netSt.inRoom) {
-      raidSeed = currentCoopSeed || ('coop_' + netSt.roomCode + '_' + Math.floor(Date.now() / 15000));
+      raidSeed = 'coop_' + netSt.roomCode + '_' + Date.now() + '_' + netSt.myId;
       currentCoopSeed = raidSeed;
+      Net.sendHello(true);
       Net.sendGame({
         t: 'raid_start',
         mapId: save.selectedMapId,
@@ -1126,11 +1136,16 @@ const App = (() => {
     const mm = String(Math.floor(h.timeLeft / 60)).padStart(2, '0');
     const ss = String(h.timeLeft % 60).padStart(2, '0');
     const timerEl = $('raidTimer');
-    const dTag = h.diffDef ? `${h.diffDef.icon}${h.diffDef.name} · ` : '';
-    timerEl.textContent = `${dTag}⏱️ ${mm}:${ss}`;
+    const timer = `${mm}:${ss}`;
+    if (timerEl.dataset.clock !== timer || timerEl.dataset.level !== h.diffDef.id) {
+      timerEl.dataset.clock = timer;
+      timerEl.dataset.level = h.diffDef.id;
+      timerEl.innerHTML = `<span>${h.diffDef.icon}${h.diffDef.name} · </span>${timer}`;
+    }
     timerEl.classList.toggle('urgent', h.timeLeft <= 45);
 
-    $('raidValText').textContent = `💰 ${formatMoney(h.totalValue)}  |  🎒 ${h.bagCount}/${h.bagSlots}  🔒 ${h.safeCount}/${h.safeSlots}`;
+    const raidValue = `💰${formatMoney(h.totalValue)}  🎒${h.bagCount}/${h.bagSlots}  🔒${h.safeCount}/${h.safeSlots}`;
+    if ($('raidValText').textContent !== raidValue) $('raidValText').textContent = raidValue;
     $('weaponHudText').textContent = `${h.weaponIcon} ${h.weaponName}`;
     $('ammoText').textContent = h.reloading ? '换弹中...' : `${h.ammo} / ${h.magSize}`;
     const wDurEl = $('weaponDurHud');
@@ -1175,7 +1190,8 @@ const App = (() => {
     // 附近有箱子时高亮搜刮按钮
     const interBtn = $('interactBtn');
     interBtn.classList.toggle('interact', h.canInteract);
-    $('interactBtnLabel').textContent = h.canInteract ? '搜刮!' : '搜刮';
+    interBtn.style.setProperty('--unlock', (h.unlockRatio * 360) + 'deg');
+    $('interactBtnLabel').textContent = h.locked ? (h.unlockRatio ? (3 * (1 - h.unlockRatio)).toFixed(1) + 's' : '按住3s') : h.canInteract ? '搜刮!' : '搜刮';
 
     $('autoAimBtn').textContent = h.autoAim ? '🎯锁敌:开' : '🎯锁敌:关';
 
@@ -1188,17 +1204,35 @@ const App = (() => {
     const drawer = $('lootDrawer');
     if (!c || c.items.length === 0) {
       drawer.classList.add('hidden');
+      $('lootSlots').replaceChildren();
       return;
     }
     drawer.classList.remove('hidden');
     const def = CONTAINER_TYPES[c.type] || CONTAINER_TYPES.crate;
-    $('lootDrawerTitle').textContent = `📦 ${def.name} (${c.items.length})`;
+    drawer.style.borderColor = def.accent || '';
+    $('lootDrawerTitle').textContent = `${def.badge || '📦'} ${def.name} (${c.items.length})`;
 
     const allRevealedCount = c.items.filter(x => x.revealed).length;
     $('lootAllBtn').disabled = allRevealedCount === 0;
     $('lootAllBtn').onclick = () => RaidEngine.lootAllRevealed(c.id);
 
-    $('lootSlots').innerHTML = c.items.map(it => {
+    const slots = $('lootSlots');
+    const existing = new Map([...slots.children].map(el => [el.dataset.uid, el]));
+    for (const it of c.items) {
+      const prev = existing.get(it.uid);
+      existing.delete(it.uid);
+      if (prev && prev.dataset.ready === String(!!it.revealed)) continue;
+      const tpl = document.createElement('template');
+      tpl.innerHTML = lootSlotHTML(it);
+      const card = tpl.content.firstElementChild;
+      card.dataset.uid = it.uid;
+      card.dataset.ready = !!it.revealed;
+      if (prev) prev.replaceWith(card);
+      else slots.append(card);
+    }
+    existing.forEach(el => el.remove());
+
+    function lootSlotHTML(it) {
       if (!it.revealed) {
         return `
           <div class="loot-slot-card" id="slot_${it.uid}">
@@ -1227,7 +1261,7 @@ const App = (() => {
           </div>
         </div>
       `;
-    }).join('');
+    }
   }
 
   function updateLootDrawerProgress(c) {
@@ -1246,6 +1280,7 @@ const App = (() => {
     bagModalOpen = !bagModalOpen;
     $('bagModal').classList.toggle('hidden', !bagModalOpen);
     if (bagModalOpen) {
+      inventoryKey = equipmentKey = null;
       RaidEngine.closeOpenContainer();
       renderBagModal(RaidEngine.getHUDState());
     }
@@ -1267,11 +1302,15 @@ const App = (() => {
     renderBagModal(RaidEngine.getHUDState());
   }
 
+  let equipmentKey, inventoryKey;
   function renderBagModal(h) {
     if (!h) return;
     const wKit = findUsableRepairKit(h.weaponTier || 1);
     const aKit = findUsableRepairKit(h.armorTier || 1);
-    $('bagModalBody').innerHTML = `
+    const gear = [h.weaponDurability, h.armorDurability, wKit?.id, aKit?.id].join('/');
+    if (gear !== equipmentKey) {
+      equipmentKey = gear;
+      $('bagEquipment').innerHTML = `
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-bottom:10px;">
         <div style="padding:8px 10px;border-radius:12px;border:2px solid var(--ink);background:#f8fafc;">
           <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;">
@@ -1293,6 +1332,13 @@ const App = (() => {
         </div>
       </div>
 
+      `;
+    }
+    // 战斗 HUD 和装备会独立刷新，保持按下的物品按钮直到触摸结束。
+    const key = h.safe.map(i => i.uid).join(',') + '/' + h.bag.map(i => i.uid).join(',');
+    if (key === inventoryKey) return;
+    inventoryKey = key;
+    $('bagModalBody').innerHTML = `
       <div class="section-h">
         <span>🔒 安全箱（${h.safeCount}/${h.safeSlots} · 阵亡绝不掉落 · ${formatMoney(h.safeValue)}）</span>
       </div>
@@ -1325,8 +1371,8 @@ const App = (() => {
                 <strong style="font-size:12px;">${it.name}</strong>
                 <div style="font-size:11.5px;font-weight:900;color:#b45309;">${formatMoney(it.value)}</div>
                 <div style="display:flex;gap:4px;">
-                  <button class="btn btn-sm btn-gold" style="flex:1;" onclick="RaidEngine.moveBagSafe('${it.uid}',false)">🔒进安全箱</button>
-                  <button class="btn btn-sm btn-pink" onclick="RaidEngine.dropItem('${it.uid}',false)">丢</button>
+                  <button class="btn btn-sm btn-gold" style="flex:1;" onclick="RaidEngine.moveBagSafe('${it.uid}',false)">存入安全箱</button>
+                  <button class="btn btn-sm btn-pink" onclick="RaidEngine.dropItem('${it.uid}',false)">丢弃</button>
                 </div>
               </div>
             `;
@@ -1338,6 +1384,8 @@ const App = (() => {
 
   // ==================== 撤离结算 ====================
   function handleRaidEnd(res) {
+    bagModalOpen = false;
+    $('bagModal').classList.add('hidden');
     save.stats.raids++;
     save.stats.kills += res.kills;
     if (res.success) save.stats.extracts++;
@@ -1354,7 +1402,7 @@ const App = (() => {
     // 带回的物品全部入库并点亮图鉴
     let hasMythic = false;
     res.keptItems.forEach(it => {
-      save.stash.push(it);
+      save.stash.push({ ...it, uid: "stash_" + Date.now() + "_" + save.stash.length });
       if (it.rarity === 'mythic') hasMythic = true;
       if (!save.discovered.includes(it.id)) save.discovered.push(it.id);
     });
@@ -1527,6 +1575,7 @@ const App = (() => {
         skinId: save.equipped.skinId,
         weaponId: save.equipped.weaponId,
         inRaid: RaidEngine.isRunning(),
+        raidSeed: currentCoopSeed,
       }));
       Net.setListeners({
         onToast: showToast,
@@ -1544,8 +1593,8 @@ const App = (() => {
         },
         onGameMsg(msg) {
           if (msg.t === 'raid_start') {
-            currentCoopSeed = msg.raidSeed;
-            if (!RaidEngine.isRunning()) {
+            if (!msg.raidSeed || currentCoopSeed === msg.raidSeed || RaidEngine.isRunning()) return;
+            if (!RaidEngine.isSettling()) {
               showToast(`🐳 房主【${msg.sname || '队友'}】发起了小队空降，正在同步进入海域！`, 'good', 2600);
               launchRaid(msg);
             }

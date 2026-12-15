@@ -8,17 +8,11 @@ const Net = (() => {
   const enc = new TextEncoder();
   const dec = new TextDecoder();
 
-  function getClientId() {
-    let cid = '';
-    try { cid = sessionStorage.getItem('whale_net_cid') || ''; } catch {}
-    if (!cid) {
-      cid = 'wh_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36).slice(-4);
-      try { sessionStorage.setItem('whale_net_cid', cid); } catch {}
-    }
-    return cid;
-  }
-
-  const myId = getClientId();
+  // 复制标签页会复制 sessionStorage，每个页面使用独立的联机身份。
+  const myId = 'wh_' + Math.random().toString(36).slice(2, 12) + Date.now().toString(36).slice(-5);
+  let sequence = 0, retryTimer, lastRx = 0, retryCount = 0;
+  const received = new Set();
+  const lastPos = new Map();
   let myName = '汐鲸特工' + myId.slice(-3).toUpperCase();
   try {
     const savedName = localStorage.getItem('whale_player_name');
@@ -107,10 +101,13 @@ const Net = (() => {
 
   function sendRawJson(obj) {
     if (!roomCode) return;
-    const msg = { ...obj, sid: myId, sname: myName, ts: Date.now() };
+    const msg = { ...obj, seq: ++sequence, sid: myId, sname: myName, ts: Date.now() };
     const json = JSON.stringify(msg);
     if (ws && ws.readyState === 1 && connected) {
-      try { ws.send(pktPublish(roomTopic(roomCode), json)); } catch {}
+      // 拥塞时只省略过期的位置帧，仍通过同机通道发送。
+      if (msg.t !== 'pos' || ws.bufferedAmount < 32768) {
+        try { ws.send(pktPublish(roomTopic(roomCode), json)); } catch {}
+      }
     }
     if (bc) {
       try { bc.postMessage({ room: roomCode, json }); } catch {}
@@ -122,9 +119,23 @@ const Net = (() => {
     try { msg = JSON.parse(json); } catch { return; }
     if (!msg || !msg.sid || msg.sid === myId) return;
 
+    // 同机广播与 MQTT 可能投递同一个包。
+    if (Number.isSafeInteger(msg.seq)) {
+      const key = msg.sid + ':' + msg.seq;
+      if (received.has(key)) return;
+      received.add(key);
+      if (received.size > 2048) received.delete(received.values().next().value);
+      if (msg.t === 'pos') {
+        if (msg.seq <= (lastPos.get(msg.sid) || 0)) return;
+        lastPos.set(msg.sid, msg.seq);
+      }
+    }
+    if ((msg.t === 'raid_start' || msg.t === 'cfg') && msg.sid !== hostId) return;
     // 房间成员心跳与房主协调
     if (msg.t === 'hello') {
       const prev = peers.get(msg.sid);
+      const beforeHost = hostId;
+      const beforeConfig = roomConfig;
       peers.set(msg.sid, {
         id: msg.sid,
         name: msg.sname || '特工',
@@ -135,7 +146,7 @@ const Net = (() => {
         lastSeen: Date.now(),
       });
       // 若两个都自称房主（极少数并发），按 sid 字典序裁决
-      if (msg.isHost && (!hostId || msg.sid < hostId || !isHost)) {
+      if (msg.isHost && (!hostId || msg.sid <= hostId)) {
         hostId = msg.sid;
         if (isHost && msg.sid < myId) {
           isHost = false;
@@ -145,16 +156,22 @@ const Net = (() => {
         sendHello(true);
         if (listeners.onToast) listeners.onToast(`🐳 队友【${msg.sname}】加入了联机房间！`, 'good', 2200);
       }
-      if (msg.isHost && msg.cfg && !isHost) {
+      if (msg.sid === hostId && msg.isHost && msg.cfg && !isHost) {
         roomConfig = { ...roomConfig, ...msg.cfg };
       }
-      emitRoomChange();
+      const next = peers.get(msg.sid);
+      if (beforeHost !== hostId || beforeConfig.mapId !== roomConfig.mapId ||
+          beforeConfig.difficultyId !== roomConfig.difficultyId || !prev ||
+          ['name','skinId','weaponId','isHost','inRaid'].some(k => prev[k] !== next[k])) {
+        emitRoomChange();
+      }
       return;
     }
 
     if (msg.t === 'bye') {
       const left = peers.get(msg.sid);
       peers.delete(msg.sid);
+      lastPos.delete(msg.sid);
       if (msg.sid === hostId) {
         // 原房主退出，选举剩余最小 ID 为新房主
         const ids = [myId, ...peers.keys()].sort();
@@ -211,6 +228,7 @@ const Net = (() => {
       if (type === 2) {
         // CONNACK
         if (body.length >= 2 && body[1] === 0) {
+          retryCount = 0;
           connected = true;
           connecting = false;
           try { ws.send(pktSubscribe(roomTopic(roomCode))); } catch {}
@@ -245,7 +263,7 @@ const Net = (() => {
     emitRoomChange();
 
     const broker = BROKERS[brokerIdx % BROKERS.length];
-    let opened = false;
+    clearTimeout(retryTimer);
     try {
       ws = new WebSocket(broker.url, 'mqtt');
       ws.binaryType = 'arraybuffer';
@@ -254,19 +272,21 @@ const Net = (() => {
       return;
     }
 
+    const socket = ws;
     const connectGuard = setTimeout(() => {
-      if (!opened && !manualClose) {
+      if (socket === ws && !connected && !manualClose) {
         try { ws.close(); } catch {}
       }
     }, 5500);
 
     ws.onopen = () => {
-      opened = true;
-      clearTimeout(connectGuard);
+      if (ws !== socket) return;
       try { ws.send(pktConnect(myId)); } catch {}
     };
 
     ws.onmessage = (ev) => {
+      if (ws !== socket) return;
+      lastRx = Date.now();
       if (ev.data instanceof ArrayBuffer) {
         processMqttRx(new Uint8Array(ev.data));
       }
@@ -276,6 +296,8 @@ const Net = (() => {
 
     ws.onclose = () => {
       clearTimeout(connectGuard);
+      if (ws !== socket) return;
+      ws = null;
       connected = false;
       connecting = false;
       emitRoomChange();
@@ -287,12 +309,14 @@ const Net = (() => {
 
   function scheduleNextBroker() {
     if (manualClose || !roomCode) return;
+    connecting = false;
+    clearTimeout(retryTimer);
     brokerIdx = (brokerIdx + 1) % BROKERS.length;
-    setTimeout(() => {
+    retryTimer = setTimeout(() => {
       if (!manualClose && roomCode && !connected && !connecting) {
         startSocket();
       }
-    }, 1200);
+    }, Math.min(10000, 800 * 2 ** Math.min(4, retryCount++)));
   }
 
   let localProfileGetter = () => ({ skinId: 'azure', weaponId: 'bubble_smg', inRaid: false });
@@ -316,6 +340,7 @@ const Net = (() => {
     if (!clean) return false;
 
     leaveRoom(true);
+    retryCount = brokerIdx = 0;
     manualClose = false;
     roomCode = clean;
     isHost = !!asHost;
@@ -340,7 +365,8 @@ const Net = (() => {
     clearInterval(pingTimer);
     pingTimer = setInterval(() => {
       if (ws && ws.readyState === 1 && connected) {
-        try { ws.send(pktPing()); } catch {}
+        if (Date.now() - lastRx > 40000) ws.close();
+        else try { ws.send(pktPing()); } catch { ws.close(); }
       }
     }, 18000);
 
@@ -356,6 +382,7 @@ const Net = (() => {
       for (const [id, p] of peers.entries()) {
         if (now - p.lastSeen > 12000) {
           peers.delete(id);
+          lastPos.delete(id);
           changed = true;
           if (id === hostId) {
             const ids = [myId, ...peers.keys()].sort();
@@ -378,7 +405,10 @@ const Net = (() => {
   }
 
   function leaveRoom(silent = false) {
-    if (roomCode && !silent) {
+    clearTimeout(retryTimer);
+    received.clear();
+    lastPos.clear();
+    if (roomCode) {
       sendRawJson({ t: 'bye' });
     }
     manualClose = true;
@@ -402,7 +432,18 @@ const Net = (() => {
     if (!silent) emitRoomChange();
   }
 
+  function resumeConnection() {
+    if (!roomCode || manualClose || connecting) return;
+    if (!connected || Date.now() - lastRx > 40000) startSocket();
+    else sendHello(true);
+  }
+  window.addEventListener('online', resumeConnection);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) resumeConnection();
+  });
+
   function setConfig(cfg) {
+    if (roomCode && !isHost) return;
     roomConfig = { ...roomConfig, ...cfg };
     if (roomCode && isHost) {
       sendRawJson({ t: 'cfg', cfg: roomConfig });
@@ -443,7 +484,9 @@ const Net = (() => {
     leaveRoom,
     setConfig,
     sendHello,
-    sendGame(msg) { sendRawJson(msg); },
+    sendGame(msg) {
+      if (roomCode) sendRawJson({ ...msg, raidSeed: msg.raidSeed || localProfileGetter().raidSeed });
+    },
     sendChat(text) { sendRawJson({ t: 'chat', text: String(text || '').slice(0, 60) }); },
     getStatus,
     setProfileGetter(fn) { localProfileGetter = fn; },

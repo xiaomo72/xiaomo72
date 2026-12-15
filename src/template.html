@@ -124,7 +124,7 @@
       </div>
 
       <div class="action-pad">
-        <button id="interactBtn" class="act-btn" onclick="RaidEngine.triggerInteract()">
+        <button id="interactBtn" class="act-btn" aria-label="搜刮，保险柜需长按">
           <span style="font-size:16px;">📦</span>
           <span id="interactBtnLabel">搜刮</span>
         </button>
@@ -171,10 +171,10 @@
   <div id="bagModal" class="modal-backdrop hidden" onclick="if(event.target===this) App.toggleBagModal()">
     <div class="modal-card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <strong style="font-size:17px;">🎒 战术背包 & 🔒 鲸鱼安全箱</strong>
+        <strong style="font-size:17px;">战术背包</strong>
         <button class="btn btn-sm" onclick="App.toggleBagModal()">继续战斗</button>
       </div>
-      <div id="bagModalBody"></div>
+      <div id="bagEquipment"></div><div id="bagModalBody"></div>
     </div>
   </div>
 
@@ -195,7 +195,7 @@
       <div style="display:flex;flex-direction:column;gap:10px;font-size:12.5px;line-height:1.65;color:#334155;">
         <div style="padding:10px 12px;border-radius:14px;background:#f0f9ff;border:1.8px solid #bae6fd;">
           <div style="font-weight:900;color:#0369a1;margin-bottom:4px;">📖 搜打撤核心流程</div>
-          ① 靠近各类箱子与<strong>蓝鲸保险柜</strong>按 <code>F</code>（或点亮起的搜刮键）开启逐格检索；<br/>
+          ① 靠近箱子点搜刮或按 F。蓝鲸保险柜需长按 3 秒，松手或离开会中断。紫色菱形是精英箱，金冠与赤冠标记首领箱；<br/>
           ② 摸到大金/大红第一时间点 <code>🔒</code> 放进<strong>安全箱</strong>，就算撤离失败也绝对不会掉落；<br/>
           ③ 每次出击免费配发 <strong>2 个鲸鱼曲奇医疗包</strong>（开启粉色医疗箱还可额外补充）；<br/>
           ④ 跟随屏幕绿色箭头前往<strong>鲸鱼潜艇撤离点</strong>坚持 5 秒即可满载撤离、解锁大红图鉴！

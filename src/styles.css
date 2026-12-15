@@ -1347,3 +1347,97 @@ body.compact-landscape #toastWrap {
   top: 46px;
 }
 
+
+/* 潮汐主题与搜索反馈 */
+button { touch-action: manipulation; }
+#lobbyView {
+  background: radial-gradient(ellipse at 75% 0%, #fff9, transparent 48%),
+    repeating-radial-gradient(ellipse at 10% 100%, transparent 0 40px, #ffffff38 41px 42px),
+    linear-gradient(155deg,#9cece5,#aedaff 56%,#cdcaff);
+}
+.topbar { background:linear-gradient(110deg,#11294e,#125374); color:white; border-bottom:3px solid #55dfda; }
+.topbar .pill { color:#182442; }
+.brand-title { letter-spacing:2px; }
+.anime-card { border-color:#294466; box-shadow:0 3px 0 #16425b29,0 8px 24px #26487612; }
+.tab-btn.active,.btn-deploy { background:linear-gradient(115deg,#144785,#087386);color:white; }
+.map-card { position:relative;overflow:hidden;isolation:isolate; }
+.map-card::before {
+  content:""; position:absolute;inset:0;z-index:-1;
+  background:repeating-radial-gradient(circle at 85% 120%,transparent 0 12px,#ffffff8c 13px 14px),
+    linear-gradient(100deg,#fff 15%,var(--sea,#a7f3df));
+}
+.map-card:nth-child(2) { --sea:#a6d6ff; }
+.map-card:nth-child(3) { --sea:#c5b3ff; }
+.map-card.selected { border-color:#115e70;box-shadow:0 0 0 2px #22d3ee,0 4px 0 #114464; }
+.hud-box,.act-btn { backdrop-filter:none; border-color:#a5f3fcab; background-color:#0e2546e8; }
+#interactBtn { touch-action:none; -webkit-touch-callout:none; }
+#interactBtn.interact { animation:none; box-shadow:0 0 0 3px #fff9,0 0 15px #ffce42; }
+#interactBtn::after {
+  content:"";position:absolute;inset:-6px;border-radius:50%;pointer-events:none;
+  background:conic-gradient(#2affdf var(--unlock,0deg),transparent 0);
+  mask:radial-gradient(closest-side, transparent 84%,black 86%);
+}
+#bagModal .modal-card { padding:0; background:#eff8ff; overscroll-behavior:contain; }
+#bagModal .modal-card > :first-child { position:sticky;top:0;background:#112e52;color:white;z-index:2;padding:10px 14px; }
+#bagEquipment,#bagModalBody {padding:0 10px;}
+#bagModalBody { padding-bottom:14px; }
+#bagModalBody .loot-tile { min-width:0; padding:7px; }
+#bagModalBody button,.loot-slot-card button {min-height:38px;padding:4px!important;font-size:12px!important;white-space:nowrap;}
+#bagModalBody .btn-pink { min-width:40px; }
+.loot-slot-card {min-width:0;}
+.loot-drawer-head > div {flex-shrink:0;}
+@media (max-width:780px) {
+  body:not(.compact-landscape) .hud-top { display:grid;grid-template-columns:minmax(0,1fr) auto 84px;gap:4px; }
+  body:not(.compact-landscape) .bars-wrap { max-width:210px;min-width:0; }
+  body:not(.compact-landscape) .timer-pill {font-size:14px;padding:5px;letter-spacing:0;font-variant-numeric:tabular-nums;}
+  body:not(.compact-landscape) .timer-pill span {display:none;}
+  body:not(.compact-landscape) #minimapCanvas { width:84px;height:64px; }
+  body:not(.compact-landscape) .hud-right {gap:4px;}
+  body:not(.compact-landscape) .mini-actions { position:absolute;top:100%;right:0;max-width:100%;margin-top:6px; }
+  body:not(.compact-landscape) #coopCalloutBar { margin-top:42px; }
+  body:not(.compact-landscape) .mini-actions button { min-height:31px; }
+  body:not(.compact-landscape) .extract-banner { position:absolute;top:calc(100% + 82px);left:50%;transform:translateX(-50%);width:max-content;max-width:100%; }
+  body:not(.compact-landscape) .action-pad { --size:clamp(46px,14vw,60px);grid-template-columns:repeat(3,var(--size));gap:8px; }
+  body:not(.compact-landscape) .action-pad .act-btn { width:var(--size);height:var(--size); }
+  body:not(.compact-landscape) .action-pad .fire {border-color:#fff;box-shadow:0 0 0 3px #ff799a88;}
+  body:not(.compact-landscape) .weapon-hud {min-width:0;max-width:42vw;gap:4px;}
+  body:not(.compact-landscape) .weapon-hud>div {max-width:100%;}
+  body:not(.compact-landscape) #weaponHudText {overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:11px!important;}
+  body:not(.compact-landscape) #ammoText {font-size:13px;white-space:nowrap;}
+  body:not(.compact-landscape) #weaponDurHud {font-size:9px!important;}
+  body:not(.compact-landscape) #bagModal { padding:6px; }
+  body:not(.compact-landscape) #bagModal .modal-card {width:100%;max-height:90%;}
+  body:not(.compact-landscape) #lootDrawer {width:min(96%,390px);bottom:calc(148px + env(safe-area-inset-bottom));}
+  body:not(.compact-landscape) .loot-slots {grid-template-columns:repeat(2,minmax(0,1fr));max-height:min(24vh,180px);}
+  body:not(.compact-landscape) .loot-drawer-head button {padding:6px;font-size:11px;}
+  body:not(.compact-landscape) .lobby-body {grid-template-rows:auto auto;align-content:start;}
+  body:not(.compact-landscape) .nav-tabs {position:sticky;top:0;background:#cdeeff;z-index:3;border-radius:9px;}
+  body:not(.compact-landscape) .deploy-bar {flex-direction:column;align-items:stretch;}
+  body:not(.compact-landscape) .top-stats {flex-wrap:nowrap;overflow:auto;scrollbar-width:none;}
+  body:not(.compact-landscape) .top-stats > * {flex:none;}
+}
+@media(max-width:780px){
+  body:not(.compact-landscape) .tab-panel { flex:none; }
+  body:not(.compact-landscape) .main-col, body:not(.compact-landscape) .hero-col {min-height:max-content;}
+  body:not(.compact-landscape) .topbar {position:relative;}
+  body:not(.compact-landscape) .top-stats button:not(#cloudTopBtn) {position:absolute;top:max(8px,env(safe-area-inset-top));padding:5px;font-size:11px;}
+  body:not(.compact-landscape) #helpLobbyBtn { right:127px; }
+  body:not(.compact-landscape) #landscapeLobbyBtn { right:68px; }
+  body:not(.compact-landscape) #muteLobbyBtn { right:8px; }
+  body:not(.compact-landscape) .top-stats .pill {padding:4px;font-size:10px;}
+  body:not(.compact-landscape) #cloudTopBtn {font-size:10px;padding:5px;}
+  body:not(.compact-landscape):has(#raidView:not(.hidden)) #toastWrap {top:calc(170px + env(safe-area-inset-top));}
+  body:not(.compact-landscape):has(#bagModal:not(.hidden)) #toastWrap {top:auto;bottom:5%;}
+  body:not(.compact-landscape) .toast {font-size:12px;padding:5px 9px;}
+}
+#interactBtnLabel {white-space:nowrap;}
+@media (max-width:360px) {
+  body:not(.compact-landscape) #raidValText {font-size:10px!important;word-break:keep-all;}
+  body:not(.compact-landscape) #interactBtnLabel {font-size:10px;}
+  body:not(.compact-landscape) #bagModalBody button {font-size:11px!important;}
+}
+@media (max-width:780px) and (max-height:650px) {
+  body:not(.compact-landscape):has(#raidView:not(.hidden)) #toastWrap {top:auto;bottom:24%;}
+  body:not(.compact-landscape):has(#bagModal:not(.hidden)) #toastWrap {bottom:3%;}
+  body:not(.compact-landscape) #lootDrawer {bottom:122px;}
+}

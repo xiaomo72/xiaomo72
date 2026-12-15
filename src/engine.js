@@ -125,10 +125,11 @@ const RaidEngine = (() => {
 
     // 生成带门洞的精致房间
     function addRoom(rx, ry, rw, rh, label, doors = ['bottom'], safeCount = 0, crateCount = 3) {
-      rooms.push({ x: rx, y: ry, w: rw, h: rh, label });
+
       const wallT = 26;
       const dw = Math.min(doorW, Math.max(70, Math.min(rw, rh) - 64));
 
+      rooms.push({ x: rx, y: ry, w: rw, h: rh, label, doors, dw });
       if (doors.includes('top')) {
         const seg = (rw - dw) / 2;
         walls.push({ x: rx, y: ry, w: seg, h: wallT });
@@ -207,7 +208,7 @@ const RaidEngine = (() => {
       addRoom(cx - 220, cy - 155, 440, 310, '蓝鲸中央科研金库', ['top', 'bottom', 'left', 'right'], 2 + safeBonus, 3);
       addRoom(150, 140, 420, 290, '珊瑚医疗培育室', ['right', 'bottom'], 1, 3);
       addRoom(W - 570, 140, 420, 290, '潮汐光学实验室', ['left', 'bottom'], 1, 3);
-      addRoom(140, H - 440, 370, 280, '浅湾着陆补给站', ['top', 'right'], 0, 3);
+      addRoom(140, H - 440, 370, 280, '浅湾着陆补给站', ['top', 'right', 'bottom'], 0, 3);
       addRoom(cx - 190, 110, 380, 220, '观鲸声呐塔', ['bottom', 'left', 'right'], 1, 2);
 
       // 环形遮阳掩体
@@ -232,14 +233,15 @@ const RaidEngine = (() => {
       addRoom(cx - 240, cy - 165, 480, 330, '港务调度金库', ['top', 'bottom', 'left', 'right'], 2 + safeBonus, 4);
       addRoom(140, 150, 460, 300, '冷链货柜A区', ['right', 'bottom'], 1, 4);
       addRoom(W - 600, 150, 460, 300, '重型军械货栈B区', ['left', 'bottom'], 1, 4);
-      addRoom(140, H - 460, 460, 300, '破冰轮修船坞', ['top', 'right'], 0, 3);
-      addRoom(W - 600, H - 460, 460, 300, '远洋珍宝货舱C区', ['top', 'left'], 1, 4);
+      addRoom(140, H - 460, 460, 300, '破冰轮修船坞', ['top', 'right', 'left'], 0, 3);
+      addRoom(W - 600, H - 460, 460, 300, '远洋珍宝货舱C区', ['top', 'left', 'right'], 1, 4);
 
       // 港口集装箱长条阵列（营造巷战感）
       [
         [cx - 460, cy - 150, 46, 150], [cx + 414, cy - 150, 46, 150],
         [cx - 460, cy + 40, 46, 150],  [cx + 414, cy + 40, 46, 150],
-        [cx - 150, 190, 300, 42],      [cx - 150, H - 230, 300, 42],
+        [cx - 220, 220, 144, 42], [cx + 76, 220, 144, 42],
+        [cx - 220, H - 230, 144, 42], [cx + 76, H - 230, 144, 42],
         [720, cy - 30, 110, 60],       [W - 830, cy - 30, 110, 60],
       ].forEach(([x, y, w, h]) => walls.push({ x, y, w, h, isCrateWall: true }));
 
@@ -264,14 +266,14 @@ const RaidEngine = (() => {
       addRoom(W - 540, 160, 370, 290, '东北潮汐秘殿', ['left', 'bottom'], 1, 3);
       addRoom(170, H - 450, 370, 290, '西南古鲸神龛', ['top', 'right'], 1, 3);
       addRoom(W - 540, H - 450, 370, 290, '东南海晶宝库', ['top', 'left'], 1, 3);
-      addRoom(cx - 180, 110, 360, 210, '深渊北祭坛', ['bottom', 'left', 'right'], 1, 2);
+      addRoom(cx - 180, 110, 360, 210, '深渊北祭坛', ['top', 'bottom', 'left', 'right'], 1, 2);
 
       // 古代圣殿方尖石柱阵
       [
         [cx - 460, cy - 220, 68, 68], [cx + 392, cy - 220, 68, 68],
         [cx - 460, cy + 152, 68, 68], [cx + 392, cy + 152, 68, 68],
         [cx - 420, cy - 34, 68, 68],  [cx + 352, cy - 34, 68, 68],
-        [cx - 34, H - 270, 68, 68],   [cx - 34, 380, 68, 68],
+        [cx - 165, 450, 68, 68], [cx + 97, 450, 68, 68],
       ].forEach(([x, y, w, h]) => walls.push({ x, y, w, h, isCrateWall: true }));
 
       // 出生在正南神殿入口广场！
@@ -290,18 +292,23 @@ const RaidEngine = (() => {
           ];
     }
 
+    // 南侧碉堡占用原掩体区域，清出内部和出入口。
     // ===== 按难度动态改造地图结构（困难增设防线碉堡；高难新增戒严迷宫 + 秘密禁区金库！） =====
     if (did === 'hard' || did === 'extreme') {
+      for (let i = walls.length - 1; i >= 0; i--) {
+        const w = walls[i];
+        if (w.isCrateWall && w.y >= H - 455 && w.x < cx + 250 && w.x + w.w > cx - 250) walls.splice(i,1);
+      }
       // 困难及以上：在南/北主干道增设战术碉堡掩体
       walls.push({ x: cx - 320, y: H - 310, w: 120, h: 36, isCrateWall: true });
       walls.push({ x: cx + 200, y: H - 310, w: 120, h: 36, isCrateWall: true });
-      addRoom(cx - 180, H - 455, 360, 210, did === 'extreme' ? '戒严秘密禁区金库' : '前线警戒碉堡', ['top', 'left', 'right'], did === 'extreme' ? 2 : 1, 3);
+      addRoom(cx - 180, H - 455, 360, 210, did === 'extreme' ? '戒严秘密禁区金库' : '前线警戒碉堡', ['top', 'left', 'right', 'bottom'], did === 'extreme' ? 2 : 1, 3);
     }
     if (did === 'extreme') {
       // 高难专属：东西通道增设封锁集装箱迷宫掩体
       walls.push({ x: cx - 540, y: cy - 110, w: 38, h: 220, isCrateWall: true });
       walls.push({ x: cx + 502, y: cy - 110, w: 38, h: 220, isCrateWall: true });
-      walls.push({ x: cx - 120, y: 385, w: 240, h: 34, isCrateWall: true });
+      for (const offset of [-250, 90]) walls.push({ x: cx + offset, y: 385, w: 160, h: 34, isCrateWall: true });
     }
 
     // 室外零散箱子
@@ -808,6 +815,7 @@ const RaidEngine = (() => {
       warnedLowArmDur: aDur / aMaxDur <= 0.30,
       ended: false,
       remotePlayers: new Map(),
+      pendingLoot: new Set(),
       netSyncAccum: 0,
       calloutText: '',
       calloutTimer: 0,
@@ -937,7 +945,7 @@ const RaidEngine = (() => {
     if (k === 'r') triggerReload();
     if (k === 'q') triggerHeal();
     if (k === 'e') triggerWhaleSkill();
-    if (k === 'f') triggerInteract();
+    if (k === 'f' && !e.repeat) triggerInteract('key');
     if (k === 'tab' || k === 'b') {
       e.preventDefault();
       if (callbacks.onToggleBag) callbacks.onToggleBag();
@@ -948,6 +956,7 @@ const RaidEngine = (() => {
   }
   function onKeyUp(e) {
     input.keys[e.key.toLowerCase()] = false;
+    if (e.key.toLowerCase() === 'f') cancelUnlock('key');
   }
   function onMouseMove(e) {
     const pt = toGamePoint(e.clientX, e.clientY);
@@ -1023,12 +1032,25 @@ const RaidEngine = (() => {
   }
 
   let bound = false;
+  function pressSearch(e) {
+    if (e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    triggerInteract(e.pointerId);
+  }
+  function releaseSearch(e) { cancelUnlock(e.pointerId); }
+  function blurSearch() { cancelUnlock(); }
   function bindInputs() {
     if (bound) return;
     bound = true;
     window.addEventListener('resize', resizeCanvas);
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', blurSearch);
+    const search = document.getElementById('interactBtn');
+    search.addEventListener('pointerdown', pressSearch);
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      search.addEventListener(type, releaseSearch);
+    }
     window.addEventListener('mousemove', onMouseMove);
     window.addEventListener('mousedown', onMouseDown);
     window.addEventListener('mouseup', onMouseUp);
@@ -1044,6 +1066,12 @@ const RaidEngine = (() => {
     window.removeEventListener('resize', resizeCanvas);
     window.removeEventListener('keydown', onKeyDown);
     window.removeEventListener('keyup', onKeyUp);
+    window.removeEventListener('blur', blurSearch);
+    const search = document.getElementById('interactBtn');
+    search.removeEventListener('pointerdown', pressSearch);
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      search.removeEventListener(type, releaseSearch);
+    }
     window.removeEventListener('mousemove', onMouseMove);
     window.removeEventListener('mousedown', onMouseDown);
     window.removeEventListener('mouseup', onMouseUp);
@@ -1283,15 +1311,29 @@ const RaidEngine = (() => {
     }
   }
 
-  function triggerInteract() {
+  function cancelUnlock(source) {
+    if (state?.unlock && (source === undefined || state.unlock.source === source)) {
+      state.unlock = null;
+      callbacks.onHUDUpdate?.(getHUDState());
+    }
+  }
+
+  function triggerInteract(source) {
     if (!state || state.ended) return;
     if (state.openContainerId) {
       closeOpenContainer();
       return;
     }
     const c = state.nearestContainer;
-    if (!c || c.items.length === 0) return;
+    if (!c || !c.items.length || state.unlock || !document.getElementById('bagModal').classList.contains('hidden')) return;
+    if (c.type === 'safe' && !c.searched) {
+      state.unlock = { c, source, started: performance.now(), elapsed: 0 };
+      return;
+    }
+    openContainer(c);
+  }
 
+  function openContainer(c) {
     if (!c.searched) {
       state.searchedBoxes++;
       if (c.type === 'safe') state.searchedSafes++;
@@ -1312,6 +1354,7 @@ const RaidEngine = (() => {
   }
 
   function closeOpenContainer() {
+    cancelUnlock();
     if (!state || !state.openContainerId) return;
     state.openContainerId = null;
     if (callbacks.onContainerChange) callbacks.onContainerChange(null);
@@ -1559,13 +1602,15 @@ const RaidEngine = (() => {
         for (let k = 0; k < def.lootRolls + extraRoll; k++) {
           items.push(rollLootItem(state.mapDef, e.isBoss ? 1.15 : e.isElite ? 0.85 : e.typeId === 'crab' ? 0.65 : 0.30, false, d));
         }
+        // 各端击杀顺序可能不同。战利品编号只依赖敌人和格位。
+        items.forEach((it, i) => { it.uid = deathId + '_' + i; });
         clearSeed();
         state.map.containers.push({
           id: deathId,
-          type: 'deathbox',
+          type: e.isSecretBoss ? 'secretbox' : e.isBoss ? 'bossbox' : e.isElite ? 'elitebox' : 'deathbox',
           x: e.x,
           y: e.y,
-          items,
+          items: items.filter(it => !state.pendingLoot.delete(it.uid)),
           searched: false,
         });
       }
@@ -1733,6 +1778,7 @@ const RaidEngine = (() => {
   function onNetMessage(msg) {
     if (!running || !state || state.ended || !msg) return;
 
+    if (msg.raidSeed !== state.raidSeed) return;
     if (msg.t === 'pos') {
       const w = WEAPONS.find(x => x.id === msg.weaponId) || WEAPONS[0];
       let rp = state.remotePlayers.get(msg.sid);
@@ -1812,6 +1858,9 @@ const RaidEngine = (() => {
 
     if (msg.t === 'loot_take') {
       const c = state.map.containers.find(x => x.id === msg.cid);
+      if (!c && String(msg.cid).startsWith('death_') && state.pendingLoot.size < 512) {
+        state.pendingLoot.add(msg.uid);
+      }
       if (c) {
         const idx = c.items.findIndex(it => it.uid === msg.uid);
         if (idx !== -1) {
@@ -2017,14 +2066,28 @@ const RaidEngine = (() => {
     for (const c of state.map.containers) {
       if (c.items.length === 0) continue;
       const d = Math.hypot(c.x - p.x, c.y - p.y);
-      if (d < nearestD) { nearestD = d; nearest = c; }
+      if (d < nearestD && hasLineOfSight(p.x, p.y, c.x, c.y, walls)) { nearestD = d; nearest = c; }
+    }
+    if (state.unlock) {
+      const lock = state.unlock;
+      const c = lock.c;
+      if (!c.items.length || Math.hypot(c.x-p.x, c.y-p.y) > 74 || !hasLineOfSight(p.x,p.y,c.x,c.y,walls)) {
+        cancelUnlock();
+      } else {
+        nearest = c;
+        lock.elapsed = (performance.now() - lock.started) / 1000;
+        if (lock.elapsed >= 3) {
+          state.unlock = null;
+          openContainer(c);
+        }
+      }
     }
     state.nearestContainer = nearest;
 
     // 远离已打开容器时自动关闭面板
     if (state.openContainerId) {
       const oc = state.map.containers.find(c => c.id === state.openContainerId);
-      if (!oc || Math.hypot(oc.x - p.x, oc.y - p.y) > 105) {
+      if (!oc || Math.hypot(oc.x - p.x, oc.y - p.y) > 105 || !hasLineOfSight(p.x,p.y,oc.x,oc.y,walls)) {
         closeOpenContainer();
       } else {
         // 搜打撤经典：逐格转圈揭晓物品！
@@ -2593,8 +2656,9 @@ const RaidEngine = (() => {
         state.remotePlayers.delete(sid);
         continue;
       }
-      rp.x += (rp.tx - rp.x) * Math.min(1, dt * 14);
-      rp.y += (rp.ty - rp.y) * Math.min(1, dt * 14);
+      const blend = Math.hypot(rp.tx-rp.x, rp.ty-rp.y) > 280 ? 1 : 1 - Math.exp(-18 * dt);
+      rp.x += (rp.tx - rp.x) * blend;
+      rp.y += (rp.ty - rp.y) * blend;
       if (rp.recoil > 0) rp.recoil = Math.max(0, rp.recoil - dt * 7);
       if (rp.muzzleFlash > 0) rp.muzzleFlash -= dt;
       if (rp.joyFlash > 0) rp.joyFlash -= dt;
@@ -2639,7 +2703,28 @@ const RaidEngine = (() => {
     for (const r of state.map.rooms) {
       ctx.fillStyle = pal.roomFloor;
       ctx.fillRect(r.x, r.y, r.w, r.h);
-      ctx.fillStyle = state.mapDef.id === 'abyss_ruins' ? 'rgba(94, 234, 212, 0.12)' : 'rgba(30, 58, 95, 0.10)';
+      // 双箭头沿门洞中线指向室内。
+      for (const side of r.doors) {
+        const horizontal = side === 'left' || side === 'right';
+        const x = r.x + (horizontal ? (side === 'left' ? 13 : r.w - 13) : r.w / 2);
+        const y = r.y + (horizontal ? r.h / 2 : (side === 'top' ? 13 : r.h - 13));
+        ctx.save();
+        ctx.translate(x,y);
+        ctx.rotate(({ top: 0, bottom: Math.PI, left: -Math.PI/2, right: Math.PI/2 })[side]);
+        ctx.fillStyle = '#113457';
+        ctx.globalAlpha = .64;
+        ctx.fillRect(-r.dw/2, -12, r.dw, 24);
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = '#73ffef';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (const offset of [-6,2]) {
+          ctx.moveTo(-9,offset); ctx.lineTo(0,offset+6); ctx.lineTo(9,offset);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.fillStyle = state.mapDef.id === 'abyss_ruins' ? 'rgba(94, 234, 212, 0.33)' : 'rgba(30, 58, 95, 0.25)';
       ctx.font = '900 22px "PingFang SC", "Microsoft YaHei", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -2699,7 +2784,8 @@ const RaidEngine = (() => {
     // 搜刮容器
     for (const c of state.map.containers) {
       const isNear = state.nearestContainer && state.nearestContainer.id === c.id;
-      Art.drawContainer(ctx, c, state.time, isNear);
+      if (Math.abs(c.x - state.camera.x) > vw/2 + 160 || Math.abs(c.y - state.camera.y) > vh/2 + 110) continue;
+      Art.drawContainer(ctx, c, state.time, isNear && !state.openContainerId);
     }
 
     // 鲸歌冲击波 & 爆炸波纹
@@ -3021,6 +3107,17 @@ const RaidEngine = (() => {
 
     // 未开启的高级蓝鲸保险柜
     for (const c of state.map.containers) {
+      const accent = CONTAINER_TYPES[c.type]?.accent;
+      if (accent && c.items.length) {
+        miniCtx.save();
+        miniCtx.translate(c.x * sx, c.y * sy);
+        miniCtx.rotate(Math.PI / 4);
+        miniCtx.fillStyle = accent;
+        miniCtx.strokeStyle = '#162340';
+        miniCtx.fillRect(-3,-3,6,6);
+        miniCtx.strokeRect(-3,-3,6,6);
+        miniCtx.restore();
+      }
       if (c.type === 'safe' && c.items.length > 0) {
         miniCtx.fillStyle = '#38bdf8';
         miniCtx.fillRect(c.x * sx - 2.5, c.y * sy - 2.5, 5, 5);
@@ -3102,6 +3199,8 @@ const RaidEngine = (() => {
       safeSlots: state.safeboxSlots,
       totalValue: bagValue + safeValue,
       safeValue,
+      unlockRatio: state.unlock ? state.unlock.elapsed / 3 : 0,
+      locked: state.nearestContainer?.type === 'safe' && !state.nearestContainer.searched,
       canInteract: !!(state.nearestContainer && state.nearestContainer.items.length > 0),
       nearestName: state.nearestContainer ? (CONTAINER_TYPES[state.nearestContainer.type]?.name || '容器') : '',
       extracting: !!state.activeExtractZone,
@@ -3121,6 +3220,7 @@ const RaidEngine = (() => {
     startRaid,
     stopRaid,
     isRunning() { return running && !!state && !state.ended; },
+    isSettling() { return running && !!state?.ended; },
     resize: resizeCanvas,
     onNetMessage,
     sendCallout,

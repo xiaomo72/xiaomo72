@@ -123,8 +123,13 @@ const SFX = (() => {
       tone(660, 0.16, 'sine', 0.07, 990, 0.04);
     },
 
-    hit() {
-      tone(920, 0.045, 'triangle', 0.08, 1280);
+    hit(crit = false) {
+      if (crit) {
+        tone(1180, 0.06, 'triangle', 0.11, 1720);
+        tone(1760, 0.05, 'sine', 0.07, 2240, 0.025);
+      } else {
+        tone(920, 0.045, 'triangle', 0.08, 1280);
+      }
     },
 
     playerHurt() {
@@ -132,9 +137,13 @@ const SFX = (() => {
       noise(0.08, 0.08, 900);
     },
 
-    enemyKill() {
-      tone(520, 0.09, 'triangle', 0.10, 780);
-      tone(780, 0.14, 'sine', 0.10, 1040, 0.06);
+    enemyKill(combo = 1) {
+      const mult = 1 + Math.min(combo - 1, 6) * 0.08;
+      tone(520 * mult, 0.09, 'triangle', 0.10, 780 * mult);
+      tone(780 * mult, 0.15, 'sine', 0.10, 1080 * mult, 0.055);
+      if (combo >= 3) {
+        tone(1320 * mult, 0.14, 'sine', 0.07, 1560 * mult, 0.10);
+      }
     },
 
     dash() {
@@ -142,12 +151,81 @@ const SFX = (() => {
       tone(420, 0.12, 'sine', 0.09, 880);
     },
 
+    openBox(type) {
+      if (type === 'safe') {
+        // 蓝鲸保险柜机械密码锁咔嗒 + 液压弹开声
+        tone(980, 0.04, 'square', 0.06, 1220);
+        tone(1320, 0.05, 'square', 0.06, 1680, 0.055);
+        noise(0.12, 0.08, 2200, 0.09);
+        tone(340, 0.14, 'triangle', 0.08, 520, 0.10);
+      } else {
+        noise(0.07, 0.07, 1500);
+        tone(420, 0.07, 'triangle', 0.07, 640, 0.03);
+      }
+    },
+
     whaleSong() {
-      // Dreamy resonant whale-song ocean chord
+      // 汐鲸：空灵深海鲸鸣和弦
       [392, 493.88, 587.33, 783.99, 1046.5].forEach((f, idx) => {
         tone(f, 0.55, 'sine', 0.09, f * 1.03, idx * 0.045);
       });
+      tone(196, 0.65, 'sine', 0.07, 246.94, 0.02);
       noise(0.25, 0.08, 1600, 0.05);
+    },
+
+    heroSkill(heroId) {
+      if (heroId === 'gpt') {
+        // 星龙 GPT：威严龙吟低鸣 + 霜雪冰晶风铃
+        tone(164, 0.45, 'sawtooth', 0.09, 118);
+        [880, 1108.73, 1318.5, 1760, 2093].forEach((f, i) => {
+          tone(f, 0.38, 'sine', 0.07, f * 1.02, 0.04 + i * 0.045);
+        });
+        noise(0.22, 0.08, 3800, 0.02);
+      } else if (heroId === 'gemini') {
+        // 星猫 Gemini：灵动双子风铃 + 疾风星光连射音
+        [783.99, 987.77, 1174.66, 1567.98, 1975.53].forEach((f, i) => {
+          tone(f, 0.24, 'triangle', 0.085, f * 1.12, i * 0.035);
+        });
+        tone(1318.5, 0.18, 'sine', 0.07, 2637, 0.14);
+      } else if (heroId === 'claude') {
+        // 绯典 Claude：魔导古书翻页沙沙声 + 庄严金色竖琴圣歌
+        noise(0.10, 0.08, 3200);
+        noise(0.08, 0.06, 4000, 0.07);
+        [329.63, 440, 554.37, 659.25, 880, 1108.73].forEach((f, i) => {
+          tone(f, 0.52, 'triangle', 0.085, f, 0.05 + i * 0.05);
+        });
+      } else {
+        this.whaleSong();
+      }
+    },
+
+    doubaoPing() {
+      // 豆包精英怪：标志性元气可爱语音气泡叮咚双音
+      tone(698.46, 0.08, 'sine', 0.09, 880);
+      tone(1046.5, 0.12, 'triangle', 0.09, 1174.66, 0.075);
+    },
+
+    secretBossSpawn() {
+      // 隐藏 Boss 降临：震撼低频铜管号角 + 沉重地震轰鸣！
+      tone(73.42, 0.95, 'sawtooth', 0.16, 65.41);
+      tone(110.0, 0.90, 'sawtooth', 0.13, 98.0, 0.05);
+      tone(146.83, 0.85, 'triangle', 0.12, 130.81, 0.10);
+      noise(0.65, 0.16, 420, 0.08);
+      tone(293.66, 0.45, 'sawtooth', 0.10, 220, 0.45);
+      tone(220, 0.65, 'sawtooth', 0.12, 110, 0.72);
+    },
+
+    heavySlam() {
+      // 肌肉重拳砸地震波！
+      tone(130, 0.36, 'sawtooth', 0.18, 36);
+      tone(85, 0.40, 'triangle', 0.16, 28, 0.02);
+      noise(0.32, 0.20, 520);
+    },
+
+    heartbeat() {
+      // 摸到大红/大金前的心跳加速咚咚声！
+      tone(92, 0.09, 'sine', 0.12, 54);
+      tone(76, 0.11, 'sine', 0.09, 44, 0.12);
     },
 
     heal() {
@@ -161,20 +239,25 @@ const SFX = (() => {
       tone(520, 0.07, 'triangle', 0.07, 680, 0.12);
     },
 
-    inspectTick() {
-      tone(680, 0.035, 'sine', 0.045, 740);
+    inspectTick(rarityId = 'common') {
+      if (rarityId === 'mythic' || rarityId === 'legend') {
+        this.heartbeat();
+      } else {
+        tone(680, 0.035, 'sine', 0.045, 740);
+      }
     },
 
     lootReveal(rarityId) {
       if (rarityId === 'mythic') {
         // Radiant anime SSR / Red Loot fanfare!
-        [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach((f, i) => {
-          tone(f, 0.45, 'triangle', 0.12, f * 1.01, i * 0.06);
-          tone(f * 2, 0.30, 'sine', 0.05, f * 2, i * 0.06 + 0.02);
+        tone(130.81, 0.45, 'triangle', 0.10, 261.63);
+        [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98, 2093].forEach((f, i) => {
+          tone(f, 0.52, 'triangle', 0.12, f * 1.01, i * 0.055);
+          tone(f * 2, 0.32, 'sine', 0.055, f * 2, i * 0.055 + 0.02);
         });
       } else if (rarityId === 'legend') {
-        [587.33, 739.99, 880, 1174.66].forEach((f, i) => {
-          tone(f, 0.30, 'triangle', 0.10, f, i * 0.06);
+        [587.33, 739.99, 880, 1174.66, 1479.98].forEach((f, i) => {
+          tone(f, 0.34, 'triangle', 0.10, f, i * 0.055);
         });
       } else if (rarityId === 'epic') {
         tone(523.25, 0.14, 'triangle', 0.09, 659.25);

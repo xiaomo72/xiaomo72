@@ -51,7 +51,7 @@
           <button class="tab-btn" data-tab="coop" id="coopTabBtn" onclick="App.setTab('coop')">🌐 好友联机</button>
           <button class="tab-btn" data-tab="stash" onclick="App.setTab('stash')">📦 仓库变现</button>
           <button class="tab-btn" data-tab="shop" onclick="App.setTab('shop')">🔫 军火扩容</button>
-          <button class="tab-btn" data-tab="skins" onclick="App.setTab('skins')">🎀 鲸娘换装</button>
+          <button class="tab-btn" data-tab="skins" onclick="App.setTab('skins')">🎀 英雄换装</button>
           <button class="tab-btn" data-tab="museum" onclick="App.setTab('museum')">🏆 大红图鉴</button>
           <button class="tab-btn" data-tab="cloud" id="cloudTabBtn" onclick="App.setTab('cloud')">☁️ 云档排行</button>
         </nav>
@@ -132,8 +132,8 @@
         </button>
 
         <button class="act-btn skill" onclick="RaidEngine.triggerWhaleSkill()">
-          <span style="font-size:16px;">🐳</span>
-          <span>鲸歌E</span>
+          <span id="skillBtnIcon" style="font-size:16px;">🐳</span>
+          <span id="skillBtnLabel">鲸歌E</span>
           <div id="skillCdOverlay" class="act-cd hidden">0</div>
         </button>
         <button class="act-btn" onclick="RaidEngine.triggerDash()">
@@ -208,6 +208,16 @@
           无需自己搭建后端服务器！无论通过 Cloudflare Pages 网址还是直接发 HTML 单文件给朋友，只要在「🌐 好友联机」里输入相同的 <strong>4 位房间号</strong>，即可同步空降同一片海域：实时看到队友走位/换装/射击、协同击杀利维坦 Boss、手快抢蓝鲸保险柜大红！
         </div>
       </div>
+    </div>
+  </div>
+  <!-- 首次进入 / 创建账号：4 位特工英雄选择弹窗 -->
+  <div id="heroPickModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="width:min(95%,740px);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <strong style="font-size:18px;">🌟 选择你的初始特工英雄（4 选 1）</strong>
+        <span style="font-size:12px;color:#64748b;font-weight:800;">其余英雄后续可在「英雄换装」解锁</span>
+      </div>
+      <div id="heroPickBody"></div>
     </div>
   </div>
   </div><!-- /#appRoot -->

@@ -4,286 +4,397 @@ const Art = (() => {
     return SKINS.find(s => s.id === skinId) || SKINS[0];
   }
 
-  // 生成高清桌面宠物风·超萌二头身 Q 版鲸鱼娘全身立绘（支持 4 种皮肤 + 5 种表情）
-  function renderWhalePortraitSVG(skinId = 'azure', mood = 'happy') {
+  // 生成高清二头身 Q 版动漫英雄全身立绘（支持 4 位英雄 × 10 套皮肤 + 皮肤专属差异化表情）
+  function renderWhalePortraitSVG(skinId = 'azure', mood = 'default') {
     const s = getSkin(skinId);
-    const uid = 'w_' + skinId + '_' + mood + '_' + Math.floor(Math.random() * 9999);
+    const heroId = s.heroId || 'whale';
+    const expr = (!mood || mood === 'default' || mood === 'happy') ? (s.defaultExpr || 'happy') : mood;
+    const uid = 'w_' + s.id + '_' + expr + '_' + Math.floor(Math.random() * 9999);
 
     let eyesMarkup = '';
     let mouthMarkup = '';
     let extraMarkup = '';
 
-    const renderGlossyEye = (cx, cy, isSparkle, isWorried, isCombat) => `
-      <g>
-        <!-- 眼白底 -->
-        <ellipse cx="${cx}" cy="${cy + 1}" rx="15" ry="15.5" fill="#ffffff"/>
-        <!-- 渐变虹膜 -->
-        <ellipse cx="${cx}" cy="${cy + 1.5}" rx="12.2" ry="13.5" fill="url(#${uid}_eye)"/>
-        <!-- 下半月高光 -->
-        <path d="M${cx - 8.5} ${cy + 5} Q${cx} ${cy + 14.5} ${cx + 8.5} ${cy + 5} Q${cx} ${cy + 9.5} ${cx - 8.5} ${cy + 5} Z" fill="${s.eyeLight}" opacity="0.95"/>
-        <!-- 深邃瞳孔 -->
-        <ellipse cx="${cx}" cy="${cy + 0.5}" rx="5.2" ry="6.2" fill="#18223d"/>
-        ${isSparkle
-          ? `<path d="M${cx} ${cy - 6} L${cx + 2.4} ${cy - 0.5} L${cx + 8} ${cy + 1.8} L${cx + 2.4} ${cy + 4} L${cx} ${cy + 9.5} L${cx - 2.4} ${cy + 4} L${cx - 8} ${cy + 1.8} L${cx - 2.4} ${cy - 0.5} Z" fill="#ffffff"/>`
-          : ''}
-        <!-- 双层水灵高光 -->
-        <ellipse cx="${cx - 5.2}" cy="${cy - 5.2}" rx="4.4" ry="3.8" transform="rotate(-18 ${cx - 5.2} ${cy - 5.2})" fill="#ffffff"/>
-        <circle cx="${cx + 5.5}" cy="${cy + 6.8}" r="2.2" fill="#ffffff"/>
-        <circle cx="${cx - 7.5}" cy="${cy + 3.2}" r="1.4" fill="#ffffff" opacity="0.9"/>
-        <!-- 浓密上睫毛弧线 -->
-        <path d="M${cx - 16.5} ${cy - 1} C${cx - 14} ${cy - 17}, ${cx + 14} ${cy - 17}, ${cx + 16.5} ${cy - 1} C${cx + 12} ${cy - 11.5}, ${cx - 12} ${cy - 11.5}, ${cx - 16.5} ${cy - 1} Z"
-              fill="#2b1e24"/>
-        <!-- 眼角翘睫毛 -->
-        <path d="M${cx + (cx < 110 ? -15 : 15)} ${cy - 3} L${cx + (cx < 110 ? -18.5 : 18.5)} ${cy - 6.5}" stroke="#2b1e24" stroke-width="2.6" stroke-linecap="round"/>
-        ${isWorried
-          ? `<path d="M${cx - 9} ${cy - 17} L${cx + 9} ${cy - (cx < 110 ? 21 : 13)}" stroke="#2b1e24" stroke-width="2.6" stroke-linecap="round"/>`
-          : isCombat
-            ? `<path d="M${cx - 11} ${cy - (cx < 110 ? 18 : 13)} L${cx + 11} ${cy - (cx < 110 ? 13 : 18)}" stroke="#2b1e24" stroke-width="3" stroke-linecap="round"/>`
+    const renderGlossyEye = (cx, cy, style = 'normal') => {
+      const isSparkle = style === 'sparkle';
+      const isWorried = style === 'worried';
+      const isCombat = style === 'combat';
+      const isCool = style === 'cool' || style === 'sharp';
+      const isGentle = style === 'serene' || style === 'gentle';
+      const ry = isCool ? 10.5 : isGentle ? 13.5 : 15.5;
+      const irisRy = isCool ? 9.2 : isGentle ? 11.8 : 13.5;
+      return `
+        <g>
+          <ellipse cx="${cx}" cy="${cy + 1}" rx="15" ry="${ry}" fill="#ffffff"/>
+          <ellipse cx="${cx}" cy="${cy + 1.5}" rx="12.2" ry="${irisRy}" fill="url(#${uid}_eye)"/>
+          <path d="M${cx - 8.5} ${cy + 4.5} Q${cx} ${cy + irisRy} ${cx + 8.5} ${cy + 4.5} Q${cx} ${cy + 8.5} ${cx - 8.5} ${cy + 4.5} Z" fill="${s.eyeLight}" opacity="0.95"/>
+          <ellipse cx="${cx}" cy="${cy + 0.5}" rx="5.0" ry="${isCool ? 4.8 : 6.0}" fill="#18223d"/>
+          ${isSparkle
+            ? `<path d="M${cx} ${cy - 6} L${cx + 2.4} ${cy - 0.5} L${cx + 8} ${cy + 1.8} L${cx + 2.4} ${cy + 4} L${cx} ${cy + 9.5} L${cx - 2.4} ${cy + 4} L${cx - 8} ${cy + 1.8} L${cx - 2.4} ${cy - 0.5} Z" fill="#ffffff"/>`
             : ''}
-      </g>
-    `;
-
-    if (mood === 'sparkle') {
-      eyesMarkup = renderGlossyEye(84, 114, true, false, false) + renderGlossyEye(136, 114, true, false, false);
-      mouthMarkup = `
-        <path d="M101 124 Q110 140 119 124 Q110 126.5 101 124 Z" fill="#e86f7c" stroke="#2b1e24" stroke-width="2.4" stroke-linejoin="round"/>
-        <path d="M104.5 131 Q110 136 115.5 131" fill="#ffb3be"/>
-      `;
-      extraMarkup = `
-        <g fill="#fde047" stroke="#f59e0b" stroke-width="1.3">
-          <path d="M24 58 L27 66 L35 69 L27 72 L24 80 L21 72 L13 69 L21 66 Z"/>
-          <path d="M196 46 L198.5 52 L205 54.5 L198.5 57 L196 63 L193.5 57 L187 54.5 L193.5 52 Z"/>
+          <ellipse cx="${cx - 5.2}" cy="${cy - 4.5}" rx="4.2" ry="3.5" transform="rotate(-18 ${cx - 5.2} ${cy - 4.5})" fill="#ffffff"/>
+          <circle cx="${cx + 5.5}" cy="${cy + 5.8}" r="2.1" fill="#ffffff"/>
+          <circle cx="${cx - 7.5}" cy="${cy + 2.8}" r="1.3" fill="#ffffff" opacity="0.9"/>
+          ${isCool
+            ? `<path d="M${cx - 17} ${cy - 4.5} L${cx + 17} ${cy - 4.5} C${cx + 12} ${cy - 11}, ${cx - 12} ${cy - 11}, ${cx - 17} ${cy - 4.5} Z" fill="#2b1e24"/>`
+            : `<path d="M${cx - 16.5} ${cy - 1} C${cx - 14} ${cy - 17}, ${cx + 14} ${cy - 17}, ${cx + 16.5} ${cy - 1} C${cx + 12} ${cy - 11.5}, ${cx - 12} ${cy - 11.5}, ${cx - 16.5} ${cy - 1} Z" fill="#2b1e24"/>`}
+          <path d="M${cx + (cx < 110 ? -15 : 15)} ${cy - 3} L${cx + (cx < 110 ? -18.5 : 18.5)} ${cy - 6.5}" stroke="#2b1e24" stroke-width="2.6" stroke-linecap="round"/>
+          ${isWorried
+            ? `<path d="M${cx - 9} ${cy - 17} L${cx + 9} ${cy - (cx < 110 ? 21 : 13)}" stroke="#2b1e24" stroke-width="2.6" stroke-linecap="round"/>`
+            : isCombat || style === 'sharp'
+              ? `<path d="M${cx - 11} ${cy - (cx < 110 ? 18 : 13)} L${cx + 11} ${cy - (cx < 110 ? 13 : 18)}" stroke="#2b1e24" stroke-width="3" stroke-linecap="round"/>`
+              : style === 'smug'
+                ? `<path d="M${cx - 10} ${cy - 17} Q${cx} ${cy - 22} ${cx + 10} ${cy - 16}" fill="none" stroke="#2b1e24" stroke-width="2.6" stroke-linecap="round"/>`
+                : ''}
         </g>
       `;
-    } else if (mood === 'cheer') {
-      eyesMarkup = `
-        <path d="M70 116 Q84 99 98 116" fill="none" stroke="#2b1e24" stroke-width="5" stroke-linecap="round"/>
-        <path d="M122 116 Q136 99 150 116" fill="none" stroke="#2b1e24" stroke-width="5" stroke-linecap="round"/>
+    };
+
+    if (expr === 'sparkle') {
+      eyesMarkup = renderGlossyEye(84, 114, 'sparkle') + renderGlossyEye(136, 114, 'sparkle');
+      mouthMarkup = `<path d="M101 124 Q110 140 119 124 Q110 126.5 101 124 Z" fill="#e86f7c" stroke="#2b1e24" stroke-width="2.4" stroke-linejoin="round"/><path d="M104.5 131 Q110 136 115.5 131" fill="#ffb3be"/>`;
+      extraMarkup = `<g fill="#fde047" stroke="#f59e0b" stroke-width="1.3"><path d="M24 58 L27 66 L35 69 L27 72 L24 80 L21 72 L13 69 L21 66 Z"/><path d="M196 46 L198.5 52 L205 54.5 L198.5 57 L196 63 L193.5 57 L187 54.5 L193.5 52 Z"/></g>`;
+    } else if (expr === 'cheer') {
+      eyesMarkup = `<path d="M70 116 Q84 99 98 116" fill="none" stroke="#2b1e24" stroke-width="5" stroke-linecap="round"/><path d="M122 116 Q136 99 150 116" fill="none" stroke="#2b1e24" stroke-width="5" stroke-linecap="round"/>`;
+      mouthMarkup = `<path d="M101 124 Q110 139 119 124 Q110 126 101 124 Z" fill="#e86f7c" stroke="#2b1e24" stroke-width="2.4" stroke-linejoin="round"/><path d="M105 131 Q110 135 115 131" fill="#ffb3be"/>`;
+      extraMarkup = `<circle cx="28" cy="72" r="5" fill="#7dd3fc" opacity="0.9"/><circle cx="192" cy="64" r="4.5" fill="#fde047" opacity="0.95"/>`;
+    } else if (expr === 'wink') {
+      // 俏皮眨眼 Wink 表情（樱潮水手裙 / 蜜桃糖霜猫专属）
+      eyesMarkup = renderGlossyEye(84, 114, 'sparkle') + `
+        <path d="M122 114 Q136 102 150 114" fill="none" stroke="#2b1e24" stroke-width="4.6" stroke-linecap="round"/>
+        <path d="M144 109 L152 104" stroke="#2b1e24" stroke-width="2.5" stroke-linecap="round"/>
       `;
       mouthMarkup = `
-        <path d="M101 124 Q110 139 119 124 Q110 126 101 124 Z" fill="#e86f7c" stroke="#2b1e24" stroke-width="2.4" stroke-linejoin="round"/>
-        <path d="M105 131 Q110 135 115 131" fill="#ffb3be"/>
+        <path d="M102 125 Q110 137 118 125 Q110 127 102 125 Z" fill="#e86f7c" stroke="#2b1e24" stroke-width="2.3" stroke-linejoin="round"/>
+        <ellipse cx="112" cy="133" rx="4" ry="3.2" fill="#fda4af" stroke="#2b1e24" stroke-width="1.6"/>
       `;
-      extraMarkup = `
-        <circle cx="28" cy="72" r="5" fill="#7dd3fc" opacity="0.9"/>
-        <circle cx="192" cy="64" r="4.5" fill="#fde047" opacity="0.95"/>
-        <path d="M180 42 L182 47 L187 49 L182 51 L180 56 L178 51 L173 49 L178 47 Z" fill="#fda4af"/>
+      extraMarkup = `<path d="M188 64 L190.5 70 L197 72.5 L190.5 75 L188 81 L185.5 75 L179 72.5 L185.5 70 Z" fill="#fda4af" stroke="#f43f5e" stroke-width="1"/>`;
+    } else if (expr === 'smug') {
+      // 得意小虎牙傲娇自信笑（鎏金皇家女仆专属）
+      eyesMarkup = renderGlossyEye(84, 114, 'smug') + renderGlossyEye(136, 114, 'smug');
+      mouthMarkup = `
+        <path d="M101 126 Q111 135 120 124" fill="none" stroke="#2b1e24" stroke-width="2.8" stroke-linecap="round"/>
+        <path d="M115 127 L117.5 132 L119.5 125.5 Z" fill="#ffffff" stroke="#2b1e24" stroke-width="1.4" stroke-linejoin="round"/>
       `;
-    } else if (mood === 'worried') {
-      eyesMarkup = renderGlossyEye(84, 115, false, true, false) + renderGlossyEye(136, 115, false, true, false);
+      extraMarkup = `<path d="M26 60 L29 66 L35 68 L29 70 L26 76 L23 70 L17 68 L23 66 Z" fill="#fde047"/>`;
+    } else if (expr === 'cat') {
+      // 灵动猫嘴 :3 微笑（星猫 Gemini 专属）
+      eyesMarkup = renderGlossyEye(84, 114, 'normal') + renderGlossyEye(136, 114, 'normal');
+      mouthMarkup = `<path d="M100 126 Q105 133 110 126 Q115 133 120 126" fill="none" stroke="#2b1e24" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`;
+      extraMarkup = `<path d="M24 54 L27 61 L34 64 L27 67 L24 74 L21 67 L14 64 L21 61 Z" fill="#c4b5fd"/><circle cx="192" cy="58" r="3.8" fill="#f0abfc"/>`;
+    } else if (expr === 'serene' || expr === 'gentle') {
+      // 温婉沉静浅笑（极光歌姬 / 白龙 GPT / 琥珀 Claude 专属）
+      eyesMarkup = renderGlossyEye(84, 114, expr) + renderGlossyEye(136, 114, expr);
+      mouthMarkup = `<path d="M103 127 Q110 133 117 127" fill="none" stroke="#2b1e24" stroke-width="2.6" stroke-linecap="round"/>`;
+    } else if (expr === 'cool' || expr === 'sharp') {
+      // 冷艳半眯 / 锐利智者笑（绯月墨龙 / 绯红执政官专属）
+      eyesMarkup = renderGlossyEye(84, 115, expr) + renderGlossyEye(136, 115, expr);
+      mouthMarkup = `<path d="M103 128 Q111 131 119 125" fill="none" stroke="#2b1e24" stroke-width="2.6" stroke-linecap="round"/>`;
+    } else if (expr === 'worried') {
+      eyesMarkup = renderGlossyEye(84, 115, 'worried') + renderGlossyEye(136, 115, 'worried');
       mouthMarkup = `<path d="M103 130 Q110 125 117 130" fill="none" stroke="#2b1e24" stroke-width="2.6" stroke-linecap="round"/>`;
-      extraMarkup = `
-        <path d="M168 92 Q175 105 168 110 Q161 105 168 92 Z" fill="#7dd3fc" stroke="#0284c7" stroke-width="1.6"/>
-        <circle cx="72" cy="126" r="3" fill="#bae6fd" opacity="0.9"/>
-        <circle cx="148" cy="126" r="3" fill="#bae6fd" opacity="0.9"/>
-      `;
-    } else if (mood === 'combat') {
-      eyesMarkup = renderGlossyEye(84, 114, false, false, true) + renderGlossyEye(136, 114, false, false, true);
+      extraMarkup = `<path d="M168 92 Q175 105 168 110 Q161 105 168 92 Z" fill="#7dd3fc" stroke="#0284c7" stroke-width="1.6"/>`;
+    } else if (expr === 'combat') {
+      eyesMarkup = renderGlossyEye(84, 114, 'combat') + renderGlossyEye(136, 114, 'combat');
       mouthMarkup = `<path d="M103 128 Q110 133 117 127" fill="none" stroke="#2b1e24" stroke-width="2.6" stroke-linecap="round"/>`;
     } else {
-      // 超萌元气默认表情（对标桌宠水灵大眼 + 甜甜小嘴）
-      eyesMarkup = renderGlossyEye(84, 114, false, false, false) + renderGlossyEye(136, 114, false, false, false);
-      mouthMarkup = `
-        <path d="M102 124 Q110 137 118 124 Q110 126 102 124 Z" fill="#e86f7c" stroke="#2b1e24" stroke-width="2.3" stroke-linejoin="round"/>
-        <path d="M105.5 130 Q110 133.5 114.5 130" fill="#ffb3be"/>
-      `;
+      // 元气默认甜笑
+      eyesMarkup = renderGlossyEye(84, 114, 'normal') + renderGlossyEye(136, 114, 'normal');
+      mouthMarkup = `<path d="M102 124 Q110 137 118 124 Q110 126 102 124 Z" fill="#e86f7c" stroke="#2b1e24" stroke-width="2.3" stroke-linejoin="round"/><path d="M105.5 130 Q110 133.5 114.5 130" fill="#ffb3be"/>`;
     }
 
-    // ==================== 4 套专属主题服装 & 头饰（SVG 全身立绘） ====================
+    // ==================== 4 位英雄 × 专属背饰/尾巴/头饰/服装 ====================
+    let backDecorSVG = '';
     let headwearSVG = '';
     let outfitSVG = '';
+    let frontPropSVG = '';
 
-    if (s.id === 'sakura') {
-      // 樱潮粉鲸：粉白波浪发带 + 樱花发卡 + 奶白粉樱水手服百褶偶像裙
+    if (heroId === 'gpt') {
+      // ===== 星龙 · GPT（C20/GPT 设定：双龙角、淡紫半透明龙翼、绒毛白龙尾、国风白仙裙、浮游小蓝团） =====
+      backDecorSVG = `
+        <!-- 半透明淡紫龙翼 -->
+        <g opacity="0.92">
+          <path d="M68 158 C34 134, 14 138, 12 162 C26 164, 34 176, 48 178 C56 174, 64 170, 72 170 Z"
+                fill="${s.id === 'gpt_eclipse' ? '#4c1d95' : '#c7d2fe'}" stroke="#2b1e24" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M152 158 C186 134, 206 138, 208 162 C194 164, 186 176, 172 178 C164 174, 156 170, 148 170 Z"
+                fill="${s.id === 'gpt_eclipse' ? '#4c1d95' : '#c7d2fe'}" stroke="#2b1e24" stroke-width="3" stroke-linejoin="round"/>
+        </g>
+        <!-- 毛茸茸修长龙尾 -->
+        <g class="svg-tail-wag">
+          <path d="M134 194 C168 196, 198 186, 204 160 C208 148, 194 146, 188 158 C182 174, 162 184, 134 182 Z"
+                fill="${s.tail}" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
+          <circle cx="198" cy="154" r="10" fill="${s.tailBelly}" stroke="#2b1e24" stroke-width="2.6"/>
+        </g>
+      `;
       headwearSVG = `
-        <path d="M44 82 C36 68, 46 52, 60 56 C62 40, 80 34, 92 42 C100 30, 120 30, 128 42 C140 34, 158 40, 160 56 C174 52, 184 68, 176 82 L164 88 C154 56, 66 56, 56 88 Z"
-              fill="#fff1f5" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
-        <path d="M56 76 Q82 54 110 56 Q138 54 164 76" fill="none" stroke="#f9a8d4" stroke-width="3" stroke-linecap="round"/>
-        <!-- 标志性鲸鱼鳍耳饰 -->
-        <path d="M160 96 C182 98, 200 110, 204 126 C192 132, 172 128, 156 116 Z"
-              fill="${s.tail}" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
-        <path d="M160 113 Q170 119 178 117 Q186 123 197 123" fill="none" stroke="${s.tailBelly}" stroke-width="4" stroke-linecap="round"/>
-        <!-- 五瓣樱花头花 -->
-        <g transform="translate(164,92)">
-          <circle cx="0" cy="-9" r="6.5" fill="#fbcfe8" stroke="#2b1e24" stroke-width="2.2"/>
-          <circle cx="8.5" cy="-3" r="6.5" fill="#fbcfe8" stroke="#2b1e24" stroke-width="2.2"/>
-          <circle cx="5.2" cy="7" r="6.5" fill="#fbcfe8" stroke="#2b1e24" stroke-width="2.2"/>
-          <circle cx="-5.2" cy="7" r="6.5" fill="#fbcfe8" stroke="#2b1e24" stroke-width="2.2"/>
-          <circle cx="-8.5" cy="-3" r="6.5" fill="#fbcfe8" stroke="#2b1e24" stroke-width="2.2"/>
-          <circle cx="0" cy="0" r="4.2" fill="#fde047" stroke="#f59e0b" stroke-width="1.6"/>
+        <!-- 优雅弯曲双龙角 -->
+        <path d="M72 68 C58 46, 62 24, 78 20 C72 34, 76 48, 86 60 Z"
+              fill="${s.id === 'gpt_eclipse' ? '#fbbf24' : '#e0e7ff'}" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>
+        <path d="M148 68 C162 46, 158 24, 142 20 C148 34, 144 48, 134 60 Z"
+              fill="${s.id === 'gpt_eclipse' ? '#fbbf24' : '#e0e7ff'}" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>
+        <!-- 白樱花与紫云结头饰 -->
+        <g transform="translate(64,74)">
+          <circle cx="0" cy="-6" r="5" fill="#ffffff" stroke="#2b1e24" stroke-width="2"/>
+          <circle cx="6" cy="0" r="5" fill="#e0e7ff" stroke="#2b1e24" stroke-width="2"/>
+          <circle cx="-6" cy="0" r="5" fill="#e0e7ff" stroke="#2b1e24" stroke-width="2"/>
+          <circle cx="0" cy="0" r="3" fill="${s.ribbon}"/>
+        </g>
+        <g transform="translate(156,74)">
+          <circle cx="0" cy="-6" r="5" fill="#ffffff" stroke="#2b1e24" stroke-width="2"/>
+          <circle cx="6" cy="0" r="5" fill="#e0e7ff" stroke="#2b1e24" stroke-width="2"/>
+          <circle cx="-6" cy="0" r="5" fill="#e0e7ff" stroke="#2b1e24" stroke-width="2"/>
+          <circle cx="0" cy="0" r="3" fill="${s.ribbon}"/>
         </g>
       `;
       outfitSVG = `
-        <!-- 泡泡白水手短袖小手 -->
-        <path d="M75 162 L52 146 L46 157 L68 174 Z" fill="#ffffff" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>
-        <path d="M55 149 L49 158" stroke="#f472b6" stroke-width="3.2" stroke-linecap="round"/>
-        <circle cx="46" cy="147" r="7.5" fill="#fff1ea" stroke="#2b1e24" stroke-width="2.8"/>
-        <path d="M145 164 L164 180 L156 189 L138 176 Z" fill="#ffffff" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>
-        <path d="M158 175 L151 184" stroke="#f472b6" stroke-width="3.2" stroke-linecap="round"/>
-        <circle cx="162" cy="186" r="7" fill="#fff1ea" stroke="#2b1e24" stroke-width="2.8"/>
-
-        <!-- 白袜 + 樱花粉玛丽珍小圆鞋 -->
-        <rect x="83" y="196" width="21" height="24" rx="9" fill="#ffffff" stroke="#2b1e24" stroke-width="3.1"/>
-        <rect x="116" y="196" width="21" height="24" rx="9" fill="#ffffff" stroke="#2b1e24" stroke-width="3.1"/>
-        <path d="M83 210 H104 V216 Q93.5 222 83 216 Z" fill="#ec4899" stroke="#2b1e24" stroke-width="2.6"/>
-        <path d="M116 210 H137 V216 Q126.5 222 116 216 Z" fill="#ec4899" stroke="#2b1e24" stroke-width="2.6"/>
-
-        <!-- 奶白水手服上衣 -->
-        <path d="M77 154 Q110 149 143 154 L145 186 L75 186 Z" fill="#ffffff" stroke="#2b1e24" stroke-width="3.3" stroke-linejoin="round"/>
-        <!-- 蓬蓬樱花粉百褶裙 -->
-        <path d="M73 182 L147 182 L156 205 Q110 212 64 205 Z" fill="#f472b6" stroke="#2b1e24" stroke-width="3.3" stroke-linejoin="round"/>
-        <path d="M84 183 L80 205 M98 183 L96 207 M110 183 L110 208 M122 183 L124 207 M136 183 L140 205" stroke="#be185d" stroke-width="2" opacity="0.55"/>
-        <path d="M68 199 Q110 206 152 199" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>
-
-        <!-- 大片樱粉水手披肩领（带双道白边） -->
-        <path d="M76 153 L110 175 L144 153 L148 168 L110 182 L72 168 Z" fill="#f472b6" stroke="#2b1e24" stroke-width="2.6" stroke-linejoin="round"/>
-        <path d="M78 164 L110 178 L142 164" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
-
-        <!-- 胸口超大珊瑚红水手蝴蝶结 -->
-        <g transform="translate(110,174)">
-          <path d="M0 0 L-13 -7 L-11 7 Z M0 0 L13 -7 L11 7 Z" fill="#fb7185" stroke="#2b1e24" stroke-width="2.2" stroke-linejoin="round"/>
-          <path d="M-2 3 L-8 16 L-1 13 Z M2 3 L8 16 L1 13 Z" fill="#fb7185" stroke="#2b1e24" stroke-width="2" stroke-linejoin="round"/>
-          <circle cx="0" cy="0" r="4" fill="#ffe4e6" stroke="#2b1e24" stroke-width="2"/>
+        <!-- 飘逸广袖小手 -->
+        <path d="M76 158 L46 164 L54 184 L78 178 Z" fill="${s.coat}" stroke="#2b1e24" stroke-width="3" stroke-linejoin="round"/>
+        <circle cx="48" cy="168" r="6.8" fill="#fff2eb" stroke="#2b1e24" stroke-width="2.6"/>
+        <path d="M144 158 L174 164 L166 184 L142 178 Z" fill="${s.coat}" stroke="#2b1e24" stroke-width="3" stroke-linejoin="round"/>
+        <circle cx="172" cy="168" r="6.8" fill="#fff2eb" stroke="#2b1e24" stroke-width="2.6"/>
+        <!-- 素白小高跟 -->
+        <rect x="84" y="196" width="20" height="24" rx="9" fill="#ffffff" stroke="#2b1e24" stroke-width="3"/>
+        <rect x="116" y="196" width="20" height="24" rx="9" fill="#ffffff" stroke="#2b1e24" stroke-width="3"/>
+        <path d="M84 210 H104 M116 210 H136" stroke="${s.coatTrim}" stroke-width="2.6"/>
+        <!-- 国风盘扣仙裙 -->
+        <path d="M76 154 Q110 148 144 154 L158 206 Q110 214 62 206 Z"
+              fill="${s.coat}" stroke="#2b1e24" stroke-width="3.3" stroke-linejoin="round"/>
+        <path d="M68 198 Q110 207 152 198" fill="none" stroke="${s.coatTrim}" stroke-width="3.2" stroke-linecap="round"/>
+        <!-- 胸前淡紫中国结与流苏 -->
+        <path d="M110 156 L118 166 L110 176 L102 166 Z" fill="${s.coatTrim}" stroke="#2b1e24" stroke-width="2.2"/>
+        <line x1="110" y1="176" x2="110" y2="196" stroke="${s.ribbon}" stroke-width="3" stroke-linecap="round"/>
+      `;
+      frontPropSVG = `
+        <!-- 设定图标志性浮游淡蓝微笑小光团！ -->
+        <g transform="translate(186,66)">
+          <circle cx="0" cy="0" r="14" fill="#93c5fd" stroke="#2b1e24" stroke-width="2.6"/>
+          <circle cx="-4" cy="-4" r="4" fill="#e0f2fe" opacity="0.8"/>
+          <ellipse cx="-4.5" cy="1" rx="2.1" ry="3.2" fill="#1e3a8a"/>
+          <ellipse cx="4.5" cy="1" rx="2.1" ry="3.2" fill="#1e3a8a"/>
         </g>
       `;
-    } else if (s.id === 'aurora') {
-      // 极光星海：星夜发带 + 发光新月头饰 + 星空魔法斗篷与极光水晶胸针
-      headwearSVG = `
-        <path d="M44 82 C36 68, 46 52, 60 56 C62 40, 80 34, 92 42 C100 30, 120 30, 128 42 C140 34, 158 40, 160 56 C174 52, 184 68, 176 82 L164 88 C154 56, 66 56, 56 88 Z"
-              fill="#312e81" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
-        <path d="M56 76 Q82 54 110 54 Q138 54 164 76" fill="none" stroke="#5eead4" stroke-width="3.2" stroke-linecap="round"/>
-        <!-- 头顶发光金新月 -->
-        <path d="M126 30 A11 11 0 1 0 137 44 A8.5 8.5 0 1 1 126 30 Z" fill="#fde047" stroke="#2b1e24" stroke-width="2"/>
-        <!-- 标志性鲸鱼鳍耳饰 -->
-        <path d="M160 96 C182 98, 200 110, 204 126 C192 132, 172 128, 156 116 Z"
-              fill="${s.tail}" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
-        <path d="M160 113 Q170 119 178 117 Q186 123 197 123" fill="none" stroke="${s.tailBelly}" stroke-width="4" stroke-linecap="round"/>
-        <!-- 极光星芒发饰 -->
-        <path d="M165 81 L168 89 L176 92 L168 95 L165 103 L162 95 L154 92 L162 89 Z" fill="#5eead4" stroke="#2b1e24" stroke-width="2.2"/>
-      `;
-      outfitSVG = `
-        <!-- 极光星纹短靴 -->
-        <rect x="82" y="196" width="22" height="24" rx="9" fill="#1e1b4b" stroke="#2b1e24" stroke-width="3.2"/>
-        <rect x="116" y="196" width="22" height="24" rx="9" fill="#1e1b4b" stroke="#2b1e24" stroke-width="3.2"/>
-        <path d="M84 208 H102 M118 208 H136" stroke="#5eead4" stroke-width="2.6" stroke-linecap="round"/>
-
-        <!-- 极光薄纱星辉裙底 -->
-        <path d="M72 178 L148 178 L158 206 Q110 214 62 206 Z" fill="#312e81" stroke="#2b1e24" stroke-width="3.3" stroke-linejoin="round"/>
-        <path d="M68 200 Q110 208 152 200" fill="none" stroke="#5eead4" stroke-width="3.2" stroke-linecap="round"/>
-        <circle cx="88" cy="195" r="2.2" fill="#fde047"/>
-        <circle cx="132" cy="194" r="2.2" fill="#fde047"/>
-
-        <!-- 飘逸星穹歌姬宽袖小手 -->
-        <path d="M74 160 L48 145 L44 162 L68 176 Z" fill="#3730a3" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>
-        <circle cx="46" cy="148" r="7.2" fill="#fff1ea" stroke="#2b1e24" stroke-width="2.8"/>
-        <path d="M146 162 L166 178 L156 192 L138 177 Z" fill="#3730a3" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>
-        <circle cx="163" cy="186" r="7" fill="#fff1ea" stroke="#2b1e24" stroke-width="2.8"/>
-
-        <!-- 星空魔法披肩斗篷（带金色波浪星边） -->
-        <path d="M72 153 Q110 147 148 153 L160 184 Q134 194 110 186 Q86 194 60 184 Z"
-              fill="#1e1b4b" stroke="#2b1e24" stroke-width="3.3" stroke-linejoin="round"/>
-        <path d="M64 180 Q86 189 110 181 Q134 189 156 180" fill="none" stroke="#fde047" stroke-width="2.8" stroke-linecap="round"/>
-        <!-- 斗篷星光纹 -->
-        <path d="M84 169 L86 173 L90 175 L86 177 L84 181 L82 177 L78 175 L82 173 Z" fill="#5eead4"/>
-        <path d="M136 169 L138 173 L142 175 L138 177 L136 181 L134 177 L130 175 L134 173 Z" fill="#5eead4"/>
-        <!-- 菱形极光星晶胸针 -->
-        <path d="M110 156 L119 167 L110 178 L101 167 Z" fill="#2dd4bf" stroke="#fde047" stroke-width="2.6" stroke-linejoin="round"/>
-        <path d="M110 160 L114 167 L110 173 L106 167 Z" fill="#ecfeff"/>
-      `;
-    } else if (s.id === 'royal') {
-      // 鎏金皇家女仆：迷你鎏金王冠 + 黑丝绒鎏金洛丽塔蓬蓬礼裙 + 白蕾丝心形围裙
-      headwearSVG = `
-        <path d="M44 82 C36 68, 46 52, 60 56 C62 40, 80 34, 92 42 C100 30, 120 30, 128 42 C140 34, 158 40, 160 56 C174 52, 184 68, 176 82 L164 88 C154 56, 66 56, 56 88 Z"
-              fill="#ffffff" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
-        <path d="M56 76 Q110 52 164 76" fill="none" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/>
-        <!-- 标志性鲸鱼鳍耳饰 -->
-        <path d="M160 96 C182 98, 200 110, 204 126 C192 132, 172 128, 156 116 Z"
-              fill="${s.tail}" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
-        <path d="M160 113 Q170 119 178 117 Q186 123 197 123" fill="none" stroke="${s.tailBelly}" stroke-width="4" stroke-linecap="round"/>
-        <!-- 绯红金边缎带结 -->
-        <g transform="translate(164,93) rotate(14)">
-          <path d="M0 0 C-8 -11, -18 -8, -14 3 C-10 10, -4 6, 0 2 Z" fill="#dc2626" stroke="#2b1e24" stroke-width="2.5" stroke-linejoin="round"/>
-          <path d="M0 0 C8 -11, 18 -8, 14 3 C10 10, 4 6, 0 2 Z" fill="#dc2626" stroke="#2b1e24" stroke-width="2.5" stroke-linejoin="round"/>
-          <circle cx="0" cy="1" r="4.6" fill="#fde047" stroke="#2b1e24" stroke-width="2.2"/>
+    } else if (heroId === 'gemini') {
+      // ===== 星猫 · Gemini（C06/Gemini 设定：毛绒大猫耳、紫粉渐变长卷发、毛绒大猫尾、星空四芒星短裙、白毛绒袜） =====
+      backDecorSVG = `
+        <!-- 毛茸茸大猫尾 -->
+        <g class="svg-tail-wag">
+          <path d="M132 194 C168 198, 198 184, 200 154 C202 140, 186 138, 182 152 C178 172, 160 182, 134 180 Z"
+                fill="${s.tail}" stroke="#2b1e24" stroke-width="3.5" stroke-linejoin="round"/>
+          <path d="M140 189 C166 189, 184 178, 191 158" fill="none" stroke="${s.tailBelly}" stroke-width="4" stroke-linecap="round" opacity="0.75"/>
         </g>
-        <!-- 头顶迷你鎏金小王冠 -->
-        <g transform="translate(128,36) rotate(14)">
-          <path d="M-16 8 L-18 -8 L-7 1 L0 -12 L7 1 L18 -8 L16 8 Z" fill="#fbbf24" stroke="#2b1e24" stroke-width="2.6" stroke-linejoin="round"/>
-          <circle cx="0" cy="1" r="3" fill="#ef4444"/>
-          <circle cx="-10" cy="3" r="2" fill="#fef08a"/>
-          <circle cx="10" cy="3" r="2" fill="#fef08a"/>
+      `;
+      headwearSVG = `
+        <!-- 超大毛茸茸紫粉双猫耳 -->
+        <path d="M56 80 L48 34 L88 54 Z" fill="${s.hairMain}" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
+        <path d="M58 72 L54 44 L80 56 Z" fill="#fbcfe8"/>
+        <path d="M164 80 L172 34 L132 54 Z" fill="${s.hairMain}" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
+        <path d="M162 72 L166 44 L140 56 Z" fill="#fbcfe8"/>
+        <!-- 右耳星空大蝴蝶结 + 四芒星 -->
+        <g transform="translate(158,76) rotate(18)">
+          <path d="M0 0 L-14 -8 L-11 8 Z M0 0 L14 -8 L11 8 Z" fill="${s.coat}" stroke="#2b1e24" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M0 -7 L2.5 -2 L8 0 L2.5 2 L0 7 L-2.5 2 L-8 0 L-2.5 -2 Z" fill="#fde047" stroke="#2b1e24" stroke-width="1.4"/>
         </g>
       `;
       outfitSVG = `
-        <!-- 泡泡灯笼袖小手 -->
-        <ellipse cx="64" cy="160" rx="13" ry="11" fill="#18181b" stroke="#2b1e24" stroke-width="3.1"/>
-        <path d="M62 156 L47 146 L44 156 L58 166 Z" fill="#ffffff" stroke="#2b1e24" stroke-width="2.8" stroke-linejoin="round"/>
-        <circle cx="45" cy="147" r="7.2" fill="#fff1ea" stroke="#2b1e24" stroke-width="2.8"/>
-        <ellipse cx="154" cy="166" rx="12" ry="10.5" fill="#18181b" stroke="#2b1e24" stroke-width="3.1"/>
-        <circle cx="163" cy="184" r="7" fill="#fff1ea" stroke="#2b1e24" stroke-width="2.8"/>
-
-        <!-- 白袜 + 黑漆皮鎏金扣小鞋 -->
-        <rect x="83" y="196" width="21" height="24" rx="9" fill="#ffffff" stroke="#2b1e24" stroke-width="3.1"/>
-        <rect x="116" y="196" width="21" height="24" rx="9" fill="#ffffff" stroke="#2b1e24" stroke-width="3.1"/>
-        <path d="M83 210 H104 V217 Q93.5 222 83 217 Z" fill="#18181b" stroke="#2b1e24" stroke-width="2.6"/>
-        <path d="M116 210 H137 V217 Q126.5 222 116 217 Z" fill="#18181b" stroke="#2b1e24" stroke-width="2.6"/>
-        <circle cx="93.5" cy="213" r="2.2" fill="#fbbf24"/>
-        <circle cx="126.5" cy="213" r="2.2" fill="#fbbf24"/>
-
-        <!-- 黑丝绒鎏金洛丽塔蓬蓬大裙摆 -->
-        <path d="M74 154 Q110 148 146 154 L162 204 Q110 216 58 204 Z"
-              fill="#18181b" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
-        <!-- 鎏金花边裙底 -->
-        <path d="M62 199 Q74 208 86 201 Q98 210 110 202 Q122 210 134 201 Q146 208 158 199"
-              fill="none" stroke="#fbbf24" stroke-width="3.4" stroke-linecap="round"/>
-
-        <!-- 洁白宫廷花边女仆围裙 -->
-        <path d="M88 158 L132 158 L140 202 Q110 210 80 202 Z" fill="#ffffff" stroke="#2b1e24" stroke-width="2.6" stroke-linejoin="round"/>
-        <path d="M84 196 Q97 204 110 198 Q123 204 136 196" fill="none" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round"/>
-
-        <!-- 胸口绯红红宝石大蝴蝶结 -->
-        <g transform="translate(110,164)">
-          <path d="M0 0 L-14 -7 L-11 7 Z M0 0 L14 -7 L11 7 Z" fill="#dc2626" stroke="#2b1e24" stroke-width="2.2" stroke-linejoin="round"/>
-          <circle cx="0" cy="0" r="4.5" fill="#fbbf24" stroke="#2b1e24" stroke-width="2"/>
-          <circle cx="0" cy="0" r="2.1" fill="#ef4444"/>
+        <!-- 星空薄纱宽袖小手 -->
+        <path d="M76 160 L48 148 L46 164 L72 174 Z" fill="${s.hairMain}" stroke="#2b1e24" stroke-width="3" stroke-linejoin="round"/>
+        <circle cx="47" cy="150" r="7" fill="#fff2eb" stroke="#2b1e24" stroke-width="2.6"/>
+        <path d="M144 162 L170 176 L160 190 L138 176 Z" fill="${s.hairMain}" stroke="#2b1e24" stroke-width="3" stroke-linejoin="round"/>
+        <circle cx="166" cy="184" r="7" fill="#fff2eb" stroke="#2b1e24" stroke-width="2.6"/>
+        <!-- 蓬蓬白毛绒袜套 + 紫蓝厚底小鞋 -->
+        <rect x="81" y="194" width="24" height="20" rx="9" fill="#ffffff" stroke="#2b1e24" stroke-width="3"/>
+        <rect x="115" y="194" width="24" height="20" rx="9" fill="#ffffff" stroke="#2b1e24" stroke-width="3"/>
+        <rect x="82" y="210" width="22" height="11" rx="5" fill="#312e81" stroke="#2b1e24" stroke-width="2.6"/>
+        <rect x="116" y="210" width="22" height="11" rx="5" fill="#312e81" stroke="#2b1e24" stroke-width="2.6"/>
+        <!-- 深蓝星空四芒星短裙 + 白蕾丝裙边 -->
+        <path d="M76 154 Q110 148 144 154 L156 198 Q110 208 64 198 Z"
+              fill="${s.coat}" stroke="#2b1e24" stroke-width="3.3" stroke-linejoin="round"/>
+        <path d="M67 194 Q80 203 94 196 Q110 205 126 196 Q140 203 153 194" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round"/>
+        <!-- 胸口双子四芒星大蝴蝶结 -->
+        <g transform="translate(110,168)">
+          <path d="M0 0 L-16 -7 L-13 7 Z M0 0 L16 -7 L13 7 Z" fill="${s.ribbon}" stroke="#2b1e24" stroke-width="2.2" stroke-linejoin="round"/>
+          <path d="M0 -8 L3 -2.5 L9 0 L3 2.5 L0 8 L-3 2.5 L-9 0 L-3 -2.5 Z" fill="#fef08a" stroke="#2b1e24" stroke-width="1.5"/>
+        </g>
+      `;
+      frontPropSVG = `
+        <!-- 漂浮双子四芒星 -->
+        <path d="M26 92 L29 99 L36 102 L29 105 L26 112 L23 105 L16 102 L23 99 Z" fill="#c4b5fd" stroke="#2b1e24" stroke-width="1.8"/>
+      `;
+    } else if (heroId === 'claude') {
+      // ===== 绯典 · Claude（C01/Claude 设定：暖橘红卷发、黑金十字缎带、米白蕾丝宫廷裙+深棕束腰、手捧星象古书） =====
+      backDecorSVG = `
+        <!-- 优雅双橘黑宫廷飘带 -->
+        <g class="svg-tail-wag">
+          <path d="M138 176 C164 182, 186 192, 194 210 L176 214 C168 198, 152 190, 134 188 Z"
+                fill="${s.tail}" stroke="#2b1e24" stroke-width="3" stroke-linejoin="round"/>
+        </g>
+      `;
+      headwearSVG = `
+        <!-- 脑后黑金十字蝴蝶结发饰 -->
+        <g transform="translate(160,84) rotate(16)">
+          <path d="M0 0 L-14 -9 L-12 9 Z M0 0 L14 -9 L12 9 Z" fill="#291a12" stroke="#2b1e24" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M0 -8 L2 -2 L8 0 L2 2 L0 8 L-2 2 L-8 0 L-2 -2 Z" fill="#fbbf24" stroke="#2b1e24" stroke-width="1.4"/>
+          <line x1="2" y1="6" x2="8" y2="24" stroke="#f97316" stroke-width="3" stroke-linecap="round"/>
+        </g>
+      `;
+      outfitSVG = `
+        <!-- 复古米白蕾丝泡泡长袖 -->
+        <path d="M76 158 L50 150 L48 168 L72 178 Z" fill="${s.coat}" stroke="#2b1e24" stroke-width="3" stroke-linejoin="round"/>
+        <circle cx="50" cy="154" r="6.8" fill="#fff2eb" stroke="#2b1e24" stroke-width="2.6"/>
+        <path d="M144 160 L168 176 L158 190 L138 176 Z" fill="${s.coat}" stroke="#2b1e24" stroke-width="3" stroke-linejoin="round"/>
+        <circle cx="164" cy="184" r="6.8" fill="#fff2eb" stroke="#2b1e24" stroke-width="2.6"/>
+        <!-- 奶油系带小短靴 -->
+        <rect x="84" y="198" width="20" height="22" rx="8" fill="#fef3c7" stroke="#2b1e24" stroke-width="3"/>
+        <rect x="116" y="198" width="20" height="22" rx="8" fill="#fef3c7" stroke="#2b1e24" stroke-width="3"/>
+        <!-- 复古宫廷米白蕾丝长裙 + 橘黑装饰摆 -->
+        <path d="M76 154 Q110 148 144 154 L160 206 Q110 216 60 206 Z"
+              fill="${s.coat}" stroke="#2b1e24" stroke-width="3.3" stroke-linejoin="round"/>
+        <path d="M64 198 Q110 209 156 198" fill="none" stroke="${s.coatTrim}" stroke-width="3" stroke-linecap="round"/>
+        <!-- 标志性深棕金扣束腰马甲 -->
+        <path d="M84 172 H136 L140 190 Q110 196 80 190 Z" fill="${s.ribbon}" stroke="#2b1e24" stroke-width="2.6" stroke-linejoin="round"/>
+        <line x1="94" y1="178" x2="126" y2="178" stroke="#fbbf24" stroke-width="2.2"/>
+        <line x1="94" y1="185" x2="126" y2="185" stroke="#fbbf24" stroke-width="2.2"/>
+        <!-- 领口黑金领结与十字星盘徽章 -->
+        <path d="M110 156 L102 171 L110 175 L118 171 Z" fill="#291a12" stroke="#2b1e24" stroke-width="2"/>
+        <circle cx="110" cy="161" r="3.8" fill="#fbbf24" stroke="#2b1e24" stroke-width="1.6"/>
+      `;
+      frontPropSVG = `
+        <!-- 怀抱金纹星象魔导古书！ -->
+        <g transform="translate(46,162) rotate(-14)">
+          <rect x="-15" y="-18" width="28" height="34" rx="4" fill="#3b2417" stroke="#2b1e24" stroke-width="2.6"/>
+          <rect x="-11" y="-14" width="20" height="26" rx="2" fill="none" stroke="#fbbf24" stroke-width="1.8"/>
+          <circle cx="-1" cy="-1" r="6" fill="none" stroke="#fbbf24" stroke-width="1.6"/>
+          <path d="M-1 -9 L-1 7 M-9 -1 L7 -1" stroke="#fbbf24" stroke-width="1.4"/>
         </g>
       `;
     } else {
-      // 深海汐鲸（经典执事女仆小西装）
-      headwearSVG = `
-        <path d="M44 82 C36 68, 46 52, 60 56 C62 40, 80 34, 92 42 C100 30, 120 30, 128 42 C140 34, 158 40, 160 56 C174 52, 184 68, 176 82 L164 88 C154 56, 66 56, 56 88 Z"
-              fill="#ffffff" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
-        <path d="M56 76 Q66 64 76 68 M84 58 Q96 48 106 54 M114 54 Q124 48 136 58 M144 68 Q154 64 164 76"
-              fill="none" stroke="#cbd5e1" stroke-width="2.4" stroke-linecap="round"/>
-        <!-- 标志性鲸鱼鳍耳饰 -->
-        <path d="M160 96 C182 98, 200 110, 204 126 C192 132, 172 128, 156 116 Z"
-              fill="${s.tail}" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
-        <path d="M160 113 Q170 119 178 117 Q186 123 197 123" fill="none" stroke="${s.tailBelly}" stroke-width="4" stroke-linecap="round"/>
-        <!-- 浅蓝蝴蝶结 -->
-        <g transform="translate(164,93) rotate(14)">
-          <path d="M0 0 C-8 -11, -18 -8, -14 3 C-10 10, -4 6, 0 2 Z" fill="${s.ribbon}" stroke="#2b1e24" stroke-width="2.5" stroke-linejoin="round"/>
-          <path d="M0 0 C8 -11, 18 -8, 14 3 C10 10, 4 6, 0 2 Z" fill="${s.ribbon}" stroke="#2b1e24" stroke-width="2.5" stroke-linejoin="round"/>
-          <circle cx="0" cy="1" r="4.6" fill="#e0f2fe" stroke="#2b1e24" stroke-width="2.3"/>
+      // ===== 汐鲸 · DeepSeek（原有 4 套精品主题服装） =====
+      backDecorSVG = `
+        <g class="svg-tail-wag">
+          <path d="M132 196 C174 198, 198 184, 200 158 C210 150, 217 157, 211 172 C207 180, 196 184, 192 187 C202 194, 202 206, 190 208 C178 210, 166 202, 156 208 C142 215, 128 210, 124 202 Z"
+                fill="${s.tail}" stroke="#2b1e24" stroke-width="3.6" stroke-linejoin="round"/>
+          <path d="M138 202 C164 202, 182 192, 192 178" fill="none" stroke="${s.tailBelly}" stroke-width="4.5" stroke-linecap="round" opacity="0.88"/>
         </g>
       `;
-      outfitSVG = `
-        <path d="M74 162 L52 146 L46 156 L68 174 Z" fill="${s.coat}" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>
-        <circle cx="46" cy="147" r="7.5" fill="#fff1ea" stroke="#2b1e24" stroke-width="2.8"/>
-        <path d="M146 164 L164 180 L156 189 L138 176 Z" fill="${s.coat}" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>
-        <circle cx="162" cy="186" r="7" fill="#fff1ea" stroke="#2b1e24" stroke-width="2.8"/>
-
-        <rect x="81" y="196" width="23" height="24" rx="10" fill="#232734" stroke="#2b1e24" stroke-width="3.2"/>
-        <rect x="116" y="196" width="23" height="24" rx="10" fill="#232734" stroke="#2b1e24" stroke-width="3.2"/>
-        <path d="M84 214 L101 214 M119 214 L136 214" stroke="#475569" stroke-width="2" stroke-linecap="round"/>
-
-        <path d="M76 154 Q110 148 144 154 L148 202 Q110 208 72 202 Z"
-              fill="${s.coat}" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
-        <path d="M80 153 Q95 170 110 162 Q125 170 140 153 L134 166 Q122 175 110 169 Q98 175 86 166 Z"
-              fill="#ffffff" stroke="#2b1e24" stroke-width="2.3" stroke-linejoin="round"/>
-        <path d="M110 161 L104 181 L110 189 L116 181 Z" fill="${s.ribbon}" stroke="#2b1e24" stroke-width="2.2" stroke-linejoin="round"/>
-        <circle cx="109" cy="194" r="2.6" fill="#fde047"/>
-        <circle cx="109" cy="201" r="2.2" fill="#fde047"/>
-      `;
+      if (s.id === 'sakura') {
+        headwearSVG = `
+          <path d="M44 82 C36 68, 46 52, 60 56 C62 40, 80 34, 92 42 C100 30, 120 30, 128 42 C140 34, 158 40, 160 56 C174 52, 184 68, 176 82 L164 88 C154 56, 66 56, 56 88 Z"
+                fill="#fff1f5" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
+          <path d="M56 76 Q82 54 110 56 Q138 54 164 76" fill="none" stroke="#f9a8d4" stroke-width="3" stroke-linecap="round"/>
+          <path d="M160 96 C182 98, 200 110, 204 126 C192 132, 172 128, 156 116 Z" fill="${s.tail}" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
+          <path d="M160 113 Q170 119 178 117 Q186 123 197 123" fill="none" stroke="${s.tailBelly}" stroke-width="4" stroke-linecap="round"/>
+          <g transform="translate(164,92)">
+            <circle cx="0" cy="-9" r="6.5" fill="#fbcfe8" stroke="#2b1e24" stroke-width="2.2"/>
+            <circle cx="8.5" cy="-3" r="6.5" fill="#fbcfe8" stroke="#2b1e24" stroke-width="2.2"/>
+            <circle cx="5.2" cy="7" r="6.5" fill="#fbcfe8" stroke="#2b1e24" stroke-width="2.2"/>
+            <circle cx="-5.2" cy="7" r="6.5" fill="#fbcfe8" stroke="#2b1e24" stroke-width="2.2"/>
+            <circle cx="-8.5" cy="-3" r="6.5" fill="#fbcfe8" stroke="#2b1e24" stroke-width="2.2"/>
+            <circle cx="0" cy="0" r="4.2" fill="#fde047" stroke="#f59e0b" stroke-width="1.6"/>
+          </g>
+        `;
+        outfitSVG = `
+          <path d="M75 162 L52 146 L46 157 L68 174 Z" fill="#ffffff" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>
+          <path d="M55 149 L49 158" stroke="#f472b6" stroke-width="3.2" stroke-linecap="round"/>
+          <circle cx="46" cy="147" r="7.5" fill="#fff1ea" stroke="#2b1e24" stroke-width="2.8"/>
+          <path d="M145 164 L164 180 L156 189 L138 176 Z" fill="#ffffff" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>
+          <circle cx="162" cy="186" r="7" fill="#fff1ea" stroke="#2b1e24" stroke-width="2.8"/>
+          <rect x="83" y="196" width="21" height="24" rx="9" fill="#ffffff" stroke="#2b1e24" stroke-width="3.1"/>
+          <rect x="116" y="196" width="21" height="24" rx="9" fill="#ffffff" stroke="#2b1e24" stroke-width="3.1"/>
+          <path d="M83 210 H104 V216 Q93.5 222 83 216 Z" fill="#ec4899" stroke="#2b1e24" stroke-width="2.6"/>
+          <path d="M116 210 H137 V216 Q126.5 222 116 216 Z" fill="#ec4899" stroke="#2b1e24" stroke-width="2.6"/>
+          <path d="M77 154 Q110 149 143 154 L145 186 L75 186 Z" fill="#ffffff" stroke="#2b1e24" stroke-width="3.3" stroke-linejoin="round"/>
+          <path d="M73 182 L147 182 L156 205 Q110 212 64 205 Z" fill="#f472b6" stroke="#2b1e24" stroke-width="3.3" stroke-linejoin="round"/>
+          <path d="M68 199 Q110 206 152 199" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>
+          <path d="M76 153 L110 175 L144 153 L148 168 L110 182 L72 168 Z" fill="#f472b6" stroke="#2b1e24" stroke-width="2.6" stroke-linejoin="round"/>
+          <path d="M78 164 L110 178 L142 164" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
+          <g transform="translate(110,174)">
+            <path d="M0 0 L-13 -7 L-11 7 Z M0 0 L13 -7 L11 7 Z" fill="#fb7185" stroke="#2b1e24" stroke-width="2.2" stroke-linejoin="round"/>
+            <circle cx="0" cy="0" r="4" fill="#ffe4e6" stroke="#2b1e24" stroke-width="2"/>
+          </g>
+        `;
+      } else if (s.id === 'aurora') {
+        headwearSVG = `
+          <path d="M44 82 C36 68, 46 52, 60 56 C62 40, 80 34, 92 42 C100 30, 120 30, 128 42 C140 34, 158 40, 160 56 C174 52, 184 68, 176 82 L164 88 C154 56, 66 56, 56 88 Z"
+                fill="#312e81" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
+          <path d="M56 76 Q82 54 110 54 Q138 54 164 76" fill="none" stroke="#5eead4" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M126 30 A11 11 0 1 0 137 44 A8.5 8.5 0 1 1 126 30 Z" fill="#fde047" stroke="#2b1e24" stroke-width="2"/>
+          <path d="M160 96 C182 98, 200 110, 204 126 C192 132, 172 128, 156 116 Z" fill="${s.tail}" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
+          <path d="M160 113 Q170 119 178 117 Q186 123 197 123" fill="none" stroke="${s.tailBelly}" stroke-width="4" stroke-linecap="round"/>
+          <path d="M165 81 L168 89 L176 92 L168 95 L165 103 L162 95 L154 92 L162 89 Z" fill="#5eead4" stroke="#2b1e24" stroke-width="2.2"/>
+        `;
+        outfitSVG = `
+          <rect x="82" y="196" width="22" height="24" rx="9" fill="#1e1b4b" stroke="#2b1e24" stroke-width="3.2"/>
+          <rect x="116" y="196" width="22" height="24" rx="9" fill="#1e1b4b" stroke="#2b1e24" stroke-width="3.2"/>
+          <path d="M72 178 L148 178 L158 206 Q110 214 62 206 Z" fill="#312e81" stroke="#2b1e24" stroke-width="3.3" stroke-linejoin="round"/>
+          <path d="M68 200 Q110 208 152 200" fill="none" stroke="#5eead4" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M74 160 L48 145 L44 162 L68 176 Z" fill="#3730a3" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>
+          <circle cx="46" cy="148" r="7.2" fill="#fff1ea" stroke="#2b1e24" stroke-width="2.8"/>
+          <path d="M146 162 L166 178 L156 192 L138 177 Z" fill="#3730a3" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>
+          <circle cx="163" cy="186" r="7" fill="#fff1ea" stroke="#2b1e24" stroke-width="2.8"/>
+          <path d="M72 153 Q110 147 148 153 L160 184 Q134 194 110 186 Q86 194 60 184 Z" fill="#1e1b4b" stroke="#2b1e24" stroke-width="3.3" stroke-linejoin="round"/>
+          <path d="M64 180 Q86 189 110 181 Q134 189 156 180" fill="none" stroke="#fde047" stroke-width="2.8" stroke-linecap="round"/>
+          <path d="M110 156 L119 167 L110 178 L101 167 Z" fill="#2dd4bf" stroke="#fde047" stroke-width="2.6" stroke-linejoin="round"/>
+        `;
+      } else if (s.id === 'royal') {
+        headwearSVG = `
+          <path d="M44 82 C36 68, 46 52, 60 56 C62 40, 80 34, 92 42 C100 30, 120 30, 128 42 C140 34, 158 40, 160 56 C174 52, 184 68, 176 82 L164 88 C154 56, 66 56, 56 88 Z"
+                fill="#ffffff" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
+          <path d="M56 76 Q110 52 164 76" fill="none" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/>
+          <path d="M160 96 C182 98, 200 110, 204 126 C192 132, 172 128, 156 116 Z" fill="${s.tail}" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
+          <path d="M160 113 Q170 119 178 117 Q186 123 197 123" fill="none" stroke="${s.tailBelly}" stroke-width="4" stroke-linecap="round"/>
+          <g transform="translate(164,93) rotate(14)">
+            <path d="M0 0 C-8 -11, -18 -8, -14 3 C-10 10, -4 6, 0 2 Z" fill="#dc2626" stroke="#2b1e24" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M0 0 C8 -11, 18 -8, 14 3 C10 10, 4 6, 0 2 Z" fill="#dc2626" stroke="#2b1e24" stroke-width="2.5" stroke-linejoin="round"/>
+            <circle cx="0" cy="1" r="4.6" fill="#fde047" stroke="#2b1e24" stroke-width="2.2"/>
+          </g>
+          <g transform="translate(128,36) rotate(14)">
+            <path d="M-16 8 L-18 -8 L-7 1 L0 -12 L7 1 L18 -8 L16 8 Z" fill="#fbbf24" stroke="#2b1e24" stroke-width="2.6" stroke-linejoin="round"/>
+            <circle cx="0" cy="1" r="3" fill="#ef4444"/>
+          </g>
+        `;
+        outfitSVG = `
+          <ellipse cx="64" cy="160" rx="13" ry="11" fill="#18181b" stroke="#2b1e24" stroke-width="3.1"/>
+          <path d="M62 156 L47 146 L44 156 L58 166 Z" fill="#ffffff" stroke="#2b1e24" stroke-width="2.8" stroke-linejoin="round"/>
+          <circle cx="45" cy="147" r="7.2" fill="#fff1ea" stroke="#2b1e24" stroke-width="2.8"/>
+          <ellipse cx="154" cy="166" rx="12" ry="10.5" fill="#18181b" stroke="#2b1e24" stroke-width="3.1"/>
+          <circle cx="163" cy="184" r="7" fill="#fff1ea" stroke="#2b1e24" stroke-width="2.8"/>
+          <rect x="83" y="196" width="21" height="24" rx="9" fill="#ffffff" stroke="#2b1e24" stroke-width="3.1"/>
+          <rect x="116" y="196" width="21" height="24" rx="9" fill="#ffffff" stroke="#2b1e24" stroke-width="3.1"/>
+          <path d="M83 210 H104 V217 Q93.5 222 83 217 Z" fill="#18181b" stroke="#2b1e24" stroke-width="2.6"/>
+          <path d="M116 210 H137 V217 Q126.5 222 116 217 Z" fill="#18181b" stroke="#2b1e24" stroke-width="2.6"/>
+          <path d="M74 154 Q110 148 146 154 L162 204 Q110 216 58 204 Z" fill="#18181b" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
+          <path d="M62 199 Q74 208 86 201 Q98 210 110 202 Q122 210 134 201 Q146 208 158 199" fill="none" stroke="#fbbf24" stroke-width="3.4" stroke-linecap="round"/>
+          <path d="M88 158 L132 158 L140 202 Q110 210 80 202 Z" fill="#ffffff" stroke="#2b1e24" stroke-width="2.6" stroke-linejoin="round"/>
+          <g transform="translate(110,164)">
+            <path d="M0 0 L-14 -7 L-11 7 Z M0 0 L14 -7 L11 7 Z" fill="#dc2626" stroke="#2b1e24" stroke-width="2.2" stroke-linejoin="round"/>
+            <circle cx="0" cy="0" r="4.5" fill="#fbbf24" stroke="#2b1e24" stroke-width="2"/>
+          </g>
+        `;
+      } else {
+        headwearSVG = `
+          <path d="M44 82 C36 68, 46 52, 60 56 C62 40, 80 34, 92 42 C100 30, 120 30, 128 42 C140 34, 158 40, 160 56 C174 52, 184 68, 176 82 L164 88 C154 56, 66 56, 56 88 Z"
+                fill="#ffffff" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
+          <path d="M160 96 C182 98, 200 110, 204 126 C192 132, 172 128, 156 116 Z" fill="${s.tail}" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
+          <path d="M160 113 Q170 119 178 117 Q186 123 197 123" fill="none" stroke="${s.tailBelly}" stroke-width="4" stroke-linecap="round"/>
+          <g transform="translate(164,93) rotate(14)">
+            <path d="M0 0 C-8 -11, -18 -8, -14 3 C-10 10, -4 6, 0 2 Z" fill="${s.ribbon}" stroke="#2b1e24" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M0 0 C8 -11, 18 -8, 14 3 C10 10, 4 6, 0 2 Z" fill="${s.ribbon}" stroke="#2b1e24" stroke-width="2.5" stroke-linejoin="round"/>
+            <circle cx="0" cy="1" r="4.6" fill="#e0f2fe" stroke="#2b1e24" stroke-width="2.3"/>
+          </g>
+        `;
+        outfitSVG = `
+          <path d="M74 162 L52 146 L46 156 L68 174 Z" fill="${s.coat}" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>
+          <circle cx="46" cy="147" r="7.5" fill="#fff1ea" stroke="#2b1e24" stroke-width="2.8"/>
+          <path d="M146 164 L164 180 L156 189 L138 176 Z" fill="${s.coat}" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>
+          <circle cx="162" cy="186" r="7" fill="#fff1ea" stroke="#2b1e24" stroke-width="2.8"/>
+          <rect x="81" y="196" width="23" height="24" rx="10" fill="#232734" stroke="#2b1e24" stroke-width="3.2"/>
+          <rect x="116" y="196" width="23" height="24" rx="10" fill="#232734" stroke="#2b1e24" stroke-width="3.2"/>
+          <path d="M76 154 Q110 148 144 154 L148 202 Q110 208 72 202 Z" fill="${s.coat}" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
+          <path d="M80 153 Q95 170 110 162 Q125 170 140 153 L134 166 Q122 175 110 169 Q98 175 86 166 Z" fill="#ffffff" stroke="#2b1e24" stroke-width="2.3" stroke-linejoin="round"/>
+          <path d="M110 161 L104 181 L110 189 L116 181 Z" fill="${s.ribbon}" stroke="#2b1e24" stroke-width="2.2" stroke-linejoin="round"/>
+          <circle cx="109" cy="194" r="2.6" fill="#fde047"/>
+        `;
+      }
     }
 
     return `<svg viewBox="0 0 220 228" xmlns="http://www.w3.org/2000/svg" class="whale-svg">
@@ -304,55 +415,40 @@ const Art = (() => {
         </radialGradient>
       </defs>
 
-      <!-- 摇摆胖乎乎鲸鱼大尾巴 -->
-      <g class="svg-tail-wag">
-        <path d="M132 196 C174 198, 198 184, 200 158 C210 150, 217 157, 211 172 C207 180, 196 184, 192 187 C202 194, 202 206, 190 208 C178 210, 166 202, 156 208 C142 215, 128 210, 124 202 Z"
-              fill="${s.tail}" stroke="#2b1e24" stroke-width="3.6" stroke-linejoin="round"/>
-        <path d="M138 202 C164 202, 182 192, 192 178" fill="none" stroke="${s.tailBelly}" stroke-width="4.5" stroke-linecap="round" opacity="0.88"/>
-      </g>
+      <!-- 背饰（鲸尾 / 龙翼龙尾 / 大猫尾 / 宫廷飘带） -->
+      ${backDecorSVG}
 
-      <!-- 蓬松海浪卷后发（左右自然向外俏皮卷翘） -->
+      <!-- 蓬松海浪卷后发 -->
       <path d="M46 96 C24 128, 14 166, 22 182 C28 192, 42 186, 48 176 C44 190, 52 200, 66 196 C78 192, 82 182, 88 184 L132 184 C138 182, 146 194, 160 194 C174 194, 180 180, 174 170 C184 176, 198 174, 198 158 C198 140, 186 116, 172 96 Z"
             fill="url(#${uid}_hair)" stroke="#2b1e24" stroke-width="3.8" stroke-linejoin="round"/>
-      <!-- 卷发内侧发丝层次 -->
-      <path d="M36 168 Q46 154 54 168" fill="none" stroke="${s.hairDark}" stroke-width="2.2" stroke-linecap="round" opacity="0.45"/>
-      <path d="M168 166 Q178 152 186 162" fill="none" stroke="${s.hairDark}" stroke-width="2.2" stroke-linecap="round" opacity="0.45"/>
 
-      <!-- 专属主题头饰 + 鲸鱼鳍耳饰 -->
+      <!-- 专属主题头饰 -->
       ${headwearSVG}
 
-      <!-- 专属主题服装（水手裙 / 星穹斗篷 / 宫廷洛丽塔 / 经典执事装） -->
+      <!-- 专属主题服装 -->
       ${outfitSVG}
 
-      <!-- 软糯团子脸蛋（下颊圆鼓鼓最萌！） -->
+      <!-- 软糯团子脸蛋 -->
       <path d="M56 104 C56 68, 164 68, 164 104 C166 136, 146 158, 110 158 C74 158, 54 136, 56 104 Z"
             fill="#fff2eb" stroke="#2b1e24" stroke-width="3.6" stroke-linejoin="round"/>
-      <!-- 软萌腮红 + 日漫斜线 /// -->
       <ellipse cx="72" cy="129" rx="13" ry="7.5" fill="url(#${uid}_blush)"/>
       <ellipse cx="148" cy="129" rx="13" ry="7.5" fill="url(#${uid}_blush)"/>
-      <g stroke="#f472b6" stroke-width="1.6" stroke-linecap="round" opacity="0.65">
-        <line x1="65" y1="131" x2="67.5" y2="126"/>
-        <line x1="70" y1="131.5" x2="72.5" y2="126.5"/>
-        <line x1="75" y1="131" x2="77.5" y2="126"/>
-        <line x1="143" y1="131" x2="145.5" y2="126"/>
-        <line x1="148" y1="131.5" x2="150.5" y2="126.5"/>
-        <line x1="153" y1="131" x2="155.5" y2="126"/>
-      </g>
 
-      <!-- 大眼睛和小嘴巴 -->
+      <!-- 差异化表情大眼与小嘴 -->
       ${eyesMarkup}
       ${mouthMarkup}
 
-      <!-- 饱满蓬松前刘海 + 修饰脸颊鬓角 -->
+      <!-- 蓬松前刘海与鬓角 -->
       <path d="M51 112 C48 64, 76 48, 110 48 C144 48, 172 64, 169 112 C164 128, 158 140, 151 144 C156 124, 156 104, 150 96 C144 106, 138 112, 133 102 C127 92, 121 90, 116 106 C112 96, 108 96, 104 108 C98 90, 91 92, 85 104 C80 112, 74 106, 69 96 C64 104, 64 124, 69 144 C62 140, 56 128, 51 112 Z"
             fill="url(#${uid}_hair)" stroke="#2b1e24" stroke-width="3.5" stroke-linejoin="round"/>
-      <!-- 亮晶晶天使光环高光 -->
       <path d="M78 72 Q94 63 106 70" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" opacity="0.58"/>
       <path d="M116 69 Q128 65 140 73" fill="none" stroke="#ffffff" stroke-width="3.6" stroke-linecap="round" opacity="0.52"/>
-      <!-- 标志性大弯弯呆毛 -->
-      <path d="M108 49 C104 20, 74 12, 62 28 C78 21, 95 28, 100 49 Z"
-            fill="${s.hairMain}" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>
+      ${heroId === 'whale' || heroId === 'gemini'
+        ? `<path d="M108 49 C104 20, 74 12, 62 28 C78 21, 95 28, 100 49 Z" fill="${s.hairMain}" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>`
+        : ''}
 
+      <!-- 随身专属道具（浮游小蓝团 / 魔导古书 / 星芒） -->
+      ${frontPropSVG}
       ${extraMarkup}
     </svg>`;
   }
@@ -401,29 +497,85 @@ const Art = (() => {
 
     if (p.dashTimer > 0) ctx.globalAlpha = 0.84;
 
-    // 胖乎乎摇摆鲸鱼大尾巴（带浅色鱼腹条纹）
-    ctx.save();
-    const tailBaseAngle = p.angle + Math.PI + tailWag;
-    ctx.rotate(tailBaseAngle);
-    ctx.fillStyle = s.tail;
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 2.6;
-    ctx.beginPath();
-    ctx.moveTo(8, 0);
-    ctx.quadraticCurveTo(22, -8, 32, -13);
-    ctx.quadraticCurveTo(39, -7, 30, 0);
-    ctx.quadraticCurveTo(39, 7, 32, 13);
-    ctx.quadraticCurveTo(22, 8, 8, 0);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.strokeStyle = s.tailBelly;
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.moveTo(11, 2);
-    ctx.quadraticCurveTo(20, 2, 26, 0);
-    ctx.stroke();
-    ctx.restore();
+    const heroId = s.heroId || 'whale';
+
+    // 背饰：汐鲸鲸尾 / 星龙龙翼+龙尾 / 星猫大猫尾 / 绯典飘带
+    if (heroId === 'gpt') {
+      // 淡紫半透明龙翼 + 毛绒龙尾
+      ctx.save();
+      ctx.fillStyle = s.id === 'gpt_eclipse' ? '#4c1d95' : '#c7d2fe';
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.2;
+      const wingFlap = Math.sin(time * 7) * 3;
+      ctx.beginPath();
+      ctx.moveTo(-10, 2); ctx.quadraticCurveTo(-28, -8 + wingFlap, -30, 8 + wingFlap); ctx.quadraticCurveTo(-18, 12, -10, 9);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(10, 2); ctx.quadraticCurveTo(28, -8 + wingFlap, 30, 8 + wingFlap); ctx.quadraticCurveTo(18, 12, 10, 9);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+
+      ctx.save();
+      ctx.rotate(p.angle + Math.PI + tailWag * 0.8);
+      ctx.fillStyle = s.tail;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(8, 0); ctx.quadraticCurveTo(24, -6, 31, 0); ctx.quadraticCurveTo(24, 6, 8, 0);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = s.tailBelly;
+      ctx.beginPath(); ctx.arc(31, 0, 5.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    } else if (heroId === 'gemini') {
+      // 紫粉毛茸茸大猫尾
+      ctx.save();
+      ctx.rotate(p.angle + Math.PI + tailWag * 1.15);
+      ctx.fillStyle = s.tail;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(8, 0); ctx.quadraticCurveTo(22, -9, 32, -4); ctx.quadraticCurveTo(36, 2, 28, 6); ctx.quadraticCurveTo(18, 6, 8, 2);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    } else if (heroId === 'claude') {
+      // 橘黑宫廷双飘带
+      ctx.save();
+      ctx.rotate(p.angle + Math.PI + tailWag * 0.55);
+      ctx.fillStyle = s.tail;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(8, -4); ctx.lineTo(25, -7); ctx.lineTo(22, -1); ctx.lineTo(8, -1);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(8, 1); ctx.lineTo(23, 7); ctx.lineTo(25, 2); ctx.lineTo(8, 4);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    } else {
+      // 汐鲸：胖乎乎摇摆鲸鱼大尾巴
+      ctx.save();
+      const tailBaseAngle = p.angle + Math.PI + tailWag;
+      ctx.rotate(tailBaseAngle);
+      ctx.fillStyle = s.tail;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(8, 0);
+      ctx.quadraticCurveTo(22, -8, 32, -13);
+      ctx.quadraticCurveTo(39, -7, 30, 0);
+      ctx.quadraticCurveTo(39, 7, 32, 13);
+      ctx.quadraticCurveTo(22, 8, 8, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = s.tailBelly;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(11, 2);
+      ctx.quadraticCurveTo(20, 2, 26, 0);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     ctx.save();
     ctx.translate(0, bob);
@@ -461,8 +613,39 @@ const Art = (() => {
     ctx.fill();
     ctx.stroke();
 
-    // ==================== 4 套专属局内服装渲染 ====================
-    if (s.id === 'sakura') {
+    // ==================== 4 位英雄 × 10 套专属局内服装 & 头饰渲染 ====================
+    if (heroId === 'gpt') {
+      // 星龙 GPT：国风仙裙 + 中国结
+      ctx.fillStyle = s.coat;
+      ctx.beginPath();
+      ctx.moveTo(-11, 3); ctx.lineTo(11, 3); ctx.lineTo(15, 16.5); ctx.quadraticCurveTo(0, 19.5, -15, 16.5);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = s.coatTrim; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-13, 14.5); ctx.quadraticCurveTo(0, 17, 13, 14.5); ctx.stroke();
+      ctx.fillStyle = s.ribbon;
+      ctx.beginPath(); ctx.moveTo(0, 5); ctx.lineTo(3, 8.5); ctx.lineTo(0, 12); ctx.lineTo(-3, 8.5); ctx.closePath(); ctx.fill();
+    } else if (heroId === 'gemini') {
+      // 星猫 Gemini：星空短裙 + 白蕾丝边 + 四芒星结
+      ctx.fillStyle = s.coat;
+      ctx.beginPath();
+      ctx.moveTo(-11, 3); ctx.lineTo(11, 3); ctx.lineTo(14.5, 15.5); ctx.quadraticCurveTo(0, 18.5, -14.5, 15.5);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-13, 14.5); ctx.quadraticCurveTo(0, 17, 13, 14.5); ctx.stroke();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath(); ctx.arc(0, 7.5, 2.8, 0, Math.PI * 2); ctx.fill();
+    } else if (heroId === 'claude') {
+      // 绯典 Claude：米白宫廷长裙 + 深棕束腰 + 金扣
+      ctx.fillStyle = s.coat;
+      ctx.beginPath();
+      ctx.moveTo(-11, 3); ctx.lineTo(11, 3); ctx.lineTo(15.5, 17); ctx.quadraticCurveTo(0, 20, -15.5, 17);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = s.ribbon;
+      roundRect(ctx, -9.5, 8, 19, 5.5, 2);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath(); ctx.arc(0, 10.7, 2, 0, Math.PI * 2); ctx.fill();
+    } else if (s.id === 'sakura') {
       // 樱潮粉鲸：奶白水手上衣 + 樱花粉百褶裙 + 大红蝴蝶结
       ctx.fillStyle = '#f472b6';
       ctx.beginPath();
@@ -598,89 +781,114 @@ const Art = (() => {
       ctx.fill();
     }
 
-    // 专属发带（随服装主题配色变化）
-    ctx.fillStyle = s.id === 'aurora' ? '#312e81' : s.id === 'sakura' ? '#fff1f5' : '#ffffff';
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 2.5;
-    for (let i = -2; i <= 2; i++) {
-      const a = -Math.PI / 2 + i * 0.36;
-      ctx.beginPath();
-      ctx.arc(Math.cos(a) * 16.5, -11.5 + Math.sin(a) * 15.5, 5.2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
-
-    // 标志性鲸鱼鳍耳饰 + 主题发饰（樱花/星芒/蝴蝶结）
     const finDir = facingLeft ? -1 : 1;
-    ctx.fillStyle = s.tail;
-    ctx.beginPath();
-    ctx.moveTo(finDir * 15, -14);
-    ctx.quadraticCurveTo(finDir * 27, -12, finDir * 28, -5);
-    ctx.quadraticCurveTo(finDir * 21, -2.5, finDir * 14, -8);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
 
-    if (s.id === 'sakura') {
-      // 五瓣小樱花头饰
+    if (heroId === 'gpt') {
+      // 双弯弯龙角 + 身边飘浮的小蓝光团！
+      ctx.fillStyle = s.id === 'gpt_eclipse' ? '#fbbf24' : '#e0e7ff';
+      ctx.strokeStyle = ink; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(-11, -22); ctx.quadraticCurveTo(-18, -32, -10, -36); ctx.quadraticCurveTo(-10, -28, -5, -24); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(11, -22); ctx.quadraticCurveTo(18, -32, 10, -36); ctx.quadraticCurveTo(10, -28, 5, -24); ctx.closePath(); ctx.fill(); ctx.stroke();
+      // 浮游小蓝团精灵
+      const orbY = -22 + Math.sin(time * 5.2) * 3.5;
+      ctx.fillStyle = '#93c5fd';
+      ctx.beginPath(); ctx.arc(finDir * 24, orbY, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#1e3a8a';
+      ctx.beginPath(); ctx.arc(finDir * 24 - 1.8, orbY, 1.1, 0, Math.PI * 2); ctx.arc(finDir * 24 + 1.8, orbY, 1.1, 0, Math.PI * 2); ctx.fill();
+    } else if (heroId === 'gemini') {
+      // 超大毛茸茸紫粉双猫耳
+      ctx.fillStyle = s.hairMain; ctx.strokeStyle = ink; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(-16, -18); ctx.lineTo(-19, -35); ctx.lineTo(-5, -24); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(16, -18); ctx.lineTo(19, -35); ctx.lineTo(5, -24); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#fbcfe8';
+      ctx.beginPath(); ctx.moveTo(-14, -20); ctx.lineTo(-16, -30); ctx.lineTo(-8, -24); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(14, -20); ctx.lineTo(16, -30); ctx.lineTo(8, -24); ctx.closePath(); ctx.fill();
+    } else if (heroId === 'claude') {
+      // 脑后黑金十字结 + 漂浮魔导星象古书！
+      ctx.fillStyle = '#291a12'; ctx.strokeStyle = ink; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(finDir * 14, -18, 5, 3.4, finDir * 0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath(); ctx.arc(finDir * 14, -18, 2, 0, Math.PI * 2); ctx.fill();
+      // 漂浮魔导古书
+      const bookY = -6 + Math.sin(time * 4.5) * 3;
+      ctx.save();
+      ctx.translate(-finDir * 23, bookY);
+      ctx.rotate(-finDir * 0.2);
+      ctx.fillStyle = '#3b2417'; ctx.strokeStyle = ink; ctx.lineWidth = 2;
+      roundRect(ctx, -6, -8, 12, 16, 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.4;
+      ctx.strokeRect(-4, -6, 8, 12);
+      ctx.restore();
+    } else {
+      // 汐鲸：专属发带 + 鲸鱼鳍耳饰 + 主题发饰
+      ctx.fillStyle = s.id === 'aurora' ? '#312e81' : s.id === 'sakura' ? '#fff1f5' : '#ffffff';
       ctx.strokeStyle = ink;
-      ctx.lineWidth = 1.6;
-      for (let k = 0; k < 5; k++) {
-        const a = (k * Math.PI * 2) / 5;
+      ctx.lineWidth = 2.5;
+      for (let i = -2; i <= 2; i++) {
+        const a = -Math.PI / 2 + i * 0.36;
         ctx.beginPath();
-        ctx.arc(finDir * 14 + Math.cos(a) * 3.2, -16.5 + Math.sin(a) * 3.2, 2.3, 0, Math.PI * 2);
+        ctx.arc(Math.cos(a) * 16.5, -11.5 + Math.sin(a) * 15.5, 5.2, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
       }
-      ctx.fillStyle = '#fde047';
+      ctx.fillStyle = s.tail;
       ctx.beginPath();
-      ctx.arc(finDir * 14, -16.5, 1.8, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (s.id === 'aurora') {
-      // 极光星芒发饰 + 头顶金新月
-      ctx.fillStyle = '#5eead4';
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(finDir * 14, -22); ctx.lineTo(finDir * 16, -18); ctx.lineTo(finDir * 19, -16.5);
-      ctx.lineTo(finDir * 16, -15); ctx.lineTo(finDir * 14, -11); ctx.lineTo(finDir * 12, -15);
-      ctx.lineTo(finDir * 9, -16.5); ctx.lineTo(finDir * 12, -18);
+      ctx.moveTo(finDir * 15, -14);
+      ctx.quadraticCurveTo(finDir * 27, -12, finDir * 28, -5);
+      ctx.quadraticCurveTo(finDir * 21, -2.5, finDir * 14, -8);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-    } else {
-      ctx.fillStyle = s.ribbon;
-      ctx.beginPath();
-      ctx.ellipse(finDir * 13.5, -17, 4.6, 3.2, finDir * 0.3, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
 
-    // 皇家皮肤专属：头顶闪亮迷你鎏金小王冠！
-    if (s.id === 'royal') {
-      ctx.save();
-      ctx.translate(finDir * 6, -30);
-      ctx.rotate(finDir * 0.22);
-      ctx.fillStyle = '#fbbf24';
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(-6.5, 3);
-      ctx.lineTo(-7.5, -4);
-      ctx.lineTo(-2.8, 0);
-      ctx.lineTo(0, -6);
-      ctx.lineTo(2.8, 0);
-      ctx.lineTo(7.5, -4);
-      ctx.lineTo(6.5, 3);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#ef4444';
-      ctx.beginPath();
-      ctx.arc(0, 0.2, 1.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+      if (s.id === 'sakura') {
+        ctx.fillStyle = '#fbcfe8';
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 1.6;
+        for (let k = 0; k < 5; k++) {
+          const a = (k * Math.PI * 2) / 5;
+          ctx.beginPath();
+          ctx.arc(finDir * 14 + Math.cos(a) * 3.2, -16.5 + Math.sin(a) * 3.2, 2.3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(finDir * 14, -16.5, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (s.id === 'aurora') {
+        ctx.fillStyle = '#5eead4';
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(finDir * 14, -22); ctx.lineTo(finDir * 16, -18); ctx.lineTo(finDir * 19, -16.5);
+        ctx.lineTo(finDir * 16, -15); ctx.lineTo(finDir * 14, -11); ctx.lineTo(finDir * 12, -15);
+        ctx.lineTo(finDir * 9, -16.5); ctx.lineTo(finDir * 12, -18);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = s.ribbon;
+        ctx.beginPath();
+        ctx.ellipse(finDir * 13.5, -17, 4.6, 3.2, finDir * 0.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      if (s.id === 'royal') {
+        ctx.save();
+        ctx.translate(finDir * 6, -30);
+        ctx.rotate(finDir * 0.22);
+        ctx.fillStyle = '#fbbf24';
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-6.5, 3); ctx.lineTo(-7.5, -4); ctx.lineTo(-2.8, 0); ctx.lineTo(0, -6); ctx.lineTo(2.8, 0); ctx.lineTo(7.5, -4); ctx.lineTo(6.5, 3);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath(); ctx.arc(0, 0.2, 1.5, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
     }
 
     // 超大软糯团子脸蛋（1.5头身超可爱大头！）
@@ -701,10 +909,10 @@ const Art = (() => {
     ctx.ellipse(10.5 + lookX * 0.35, -5.2, 3.8, 2.2, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // 水灵大眼睛（根据状态切换超萌表情！）
+    // 水灵大眼睛（结合皮肤专属 defaultExpr 呈现不同神态！）
     const eyeOffsets = [-6.8, 6.8];
+    const expr = s.defaultExpr || 'happy';
     if (p.hurtFlash > 0) {
-      // 受伤俏皮 > < 眼
       ctx.strokeStyle = ink;
       ctx.lineWidth = 2.1;
       ctx.lineCap = 'round';
@@ -713,7 +921,6 @@ const Art = (() => {
       ctx.moveTo(9.5 + lookX, -11.5); ctx.lineTo(4.5 + lookX, -9); ctx.lineTo(9.5 + lookX, -6.5);
       ctx.stroke();
     } else if (p.joyFlash > 0) {
-      // 出金/出红开心 ^ ^ 星星眼
       ctx.strokeStyle = ink;
       ctx.lineWidth = 2.3;
       ctx.lineCap = 'round';
@@ -722,55 +929,85 @@ const Art = (() => {
         ctx.arc(ex + lookX, -7.5 + lookY, 3.6, Math.PI * 1.12, Math.PI * 1.88);
         ctx.stroke();
       });
-      // 头顶冒出小星星
       ctx.fillStyle = '#fde047';
       ctx.beginPath();
       ctx.arc(-18, -28 + Math.sin(time * 12) * 2, 3.5, 0, Math.PI * 2);
       ctx.arc(18, -26 - Math.sin(time * 12) * 2, 2.8, 0, Math.PI * 2);
       ctx.fill();
     } else {
-      eyeOffsets.forEach(ex => {
+      const isCool = expr === 'cool' || expr === 'sharp';
+      eyeOffsets.forEach((ex, idx) => {
         const cx = ex + lookX;
         const cy = -8.6 + lookY;
-        // 眼白 + 大虹膜 + 浅蓝下月牙 + 大高光
+        if (expr === 'wink' && idx === 1) {
+          // 樱潮 / 糖霜皮肤专属：右眼俏皮眨眼 Wink！
+          ctx.strokeStyle = ink;
+          ctx.lineWidth = 2.3;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.arc(cx, cy + 1, 3.5, Math.PI * 1.12, Math.PI * 1.88);
+          ctx.stroke();
+          return;
+        }
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
-        ctx.ellipse(cx, cy, 4.3, 4.7, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx, cy, 4.3, isCool ? 3.2 : 4.7, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = s.eyeMain;
         ctx.beginPath();
-        ctx.ellipse(cx, cy + 0.3, 3.6, 4.1, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx, cy + 0.3, 3.6, isCool ? 2.8 : 4.1, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = s.eyeLight;
         ctx.beginPath();
-        ctx.ellipse(cx, cy + 1.9, 2.4, 1.5, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx, cy + (isCool ? 1.3 : 1.9), 2.3, 1.3, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = '#18223d';
         ctx.beginPath();
-        ctx.arc(cx, cy, 1.7, 0, Math.PI * 2);
+        ctx.arc(cx, cy, 1.6, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
-        ctx.arc(cx - 1.5, cy - 1.7, 1.55, 0, Math.PI * 2);
+        ctx.arc(cx - 1.5, cy - 1.5, 1.45, 0, Math.PI * 2);
         ctx.fill();
-        ctx.beginPath();
-        ctx.arc(cx + 1.4, cy + 1.6, 0.75, 0, Math.PI * 2);
-        ctx.fill();
-        // 弯弯深色上睫毛
         ctx.strokeStyle = ink;
         ctx.lineWidth = 2.0;
         ctx.beginPath();
-        ctx.arc(cx, cy + 0.5, 4.5, Math.PI * 1.12, Math.PI * 1.88);
+        if (isCool) {
+          ctx.moveTo(cx - 4.4, cy - 2.3); ctx.lineTo(cx + 4.4, cy - 2.3);
+        } else {
+          ctx.arc(cx, cy + 0.5, 4.5, Math.PI * 1.12, Math.PI * 1.88);
+        }
         ctx.stroke();
       });
     }
 
-    // 甜甜小嘴巴
+    // 随皮肤表情变化的小嘴巴
     if (p.hurtFlash > 0) {
       ctx.strokeStyle = ink;
       ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.arc(lookX * 0.6, -2.6, 2.1, Math.PI * 1.1, Math.PI * 1.9);
+      ctx.stroke();
+    } else if (expr === 'cat') {
+      // 星猫专属 :3 俏皮猫嘴
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(lookX * 0.6 - 1.8, -4.4, 1.8, 0.1 * Math.PI, 0.95 * Math.PI);
+      ctx.arc(lookX * 0.6 + 1.8, -4.4, 1.8, 0.05 * Math.PI, 0.9 * Math.PI);
+      ctx.stroke();
+    } else if (expr === 'serene' || expr === 'gentle' || expr === 'cool' || expr === 'sharp') {
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(lookX * 0.6, -5.0, 2.3, 0.18 * Math.PI, 0.82 * Math.PI);
+      ctx.stroke();
+    } else if (expr === 'smug') {
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(lookX * 0.6 - 2.6, -3.8);
+      ctx.quadraticCurveTo(lookX * 0.6 + 0.4, -2.2, lookX * 0.6 + 3.0, -4.6);
       ctx.stroke();
     } else {
       ctx.fillStyle = '#e86f7c';
@@ -1193,6 +1430,132 @@ const Art = (() => {
       ctx.arc(-6, -2.5, 3, 0, Math.PI * 2);
       ctx.arc(6, -2.5, 3, 0, Math.PI * 2);
       ctx.fill();
+    } else if (e.typeId === 'doubao') {
+      // ===== 精英怪：豆包拟人形象（棕色波波头 + 标志浅蓝圆耳大耳机 + 蓝白卫衣 + 漂浮AI语音气泡） =====
+      const fl = e.hitFlash > 0;
+      ctx.save();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.globalAlpha = 0.45 + Math.sin(time * 6) * 0.15;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.arc(0, 0, 29, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = fl ? '#ffffff' : '#38bdf8';
+      roundRect(ctx, -14, 3, 28, 16, 7);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      roundRect(ctx, -7, 5, 14, 11, 4);
+      ctx.fill();
+
+      ctx.fillStyle = fl ? '#ffffff' : '#6b442a';
+      ctx.beginPath();
+      ctx.ellipse(0, -8, 19.5, 18.5, 0, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = '#fff2eb';
+      ctx.beginPath();
+      ctx.arc(0, -8, 14.5, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255, 140, 160, 0.52)';
+      ctx.beginPath(); ctx.ellipse(-8, -4.5, 3, 1.8, 0, 0, Math.PI * 2); ctx.ellipse(8, -4.5, 3, 1.8, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#2b1e24';
+      ctx.beginPath(); ctx.ellipse(-5.2, -8, 2.6, 3.3, 0, 0, Math.PI * 2); ctx.ellipse(5.2, -8, 2.6, 3.3, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(-6, -9.2, 1.1, 0, Math.PI * 2); ctx.arc(4.4, -9.2, 1.1, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#2b1e24'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(0, -4.5, 2.8, 0.12 * Math.PI, 0.88 * Math.PI); ctx.stroke();
+
+      ctx.fillStyle = fl ? '#ffffff' : '#6b442a';
+      ctx.beginPath();
+      ctx.arc(0, -10.5, 15.2, Math.PI * 1.05, Math.PI * 1.95);
+      ctx.lineTo(12, -10); ctx.lineTo(5, -13); ctx.lineTo(0, -9.5); ctx.lineTo(-5, -13); ctx.lineTo(-12, -10);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+
+      // 标志性超大浅蓝圆耳大耳机
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4.2;
+      ctx.beginPath(); ctx.arc(0, -10, 19.5, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
+      ctx.strokeStyle = '#182442'; ctx.lineWidth = 2.2;
+      ctx.fillStyle = '#e0f2fe';
+      ctx.beginPath(); ctx.ellipse(-18, -8, 5.5, 8.2, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(18, -8, 5.5, 8.2, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#0ea5e9';
+      ctx.beginPath(); ctx.ellipse(-18, -8, 2.8, 4.6, 0, 0, Math.PI * 2); ctx.ellipse(18, -8, 2.8, 4.6, 0, 0, Math.PI * 2); ctx.fill();
+
+      // 身边漂浮蓝色 AI 对话气泡
+      const bY = -22 + Math.sin(time * 6) * 3;
+      ctx.fillStyle = '#38bdf8';
+      roundRect(ctx, 18, bY - 7, 16, 11, 5);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(22.5, bY - 1.5, 1.3, 0, Math.PI * 2); ctx.arc(26, bY - 1.5, 1.3, 0, Math.PI * 2); ctx.arc(29.5, bY - 1.5, 1.3, 0, Math.PI * 2); ctx.fill();
+    } else if (e.typeId === 'muscle_liang') {
+      // ===== 隐藏 BOSS：肌肉形态梁文峰（细框反光眼镜 + 超夸张Q版倒三角肌肉猛男 + 麒麟臂 + 深蓝DS背心 + 算力气场！） =====
+      const fl = e.hitFlash > 0;
+      const flex = Math.sin(time * (e.enraged ? 14 : 6)) * 2.5;
+
+      ctx.save();
+      ctx.strokeStyle = e.enraged ? '#fbbf24' : '#38bdf8';
+      ctx.globalAlpha = 0.62;
+      ctx.lineWidth = 3.5;
+      for (let k = 0; k < 6; k++) {
+        const a = time * 4 + (k * Math.PI) / 3;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * 38, Math.sin(a) * 38);
+        ctx.lineTo(Math.cos(a) * (48 + Math.sin(time * 12 + k) * 6), Math.sin(a) * (48 + Math.sin(time * 12 + k) * 6));
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.fillStyle = fl ? '#ffffff' : '#fcd5b5';
+      ctx.strokeStyle = '#182442';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.ellipse(-34, 4 - flex * 0.4, 15, 12, -0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(-42, 16 + flex, 11.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(34, 4 + flex * 0.4, 15, 12, 0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(42, 16 - flex, 11.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = fl ? '#ffffff' : '#1d4ed8';
+      ctx.beginPath();
+      ctx.moveTo(-30, -8); ctx.lineTo(30, -8); ctx.lineTo(20, 26); ctx.lineTo(-20, 26);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      ctx.strokeStyle = '#60a5fa'; ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(-11, 3, 10, 0.1 * Math.PI, 0.9 * Math.PI);
+      ctx.arc(11, 3, 10, 0.1 * Math.PI, 0.9 * Math.PI);
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('DS', 0, 20);
+
+      ctx.strokeStyle = '#182442'; ctx.lineWidth = 3.0;
+      ctx.fillStyle = fl ? '#ffffff' : '#ffe3cc';
+      ctx.beginPath(); ctx.ellipse(0, -21, 17, 15.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(0, -24, 17.5, Math.PI * 0.95, Math.PI * 2.05);
+      ctx.lineTo(14, -22); ctx.lineTo(6, -27); ctx.lineTo(-2, -23); ctx.lineTo(-10, -27); ctx.lineTo(-15, -22);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      // 细框反光眼镜（动漫必杀闪白光！）
+      ctx.fillStyle = e.enraged ? '#fef08a' : '#e0f2fe';
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.1;
+      roundRect(ctx, -13.5, -24, 11.5, 7.5, 2.5); ctx.fill(); ctx.stroke();
+      roundRect(ctx, 2, -24, 11.5, 7.5, 2.5); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-2, -20.5); ctx.lineTo(2, -20.5); ctx.stroke();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-11, -18); ctx.lineTo(-6, -23);
+      ctx.moveTo(4.5, -18); ctx.lineTo(9.5, -23);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#182442'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(0, -13.5, 4.5, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
     } else {
       // BOSS：深渊鲸影·利维坦 MK-II
       ctx.save();
@@ -1270,17 +1633,45 @@ const Art = (() => {
       ctx.restore();
     }
 
-    // 血条（受伤或 Boss 时显示）
-    if (e.hp < e.maxHp || e.isBoss) {
-      const bw = e.isBoss ? 78 : 38;
+    // 精英/Boss 趣味头顶语音气泡
+    if (e.sayTimer > 0 && e.sayText) {
+      ctx.save();
+      ctx.translate(0, -e.radius - 38);
+      ctx.font = 'bold 11.5px "PingFang SC", "Microsoft YaHei", sans-serif';
+      const cw = ctx.measureText(e.sayText).width + 16;
+      ctx.fillStyle = e.isSecretBoss ? '#fef08a' : '#e0f2fe';
+      ctx.strokeStyle = '#182442';
+      ctx.lineWidth = 2;
+      roundRect(ctx, -cw / 2, -11, cw, 21, 10);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = e.isSecretBoss ? '#b91c1c' : '#0369a1';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(e.sayText, 0, -0.5);
+      ctx.restore();
+    }
+
+    // 血条（受伤或 Boss/精英 时显示）
+    if (e.hp < e.maxHp || e.isBoss || e.isElite) {
+      const bw = e.isBoss ? 84 : e.isElite ? 56 : 38;
       const bh = e.isBoss ? 8 : 5.5;
       const by = -e.radius - 16;
       ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
       roundRect(ctx, -bw / 2 - 1.5, by - 1.5, bw + 3, bh + 3, 4);
       ctx.fill();
-      ctx.fillStyle = e.isBoss ? '#f43f5e' : '#fb7185';
+      ctx.fillStyle = e.isSecretBoss ? '#fbbf24' : e.isBoss ? '#f43f5e' : e.isElite ? '#38bdf8' : '#fb7185';
       roundRect(ctx, -bw / 2, by, Math.max(0, bw * (e.hp / e.maxHp)), bh, 2.5);
       ctx.fill();
+      if (e.isBoss || e.isElite) {
+        ctx.font = 'bold 10.5px "PingFang SC", "Microsoft YaHei", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.8;
+        ctx.strokeText(e.name, 0, by - 6);
+        ctx.fillStyle = e.isSecretBoss ? '#fde047' : e.isBoss ? '#fda4af' : '#bae6fd';
+        ctx.fillText(e.name, 0, by - 6);
+      }
     }
 
     ctx.restore();

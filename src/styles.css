@@ -473,6 +473,41 @@ body.compact-landscape .diff-card {
   text-align: center;
 }
 
+/* 4 位可选英雄卡片网格 */
+.hero-pick-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+.hero-pick-card {
+  padding: 10px;
+  border-radius: 16px;
+  border: 2.5px solid var(--ink);
+  background: linear-gradient(180deg, #ffffff, #f8fafc);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+.hero-pick-card:hover { transform: translateY(-2px); }
+.hero-pick-card.selected {
+  background: linear-gradient(180deg, #eff6ff, #ecfeff);
+  box-shadow: 0 0 0 3px var(--hero-accent, #38bdf8), 0 5px 0 var(--ink);
+}
+.hero-mini-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
+}
+@media (max-width: 640px) {
+  body:not(.compact-landscape) .hero-mini-row {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
 .deploy-bar {
   margin-top: 14px;
   padding: 12px 14px;

@@ -480,6 +480,41 @@ body.compact-landscape .diff-card {
   text-align: center;
 }
 
+/* 4 位可选英雄卡片网格 */
+.hero-pick-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+.hero-pick-card {
+  padding: 10px;
+  border-radius: 16px;
+  border: 2.5px solid var(--ink);
+  background: linear-gradient(180deg, #ffffff, #f8fafc);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+.hero-pick-card:hover { transform: translateY(-2px); }
+.hero-pick-card.selected {
+  background: linear-gradient(180deg, #eff6ff, #ecfeff);
+  box-shadow: 0 0 0 3px var(--hero-accent, #38bdf8), 0 5px 0 var(--ink);
+}
+.hero-mini-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
+}
+@media (max-width: 640px) {
+  body:not(.compact-landscape) .hero-mini-row {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
 .deploy-bar {
   margin-top: 14px;
   padding: 12px 14px;
@@ -1146,7 +1181,7 @@ body.compact-landscape #toastWrap {
           <button class="tab-btn" data-tab="coop" id="coopTabBtn" onclick="App.setTab('coop')">🌐 好友联机</button>
           <button class="tab-btn" data-tab="stash" onclick="App.setTab('stash')">📦 仓库变现</button>
           <button class="tab-btn" data-tab="shop" onclick="App.setTab('shop')">🔫 军火扩容</button>
-          <button class="tab-btn" data-tab="skins" onclick="App.setTab('skins')">🎀 鲸娘换装</button>
+          <button class="tab-btn" data-tab="skins" onclick="App.setTab('skins')">🎀 英雄换装</button>
           <button class="tab-btn" data-tab="museum" onclick="App.setTab('museum')">🏆 大红图鉴</button>
           <button class="tab-btn" data-tab="cloud" id="cloudTabBtn" onclick="App.setTab('cloud')">☁️ 云档排行</button>
         </nav>
@@ -1227,8 +1262,8 @@ body.compact-landscape #toastWrap {
         </button>
 
         <button class="act-btn skill" onclick="RaidEngine.triggerWhaleSkill()">
-          <span style="font-size:16px;">🐳</span>
-          <span>鲸歌E</span>
+          <span id="skillBtnIcon" style="font-size:16px;">🐳</span>
+          <span id="skillBtnLabel">鲸歌E</span>
           <div id="skillCdOverlay" class="act-cd hidden">0</div>
         </button>
         <button class="act-btn" onclick="RaidEngine.triggerDash()">
@@ -1305,6 +1340,16 @@ body.compact-landscape #toastWrap {
       </div>
     </div>
   </div>
+  <!-- 首次进入 / 创建账号：4 位特工英雄选择弹窗 -->
+  <div id="heroPickModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="width:min(95%,740px);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <strong style="font-size:18px;">🌟 选择你的初始特工英雄（4 选 1）</strong>
+        <span style="font-size:12px;color:#64748b;font-weight:800;">其余英雄后续可在「英雄换装」解锁</span>
+      </div>
+      <div id="heroPickBody"></div>
+    </div>
+  </div>
   </div><!-- /#appRoot -->
 
   <script>
@@ -1323,76 +1368,226 @@ const RARITIES = {
   mythic:   { id: 'mythic',   name: '大红', color: '#ef4444', bg: '#fef2f2', border: '#fca5a5', glow: 'rgba(239,68,68,0.85)',   inspectTime: 1.35, pitch: 980 },
 };
 
+const HEROES = [
+  {
+    id: 'whale',
+    name: '汐鲸',
+    codename: 'DeepSeek',
+    badge: '🐳',
+    title: '深海潮汐执事',
+    defaultSkin: 'azure',
+    skillName: '鲸歌冲击波',
+    skillIcon: '🐳',
+    skillCd: 11,
+    skillDesc: '震飞周围弹幕、击退晕眩敌人，并回复 20 点护盾。',
+    hpBonus: 0,
+    speedBonus: 1.0,
+    accent: '#38bdf8',
+    lines: [
+      '指挥官，今天也一起去浅海摸个大红回来吧～🐳✨',
+      '记得把最值钱的宝贝第一时间塞进【安全箱】哦，这样绝对不会丢！',
+      '我的鲸歌冲击波（E键）可以震飞敌人的子弹，危急时刻超好用！',
+      '哼哼～点我的尾巴可不会掉大金哦，乖乖去搜保险柜啦！',
+    ],
+  },
+  {
+    id: 'gpt',
+    name: '星龙 · GPT',
+    codename: 'C20 / GPT',
+    badge: '🐉',
+    title: '霜雪白龙仙姬',
+    defaultSkin: 'gpt_lotus',
+    skillName: '龙息星核脉冲',
+    skillIcon: '🐉',
+    skillCd: 12,
+    skillDesc: '小光团释放大范围寒渊星爆，冻结减速敌人、清弹并回复 28 护盾。',
+    hpBonus: 15,
+    speedBonus: 0.98,
+    accent: '#a5b4fc',
+    lines: [
+      '放心前行吧，我与浮游小光团会为你护航的。🐉✨',
+      '寒渊龙息能够冻结躁动的敌人，危急时刻别忘了按 E 哦。',
+      '嗯…如果找到了璀璨的星海秘宝，能让我也看一眼吗？',
+      '别碰龙角呀…会痒的～',
+    ],
+  },
+  {
+    id: 'gemini',
+    name: '星猫 · Gemini',
+    codename: 'C06 / Gemini',
+    badge: '🐱',
+    title: '双子星穹魅猫',
+    defaultSkin: 'gem_star',
+    skillName: '双子星陨齐射',
+    skillIcon: '✨',
+    skillCd: 10,
+    skillDesc: '召唤 6 枚追踪星辰光刃自动猎杀附近敌人，并获得 3 秒疾风加速！',
+    hpBonus: -5,
+    speedBonus: 1.08,
+    accent: '#c084fc',
+    lines: [
+      '喵呜～指挥官！今天的双子星运势显示大红就在保险柜里哦！✨🐱',
+      '我的双子星刃会自动拐弯追着坏蛋打，跑图最快的就是本喵啦！',
+      '嘻嘻，摸一下猫耳可以蹭欧气，不准偷偷拽尾巴喵～',
+      '快出发吧，去晚了大金就要被别人抢光啦！',
+    ],
+  },
+  {
+    id: 'claude',
+    name: '绯典 · Claude',
+    codename: 'C01 / Claude',
+    badge: '📖',
+    title: '星象古籍学者',
+    defaultSkin: 'claude_amber',
+    skillName: '圣典星阵结界',
+    skillIcon: '📖',
+    skillCd: 13,
+    skillDesc: '翻开魔导古书展开星阵：立刻回复 32 生命 + 24 护盾，并降下圣光惩戒清弹！',
+    hpBonus: 10,
+    speedBonus: 1.0,
+    accent: '#f97316',
+    lines: [
+      '根据星象典籍推演，今日撤离路线宜稳扎稳打、见好就收。📖✨',
+      '受伤了也无需惊慌，我的圣典结界能同时治愈生命与护盾。',
+      '先将贵重藏品妥善锁入安全箱，再从容规划下一步行动吧。',
+      '这本古书里记录着许多古老的深海秘辛…慢慢探索便会知晓。',
+    ],
+  },
+];
+
+const HERO_BY_ID = Object.fromEntries(HEROES.map(h => [h.id, h]));
+
 const SKINS = [
+  // ===== 汐鲸 (whale) 4套皮肤 =====
   {
     id: 'azure',
+    heroId: 'whale',
     name: '深海汐鲸（经典执事）',
     price: 0,
-    desc: '经典海蓝渐变波浪长发与白蕾丝女仆发带，搭配深蓝蕾丝领小西装与海蓝领带。',
-    hairMain: '#476cb8',
-    hairLight: '#76c7ff',
-    hairDark: '#263a6b',
-    eyeMain: '#2d76d6',
-    eyeLight: '#9be7ff',
-    coat: '#27314a',
-    coatTrim: '#7dd3fc',
-    ribbon: '#60b6f7',
-    tail: '#3b5998',
-    tailBelly: '#d8f1ff',
-    skillColor: '#38bdf8',
+    defaultExpr: 'happy',
+    desc: '经典海蓝渐变波浪长发与白蕾丝女仆发带，深蓝蕾丝领小西装，元气甜笑！',
+    hairMain: '#476cb8', hairLight: '#76c7ff', hairDark: '#263a6b',
+    eyeMain: '#2d76d6', eyeLight: '#9be7ff',
+    coat: '#27314a', coatTrim: '#7dd3fc', ribbon: '#60b6f7',
+    tail: '#3b5998', tailBelly: '#d8f1ff', skillColor: '#38bdf8',
   },
   {
     id: 'sakura',
+    heroId: 'whale',
     name: '樱潮粉鲸（偶像水手裙）',
     price: 48000,
-    desc: '草莓樱花渐层长发配樱花发饰，身穿奶白×粉樱水手服百褶偶像裙与珊瑚红大蝴蝶结！',
-    hairMain: '#f472b6',
-    hairLight: '#fbcfe8',
-    hairDark: '#9d174d',
-    eyeMain: '#ec4899',
-    eyeLight: '#fde68a',
-    coat: '#fff7fb',
-    coatTrim: '#f472b6',
-    ribbon: '#fb7185',
-    tail: '#e879a9',
-    tailBelly: '#fff1f2',
-    skillColor: '#f472b6',
+    defaultExpr: 'wink',
+    desc: '草莓樱花渐层长发配五瓣樱花发饰，奶白粉樱水手百褶裙，俏皮眨眼 Wink！',
+    hairMain: '#f472b6', hairLight: '#fbcfe8', hairDark: '#9d174d',
+    eyeMain: '#ec4899', eyeLight: '#fde68a',
+    coat: '#fff7fb', coatTrim: '#f472b6', ribbon: '#fb7185',
+    tail: '#e879a9', tailBelly: '#fff1f2', skillColor: '#f472b6',
   },
   {
     id: 'aurora',
+    heroId: 'whale',
     name: '极光星海（星穹歌姬斗篷）',
     price: 120000,
-    desc: '极光薄荷×梦幻紫渐层长发配新月星饰，身披星空魔法斗篷与发光薄荷星晶胸针！',
-    hairMain: '#6366f1',
-    hairLight: '#5eead4',
-    hairDark: '#312e81',
-    eyeMain: '#14b8a6',
-    eyeLight: '#c4b5fd',
-    coat: '#1e1b4b',
-    coatTrim: '#5eead4',
-    ribbon: '#2dd4bf',
-    tail: '#4f46e5',
-    tailBelly: '#ccfbf1',
-    skillColor: '#2dd4bf',
+    defaultExpr: 'serene',
+    desc: '极光薄荷×梦幻紫长发配新月星饰，身披星空魔法斗篷，空灵沉静浅笑。',
+    hairMain: '#6366f1', hairLight: '#5eead4', hairDark: '#312e81',
+    eyeMain: '#14b8a6', eyeLight: '#c4b5fd',
+    coat: '#1e1b4b', coatTrim: '#5eead4', ribbon: '#2dd4bf',
+    tail: '#4f46e5', tailBelly: '#ccfbf1', skillColor: '#2dd4bf',
   },
   {
     id: 'royal',
+    heroId: 'whale',
     name: '鎏金皇家女仆（宫廷洛丽塔）',
     price: 260000,
-    desc: '银白霜雪长发加冕迷你鎏金小王冠，黑丝绒×鎏金花边洛丽塔蓬蓬裙配白蕾丝围裙！',
-    hairMain: '#94a3b8',
-    hairLight: '#f8fafc',
-    hairDark: '#334155',
-    eyeMain: '#f59e0b',
-    eyeLight: '#fef08a',
-    coat: '#18181b',
-    coatTrim: '#fbbf24',
-    ribbon: '#dc2626',
-    tail: '#475569',
-    tailBelly: '#fef9c3',
-    skillColor: '#fbbf24',
+    defaultExpr: 'smug',
+    desc: '银白霜雪长发加冕迷你鎏金王冠，黑丝绒洛丽塔蓬蓬裙，得意小虎牙自信笑！',
+    hairMain: '#94a3b8', hairLight: '#f8fafc', hairDark: '#334155',
+    eyeMain: '#f59e0b', eyeLight: '#fef08a',
+    coat: '#18181b', coatTrim: '#fbbf24', ribbon: '#dc2626',
+    tail: '#475569', tailBelly: '#fef9c3', skillColor: '#fbbf24',
+  },
+
+  // ===== 星龙 · GPT (gpt) 2套皮肤 =====
+  {
+    id: 'gpt_lotus',
+    heroId: 'gpt',
+    name: '云梦白龙（国风仙裙）',
+    price: 0,
+    defaultExpr: 'serene',
+    desc: '雪白淡紫长发配双龙角与白樱结，素白国风盘扣仙裙与浮游小蓝团，清雅浅笑。',
+    hairMain: '#dcd7f8', hairLight: '#ffffff', hairDark: '#8b83c7',
+    eyeMain: '#8b7ce8', eyeLight: '#e0e7ff',
+    coat: '#ffffff', coatTrim: '#a5b4fc', ribbon: '#6366f1',
+    tail: '#e2defc', tailBelly: '#ffffff', skillColor: '#818cf8',
+  },
+  {
+    id: 'gpt_eclipse',
+    heroId: 'gpt',
+    name: '绯月墨龙（夜樱华服）',
+    price: 96000,
+    defaultExpr: 'cool',
+    desc: '玄紫霜银长发配赤金龙角，深蓝暗金广袖龙袍，冷艳半眯凤眸！',
+    hairMain: '#6d5bbd', hairLight: '#e9d5ff', hairDark: '#2e1065',
+    eyeMain: '#f43f5e', eyeLight: '#fde68a',
+    coat: '#1e1b4b', coatTrim: '#fbbf24', ribbon: '#e11d48',
+    tail: '#4c1d95', tailBelly: '#f5d0fe', skillColor: '#f43f5e',
+  },
+
+  // ===== 星猫 · Gemini (gemini) 2套皮肤 =====
+  {
+    id: 'gem_star',
+    heroId: 'gemini',
+    name: '星穹双子猫（星座纱裙）',
+    price: 0,
+    defaultExpr: 'cat',
+    desc: '紫粉渐变大卷发配毛绒大猫耳与大猫尾，深蓝四芒星短裙与白绒袜，俏皮 :3 猫嘴！',
+    hairMain: '#8b7cf6', hairLight: '#f0abfc', hairDark: '#4c3b9c',
+    eyeMain: '#9333ea', eyeLight: '#fbcfe8',
+    coat: '#241c54', coatTrim: '#c4b5fd', ribbon: '#6366f1',
+    tail: '#9d8df7', tailBelly: '#f5d0fe', skillColor: '#c084fc',
+  },
+  {
+    id: 'gem_candy',
+    heroId: 'gemini',
+    name: '蜜桃糖霜猫（甜心偶像）',
+    price: 88000,
+    defaultExpr: 'wink',
+    desc: '淡粉奶油波浪发配蝴蝶结猫耳，奶白粉星小礼裙，超级甜美星星眨眼！',
+    hairMain: '#f472b6', hairLight: '#fef08a', hairDark: '#be185d',
+    eyeMain: '#fb7185', eyeLight: '#fef08a',
+    coat: '#fff1f2', coatTrim: '#fb7185', ribbon: '#f43f5e',
+    tail: '#f9a8d4', tailBelly: '#fffbeb', skillColor: '#fb7185',
+  },
+
+  // ===== 绯典 · Claude (claude) 2套皮肤 =====
+  {
+    id: 'claude_amber',
+    heroId: 'claude',
+    name: '琥珀典籍（宫廷束腰裙）',
+    price: 0,
+    defaultExpr: 'gentle',
+    desc: '暖橘红长卷发配黑金十字缎带，米白蕾丝宫廷长裙与深棕束腰，手捧星象魔导古书。',
+    hairMain: '#d96b38', hairLight: '#fdba74', hairDark: '#7c2d12',
+    eyeMain: '#d97706', eyeLight: '#fef08a',
+    coat: '#fffaf0', coatTrim: '#d97706', ribbon: '#3b2417',
+    tail: '#c2410c', tailBelly: '#ffedd5', skillColor: '#f59e0b',
+  },
+  {
+    id: 'claude_crimson',
+    heroId: 'claude',
+    name: '绯红执政官（星辉礼装）',
+    price: 118000,
+    defaultExpr: 'sharp',
+    desc: '深绯焰色长发配金十字勋章，黑金红绒学士礼服，锐利自信的智者眼神！',
+    hairMain: '#b91c1c', hairLight: '#fb923c', hairDark: '#450a0a',
+    eyeMain: '#f59e0b', eyeLight: '#fef9c3',
+    coat: '#1c1917', coatTrim: '#f59e0b', ribbon: '#b91c1c',
+    tail: '#991b1b', tailBelly: '#fde68a', skillColor: '#ef4444',
   },
 ];
+
+const SKIN_BY_ID = Object.fromEntries(SKINS.map(s => [s.id, s]));
 
 const WEAPONS = [
   {
@@ -1672,6 +1867,7 @@ const LOOT_ITEMS = [
   { id: 'star_crown',    name: '星海女仆圣冠',   rarity: 'mythic',   value: 660000, icon: '👑', desc: '【大红秘宝】传说中深海鲸姬加冕之冠，闪耀着梦幻彩虹光晕。' },
   { id: 'eternal_pocket',name: '永恒鲸歌怀表',   rarity: 'mythic',   value: 790000, icon: '🕰️', desc: '【大红秘宝】能令潮汐静止的时空怀表，百万撤离的终极象征！' },
   { id: 'azure_teardrop',name: '神泪·沧海明珠',   rarity: 'mythic',   value: 980000, icon: '🔮', desc: '【至臻大红】万中无一的深海神迹，单件近百万估值，务必立刻锁进安全箱！' },
+  { id: 'open_weights',  name: '算力圣碑·MoE核', rarity: 'mythic',   value: 1280000, icon: '⚡', desc: '【极秘大红】蕴含澎湃开源算力与极限重力的传奇核心，传闻只会在奇迹降临时现世！' },
 ];
 
 const LOOT_BY_ID = Object.fromEntries(LOOT_ITEMS.map(i => [i.id, i]));
@@ -1684,7 +1880,7 @@ const MAPS = [
     tagColor: '#10b981',
     duration: 210, // 3分30秒
     lootMult: 1.0,
-    rarityBias: { common: 34, uncommon: 30, rare: 20, epic: 10, legend: 4.5, mythic: 1.5 },
+    rarityBias: { common: 52, uncommon: 29, rare: 12.5, epic: 5.0, legend: 1.25, mythic: 0.25 },
     enemyCount: 15,
     hasBoss: false,
     worldW: 2200,
@@ -1699,7 +1895,7 @@ const MAPS = [
       accent: '#38bdf8',
       water: '#bae6fd',
     },
-    desc: '阳光明媚的浅海生态科研浮岛，但驻守巡逻小队依然火力凶猛，中心金库更有精英护卫把守！',
+    desc: '阳光明媚的浅海生态科研浮岛，驻守巡逻队与蓝耳精英巡查员出没。',
   },
   {
     id: 'frost_dock',
@@ -1707,8 +1903,8 @@ const MAPS = [
     tag: '进阶 · 精英火力',
     tagColor: '#3b82f6',
     duration: 240, // 4分钟
-    lootMult: 1.45,
-    rarityBias: { common: 18, uncommon: 25, rare: 26, epic: 17, legend: 9.5, mythic: 4.5 },
+    lootMult: 1.38,
+    rarityBias: { common: 39, uncommon: 31, rare: 18, epic: 8.8, legend: 2.6, mythic: 0.6 },
     enemyCount: 22,
     hasBoss: false,
     worldW: 2500,
@@ -1723,7 +1919,7 @@ const MAPS = [
       accent: '#818cf8',
       water: '#93c5fd',
     },
-    desc: '冰霜与海雾交织的繁忙货运码头，章鱼突击队与重装蟹壳盾卫成群协防，保险柜遍布！',
+    desc: '冰霜与海雾交织的繁忙货运码头，章鱼突击队与重装蟹壳盾卫成群协防。',
   },
   {
     id: 'abyss_ruins',
@@ -1731,8 +1927,8 @@ const MAPS = [
     tag: '极危 · 狂暴利维坦',
     tagColor: '#ef4444',
     duration: 270, // 4分30秒
-    lootMult: 2.1,
-    rarityBias: { common: 8, uncommon: 15, rare: 25, epic: 24, legend: 17, mythic: 11 },
+    lootMult: 1.9,
+    rarityBias: { common: 27, uncommon: 28, rare: 23, epic: 14.5, legend: 5.8, mythic: 1.7 },
     enemyCount: 24,
     hasBoss: true,
     worldW: 2700,
@@ -1747,7 +1943,7 @@ const MAPS = [
       accent: '#2dd4bf',
       water: '#1d4ed8',
     },
-    desc: '发光水母照亮的古老星海圣殿！深处盘踞着二阶段狂暴 Boss「机械利维坦」，击败必爆传说大红！',
+    desc: '发光水母照亮的古老星海圣殿！深处盘踞着二阶段狂暴 Boss「机械利维坦」。',
   },
 ];
 
@@ -1807,6 +2003,26 @@ const ENEMY_TYPES = {
     lootRolls: 4,
     score: 480,
   },
+  doubao: {
+    id: 'doubao',
+    name: '豆包 · 语音精英',
+    hp: 390,
+    speed: 162,
+    radius: 25,
+    fireRate: 0.92,
+    damage: 16,
+    pellets: 4,
+    spread: 0.24,
+    bulletSpeed: 480,
+    range: 460,
+    sight: 590,
+    armorReduce: 0.14,
+    isElite: true,
+    color: '#38bdf8',
+    accent: '#bae6fd',
+    lootRolls: 4,
+    score: 680,
+  },
   boss: {
     id: 'boss',
     name: '深渊鲸影·利维坦 MK-II',
@@ -1821,19 +2037,43 @@ const ENEMY_TYPES = {
     range: 640,
     sight: 720,
     armorReduce: 0.15,
-    lootRolls: 6,
+    lootRolls: 5,
     guaranteedMythic: true,
     isBoss: true,
     score: 2500,
+  },
+  muscle_liang: {
+    id: 'muscle_liang',
+    name: '？？？ · 开源肌肉战神',
+    hp: 2150,
+    speed: 158,
+    radius: 40,
+    fireRate: 0.56,
+    damage: 27,
+    pellets: 5,
+    spread: 0.22,
+    bulletSpeed: 580,
+    range: 660,
+    sight: 820,
+    armorReduce: 0.22,
+    canLunge: true,
+    lootRolls: 5,
+    guaranteedMythic: true,
+    secretRewardId: 'open_weights',
+    isBoss: true,
+    isSecretBoss: true,
+    color: '#1d4ed8',
+    accent: '#fbbf24',
+    score: 5000,
   },
 };
 
 const CONTAINER_TYPES = {
   crate:   { id: 'crate',   name: '海港木箱',     color: '#d97706', top: '#fbbf24', w: 46, h: 42, items: [2, 3], tierBoost: 0 },
-  medbox:  { id: 'medbox',  name: '珊瑚医疗箱',   color: '#ec4899', top: '#fbcfe8', w: 44, h: 38, items: [2, 3], tierBoost: 0.3, medBonus: true },
-  gunbox:  { id: 'gunbox',  name: '军备武器箱',   color: '#2563eb', top: '#60a5fa', w: 58, h: 40, items: [2, 4], tierBoost: 0.8 },
-  safe:    { id: 'safe',    name: '蓝鲸保险柜',   color: '#0f172a', top: '#38bdf8', w: 52, h: 52, items: [3, 5], tierBoost: 2.2 },
-  deathbox:{ id: 'deathbox',name: '战利品礼盒',   color: '#7c3aed', top: '#c4b5fd', w: 42, h: 42, items: [2, 4], tierBoost: 0.9 },
+  medbox:  { id: 'medbox',  name: '珊瑚医疗箱',   color: '#ec4899', top: '#fbcfe8', w: 44, h: 38, items: [2, 3], tierBoost: 0.15, medBonus: true },
+  gunbox:  { id: 'gunbox',  name: '军备武器箱',   color: '#2563eb', top: '#60a5fa', w: 58, h: 40, items: [2, 3], tierBoost: 0.45 },
+  safe:    { id: 'safe',    name: '蓝鲸保险柜',   color: '#0f172a', top: '#38bdf8', w: 52, h: 52, items: [3, 4], tierBoost: 1.35 },
+  deathbox:{ id: 'deathbox',name: '战利品礼盒',   color: '#7c3aed', top: '#c4b5fd', w: 42, h: 42, items: [2, 3], tierBoost: 0.50 },
 };
 
 const DIFFICULTIES = [
@@ -1850,13 +2090,13 @@ const DIFFICULTIES = [
     bulletSpeedMult: 0.84,
     countMult: 0.78,
     tierBoost: -0.35,
-    rarityMult: 0.75,
+    rarityMult: 0.62,
     valueMult: 0.85,
     extraItemChance: 0,
     safeBonus: 0,
     enemyBadge: '怪物强度 65%',
-    lootBadge: '爆率 x0.75 · 估值 x0.85',
-    desc: '怪物的血量与伤害较低、弹幕偏慢，适合新手轻松摸图熟悉路线。',
+    lootBadge: '爆率 x0.62 · 估值 x0.85',
+    desc: '怪物血量与伤害较低，适合新手摸图熟悉撤离路线。',
   },
   {
     id: 'normal',
@@ -1873,11 +2113,11 @@ const DIFFICULTIES = [
     tierBoost: 0,
     rarityMult: 1.00,
     valueMult: 1.00,
-    extraItemChance: 0.15,
+    extraItemChance: 0.08,
     safeBonus: 0,
     enemyBadge: '怪物强度 100%',
     lootBadge: '标准爆率 x1.0 · 估值 x1.0',
-    desc: '标准搜打撤节奏，怪物火力与大金/大红爆率均衡。',
+    desc: '标准搜打撤节奏，稀有度珍贵、出货有惊喜感。',
   },
   {
     id: 'hard',
@@ -1891,14 +2131,14 @@ const DIFFICULTIES = [
     fireRateMult: 0.84,
     bulletSpeedMult: 1.14,
     countMult: 1.22,
-    tierBoost: 0.95,
-    rarityMult: 1.65,
-    valueMult: 1.35,
-    extraItemChance: 0.48,
+    tierBoost: 0.55,
+    rarityMult: 1.38,
+    valueMult: 1.28,
+    extraItemChance: 0.30,
     safeBonus: 1,
     enemyBadge: '怪物强度 138%',
-    lootBadge: '大金大红爆率 x1.65 · 估值 x1.35',
-    desc: '精锐小队驻守！怪物血厚攻高、射速加快，但保险柜+1且大金/大红爆率与估值大幅提升！',
+    lootBadge: '高阶爆率 x1.38 · 估值 x1.28',
+    desc: '精锐小队驻守！保险柜+1，大金与大红爆率稳步提升。',
   },
   {
     id: 'extreme',
@@ -1912,14 +2152,14 @@ const DIFFICULTIES = [
     fireRateMult: 0.72,
     bulletSpeedMult: 1.26,
     countMult: 1.45,
-    tierBoost: 2.00,
-    rarityMult: 2.60,
-    valueMult: 1.80,
-    extraItemChance: 0.88,
+    tierBoost: 1.10,
+    rarityMult: 1.85,
+    valueMult: 1.65,
+    extraItemChance: 0.55,
     safeBonus: 2,
     enemyBadge: '怪物强度 185%',
-    lootBadge: '大红狂欢 x2.60 · 估值 x1.80',
-    desc: '深渊梦魇级围剿！全图重装火力狂暴，但保险柜+2、箱箱高爆、大红概率飙升，一把百万撤离！',
+    lootBadge: '稀世爆率 x1.85 · 估值 x1.65',
+    desc: '深渊梦魇级围剿！保险柜+2、单件估值飙升，真正的硬核挑战！',
   },
 ];
 
@@ -2083,8 +2323,13 @@ const SFX = (() => {
       tone(660, 0.16, 'sine', 0.07, 990, 0.04);
     },
 
-    hit() {
-      tone(920, 0.045, 'triangle', 0.08, 1280);
+    hit(crit = false) {
+      if (crit) {
+        tone(1180, 0.06, 'triangle', 0.11, 1720);
+        tone(1760, 0.05, 'sine', 0.07, 2240, 0.025);
+      } else {
+        tone(920, 0.045, 'triangle', 0.08, 1280);
+      }
     },
 
     playerHurt() {
@@ -2092,9 +2337,13 @@ const SFX = (() => {
       noise(0.08, 0.08, 900);
     },
 
-    enemyKill() {
-      tone(520, 0.09, 'triangle', 0.10, 780);
-      tone(780, 0.14, 'sine', 0.10, 1040, 0.06);
+    enemyKill(combo = 1) {
+      const mult = 1 + Math.min(combo - 1, 6) * 0.08;
+      tone(520 * mult, 0.09, 'triangle', 0.10, 780 * mult);
+      tone(780 * mult, 0.15, 'sine', 0.10, 1080 * mult, 0.055);
+      if (combo >= 3) {
+        tone(1320 * mult, 0.14, 'sine', 0.07, 1560 * mult, 0.10);
+      }
     },
 
     dash() {
@@ -2102,12 +2351,81 @@ const SFX = (() => {
       tone(420, 0.12, 'sine', 0.09, 880);
     },
 
+    openBox(type) {
+      if (type === 'safe') {
+        // 蓝鲸保险柜机械密码锁咔嗒 + 液压弹开声
+        tone(980, 0.04, 'square', 0.06, 1220);
+        tone(1320, 0.05, 'square', 0.06, 1680, 0.055);
+        noise(0.12, 0.08, 2200, 0.09);
+        tone(340, 0.14, 'triangle', 0.08, 520, 0.10);
+      } else {
+        noise(0.07, 0.07, 1500);
+        tone(420, 0.07, 'triangle', 0.07, 640, 0.03);
+      }
+    },
+
     whaleSong() {
-      // Dreamy resonant whale-song ocean chord
+      // 汐鲸：空灵深海鲸鸣和弦
       [392, 493.88, 587.33, 783.99, 1046.5].forEach((f, idx) => {
         tone(f, 0.55, 'sine', 0.09, f * 1.03, idx * 0.045);
       });
+      tone(196, 0.65, 'sine', 0.07, 246.94, 0.02);
       noise(0.25, 0.08, 1600, 0.05);
+    },
+
+    heroSkill(heroId) {
+      if (heroId === 'gpt') {
+        // 星龙 GPT：威严龙吟低鸣 + 霜雪冰晶风铃
+        tone(164, 0.45, 'sawtooth', 0.09, 118);
+        [880, 1108.73, 1318.5, 1760, 2093].forEach((f, i) => {
+          tone(f, 0.38, 'sine', 0.07, f * 1.02, 0.04 + i * 0.045);
+        });
+        noise(0.22, 0.08, 3800, 0.02);
+      } else if (heroId === 'gemini') {
+        // 星猫 Gemini：灵动双子风铃 + 疾风星光连射音
+        [783.99, 987.77, 1174.66, 1567.98, 1975.53].forEach((f, i) => {
+          tone(f, 0.24, 'triangle', 0.085, f * 1.12, i * 0.035);
+        });
+        tone(1318.5, 0.18, 'sine', 0.07, 2637, 0.14);
+      } else if (heroId === 'claude') {
+        // 绯典 Claude：魔导古书翻页沙沙声 + 庄严金色竖琴圣歌
+        noise(0.10, 0.08, 3200);
+        noise(0.08, 0.06, 4000, 0.07);
+        [329.63, 440, 554.37, 659.25, 880, 1108.73].forEach((f, i) => {
+          tone(f, 0.52, 'triangle', 0.085, f, 0.05 + i * 0.05);
+        });
+      } else {
+        this.whaleSong();
+      }
+    },
+
+    doubaoPing() {
+      // 豆包精英怪：标志性元气可爱语音气泡叮咚双音
+      tone(698.46, 0.08, 'sine', 0.09, 880);
+      tone(1046.5, 0.12, 'triangle', 0.09, 1174.66, 0.075);
+    },
+
+    secretBossSpawn() {
+      // 隐藏 Boss 降临：震撼低频铜管号角 + 沉重地震轰鸣！
+      tone(73.42, 0.95, 'sawtooth', 0.16, 65.41);
+      tone(110.0, 0.90, 'sawtooth', 0.13, 98.0, 0.05);
+      tone(146.83, 0.85, 'triangle', 0.12, 130.81, 0.10);
+      noise(0.65, 0.16, 420, 0.08);
+      tone(293.66, 0.45, 'sawtooth', 0.10, 220, 0.45);
+      tone(220, 0.65, 'sawtooth', 0.12, 110, 0.72);
+    },
+
+    heavySlam() {
+      // 肌肉重拳砸地震波！
+      tone(130, 0.36, 'sawtooth', 0.18, 36);
+      tone(85, 0.40, 'triangle', 0.16, 28, 0.02);
+      noise(0.32, 0.20, 520);
+    },
+
+    heartbeat() {
+      // 摸到大红/大金前的心跳加速咚咚声！
+      tone(92, 0.09, 'sine', 0.12, 54);
+      tone(76, 0.11, 'sine', 0.09, 44, 0.12);
     },
 
     heal() {
@@ -2121,20 +2439,25 @@ const SFX = (() => {
       tone(520, 0.07, 'triangle', 0.07, 680, 0.12);
     },
 
-    inspectTick() {
-      tone(680, 0.035, 'sine', 0.045, 740);
+    inspectTick(rarityId = 'common') {
+      if (rarityId === 'mythic' || rarityId === 'legend') {
+        this.heartbeat();
+      } else {
+        tone(680, 0.035, 'sine', 0.045, 740);
+      }
     },
 
     lootReveal(rarityId) {
       if (rarityId === 'mythic') {
         // Radiant anime SSR / Red Loot fanfare!
-        [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach((f, i) => {
-          tone(f, 0.45, 'triangle', 0.12, f * 1.01, i * 0.06);
-          tone(f * 2, 0.30, 'sine', 0.05, f * 2, i * 0.06 + 0.02);
+        tone(130.81, 0.45, 'triangle', 0.10, 261.63);
+        [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98, 2093].forEach((f, i) => {
+          tone(f, 0.52, 'triangle', 0.12, f * 1.01, i * 0.055);
+          tone(f * 2, 0.32, 'sine', 0.055, f * 2, i * 0.055 + 0.02);
         });
       } else if (rarityId === 'legend') {
-        [587.33, 739.99, 880, 1174.66].forEach((f, i) => {
-          tone(f, 0.30, 'triangle', 0.10, f, i * 0.06);
+        [587.33, 739.99, 880, 1174.66, 1479.98].forEach((f, i) => {
+          tone(f, 0.34, 'triangle', 0.10, f, i * 0.055);
         });
       } else if (rarityId === 'epic') {
         tone(523.25, 0.14, 'triangle', 0.09, 659.25);
@@ -2180,286 +2503,397 @@ const Art = (() => {
     return SKINS.find(s => s.id === skinId) || SKINS[0];
   }
 
-  // 生成高清桌面宠物风·超萌二头身 Q 版鲸鱼娘全身立绘（支持 4 种皮肤 + 5 种表情）
-  function renderWhalePortraitSVG(skinId = 'azure', mood = 'happy') {
+  // 生成高清二头身 Q 版动漫英雄全身立绘（支持 4 位英雄 × 10 套皮肤 + 皮肤专属差异化表情）
+  function renderWhalePortraitSVG(skinId = 'azure', mood = 'default') {
     const s = getSkin(skinId);
-    const uid = 'w_' + skinId + '_' + mood + '_' + Math.floor(Math.random() * 9999);
+    const heroId = s.heroId || 'whale';
+    const expr = (!mood || mood === 'default' || mood === 'happy') ? (s.defaultExpr || 'happy') : mood;
+    const uid = 'w_' + s.id + '_' + expr + '_' + Math.floor(Math.random() * 9999);
 
     let eyesMarkup = '';
     let mouthMarkup = '';
     let extraMarkup = '';
 
-    const renderGlossyEye = (cx, cy, isSparkle, isWorried, isCombat) => `
-      <g>
-        <!-- 眼白底 -->
-        <ellipse cx="${cx}" cy="${cy + 1}" rx="15" ry="15.5" fill="#ffffff"/>
-        <!-- 渐变虹膜 -->
-        <ellipse cx="${cx}" cy="${cy + 1.5}" rx="12.2" ry="13.5" fill="url(#${uid}_eye)"/>
-        <!-- 下半月高光 -->
-        <path d="M${cx - 8.5} ${cy + 5} Q${cx} ${cy + 14.5} ${cx + 8.5} ${cy + 5} Q${cx} ${cy + 9.5} ${cx - 8.5} ${cy + 5} Z" fill="${s.eyeLight}" opacity="0.95"/>
-        <!-- 深邃瞳孔 -->
-        <ellipse cx="${cx}" cy="${cy + 0.5}" rx="5.2" ry="6.2" fill="#18223d"/>
-        ${isSparkle
-          ? `<path d="M${cx} ${cy - 6} L${cx + 2.4} ${cy - 0.5} L${cx + 8} ${cy + 1.8} L${cx + 2.4} ${cy + 4} L${cx} ${cy + 9.5} L${cx - 2.4} ${cy + 4} L${cx - 8} ${cy + 1.8} L${cx - 2.4} ${cy - 0.5} Z" fill="#ffffff"/>`
-          : ''}
-        <!-- 双层水灵高光 -->
-        <ellipse cx="${cx - 5.2}" cy="${cy - 5.2}" rx="4.4" ry="3.8" transform="rotate(-18 ${cx - 5.2} ${cy - 5.2})" fill="#ffffff"/>
-        <circle cx="${cx + 5.5}" cy="${cy + 6.8}" r="2.2" fill="#ffffff"/>
-        <circle cx="${cx - 7.5}" cy="${cy + 3.2}" r="1.4" fill="#ffffff" opacity="0.9"/>
-        <!-- 浓密上睫毛弧线 -->
-        <path d="M${cx - 16.5} ${cy - 1} C${cx - 14} ${cy - 17}, ${cx + 14} ${cy - 17}, ${cx + 16.5} ${cy - 1} C${cx + 12} ${cy - 11.5}, ${cx - 12} ${cy - 11.5}, ${cx - 16.5} ${cy - 1} Z"
-              fill="#2b1e24"/>
-        <!-- 眼角翘睫毛 -->
-        <path d="M${cx + (cx < 110 ? -15 : 15)} ${cy - 3} L${cx + (cx < 110 ? -18.5 : 18.5)} ${cy - 6.5}" stroke="#2b1e24" stroke-width="2.6" stroke-linecap="round"/>
-        ${isWorried
-          ? `<path d="M${cx - 9} ${cy - 17} L${cx + 9} ${cy - (cx < 110 ? 21 : 13)}" stroke="#2b1e24" stroke-width="2.6" stroke-linecap="round"/>`
-          : isCombat
-            ? `<path d="M${cx - 11} ${cy - (cx < 110 ? 18 : 13)} L${cx + 11} ${cy - (cx < 110 ? 13 : 18)}" stroke="#2b1e24" stroke-width="3" stroke-linecap="round"/>`
+    const renderGlossyEye = (cx, cy, style = 'normal') => {
+      const isSparkle = style === 'sparkle';
+      const isWorried = style === 'worried';
+      const isCombat = style === 'combat';
+      const isCool = style === 'cool' || style === 'sharp';
+      const isGentle = style === 'serene' || style === 'gentle';
+      const ry = isCool ? 10.5 : isGentle ? 13.5 : 15.5;
+      const irisRy = isCool ? 9.2 : isGentle ? 11.8 : 13.5;
+      return `
+        <g>
+          <ellipse cx="${cx}" cy="${cy + 1}" rx="15" ry="${ry}" fill="#ffffff"/>
+          <ellipse cx="${cx}" cy="${cy + 1.5}" rx="12.2" ry="${irisRy}" fill="url(#${uid}_eye)"/>
+          <path d="M${cx - 8.5} ${cy + 4.5} Q${cx} ${cy + irisRy} ${cx + 8.5} ${cy + 4.5} Q${cx} ${cy + 8.5} ${cx - 8.5} ${cy + 4.5} Z" fill="${s.eyeLight}" opacity="0.95"/>
+          <ellipse cx="${cx}" cy="${cy + 0.5}" rx="5.0" ry="${isCool ? 4.8 : 6.0}" fill="#18223d"/>
+          ${isSparkle
+            ? `<path d="M${cx} ${cy - 6} L${cx + 2.4} ${cy - 0.5} L${cx + 8} ${cy + 1.8} L${cx + 2.4} ${cy + 4} L${cx} ${cy + 9.5} L${cx - 2.4} ${cy + 4} L${cx - 8} ${cy + 1.8} L${cx - 2.4} ${cy - 0.5} Z" fill="#ffffff"/>`
             : ''}
-      </g>
-    `;
-
-    if (mood === 'sparkle') {
-      eyesMarkup = renderGlossyEye(84, 114, true, false, false) + renderGlossyEye(136, 114, true, false, false);
-      mouthMarkup = `
-        <path d="M101 124 Q110 140 119 124 Q110 126.5 101 124 Z" fill="#e86f7c" stroke="#2b1e24" stroke-width="2.4" stroke-linejoin="round"/>
-        <path d="M104.5 131 Q110 136 115.5 131" fill="#ffb3be"/>
-      `;
-      extraMarkup = `
-        <g fill="#fde047" stroke="#f59e0b" stroke-width="1.3">
-          <path d="M24 58 L27 66 L35 69 L27 72 L24 80 L21 72 L13 69 L21 66 Z"/>
-          <path d="M196 46 L198.5 52 L205 54.5 L198.5 57 L196 63 L193.5 57 L187 54.5 L193.5 52 Z"/>
+          <ellipse cx="${cx - 5.2}" cy="${cy - 4.5}" rx="4.2" ry="3.5" transform="rotate(-18 ${cx - 5.2} ${cy - 4.5})" fill="#ffffff"/>
+          <circle cx="${cx + 5.5}" cy="${cy + 5.8}" r="2.1" fill="#ffffff"/>
+          <circle cx="${cx - 7.5}" cy="${cy + 2.8}" r="1.3" fill="#ffffff" opacity="0.9"/>
+          ${isCool
+            ? `<path d="M${cx - 17} ${cy - 4.5} L${cx + 17} ${cy - 4.5} C${cx + 12} ${cy - 11}, ${cx - 12} ${cy - 11}, ${cx - 17} ${cy - 4.5} Z" fill="#2b1e24"/>`
+            : `<path d="M${cx - 16.5} ${cy - 1} C${cx - 14} ${cy - 17}, ${cx + 14} ${cy - 17}, ${cx + 16.5} ${cy - 1} C${cx + 12} ${cy - 11.5}, ${cx - 12} ${cy - 11.5}, ${cx - 16.5} ${cy - 1} Z" fill="#2b1e24"/>`}
+          <path d="M${cx + (cx < 110 ? -15 : 15)} ${cy - 3} L${cx + (cx < 110 ? -18.5 : 18.5)} ${cy - 6.5}" stroke="#2b1e24" stroke-width="2.6" stroke-linecap="round"/>
+          ${isWorried
+            ? `<path d="M${cx - 9} ${cy - 17} L${cx + 9} ${cy - (cx < 110 ? 21 : 13)}" stroke="#2b1e24" stroke-width="2.6" stroke-linecap="round"/>`
+            : isCombat || style === 'sharp'
+              ? `<path d="M${cx - 11} ${cy - (cx < 110 ? 18 : 13)} L${cx + 11} ${cy - (cx < 110 ? 13 : 18)}" stroke="#2b1e24" stroke-width="3" stroke-linecap="round"/>`
+              : style === 'smug'
+                ? `<path d="M${cx - 10} ${cy - 17} Q${cx} ${cy - 22} ${cx + 10} ${cy - 16}" fill="none" stroke="#2b1e24" stroke-width="2.6" stroke-linecap="round"/>`
+                : ''}
         </g>
       `;
-    } else if (mood === 'cheer') {
-      eyesMarkup = `
-        <path d="M70 116 Q84 99 98 116" fill="none" stroke="#2b1e24" stroke-width="5" stroke-linecap="round"/>
-        <path d="M122 116 Q136 99 150 116" fill="none" stroke="#2b1e24" stroke-width="5" stroke-linecap="round"/>
+    };
+
+    if (expr === 'sparkle') {
+      eyesMarkup = renderGlossyEye(84, 114, 'sparkle') + renderGlossyEye(136, 114, 'sparkle');
+      mouthMarkup = `<path d="M101 124 Q110 140 119 124 Q110 126.5 101 124 Z" fill="#e86f7c" stroke="#2b1e24" stroke-width="2.4" stroke-linejoin="round"/><path d="M104.5 131 Q110 136 115.5 131" fill="#ffb3be"/>`;
+      extraMarkup = `<g fill="#fde047" stroke="#f59e0b" stroke-width="1.3"><path d="M24 58 L27 66 L35 69 L27 72 L24 80 L21 72 L13 69 L21 66 Z"/><path d="M196 46 L198.5 52 L205 54.5 L198.5 57 L196 63 L193.5 57 L187 54.5 L193.5 52 Z"/></g>`;
+    } else if (expr === 'cheer') {
+      eyesMarkup = `<path d="M70 116 Q84 99 98 116" fill="none" stroke="#2b1e24" stroke-width="5" stroke-linecap="round"/><path d="M122 116 Q136 99 150 116" fill="none" stroke="#2b1e24" stroke-width="5" stroke-linecap="round"/>`;
+      mouthMarkup = `<path d="M101 124 Q110 139 119 124 Q110 126 101 124 Z" fill="#e86f7c" stroke="#2b1e24" stroke-width="2.4" stroke-linejoin="round"/><path d="M105 131 Q110 135 115 131" fill="#ffb3be"/>`;
+      extraMarkup = `<circle cx="28" cy="72" r="5" fill="#7dd3fc" opacity="0.9"/><circle cx="192" cy="64" r="4.5" fill="#fde047" opacity="0.95"/>`;
+    } else if (expr === 'wink') {
+      // 俏皮眨眼 Wink 表情（樱潮水手裙 / 蜜桃糖霜猫专属）
+      eyesMarkup = renderGlossyEye(84, 114, 'sparkle') + `
+        <path d="M122 114 Q136 102 150 114" fill="none" stroke="#2b1e24" stroke-width="4.6" stroke-linecap="round"/>
+        <path d="M144 109 L152 104" stroke="#2b1e24" stroke-width="2.5" stroke-linecap="round"/>
       `;
       mouthMarkup = `
-        <path d="M101 124 Q110 139 119 124 Q110 126 101 124 Z" fill="#e86f7c" stroke="#2b1e24" stroke-width="2.4" stroke-linejoin="round"/>
-        <path d="M105 131 Q110 135 115 131" fill="#ffb3be"/>
+        <path d="M102 125 Q110 137 118 125 Q110 127 102 125 Z" fill="#e86f7c" stroke="#2b1e24" stroke-width="2.3" stroke-linejoin="round"/>
+        <ellipse cx="112" cy="133" rx="4" ry="3.2" fill="#fda4af" stroke="#2b1e24" stroke-width="1.6"/>
       `;
-      extraMarkup = `
-        <circle cx="28" cy="72" r="5" fill="#7dd3fc" opacity="0.9"/>
-        <circle cx="192" cy="64" r="4.5" fill="#fde047" opacity="0.95"/>
-        <path d="M180 42 L182 47 L187 49 L182 51 L180 56 L178 51 L173 49 L178 47 Z" fill="#fda4af"/>
+      extraMarkup = `<path d="M188 64 L190.5 70 L197 72.5 L190.5 75 L188 81 L185.5 75 L179 72.5 L185.5 70 Z" fill="#fda4af" stroke="#f43f5e" stroke-width="1"/>`;
+    } else if (expr === 'smug') {
+      // 得意小虎牙傲娇自信笑（鎏金皇家女仆专属）
+      eyesMarkup = renderGlossyEye(84, 114, 'smug') + renderGlossyEye(136, 114, 'smug');
+      mouthMarkup = `
+        <path d="M101 126 Q111 135 120 124" fill="none" stroke="#2b1e24" stroke-width="2.8" stroke-linecap="round"/>
+        <path d="M115 127 L117.5 132 L119.5 125.5 Z" fill="#ffffff" stroke="#2b1e24" stroke-width="1.4" stroke-linejoin="round"/>
       `;
-    } else if (mood === 'worried') {
-      eyesMarkup = renderGlossyEye(84, 115, false, true, false) + renderGlossyEye(136, 115, false, true, false);
+      extraMarkup = `<path d="M26 60 L29 66 L35 68 L29 70 L26 76 L23 70 L17 68 L23 66 Z" fill="#fde047"/>`;
+    } else if (expr === 'cat') {
+      // 灵动猫嘴 :3 微笑（星猫 Gemini 专属）
+      eyesMarkup = renderGlossyEye(84, 114, 'normal') + renderGlossyEye(136, 114, 'normal');
+      mouthMarkup = `<path d="M100 126 Q105 133 110 126 Q115 133 120 126" fill="none" stroke="#2b1e24" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`;
+      extraMarkup = `<path d="M24 54 L27 61 L34 64 L27 67 L24 74 L21 67 L14 64 L21 61 Z" fill="#c4b5fd"/><circle cx="192" cy="58" r="3.8" fill="#f0abfc"/>`;
+    } else if (expr === 'serene' || expr === 'gentle') {
+      // 温婉沉静浅笑（极光歌姬 / 白龙 GPT / 琥珀 Claude 专属）
+      eyesMarkup = renderGlossyEye(84, 114, expr) + renderGlossyEye(136, 114, expr);
+      mouthMarkup = `<path d="M103 127 Q110 133 117 127" fill="none" stroke="#2b1e24" stroke-width="2.6" stroke-linecap="round"/>`;
+    } else if (expr === 'cool' || expr === 'sharp') {
+      // 冷艳半眯 / 锐利智者笑（绯月墨龙 / 绯红执政官专属）
+      eyesMarkup = renderGlossyEye(84, 115, expr) + renderGlossyEye(136, 115, expr);
+      mouthMarkup = `<path d="M103 128 Q111 131 119 125" fill="none" stroke="#2b1e24" stroke-width="2.6" stroke-linecap="round"/>`;
+    } else if (expr === 'worried') {
+      eyesMarkup = renderGlossyEye(84, 115, 'worried') + renderGlossyEye(136, 115, 'worried');
       mouthMarkup = `<path d="M103 130 Q110 125 117 130" fill="none" stroke="#2b1e24" stroke-width="2.6" stroke-linecap="round"/>`;
-      extraMarkup = `
-        <path d="M168 92 Q175 105 168 110 Q161 105 168 92 Z" fill="#7dd3fc" stroke="#0284c7" stroke-width="1.6"/>
-        <circle cx="72" cy="126" r="3" fill="#bae6fd" opacity="0.9"/>
-        <circle cx="148" cy="126" r="3" fill="#bae6fd" opacity="0.9"/>
-      `;
-    } else if (mood === 'combat') {
-      eyesMarkup = renderGlossyEye(84, 114, false, false, true) + renderGlossyEye(136, 114, false, false, true);
+      extraMarkup = `<path d="M168 92 Q175 105 168 110 Q161 105 168 92 Z" fill="#7dd3fc" stroke="#0284c7" stroke-width="1.6"/>`;
+    } else if (expr === 'combat') {
+      eyesMarkup = renderGlossyEye(84, 114, 'combat') + renderGlossyEye(136, 114, 'combat');
       mouthMarkup = `<path d="M103 128 Q110 133 117 127" fill="none" stroke="#2b1e24" stroke-width="2.6" stroke-linecap="round"/>`;
     } else {
-      // 超萌元气默认表情（对标桌宠水灵大眼 + 甜甜小嘴）
-      eyesMarkup = renderGlossyEye(84, 114, false, false, false) + renderGlossyEye(136, 114, false, false, false);
-      mouthMarkup = `
-        <path d="M102 124 Q110 137 118 124 Q110 126 102 124 Z" fill="#e86f7c" stroke="#2b1e24" stroke-width="2.3" stroke-linejoin="round"/>
-        <path d="M105.5 130 Q110 133.5 114.5 130" fill="#ffb3be"/>
-      `;
+      // 元气默认甜笑
+      eyesMarkup = renderGlossyEye(84, 114, 'normal') + renderGlossyEye(136, 114, 'normal');
+      mouthMarkup = `<path d="M102 124 Q110 137 118 124 Q110 126 102 124 Z" fill="#e86f7c" stroke="#2b1e24" stroke-width="2.3" stroke-linejoin="round"/><path d="M105.5 130 Q110 133.5 114.5 130" fill="#ffb3be"/>`;
     }
 
-    // ==================== 4 套专属主题服装 & 头饰（SVG 全身立绘） ====================
+    // ==================== 4 位英雄 × 专属背饰/尾巴/头饰/服装 ====================
+    let backDecorSVG = '';
     let headwearSVG = '';
     let outfitSVG = '';
+    let frontPropSVG = '';
 
-    if (s.id === 'sakura') {
-      // 樱潮粉鲸：粉白波浪发带 + 樱花发卡 + 奶白粉樱水手服百褶偶像裙
+    if (heroId === 'gpt') {
+      // ===== 星龙 · GPT（C20/GPT 设定：双龙角、淡紫半透明龙翼、绒毛白龙尾、国风白仙裙、浮游小蓝团） =====
+      backDecorSVG = `
+        <!-- 半透明淡紫龙翼 -->
+        <g opacity="0.92">
+          <path d="M68 158 C34 134, 14 138, 12 162 C26 164, 34 176, 48 178 C56 174, 64 170, 72 170 Z"
+                fill="${s.id === 'gpt_eclipse' ? '#4c1d95' : '#c7d2fe'}" stroke="#2b1e24" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M152 158 C186 134, 206 138, 208 162 C194 164, 186 176, 172 178 C164 174, 156 170, 148 170 Z"
+                fill="${s.id === 'gpt_eclipse' ? '#4c1d95' : '#c7d2fe'}" stroke="#2b1e24" stroke-width="3" stroke-linejoin="round"/>
+        </g>
+        <!-- 毛茸茸修长龙尾 -->
+        <g class="svg-tail-wag">
+          <path d="M134 194 C168 196, 198 186, 204 160 C208 148, 194 146, 188 158 C182 174, 162 184, 134 182 Z"
+                fill="${s.tail}" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
+          <circle cx="198" cy="154" r="10" fill="${s.tailBelly}" stroke="#2b1e24" stroke-width="2.6"/>
+        </g>
+      `;
       headwearSVG = `
-        <path d="M44 82 C36 68, 46 52, 60 56 C62 40, 80 34, 92 42 C100 30, 120 30, 128 42 C140 34, 158 40, 160 56 C174 52, 184 68, 176 82 L164 88 C154 56, 66 56, 56 88 Z"
-              fill="#fff1f5" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
-        <path d="M56 76 Q82 54 110 56 Q138 54 164 76" fill="none" stroke="#f9a8d4" stroke-width="3" stroke-linecap="round"/>
-        <!-- 标志性鲸鱼鳍耳饰 -->
-        <path d="M160 96 C182 98, 200 110, 204 126 C192 132, 172 128, 156 116 Z"
-              fill="${s.tail}" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
-        <path d="M160 113 Q170 119 178 117 Q186 123 197 123" fill="none" stroke="${s.tailBelly}" stroke-width="4" stroke-linecap="round"/>
-        <!-- 五瓣樱花头花 -->
-        <g transform="translate(164,92)">
-          <circle cx="0" cy="-9" r="6.5" fill="#fbcfe8" stroke="#2b1e24" stroke-width="2.2"/>
-          <circle cx="8.5" cy="-3" r="6.5" fill="#fbcfe8" stroke="#2b1e24" stroke-width="2.2"/>
-          <circle cx="5.2" cy="7" r="6.5" fill="#fbcfe8" stroke="#2b1e24" stroke-width="2.2"/>
-          <circle cx="-5.2" cy="7" r="6.5" fill="#fbcfe8" stroke="#2b1e24" stroke-width="2.2"/>
-          <circle cx="-8.5" cy="-3" r="6.5" fill="#fbcfe8" stroke="#2b1e24" stroke-width="2.2"/>
-          <circle cx="0" cy="0" r="4.2" fill="#fde047" stroke="#f59e0b" stroke-width="1.6"/>
+        <!-- 优雅弯曲双龙角 -->
+        <path d="M72 68 C58 46, 62 24, 78 20 C72 34, 76 48, 86 60 Z"
+              fill="${s.id === 'gpt_eclipse' ? '#fbbf24' : '#e0e7ff'}" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>
+        <path d="M148 68 C162 46, 158 24, 142 20 C148 34, 144 48, 134 60 Z"
+              fill="${s.id === 'gpt_eclipse' ? '#fbbf24' : '#e0e7ff'}" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>
+        <!-- 白樱花与紫云结头饰 -->
+        <g transform="translate(64,74)">
+          <circle cx="0" cy="-6" r="5" fill="#ffffff" stroke="#2b1e24" stroke-width="2"/>
+          <circle cx="6" cy="0" r="5" fill="#e0e7ff" stroke="#2b1e24" stroke-width="2"/>
+          <circle cx="-6" cy="0" r="5" fill="#e0e7ff" stroke="#2b1e24" stroke-width="2"/>
+          <circle cx="0" cy="0" r="3" fill="${s.ribbon}"/>
+        </g>
+        <g transform="translate(156,74)">
+          <circle cx="0" cy="-6" r="5" fill="#ffffff" stroke="#2b1e24" stroke-width="2"/>
+          <circle cx="6" cy="0" r="5" fill="#e0e7ff" stroke="#2b1e24" stroke-width="2"/>
+          <circle cx="-6" cy="0" r="5" fill="#e0e7ff" stroke="#2b1e24" stroke-width="2"/>
+          <circle cx="0" cy="0" r="3" fill="${s.ribbon}"/>
         </g>
       `;
       outfitSVG = `
-        <!-- 泡泡白水手短袖小手 -->
-        <path d="M75 162 L52 146 L46 157 L68 174 Z" fill="#ffffff" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>
-        <path d="M55 149 L49 158" stroke="#f472b6" stroke-width="3.2" stroke-linecap="round"/>
-        <circle cx="46" cy="147" r="7.5" fill="#fff1ea" stroke="#2b1e24" stroke-width="2.8"/>
-        <path d="M145 164 L164 180 L156 189 L138 176 Z" fill="#ffffff" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>
-        <path d="M158 175 L151 184" stroke="#f472b6" stroke-width="3.2" stroke-linecap="round"/>
-        <circle cx="162" cy="186" r="7" fill="#fff1ea" stroke="#2b1e24" stroke-width="2.8"/>
-
-        <!-- 白袜 + 樱花粉玛丽珍小圆鞋 -->
-        <rect x="83" y="196" width="21" height="24" rx="9" fill="#ffffff" stroke="#2b1e24" stroke-width="3.1"/>
-        <rect x="116" y="196" width="21" height="24" rx="9" fill="#ffffff" stroke="#2b1e24" stroke-width="3.1"/>
-        <path d="M83 210 H104 V216 Q93.5 222 83 216 Z" fill="#ec4899" stroke="#2b1e24" stroke-width="2.6"/>
-        <path d="M116 210 H137 V216 Q126.5 222 116 216 Z" fill="#ec4899" stroke="#2b1e24" stroke-width="2.6"/>
-
-        <!-- 奶白水手服上衣 -->
-        <path d="M77 154 Q110 149 143 154 L145 186 L75 186 Z" fill="#ffffff" stroke="#2b1e24" stroke-width="3.3" stroke-linejoin="round"/>
-        <!-- 蓬蓬樱花粉百褶裙 -->
-        <path d="M73 182 L147 182 L156 205 Q110 212 64 205 Z" fill="#f472b6" stroke="#2b1e24" stroke-width="3.3" stroke-linejoin="round"/>
-        <path d="M84 183 L80 205 M98 183 L96 207 M110 183 L110 208 M122 183 L124 207 M136 183 L140 205" stroke="#be185d" stroke-width="2" opacity="0.55"/>
-        <path d="M68 199 Q110 206 152 199" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>
-
-        <!-- 大片樱粉水手披肩领（带双道白边） -->
-        <path d="M76 153 L110 175 L144 153 L148 168 L110 182 L72 168 Z" fill="#f472b6" stroke="#2b1e24" stroke-width="2.6" stroke-linejoin="round"/>
-        <path d="M78 164 L110 178 L142 164" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
-
-        <!-- 胸口超大珊瑚红水手蝴蝶结 -->
-        <g transform="translate(110,174)">
-          <path d="M0 0 L-13 -7 L-11 7 Z M0 0 L13 -7 L11 7 Z" fill="#fb7185" stroke="#2b1e24" stroke-width="2.2" stroke-linejoin="round"/>
-          <path d="M-2 3 L-8 16 L-1 13 Z M2 3 L8 16 L1 13 Z" fill="#fb7185" stroke="#2b1e24" stroke-width="2" stroke-linejoin="round"/>
-          <circle cx="0" cy="0" r="4" fill="#ffe4e6" stroke="#2b1e24" stroke-width="2"/>
+        <!-- 飘逸广袖小手 -->
+        <path d="M76 158 L46 164 L54 184 L78 178 Z" fill="${s.coat}" stroke="#2b1e24" stroke-width="3" stroke-linejoin="round"/>
+        <circle cx="48" cy="168" r="6.8" fill="#fff2eb" stroke="#2b1e24" stroke-width="2.6"/>
+        <path d="M144 158 L174 164 L166 184 L142 178 Z" fill="${s.coat}" stroke="#2b1e24" stroke-width="3" stroke-linejoin="round"/>
+        <circle cx="172" cy="168" r="6.8" fill="#fff2eb" stroke="#2b1e24" stroke-width="2.6"/>
+        <!-- 素白小高跟 -->
+        <rect x="84" y="196" width="20" height="24" rx="9" fill="#ffffff" stroke="#2b1e24" stroke-width="3"/>
+        <rect x="116" y="196" width="20" height="24" rx="9" fill="#ffffff" stroke="#2b1e24" stroke-width="3"/>
+        <path d="M84 210 H104 M116 210 H136" stroke="${s.coatTrim}" stroke-width="2.6"/>
+        <!-- 国风盘扣仙裙 -->
+        <path d="M76 154 Q110 148 144 154 L158 206 Q110 214 62 206 Z"
+              fill="${s.coat}" stroke="#2b1e24" stroke-width="3.3" stroke-linejoin="round"/>
+        <path d="M68 198 Q110 207 152 198" fill="none" stroke="${s.coatTrim}" stroke-width="3.2" stroke-linecap="round"/>
+        <!-- 胸前淡紫中国结与流苏 -->
+        <path d="M110 156 L118 166 L110 176 L102 166 Z" fill="${s.coatTrim}" stroke="#2b1e24" stroke-width="2.2"/>
+        <line x1="110" y1="176" x2="110" y2="196" stroke="${s.ribbon}" stroke-width="3" stroke-linecap="round"/>
+      `;
+      frontPropSVG = `
+        <!-- 设定图标志性浮游淡蓝微笑小光团！ -->
+        <g transform="translate(186,66)">
+          <circle cx="0" cy="0" r="14" fill="#93c5fd" stroke="#2b1e24" stroke-width="2.6"/>
+          <circle cx="-4" cy="-4" r="4" fill="#e0f2fe" opacity="0.8"/>
+          <ellipse cx="-4.5" cy="1" rx="2.1" ry="3.2" fill="#1e3a8a"/>
+          <ellipse cx="4.5" cy="1" rx="2.1" ry="3.2" fill="#1e3a8a"/>
         </g>
       `;
-    } else if (s.id === 'aurora') {
-      // 极光星海：星夜发带 + 发光新月头饰 + 星空魔法斗篷与极光水晶胸针
-      headwearSVG = `
-        <path d="M44 82 C36 68, 46 52, 60 56 C62 40, 80 34, 92 42 C100 30, 120 30, 128 42 C140 34, 158 40, 160 56 C174 52, 184 68, 176 82 L164 88 C154 56, 66 56, 56 88 Z"
-              fill="#312e81" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
-        <path d="M56 76 Q82 54 110 54 Q138 54 164 76" fill="none" stroke="#5eead4" stroke-width="3.2" stroke-linecap="round"/>
-        <!-- 头顶发光金新月 -->
-        <path d="M126 30 A11 11 0 1 0 137 44 A8.5 8.5 0 1 1 126 30 Z" fill="#fde047" stroke="#2b1e24" stroke-width="2"/>
-        <!-- 标志性鲸鱼鳍耳饰 -->
-        <path d="M160 96 C182 98, 200 110, 204 126 C192 132, 172 128, 156 116 Z"
-              fill="${s.tail}" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
-        <path d="M160 113 Q170 119 178 117 Q186 123 197 123" fill="none" stroke="${s.tailBelly}" stroke-width="4" stroke-linecap="round"/>
-        <!-- 极光星芒发饰 -->
-        <path d="M165 81 L168 89 L176 92 L168 95 L165 103 L162 95 L154 92 L162 89 Z" fill="#5eead4" stroke="#2b1e24" stroke-width="2.2"/>
-      `;
-      outfitSVG = `
-        <!-- 极光星纹短靴 -->
-        <rect x="82" y="196" width="22" height="24" rx="9" fill="#1e1b4b" stroke="#2b1e24" stroke-width="3.2"/>
-        <rect x="116" y="196" width="22" height="24" rx="9" fill="#1e1b4b" stroke="#2b1e24" stroke-width="3.2"/>
-        <path d="M84 208 H102 M118 208 H136" stroke="#5eead4" stroke-width="2.6" stroke-linecap="round"/>
-
-        <!-- 极光薄纱星辉裙底 -->
-        <path d="M72 178 L148 178 L158 206 Q110 214 62 206 Z" fill="#312e81" stroke="#2b1e24" stroke-width="3.3" stroke-linejoin="round"/>
-        <path d="M68 200 Q110 208 152 200" fill="none" stroke="#5eead4" stroke-width="3.2" stroke-linecap="round"/>
-        <circle cx="88" cy="195" r="2.2" fill="#fde047"/>
-        <circle cx="132" cy="194" r="2.2" fill="#fde047"/>
-
-        <!-- 飘逸星穹歌姬宽袖小手 -->
-        <path d="M74 160 L48 145 L44 162 L68 176 Z" fill="#3730a3" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>
-        <circle cx="46" cy="148" r="7.2" fill="#fff1ea" stroke="#2b1e24" stroke-width="2.8"/>
-        <path d="M146 162 L166 178 L156 192 L138 177 Z" fill="#3730a3" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>
-        <circle cx="163" cy="186" r="7" fill="#fff1ea" stroke="#2b1e24" stroke-width="2.8"/>
-
-        <!-- 星空魔法披肩斗篷（带金色波浪星边） -->
-        <path d="M72 153 Q110 147 148 153 L160 184 Q134 194 110 186 Q86 194 60 184 Z"
-              fill="#1e1b4b" stroke="#2b1e24" stroke-width="3.3" stroke-linejoin="round"/>
-        <path d="M64 180 Q86 189 110 181 Q134 189 156 180" fill="none" stroke="#fde047" stroke-width="2.8" stroke-linecap="round"/>
-        <!-- 斗篷星光纹 -->
-        <path d="M84 169 L86 173 L90 175 L86 177 L84 181 L82 177 L78 175 L82 173 Z" fill="#5eead4"/>
-        <path d="M136 169 L138 173 L142 175 L138 177 L136 181 L134 177 L130 175 L134 173 Z" fill="#5eead4"/>
-        <!-- 菱形极光星晶胸针 -->
-        <path d="M110 156 L119 167 L110 178 L101 167 Z" fill="#2dd4bf" stroke="#fde047" stroke-width="2.6" stroke-linejoin="round"/>
-        <path d="M110 160 L114 167 L110 173 L106 167 Z" fill="#ecfeff"/>
-      `;
-    } else if (s.id === 'royal') {
-      // 鎏金皇家女仆：迷你鎏金王冠 + 黑丝绒鎏金洛丽塔蓬蓬礼裙 + 白蕾丝心形围裙
-      headwearSVG = `
-        <path d="M44 82 C36 68, 46 52, 60 56 C62 40, 80 34, 92 42 C100 30, 120 30, 128 42 C140 34, 158 40, 160 56 C174 52, 184 68, 176 82 L164 88 C154 56, 66 56, 56 88 Z"
-              fill="#ffffff" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
-        <path d="M56 76 Q110 52 164 76" fill="none" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/>
-        <!-- 标志性鲸鱼鳍耳饰 -->
-        <path d="M160 96 C182 98, 200 110, 204 126 C192 132, 172 128, 156 116 Z"
-              fill="${s.tail}" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
-        <path d="M160 113 Q170 119 178 117 Q186 123 197 123" fill="none" stroke="${s.tailBelly}" stroke-width="4" stroke-linecap="round"/>
-        <!-- 绯红金边缎带结 -->
-        <g transform="translate(164,93) rotate(14)">
-          <path d="M0 0 C-8 -11, -18 -8, -14 3 C-10 10, -4 6, 0 2 Z" fill="#dc2626" stroke="#2b1e24" stroke-width="2.5" stroke-linejoin="round"/>
-          <path d="M0 0 C8 -11, 18 -8, 14 3 C10 10, 4 6, 0 2 Z" fill="#dc2626" stroke="#2b1e24" stroke-width="2.5" stroke-linejoin="round"/>
-          <circle cx="0" cy="1" r="4.6" fill="#fde047" stroke="#2b1e24" stroke-width="2.2"/>
+    } else if (heroId === 'gemini') {
+      // ===== 星猫 · Gemini（C06/Gemini 设定：毛绒大猫耳、紫粉渐变长卷发、毛绒大猫尾、星空四芒星短裙、白毛绒袜） =====
+      backDecorSVG = `
+        <!-- 毛茸茸大猫尾 -->
+        <g class="svg-tail-wag">
+          <path d="M132 194 C168 198, 198 184, 200 154 C202 140, 186 138, 182 152 C178 172, 160 182, 134 180 Z"
+                fill="${s.tail}" stroke="#2b1e24" stroke-width="3.5" stroke-linejoin="round"/>
+          <path d="M140 189 C166 189, 184 178, 191 158" fill="none" stroke="${s.tailBelly}" stroke-width="4" stroke-linecap="round" opacity="0.75"/>
         </g>
-        <!-- 头顶迷你鎏金小王冠 -->
-        <g transform="translate(128,36) rotate(14)">
-          <path d="M-16 8 L-18 -8 L-7 1 L0 -12 L7 1 L18 -8 L16 8 Z" fill="#fbbf24" stroke="#2b1e24" stroke-width="2.6" stroke-linejoin="round"/>
-          <circle cx="0" cy="1" r="3" fill="#ef4444"/>
-          <circle cx="-10" cy="3" r="2" fill="#fef08a"/>
-          <circle cx="10" cy="3" r="2" fill="#fef08a"/>
+      `;
+      headwearSVG = `
+        <!-- 超大毛茸茸紫粉双猫耳 -->
+        <path d="M56 80 L48 34 L88 54 Z" fill="${s.hairMain}" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
+        <path d="M58 72 L54 44 L80 56 Z" fill="#fbcfe8"/>
+        <path d="M164 80 L172 34 L132 54 Z" fill="${s.hairMain}" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
+        <path d="M162 72 L166 44 L140 56 Z" fill="#fbcfe8"/>
+        <!-- 右耳星空大蝴蝶结 + 四芒星 -->
+        <g transform="translate(158,76) rotate(18)">
+          <path d="M0 0 L-14 -8 L-11 8 Z M0 0 L14 -8 L11 8 Z" fill="${s.coat}" stroke="#2b1e24" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M0 -7 L2.5 -2 L8 0 L2.5 2 L0 7 L-2.5 2 L-8 0 L-2.5 -2 Z" fill="#fde047" stroke="#2b1e24" stroke-width="1.4"/>
         </g>
       `;
       outfitSVG = `
-        <!-- 泡泡灯笼袖小手 -->
-        <ellipse cx="64" cy="160" rx="13" ry="11" fill="#18181b" stroke="#2b1e24" stroke-width="3.1"/>
-        <path d="M62 156 L47 146 L44 156 L58 166 Z" fill="#ffffff" stroke="#2b1e24" stroke-width="2.8" stroke-linejoin="round"/>
-        <circle cx="45" cy="147" r="7.2" fill="#fff1ea" stroke="#2b1e24" stroke-width="2.8"/>
-        <ellipse cx="154" cy="166" rx="12" ry="10.5" fill="#18181b" stroke="#2b1e24" stroke-width="3.1"/>
-        <circle cx="163" cy="184" r="7" fill="#fff1ea" stroke="#2b1e24" stroke-width="2.8"/>
-
-        <!-- 白袜 + 黑漆皮鎏金扣小鞋 -->
-        <rect x="83" y="196" width="21" height="24" rx="9" fill="#ffffff" stroke="#2b1e24" stroke-width="3.1"/>
-        <rect x="116" y="196" width="21" height="24" rx="9" fill="#ffffff" stroke="#2b1e24" stroke-width="3.1"/>
-        <path d="M83 210 H104 V217 Q93.5 222 83 217 Z" fill="#18181b" stroke="#2b1e24" stroke-width="2.6"/>
-        <path d="M116 210 H137 V217 Q126.5 222 116 217 Z" fill="#18181b" stroke="#2b1e24" stroke-width="2.6"/>
-        <circle cx="93.5" cy="213" r="2.2" fill="#fbbf24"/>
-        <circle cx="126.5" cy="213" r="2.2" fill="#fbbf24"/>
-
-        <!-- 黑丝绒鎏金洛丽塔蓬蓬大裙摆 -->
-        <path d="M74 154 Q110 148 146 154 L162 204 Q110 216 58 204 Z"
-              fill="#18181b" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
-        <!-- 鎏金花边裙底 -->
-        <path d="M62 199 Q74 208 86 201 Q98 210 110 202 Q122 210 134 201 Q146 208 158 199"
-              fill="none" stroke="#fbbf24" stroke-width="3.4" stroke-linecap="round"/>
-
-        <!-- 洁白宫廷花边女仆围裙 -->
-        <path d="M88 158 L132 158 L140 202 Q110 210 80 202 Z" fill="#ffffff" stroke="#2b1e24" stroke-width="2.6" stroke-linejoin="round"/>
-        <path d="M84 196 Q97 204 110 198 Q123 204 136 196" fill="none" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round"/>
-
-        <!-- 胸口绯红红宝石大蝴蝶结 -->
-        <g transform="translate(110,164)">
-          <path d="M0 0 L-14 -7 L-11 7 Z M0 0 L14 -7 L11 7 Z" fill="#dc2626" stroke="#2b1e24" stroke-width="2.2" stroke-linejoin="round"/>
-          <circle cx="0" cy="0" r="4.5" fill="#fbbf24" stroke="#2b1e24" stroke-width="2"/>
-          <circle cx="0" cy="0" r="2.1" fill="#ef4444"/>
+        <!-- 星空薄纱宽袖小手 -->
+        <path d="M76 160 L48 148 L46 164 L72 174 Z" fill="${s.hairMain}" stroke="#2b1e24" stroke-width="3" stroke-linejoin="round"/>
+        <circle cx="47" cy="150" r="7" fill="#fff2eb" stroke="#2b1e24" stroke-width="2.6"/>
+        <path d="M144 162 L170 176 L160 190 L138 176 Z" fill="${s.hairMain}" stroke="#2b1e24" stroke-width="3" stroke-linejoin="round"/>
+        <circle cx="166" cy="184" r="7" fill="#fff2eb" stroke="#2b1e24" stroke-width="2.6"/>
+        <!-- 蓬蓬白毛绒袜套 + 紫蓝厚底小鞋 -->
+        <rect x="81" y="194" width="24" height="20" rx="9" fill="#ffffff" stroke="#2b1e24" stroke-width="3"/>
+        <rect x="115" y="194" width="24" height="20" rx="9" fill="#ffffff" stroke="#2b1e24" stroke-width="3"/>
+        <rect x="82" y="210" width="22" height="11" rx="5" fill="#312e81" stroke="#2b1e24" stroke-width="2.6"/>
+        <rect x="116" y="210" width="22" height="11" rx="5" fill="#312e81" stroke="#2b1e24" stroke-width="2.6"/>
+        <!-- 深蓝星空四芒星短裙 + 白蕾丝裙边 -->
+        <path d="M76 154 Q110 148 144 154 L156 198 Q110 208 64 198 Z"
+              fill="${s.coat}" stroke="#2b1e24" stroke-width="3.3" stroke-linejoin="round"/>
+        <path d="M67 194 Q80 203 94 196 Q110 205 126 196 Q140 203 153 194" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round"/>
+        <!-- 胸口双子四芒星大蝴蝶结 -->
+        <g transform="translate(110,168)">
+          <path d="M0 0 L-16 -7 L-13 7 Z M0 0 L16 -7 L13 7 Z" fill="${s.ribbon}" stroke="#2b1e24" stroke-width="2.2" stroke-linejoin="round"/>
+          <path d="M0 -8 L3 -2.5 L9 0 L3 2.5 L0 8 L-3 2.5 L-9 0 L-3 -2.5 Z" fill="#fef08a" stroke="#2b1e24" stroke-width="1.5"/>
+        </g>
+      `;
+      frontPropSVG = `
+        <!-- 漂浮双子四芒星 -->
+        <path d="M26 92 L29 99 L36 102 L29 105 L26 112 L23 105 L16 102 L23 99 Z" fill="#c4b5fd" stroke="#2b1e24" stroke-width="1.8"/>
+      `;
+    } else if (heroId === 'claude') {
+      // ===== 绯典 · Claude（C01/Claude 设定：暖橘红卷发、黑金十字缎带、米白蕾丝宫廷裙+深棕束腰、手捧星象古书） =====
+      backDecorSVG = `
+        <!-- 优雅双橘黑宫廷飘带 -->
+        <g class="svg-tail-wag">
+          <path d="M138 176 C164 182, 186 192, 194 210 L176 214 C168 198, 152 190, 134 188 Z"
+                fill="${s.tail}" stroke="#2b1e24" stroke-width="3" stroke-linejoin="round"/>
+        </g>
+      `;
+      headwearSVG = `
+        <!-- 脑后黑金十字蝴蝶结发饰 -->
+        <g transform="translate(160,84) rotate(16)">
+          <path d="M0 0 L-14 -9 L-12 9 Z M0 0 L14 -9 L12 9 Z" fill="#291a12" stroke="#2b1e24" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M0 -8 L2 -2 L8 0 L2 2 L0 8 L-2 2 L-8 0 L-2 -2 Z" fill="#fbbf24" stroke="#2b1e24" stroke-width="1.4"/>
+          <line x1="2" y1="6" x2="8" y2="24" stroke="#f97316" stroke-width="3" stroke-linecap="round"/>
+        </g>
+      `;
+      outfitSVG = `
+        <!-- 复古米白蕾丝泡泡长袖 -->
+        <path d="M76 158 L50 150 L48 168 L72 178 Z" fill="${s.coat}" stroke="#2b1e24" stroke-width="3" stroke-linejoin="round"/>
+        <circle cx="50" cy="154" r="6.8" fill="#fff2eb" stroke="#2b1e24" stroke-width="2.6"/>
+        <path d="M144 160 L168 176 L158 190 L138 176 Z" fill="${s.coat}" stroke="#2b1e24" stroke-width="3" stroke-linejoin="round"/>
+        <circle cx="164" cy="184" r="6.8" fill="#fff2eb" stroke="#2b1e24" stroke-width="2.6"/>
+        <!-- 奶油系带小短靴 -->
+        <rect x="84" y="198" width="20" height="22" rx="8" fill="#fef3c7" stroke="#2b1e24" stroke-width="3"/>
+        <rect x="116" y="198" width="20" height="22" rx="8" fill="#fef3c7" stroke="#2b1e24" stroke-width="3"/>
+        <!-- 复古宫廷米白蕾丝长裙 + 橘黑装饰摆 -->
+        <path d="M76 154 Q110 148 144 154 L160 206 Q110 216 60 206 Z"
+              fill="${s.coat}" stroke="#2b1e24" stroke-width="3.3" stroke-linejoin="round"/>
+        <path d="M64 198 Q110 209 156 198" fill="none" stroke="${s.coatTrim}" stroke-width="3" stroke-linecap="round"/>
+        <!-- 标志性深棕金扣束腰马甲 -->
+        <path d="M84 172 H136 L140 190 Q110 196 80 190 Z" fill="${s.ribbon}" stroke="#2b1e24" stroke-width="2.6" stroke-linejoin="round"/>
+        <line x1="94" y1="178" x2="126" y2="178" stroke="#fbbf24" stroke-width="2.2"/>
+        <line x1="94" y1="185" x2="126" y2="185" stroke="#fbbf24" stroke-width="2.2"/>
+        <!-- 领口黑金领结与十字星盘徽章 -->
+        <path d="M110 156 L102 171 L110 175 L118 171 Z" fill="#291a12" stroke="#2b1e24" stroke-width="2"/>
+        <circle cx="110" cy="161" r="3.8" fill="#fbbf24" stroke="#2b1e24" stroke-width="1.6"/>
+      `;
+      frontPropSVG = `
+        <!-- 怀抱金纹星象魔导古书！ -->
+        <g transform="translate(46,162) rotate(-14)">
+          <rect x="-15" y="-18" width="28" height="34" rx="4" fill="#3b2417" stroke="#2b1e24" stroke-width="2.6"/>
+          <rect x="-11" y="-14" width="20" height="26" rx="2" fill="none" stroke="#fbbf24" stroke-width="1.8"/>
+          <circle cx="-1" cy="-1" r="6" fill="none" stroke="#fbbf24" stroke-width="1.6"/>
+          <path d="M-1 -9 L-1 7 M-9 -1 L7 -1" stroke="#fbbf24" stroke-width="1.4"/>
         </g>
       `;
     } else {
-      // 深海汐鲸（经典执事女仆小西装）
-      headwearSVG = `
-        <path d="M44 82 C36 68, 46 52, 60 56 C62 40, 80 34, 92 42 C100 30, 120 30, 128 42 C140 34, 158 40, 160 56 C174 52, 184 68, 176 82 L164 88 C154 56, 66 56, 56 88 Z"
-              fill="#ffffff" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
-        <path d="M56 76 Q66 64 76 68 M84 58 Q96 48 106 54 M114 54 Q124 48 136 58 M144 68 Q154 64 164 76"
-              fill="none" stroke="#cbd5e1" stroke-width="2.4" stroke-linecap="round"/>
-        <!-- 标志性鲸鱼鳍耳饰 -->
-        <path d="M160 96 C182 98, 200 110, 204 126 C192 132, 172 128, 156 116 Z"
-              fill="${s.tail}" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
-        <path d="M160 113 Q170 119 178 117 Q186 123 197 123" fill="none" stroke="${s.tailBelly}" stroke-width="4" stroke-linecap="round"/>
-        <!-- 浅蓝蝴蝶结 -->
-        <g transform="translate(164,93) rotate(14)">
-          <path d="M0 0 C-8 -11, -18 -8, -14 3 C-10 10, -4 6, 0 2 Z" fill="${s.ribbon}" stroke="#2b1e24" stroke-width="2.5" stroke-linejoin="round"/>
-          <path d="M0 0 C8 -11, 18 -8, 14 3 C10 10, 4 6, 0 2 Z" fill="${s.ribbon}" stroke="#2b1e24" stroke-width="2.5" stroke-linejoin="round"/>
-          <circle cx="0" cy="1" r="4.6" fill="#e0f2fe" stroke="#2b1e24" stroke-width="2.3"/>
+      // ===== 汐鲸 · DeepSeek（原有 4 套精品主题服装） =====
+      backDecorSVG = `
+        <g class="svg-tail-wag">
+          <path d="M132 196 C174 198, 198 184, 200 158 C210 150, 217 157, 211 172 C207 180, 196 184, 192 187 C202 194, 202 206, 190 208 C178 210, 166 202, 156 208 C142 215, 128 210, 124 202 Z"
+                fill="${s.tail}" stroke="#2b1e24" stroke-width="3.6" stroke-linejoin="round"/>
+          <path d="M138 202 C164 202, 182 192, 192 178" fill="none" stroke="${s.tailBelly}" stroke-width="4.5" stroke-linecap="round" opacity="0.88"/>
         </g>
       `;
-      outfitSVG = `
-        <path d="M74 162 L52 146 L46 156 L68 174 Z" fill="${s.coat}" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>
-        <circle cx="46" cy="147" r="7.5" fill="#fff1ea" stroke="#2b1e24" stroke-width="2.8"/>
-        <path d="M146 164 L164 180 L156 189 L138 176 Z" fill="${s.coat}" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>
-        <circle cx="162" cy="186" r="7" fill="#fff1ea" stroke="#2b1e24" stroke-width="2.8"/>
-
-        <rect x="81" y="196" width="23" height="24" rx="10" fill="#232734" stroke="#2b1e24" stroke-width="3.2"/>
-        <rect x="116" y="196" width="23" height="24" rx="10" fill="#232734" stroke="#2b1e24" stroke-width="3.2"/>
-        <path d="M84 214 L101 214 M119 214 L136 214" stroke="#475569" stroke-width="2" stroke-linecap="round"/>
-
-        <path d="M76 154 Q110 148 144 154 L148 202 Q110 208 72 202 Z"
-              fill="${s.coat}" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
-        <path d="M80 153 Q95 170 110 162 Q125 170 140 153 L134 166 Q122 175 110 169 Q98 175 86 166 Z"
-              fill="#ffffff" stroke="#2b1e24" stroke-width="2.3" stroke-linejoin="round"/>
-        <path d="M110 161 L104 181 L110 189 L116 181 Z" fill="${s.ribbon}" stroke="#2b1e24" stroke-width="2.2" stroke-linejoin="round"/>
-        <circle cx="109" cy="194" r="2.6" fill="#fde047"/>
-        <circle cx="109" cy="201" r="2.2" fill="#fde047"/>
-      `;
+      if (s.id === 'sakura') {
+        headwearSVG = `
+          <path d="M44 82 C36 68, 46 52, 60 56 C62 40, 80 34, 92 42 C100 30, 120 30, 128 42 C140 34, 158 40, 160 56 C174 52, 184 68, 176 82 L164 88 C154 56, 66 56, 56 88 Z"
+                fill="#fff1f5" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
+          <path d="M56 76 Q82 54 110 56 Q138 54 164 76" fill="none" stroke="#f9a8d4" stroke-width="3" stroke-linecap="round"/>
+          <path d="M160 96 C182 98, 200 110, 204 126 C192 132, 172 128, 156 116 Z" fill="${s.tail}" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
+          <path d="M160 113 Q170 119 178 117 Q186 123 197 123" fill="none" stroke="${s.tailBelly}" stroke-width="4" stroke-linecap="round"/>
+          <g transform="translate(164,92)">
+            <circle cx="0" cy="-9" r="6.5" fill="#fbcfe8" stroke="#2b1e24" stroke-width="2.2"/>
+            <circle cx="8.5" cy="-3" r="6.5" fill="#fbcfe8" stroke="#2b1e24" stroke-width="2.2"/>
+            <circle cx="5.2" cy="7" r="6.5" fill="#fbcfe8" stroke="#2b1e24" stroke-width="2.2"/>
+            <circle cx="-5.2" cy="7" r="6.5" fill="#fbcfe8" stroke="#2b1e24" stroke-width="2.2"/>
+            <circle cx="-8.5" cy="-3" r="6.5" fill="#fbcfe8" stroke="#2b1e24" stroke-width="2.2"/>
+            <circle cx="0" cy="0" r="4.2" fill="#fde047" stroke="#f59e0b" stroke-width="1.6"/>
+          </g>
+        `;
+        outfitSVG = `
+          <path d="M75 162 L52 146 L46 157 L68 174 Z" fill="#ffffff" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>
+          <path d="M55 149 L49 158" stroke="#f472b6" stroke-width="3.2" stroke-linecap="round"/>
+          <circle cx="46" cy="147" r="7.5" fill="#fff1ea" stroke="#2b1e24" stroke-width="2.8"/>
+          <path d="M145 164 L164 180 L156 189 L138 176 Z" fill="#ffffff" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>
+          <circle cx="162" cy="186" r="7" fill="#fff1ea" stroke="#2b1e24" stroke-width="2.8"/>
+          <rect x="83" y="196" width="21" height="24" rx="9" fill="#ffffff" stroke="#2b1e24" stroke-width="3.1"/>
+          <rect x="116" y="196" width="21" height="24" rx="9" fill="#ffffff" stroke="#2b1e24" stroke-width="3.1"/>
+          <path d="M83 210 H104 V216 Q93.5 222 83 216 Z" fill="#ec4899" stroke="#2b1e24" stroke-width="2.6"/>
+          <path d="M116 210 H137 V216 Q126.5 222 116 216 Z" fill="#ec4899" stroke="#2b1e24" stroke-width="2.6"/>
+          <path d="M77 154 Q110 149 143 154 L145 186 L75 186 Z" fill="#ffffff" stroke="#2b1e24" stroke-width="3.3" stroke-linejoin="round"/>
+          <path d="M73 182 L147 182 L156 205 Q110 212 64 205 Z" fill="#f472b6" stroke="#2b1e24" stroke-width="3.3" stroke-linejoin="round"/>
+          <path d="M68 199 Q110 206 152 199" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>
+          <path d="M76 153 L110 175 L144 153 L148 168 L110 182 L72 168 Z" fill="#f472b6" stroke="#2b1e24" stroke-width="2.6" stroke-linejoin="round"/>
+          <path d="M78 164 L110 178 L142 164" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
+          <g transform="translate(110,174)">
+            <path d="M0 0 L-13 -7 L-11 7 Z M0 0 L13 -7 L11 7 Z" fill="#fb7185" stroke="#2b1e24" stroke-width="2.2" stroke-linejoin="round"/>
+            <circle cx="0" cy="0" r="4" fill="#ffe4e6" stroke="#2b1e24" stroke-width="2"/>
+          </g>
+        `;
+      } else if (s.id === 'aurora') {
+        headwearSVG = `
+          <path d="M44 82 C36 68, 46 52, 60 56 C62 40, 80 34, 92 42 C100 30, 120 30, 128 42 C140 34, 158 40, 160 56 C174 52, 184 68, 176 82 L164 88 C154 56, 66 56, 56 88 Z"
+                fill="#312e81" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
+          <path d="M56 76 Q82 54 110 54 Q138 54 164 76" fill="none" stroke="#5eead4" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M126 30 A11 11 0 1 0 137 44 A8.5 8.5 0 1 1 126 30 Z" fill="#fde047" stroke="#2b1e24" stroke-width="2"/>
+          <path d="M160 96 C182 98, 200 110, 204 126 C192 132, 172 128, 156 116 Z" fill="${s.tail}" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
+          <path d="M160 113 Q170 119 178 117 Q186 123 197 123" fill="none" stroke="${s.tailBelly}" stroke-width="4" stroke-linecap="round"/>
+          <path d="M165 81 L168 89 L176 92 L168 95 L165 103 L162 95 L154 92 L162 89 Z" fill="#5eead4" stroke="#2b1e24" stroke-width="2.2"/>
+        `;
+        outfitSVG = `
+          <rect x="82" y="196" width="22" height="24" rx="9" fill="#1e1b4b" stroke="#2b1e24" stroke-width="3.2"/>
+          <rect x="116" y="196" width="22" height="24" rx="9" fill="#1e1b4b" stroke="#2b1e24" stroke-width="3.2"/>
+          <path d="M72 178 L148 178 L158 206 Q110 214 62 206 Z" fill="#312e81" stroke="#2b1e24" stroke-width="3.3" stroke-linejoin="round"/>
+          <path d="M68 200 Q110 208 152 200" fill="none" stroke="#5eead4" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M74 160 L48 145 L44 162 L68 176 Z" fill="#3730a3" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>
+          <circle cx="46" cy="148" r="7.2" fill="#fff1ea" stroke="#2b1e24" stroke-width="2.8"/>
+          <path d="M146 162 L166 178 L156 192 L138 177 Z" fill="#3730a3" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>
+          <circle cx="163" cy="186" r="7" fill="#fff1ea" stroke="#2b1e24" stroke-width="2.8"/>
+          <path d="M72 153 Q110 147 148 153 L160 184 Q134 194 110 186 Q86 194 60 184 Z" fill="#1e1b4b" stroke="#2b1e24" stroke-width="3.3" stroke-linejoin="round"/>
+          <path d="M64 180 Q86 189 110 181 Q134 189 156 180" fill="none" stroke="#fde047" stroke-width="2.8" stroke-linecap="round"/>
+          <path d="M110 156 L119 167 L110 178 L101 167 Z" fill="#2dd4bf" stroke="#fde047" stroke-width="2.6" stroke-linejoin="round"/>
+        `;
+      } else if (s.id === 'royal') {
+        headwearSVG = `
+          <path d="M44 82 C36 68, 46 52, 60 56 C62 40, 80 34, 92 42 C100 30, 120 30, 128 42 C140 34, 158 40, 160 56 C174 52, 184 68, 176 82 L164 88 C154 56, 66 56, 56 88 Z"
+                fill="#ffffff" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
+          <path d="M56 76 Q110 52 164 76" fill="none" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/>
+          <path d="M160 96 C182 98, 200 110, 204 126 C192 132, 172 128, 156 116 Z" fill="${s.tail}" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
+          <path d="M160 113 Q170 119 178 117 Q186 123 197 123" fill="none" stroke="${s.tailBelly}" stroke-width="4" stroke-linecap="round"/>
+          <g transform="translate(164,93) rotate(14)">
+            <path d="M0 0 C-8 -11, -18 -8, -14 3 C-10 10, -4 6, 0 2 Z" fill="#dc2626" stroke="#2b1e24" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M0 0 C8 -11, 18 -8, 14 3 C10 10, 4 6, 0 2 Z" fill="#dc2626" stroke="#2b1e24" stroke-width="2.5" stroke-linejoin="round"/>
+            <circle cx="0" cy="1" r="4.6" fill="#fde047" stroke="#2b1e24" stroke-width="2.2"/>
+          </g>
+          <g transform="translate(128,36) rotate(14)">
+            <path d="M-16 8 L-18 -8 L-7 1 L0 -12 L7 1 L18 -8 L16 8 Z" fill="#fbbf24" stroke="#2b1e24" stroke-width="2.6" stroke-linejoin="round"/>
+            <circle cx="0" cy="1" r="3" fill="#ef4444"/>
+          </g>
+        `;
+        outfitSVG = `
+          <ellipse cx="64" cy="160" rx="13" ry="11" fill="#18181b" stroke="#2b1e24" stroke-width="3.1"/>
+          <path d="M62 156 L47 146 L44 156 L58 166 Z" fill="#ffffff" stroke="#2b1e24" stroke-width="2.8" stroke-linejoin="round"/>
+          <circle cx="45" cy="147" r="7.2" fill="#fff1ea" stroke="#2b1e24" stroke-width="2.8"/>
+          <ellipse cx="154" cy="166" rx="12" ry="10.5" fill="#18181b" stroke="#2b1e24" stroke-width="3.1"/>
+          <circle cx="163" cy="184" r="7" fill="#fff1ea" stroke="#2b1e24" stroke-width="2.8"/>
+          <rect x="83" y="196" width="21" height="24" rx="9" fill="#ffffff" stroke="#2b1e24" stroke-width="3.1"/>
+          <rect x="116" y="196" width="21" height="24" rx="9" fill="#ffffff" stroke="#2b1e24" stroke-width="3.1"/>
+          <path d="M83 210 H104 V217 Q93.5 222 83 217 Z" fill="#18181b" stroke="#2b1e24" stroke-width="2.6"/>
+          <path d="M116 210 H137 V217 Q126.5 222 116 217 Z" fill="#18181b" stroke="#2b1e24" stroke-width="2.6"/>
+          <path d="M74 154 Q110 148 146 154 L162 204 Q110 216 58 204 Z" fill="#18181b" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
+          <path d="M62 199 Q74 208 86 201 Q98 210 110 202 Q122 210 134 201 Q146 208 158 199" fill="none" stroke="#fbbf24" stroke-width="3.4" stroke-linecap="round"/>
+          <path d="M88 158 L132 158 L140 202 Q110 210 80 202 Z" fill="#ffffff" stroke="#2b1e24" stroke-width="2.6" stroke-linejoin="round"/>
+          <g transform="translate(110,164)">
+            <path d="M0 0 L-14 -7 L-11 7 Z M0 0 L14 -7 L11 7 Z" fill="#dc2626" stroke="#2b1e24" stroke-width="2.2" stroke-linejoin="round"/>
+            <circle cx="0" cy="0" r="4.5" fill="#fbbf24" stroke="#2b1e24" stroke-width="2"/>
+          </g>
+        `;
+      } else {
+        headwearSVG = `
+          <path d="M44 82 C36 68, 46 52, 60 56 C62 40, 80 34, 92 42 C100 30, 120 30, 128 42 C140 34, 158 40, 160 56 C174 52, 184 68, 176 82 L164 88 C154 56, 66 56, 56 88 Z"
+                fill="#ffffff" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
+          <path d="M160 96 C182 98, 200 110, 204 126 C192 132, 172 128, 156 116 Z" fill="${s.tail}" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
+          <path d="M160 113 Q170 119 178 117 Q186 123 197 123" fill="none" stroke="${s.tailBelly}" stroke-width="4" stroke-linecap="round"/>
+          <g transform="translate(164,93) rotate(14)">
+            <path d="M0 0 C-8 -11, -18 -8, -14 3 C-10 10, -4 6, 0 2 Z" fill="${s.ribbon}" stroke="#2b1e24" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M0 0 C8 -11, 18 -8, 14 3 C10 10, 4 6, 0 2 Z" fill="${s.ribbon}" stroke="#2b1e24" stroke-width="2.5" stroke-linejoin="round"/>
+            <circle cx="0" cy="1" r="4.6" fill="#e0f2fe" stroke="#2b1e24" stroke-width="2.3"/>
+          </g>
+        `;
+        outfitSVG = `
+          <path d="M74 162 L52 146 L46 156 L68 174 Z" fill="${s.coat}" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>
+          <circle cx="46" cy="147" r="7.5" fill="#fff1ea" stroke="#2b1e24" stroke-width="2.8"/>
+          <path d="M146 164 L164 180 L156 189 L138 176 Z" fill="${s.coat}" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>
+          <circle cx="162" cy="186" r="7" fill="#fff1ea" stroke="#2b1e24" stroke-width="2.8"/>
+          <rect x="81" y="196" width="23" height="24" rx="10" fill="#232734" stroke="#2b1e24" stroke-width="3.2"/>
+          <rect x="116" y="196" width="23" height="24" rx="10" fill="#232734" stroke="#2b1e24" stroke-width="3.2"/>
+          <path d="M76 154 Q110 148 144 154 L148 202 Q110 208 72 202 Z" fill="${s.coat}" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
+          <path d="M80 153 Q95 170 110 162 Q125 170 140 153 L134 166 Q122 175 110 169 Q98 175 86 166 Z" fill="#ffffff" stroke="#2b1e24" stroke-width="2.3" stroke-linejoin="round"/>
+          <path d="M110 161 L104 181 L110 189 L116 181 Z" fill="${s.ribbon}" stroke="#2b1e24" stroke-width="2.2" stroke-linejoin="round"/>
+          <circle cx="109" cy="194" r="2.6" fill="#fde047"/>
+        `;
+      }
     }
 
     return `<svg viewBox="0 0 220 228" xmlns="http://www.w3.org/2000/svg" class="whale-svg">
@@ -2480,55 +2914,40 @@ const Art = (() => {
         </radialGradient>
       </defs>
 
-      <!-- 摇摆胖乎乎鲸鱼大尾巴 -->
-      <g class="svg-tail-wag">
-        <path d="M132 196 C174 198, 198 184, 200 158 C210 150, 217 157, 211 172 C207 180, 196 184, 192 187 C202 194, 202 206, 190 208 C178 210, 166 202, 156 208 C142 215, 128 210, 124 202 Z"
-              fill="${s.tail}" stroke="#2b1e24" stroke-width="3.6" stroke-linejoin="round"/>
-        <path d="M138 202 C164 202, 182 192, 192 178" fill="none" stroke="${s.tailBelly}" stroke-width="4.5" stroke-linecap="round" opacity="0.88"/>
-      </g>
+      <!-- 背饰（鲸尾 / 龙翼龙尾 / 大猫尾 / 宫廷飘带） -->
+      ${backDecorSVG}
 
-      <!-- 蓬松海浪卷后发（左右自然向外俏皮卷翘） -->
+      <!-- 蓬松海浪卷后发 -->
       <path d="M46 96 C24 128, 14 166, 22 182 C28 192, 42 186, 48 176 C44 190, 52 200, 66 196 C78 192, 82 182, 88 184 L132 184 C138 182, 146 194, 160 194 C174 194, 180 180, 174 170 C184 176, 198 174, 198 158 C198 140, 186 116, 172 96 Z"
             fill="url(#${uid}_hair)" stroke="#2b1e24" stroke-width="3.8" stroke-linejoin="round"/>
-      <!-- 卷发内侧发丝层次 -->
-      <path d="M36 168 Q46 154 54 168" fill="none" stroke="${s.hairDark}" stroke-width="2.2" stroke-linecap="round" opacity="0.45"/>
-      <path d="M168 166 Q178 152 186 162" fill="none" stroke="${s.hairDark}" stroke-width="2.2" stroke-linecap="round" opacity="0.45"/>
 
-      <!-- 专属主题头饰 + 鲸鱼鳍耳饰 -->
+      <!-- 专属主题头饰 -->
       ${headwearSVG}
 
-      <!-- 专属主题服装（水手裙 / 星穹斗篷 / 宫廷洛丽塔 / 经典执事装） -->
+      <!-- 专属主题服装 -->
       ${outfitSVG}
 
-      <!-- 软糯团子脸蛋（下颊圆鼓鼓最萌！） -->
+      <!-- 软糯团子脸蛋 -->
       <path d="M56 104 C56 68, 164 68, 164 104 C166 136, 146 158, 110 158 C74 158, 54 136, 56 104 Z"
             fill="#fff2eb" stroke="#2b1e24" stroke-width="3.6" stroke-linejoin="round"/>
-      <!-- 软萌腮红 + 日漫斜线 /// -->
       <ellipse cx="72" cy="129" rx="13" ry="7.5" fill="url(#${uid}_blush)"/>
       <ellipse cx="148" cy="129" rx="13" ry="7.5" fill="url(#${uid}_blush)"/>
-      <g stroke="#f472b6" stroke-width="1.6" stroke-linecap="round" opacity="0.65">
-        <line x1="65" y1="131" x2="67.5" y2="126"/>
-        <line x1="70" y1="131.5" x2="72.5" y2="126.5"/>
-        <line x1="75" y1="131" x2="77.5" y2="126"/>
-        <line x1="143" y1="131" x2="145.5" y2="126"/>
-        <line x1="148" y1="131.5" x2="150.5" y2="126.5"/>
-        <line x1="153" y1="131" x2="155.5" y2="126"/>
-      </g>
 
-      <!-- 大眼睛和小嘴巴 -->
+      <!-- 差异化表情大眼与小嘴 -->
       ${eyesMarkup}
       ${mouthMarkup}
 
-      <!-- 饱满蓬松前刘海 + 修饰脸颊鬓角 -->
+      <!-- 蓬松前刘海与鬓角 -->
       <path d="M51 112 C48 64, 76 48, 110 48 C144 48, 172 64, 169 112 C164 128, 158 140, 151 144 C156 124, 156 104, 150 96 C144 106, 138 112, 133 102 C127 92, 121 90, 116 106 C112 96, 108 96, 104 108 C98 90, 91 92, 85 104 C80 112, 74 106, 69 96 C64 104, 64 124, 69 144 C62 140, 56 128, 51 112 Z"
             fill="url(#${uid}_hair)" stroke="#2b1e24" stroke-width="3.5" stroke-linejoin="round"/>
-      <!-- 亮晶晶天使光环高光 -->
       <path d="M78 72 Q94 63 106 70" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" opacity="0.58"/>
       <path d="M116 69 Q128 65 140 73" fill="none" stroke="#ffffff" stroke-width="3.6" stroke-linecap="round" opacity="0.52"/>
-      <!-- 标志性大弯弯呆毛 -->
-      <path d="M108 49 C104 20, 74 12, 62 28 C78 21, 95 28, 100 49 Z"
-            fill="${s.hairMain}" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>
+      ${heroId === 'whale' || heroId === 'gemini'
+        ? `<path d="M108 49 C104 20, 74 12, 62 28 C78 21, 95 28, 100 49 Z" fill="${s.hairMain}" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>`
+        : ''}
 
+      <!-- 随身专属道具（浮游小蓝团 / 魔导古书 / 星芒） -->
+      ${frontPropSVG}
       ${extraMarkup}
     </svg>`;
   }
@@ -2577,29 +2996,85 @@ const Art = (() => {
 
     if (p.dashTimer > 0) ctx.globalAlpha = 0.84;
 
-    // 胖乎乎摇摆鲸鱼大尾巴（带浅色鱼腹条纹）
-    ctx.save();
-    const tailBaseAngle = p.angle + Math.PI + tailWag;
-    ctx.rotate(tailBaseAngle);
-    ctx.fillStyle = s.tail;
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 2.6;
-    ctx.beginPath();
-    ctx.moveTo(8, 0);
-    ctx.quadraticCurveTo(22, -8, 32, -13);
-    ctx.quadraticCurveTo(39, -7, 30, 0);
-    ctx.quadraticCurveTo(39, 7, 32, 13);
-    ctx.quadraticCurveTo(22, 8, 8, 0);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.strokeStyle = s.tailBelly;
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.moveTo(11, 2);
-    ctx.quadraticCurveTo(20, 2, 26, 0);
-    ctx.stroke();
-    ctx.restore();
+    const heroId = s.heroId || 'whale';
+
+    // 背饰：汐鲸鲸尾 / 星龙龙翼+龙尾 / 星猫大猫尾 / 绯典飘带
+    if (heroId === 'gpt') {
+      // 淡紫半透明龙翼 + 毛绒龙尾
+      ctx.save();
+      ctx.fillStyle = s.id === 'gpt_eclipse' ? '#4c1d95' : '#c7d2fe';
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.2;
+      const wingFlap = Math.sin(time * 7) * 3;
+      ctx.beginPath();
+      ctx.moveTo(-10, 2); ctx.quadraticCurveTo(-28, -8 + wingFlap, -30, 8 + wingFlap); ctx.quadraticCurveTo(-18, 12, -10, 9);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(10, 2); ctx.quadraticCurveTo(28, -8 + wingFlap, 30, 8 + wingFlap); ctx.quadraticCurveTo(18, 12, 10, 9);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+
+      ctx.save();
+      ctx.rotate(p.angle + Math.PI + tailWag * 0.8);
+      ctx.fillStyle = s.tail;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(8, 0); ctx.quadraticCurveTo(24, -6, 31, 0); ctx.quadraticCurveTo(24, 6, 8, 0);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = s.tailBelly;
+      ctx.beginPath(); ctx.arc(31, 0, 5.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    } else if (heroId === 'gemini') {
+      // 紫粉毛茸茸大猫尾
+      ctx.save();
+      ctx.rotate(p.angle + Math.PI + tailWag * 1.15);
+      ctx.fillStyle = s.tail;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(8, 0); ctx.quadraticCurveTo(22, -9, 32, -4); ctx.quadraticCurveTo(36, 2, 28, 6); ctx.quadraticCurveTo(18, 6, 8, 2);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    } else if (heroId === 'claude') {
+      // 橘黑宫廷双飘带
+      ctx.save();
+      ctx.rotate(p.angle + Math.PI + tailWag * 0.55);
+      ctx.fillStyle = s.tail;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(8, -4); ctx.lineTo(25, -7); ctx.lineTo(22, -1); ctx.lineTo(8, -1);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(8, 1); ctx.lineTo(23, 7); ctx.lineTo(25, 2); ctx.lineTo(8, 4);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    } else {
+      // 汐鲸：胖乎乎摇摆鲸鱼大尾巴
+      ctx.save();
+      const tailBaseAngle = p.angle + Math.PI + tailWag;
+      ctx.rotate(tailBaseAngle);
+      ctx.fillStyle = s.tail;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(8, 0);
+      ctx.quadraticCurveTo(22, -8, 32, -13);
+      ctx.quadraticCurveTo(39, -7, 30, 0);
+      ctx.quadraticCurveTo(39, 7, 32, 13);
+      ctx.quadraticCurveTo(22, 8, 8, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = s.tailBelly;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(11, 2);
+      ctx.quadraticCurveTo(20, 2, 26, 0);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     ctx.save();
     ctx.translate(0, bob);
@@ -2637,8 +3112,39 @@ const Art = (() => {
     ctx.fill();
     ctx.stroke();
 
-    // ==================== 4 套专属局内服装渲染 ====================
-    if (s.id === 'sakura') {
+    // ==================== 4 位英雄 × 10 套专属局内服装 & 头饰渲染 ====================
+    if (heroId === 'gpt') {
+      // 星龙 GPT：国风仙裙 + 中国结
+      ctx.fillStyle = s.coat;
+      ctx.beginPath();
+      ctx.moveTo(-11, 3); ctx.lineTo(11, 3); ctx.lineTo(15, 16.5); ctx.quadraticCurveTo(0, 19.5, -15, 16.5);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = s.coatTrim; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-13, 14.5); ctx.quadraticCurveTo(0, 17, 13, 14.5); ctx.stroke();
+      ctx.fillStyle = s.ribbon;
+      ctx.beginPath(); ctx.moveTo(0, 5); ctx.lineTo(3, 8.5); ctx.lineTo(0, 12); ctx.lineTo(-3, 8.5); ctx.closePath(); ctx.fill();
+    } else if (heroId === 'gemini') {
+      // 星猫 Gemini：星空短裙 + 白蕾丝边 + 四芒星结
+      ctx.fillStyle = s.coat;
+      ctx.beginPath();
+      ctx.moveTo(-11, 3); ctx.lineTo(11, 3); ctx.lineTo(14.5, 15.5); ctx.quadraticCurveTo(0, 18.5, -14.5, 15.5);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-13, 14.5); ctx.quadraticCurveTo(0, 17, 13, 14.5); ctx.stroke();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath(); ctx.arc(0, 7.5, 2.8, 0, Math.PI * 2); ctx.fill();
+    } else if (heroId === 'claude') {
+      // 绯典 Claude：米白宫廷长裙 + 深棕束腰 + 金扣
+      ctx.fillStyle = s.coat;
+      ctx.beginPath();
+      ctx.moveTo(-11, 3); ctx.lineTo(11, 3); ctx.lineTo(15.5, 17); ctx.quadraticCurveTo(0, 20, -15.5, 17);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = s.ribbon;
+      roundRect(ctx, -9.5, 8, 19, 5.5, 2);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath(); ctx.arc(0, 10.7, 2, 0, Math.PI * 2); ctx.fill();
+    } else if (s.id === 'sakura') {
       // 樱潮粉鲸：奶白水手上衣 + 樱花粉百褶裙 + 大红蝴蝶结
       ctx.fillStyle = '#f472b6';
       ctx.beginPath();
@@ -2774,89 +3280,114 @@ const Art = (() => {
       ctx.fill();
     }
 
-    // 专属发带（随服装主题配色变化）
-    ctx.fillStyle = s.id === 'aurora' ? '#312e81' : s.id === 'sakura' ? '#fff1f5' : '#ffffff';
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 2.5;
-    for (let i = -2; i <= 2; i++) {
-      const a = -Math.PI / 2 + i * 0.36;
-      ctx.beginPath();
-      ctx.arc(Math.cos(a) * 16.5, -11.5 + Math.sin(a) * 15.5, 5.2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
-
-    // 标志性鲸鱼鳍耳饰 + 主题发饰（樱花/星芒/蝴蝶结）
     const finDir = facingLeft ? -1 : 1;
-    ctx.fillStyle = s.tail;
-    ctx.beginPath();
-    ctx.moveTo(finDir * 15, -14);
-    ctx.quadraticCurveTo(finDir * 27, -12, finDir * 28, -5);
-    ctx.quadraticCurveTo(finDir * 21, -2.5, finDir * 14, -8);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
 
-    if (s.id === 'sakura') {
-      // 五瓣小樱花头饰
+    if (heroId === 'gpt') {
+      // 双弯弯龙角 + 身边飘浮的小蓝光团！
+      ctx.fillStyle = s.id === 'gpt_eclipse' ? '#fbbf24' : '#e0e7ff';
+      ctx.strokeStyle = ink; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(-11, -22); ctx.quadraticCurveTo(-18, -32, -10, -36); ctx.quadraticCurveTo(-10, -28, -5, -24); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(11, -22); ctx.quadraticCurveTo(18, -32, 10, -36); ctx.quadraticCurveTo(10, -28, 5, -24); ctx.closePath(); ctx.fill(); ctx.stroke();
+      // 浮游小蓝团精灵
+      const orbY = -22 + Math.sin(time * 5.2) * 3.5;
+      ctx.fillStyle = '#93c5fd';
+      ctx.beginPath(); ctx.arc(finDir * 24, orbY, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#1e3a8a';
+      ctx.beginPath(); ctx.arc(finDir * 24 - 1.8, orbY, 1.1, 0, Math.PI * 2); ctx.arc(finDir * 24 + 1.8, orbY, 1.1, 0, Math.PI * 2); ctx.fill();
+    } else if (heroId === 'gemini') {
+      // 超大毛茸茸紫粉双猫耳
+      ctx.fillStyle = s.hairMain; ctx.strokeStyle = ink; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(-16, -18); ctx.lineTo(-19, -35); ctx.lineTo(-5, -24); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(16, -18); ctx.lineTo(19, -35); ctx.lineTo(5, -24); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#fbcfe8';
+      ctx.beginPath(); ctx.moveTo(-14, -20); ctx.lineTo(-16, -30); ctx.lineTo(-8, -24); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(14, -20); ctx.lineTo(16, -30); ctx.lineTo(8, -24); ctx.closePath(); ctx.fill();
+    } else if (heroId === 'claude') {
+      // 脑后黑金十字结 + 漂浮魔导星象古书！
+      ctx.fillStyle = '#291a12'; ctx.strokeStyle = ink; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(finDir * 14, -18, 5, 3.4, finDir * 0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath(); ctx.arc(finDir * 14, -18, 2, 0, Math.PI * 2); ctx.fill();
+      // 漂浮魔导古书
+      const bookY = -6 + Math.sin(time * 4.5) * 3;
+      ctx.save();
+      ctx.translate(-finDir * 23, bookY);
+      ctx.rotate(-finDir * 0.2);
+      ctx.fillStyle = '#3b2417'; ctx.strokeStyle = ink; ctx.lineWidth = 2;
+      roundRect(ctx, -6, -8, 12, 16, 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.4;
+      ctx.strokeRect(-4, -6, 8, 12);
+      ctx.restore();
+    } else {
+      // 汐鲸：专属发带 + 鲸鱼鳍耳饰 + 主题发饰
+      ctx.fillStyle = s.id === 'aurora' ? '#312e81' : s.id === 'sakura' ? '#fff1f5' : '#ffffff';
       ctx.strokeStyle = ink;
-      ctx.lineWidth = 1.6;
-      for (let k = 0; k < 5; k++) {
-        const a = (k * Math.PI * 2) / 5;
+      ctx.lineWidth = 2.5;
+      for (let i = -2; i <= 2; i++) {
+        const a = -Math.PI / 2 + i * 0.36;
         ctx.beginPath();
-        ctx.arc(finDir * 14 + Math.cos(a) * 3.2, -16.5 + Math.sin(a) * 3.2, 2.3, 0, Math.PI * 2);
+        ctx.arc(Math.cos(a) * 16.5, -11.5 + Math.sin(a) * 15.5, 5.2, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
       }
-      ctx.fillStyle = '#fde047';
+      ctx.fillStyle = s.tail;
       ctx.beginPath();
-      ctx.arc(finDir * 14, -16.5, 1.8, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (s.id === 'aurora') {
-      // 极光星芒发饰 + 头顶金新月
-      ctx.fillStyle = '#5eead4';
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(finDir * 14, -22); ctx.lineTo(finDir * 16, -18); ctx.lineTo(finDir * 19, -16.5);
-      ctx.lineTo(finDir * 16, -15); ctx.lineTo(finDir * 14, -11); ctx.lineTo(finDir * 12, -15);
-      ctx.lineTo(finDir * 9, -16.5); ctx.lineTo(finDir * 12, -18);
+      ctx.moveTo(finDir * 15, -14);
+      ctx.quadraticCurveTo(finDir * 27, -12, finDir * 28, -5);
+      ctx.quadraticCurveTo(finDir * 21, -2.5, finDir * 14, -8);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-    } else {
-      ctx.fillStyle = s.ribbon;
-      ctx.beginPath();
-      ctx.ellipse(finDir * 13.5, -17, 4.6, 3.2, finDir * 0.3, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
 
-    // 皇家皮肤专属：头顶闪亮迷你鎏金小王冠！
-    if (s.id === 'royal') {
-      ctx.save();
-      ctx.translate(finDir * 6, -30);
-      ctx.rotate(finDir * 0.22);
-      ctx.fillStyle = '#fbbf24';
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(-6.5, 3);
-      ctx.lineTo(-7.5, -4);
-      ctx.lineTo(-2.8, 0);
-      ctx.lineTo(0, -6);
-      ctx.lineTo(2.8, 0);
-      ctx.lineTo(7.5, -4);
-      ctx.lineTo(6.5, 3);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#ef4444';
-      ctx.beginPath();
-      ctx.arc(0, 0.2, 1.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+      if (s.id === 'sakura') {
+        ctx.fillStyle = '#fbcfe8';
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 1.6;
+        for (let k = 0; k < 5; k++) {
+          const a = (k * Math.PI * 2) / 5;
+          ctx.beginPath();
+          ctx.arc(finDir * 14 + Math.cos(a) * 3.2, -16.5 + Math.sin(a) * 3.2, 2.3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(finDir * 14, -16.5, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (s.id === 'aurora') {
+        ctx.fillStyle = '#5eead4';
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(finDir * 14, -22); ctx.lineTo(finDir * 16, -18); ctx.lineTo(finDir * 19, -16.5);
+        ctx.lineTo(finDir * 16, -15); ctx.lineTo(finDir * 14, -11); ctx.lineTo(finDir * 12, -15);
+        ctx.lineTo(finDir * 9, -16.5); ctx.lineTo(finDir * 12, -18);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = s.ribbon;
+        ctx.beginPath();
+        ctx.ellipse(finDir * 13.5, -17, 4.6, 3.2, finDir * 0.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      if (s.id === 'royal') {
+        ctx.save();
+        ctx.translate(finDir * 6, -30);
+        ctx.rotate(finDir * 0.22);
+        ctx.fillStyle = '#fbbf24';
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-6.5, 3); ctx.lineTo(-7.5, -4); ctx.lineTo(-2.8, 0); ctx.lineTo(0, -6); ctx.lineTo(2.8, 0); ctx.lineTo(7.5, -4); ctx.lineTo(6.5, 3);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath(); ctx.arc(0, 0.2, 1.5, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
     }
 
     // 超大软糯团子脸蛋（1.5头身超可爱大头！）
@@ -2877,10 +3408,10 @@ const Art = (() => {
     ctx.ellipse(10.5 + lookX * 0.35, -5.2, 3.8, 2.2, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // 水灵大眼睛（根据状态切换超萌表情！）
+    // 水灵大眼睛（结合皮肤专属 defaultExpr 呈现不同神态！）
     const eyeOffsets = [-6.8, 6.8];
+    const expr = s.defaultExpr || 'happy';
     if (p.hurtFlash > 0) {
-      // 受伤俏皮 > < 眼
       ctx.strokeStyle = ink;
       ctx.lineWidth = 2.1;
       ctx.lineCap = 'round';
@@ -2889,7 +3420,6 @@ const Art = (() => {
       ctx.moveTo(9.5 + lookX, -11.5); ctx.lineTo(4.5 + lookX, -9); ctx.lineTo(9.5 + lookX, -6.5);
       ctx.stroke();
     } else if (p.joyFlash > 0) {
-      // 出金/出红开心 ^ ^ 星星眼
       ctx.strokeStyle = ink;
       ctx.lineWidth = 2.3;
       ctx.lineCap = 'round';
@@ -2898,55 +3428,85 @@ const Art = (() => {
         ctx.arc(ex + lookX, -7.5 + lookY, 3.6, Math.PI * 1.12, Math.PI * 1.88);
         ctx.stroke();
       });
-      // 头顶冒出小星星
       ctx.fillStyle = '#fde047';
       ctx.beginPath();
       ctx.arc(-18, -28 + Math.sin(time * 12) * 2, 3.5, 0, Math.PI * 2);
       ctx.arc(18, -26 - Math.sin(time * 12) * 2, 2.8, 0, Math.PI * 2);
       ctx.fill();
     } else {
-      eyeOffsets.forEach(ex => {
+      const isCool = expr === 'cool' || expr === 'sharp';
+      eyeOffsets.forEach((ex, idx) => {
         const cx = ex + lookX;
         const cy = -8.6 + lookY;
-        // 眼白 + 大虹膜 + 浅蓝下月牙 + 大高光
+        if (expr === 'wink' && idx === 1) {
+          // 樱潮 / 糖霜皮肤专属：右眼俏皮眨眼 Wink！
+          ctx.strokeStyle = ink;
+          ctx.lineWidth = 2.3;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.arc(cx, cy + 1, 3.5, Math.PI * 1.12, Math.PI * 1.88);
+          ctx.stroke();
+          return;
+        }
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
-        ctx.ellipse(cx, cy, 4.3, 4.7, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx, cy, 4.3, isCool ? 3.2 : 4.7, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = s.eyeMain;
         ctx.beginPath();
-        ctx.ellipse(cx, cy + 0.3, 3.6, 4.1, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx, cy + 0.3, 3.6, isCool ? 2.8 : 4.1, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = s.eyeLight;
         ctx.beginPath();
-        ctx.ellipse(cx, cy + 1.9, 2.4, 1.5, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx, cy + (isCool ? 1.3 : 1.9), 2.3, 1.3, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = '#18223d';
         ctx.beginPath();
-        ctx.arc(cx, cy, 1.7, 0, Math.PI * 2);
+        ctx.arc(cx, cy, 1.6, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
-        ctx.arc(cx - 1.5, cy - 1.7, 1.55, 0, Math.PI * 2);
+        ctx.arc(cx - 1.5, cy - 1.5, 1.45, 0, Math.PI * 2);
         ctx.fill();
-        ctx.beginPath();
-        ctx.arc(cx + 1.4, cy + 1.6, 0.75, 0, Math.PI * 2);
-        ctx.fill();
-        // 弯弯深色上睫毛
         ctx.strokeStyle = ink;
         ctx.lineWidth = 2.0;
         ctx.beginPath();
-        ctx.arc(cx, cy + 0.5, 4.5, Math.PI * 1.12, Math.PI * 1.88);
+        if (isCool) {
+          ctx.moveTo(cx - 4.4, cy - 2.3); ctx.lineTo(cx + 4.4, cy - 2.3);
+        } else {
+          ctx.arc(cx, cy + 0.5, 4.5, Math.PI * 1.12, Math.PI * 1.88);
+        }
         ctx.stroke();
       });
     }
 
-    // 甜甜小嘴巴
+    // 随皮肤表情变化的小嘴巴
     if (p.hurtFlash > 0) {
       ctx.strokeStyle = ink;
       ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.arc(lookX * 0.6, -2.6, 2.1, Math.PI * 1.1, Math.PI * 1.9);
+      ctx.stroke();
+    } else if (expr === 'cat') {
+      // 星猫专属 :3 俏皮猫嘴
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(lookX * 0.6 - 1.8, -4.4, 1.8, 0.1 * Math.PI, 0.95 * Math.PI);
+      ctx.arc(lookX * 0.6 + 1.8, -4.4, 1.8, 0.05 * Math.PI, 0.9 * Math.PI);
+      ctx.stroke();
+    } else if (expr === 'serene' || expr === 'gentle' || expr === 'cool' || expr === 'sharp') {
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(lookX * 0.6, -5.0, 2.3, 0.18 * Math.PI, 0.82 * Math.PI);
+      ctx.stroke();
+    } else if (expr === 'smug') {
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(lookX * 0.6 - 2.6, -3.8);
+      ctx.quadraticCurveTo(lookX * 0.6 + 0.4, -2.2, lookX * 0.6 + 3.0, -4.6);
       ctx.stroke();
     } else {
       ctx.fillStyle = '#e86f7c';
@@ -3369,6 +3929,132 @@ const Art = (() => {
       ctx.arc(-6, -2.5, 3, 0, Math.PI * 2);
       ctx.arc(6, -2.5, 3, 0, Math.PI * 2);
       ctx.fill();
+    } else if (e.typeId === 'doubao') {
+      // ===== 精英怪：豆包拟人形象（棕色波波头 + 标志浅蓝圆耳大耳机 + 蓝白卫衣 + 漂浮AI语音气泡） =====
+      const fl = e.hitFlash > 0;
+      ctx.save();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.globalAlpha = 0.45 + Math.sin(time * 6) * 0.15;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.arc(0, 0, 29, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = fl ? '#ffffff' : '#38bdf8';
+      roundRect(ctx, -14, 3, 28, 16, 7);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      roundRect(ctx, -7, 5, 14, 11, 4);
+      ctx.fill();
+
+      ctx.fillStyle = fl ? '#ffffff' : '#6b442a';
+      ctx.beginPath();
+      ctx.ellipse(0, -8, 19.5, 18.5, 0, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = '#fff2eb';
+      ctx.beginPath();
+      ctx.arc(0, -8, 14.5, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255, 140, 160, 0.52)';
+      ctx.beginPath(); ctx.ellipse(-8, -4.5, 3, 1.8, 0, 0, Math.PI * 2); ctx.ellipse(8, -4.5, 3, 1.8, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#2b1e24';
+      ctx.beginPath(); ctx.ellipse(-5.2, -8, 2.6, 3.3, 0, 0, Math.PI * 2); ctx.ellipse(5.2, -8, 2.6, 3.3, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(-6, -9.2, 1.1, 0, Math.PI * 2); ctx.arc(4.4, -9.2, 1.1, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#2b1e24'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(0, -4.5, 2.8, 0.12 * Math.PI, 0.88 * Math.PI); ctx.stroke();
+
+      ctx.fillStyle = fl ? '#ffffff' : '#6b442a';
+      ctx.beginPath();
+      ctx.arc(0, -10.5, 15.2, Math.PI * 1.05, Math.PI * 1.95);
+      ctx.lineTo(12, -10); ctx.lineTo(5, -13); ctx.lineTo(0, -9.5); ctx.lineTo(-5, -13); ctx.lineTo(-12, -10);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+
+      // 标志性超大浅蓝圆耳大耳机
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4.2;
+      ctx.beginPath(); ctx.arc(0, -10, 19.5, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
+      ctx.strokeStyle = '#182442'; ctx.lineWidth = 2.2;
+      ctx.fillStyle = '#e0f2fe';
+      ctx.beginPath(); ctx.ellipse(-18, -8, 5.5, 8.2, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(18, -8, 5.5, 8.2, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#0ea5e9';
+      ctx.beginPath(); ctx.ellipse(-18, -8, 2.8, 4.6, 0, 0, Math.PI * 2); ctx.ellipse(18, -8, 2.8, 4.6, 0, 0, Math.PI * 2); ctx.fill();
+
+      // 身边漂浮蓝色 AI 对话气泡
+      const bY = -22 + Math.sin(time * 6) * 3;
+      ctx.fillStyle = '#38bdf8';
+      roundRect(ctx, 18, bY - 7, 16, 11, 5);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(22.5, bY - 1.5, 1.3, 0, Math.PI * 2); ctx.arc(26, bY - 1.5, 1.3, 0, Math.PI * 2); ctx.arc(29.5, bY - 1.5, 1.3, 0, Math.PI * 2); ctx.fill();
+    } else if (e.typeId === 'muscle_liang') {
+      // ===== 隐藏 BOSS：肌肉形态梁文峰（细框反光眼镜 + 超夸张Q版倒三角肌肉猛男 + 麒麟臂 + 深蓝DS背心 + 算力气场！） =====
+      const fl = e.hitFlash > 0;
+      const flex = Math.sin(time * (e.enraged ? 14 : 6)) * 2.5;
+
+      ctx.save();
+      ctx.strokeStyle = e.enraged ? '#fbbf24' : '#38bdf8';
+      ctx.globalAlpha = 0.62;
+      ctx.lineWidth = 3.5;
+      for (let k = 0; k < 6; k++) {
+        const a = time * 4 + (k * Math.PI) / 3;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * 38, Math.sin(a) * 38);
+        ctx.lineTo(Math.cos(a) * (48 + Math.sin(time * 12 + k) * 6), Math.sin(a) * (48 + Math.sin(time * 12 + k) * 6));
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.fillStyle = fl ? '#ffffff' : '#fcd5b5';
+      ctx.strokeStyle = '#182442';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.ellipse(-34, 4 - flex * 0.4, 15, 12, -0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(-42, 16 + flex, 11.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(34, 4 + flex * 0.4, 15, 12, 0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(42, 16 - flex, 11.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = fl ? '#ffffff' : '#1d4ed8';
+      ctx.beginPath();
+      ctx.moveTo(-30, -8); ctx.lineTo(30, -8); ctx.lineTo(20, 26); ctx.lineTo(-20, 26);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      ctx.strokeStyle = '#60a5fa'; ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(-11, 3, 10, 0.1 * Math.PI, 0.9 * Math.PI);
+      ctx.arc(11, 3, 10, 0.1 * Math.PI, 0.9 * Math.PI);
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('DS', 0, 20);
+
+      ctx.strokeStyle = '#182442'; ctx.lineWidth = 3.0;
+      ctx.fillStyle = fl ? '#ffffff' : '#ffe3cc';
+      ctx.beginPath(); ctx.ellipse(0, -21, 17, 15.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(0, -24, 17.5, Math.PI * 0.95, Math.PI * 2.05);
+      ctx.lineTo(14, -22); ctx.lineTo(6, -27); ctx.lineTo(-2, -23); ctx.lineTo(-10, -27); ctx.lineTo(-15, -22);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      // 细框反光眼镜（动漫必杀闪白光！）
+      ctx.fillStyle = e.enraged ? '#fef08a' : '#e0f2fe';
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.1;
+      roundRect(ctx, -13.5, -24, 11.5, 7.5, 2.5); ctx.fill(); ctx.stroke();
+      roundRect(ctx, 2, -24, 11.5, 7.5, 2.5); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-2, -20.5); ctx.lineTo(2, -20.5); ctx.stroke();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-11, -18); ctx.lineTo(-6, -23);
+      ctx.moveTo(4.5, -18); ctx.lineTo(9.5, -23);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#182442'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(0, -13.5, 4.5, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
     } else {
       // BOSS：深渊鲸影·利维坦 MK-II
       ctx.save();
@@ -3446,17 +4132,45 @@ const Art = (() => {
       ctx.restore();
     }
 
-    // 血条（受伤或 Boss 时显示）
-    if (e.hp < e.maxHp || e.isBoss) {
-      const bw = e.isBoss ? 78 : 38;
+    // 精英/Boss 趣味头顶语音气泡
+    if (e.sayTimer > 0 && e.sayText) {
+      ctx.save();
+      ctx.translate(0, -e.radius - 38);
+      ctx.font = 'bold 11.5px "PingFang SC", "Microsoft YaHei", sans-serif';
+      const cw = ctx.measureText(e.sayText).width + 16;
+      ctx.fillStyle = e.isSecretBoss ? '#fef08a' : '#e0f2fe';
+      ctx.strokeStyle = '#182442';
+      ctx.lineWidth = 2;
+      roundRect(ctx, -cw / 2, -11, cw, 21, 10);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = e.isSecretBoss ? '#b91c1c' : '#0369a1';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(e.sayText, 0, -0.5);
+      ctx.restore();
+    }
+
+    // 血条（受伤或 Boss/精英 时显示）
+    if (e.hp < e.maxHp || e.isBoss || e.isElite) {
+      const bw = e.isBoss ? 84 : e.isElite ? 56 : 38;
       const bh = e.isBoss ? 8 : 5.5;
       const by = -e.radius - 16;
       ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
       roundRect(ctx, -bw / 2 - 1.5, by - 1.5, bw + 3, bh + 3, 4);
       ctx.fill();
-      ctx.fillStyle = e.isBoss ? '#f43f5e' : '#fb7185';
+      ctx.fillStyle = e.isSecretBoss ? '#fbbf24' : e.isBoss ? '#f43f5e' : e.isElite ? '#38bdf8' : '#fb7185';
       roundRect(ctx, -bw / 2, by, Math.max(0, bw * (e.hp / e.maxHp)), bh, 2.5);
       ctx.fill();
+      if (e.isBoss || e.isElite) {
+        ctx.font = 'bold 10.5px "PingFang SC", "Microsoft YaHei", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.8;
+        ctx.strokeText(e.name, 0, by - 6);
+        ctx.fillStyle = e.isSecretBoss ? '#fde047' : e.isBoss ? '#fda4af' : '#bae6fd';
+        ctx.fillText(e.name, 0, by - 6);
+      }
     }
 
     ctx.restore();
@@ -4350,24 +5064,27 @@ const RaidEngine = (() => {
   function randInt(min, max) { return Math.floor(rand(min, max + 1)); }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
-  // 按稀有度权重与当前难度爆率抽取战利品
-  function rollLootItem(mapDef, tierBoost = 0, forceMythic = false, diffDef = DIFFICULTIES[1]) {
+  // 按稀有度权重与当前难度爆率抽取战利品（已收紧出货率，让大金/大红真正稀缺刺激！）
+  function rollLootItem(mapDef, tierBoost = 0, forceMythic = false, diffDef = DIFFICULTIES[1], specificId = null) {
     const d = diffDef || DIFFICULTIES[1];
     const totalMult = mapDef.lootMult * (d.valueMult || 1);
+    if (specificId && LOOT_BY_ID[specificId]) {
+      return makeLootInstance(LOOT_BY_ID[specificId], totalMult);
+    }
     if (forceMythic) {
-      const mythics = LOOT_ITEMS.filter(i => i.rarity === 'mythic');
+      const mythics = LOOT_ITEMS.filter(i => i.rarity === 'mythic' && i.id !== 'open_weights');
       return makeLootInstance(mythics[randInt(0, mythics.length - 1)], totalMult);
     }
     const base = mapDef.rarityBias;
-    const boost = tierBoost + (d.tierBoost || 0);
+    const boost = Math.max(-0.5, tierBoost + (d.tierBoost || 0));
     const rMult = d.rarityMult || 1;
     const weights = {
-      common:   Math.max(1.5, base.common - boost * 9.5),
-      uncommon: Math.max(3.0, base.uncommon - boost * 3.8),
-      rare:     Math.max(4.5, base.rare + boost * 3.8),
-      epic:     Math.max(2.0, (base.epic + boost * 5.6) * (0.8 + 0.2 * rMult)),
-      legend:   Math.max(0.8, (base.legend + boost * 4.8) * rMult),
-      mythic:   Math.max(0.25, (base.mythic + boost * 3.0) * rMult),
+      common:   Math.max(8.0, base.common - boost * 6.0),
+      uncommon: Math.max(8.0, base.uncommon - boost * 2.0),
+      rare:     Math.max(6.0, base.rare + boost * 2.8),
+      epic:     Math.max(2.0, (base.epic + boost * 2.4) * (0.85 + 0.15 * rMult)),
+      legend:   Math.max(0.4, (base.legend + boost * 1.45) * rMult),
+      mythic:   Math.max(0.08, (base.mythic + boost * 0.42) * rMult),
     };
     const entries = Object.entries(weights);
     const total = entries.reduce((s, [, w]) => s + w, 0);
@@ -4377,7 +5094,7 @@ const RaidEngine = (() => {
       r -= w;
       if (r <= 0) { chosenRarity = rid; break; }
     }
-    const pool = LOOT_ITEMS.filter(i => i.rarity === chosenRarity);
+    const pool = LOOT_ITEMS.filter(i => i.rarity === chosenRarity && i.id !== 'open_weights');
     const itemDef = pool[randInt(0, pool.length - 1)] || LOOT_ITEMS[0];
     return makeLootInstance(itemDef, totalMult);
   }
@@ -4650,6 +5367,8 @@ const RaidEngine = (() => {
         typeId,
         name: def.name,
         isBoss: !!def.isBoss,
+        isElite: !!def.isElite,
+        isSecretBoss: !!def.isSecretBoss,
         x, y,
         vx: 0, vy: 0,
         radius: def.radius,
@@ -4674,6 +5393,9 @@ const RaidEngine = (() => {
         lungeDy: 0,
         enraged: false,
         summoned: false,
+        sayText: '',
+        sayTimer: 0,
+        sayCd: rand(2.5, 5.0),
         angle: rand(0, Math.PI * 2),
         fireCd: rand(0.3, 0.85),
         state: 'patrol', // patrol | chase
@@ -4694,7 +5416,6 @@ const RaidEngine = (() => {
 
     if (mapDef.hasBoss) {
       spawnEnemy('boss', map.W / 2, map.H / 2);
-      // Boss 身旁配精英护卫（简单难度1名，普通/困难2名，高难3名）
       spawnEnemy('crab', map.W / 2 - 120, map.H / 2 + 70);
       if (diffDef.id !== 'easy') spawnEnemy('octo', map.W / 2 + 120, map.H / 2 - 70);
       if (diffDef.id === 'extreme') spawnEnemy('crab', map.W / 2 + 110, map.H / 2 + 80);
@@ -4705,6 +5426,19 @@ const RaidEngine = (() => {
     } else {
       spawnEnemy(diffDef.id === 'easy' ? 'octo' : 'crab', map.W / 2, map.H / 2);
       if (diffDef.id === 'extreme') spawnEnemy('crab', map.W / 2 + 75, map.H / 2);
+    }
+
+    // 在关键高价值房间刷新精英怪「豆包 · 语音精英」！
+    const doubaoSpots = [
+      { x: map.W - 360, y: 290 },
+      { x: 355, y: 290 },
+    ];
+    const doubaoCount = mapDef.id === 'shallow_station' ? 1 : 2;
+    for (let i = 0; i < doubaoCount; i++) {
+      const sp = doubaoSpots[i];
+      if (!circleHitsWalls(sp.x, sp.y, 28, map.walls)) {
+        spawnEnemy('doubao', sp.x, sp.y);
+      }
     }
 
     const pool = mapDef.id === 'shallow_station'
@@ -4727,16 +5461,28 @@ const RaidEngine = (() => {
 
     clearSeed();
 
+    const activeSkin = Art.getSkin(config.skinId || 'azure');
+    const heroDef = (typeof HERO_BY_ID !== 'undefined' && HERO_BY_ID[activeSkin.heroId]) || HEROES[0];
+    const playerMaxHp = Math.max(80, 100 + (heroDef.hpBonus || 0));
+
     state = {
       raidSeed,
       mapDef,
       diffDef,
+      heroDef,
       map,
-      skinId: config.skinId || 'azure',
+      skinId: activeSkin.id,
       time: 0,
       timeLeft: mapDef.duration,
       kills: 0,
+      killCombo: 0,
+      killComboTimer: 0,
       bossKilled: false,
+      secretBossSpawned: false,
+      secretBossKilled: false,
+      doubaoKilled: false,
+      searchedBoxes: 0,
+      searchedSafes: 0,
       ended: false,
       remotePlayers: new Map(),
       netSyncAccum: 0,
@@ -4750,8 +5496,8 @@ const RaidEngine = (() => {
         vy: 0,
         radius: 19,
         angle: -0.4,
-        hp: 100,
-        maxHp: 100,
+        hp: playerMaxHp,
+        maxHp: playerMaxHp,
         shield: armor.maxShield,
         maxShield: armor.maxShield,
         armor,
@@ -4763,8 +5509,9 @@ const RaidEngine = (() => {
         dashCd: 0,
         dashDx: 0,
         dashDy: 0,
+        speedBoostTimer: 0,
         skillCd: 0,
-        skillMaxCd: 11,
+        skillMaxCd: heroDef.skillCd || 11,
         medkits: config.medkits || 2,
         recoil: 0,
         muzzleFlash: 0,
@@ -5040,39 +5787,164 @@ const RaidEngine = (() => {
     if (p.skillCd > 0) return;
     p.skillCd = p.skillMaxCd;
     const s = Art.getSkin(state.skinId);
-    SFX.whaleSong();
+    const heroId = s.heroId || 'whale';
+    SFX.heroSkill(heroId);
     state.camera.shake = Math.max(state.camera.shake, 7);
 
-    const waveRadius = 245;
-    state.shockwaves.push({ x: p.x, y: p.y, r: 22, maxR: waveRadius, life: 0.48, maxLife: 0.48, color: s.skillColor });
-
-    // 清除范围内敌方子弹！
-    let cleared = 0;
-    state.bullets = state.bullets.filter(b => {
-      if (!b.fromPlayer && Math.hypot(b.x - p.x, b.y - p.y) <= waveRadius) {
-        cleared++;
-        spawnParticle(b.x, b.y, rand(-50, 50), rand(-50, 50), 5, s.skillColor, 0.35, 'bubble');
-        return false;
+    if (heroId === 'gpt') {
+      // 星龙 GPT：龙息星核脉冲（285px 超大范围冰蓝星爆 + 清弹 + 冻结减速 3.6秒 + 回28护盾）
+      const waveRadius = 285;
+      state.shockwaves.push({ x: p.x, y: p.y, r: 22, maxR: waveRadius, life: 0.52, maxLife: 0.52, color: s.skillColor });
+      let cleared = 0;
+      state.bullets = state.bullets.filter(b => {
+        if (!b.fromPlayer && Math.hypot(b.x - p.x, b.y - p.y) <= waveRadius) {
+          cleared++;
+          spawnParticle(b.x, b.y, rand(-60, 60), rand(-60, 60), 5, '#e0e7ff', 0.4, 'bubble');
+          return false;
+        }
+        return true;
+      });
+      state.enemies.forEach(e => {
+        const dist = Math.hypot(e.x - p.x, e.y - p.y);
+        if (dist <= waveRadius) {
+          e.slowTimer = Math.max(e.slowTimer || 0, 3.6);
+          e.stunTimer = Math.max(e.stunTimer, e.isBoss ? 0.6 : 1.3);
+          damageEnemy(e, 46, true);
+        }
+      });
+      p.shield = Math.min(p.maxShield, p.shield + 28);
+      spawnFloatText(p.x, p.y - 42, cleared > 0 ? `🐉 龙息星爆 · 破弹x${cleared}!` : '🐉 龙息星核脉冲!', s.skillColor, true);
+    } else if (heroId === 'gemini') {
+      // 星猫 Gemini：双子星陨齐射（6 枚追踪星辰光刃 + 3 秒疾风加速 + 近身清弹）
+      const waveRadius = 155;
+      state.shockwaves.push({ x: p.x, y: p.y, r: 16, maxR: waveRadius, life: 0.36, maxLife: 0.36, color: s.skillColor });
+      state.bullets = state.bullets.filter(b => b.fromPlayer || Math.hypot(b.x - p.x, b.y - p.y) > waveRadius);
+      p.speedBoostTimer = 3.2;
+      for (let k = 0; k < 6; k++) {
+        const ba = p.angle + (k * Math.PI * 2) / 6;
+        state.bullets.push({
+          fromPlayer: true,
+          x: p.x + Math.cos(ba) * 20,
+          y: p.y + Math.sin(ba) * 20,
+          vx: Math.cos(ba) * 580,
+          vy: Math.sin(ba) * 580,
+          damage: 38,
+          color: s.skillColor,
+          radius: 7,
+          homing: true,
+          hitIds: new Set(),
+          distLeft: 760,
+          type: 'BOOMERANG',
+          spin: 0,
+        });
       }
-      return true;
-    });
-
-    // 击退 + 晕眩 + 伤害敌人
-    state.enemies.forEach(e => {
-      const dist = Math.hypot(e.x - p.x, e.y - p.y);
-      if (dist <= waveRadius) {
-        const ang = Math.atan2(e.y - p.y, e.x - p.x);
-        moveWithSlide(e, Math.cos(ang) * (e.isBoss ? 22 : 64), Math.sin(ang) * (e.isBoss ? 22 : 64), state.map.walls);
-        e.stunTimer = Math.max(e.stunTimer, e.isBoss ? 0.9 : 2.1);
-        damageEnemy(e, 38, true);
+      spawnFloatText(p.x, p.y - 42, '✨ 双子星陨 · 疾风加速!', s.skillColor, true);
+    } else if (heroId === 'claude') {
+      // 绯典 Claude：圣典星阵结界（立刻回复 32 生命 + 24 护盾 + 金色圣阵清弹落雷惩戒）
+      const waveRadius = 260;
+      state.shockwaves.push({ x: p.x, y: p.y, r: 24, maxR: waveRadius, life: 0.56, maxLife: 0.56, color: '#fbbf24' });
+      state.bullets = state.bullets.filter(b => b.fromPlayer || Math.hypot(b.x - p.x, b.y - p.y) > waveRadius);
+      p.hp = Math.min(p.maxHp, p.hp + 32);
+      p.shield = Math.min(p.maxShield, p.shield + 24);
+      state.enemies.forEach(e => {
+        if (Math.hypot(e.x - p.x, e.y - p.y) <= waveRadius) {
+          state.lightningArcs.push({ x1: e.x, y1: e.y - 110, x2: e.x, y2: e.y, life: 0.30, maxLife: 0.30 });
+          e.stunTimer = Math.max(e.stunTimer, e.isBoss ? 0.5 : 1.4);
+          damageEnemy(e, 44, true);
+        }
+      });
+      for (let i = 0; i < 16; i++) {
+        spawnParticle(p.x + rand(-24, 24), p.y + rand(-24, 24), rand(-40, 40), rand(-80, -20), 6, '#fde047', 0.65, 'star');
       }
-    });
+      spawnFloatText(p.x, p.y - 42, '📖 圣典结界 +32HP!', '#fbbf24', true);
+    } else {
+      // 汐鲸 DeepSeek：鲸歌冲击波（清弹 + 击退晕眩 + 回 20 护盾）
+      const waveRadius = 245;
+      state.shockwaves.push({ x: p.x, y: p.y, r: 22, maxR: waveRadius, life: 0.48, maxLife: 0.48, color: s.skillColor });
+      let cleared = 0;
+      state.bullets = state.bullets.filter(b => {
+        if (!b.fromPlayer && Math.hypot(b.x - p.x, b.y - p.y) <= waveRadius) {
+          cleared++;
+          spawnParticle(b.x, b.y, rand(-50, 50), rand(-50, 50), 5, s.skillColor, 0.35, 'bubble');
+          return false;
+        }
+        return true;
+      });
+      state.enemies.forEach(e => {
+        const dist = Math.hypot(e.x - p.x, e.y - p.y);
+        if (dist <= waveRadius) {
+          const ang = Math.atan2(e.y - p.y, e.x - p.x);
+          moveWithSlide(e, Math.cos(ang) * (e.isBoss ? 22 : 64), Math.sin(ang) * (e.isBoss ? 22 : 64), state.map.walls);
+          e.stunTimer = Math.max(e.stunTimer, e.isBoss ? 0.9 : 2.1);
+          damageEnemy(e, 38, true);
+        }
+      });
+      p.shield = Math.min(p.maxShield, p.shield + 20);
+      spawnFloatText(p.x, p.y - 40, cleared > 0 ? `🐳 鲸歌破弹 x${cleared}!` : '🐳 鲸歌冲击波!', s.skillColor);
+    }
 
-    // 同时给汐鲸回复少量潮汐护盾
-    p.shield = Math.min(p.maxShield, p.shield + 20);
-    spawnFloatText(p.x, p.y - 40, cleared > 0 ? `🐳 鲸歌破弹 x${cleared}!` : '🐳 鲸歌冲击波!', s.skillColor);
     if (typeof Net !== 'undefined') {
       Net.sendGame({ t: 'skill', x: Math.round(p.x), y: Math.round(p.y), skinId: state.skinId });
+    }
+  }
+
+  // 暗藏隐藏 Boss 触发器（不对外明示条件，达成后震撼现身！）
+  function checkSecretBossTrigger() {
+    if (!state || state.ended || state.secretBossSpawned) return;
+    const lootVal = state.bag.reduce((s, i) => s + i.value, 0) + state.safe.reduce((s, i) => s + i.value, 0);
+    const condA = state.searchedSafes >= 2 && state.kills >= 6;
+    const condB = state.doubaoKilled && lootVal >= 90000;
+    const condC = state.searchedBoxes >= 7 && state.kills >= 7;
+    if (!condA && !condB && !condC) return;
+
+    state.secretBossSpawned = true;
+    const p = state.player;
+    const d = state.diffDef || DIFFICULTIES[1];
+    const def = ENEMY_TYPES.muscle_liang;
+    let sx = state.map.W / 2;
+    let sy = state.map.H / 2;
+    for (let tries = 0; tries < 28; tries++) {
+      const a = rand(0, Math.PI * 2);
+      const dist = rand(360, 480);
+      const cx = clamp(p.x + Math.cos(a) * dist, 120, state.map.W - 120);
+      const cy = clamp(p.y + Math.sin(a) * dist, 120, state.map.H - 120);
+      if (!circleHitsWalls(cx, cy, 44, state.map.walls)) { sx = cx; sy = cy; break; }
+    }
+
+    const sHp = Math.round(def.hp * d.hpMult);
+    state.enemies.push({
+      id: 'en_secret_liang',
+      typeId: 'muscle_liang',
+      name: def.name,
+      isBoss: true,
+      isElite: false,
+      isSecretBoss: true,
+      x: sx, y: sy, vx: 0, vy: 0,
+      radius: def.radius,
+      hp: sHp, maxHp: sHp,
+      speed: Math.round(def.speed * d.speedMult),
+      damage: Math.max(8, Math.round(def.damage * d.dmgMult)),
+      fireRate: Math.max(0.28, +(def.fireRate * d.fireRateMult).toFixed(2)),
+      burstCount: 1, burstLeft: 0, burstTick: 0,
+      pellets: def.pellets, spread: def.spread,
+      bulletSpeed: Math.round(def.bulletSpeed * d.bulletSpeedMult),
+      range: def.range, sight: def.sight,
+      armorReduce: def.armorReduce,
+      canLunge: true, lungeCd: 2.8, lungeTimer: 0, lungeDx: 0, lungeDy: 0,
+      enraged: false, summoned: false,
+      sayText: '感受到极致的开源算力了吗！',
+      sayTimer: 3.4, sayCd: 4.5,
+      angle: Math.atan2(p.y - sy, p.x - sx),
+      fireCd: 0.9, state: 'chase',
+      patrolTarget: { x: sx, y: sy }, patrolWait: 1,
+      alertBubble: 2.0, hitFlash: 0, stunTimer: 0, chargeTimer: 0, burstCd: 3.0, seed: 77,
+    });
+
+    SFX.secretBossSpawn();
+    state.camera.shake = 16;
+    state.shockwaves.push({ x: sx, y: sy, r: 20, maxR: 340, life: 0.7, maxLife: 0.7, color: '#fbbf24' });
+    if (callbacks.onToast) {
+      callbacks.onToast('⚡ 异常算力波动！神秘肌肉强敌【？？？ · 开源肌肉战神】破壁降临！！', 'mythic', 4800);
     }
   }
 
@@ -5085,16 +5957,22 @@ const RaidEngine = (() => {
     const c = state.nearestContainer;
     if (!c || c.items.length === 0) return;
 
-    // 医疗箱首次开启附赠 1 个曲奇医疗包！
-    if (c.medBonus && !c.searched) {
-      c.medBonus = false;
-      state.player.medkits++;
-      spawnFloatText(c.x, c.y - 26, '+1 曲奇医疗包 🍪', '#f472b6');
-      SFX.heal();
+    if (!c.searched) {
+      state.searchedBoxes++;
+      if (c.type === 'safe') state.searchedSafes++;
+      if (c.medBonus) {
+        c.medBonus = false;
+        state.player.medkits++;
+        spawnFloatText(c.x, c.y - 26, '+1 曲奇医疗包 🍪', '#f472b6');
+        SFX.heal();
+      }
+      c.searched = true;
+      SFX.openBox(c.type);
+      checkSecretBossTrigger();
+    } else {
+      SFX.uiClick();
     }
-    c.searched = true;
     state.openContainerId = c.id;
-    SFX.uiClick();
     if (callbacks.onContainerChange) callbacks.onContainerChange(c);
   }
 
@@ -5131,6 +6009,7 @@ const RaidEngine = (() => {
     }
 
     SFX.pickup();
+    checkSecretBossTrigger();
     if (typeof Net !== 'undefined') {
       Net.sendGame({ t: 'loot_take', cid: containerId, uid: item.uid });
     }
@@ -5244,7 +6123,7 @@ const RaidEngine = (() => {
     e.state = 'chase';
     // 呼叫附近队友协同包抄！
     alertNearbyEnemies(e.x, e.y, 340);
-    if (!fromRemote) SFX.hit();
+    if (!fromRemote) SFX.hit(crit);
     spawnFloatText(
       e.x + rand(-10, 10),
       e.y - e.radius - 6,
@@ -5258,11 +6137,21 @@ const RaidEngine = (() => {
       e.enraged = true;
       e.speed *= 1.24;
       e.fireRate *= 0.72;
-      state.camera.shake = Math.max(state.camera.shake, 10);
-      SFX.explosion();
-      state.shockwaves.push({ x: e.x, y: e.y, r: 20, maxR: 260, life: 0.55, maxLife: 0.55, color: '#ef4444' });
-      if (callbacks.onToast) {
-        callbacks.onToast('⚠️ 警告！【利维坦 MK-II】进入二阶段深渊狂暴，召唤章鱼护卫增援！', 'mythic', 3400);
+      state.camera.shake = Math.max(state.camera.shake, 11);
+      if (e.isSecretBoss) {
+        SFX.heavySlam();
+        e.sayText = 'MoE 算力超频 · 全力开源重拳！';
+        e.sayTimer = 3.5;
+        state.shockwaves.push({ x: e.x, y: e.y, r: 20, maxR: 310, life: 0.6, maxLife: 0.6, color: '#fbbf24' });
+        if (callbacks.onToast) {
+          callbacks.onToast('🔥【？？？ · 开源肌肉战神】进入二阶段「MoE 超频狂暴」！小心重拳砸地！', 'mythic', 3600);
+        }
+      } else {
+        SFX.explosion();
+        state.shockwaves.push({ x: e.x, y: e.y, r: 20, maxR: 260, life: 0.55, maxLife: 0.55, color: '#ef4444' });
+        if (callbacks.onToast) {
+          callbacks.onToast('⚠️ 警告！【利维坦 MK-II】进入二阶段深渊狂暴，召唤章鱼护卫增援！', 'mythic', 3400);
+        }
       }
       if (!e.summoned) {
         e.summoned = true;
@@ -5295,12 +6184,18 @@ const RaidEngine = (() => {
     }
 
     if (e.hp <= 0) {
-      SFX.enemyKill();
-      if (!fromRemote) state.kills++;
+      if (!fromRemote) {
+        state.kills++;
+        state.killCombo = state.killComboTimer > 0 ? state.killCombo + 1 : 1;
+        state.killComboTimer = 4.5;
+      }
+      SFX.enemyKill(state.killCombo || 1);
       if (e.isBoss) state.bossKilled = true;
+      if (e.isSecretBoss) state.secretBossKilled = true;
+      if (e.typeId === 'doubao') state.doubaoKilled = true;
       state.camera.shake = Math.max(state.camera.shake, e.isBoss ? 12 : 4.5);
 
-      for (let i = 0; i < (e.isBoss ? 32 : 14); i++) {
+      for (let i = 0; i < (e.isBoss ? 34 : 14); i++) {
         spawnParticle(e.x, e.y, rand(-180, 180), rand(-180, 180), rand(5, 11), i % 2 === 0 ? '#38bdf8' : '#fde047', rand(0.4, 0.8), 'star');
       }
 
@@ -5311,13 +6206,16 @@ const RaidEngine = (() => {
         const def = ENEMY_TYPES[e.typeId];
         const d = state.diffDef || DIFFICULTIES[1];
         const items = [];
-        if (def.guaranteedMythic) {
-          items.push(rollLootItem(state.mapDef, 3, true, d));
-          items.push(rollLootItem(state.mapDef, 2.5, d.id === 'extreme', d));
+        if (def.secretRewardId) {
+          items.push(rollLootItem(state.mapDef, 3, true, d, def.secretRewardId));
+          items.push(rollLootItem(state.mapDef, 2.2, false, d));
+        } else if (def.guaranteedMythic) {
+          items.push(rollLootItem(state.mapDef, 2.5, true, d));
+          if (d.id === 'extreme') items.push(rollLootItem(state.mapDef, 2.0, false, d));
         }
-        const extraRoll = (d.id === 'extreme' || (d.id === 'hard' && rnd() < 0.5)) ? 1 : 0;
+        const extraRoll = (d.id === 'extreme' || (d.id === 'hard' && rnd() < 0.45)) ? 1 : 0;
         for (let k = 0; k < def.lootRolls + extraRoll; k++) {
-          items.push(rollLootItem(state.mapDef, e.isBoss ? 2.4 : e.typeId === 'crab' ? 1.5 : 0.7, false, d));
+          items.push(rollLootItem(state.mapDef, e.isBoss ? 1.6 : e.isElite ? 1.25 : e.typeId === 'crab' ? 0.95 : 0.45, false, d));
         }
         clearSeed();
         state.map.containers.push({
@@ -5330,9 +6228,15 @@ const RaidEngine = (() => {
         });
       }
 
-      if (e.isBoss && callbacks.onToast) {
+      if (e.isSecretBoss && callbacks.onToast) {
+        callbacks.onToast('⚡ 传奇成就！你击败了隐藏强敌【？？？ · 开源肌肉战神】！快去拾取极秘大红！', 'mythic', 5200);
+      } else if (e.isBoss && callbacks.onToast) {
         callbacks.onToast('🏆 击破【深渊鲸影·利维坦】！快去舔包拿传说大红！', 'mythic');
+      } else if (e.typeId === 'doubao' && callbacks.onToast) {
+        callbacks.onToast('🎧 击败精英【豆包 · 语音精英】！快去拾取高价值礼盒～', 'good', 2600);
       }
+
+      checkSecretBossTrigger();
     }
   }
 
@@ -5621,6 +6525,8 @@ const RaidEngine = (() => {
     if (p.fireCd > 0) p.fireCd -= dt;
     if (p.dashCd > 0) p.dashCd -= dt;
     if (p.skillCd > 0) p.skillCd -= dt;
+    if (p.speedBoostTimer > 0) p.speedBoostTimer -= dt;
+    if (state.killComboTimer > 0) state.killComboTimer -= dt;
     if (p.recoil > 0) p.recoil = Math.max(0, p.recoil - dt * 7);
     if (p.muzzleFlash > 0) p.muzzleFlash -= dt;
     if (p.hurtFlash > 0) p.hurtFlash -= dt;
@@ -5639,8 +6545,10 @@ const RaidEngine = (() => {
       }
     }
 
-    // 移动计算（叠加护甲与轻重武器移速修正）
-    const baseSpeed = 235 * p.armor.speedMod * (p.weapon.speedMod || 1);
+    // 移动计算（叠加英雄特性、护甲、武器轻重与星猫疾风加速）
+    const heroSpd = (state.heroDef && state.heroDef.speedBonus) || 1;
+    const boostSpd = p.speedBoostTimer > 0 ? 1.32 : 1;
+    const baseSpeed = 235 * heroSpd * p.armor.speedMod * (p.weapon.speedMod || 1) * boostSpd;
     if (p.dashTimer > 0) {
       p.dashTimer -= dt;
       p.vx = p.dashDx * 560;
@@ -5730,7 +6638,7 @@ const RaidEngine = (() => {
             const prevStep = Math.floor(it.revealProgress * 4);
             it.revealProgress += dt / need;
             if (Math.floor(it.revealProgress * 4) > prevStep && it.revealProgress < 1) {
-              SFX.inspectTick();
+              SFX.inspectTick(it.rarity);
             }
             if (it.revealProgress >= 1) {
               it.revealProgress = 1;
@@ -5757,6 +6665,7 @@ const RaidEngine = (() => {
       if (e.hitFlash > 0) e.hitFlash -= dt;
       if (e.alertBubble > 0) e.alertBubble -= dt;
       if (e.slowTimer > 0) e.slowTimer -= dt;
+      if (e.sayTimer > 0) e.sayTimer -= dt;
       if (e.stunTimer > 0) { e.stunTimer -= dt; continue; }
       const slowMult = e.slowTimer > 0 ? 0.55 : 1;
 
@@ -5778,21 +6687,48 @@ const RaidEngine = (() => {
         const dirAng = Math.atan2(p.y - e.y, p.x - e.x);
         e.angle = ang;
 
-        // 章鱼突击手专属：墨汁突进冲锋！
+        // 精英怪「豆包」专属台词气泡 & 语音泡泡叮咚！
+        if (e.typeId === 'doubao') {
+          e.sayCd = (e.sayCd || 3) - dt;
+          if (e.sayCd <= 0) {
+            e.sayCd = rand(4.5, 7.2);
+            const lines = ['有什么可以帮您~', '正在为您生成弹幕!', '语音助手全速响应!', '豆包来拦截啦~'];
+            e.sayText = lines[randInt(0, lines.length - 1)];
+            e.sayTimer = 2.6;
+            if (distToP < 600) SFX.doubaoPing();
+          }
+        } else if (e.isSecretBoss) {
+          e.sayCd = (e.sayCd || 4) - dt;
+          if (e.sayCd <= 0) {
+            e.sayCd = rand(4.2, 6.8);
+            const lines = ['接招！开源重拳！', '算力就是肌肉！', 'MoE 全功率输出！', '低成本高爆发！'];
+            e.sayText = lines[randInt(0, lines.length - 1)];
+            e.sayTimer = 2.6;
+          }
+        }
+
+        // 突进冲锋（章鱼墨汁突进 / 隐藏Boss肌肉重拳冲锋）
         if (e.canLunge) {
           e.lungeCd -= dt;
           if (e.lungeTimer > 0) {
             e.lungeTimer -= dt;
-            moveWithSlide(e, e.lungeDx * e.speed * 2.35 * dt, e.lungeDy * e.speed * 2.35 * dt, walls);
-            if (Math.random() < 0.6) {
-              spawnParticle(e.x, e.y, rand(-30, 30), rand(-30, 30), 5, '#c084fc', 0.25, 'bubble');
+            moveWithSlide(e, e.lungeDx * e.speed * (e.isSecretBoss ? 2.6 : 2.35) * dt, e.lungeDy * e.speed * (e.isSecretBoss ? 2.6 : 2.35) * dt, walls);
+            if (Math.random() < 0.65) {
+              spawnParticle(e.x, e.y, rand(-30, 30), rand(-30, 30), 5, e.isSecretBoss ? '#fbbf24' : '#c084fc', 0.25, 'bubble');
             }
-          } else if (e.lungeCd <= 0 && canSee && distToP > 130 && distToP < 340) {
+            if (e.isSecretBoss && e.lungeTimer <= 0) {
+              // 冲锋落点震地重拳！
+              SFX.heavySlam();
+              state.camera.shake = Math.max(state.camera.shake, 9);
+              state.shockwaves.push({ x: e.x, y: e.y, r: 16, maxR: 160, life: 0.4, maxLife: 0.4, color: '#fbbf24' });
+              if (Math.hypot(p.x - e.x, p.y - e.y) <= 150) damagePlayer(e.damage + 5);
+            }
+          } else if (e.lungeCd <= 0 && canSee && distToP > 130 && distToP < (e.isSecretBoss ? 420 : 340)) {
             e.lungeCd = rand(3.2, 4.8);
-            e.lungeTimer = 0.28;
+            e.lungeTimer = e.isSecretBoss ? 0.34 : 0.28;
             e.lungeDx = Math.cos(dirAng);
             e.lungeDy = Math.sin(dirAng);
-            spawnFloatText(e.x, e.y - 28, '⚡突进!', '#e879f9');
+            spawnFloatText(e.x, e.y - 28, e.isSecretBoss ? '💪肌肉冲拳!' : '⚡突进!', e.isSecretBoss ? '#fde047' : '#e879f9');
           }
         }
 
@@ -5820,12 +6756,13 @@ const RaidEngine = (() => {
               vx: Math.cos(ba) * e.bulletSpeed,
               vy: Math.sin(ba) * e.bulletSpeed,
               damage: e.damage,
-              color: e.isBoss ? (e.enraged ? '#ef4444' : '#f43f5e') : e.typeId === 'crab' ? '#f97316' : '#fb7185',
-              radius: e.isBoss ? 6.8 : e.typeId === 'crab' ? 5.8 : 5,
+              color: e.isSecretBoss ? '#fbbf24' : e.typeId === 'doubao' ? '#38bdf8' : e.isBoss ? (e.enraged ? '#ef4444' : '#f43f5e') : e.typeId === 'crab' ? '#f97316' : '#fb7185',
+              radius: e.isBoss ? 6.8 : e.typeId === 'doubao' ? 6.2 : e.typeId === 'crab' ? 5.8 : 5,
               distLeft: e.range + 95,
             });
           }
-          SFX.shoot('ENEMY');
+          if (e.typeId === 'doubao') SFX.doubaoPing();
+          else SFX.shoot('ENEMY');
         };
 
         // 开火逻辑 & 2连发连射
@@ -5909,9 +6846,28 @@ const RaidEngine = (() => {
       }
     }
 
-    // 子弹更新与碰撞（支持反弹、冰霜减速、连锁闪电、吸血回盾、范围爆炸）
+    // 子弹更新与碰撞（支持星猫追踪、反弹、冰霜减速、连锁闪电、吸血回盾、范围爆炸）
     for (let i = state.bullets.length - 1; i >= 0; i--) {
       const b = state.bullets[i];
+      if (b.homing && b.fromPlayer) {
+        let bestE = null, bestD = 360;
+        for (const e of state.enemies) {
+          if (e.hp <= 0) continue;
+          const d = Math.hypot(e.x - b.x, e.y - b.y);
+          if (d < bestD) { bestD = d; bestE = e; }
+        }
+        if (bestE) {
+          const spd = Math.hypot(b.vx, b.vy) || 580;
+          const curA = Math.atan2(b.vy, b.vx);
+          const tgtA = Math.atan2(bestE.y - b.y, bestE.x - b.x);
+          let diff = tgtA - curA;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          const nextA = curA + clamp(diff, -dt * 7.5, dt * 7.5);
+          b.vx = Math.cos(nextA) * spd;
+          b.vy = Math.sin(nextA) * spd;
+        }
+      }
       const prevX = b.x;
       const prevY = b.y;
       const stepX = b.vx * dt;
@@ -6598,6 +7554,7 @@ const RaidEngine = (() => {
       safe: state.safe,
       autoAim: input.autoAim,
       diffDef: state.diffDef,
+      heroDef: state.heroDef,
       peerCount: state.remotePlayers.size,
     };
   }
@@ -6642,8 +7599,11 @@ const App = (() => {
       ownedArmors: ['cloth'],
       ownedBackpacks: ['pouch'],
       ownedSafeboxes: ['safe2'],
+      ownedHeroes: ['whale'],
       ownedSkins: ['azure'],
+      heroPicked: false,
       equipped: {
+        heroId: 'whale',
         weaponId: 'bubble_smg',
         armorId: 'cloth',
         backpackId: 'pouch',
@@ -6664,10 +7624,17 @@ const App = (() => {
 
   let save = loadSave();
   let activeTab = 'deploy';
-  let mascotMood = 'happy';
+  let mascotMood = 'default';
   let mascotLine = WHALE_LINES.lobby[0];
   let bagModalOpen = false;
   let currentContainer = null;
+  let skinViewHeroId = (save.equipped && save.equipped.heroId) || 'whale';
+  let registerHeroId = (save.equipped && save.equipped.heroId) || 'whale';
+
+  function getCurrentHero() {
+    const sk = Art.getSkin(save.equipped.skinId);
+    return HERO_BY_ID[sk.heroId] || HEROES[0];
+  }
 
   function loadSave() {
     try {
@@ -6675,12 +7642,21 @@ const App = (() => {
       if (!raw) return defaultSave();
       const parsed = JSON.parse(raw);
       const base = defaultSave();
-      return {
+      const merged = {
         ...base,
         ...parsed,
         equipped: { ...base.equipped, ...(parsed.equipped || {}) },
         stats: { ...base.stats, ...(parsed.stats || {}) },
       };
+      if (!Array.isArray(merged.ownedHeroes) || merged.ownedHeroes.length === 0) {
+        merged.ownedHeroes = ['whale'];
+      }
+      const sk = SKIN_BY_ID[merged.equipped.skinId] || SKINS[0];
+      merged.equipped.heroId = sk.heroId || 'whale';
+      if (!merged.ownedHeroes.includes(merged.equipped.heroId)) {
+        merged.ownedHeroes.push(merged.equipped.heroId);
+      }
+      return merged;
     } catch {
       return defaultSave();
     }
@@ -6731,7 +7707,8 @@ const App = (() => {
     $('topExtracts').textContent = `${save.stats.extracts}/${save.stats.raids}`;
     $('muteLobbyBtn').textContent = SFX.isMuted() ? '🔇 静音' : '🔊 音效';
 
-    // 鲸鱼娘立绘与气泡
+    // 当前英雄立绘与整备概要
+    const curHero = getCurrentHero();
     $('mascotStage').innerHTML = Art.renderWhalePortraitSVG(save.equipped.skinId, mascotMood);
     $('mascotSpeech').textContent = mascotLine;
 
@@ -6741,10 +7718,10 @@ const App = (() => {
     const sb = SAFEBOXES.find(x => x.id === save.equipped.safeboxId) || SAFEBOXES[0];
 
     $('loadoutSummary').innerHTML = `
+      <div class="loadout-row"><span>当前特工</span><strong>${curHero.badge} ${curHero.name}</strong></div>
+      <div class="loadout-row"><span>专属技能</span><strong>${curHero.skillIcon} ${curHero.skillName}</strong></div>
       <div class="loadout-row"><span>主武器</span><strong>${w.icon} ${w.name}</strong></div>
-      <div class="loadout-row"><span>护甲</span><strong>🛡️ ${a.name} (+${a.maxShield})</strong></div>
-      <div class="loadout-row"><span>背包</span><strong>🎒 ${b.slots} 格</strong></div>
-      <div class="loadout-row"><span>安全箱</span><strong>🔒 ${sb.slots} 格保底</strong></div>
+      <div class="loadout-row"><span>护甲/格数</span><strong>🛡️+${a.maxShield} · 🎒${b.slots} 🔒${sb.slots}</strong></div>
     `;
 
     const cloudSt = typeof Cloud !== 'undefined' ? Cloud.getSession() : { loggedIn: false };
@@ -6950,28 +7927,68 @@ const App = (() => {
   }
 
   function renderSkinsTab(panel) {
+    const viewHero = HERO_BY_ID[skinViewHeroId] || HEROES[0];
+    const heroSkins = SKINS.filter(s => (s.heroId || 'whale') === viewHero.id);
+    const heroPrice = 68000;
+    const isHeroOwned = save.ownedHeroes.includes(viewHero.id);
+
     panel.innerHTML = `
-      <div class="section-h"><span>🎀 汐鲸换装衣橱</span></div>
+      <div class="section-h">
+        <span>🌟 选择特工英雄（4 位可选）</span>
+        <button class="btn btn-sm" onclick="App.openHeroPicker(true)">✨ 展开大图预览</button>
+      </div>
+      <div class="hero-mini-row" style="margin-bottom:12px;">
+        ${HEROES.map(h => {
+          const owned = save.ownedHeroes.includes(h.id);
+          const active = h.id === viewHero.id;
+          const isCur = save.equipped.heroId === h.id;
+          return `
+            <div class="hero-pick-card ${active ? 'selected' : ''}" style="--hero-accent:${h.accent};padding:8px;" onclick="App.focusHeroTab('${h.id}')">
+              <div style="width:64px;height:66px;">${Art.renderWhalePortraitSVG(h.defaultSkin, 'default')}</div>
+              <strong style="font-size:12.5px;">${h.badge} ${h.name}</strong>
+              <span class="map-tag" style="background:${isCur ? '#10b981' : owned ? '#3b82f6' : '#64748b'};font-size:9.5px;padding:1.5px 6px;">
+                ${isCur ? '出战中' : owned ? '已解锁' : formatMoney(heroPrice)}
+              </span>
+            </div>
+          `;
+        }).join('')}
+      </div>
+
+      <div class="section-h" style="flex-wrap:wrap;">
+        <span>🎀 ${viewHero.badge} ${viewHero.name} · 专属换装（${viewHero.skillIcon} ${viewHero.skillName}）</span>
+        ${!isHeroOwned
+          ? `<button class="btn btn-sm btn-gold" ${save.money < heroPrice ? 'disabled' : ''} onclick="App.unlockHero('${viewHero.id}')">🔓 解锁 ${viewHero.name} (${formatMoney(heroPrice)})</button>`
+          : (save.equipped.heroId !== viewHero.id
+              ? `<button class="btn btn-sm btn-green" onclick="App.switchHero('${viewHero.id}')">✅ 切换出战</button>`
+              : `<span class="loot-badge" style="background:#10b981;">当前出战英雄</span>`)
+        }
+      </div>
+      <div style="font-size:12px;color:#475569;margin-bottom:10px;">
+        <strong>技能：</strong>${viewHero.skillDesc}
+      </div>
+
       <div class="shop-grid">
-        ${SKINS.map(s => {
+        ${heroSkins.map(s => {
           const owned = save.ownedSkins.includes(s.id);
           const eq = save.equipped.skinId === s.id;
           return `
             <div class="shop-card ${eq ? 'equipped' : ''}">
               <div style="display:flex;gap:10px;align-items:center;">
-                <div style="width:74px;height:76px;flex-shrink:0;">
-                  ${Art.renderWhalePortraitSVG(s.id, 'happy')}
+                <div style="width:76px;height:78px;flex-shrink:0;">
+                  ${Art.renderWhalePortraitSVG(s.id, 'default')}
                 </div>
                 <div>
-                  <strong style="font-size:14.5px;">${s.name}</strong>
+                  <strong style="font-size:14px;">${s.name}</strong>
                   <div style="font-size:11.5px;color:#475569;margin-top:4px;line-height:1.4;">${s.desc}</div>
                 </div>
               </div>
               <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">
                 <strong style="font-size:13px;color:#b45309;">${owned ? '已解锁' : formatMoney(s.price)}</strong>
-                ${owned
-                  ? `<button class="btn btn-sm ${eq ? '' : 'btn-primary'}" ${eq ? 'disabled' : ''} onclick="App.equipItem('skin','${s.id}')">${eq ? '穿戴中' : '换上'}</button>`
-                  : `<button class="btn btn-sm btn-gold" ${save.money < s.price ? 'disabled' : ''} onclick="App.buyItem('skin','${s.id}')">解锁皮肤</button>`
+                ${!isHeroOwned
+                  ? `<button class="btn btn-sm" disabled>需先解锁英雄</button>`
+                  : owned
+                    ? `<button class="btn btn-sm ${eq ? '' : 'btn-primary'}" ${eq ? 'disabled' : ''} onclick="App.equipItem('skin','${s.id}')">${eq ? '穿戴中' : '换上'}</button>`
+                    : `<button class="btn btn-sm btn-gold" ${save.money < s.price ? 'disabled' : ''} onclick="App.buyItem('skin','${s.id}')">解锁皮肤</button>`
                 }
               </div>
             </div>
@@ -7080,11 +8097,20 @@ const App = (() => {
         </div>
 
         ${!cs.loggedIn ? `
+          <div style="font-size:12px;font-weight:900;color:#0369a1;">🌟 注册新账号时选择你的初始特工英雄：</div>
+          <div class="hero-mini-row">
+            ${HEROES.map(h => `
+              <div class="hero-pick-card ${registerHeroId === h.id ? 'selected' : ''}" style="--hero-accent:${h.accent};padding:6px;" onclick="App.pickRegisterHero('${h.id}')">
+                <div style="width:52px;height:54px;">${Art.renderWhalePortraitSVG(h.defaultSkin, 'default')}</div>
+                <strong style="font-size:11.5px;">${h.badge} ${h.name}</strong>
+              </div>
+            `).join('')}
+          </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
             <input id="cloudUserInput" class="cloud-input" style="width:138px;" placeholder="特工账号 (2~16位)" maxlength="16" />
             <input id="cloudPassInput" type="password" class="cloud-input" style="width:138px;" placeholder="密码 (4~32位)" maxlength="32" />
             <button class="btn btn-sm btn-primary" onclick="App.cloudLogin()">🚀 登录并读档</button>
-            <button class="btn btn-sm btn-green" onclick="App.cloudRegister()">✨ 注册并上传当前存档</button>
+            <button class="btn btn-sm btn-green" onclick="App.cloudRegister()">✨ 注册账号</button>
           </div>
         ` : `
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 10px;border-radius:12px;background:#ecfdf5;border:1.8px solid #6ee7b7;">
@@ -7225,9 +8251,108 @@ const App = (() => {
 
   function pokeMascot() {
     SFX.uiClick();
-    const moods = ['happy', 'cheer', 'sparkle'];
+    const curHero = getCurrentHero();
+    const moods = ['default', 'cheer', 'sparkle'];
     mascotMood = moods[Math.floor(Math.random() * moods.length)];
-    mascotLine = WHALE_LINES.lobby[Math.floor(Math.random() * WHALE_LINES.lobby.length)];
+    const pool = curHero.lines || WHALE_LINES.lobby;
+    mascotLine = pool[Math.floor(Math.random() * pool.length)];
+    renderLobby();
+  }
+
+  function focusHeroTab(heroId) {
+    SFX.uiClick();
+    skinViewHeroId = heroId;
+    renderLobby();
+  }
+
+  function pickRegisterHero(heroId) {
+    SFX.uiClick();
+    registerHeroId = heroId;
+    renderLobby();
+  }
+
+  function applyStarterHero(heroId) {
+    const h = HERO_BY_ID[heroId] || HEROES[0];
+    if (!save.ownedHeroes.includes(h.id)) save.ownedHeroes.push(h.id);
+    if (!save.ownedSkins.includes(h.defaultSkin)) save.ownedSkins.push(h.defaultSkin);
+    save.equipped.heroId = h.id;
+    save.equipped.skinId = h.defaultSkin;
+    save.heroPicked = true;
+    skinViewHeroId = h.id;
+    registerHeroId = h.id;
+    mascotMood = 'default';
+    mascotLine = (h.lines && h.lines[0]) || WHALE_LINES.lobby[0];
+    if (typeof Net !== 'undefined') Net.sendHello(true);
+    persist();
+  }
+
+  function switchHero(heroId) {
+    const h = HERO_BY_ID[heroId];
+    if (!h || !save.ownedHeroes.includes(heroId)) return;
+    SFX.uiClick();
+    save.equipped.heroId = h.id;
+    const ownedHeroSkins = SKINS.filter(s => s.heroId === h.id && save.ownedSkins.includes(s.id));
+    save.equipped.skinId = ownedHeroSkins.length ? ownedHeroSkins[0].id : h.defaultSkin;
+    if (!save.ownedSkins.includes(save.equipped.skinId)) save.ownedSkins.push(save.equipped.skinId);
+    mascotMood = 'default';
+    mascotLine = (h.lines && h.lines[0]) || WHALE_LINES.lobby[0];
+    if (typeof Net !== 'undefined') Net.sendHello(true);
+    persist();
+    showToast(`✨ 已切换出战特工：【${h.name}】`, 'good', 1800);
+    renderLobby();
+  }
+
+  function unlockHero(heroId) {
+    const h = HERO_BY_ID[heroId];
+    const price = 68000;
+    if (!h || save.ownedHeroes.includes(heroId) || save.money < price) return;
+    save.money -= price;
+    applyStarterHero(heroId);
+    SFX.lootReveal('epic');
+    showToast(`🎉 解锁并出战新英雄【${h.name}】！`, 'good', 2400);
+    renderLobby();
+  }
+
+  function openHeroPicker(allowClose = false) {
+    const modal = $('heroPickModal');
+    const body = $('heroPickBody');
+    if (!modal || !body) return;
+    body.innerHTML = `
+      <div class="hero-pick-grid">
+        ${HEROES.map(h => {
+          const isCur = save.equipped.heroId === h.id;
+          return `
+            <div class="hero-pick-card ${isCur ? 'selected' : ''}" style="--hero-accent:${h.accent};" onclick="App.confirmInitialHero('${h.id}')">
+              <div style="width:110px;height:114px;">${Art.renderWhalePortraitSVG(h.defaultSkin, 'default')}</div>
+              <strong style="font-size:15px;">${h.badge} ${h.name}</strong>
+              <span class="map-tag" style="background:${h.accent};font-size:10px;">${h.codename}</span>
+              <div style="font-size:11.5px;font-weight:900;color:#0369a1;">${h.skillIcon} ${h.skillName}</div>
+              <div style="font-size:11px;color:#475569;line-height:1.35;">${h.skillDesc}</div>
+              <button class="btn btn-sm btn-primary" style="width:100%;margin-top:4px;">选择 ${h.name}</button>
+            </div>
+          `;
+        }).join('')}
+      </div>
+      ${allowClose ? `<div style="text-align:right;margin-top:10px;"><button class="btn btn-sm" onclick="document.getElementById('heroPickModal').classList.add('hidden')">关闭</button></div>` : ''}
+    `;
+    modal.classList.remove('hidden');
+  }
+
+  function confirmInitialHero(heroId) {
+    SFX.lootReveal('epic');
+    if (!save.heroPicked) {
+      // 首次选择初始英雄：设为唯一初始免费英雄
+      const h = HERO_BY_ID[heroId] || HEROES[0];
+      save.ownedHeroes = [h.id];
+      if (!save.ownedSkins.includes(h.defaultSkin)) save.ownedSkins.push(h.defaultSkin);
+      applyStarterHero(h.id);
+    } else if (save.ownedHeroes.includes(heroId)) {
+      switchHero(heroId);
+    } else {
+      skinViewHeroId = heroId;
+      activeTab = 'skins';
+    }
+    $('heroPickModal').classList.add('hidden');
     renderLobby();
   }
 
@@ -7295,6 +8420,11 @@ const App = (() => {
     const eqKey = { weapon: 'weaponId', armor: 'armorId', backpack: 'backpackId', safebox: 'safeboxId', skin: 'skinId' }[kind];
     if (!eqKey) return;
     save.equipped[eqKey] = id;
+    if (kind === 'skin') {
+      const sk = SKIN_BY_ID[id];
+      if (sk && sk.heroId) save.equipped.heroId = sk.heroId;
+      mascotMood = 'default';
+    }
     SFX.uiClick();
     if (typeof Net !== 'undefined') Net.sendHello(true);
     persist();
@@ -7454,6 +8584,12 @@ const App = (() => {
     $('weaponHudText').textContent = `${h.weaponIcon} ${h.weaponName}`;
     $('ammoText').textContent = h.reloading ? '换弹中...' : `${h.ammo} / ${h.magSize}`;
     $('medBadge').textContent = `x${h.medkits}`;
+    if (h.heroDef) {
+      const si = $('skillBtnIcon');
+      const sl = $('skillBtnLabel');
+      if (si) si.textContent = h.heroDef.skillIcon || '🐳';
+      if (sl) sl.textContent = (h.heroDef.skillName || '技能').slice(0, 2) + 'E';
+    }
 
     // 撤离读条横幅
     const exEl = $('extractBanner');
@@ -7827,7 +8963,13 @@ const App = (() => {
     window.addEventListener('orientationchange', () => setTimeout(syncViewportLayout, 160));
     document.addEventListener('fullscreenchange', () => setTimeout(syncViewportLayout, 120));
     syncViewportLayout();
+    const curH = getCurrentHero();
+    mascotLine = (curH.lines && curH.lines[0]) || WHALE_LINES.lobby[0];
     renderLobby();
+    // 首次进入尚未挑选初始特工时弹出 4 选 1 英雄选择框
+    if (!save.heroPicked && (!Cloud || !Cloud.getSession().loggedIn)) {
+      openHeroPicker(false);
+    }
   }
 
   function toggleHelpModal() {
@@ -7864,10 +9006,13 @@ const App = (() => {
     const u = ($('cloudUserInput')?.value || '').trim();
     const p = $('cloudPassInput')?.value || '';
     if (!u || !p) { showToast('请输入账号和密码～', 'warn'); return; }
+    // 应用注册界面选中的初始特工英雄！
+    applyStarterHero(registerHeroId || save.equipped.heroId || 'whale');
     try {
       const res = await Cloud.auth('register', u, p, save);
       if (typeof Net !== 'undefined') Net.setName(res.username);
-      showToast(`🎉 注册成功！已将当前本地存档上传至【${res.username}】`, 'good', 2800);
+      const h = getCurrentHero();
+      showToast(`🎉 注册成功！特工【${res.username}】携手【${h.name}】开启征程！`, 'good', 3000);
       renderLobby();
       loadLeaderboard(lbSortBy, true);
     } catch (err) {
@@ -8004,6 +9149,12 @@ const App = (() => {
     selectMap,
     selectDifficulty,
     pokeMascot,
+    focusHeroTab,
+    pickRegisterHero,
+    switchHero,
+    unlockHero,
+    openHeroPicker,
+    confirmInitialHero,
     sellItem,
     sellTrash,
     sellAllStash,

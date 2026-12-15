@@ -8,8 +8,11 @@ const App = (() => {
       ownedArmors: ['cloth'],
       ownedBackpacks: ['pouch'],
       ownedSafeboxes: ['safe2'],
+      ownedHeroes: ['whale'],
       ownedSkins: ['azure'],
+      heroPicked: false,
       equipped: {
+        heroId: 'whale',
         weaponId: 'bubble_smg',
         armorId: 'cloth',
         backpackId: 'pouch',
@@ -30,10 +33,17 @@ const App = (() => {
 
   let save = loadSave();
   let activeTab = 'deploy';
-  let mascotMood = 'happy';
+  let mascotMood = 'default';
   let mascotLine = WHALE_LINES.lobby[0];
   let bagModalOpen = false;
   let currentContainer = null;
+  let skinViewHeroId = (save.equipped && save.equipped.heroId) || 'whale';
+  let registerHeroId = (save.equipped && save.equipped.heroId) || 'whale';
+
+  function getCurrentHero() {
+    const sk = Art.getSkin(save.equipped.skinId);
+    return HERO_BY_ID[sk.heroId] || HEROES[0];
+  }
 
   function loadSave() {
     try {
@@ -41,12 +51,21 @@ const App = (() => {
       if (!raw) return defaultSave();
       const parsed = JSON.parse(raw);
       const base = defaultSave();
-      return {
+      const merged = {
         ...base,
         ...parsed,
         equipped: { ...base.equipped, ...(parsed.equipped || {}) },
         stats: { ...base.stats, ...(parsed.stats || {}) },
       };
+      if (!Array.isArray(merged.ownedHeroes) || merged.ownedHeroes.length === 0) {
+        merged.ownedHeroes = ['whale'];
+      }
+      const sk = SKIN_BY_ID[merged.equipped.skinId] || SKINS[0];
+      merged.equipped.heroId = sk.heroId || 'whale';
+      if (!merged.ownedHeroes.includes(merged.equipped.heroId)) {
+        merged.ownedHeroes.push(merged.equipped.heroId);
+      }
+      return merged;
     } catch {
       return defaultSave();
     }
@@ -97,7 +116,8 @@ const App = (() => {
     $('topExtracts').textContent = `${save.stats.extracts}/${save.stats.raids}`;
     $('muteLobbyBtn').textContent = SFX.isMuted() ? '🔇 静音' : '🔊 音效';
 
-    // 鲸鱼娘立绘与气泡
+    // 当前英雄立绘与整备概要
+    const curHero = getCurrentHero();
     $('mascotStage').innerHTML = Art.renderWhalePortraitSVG(save.equipped.skinId, mascotMood);
     $('mascotSpeech').textContent = mascotLine;
 
@@ -107,10 +127,10 @@ const App = (() => {
     const sb = SAFEBOXES.find(x => x.id === save.equipped.safeboxId) || SAFEBOXES[0];
 
     $('loadoutSummary').innerHTML = `
+      <div class="loadout-row"><span>当前特工</span><strong>${curHero.badge} ${curHero.name}</strong></div>
+      <div class="loadout-row"><span>专属技能</span><strong>${curHero.skillIcon} ${curHero.skillName}</strong></div>
       <div class="loadout-row"><span>主武器</span><strong>${w.icon} ${w.name}</strong></div>
-      <div class="loadout-row"><span>护甲</span><strong>🛡️ ${a.name} (+${a.maxShield})</strong></div>
-      <div class="loadout-row"><span>背包</span><strong>🎒 ${b.slots} 格</strong></div>
-      <div class="loadout-row"><span>安全箱</span><strong>🔒 ${sb.slots} 格保底</strong></div>
+      <div class="loadout-row"><span>护甲/格数</span><strong>🛡️+${a.maxShield} · 🎒${b.slots} 🔒${sb.slots}</strong></div>
     `;
 
     const cloudSt = typeof Cloud !== 'undefined' ? Cloud.getSession() : { loggedIn: false };
@@ -316,28 +336,68 @@ const App = (() => {
   }
 
   function renderSkinsTab(panel) {
+    const viewHero = HERO_BY_ID[skinViewHeroId] || HEROES[0];
+    const heroSkins = SKINS.filter(s => (s.heroId || 'whale') === viewHero.id);
+    const heroPrice = 68000;
+    const isHeroOwned = save.ownedHeroes.includes(viewHero.id);
+
     panel.innerHTML = `
-      <div class="section-h"><span>🎀 汐鲸换装衣橱</span></div>
+      <div class="section-h">
+        <span>🌟 选择特工英雄（4 位可选）</span>
+        <button class="btn btn-sm" onclick="App.openHeroPicker(true)">✨ 展开大图预览</button>
+      </div>
+      <div class="hero-mini-row" style="margin-bottom:12px;">
+        ${HEROES.map(h => {
+          const owned = save.ownedHeroes.includes(h.id);
+          const active = h.id === viewHero.id;
+          const isCur = save.equipped.heroId === h.id;
+          return `
+            <div class="hero-pick-card ${active ? 'selected' : ''}" style="--hero-accent:${h.accent};padding:8px;" onclick="App.focusHeroTab('${h.id}')">
+              <div style="width:64px;height:66px;">${Art.renderWhalePortraitSVG(h.defaultSkin, 'default')}</div>
+              <strong style="font-size:12.5px;">${h.badge} ${h.name}</strong>
+              <span class="map-tag" style="background:${isCur ? '#10b981' : owned ? '#3b82f6' : '#64748b'};font-size:9.5px;padding:1.5px 6px;">
+                ${isCur ? '出战中' : owned ? '已解锁' : formatMoney(heroPrice)}
+              </span>
+            </div>
+          `;
+        }).join('')}
+      </div>
+
+      <div class="section-h" style="flex-wrap:wrap;">
+        <span>🎀 ${viewHero.badge} ${viewHero.name} · 专属换装（${viewHero.skillIcon} ${viewHero.skillName}）</span>
+        ${!isHeroOwned
+          ? `<button class="btn btn-sm btn-gold" ${save.money < heroPrice ? 'disabled' : ''} onclick="App.unlockHero('${viewHero.id}')">🔓 解锁 ${viewHero.name} (${formatMoney(heroPrice)})</button>`
+          : (save.equipped.heroId !== viewHero.id
+              ? `<button class="btn btn-sm btn-green" onclick="App.switchHero('${viewHero.id}')">✅ 切换出战</button>`
+              : `<span class="loot-badge" style="background:#10b981;">当前出战英雄</span>`)
+        }
+      </div>
+      <div style="font-size:12px;color:#475569;margin-bottom:10px;">
+        <strong>技能：</strong>${viewHero.skillDesc}
+      </div>
+
       <div class="shop-grid">
-        ${SKINS.map(s => {
+        ${heroSkins.map(s => {
           const owned = save.ownedSkins.includes(s.id);
           const eq = save.equipped.skinId === s.id;
           return `
             <div class="shop-card ${eq ? 'equipped' : ''}">
               <div style="display:flex;gap:10px;align-items:center;">
-                <div style="width:74px;height:76px;flex-shrink:0;">
-                  ${Art.renderWhalePortraitSVG(s.id, 'happy')}
+                <div style="width:76px;height:78px;flex-shrink:0;">
+                  ${Art.renderWhalePortraitSVG(s.id, 'default')}
                 </div>
                 <div>
-                  <strong style="font-size:14.5px;">${s.name}</strong>
+                  <strong style="font-size:14px;">${s.name}</strong>
                   <div style="font-size:11.5px;color:#475569;margin-top:4px;line-height:1.4;">${s.desc}</div>
                 </div>
               </div>
               <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">
                 <strong style="font-size:13px;color:#b45309;">${owned ? '已解锁' : formatMoney(s.price)}</strong>
-                ${owned
-                  ? `<button class="btn btn-sm ${eq ? '' : 'btn-primary'}" ${eq ? 'disabled' : ''} onclick="App.equipItem('skin','${s.id}')">${eq ? '穿戴中' : '换上'}</button>`
-                  : `<button class="btn btn-sm btn-gold" ${save.money < s.price ? 'disabled' : ''} onclick="App.buyItem('skin','${s.id}')">解锁皮肤</button>`
+                ${!isHeroOwned
+                  ? `<button class="btn btn-sm" disabled>需先解锁英雄</button>`
+                  : owned
+                    ? `<button class="btn btn-sm ${eq ? '' : 'btn-primary'}" ${eq ? 'disabled' : ''} onclick="App.equipItem('skin','${s.id}')">${eq ? '穿戴中' : '换上'}</button>`
+                    : `<button class="btn btn-sm btn-gold" ${save.money < s.price ? 'disabled' : ''} onclick="App.buyItem('skin','${s.id}')">解锁皮肤</button>`
                 }
               </div>
             </div>
@@ -446,11 +506,20 @@ const App = (() => {
         </div>
 
         ${!cs.loggedIn ? `
+          <div style="font-size:12px;font-weight:900;color:#0369a1;">🌟 注册新账号时选择你的初始特工英雄：</div>
+          <div class="hero-mini-row">
+            ${HEROES.map(h => `
+              <div class="hero-pick-card ${registerHeroId === h.id ? 'selected' : ''}" style="--hero-accent:${h.accent};padding:6px;" onclick="App.pickRegisterHero('${h.id}')">
+                <div style="width:52px;height:54px;">${Art.renderWhalePortraitSVG(h.defaultSkin, 'default')}</div>
+                <strong style="font-size:11.5px;">${h.badge} ${h.name}</strong>
+              </div>
+            `).join('')}
+          </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
             <input id="cloudUserInput" class="cloud-input" style="width:138px;" placeholder="特工账号 (2~16位)" maxlength="16" />
             <input id="cloudPassInput" type="password" class="cloud-input" style="width:138px;" placeholder="密码 (4~32位)" maxlength="32" />
             <button class="btn btn-sm btn-primary" onclick="App.cloudLogin()">🚀 登录并读档</button>
-            <button class="btn btn-sm btn-green" onclick="App.cloudRegister()">✨ 注册并上传当前存档</button>
+            <button class="btn btn-sm btn-green" onclick="App.cloudRegister()">✨ 注册账号</button>
           </div>
         ` : `
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 10px;border-radius:12px;background:#ecfdf5;border:1.8px solid #6ee7b7;">
@@ -591,9 +660,108 @@ const App = (() => {
 
   function pokeMascot() {
     SFX.uiClick();
-    const moods = ['happy', 'cheer', 'sparkle'];
+    const curHero = getCurrentHero();
+    const moods = ['default', 'cheer', 'sparkle'];
     mascotMood = moods[Math.floor(Math.random() * moods.length)];
-    mascotLine = WHALE_LINES.lobby[Math.floor(Math.random() * WHALE_LINES.lobby.length)];
+    const pool = curHero.lines || WHALE_LINES.lobby;
+    mascotLine = pool[Math.floor(Math.random() * pool.length)];
+    renderLobby();
+  }
+
+  function focusHeroTab(heroId) {
+    SFX.uiClick();
+    skinViewHeroId = heroId;
+    renderLobby();
+  }
+
+  function pickRegisterHero(heroId) {
+    SFX.uiClick();
+    registerHeroId = heroId;
+    renderLobby();
+  }
+
+  function applyStarterHero(heroId) {
+    const h = HERO_BY_ID[heroId] || HEROES[0];
+    if (!save.ownedHeroes.includes(h.id)) save.ownedHeroes.push(h.id);
+    if (!save.ownedSkins.includes(h.defaultSkin)) save.ownedSkins.push(h.defaultSkin);
+    save.equipped.heroId = h.id;
+    save.equipped.skinId = h.defaultSkin;
+    save.heroPicked = true;
+    skinViewHeroId = h.id;
+    registerHeroId = h.id;
+    mascotMood = 'default';
+    mascotLine = (h.lines && h.lines[0]) || WHALE_LINES.lobby[0];
+    if (typeof Net !== 'undefined') Net.sendHello(true);
+    persist();
+  }
+
+  function switchHero(heroId) {
+    const h = HERO_BY_ID[heroId];
+    if (!h || !save.ownedHeroes.includes(heroId)) return;
+    SFX.uiClick();
+    save.equipped.heroId = h.id;
+    const ownedHeroSkins = SKINS.filter(s => s.heroId === h.id && save.ownedSkins.includes(s.id));
+    save.equipped.skinId = ownedHeroSkins.length ? ownedHeroSkins[0].id : h.defaultSkin;
+    if (!save.ownedSkins.includes(save.equipped.skinId)) save.ownedSkins.push(save.equipped.skinId);
+    mascotMood = 'default';
+    mascotLine = (h.lines && h.lines[0]) || WHALE_LINES.lobby[0];
+    if (typeof Net !== 'undefined') Net.sendHello(true);
+    persist();
+    showToast(`✨ 已切换出战特工：【${h.name}】`, 'good', 1800);
+    renderLobby();
+  }
+
+  function unlockHero(heroId) {
+    const h = HERO_BY_ID[heroId];
+    const price = 68000;
+    if (!h || save.ownedHeroes.includes(heroId) || save.money < price) return;
+    save.money -= price;
+    applyStarterHero(heroId);
+    SFX.lootReveal('epic');
+    showToast(`🎉 解锁并出战新英雄【${h.name}】！`, 'good', 2400);
+    renderLobby();
+  }
+
+  function openHeroPicker(allowClose = false) {
+    const modal = $('heroPickModal');
+    const body = $('heroPickBody');
+    if (!modal || !body) return;
+    body.innerHTML = `
+      <div class="hero-pick-grid">
+        ${HEROES.map(h => {
+          const isCur = save.equipped.heroId === h.id;
+          return `
+            <div class="hero-pick-card ${isCur ? 'selected' : ''}" style="--hero-accent:${h.accent};" onclick="App.confirmInitialHero('${h.id}')">
+              <div style="width:110px;height:114px;">${Art.renderWhalePortraitSVG(h.defaultSkin, 'default')}</div>
+              <strong style="font-size:15px;">${h.badge} ${h.name}</strong>
+              <span class="map-tag" style="background:${h.accent};font-size:10px;">${h.codename}</span>
+              <div style="font-size:11.5px;font-weight:900;color:#0369a1;">${h.skillIcon} ${h.skillName}</div>
+              <div style="font-size:11px;color:#475569;line-height:1.35;">${h.skillDesc}</div>
+              <button class="btn btn-sm btn-primary" style="width:100%;margin-top:4px;">选择 ${h.name}</button>
+            </div>
+          `;
+        }).join('')}
+      </div>
+      ${allowClose ? `<div style="text-align:right;margin-top:10px;"><button class="btn btn-sm" onclick="document.getElementById('heroPickModal').classList.add('hidden')">关闭</button></div>` : ''}
+    `;
+    modal.classList.remove('hidden');
+  }
+
+  function confirmInitialHero(heroId) {
+    SFX.lootReveal('epic');
+    if (!save.heroPicked) {
+      // 首次选择初始英雄：设为唯一初始免费英雄
+      const h = HERO_BY_ID[heroId] || HEROES[0];
+      save.ownedHeroes = [h.id];
+      if (!save.ownedSkins.includes(h.defaultSkin)) save.ownedSkins.push(h.defaultSkin);
+      applyStarterHero(h.id);
+    } else if (save.ownedHeroes.includes(heroId)) {
+      switchHero(heroId);
+    } else {
+      skinViewHeroId = heroId;
+      activeTab = 'skins';
+    }
+    $('heroPickModal').classList.add('hidden');
     renderLobby();
   }
 
@@ -661,6 +829,11 @@ const App = (() => {
     const eqKey = { weapon: 'weaponId', armor: 'armorId', backpack: 'backpackId', safebox: 'safeboxId', skin: 'skinId' }[kind];
     if (!eqKey) return;
     save.equipped[eqKey] = id;
+    if (kind === 'skin') {
+      const sk = SKIN_BY_ID[id];
+      if (sk && sk.heroId) save.equipped.heroId = sk.heroId;
+      mascotMood = 'default';
+    }
     SFX.uiClick();
     if (typeof Net !== 'undefined') Net.sendHello(true);
     persist();
@@ -820,6 +993,12 @@ const App = (() => {
     $('weaponHudText').textContent = `${h.weaponIcon} ${h.weaponName}`;
     $('ammoText').textContent = h.reloading ? '换弹中...' : `${h.ammo} / ${h.magSize}`;
     $('medBadge').textContent = `x${h.medkits}`;
+    if (h.heroDef) {
+      const si = $('skillBtnIcon');
+      const sl = $('skillBtnLabel');
+      if (si) si.textContent = h.heroDef.skillIcon || '🐳';
+      if (sl) sl.textContent = (h.heroDef.skillName || '技能').slice(0, 2) + 'E';
+    }
 
     // 撤离读条横幅
     const exEl = $('extractBanner');
@@ -1193,7 +1372,13 @@ const App = (() => {
     window.addEventListener('orientationchange', () => setTimeout(syncViewportLayout, 160));
     document.addEventListener('fullscreenchange', () => setTimeout(syncViewportLayout, 120));
     syncViewportLayout();
+    const curH = getCurrentHero();
+    mascotLine = (curH.lines && curH.lines[0]) || WHALE_LINES.lobby[0];
     renderLobby();
+    // 首次进入尚未挑选初始特工时弹出 4 选 1 英雄选择框
+    if (!save.heroPicked && (!Cloud || !Cloud.getSession().loggedIn)) {
+      openHeroPicker(false);
+    }
   }
 
   function toggleHelpModal() {
@@ -1230,10 +1415,13 @@ const App = (() => {
     const u = ($('cloudUserInput')?.value || '').trim();
     const p = $('cloudPassInput')?.value || '';
     if (!u || !p) { showToast('请输入账号和密码～', 'warn'); return; }
+    // 应用注册界面选中的初始特工英雄！
+    applyStarterHero(registerHeroId || save.equipped.heroId || 'whale');
     try {
       const res = await Cloud.auth('register', u, p, save);
       if (typeof Net !== 'undefined') Net.setName(res.username);
-      showToast(`🎉 注册成功！已将当前本地存档上传至【${res.username}】`, 'good', 2800);
+      const h = getCurrentHero();
+      showToast(`🎉 注册成功！特工【${res.username}】携手【${h.name}】开启征程！`, 'good', 3000);
       renderLobby();
       loadLeaderboard(lbSortBy, true);
     } catch (err) {
@@ -1370,6 +1558,12 @@ const App = (() => {
     selectMap,
     selectDifficulty,
     pokeMascot,
+    focusHeroTab,
+    pickRegisterHero,
+    switchHero,
+    unlockHero,
+    openHeroPicker,
+    confirmInitialHero,
     sellItem,
     sellTrash,
     sellAllStash,

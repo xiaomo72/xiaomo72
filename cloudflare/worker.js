@@ -69,6 +69,13 @@ function normalizeUsername(raw) {
   return name;
 }
 
+// 旧存档没有昵称时沿用联机默认显示名。账号仍用于登录和识别榜单上的本人。
+function displayNickname(nickname,username) {
+  const n=typeof nickname==='string' ? nickname.trim().normalize('NFC') : '';
+  const valid=n && !/[<>\p{C}\p{Zl}\p{Zp}]/u.test(n) && /[\p{L}\p{N}\p{S}]/u.test(n);
+  return Array.from(valid?n:(username||'特工')).slice(0,12).join('');
+}
+
 function extractStats(saveObj) {
   const s = saveObj && typeof saveObj === 'object' ? saveObj : {};
   const money = Math.max(0, Math.floor(Number(s.money) || 0));
@@ -263,7 +270,8 @@ export default {
             : 'total_wealth DESC, best_run DESC';
 
         const res = await env.DB.prepare(
-          `SELECT username, skin_id, money, stash_value, total_wealth, best_run, extracts, kills, discovered_count, updated_at
+          `SELECT username, skin_id, money, stash_value, total_wealth, best_run, extracts, kills, discovered_count, updated_at,
+                  CASE WHEN json_valid(save_json) THEN json_extract(save_json, '$.nickname') END AS nickname
            FROM players
            ORDER BY ${orderCol}
            LIMIT 25`
@@ -272,6 +280,7 @@ export default {
         const list = (res.results || []).map((row, idx) => ({
           rank: idx + 1,
           username: row.username,
+          nickname: displayNickname(row.nickname,row.username),
           skinId: row.skin_id || 'azure',
           money: row.money || 0,
           stashValue: row.stash_value || 0,

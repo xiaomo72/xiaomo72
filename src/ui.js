@@ -157,7 +157,7 @@ const App = (() => {
 
   let cloudSyncTimer = null;
   let lbSortBy = 'wealth';
-  let lbRows = null;
+  let lbRows = null, lbRequest = 0;
   let lbLoading = false;
   let lbError = '';
 
@@ -238,7 +238,7 @@ const App = (() => {
     const cloudSt = typeof Cloud !== 'undefined' ? Cloud.getSession() : { loggedIn: false };
     const cloudTop = $('cloudTopBtn');
     if (cloudTop) {
-      cloudTop.textContent = cloudSt.loggedIn ? `☁️ ${cloudSt.username}` : '☁️ 未登录';
+      cloudTop.textContent = cloudSt.loggedIn ? `☁️ ${Net.myName}` : '☁️ 未登录';
       cloudTop.classList.toggle('btn-green', cloudSt.loggedIn);
     }
 
@@ -714,7 +714,7 @@ const App = (() => {
         ` : `
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 10px;border-radius:12px;background:#ecfdf5;border:1.8px solid #6ee7b7;">
             <div style="font-size:12.5px;font-weight:800;color:#065f46;">
-              🟢 已登录特工：<strong>${cs.username}</strong> · 最近同步：${syncTimeText}
+              🟢 已登录特工：<strong>${nameText(Net.myName)}</strong> · 最近同步：${syncTimeText}
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
               <button class="btn btn-sm btn-green" onclick="App.cloudPushNow()">☁️ 立即上传</button>
@@ -749,6 +749,7 @@ const App = (() => {
             ${lbRows.map(r => {
               const medal = r.rank === 1 ? '🥇' : r.rank === 2 ? '🥈' : r.rank === 3 ? '🥉' : `#${r.rank}`;
               const isMe = cs.loggedIn && cs.username === r.username;
+              const displayName = isMe ? Net.myName : displayNickname(r.nickname,r.username);
               const mainStat = lbSortBy === 'bestRun'
                 ? `单局最高 ${formatMoney(r.bestRun)}`
                 : lbSortBy === 'discovered'
@@ -761,7 +762,7 @@ const App = (() => {
                     ${Art.renderWhalePortraitSVG(r.skinId || 'azure', 'happy')}
                   </div>
                   <div style="flex:1;min-width:0;">
-                    <div style="font-size:13.5px;font-weight:900;">${r.username}${isMe ? ' (我)' : ''}</div>
+                    <div class="lb-name">${nameText(displayName)}${isMe ? ' (我)' : ''}</div>
                     <div style="font-size:11px;color:#64748b;">撤离 ${r.extracts} 次 · 击杀 ${r.kills}</div>
                   </div>
                   <div style="text-align:right;">
@@ -809,7 +810,7 @@ const App = (() => {
     SFX.uiClick();
     activeTab = t;
     renderLobby();
-    if (t === 'cloud' && !lbRows && !lbLoading) {
+    if (t === 'cloud' && !lbLoading) {
       loadLeaderboard(lbSortBy, true);
     }
   }
@@ -1148,6 +1149,12 @@ const App = (() => {
     }
   }
 
+  function displayNickname(nickname,username) {
+    const n=typeof nickname==='string' ? nickname.trim().normalize('NFC') : '';
+    const valid=n && !/[<>\p{C}\p{Zl}\p{Zp}]/u.test(n) && /[\p{L}\p{N}\p{S}]/u.test(n);
+    return Array.from(valid?n:(username||'特工')).slice(0,12).join('');
+  }
+
   function nameText(name) {
     return String(name).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
   }
@@ -1190,13 +1197,19 @@ const App = (() => {
     const before=save;
     save={...before, nickname:name, money:before.money-RENAME_FEE};
     // 昵称和余额随同一份存档写入，成功后再通知房间。
-    if (!persist()) {
+    if (!persist(true)) {
       save=before;
       $('nameHint').textContent='无法保存，未扣费。请检查浏览器存储空间';
       return;
     }
     dialog.close();
     Net.setName(name); // 房间变化回调统一刷新大厅
+    if (typeof Cloud!=='undefined' && Cloud.getSession().loggedIn) {
+      clearTimeout(cloudSyncTimer);
+      Cloud.pushSave(save).then(()=>{
+        if (activeTab==='cloud') loadLeaderboard(lbSortBy,true);
+      }).catch(()=>showToast('昵称已在本地保存，排行榜同步失败，请到云档页上传','warn'));
+    }
     SFX.uiClick();
     showToast('已改名为【'+name+'】 · 扣除 5 万游戏币','good',2000);
   }
@@ -1749,7 +1762,9 @@ const App = (() => {
   }
 
   function init() {
-    if (save.nickname && save.nickname!==Net.myName) Net.setName(save.nickname);
+    const account=Cloud.getSession();
+    const initialName=displayNickname(save.nickname,account.loggedIn?account.username:Net.myName);
+    if (initialName!==Net.myName) Net.setName(initialName);
     // 绑定手机开火按钮按住/松开事件
     const fireBtn = $('fireBtn');
     if (fireBtn) {
@@ -1865,9 +1880,9 @@ const App = (() => {
     applyStarterHero(registerHeroId || save.equipped.heroId || 'whale');
     try {
       const res = await Cloud.auth('register', u, p, save);
-      if (typeof Net !== 'undefined') Net.setName(save.nickname || res.username);
+      if (typeof Net !== 'undefined') Net.setName(displayNickname(save.nickname,res.username));
       const h = getCurrentHero();
-      showToast(`🎉 注册成功！特工【${res.username}】携手【${h.name}】开启征程！`, 'good', 3000);
+      showToast(`🎉 注册成功！特工【${Net.myName}】携手【${h.name}】开启征程！`, 'good', 3000);
       renderLobby();
       loadLeaderboard(lbSortBy, true);
     } catch (err) {
@@ -1893,8 +1908,8 @@ const App = (() => {
         };
         persist(true);
       }
-      if (typeof Net !== 'undefined') Net.setName(save.nickname || res.username);
-      showToast(`☁️ 登录成功！已恢复【${res.username}】的云端存档`, 'good', 2800);
+      if (typeof Net !== 'undefined') Net.setName(displayNickname(save.nickname,res.username));
+      showToast(`☁️ 登录成功！已恢复【${Net.myName}】的云端存档`, 'good', 2800);
       renderLobby();
       loadLeaderboard(lbSortBy, true);
     } catch (err) {
@@ -1930,7 +1945,7 @@ const App = (() => {
         };
         persist(true);
       }
-      Net.setName(save.nickname || res.username || Cloud.getSession().username);
+      Net.setName(displayNickname(save.nickname,res.username || Cloud.getSession().username));
       showToast('⬇️ 已从云端拉取最新存档！', 'good', 2200);
       renderLobby();
     } catch (err) {
@@ -1941,23 +1956,29 @@ const App = (() => {
   function cloudLogout() {
     SFX.uiClick();
     Cloud.logout();
+    lbRows=null;
     showToast('已退出云端账号（本地进度仍保留）', 'info', 2000);
     renderLobby();
   }
 
   async function loadLeaderboard(by = 'wealth', silent = false) {
+    const request=++lbRequest;
     lbSortBy = by;
     lbLoading = true;
     lbError = '';
     if (activeTab === 'cloud') renderLobby();
     try {
-      lbRows = await Cloud.fetchLeaderboard(by);
+      const rows = await Cloud.fetchLeaderboard(by);
+      if (request===lbRequest) lbRows=rows;
     } catch (err) {
+      if (request!==lbRequest) return;
       lbError = err.message || '拉取排行榜失败';
       if (!silent) showToast('⚠️ ' + lbError, 'warn', 2600);
     } finally {
-      lbLoading = false;
-      if (activeTab === 'cloud') renderLobby();
+      if (request===lbRequest) {
+        lbLoading=false;
+        if (activeTab==='cloud') renderLobby();
+      }
     }
   }
 
@@ -1992,7 +2013,7 @@ const App = (() => {
         stats: { ...base.stats, ...(parsed.stats || {}) },
       };
       persist();
-      Net.setName(save.nickname || Cloud.getSession().username || Net.myName);
+      Net.setName(displayNickname(save.nickname,Cloud.getSession().username || Net.myName));
       showToast('🎉 存档码导入成功！进度已恢复', 'good', 2600);
       renderLobby();
     } catch {

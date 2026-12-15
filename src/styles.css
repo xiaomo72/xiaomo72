@@ -1520,3 +1520,11 @@ body.compact-landscape .dose-strip button {min-height:31px;}
 #nameHint {margin:8px 0;font-size:13px;min-height:19px;}
 .rename-actions button {min-height:44px;flex:1;}
 .rename-actions #renamePay {flex:2;}
+
+.lb-name {font-size:13.5px;font-weight:900;overflow-wrap:anywhere;}
+#cloudTopBtn {max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+@media(max-width:780px) {
+  body:not(.compact-landscape) #cloudTopBtn {min-width:0;max-width:25vw;}
+  body:not(.compact-landscape) .lb-row {gap:5px;padding:8px 5px;}
+  body:not(.compact-landscape) .lb-row>div:last-child {max-width:40%;overflow-wrap:anywhere;}
+}

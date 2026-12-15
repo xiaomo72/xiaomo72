@@ -35,6 +35,7 @@ const App = (() => {
     };
   }
 
+  const RENAME_FEE = 50000;
   let save = loadSave();
   let activeTab = 'deploy', shopPage='med', ownedOnly=false;
   let mascotMood = 'default';
@@ -161,13 +162,16 @@ const App = (() => {
   let lbError = '';
 
   function persist(skipCloud = false) {
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {}
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch { return false; }
     if (!skipCloud && typeof Cloud !== 'undefined' && Cloud.getSession().loggedIn) {
       clearTimeout(cloudSyncTimer);
       cloudSyncTimer = setTimeout(() => {
-        Cloud.pushSave(save).catch(() => {});
+        Cloud.pushSave(save).catch(() => {
+          showToast('云同步失败，本地已保存，请在云档页重试上传','warn');
+        });
       }, 650);
     }
+    return true;
   }
 
   function $(id) { return document.getElementById(id); }
@@ -201,7 +205,11 @@ const App = (() => {
 
     // 当前英雄立绘与整备概要
     const curHero = getCurrentHero();
-    $('mascotStage').innerHTML = Art.renderWhalePortraitSVG(save.equipped.skinId, mascotMood);
+    const stage=$('mascotStage'), portraitKey=save.equipped.skinId+'/'+mascotMood;
+    if (stage.dataset.portrait!==portraitKey) {
+      stage.innerHTML=Art.renderWhalePortraitSVG(save.equipped.skinId,mascotMood);
+      stage.dataset.portrait=portraitKey;
+    }
     $('mascotSpeech').textContent = mascotLine;
 
     const w = WEAPONS.find(x => x.id === save.equipped.weaponId) || WEAPONS[0];
@@ -212,6 +220,9 @@ const App = (() => {
     const aDur = getItemDurability('armor', a.id);
 
     $('loadoutSummary').innerHTML = `
+      <div class="nameplate"><strong>🐳 ${nameText(Net.myName)}</strong>
+        <button class="btn btn-sm" onclick="App.openRename()">改名 · 5万</button>
+      </div>
       <div class="loadout-row"><span>当前特工</span><strong>${curHero.badge} ${curHero.name}</strong></div>
       <div class="loadout-row"><span>专属技能</span><strong>${curHero.skillIcon} ${curHero.skillName}</strong></div>
       <div class="loadout-row">
@@ -277,7 +288,7 @@ const App = (() => {
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           ${statusDot}
           <strong style="font-size:13.5px;color:#0369a1;">房间号：【${st.roomCode}】</strong>
-          <span style="font-size:12px;font-weight:800;color:#047857;">👥 小队(${st.peers.length + 1}人)：${peerNames}</span>
+          <span style="font-size:12px;font-weight:800;color:#047857;">👥 小队(${st.peers.length + 1}人)：${nameText(peerNames)}</span>
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
           <button class="btn btn-sm btn-gold" onclick="App.copyRoomInvite()">📋 复制邀请</button>
@@ -598,11 +609,7 @@ const App = (() => {
     panel.innerHTML = `
       <div class="section-h" style="flex-wrap:wrap;">
         <span>🌐 好友联机房间</span>
-        <div style="display:flex;align-items:center;gap:6px;">
-          <span style="font-size:12px;color:#475569;">昵称：</span>
-          <input id="playerNameInput" class="coop-input" style="width:120px;" value="${st.myName}" maxlength="12" />
-          <button class="btn btn-sm" onclick="App.changePlayerName(document.getElementById('playerNameInput').value)">保存</button>
-        </div>
+        <button class="btn btn-sm" onclick="App.openRename()">改名 · 5万</button>
       </div>
 
       ${readinessPanel(diffObj)}
@@ -651,7 +658,7 @@ const App = (() => {
                   </div>
                   <div style="flex:1;min-width:0;">
                     <div style="font-size:13.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-                      ${m.isHost ? '👑 ' : '🐳 '}${m.name} · 战备${m.readiness ?? '待同步'}${m.gearTotal!=null && m.gearTotal!==m.readiness?'（原阶 '+m.gearTotal+'）':''}
+                      ${m.isHost ? '👑 ' : '🐳 '}${nameText(m.name)} · 战备${m.readiness ?? '待同步'}${m.gearTotal!=null && m.gearTotal!==m.readiness?'（原阶 '+m.gearTotal+'）':''}
                     </div>
                     <div style="font-size:11.5px;color:#475569;margin-top:2px;">🎀 ${s.name.split('（')[0]}</div>
                     <div style="font-size:11.5px;color:#0369a1;font-weight:800;margin-top:2px;">${w.icon} ${w.name}</div>
@@ -1141,12 +1148,57 @@ const App = (() => {
     }
   }
 
-  function changePlayerName(name) {
+  function nameText(name) {
+    return String(name).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+  }
+
+  function openRename() {
+    if (RaidEngine.isRunning() || DuoQueue.busy()) return;
+    const input=$('playerNameInput');
+    input.value='';
+    previewRename();
+    $('renameDialog').showModal();
+    if (save.money>=RENAME_FEE) input.focus();
+  }
+
+  function previewRename() {
+    const name=$('playerNameInput').value.normalize('NFC').trim();
+    const length=Array.from(name).length;
+    const remaining=save.money-RENAME_FEE;
+    let issue='';
+    if (!Number.isFinite(remaining) || remaining<0) issue='还差 '+formatMoney(-remaining)+' 游戏币';
+    else if (!length) issue='请输入新昵称';
+    else if (length>12) issue='昵称最多 12 个字符';
+    else if (/[<>\p{C}\p{Zl}\p{Zp}]/u.test(name) || !/[\p{L}\p{N}\p{S}]/u.test(name)) issue='请使用文字、数字或可见符号';
+    else if (name===Net.myName.normalize('NFC')) issue='昵称没有变化';
+    $('nameCount').textContent=length+' / 12';
+    $('namePreview').textContent='当前昵称 · '+Net.myName;
+    $('nameMoney').textContent=formatMoney(save.money);
+    $('nameFee').textContent='−'+formatMoney(RENAME_FEE);
+    $('nameAfter').textContent=remaining>=0 ? formatMoney(remaining) : '余额不足';
+    $('nameHint').textContent=issue;
+    $('renamePay').disabled=!!issue;
+    $('renamePay').textContent='确认支付 5 万改名';
+    return issue ? null : name;
+  }
+
+  function changePlayerName() {
+    const dialog=$('renameDialog');
+    if (!dialog.open || RaidEngine.isRunning() || DuoQueue.busy()) return;
+    const name=previewRename();
+    if (!name) return;
+    const before=save;
+    save={...before, nickname:name, money:before.money-RENAME_FEE};
+    // 昵称和余额随同一份存档写入，成功后再通知房间。
+    if (!persist()) {
+      save=before;
+      $('nameHint').textContent='无法保存，未扣费。请检查浏览器存储空间';
+      return;
+    }
+    dialog.close();
+    Net.setName(name); // 房间变化回调统一刷新大厅
     SFX.uiClick();
-    if (typeof Net === 'undefined') return;
-    Net.setName(name);
-    showToast(`✨ 特工昵称已更新为【${Net.myName}】`, 'good', 1800);
-    renderLobby();
+    showToast('已改名为【'+name+'】 · 扣除 5 万游戏币','good',2000);
   }
 
   let currentCoopSeed = '';
@@ -1166,6 +1218,7 @@ const App = (() => {
     }
     SFX.unlock();
     SFX.uiClick();
+    if ($('renameDialog').open) $('renameDialog').close();
     $('lobbyView').classList.add('hidden');
     $('raidView').classList.remove('hidden');
     $('resultModal').classList.add('hidden');
@@ -1696,6 +1749,7 @@ const App = (() => {
   }
 
   function init() {
+    if (save.nickname && save.nickname!==Net.myName) Net.setName(save.nickname);
     // 绑定手机开火按钮按住/松开事件
     const fireBtn = $('fireBtn');
     if (fireBtn) {
@@ -1811,7 +1865,7 @@ const App = (() => {
     applyStarterHero(registerHeroId || save.equipped.heroId || 'whale');
     try {
       const res = await Cloud.auth('register', u, p, save);
-      if (typeof Net !== 'undefined') Net.setName(res.username);
+      if (typeof Net !== 'undefined') Net.setName(save.nickname || res.username);
       const h = getCurrentHero();
       showToast(`🎉 注册成功！特工【${res.username}】携手【${h.name}】开启征程！`, 'good', 3000);
       renderLobby();
@@ -1839,7 +1893,7 @@ const App = (() => {
         };
         persist(true);
       }
-      if (typeof Net !== 'undefined') Net.setName(res.username);
+      if (typeof Net !== 'undefined') Net.setName(save.nickname || res.username);
       showToast(`☁️ 登录成功！已恢复【${res.username}】的云端存档`, 'good', 2800);
       renderLobby();
       loadLeaderboard(lbSortBy, true);
@@ -1876,6 +1930,7 @@ const App = (() => {
         };
         persist(true);
       }
+      Net.setName(save.nickname || res.username || Cloud.getSession().username);
       showToast('⬇️ 已从云端拉取最新存档！', 'good', 2200);
       renderLobby();
     } catch (err) {
@@ -1937,6 +1992,7 @@ const App = (() => {
         stats: { ...base.stats, ...(parsed.stats || {}) },
       };
       persist();
+      Net.setName(save.nickname || Cloud.getSession().username || Net.myName);
       showToast('🎉 存档码导入成功！进度已恢复', 'good', 2600);
       renderLobby();
     } catch {
@@ -1979,7 +2035,7 @@ const App = (() => {
     joinCoopRoom,
     leaveCoopRoom,
     copyRoomInvite,
-    changePlayerName,
+    openRename, previewRename, changePlayerName,
     launchRaid,
     toggleBagModal,
     toggleHelpModal,

@@ -1498,3 +1498,25 @@ body.compact-landscape .dose-strip button {min-height:31px;}
   body:not(.compact-landscape) .tab-btn {flex:1 1 22%;padding:6px 1px;min-height:36px;font-size:clamp(10px,3.1vw,13px);}
   .supply-nav button {font-size:12px;}
 }
+
+.nameplate,.rename-actions,#renameDialog label,.rename-bill div {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.nameplate {grid-column:1/-1;font-size:13px;padding:0 4px;color:#104b72;}
+.nameplate strong {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.nameplate button {flex:none;min-height:33px;}
+#renameDialog {margin:auto;color:var(--ink);width:min(92vw,380px);max-height:92dvh;
+  background:linear-gradient(165deg,#cffafe,#fff 42%);font-size:14px;}
+#renameDialog::backdrop {background:#061a3eb8;}
+#renameDialog h2 {font-size:20px;margin:0;}
+#renameDialog p {font-size:13px;color:#425673;margin:8px 0 14px;line-height:1.5;}
+#renameDialog label {font-weight:800;}
+#playerNameInput {width:100%;margin:6px 0;padding:11px 10px;border-radius:12px;
+  font-size:16px;border:2px solid #2883a6;background:#fff;color:#112e52;user-select:text;-webkit-user-select:text;}
+#namePreview {font-weight:800;color:#08647a;overflow-wrap:anywhere;line-height:1.65;}
+.rename-bill {margin:10px 0 0;background:#f1f7fe;padding:8px 12px;border-radius:13px;line-height:1.8;font-variant-numeric:tabular-nums;}
+.rename-bill div:last-child {border-top:1px solid #c6d9ef;font-weight:800;}
+#nameFee,#nameHint {color:#a2410c;}
+#nameHint {margin:8px 0;font-size:13px;min-height:19px;}
+.rename-actions button {min-height:44px;flex:1;}
+.rename-actions #renamePay {flex:2;}

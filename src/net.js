@@ -16,7 +16,8 @@ const Net = (() => {
   let myName = '汐鲸特工' + myId.slice(-3).toUpperCase();
   try {
     const savedName = localStorage.getItem('whale_player_name');
-    if (savedName && savedName.trim()) myName = savedName.trim().slice(0, 12);
+    if (savedName && savedName.trim()) myName = Array.from(savedName.trim()).slice(0,12).join('');
+    else localStorage.setItem('whale_player_name',myName);
   } catch {}
 
   let ws = null;
@@ -483,7 +484,7 @@ const Net = (() => {
   }
 
   function setName(name) {
-    const clean = String(name || '').trim().slice(0, 12);
+    const clean = Array.from(String(name || '').trim()).slice(0,12).join('');
     if (!clean) return;
     myName = clean;
     try { localStorage.setItem('whale_player_name', myName); } catch {}

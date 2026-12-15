@@ -176,6 +176,25 @@
     </div>
   </div>
 
+  <dialog class="modal-card" id="renameDialog" aria-labelledby="renameTitle">
+    <h2 id="renameTitle">更改特工昵称</h2>
+    <p>大厅和联机会显示新昵称。登录账号和排行榜账号名不变。</p>
+    <label for="playerNameInput">新昵称 <small id="nameCount"></small></label>
+    <input id="playerNameInput" type="text" maxlength="32" autocomplete="off" spellcheck="false"
+           placeholder="输入 1–12 个字符" oninput="App.previewRename()" />
+    <div id="namePreview"></div>
+    <div class="rename-bill">
+      <div>当前余额 <b id="nameMoney"></b></div>
+      <div>改名费用 <b id="nameFee"></b></div>
+      <div>改名后余额 <b id="nameAfter"></b></div>
+    </div>
+    <div id="nameHint" role="status"></div>
+    <div class="rename-actions">
+      <button class="btn" onclick="document.getElementById('renameDialog').close()">取消</button>
+      <button class="btn btn-gold" id="renamePay" disabled onclick="App.changePlayerName()">确认改名</button>
+    </div>
+  </dialog>
+
   <div id="matchModal" class="modal-backdrop hidden">
     <section class="modal-card match-card">
       <strong>双排匹配中</strong>

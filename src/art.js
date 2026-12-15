@@ -546,7 +546,9 @@ const Art = (() => {
       <path d="M92 57Q78 63 76 84M106 68Q102 76 105 87M120 55Q134 60 137 75" stroke="${s.hairLight}" stroke-width="2" fill="none" opacity=".46"/>
       <path d="M63 74L60 82M67 78L65 84M150 71L154 77" stroke="#fff" stroke-width="3" opacity=".68" stroke-linecap="round"/>
       ${ornament}
-      </g>${arm(-1)}${arm(1)}<g class="doll-prop">${frontPropSVG}</g></g>
+      </g>${arm(-1)}${arm(1)}
+      ${s.id==='sakura'?`<g class="heart-sign"><path d="M110 190C87 177 102 163 110 174C118 163 133 177 110 190Z" fill="#fa5584" stroke="#fff" stroke-width="2.5"/><ellipse cx="104" cy="175" rx="2.6" ry="1.7" fill="#fff"/></g>`:''}
+      <g class="doll-prop">${frontPropSVG}</g></g>
       ${extraMarkup}
     </svg>`;
   }

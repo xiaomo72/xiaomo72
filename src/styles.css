@@ -1656,3 +1656,25 @@ button.loot-pic:focus-visible {outline:3px solid #0cd4cf;outline-offset:2px}
   #skinDialog article{padding-block:6px}
   #skinTitle{font-size:16px;margin:12px 30px 5px 0}
 }
+/* The left sleeve is mirrored at the shoulder. Fold toward the chest. */
+.bow .right {animation-name:salute}
+.petal .doll-arm {animation:heartHands var(--beat) ease-in-out infinite;animation-delay:0s}
+.heart .doll-arm {animation:paws var(--beat) ease-in-out infinite}
+.wave .left {animation-name:liftHem}
+@keyframes salute {
+  0%,100%{transform:rotate(8deg)}
+  36%,67%{transform:rotate(151deg)}
+}
+@keyframes heartHands {
+  0%,100%{transform:rotate(-12deg)}
+  32%,64%{transform:rotate(130deg)}
+}
+@keyframes paws {
+  0%,100%{transform:rotate(-4deg)}
+  28%,65%{transform:rotate(-68deg)}
+  47%,81%{transform:rotate(-31deg)}
+}
+@keyframes liftHem {0%,100%{transform:rotate(20deg)}42%,76%{transform:rotate(53deg)}}
+.petal .heart-sign {transform-origin:110px 180px;animation:heartBeat var(--beat) ease-in-out infinite}
+@keyframes heartBeat {0%,22%,76%,100%{opacity:0;transform:scale(.3)}37%,63%{opacity:1;transform:scale(1)}50%{opacity:1;transform:scale(1.14)}}
+@media(prefers-reduced-motion:reduce){.doll .doll-arm,.doll .heart-sign{animation:none}.heart-sign{opacity:0}}

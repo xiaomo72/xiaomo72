@@ -916,6 +916,18 @@ const ENEMY_TYPES = {
   },
 };
 
+// All enemy spawns, including reinforcements and the secret boss, share this baseline.
+for(const enemy of Object.values(ENEMY_TYPES)){
+  enemy.hp=Math.round(enemy.hp*1.08);
+  enemy.speed=Math.round(enemy.speed*1.05);
+  enemy.fireRate=+(enemy.fireRate*.94).toFixed(3);
+}
+
+const WARNING_DROP_RATE=.6;
+function searchable(c){
+  return !!(c && (c.items.length || (!c.searched && (c.medBonus || c.emptySafe))));
+}
+
 const CONTAINER_TYPES = {
   crate:   { id: 'crate',   name: '海港木箱',     color: '#d97706', top: '#fbbf24', w: 46, h: 42, items: [2, 3], tierBoost: 0 },
   medbox:  { id: 'medbox',  name: '珊瑚医疗箱',   color: '#ec4899', top: '#fbcfe8', w: 44, h: 38, items: [2, 3], tierBoost: 0.15, medBonus: true },

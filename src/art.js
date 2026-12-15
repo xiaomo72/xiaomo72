@@ -2026,7 +2026,7 @@ const Art = (() => {
     const def = CONTAINER_TYPES[c.type] || CONTAINER_TYPES.crate;
     const hw = def.w / 2;
     const hh = def.h / 2;
-    const empty = c.items.length === 0;
+    const empty = !searchable(c);
 
     ctx.save();
     ctx.translate(c.x, c.y);

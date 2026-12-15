@@ -103,6 +103,21 @@ const RaidEngine = (() => {
     clearSeed();
   }
 
+  // Roll once per original slot, independently of the world RNG and pickup order.
+  // Multiplying all rarity weights would cancel out when the weights normalize.
+  function applyWarningDrops(c,raidSeed,enabled){
+    if(!enabled)return;
+    const keep=slot=>{
+      setSeed(raidSeed+'|assist|'+c.id+'|'+slot);
+      return rnd()<WARNING_DROP_RATE;
+    };
+    c.items=c.items.filter((it,i)=>keep(LOOT_BY_ID[it.id]?.relic?it.id:i));
+    if(c.medBonus)c.medBonus=keep('med');
+    // An empty safe still counts toward the secret boss after the full unlock.
+    if(c.type==='safe'&&!c.items.length)c.emptySafe=true;
+    clearSeed();
+  }
+
   function makeLootInstance(def, mult = 1) {
     const variance = rand(0.94, 1.08);
     return {
@@ -820,7 +835,11 @@ const RaidEngine = (() => {
     }
 
     clearSeed();
-    for(const c of map.containers) addRelics(c.items,raidSeed+'|'+c.id);
+    const warnings=config.warnings===true;
+    for(const c of map.containers){
+      addRelics(c.items,raidSeed+'|'+c.id);
+      applyWarningDrops(c,raidSeed,warnings);
+    }
 
     const activeSkin = Art.getSkin(config.skinId || 'azure');
     const heroDef = (typeof HERO_BY_ID !== 'undefined' && HERO_BY_ID[activeSkin.heroId]) || HEROES[0];
@@ -833,7 +852,7 @@ const RaidEngine = (() => {
     const initMaxShield = aDur <= 0 ? 0 : Math.round((aDur / aMaxDur <= 0.30 ? armor.maxShield * 0.65 : armor.maxShield) * heroShieldMult);
 
     state = {
-      raidSeed,
+      raidSeed, warnings,
       mapDef,
       diffDef,
       heroDef,
@@ -936,8 +955,9 @@ const RaidEngine = (() => {
     Music.play(mapDef.id);
 
     if (callbacks.onToast) {
-      if (state.arena) callbacks.onToast(`第 ${state.player.team+1} 队 · ${config.roster.filter(x=>x.startsWith('wh_')).length} 真人 · ${config.roster.filter(x=>x.startsWith('bot_')).length} 人机 · 青色队友免伤 · 前5秒免怪伤`, 'good',3200);
-      else callbacks.onToast(`🐳 已空降【${mapDef.name} · ${diffDef.icon}${diffDef.name}】！${diffDef.lootBadge}`, 'info');
+      const mode=warnings?"预警开 · 掉落 ×0.6":"预警关 · 正常掉落";
+      if (state.arena) callbacks.onToast(`${mode}｜第 ${state.player.team+1} 队 · ${config.roster.filter(x=>x.startsWith('wh_')).length} 真人 · ${config.roster.filter(x=>x.startsWith('bot_')).length} 人机 · 青色队友免伤 · 前5秒免怪伤`, 'good',3200);
+      else callbacks.onToast(`🐳 已空降【${mapDef.name} · ${diffDef.icon}${diffDef.name}】 · ${mode}`, 'info');
     }
     if (callbacks.onHUDUpdate) callbacks.onHUDUpdate(getHUDState());
 
@@ -1413,7 +1433,7 @@ const RaidEngine = (() => {
       return;
     }
     const c = state.nearestContainer;
-    if (!c || !c.items.length || state.unlock || !document.getElementById('bagModal').classList.contains('hidden')) return;
+    if (!searchable(c) || state.unlock || !document.getElementById('bagModal').classList.contains('hidden')) return;
     if (c.type === 'safe' && !c.searched) {
       state.unlock = { c, source, started: performance.now(), elapsed: 0 };
       return;
@@ -1436,6 +1456,11 @@ const RaidEngine = (() => {
       checkSecretBossTrigger();
     } else {
       SFX.uiClick();
+    }
+    if(!c.items?.length){
+      if(c.emptySafe)callbacks.onToast?.('保险柜已开启，本次未掉落物品','info');
+      state.nearestContainer=null;
+      return;
     }
     state.openContainerId = c.id;
     if (callbacks.onContainerChange) callbacks.onContainerChange(c);
@@ -1697,18 +1722,23 @@ const RaidEngine = (() => {
         if (e.isSecretBoss || e.isBoss || e.isElite) addRelics(items,state.raidSeed+'|'+deathId);
         items.forEach((it, i) => { it.uid = deathId + '_' + i; });
         clearSeed();
-        state.map.containers.push({
+        const chest={
           id: deathId,
           type: e.isSecretBoss ? 'secretbox' : e.isBoss ? 'bossbox' : e.isElite ? 'elitebox' : 'deathbox',
           x: e.x,
           y: e.y,
-          items: items.filter(it => !state.pendingLoot.delete(it.uid)),
-          searched: false,
-        });
+          items, searched:false,
+        };
+        applyWarningDrops(chest,state.raidSeed,state.warnings);
+        chest.items=chest.items.filter(it=>!state.pendingLoot.has(it.uid));
+        for(const it of items)state.pendingLoot.delete(it.uid);
+        state.map.containers.push(chest);
       }
 
-      if (e.isSecretBoss && callbacks.onToast) {
-        callbacks.onToast('⚡ 传奇成就！你击败了隐藏强敌【？？？ · 开源肌肉战神】！快去拾取极秘大红！', 'mythic', 5200);
+      if((e.isBoss||e.isElite)&&state.warnings&&!state.map.containers.find(c=>c.id===deathId)?.items.length){
+        callbacks.onToast?.('已击败'+e.name+'，本次没有可拾取的战利品','info');
+      } else if (e.isSecretBoss && callbacks.onToast) {
+        callbacks.onToast('⚡ 传奇成就！你击败了隐藏强敌【？？？ · 开源肌肉战神】！请查看极秘圣匣。', 'mythic', 5200);
       } else if (e.isBoss && callbacks.onToast) {
         callbacks.onToast('🏆 击破【深渊鲸影·利维坦】！金冠宝箱已掉落！', 'mythic');
       } else if (e.typeId === 'doubao' && callbacks.onToast) {
@@ -2038,6 +2068,7 @@ const RaidEngine = (() => {
           reason,
           mapDef: state.mapDef,
           diffDef: state.diffDef,
+          warnings:state.warnings,
           keptItems,
           lostItems,
           totalValue,
@@ -2334,14 +2365,14 @@ const RaidEngine = (() => {
     let nearest = null;
     let nearestD = 74;
     for (const c of state.map.containers) {
-      if (c.items.length === 0) continue;
+      if (!searchable(c)) continue;
       const d = Math.hypot(c.x - p.x, c.y - p.y);
       if (d < nearestD && hasLineOfSight(p.x, p.y, c.x, c.y, walls)) { nearestD = d; nearest = c; }
     }
     if (state.unlock) {
       const lock = state.unlock;
       const c = lock.c;
-      if (!c.items.length || Math.hypot(c.x-p.x, c.y-p.y) > 74 || !hasLineOfSight(p.x,p.y,c.x,c.y,walls)) {
+      if (!searchable(c) || Math.hypot(c.x-p.x, c.y-p.y) > 74 || !hasLineOfSight(p.x,p.y,c.x,c.y,walls)) {
         cancelUnlock();
       } else {
         nearest = c;
@@ -2461,7 +2492,7 @@ const RaidEngine = (() => {
             e.lungeTimer = e.isSecretBoss ? 0.34 : 0.28;
             e.lungeDx = Math.cos(dirAng);
             e.lungeDy = Math.sin(dirAng);
-            spawnFloatText(e.x, e.y - 28, e.isSecretBoss ? '💪肌肉冲拳!' : '⚡突进!', e.isSecretBoss ? '#fde047' : '#e879f9');
+            if(state.warnings)spawnFloatText(e.x, e.y - 28, e.isSecretBoss ? '💪肌肉冲拳!' : '⚡突进!', e.isSecretBoss ? '#fde047' : '#e879f9');
           }
         }
 
@@ -3018,7 +3049,7 @@ const RaidEngine = (() => {
       Art.drawExtractZone(ctx, z, state.time, ratio);
     }
 
-    for(const e of state.enemies)if(e.cast&&e.hp>0)paintCast(e.cast);
+    if(state.warnings)for(const e of state.enemies)if(e.cast&&e.hp>0)paintCast(e.cast);
     for(const impact of state.impacts)paintCast(impact,true);
 
     // 建筑墙体与卡通集装箱掩体（带立体顶面 + 粗描边）
@@ -3063,7 +3094,7 @@ const RaidEngine = (() => {
     // 敌人
     for (const e of state.enemies) {
       Art.drawEnemy(ctx, e, state.time);
-      if(e.cast&&(e.isElite||e.isBoss)){
+      if(state.warnings&&e.cast&&(e.isElite||e.isBoss)){
         ctx.save();ctx.font='bold 14px sans-serif';ctx.textAlign='center';
         ctx.strokeStyle='#081633';ctx.lineWidth=4;ctx.fillStyle='#fff';
         const y=e.y+e.radius+23;
@@ -3119,7 +3150,7 @@ const RaidEngine = (() => {
     // 主角鲸鱼娘
     Art.drawChibiWhalePlayer(ctx, state.player, state.skinId, state.time);
     let danger=null;
-    for(const e of state.enemies){
+    if(state.warnings)for(const e of state.enemies){
       if(e.hp>0&&e.cast&&(!danger||e.cast.remaining<danger.remaining)&&castHits(e.cast,state.player))danger=e.cast;
     }
     if(danger){
@@ -3397,7 +3428,7 @@ const RaidEngine = (() => {
         miniCtx.strokeRect(-3,-3,6,6);
         miniCtx.restore();
       }
-      if (c.type === 'safe' && c.items.length > 0) {
+      if (c.type === 'safe' && searchable(c)) {
         miniCtx.fillStyle = '#38bdf8';
         miniCtx.fillRect(c.x * sx - 2.5, c.y * sy - 2.5, 5, 5);
       }
@@ -3482,7 +3513,7 @@ const RaidEngine = (() => {
       safeValue,
       unlockRatio: state.unlock ? state.unlock.elapsed / 3 : 0,
       locked: state.nearestContainer?.type === 'safe' && !state.nearestContainer.searched,
-      canInteract: !!(state.nearestContainer && state.nearestContainer.items.length > 0),
+      canInteract: searchable(state.nearestContainer),
       nearestName: state.nearestContainer ? (CONTAINER_TYPES[state.nearestContainer.type]?.name || '容器') : '',
       extracting: !!state.activeExtractZone,
       extractPct: state.extractTimer / state.extractDuration,

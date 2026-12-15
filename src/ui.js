@@ -15,6 +15,7 @@ const App = (() => {
       medicines: {gel:1,foam:1,rush:1},
       repairKits: { rk_t2: 1 },
       heroPicked: false,
+      warnings:false,
       equipped: {
         heroId: 'whale',
         weaponId: 'bubble_smg',
@@ -300,6 +301,27 @@ const App = (() => {
     `;
   }
 
+  function warningOptions(){
+    const on=save.warnings===true;
+    return `<section class="warning-options">
+      <header><strong>怪物攻击预警</strong><small>个人设置 · 开局锁定</small></header>
+      <div role="group" aria-label="怪物攻击预警">
+        <button aria-pressed="${!on}" onclick="App.setWarnings(false)">关闭 · 正常爆率</button>
+        <button aria-pressed="${on}" onclick="App.setWarnings(true)">开启 · 爆率 ×${WARNING_DROP_RATE}</button>
+      </div>
+      <p>${on?'显示攻击范围和倒计时。所有掉落含保底、至宝各保留 60%，可能空箱。':'不显示攻击范围和倒计时，保留当前难度的全部掉落。'}</p>
+    </section>`;
+  }
+  function setWarnings(on){
+    if(RaidEngine.isRunning()||save.warnings===on)return;
+    save.warnings=on===true;
+    SFX.uiClick();
+    persist();
+    const panel=$('tabPanel'),scroll=panel.scrollTop;
+    renderLobby();
+    panel.scrollTop=scroll;
+  }
+
   function renderDeployTab(panel) {
     const selectedMap = MAPS.find(m => m.id === save.selectedMapId) || MAPS[0];
     const selectedDiff = DIFFICULTIES.find(d => d.id === save.selectedDifficultyId) || DIFFICULTIES[1];
@@ -326,6 +348,7 @@ const App = (() => {
         }).join('')}
       </div>
 
+      ${warningOptions()}
       ${readinessPanel(selectedDiff)}
       <div class="section-h" style="margin-top:12px;">
         <span>🗺️ 选择海域</span>
@@ -351,7 +374,7 @@ const App = (() => {
         <div>
           <div style="font-size:15px;font-weight:900;">
             ${selectedMap.name} · <span style="color:${selectedDiff.color}">${selectedDiff.icon}${selectedDiff.name}</span>
-            <span style="font-size:12.5px;color:#b45309;margin-left:6px;">估值 x${combinedLootMult} · 爆率 x${selectedDiff.rarityMult}${selectedDiff.safeBonus > 0 ? ` · 保险柜+${selectedDiff.safeBonus}` : ''}</span>
+            <span style="font-size:12.5px;color:#b45309;margin-left:6px;">估值 x${combinedLootMult} · 难度爆率 ×${selectedDiff.rarityMult}${save.warnings===true?' · 预警 ×0.6':''}${selectedDiff.safeBonus > 0 ? ` · 保险柜+${selectedDiff.safeBonus}` : ''}</span>
           </div>
         </div>
         <button class="btn btn-primary btn-deploy" onclick="App.launchRaid()">
@@ -709,6 +732,7 @@ const App = (() => {
         <button class="btn btn-sm" onclick="App.openRename()">改名 · 5万</button>
       </div>
 
+      ${warningOptions()}
       ${readinessPanel(diffObj)}
       <section class="duo-card">
         <div class="duo-title">八人双排 <small>4 队 × 2 人</small></div>
@@ -985,8 +1009,8 @@ const App = (() => {
       ${displaySlots(Cabinet.placed(save),true)}
       <div class="section-h">鲸鱼娘 · 顶级珍藏</div>
       <div class="relic-pair">${WHALE_RELICS.map(it=>`<div class="display-case relic">${lootPicture(it,'showcase')}
-      <b>${it.name}</b><small>${it.desc}</small><b>单件 0.0001%</b></div>`).join('')}</div>
-      <p class="supply-info">每个地图原生箱、精英箱及首领箱对两件藏品各独立判定一次。重复开箱不重抽，难度不影响概率。</p>
+      <b>${it.name}</b><small>${it.desc}</small><b>单件 ${save.warnings===true?"0.00006%":"0.0001%"}</b></div>`).join('')}</div>
+      <p class="supply-info">每个地图原生箱、精英箱及首领箱对两件藏品各独立判定一次。重复开箱不重抽。单件基础概率 0.0001%，开启预警后为 0.00006%。</p>
       <div class="section-h">
         <span>🏆 鲸渊藏品图鉴（已点亮 ${unlockedCount} / ${LOOT_ITEMS.length}）</span>
       </div>
@@ -1045,7 +1069,7 @@ const App = (() => {
     const d = DIFFICULTIES.find(x => x.id === id) || DIFFICULTIES[1];
     if (id === 'extreme') {
       mascotMood = 'combat';
-      mascotLine = `哇！是【💀高难】挑战！怪物会超级凶猛，但大红爆率翻倍哦，汐鲸全力掩护你！🐳🔥`;
+      mascotLine = `哇！是【💀高难】挑战！怪物会超级凶猛，高阶藏品更容易出现，汐鲸全力掩护你！🐳🔥`;
     } else if (id === 'hard') {
       mascotMood = 'sparkle';
       mascotLine = `【🔥困难】模式大金大红爆率很高呢，中心金库还多刷了蓝鲸保险柜！✨`;
@@ -1488,6 +1512,7 @@ const App = (() => {
       raidSeed,
       roster: remoteRaidCfg?.roster,
       online: netSt.inRoom,
+      warnings:save.warnings===true,
       weaponId: save.equipped.weaponId,
       armorId: save.equipped.armorId,
       weaponDurability: wDurInfo.cur,
@@ -1869,6 +1894,7 @@ const App = (() => {
 
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
         <span class="pill">🗺️ ${res.mapDef.name}</span>
+        <span class="pill">${res.warnings?'预警开启 · 爆率 ×0.6':'预警关闭 · 正常爆率'}</span>
         ${res.diffDef ? `<span class="pill" style="background:${res.diffDef.bg};color:${res.diffDef.color};border-color:${res.diffDef.color};">${res.diffDef.icon} ${res.diffDef.name}难度</span>` : ''}
         <span class="pill">🎯 击败怪物：${res.kills}</span>
         ${res.duo ? `<span class="pill">${res.duo}</span>` : ''}
@@ -2261,6 +2287,7 @@ const App = (() => {
     setTab,
     selectMap,
     selectDifficulty,
+    setWarnings,
     pokeMascot,
     focusHeroTab,
     pickRegisterHero,

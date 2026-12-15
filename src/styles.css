@@ -1678,3 +1678,12 @@ button.loot-pic:focus-visible {outline:3px solid #0cd4cf;outline-offset:2px}
 .petal .heart-sign {transform-origin:110px 180px;animation:heartBeat var(--beat) ease-in-out infinite}
 @keyframes heartBeat {0%,22%,76%,100%{opacity:0;transform:scale(.3)}37%,63%{opacity:1;transform:scale(1)}50%{opacity:1;transform:scale(1.14)}}
 @media(prefers-reduced-motion:reduce){.doll .doll-arm,.doll .heart-sign{animation:none}.heart-sign{opacity:0}}
+
+.warning-options{margin:12px 0;padding:12px;background:#edf8ff;border:1px solid #94c7df;border-radius:15px;color:#163453}
+.warning-options header{display:flex;align-items:center;justify-content:space-between;font-size:14px;gap:4px;flex-wrap:wrap}
+.warning-options small,.warning-options p{color:#486078;font-size:12px}
+.warning-options p{margin:7px 0 0;line-height:1.5}
+.warning-options div{display:flex;gap:6px;margin-top:8px}
+.warning-options button{flex:1;min-height:42px;font-weight:800;font-size:13px;padding:6px 2px;cursor:pointer;border-radius:10px;background:white;border:1px solid #87acc7;color:#294a66}
+.warning-options button[aria-pressed=true]{background:#096383;color:#fff;border-color:#083c60;box-shadow:0 2px #083c60}
+.warning-options button:last-child[aria-pressed=true]{background:#924507;border-color:#643309;box-shadow:0 2px #643309}

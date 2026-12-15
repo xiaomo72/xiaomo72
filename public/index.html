@@ -704,6 +704,32 @@ body.compact-landscape .diff-card {
   background: #fef08a;
   transition: width 0.08s linear;
 }
+.unlock-banner {
+  background: linear-gradient(95deg, rgba(12, 34, 68, 0.94), rgba(8, 108, 145, 0.94));
+  border: 2.5px solid #67e8f9;
+  border-radius: 14px;
+  padding: 7px 15px;
+  color: #f0fdfa;
+  font-weight: 900;
+  font-size: 13px;
+  text-align: center;
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35), 0 6px 20px rgba(6, 182, 212, 0.45);
+  min-width: 215px;
+}
+.unlock-bar-track {
+  margin-top: 5px;
+  height: 9px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid rgba(165, 243, 252, 0.45);
+  overflow: hidden;
+}
+.unlock-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #38bdf8, #2dd4bf, #fde047);
+  border-radius: 999px;
+  box-shadow: 0 0 10px rgba(45, 212, 191, 0.85);
+}
 
 .hud-right {
   display: flex;
@@ -1379,6 +1405,13 @@ button { touch-action: manipulation; }
 .hud-box,.act-btn { backdrop-filter:none; border-color:#a5f3fcab; background-color:#0e2546e8; }
 #interactBtn { touch-action:none; -webkit-touch-callout:none; }
 #interactBtn.interact { animation:none; box-shadow:0 0 0 3px #fff9,0 0 15px #ffce42; }
+#interactBtn.unlocking {
+  background: linear-gradient(135deg, #06b6d4, #0284c7) !important;
+  color: #ffffff !important;
+  border-color: #a5f3fc !important;
+  box-shadow: 0 0 0 4px rgba(42, 255, 223, 0.48), 0 0 22px rgba(34, 211, 238, 0.9);
+  transform: scale(0.95);
+}
 #interactBtn::after {
   content:"";position:absolute;inset:-6px;border-radius:50%;pointer-events:none;
   background:conic-gradient(#2affdf var(--unlock,0deg),transparent 0);
@@ -1403,7 +1436,8 @@ button { touch-action: manipulation; }
   body:not(.compact-landscape) .mini-actions { position:absolute;top:100%;right:0;max-width:100%;margin-top:6px; }
   body:not(.compact-landscape) #coopCalloutBar { margin-top:42px; }
   body:not(.compact-landscape) .mini-actions button { min-height:31px; }
-  body:not(.compact-landscape) .extract-banner { position:absolute;top:calc(100% + 82px);left:50%;transform:translateX(-50%);width:max-content;max-width:100%; }
+  body:not(.compact-landscape) .extract-banner,
+  body:not(.compact-landscape) .unlock-banner { position:absolute;top:calc(100% + 82px);left:50%;transform:translateX(-50%);width:max-content;max-width:100%; }
   body:not(.compact-landscape) .action-pad { --size:clamp(46px,14vw,60px);grid-template-columns:repeat(3,var(--size));gap:8px; }
   body:not(.compact-landscape) .action-pad .act-btn { width:var(--size);height:var(--size); }
   body:not(.compact-landscape) .action-pad .fire {border-color:#fff;box-shadow:0 0 0 3px #ff799a88;}
@@ -2185,6 +2219,10 @@ body.compact-landscape .hud-edit-tip{display:none}
         <div id="extractBanner" class="extract-banner hidden">
           <div id="extractBannerText">🐳 正在撤离...</div>
           <div class="extract-bar-track"><div id="extractBarFill" class="extract-bar-fill" style="width:0%"></div></div>
+        </div>
+        <div id="unlockBanner" class="unlock-banner hidden" role="status">
+          <div id="unlockBannerText">🔐 正在开启蓝鲸保险柜...</div>
+          <div class="unlock-bar-track"><div id="unlockBarFill" class="unlock-bar-fill" style="width:0%"></div></div>
         </div>
       </div>
 
@@ -3877,6 +3915,12 @@ const SFX = (() => {
       } else {
         tone(680, 0.035, 'sine', 0.045, 740);
       }
+    },
+
+    safeTick(ratio = 0) {
+      const f = 560 + Math.min(1, Math.max(0, ratio)) * 460;
+      tone(f, 0.045, 'triangle', 0.075, f * 1.12);
+      tone(f * 1.5, 0.03, 'sine', 0.04, f * 1.6, 0.02);
     },
 
     lootReveal(rarityId) {
@@ -8847,7 +8891,10 @@ const RaidEngine = (() => {
     const c = state.nearestContainer;
     if (!searchable(c) || state.unlock || !document.getElementById('bagModal').classList.contains('hidden')) return;
     if (c.type === 'safe' && !c.searched) {
-      state.unlock = { c, source, started: performance.now(), elapsed: 0 };
+      state.unlock = { c, source, started: performance.now(), elapsed: 0, lastStep: 0 };
+      SFX.safeTick?.(0);
+      try { if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(16); } catch {}
+      callbacks.onHUDUpdate?.(getHUDState());
       return;
     }
     openContainer(c);
@@ -9372,6 +9419,8 @@ const RaidEngine = (() => {
       }
       rp.dashTimer=msg.dash ? .12 : 0;
       rp.reloadTimer=Number.isFinite(msg.reload)?clamp(msg.reload/100,0,w.reloadTime):0;
+      rp.unlockCid = typeof msg.uc === 'string' ? msg.uc : '';
+      rp.unlockRatio = Number.isFinite(msg.up) ? clamp(msg.up / 100, 0, 1) : 0;
       return;
     }
 
@@ -9795,6 +9844,11 @@ const RaidEngine = (() => {
       } else {
         nearest = c;
         lock.elapsed = (performance.now() - lock.started) / 1000;
+        const step = Math.floor(lock.elapsed * 2);
+        if (step > (lock.lastStep || 0) && lock.elapsed < 3) {
+          lock.lastStep = step;
+          SFX.safeTick?.(lock.elapsed / 3);
+        }
         if (lock.elapsed >= 3) {
           state.unlock = null;
           openContainer(c);
@@ -10379,6 +10433,8 @@ const RaidEngine = (() => {
           maxHp: p.maxHp,
           shield: Math.ceil(p.shield),
           dash: p.dashTimer>0, reload: Math.max(0,Math.round(p.reloadTimer*100)),
+          uc: state.unlock ? state.unlock.c.id : '',
+          up: state.unlock ? Math.min(100, Math.round((state.unlock.elapsed / 3) * 100)) : 0,
           skinId: state.skinId,
           weaponId: p.weapon.id,
         });
@@ -10630,6 +10686,83 @@ const RaidEngine = (() => {
       ctx.textBaseline = 'middle';
       ctx.fillText(state.calloutText, 0, -55.5);
       ctx.restore();
+    }
+
+    // 保险柜 3 秒开启读条（自己与联机玩家均在箱子正上方清晰可见）
+    function drawSafeUnlockOverlay(actorX, actorY, c, ratio, label, isHostile) {
+      const pct = clamp(ratio, 0, 1);
+      const mainColor = isHostile ? '#fb7185' : '#2affdf';
+      const subColor = isHostile ? '#f97316' : '#38bdf8';
+      ctx.save();
+      // 玩家与保险柜之间的破解连线光束
+      ctx.strokeStyle = mainColor;
+      ctx.globalAlpha = 0.72;
+      ctx.lineWidth = 3;
+      ctx.setLineDash([7, 5]);
+      ctx.lineDashOffset = -state.time * 48;
+      ctx.beginPath();
+      ctx.moveTo(actorX, actorY - 6);
+      ctx.lineTo(c.x, c.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+
+      // 保险柜外围发光环形进度
+      const ringR = 37;
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.72)';
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, ringR, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = mainColor;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, ringR, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.03, pct));
+      ctx.stroke();
+
+      // 箱子正上方醒目横向进度条与倒计时
+      const barW = 86, barH = 11;
+      const bx = c.x - barW / 2, by = c.y - 54;
+      ctx.fillStyle = 'rgba(10, 22, 46, 0.90)';
+      ctx.strokeStyle = mainColor;
+      ctx.lineWidth = 2;
+      Art.roundRect(ctx, bx - 2, by - 2, barW + 4, barH + 4, 7);
+      ctx.fill();
+      ctx.stroke();
+
+      const fillW = Math.max(4, Math.round(barW * pct));
+      const grad = ctx.createLinearGradient(bx, by, bx + barW, by);
+      grad.addColorStop(0, subColor);
+      grad.addColorStop(0.6, mainColor);
+      grad.addColorStop(1, '#fde047');
+      ctx.fillStyle = grad;
+      Art.roundRect(ctx, bx, by, fillW, barH, 5);
+      ctx.fill();
+
+      ctx.font = '900 12px "PingFang SC", "Microsoft YaHei", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.strokeStyle = '#081633';
+      ctx.lineWidth = 3.5;
+      ctx.strokeText(label, c.x, by - 5);
+      ctx.fillStyle = isHostile ? '#fecdd3' : '#e0f2fe';
+      ctx.fillText(label, c.x, by - 5);
+      ctx.restore();
+    }
+
+    if (state.unlock && state.unlock.c && !state.unlock.c.searched) {
+      const r = clamp(state.unlock.elapsed / 3, 0, 1);
+      const left = Math.max(0, 3 - state.unlock.elapsed).toFixed(1);
+      drawSafeUnlockOverlay(state.player.x, state.player.y, state.unlock.c, r, `🔐 正在开启 ${left}s`, false);
+    }
+    for (const rp of state.remotePlayers.values()) {
+      if (!rp.unlockCid || rp.unlockRatio <= 0) continue;
+      const rc = state.map.containers.find(x => x.id === rp.unlockCid);
+      if (!rc || rc.searched) continue;
+      const hostile = !!state.arena?.other(rp);
+      const left = Math.max(0, 3 * (1 - rp.unlockRatio)).toFixed(1);
+      const who = (rp.name || (hostile ? '对手' : '队友')).slice(0, 6);
+      drawSafeUnlockOverlay(rp.x, rp.y, rc, rp.unlockRatio, `${hostile ? '⚠️' : '🔐'} ${who} ${left}s`, hostile);
     }
 
     // 水母电弧连锁闪电
@@ -10964,7 +11097,10 @@ const RaidEngine = (() => {
       safeSlots: state.safeboxSlots,
       totalValue: bagValue + safeValue,
       safeValue,
-      unlockRatio: state.unlock ? state.unlock.elapsed / 3 : 0,
+      unlocking: !!state.unlock,
+      unlockRatio: state.unlock ? clamp(state.unlock.elapsed / 3, 0, 1) : 0,
+      unlockLeft: state.unlock ? Math.max(0, 3 - state.unlock.elapsed).toFixed(1) : '',
+      unlockName: state.unlock ? (CONTAINER_TYPES[state.unlock.c.type]?.name || '蓝鲸保险柜') : '',
       locked: state.nearestContainer?.type === 'safe' && !state.nearestContainer.searched,
       canInteract: searchable(state.nearestContainer),
       nearestName: state.nearestContainer ? (CONTAINER_TYPES[state.nearestContainer.type]?.name || '容器') : '',
@@ -12752,6 +12888,19 @@ const App = (() => {
       exEl.classList.add('hidden');
     }
 
+    // 保险柜 3 秒长按开启读条横幅（屏幕上方中央，避免手指遮挡按钮看不到进度）
+    const ulEl = $('unlockBanner');
+    if (ulEl) {
+      if (h.unlocking) {
+        ulEl.classList.remove('hidden');
+        const pct = Math.round(Math.min(100, Math.max(0, h.unlockRatio * 100)));
+        setText($('unlockBannerText'), `🔐 正在开启${h.unlockName || '蓝鲸保险柜'} · ${h.unlockLeft}s（${pct}%）`);
+        $('unlockBarFill').style.width = `${Math.max(4, pct)}%`;
+      } else {
+        ulEl.classList.add('hidden');
+      }
+    }
+
     // 技能冷却遮罩
     const dashCdEl = $('dashCdOverlay');
     if (h.dashCd > 0) { dashCdEl.classList.remove('hidden'); setText(dashCdEl, h.dashCd.toFixed(1)); }
@@ -12763,9 +12912,10 @@ const App = (() => {
 
     // 附近有箱子时高亮搜刮按钮
     const interBtn = $('interactBtn');
-    interBtn.classList.toggle('interact', h.canInteract);
+    interBtn.classList.toggle('interact', h.canInteract && !h.unlocking);
+    interBtn.classList.toggle('unlocking', !!h.unlocking);
     interBtn.style.setProperty('--unlock', (h.unlockRatio * 360) + 'deg');
-    setText($('interactBtnLabel'), h.locked ? (h.unlockRatio ? (3 * (1 - h.unlockRatio)).toFixed(1) + 's' : '按住3s') : h.canInteract ? '搜刮!' : '搜刮');
+    setText($('interactBtnLabel'), h.unlocking ? `${h.unlockLeft}s` : h.locked ? '按住3s' : h.canInteract ? '搜刮!' : '搜刮');
 
     setText($('autoAimBtn'), h.autoAim ? '🎯锁敌:开' : '🎯锁敌:关');
 

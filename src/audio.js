@@ -284,6 +284,12 @@ const SFX = (() => {
       }
     },
 
+    safeTick(ratio = 0) {
+      const f = 560 + Math.min(1, Math.max(0, ratio)) * 460;
+      tone(f, 0.045, 'triangle', 0.075, f * 1.12);
+      tone(f * 1.5, 0.03, 'sine', 0.04, f * 1.6, 0.02);
+    },
+
     lootReveal(rarityId) {
       if (rarityId === 'prismatic') {
         // Celestial Prismatic Relic fanfare!

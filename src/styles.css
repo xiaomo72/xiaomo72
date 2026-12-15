@@ -697,6 +697,32 @@ body.compact-landscape .diff-card {
   background: #fef08a;
   transition: width 0.08s linear;
 }
+.unlock-banner {
+  background: linear-gradient(95deg, rgba(12, 34, 68, 0.94), rgba(8, 108, 145, 0.94));
+  border: 2.5px solid #67e8f9;
+  border-radius: 14px;
+  padding: 7px 15px;
+  color: #f0fdfa;
+  font-weight: 900;
+  font-size: 13px;
+  text-align: center;
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35), 0 6px 20px rgba(6, 182, 212, 0.45);
+  min-width: 215px;
+}
+.unlock-bar-track {
+  margin-top: 5px;
+  height: 9px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid rgba(165, 243, 252, 0.45);
+  overflow: hidden;
+}
+.unlock-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #38bdf8, #2dd4bf, #fde047);
+  border-radius: 999px;
+  box-shadow: 0 0 10px rgba(45, 212, 191, 0.85);
+}
 
 .hud-right {
   display: flex;
@@ -1372,6 +1398,13 @@ button { touch-action: manipulation; }
 .hud-box,.act-btn { backdrop-filter:none; border-color:#a5f3fcab; background-color:#0e2546e8; }
 #interactBtn { touch-action:none; -webkit-touch-callout:none; }
 #interactBtn.interact { animation:none; box-shadow:0 0 0 3px #fff9,0 0 15px #ffce42; }
+#interactBtn.unlocking {
+  background: linear-gradient(135deg, #06b6d4, #0284c7) !important;
+  color: #ffffff !important;
+  border-color: #a5f3fc !important;
+  box-shadow: 0 0 0 4px rgba(42, 255, 223, 0.48), 0 0 22px rgba(34, 211, 238, 0.9);
+  transform: scale(0.95);
+}
 #interactBtn::after {
   content:"";position:absolute;inset:-6px;border-radius:50%;pointer-events:none;
   background:conic-gradient(#2affdf var(--unlock,0deg),transparent 0);
@@ -1396,7 +1429,8 @@ button { touch-action: manipulation; }
   body:not(.compact-landscape) .mini-actions { position:absolute;top:100%;right:0;max-width:100%;margin-top:6px; }
   body:not(.compact-landscape) #coopCalloutBar { margin-top:42px; }
   body:not(.compact-landscape) .mini-actions button { min-height:31px; }
-  body:not(.compact-landscape) .extract-banner { position:absolute;top:calc(100% + 82px);left:50%;transform:translateX(-50%);width:max-content;max-width:100%; }
+  body:not(.compact-landscape) .extract-banner,
+  body:not(.compact-landscape) .unlock-banner { position:absolute;top:calc(100% + 82px);left:50%;transform:translateX(-50%);width:max-content;max-width:100%; }
   body:not(.compact-landscape) .action-pad { --size:clamp(46px,14vw,60px);grid-template-columns:repeat(3,var(--size));gap:8px; }
   body:not(.compact-landscape) .action-pad .act-btn { width:var(--size);height:var(--size); }
   body:not(.compact-landscape) .action-pad .fire {border-color:#fff;box-shadow:0 0 0 3px #ff799a88;}

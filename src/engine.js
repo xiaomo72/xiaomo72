@@ -1437,7 +1437,10 @@ const RaidEngine = (() => {
     const c = state.nearestContainer;
     if (!searchable(c) || state.unlock || !document.getElementById('bagModal').classList.contains('hidden')) return;
     if (c.type === 'safe' && !c.searched) {
-      state.unlock = { c, source, started: performance.now(), elapsed: 0 };
+      state.unlock = { c, source, started: performance.now(), elapsed: 0, lastStep: 0 };
+      SFX.safeTick?.(0);
+      try { if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(16); } catch {}
+      callbacks.onHUDUpdate?.(getHUDState());
       return;
     }
     openContainer(c);
@@ -1962,6 +1965,8 @@ const RaidEngine = (() => {
       }
       rp.dashTimer=msg.dash ? .12 : 0;
       rp.reloadTimer=Number.isFinite(msg.reload)?clamp(msg.reload/100,0,w.reloadTime):0;
+      rp.unlockCid = typeof msg.uc === 'string' ? msg.uc : '';
+      rp.unlockRatio = Number.isFinite(msg.up) ? clamp(msg.up / 100, 0, 1) : 0;
       return;
     }
 
@@ -2385,6 +2390,11 @@ const RaidEngine = (() => {
       } else {
         nearest = c;
         lock.elapsed = (performance.now() - lock.started) / 1000;
+        const step = Math.floor(lock.elapsed * 2);
+        if (step > (lock.lastStep || 0) && lock.elapsed < 3) {
+          lock.lastStep = step;
+          SFX.safeTick?.(lock.elapsed / 3);
+        }
         if (lock.elapsed >= 3) {
           state.unlock = null;
           openContainer(c);
@@ -2969,6 +2979,8 @@ const RaidEngine = (() => {
           maxHp: p.maxHp,
           shield: Math.ceil(p.shield),
           dash: p.dashTimer>0, reload: Math.max(0,Math.round(p.reloadTimer*100)),
+          uc: state.unlock ? state.unlock.c.id : '',
+          up: state.unlock ? Math.min(100, Math.round((state.unlock.elapsed / 3) * 100)) : 0,
           skinId: state.skinId,
           weaponId: p.weapon.id,
         });
@@ -3220,6 +3232,83 @@ const RaidEngine = (() => {
       ctx.textBaseline = 'middle';
       ctx.fillText(state.calloutText, 0, -55.5);
       ctx.restore();
+    }
+
+    // 保险柜 3 秒开启读条（自己与联机玩家均在箱子正上方清晰可见）
+    function drawSafeUnlockOverlay(actorX, actorY, c, ratio, label, isHostile) {
+      const pct = clamp(ratio, 0, 1);
+      const mainColor = isHostile ? '#fb7185' : '#2affdf';
+      const subColor = isHostile ? '#f97316' : '#38bdf8';
+      ctx.save();
+      // 玩家与保险柜之间的破解连线光束
+      ctx.strokeStyle = mainColor;
+      ctx.globalAlpha = 0.72;
+      ctx.lineWidth = 3;
+      ctx.setLineDash([7, 5]);
+      ctx.lineDashOffset = -state.time * 48;
+      ctx.beginPath();
+      ctx.moveTo(actorX, actorY - 6);
+      ctx.lineTo(c.x, c.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+
+      // 保险柜外围发光环形进度
+      const ringR = 37;
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.72)';
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, ringR, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = mainColor;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, ringR, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.03, pct));
+      ctx.stroke();
+
+      // 箱子正上方醒目横向进度条与倒计时
+      const barW = 86, barH = 11;
+      const bx = c.x - barW / 2, by = c.y - 54;
+      ctx.fillStyle = 'rgba(10, 22, 46, 0.90)';
+      ctx.strokeStyle = mainColor;
+      ctx.lineWidth = 2;
+      Art.roundRect(ctx, bx - 2, by - 2, barW + 4, barH + 4, 7);
+      ctx.fill();
+      ctx.stroke();
+
+      const fillW = Math.max(4, Math.round(barW * pct));
+      const grad = ctx.createLinearGradient(bx, by, bx + barW, by);
+      grad.addColorStop(0, subColor);
+      grad.addColorStop(0.6, mainColor);
+      grad.addColorStop(1, '#fde047');
+      ctx.fillStyle = grad;
+      Art.roundRect(ctx, bx, by, fillW, barH, 5);
+      ctx.fill();
+
+      ctx.font = '900 12px "PingFang SC", "Microsoft YaHei", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.strokeStyle = '#081633';
+      ctx.lineWidth = 3.5;
+      ctx.strokeText(label, c.x, by - 5);
+      ctx.fillStyle = isHostile ? '#fecdd3' : '#e0f2fe';
+      ctx.fillText(label, c.x, by - 5);
+      ctx.restore();
+    }
+
+    if (state.unlock && state.unlock.c && !state.unlock.c.searched) {
+      const r = clamp(state.unlock.elapsed / 3, 0, 1);
+      const left = Math.max(0, 3 - state.unlock.elapsed).toFixed(1);
+      drawSafeUnlockOverlay(state.player.x, state.player.y, state.unlock.c, r, `🔐 正在开启 ${left}s`, false);
+    }
+    for (const rp of state.remotePlayers.values()) {
+      if (!rp.unlockCid || rp.unlockRatio <= 0) continue;
+      const rc = state.map.containers.find(x => x.id === rp.unlockCid);
+      if (!rc || rc.searched) continue;
+      const hostile = !!state.arena?.other(rp);
+      const left = Math.max(0, 3 * (1 - rp.unlockRatio)).toFixed(1);
+      const who = (rp.name || (hostile ? '对手' : '队友')).slice(0, 6);
+      drawSafeUnlockOverlay(rp.x, rp.y, rc, rp.unlockRatio, `${hostile ? '⚠️' : '🔐'} ${who} ${left}s`, hostile);
     }
 
     // 水母电弧连锁闪电
@@ -3554,7 +3643,10 @@ const RaidEngine = (() => {
       safeSlots: state.safeboxSlots,
       totalValue: bagValue + safeValue,
       safeValue,
-      unlockRatio: state.unlock ? state.unlock.elapsed / 3 : 0,
+      unlocking: !!state.unlock,
+      unlockRatio: state.unlock ? clamp(state.unlock.elapsed / 3, 0, 1) : 0,
+      unlockLeft: state.unlock ? Math.max(0, 3 - state.unlock.elapsed).toFixed(1) : '',
+      unlockName: state.unlock ? (CONTAINER_TYPES[state.unlock.c.type]?.name || '蓝鲸保险柜') : '',
       locked: state.nearestContainer?.type === 'safe' && !state.nearestContainer.searched,
       canInteract: searchable(state.nearestContainer),
       nearestName: state.nearestContainer ? (CONTAINER_TYPES[state.nearestContainer.type]?.name || '容器') : '',

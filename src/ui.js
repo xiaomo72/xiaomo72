@@ -1714,6 +1714,19 @@ const App = (() => {
       exEl.classList.add('hidden');
     }
 
+    // 保险柜 3 秒长按开启读条横幅（屏幕上方中央，避免手指遮挡按钮看不到进度）
+    const ulEl = $('unlockBanner');
+    if (ulEl) {
+      if (h.unlocking) {
+        ulEl.classList.remove('hidden');
+        const pct = Math.round(Math.min(100, Math.max(0, h.unlockRatio * 100)));
+        setText($('unlockBannerText'), `🔐 正在开启${h.unlockName || '蓝鲸保险柜'} · ${h.unlockLeft}s（${pct}%）`);
+        $('unlockBarFill').style.width = `${Math.max(4, pct)}%`;
+      } else {
+        ulEl.classList.add('hidden');
+      }
+    }
+
     // 技能冷却遮罩
     const dashCdEl = $('dashCdOverlay');
     if (h.dashCd > 0) { dashCdEl.classList.remove('hidden'); setText(dashCdEl, h.dashCd.toFixed(1)); }
@@ -1725,9 +1738,10 @@ const App = (() => {
 
     // 附近有箱子时高亮搜刮按钮
     const interBtn = $('interactBtn');
-    interBtn.classList.toggle('interact', h.canInteract);
+    interBtn.classList.toggle('interact', h.canInteract && !h.unlocking);
+    interBtn.classList.toggle('unlocking', !!h.unlocking);
     interBtn.style.setProperty('--unlock', (h.unlockRatio * 360) + 'deg');
-    setText($('interactBtnLabel'), h.locked ? (h.unlockRatio ? (3 * (1 - h.unlockRatio)).toFixed(1) + 's' : '按住3s') : h.canInteract ? '搜刮!' : '搜刮');
+    setText($('interactBtnLabel'), h.unlocking ? `${h.unlockLeft}s` : h.locked ? '按住3s' : h.canInteract ? '搜刮!' : '搜刮');
 
     setText($('autoAimBtn'), h.autoAim ? '🎯锁敌:开' : '🎯锁敌:关');
 

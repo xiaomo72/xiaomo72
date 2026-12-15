@@ -1,0 +1,155 @@
+// ==================== 《鲸渊搜打撤》云端存档 & 全服排行榜客户端 ====================
+const Cloud = (() => {
+  const CLOUD_CFG_KEY = 'whale_cloud_cfg_v1';
+  const DEFAULT_API_URL = 'https://whale-cloud.2441736283bb.workers.dev';
+  const OLD_DEFAULT_URL = 'https://shrill-grass-d0c7.2441736283bb.workers.dev';
+
+  let cfg = loadCfg();
+  let syncing = false;
+  let lastError = '';
+
+  function loadCfg() {
+    try {
+      const raw = localStorage.getItem(CLOUD_CFG_KEY);
+      if (!raw) return { apiUrl: DEFAULT_API_URL, username: '', token: '', lastSyncAt: 0 };
+      const parsed = JSON.parse(raw);
+      let apiUrl = String(parsed.apiUrl || DEFAULT_API_URL).replace(/\/+$/, '');
+      if (!apiUrl || apiUrl === OLD_DEFAULT_URL) apiUrl = DEFAULT_API_URL;
+      return {
+        apiUrl,
+        username: String(parsed.username || ''),
+        token: String(parsed.token || ''),
+        lastSyncAt: Number(parsed.lastSyncAt) || 0,
+      };
+    } catch {
+      return { apiUrl: DEFAULT_API_URL, username: '', token: '', lastSyncAt: 0 };
+    }
+  }
+
+  function persistCfg() {
+    try { localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cfg)); } catch {}
+  }
+
+  function cleanUrl(u) {
+    let s = String(u || '').trim().replace(/\/+$/, '');
+    if (s && !/^https?:\/\//i.test(s)) s = 'https://' + s;
+    return s;
+  }
+
+  async function req(path, opts = {}) {
+    const base = cleanUrl(cfg.apiUrl || DEFAULT_API_URL);
+    if (!base) throw new Error('请先填写 Cloudflare Worker 网址');
+    const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+    if (cfg.token) headers['Authorization'] = 'Bearer ' + cfg.token;
+
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 9000);
+    try {
+      const res = await fetch(base + path, {
+        method: opts.method || 'GET',
+        headers,
+        body: opts.body ? JSON.stringify(opts.body) : undefined,
+        signal: ctrl.signal,
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data || data.ok === false) {
+        throw new Error((data && data.error) || `请求失败 (${res.status})`);
+      }
+      lastError = '';
+      return data;
+    } catch (err) {
+      if (err.name === 'AbortError') throw new Error('连接云端超时，请检查 Worker 地址或网络');
+      throw err;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function checkHealth(customUrl) {
+    if (customUrl) {
+      cfg.apiUrl = cleanUrl(customUrl);
+      persistCfg();
+    }
+    return await req('/api/health');
+  }
+
+  async function auth(mode, username, password, localSaveData) {
+    const res = await req('/api/auth', {
+      method: 'POST',
+      body: { mode, username, password, saveData: localSaveData },
+    });
+    cfg.username = res.username;
+    cfg.token = res.token;
+    cfg.lastSyncAt = res.updatedAt || Date.now();
+    persistCfg();
+    return res;
+  }
+
+  async function pushSave(saveData) {
+    if (!cfg.token) return null;
+    syncing = true;
+    try {
+      const res = await req('/api/save', {
+        method: 'POST',
+        body: { saveData },
+      });
+      cfg.lastSyncAt = res.updatedAt || Date.now();
+      persistCfg();
+      return res;
+    } catch (err) {
+      lastError = err.message || '同步失败';
+      throw err;
+    } finally {
+      syncing = false;
+    }
+  }
+
+  async function pullSave() {
+    if (!cfg.token) throw new Error('请先登录云端账号');
+    const res = await req('/api/load');
+    cfg.lastSyncAt = res.updatedAt || Date.now();
+    persistCfg();
+    return res;
+  }
+
+  async function fetchLeaderboard(by = 'wealth') {
+    const res = await req('/api/leaderboard?by=' + encodeURIComponent(by));
+    return res.list || [];
+  }
+
+  function setApiUrl(u) {
+    cfg.apiUrl = cleanUrl(u) || DEFAULT_API_URL;
+    persistCfg();
+  }
+
+  function logout() {
+    cfg.username = '';
+    cfg.token = '';
+    cfg.lastSyncAt = 0;
+    lastError = '';
+    persistCfg();
+  }
+
+  function getSession() {
+    return {
+      apiUrl: cfg.apiUrl,
+      username: cfg.username,
+      loggedIn: !!(cfg.token && cfg.username),
+      lastSyncAt: cfg.lastSyncAt,
+      syncing,
+      lastError,
+    };
+  }
+
+  return {
+    DEFAULT_API_URL,
+    getSession,
+    setApiUrl,
+    checkHealth,
+    auth,
+    pushSave,
+    pullSave,
+    fetchLeaderboard,
+    logout,
+  };
+})();

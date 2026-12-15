@@ -1,0 +1,9 @@
+name = "whale-extract-cloud"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+# 在 Cloudflare 控制台绑定 D1 数据库时，变量名称填写为 DB
+[[d1_databases]]
+binding = "DB"
+database_name = "whale_extract_db"
+database_id = "替换为你的D1数据库ID"

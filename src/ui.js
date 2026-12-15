@@ -1,0 +1,1401 @@
+// ==================== 《鲸渊搜打撤》大厅整备、仓库、商店与 HUD 控制器 ====================
+const App = (() => {
+  function defaultSave() {
+    return {
+      money: 15000,
+      stash: [],
+      ownedWeapons: ['bubble_smg'],
+      ownedArmors: ['cloth'],
+      ownedBackpacks: ['pouch'],
+      ownedSafeboxes: ['safe2'],
+      ownedSkins: ['azure'],
+      equipped: {
+        weaponId: 'bubble_smg',
+        armorId: 'cloth',
+        backpackId: 'pouch',
+        safeboxId: 'safe2',
+        skinId: 'azure',
+      },
+      selectedMapId: 'shallow_station',
+      selectedDifficultyId: 'normal',
+      discovered: [], // 已图鉴解锁的物品 id
+      stats: {
+        raids: 0,
+        extracts: 0,
+        kills: 0,
+        bestRun: 0,
+      },
+    };
+  }
+
+  let save = loadSave();
+  let activeTab = 'deploy';
+  let mascotMood = 'happy';
+  let mascotLine = WHALE_LINES.lobby[0];
+  let bagModalOpen = false;
+  let currentContainer = null;
+
+  function loadSave() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return defaultSave();
+      const parsed = JSON.parse(raw);
+      const base = defaultSave();
+      return {
+        ...base,
+        ...parsed,
+        equipped: { ...base.equipped, ...(parsed.equipped || {}) },
+        stats: { ...base.stats, ...(parsed.stats || {}) },
+      };
+    } catch {
+      return defaultSave();
+    }
+  }
+
+  let cloudSyncTimer = null;
+  let lbSortBy = 'wealth';
+  let lbRows = null;
+  let lbLoading = false;
+  let lbError = '';
+
+  function persist(skipCloud = false) {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {}
+    if (!skipCloud && typeof Cloud !== 'undefined' && Cloud.getSession().loggedIn) {
+      clearTimeout(cloudSyncTimer);
+      cloudSyncTimer = setTimeout(() => {
+        Cloud.pushSave(save).catch(() => {});
+      }, 650);
+    }
+  }
+
+  function $(id) { return document.getElementById(id); }
+
+  function showToast(text, kind = 'info', duration = 2600) {
+    const wrap = $('toastWrap');
+    if (!wrap) return;
+    const el = document.createElement('div');
+    el.className = 'toast ' + kind;
+    el.textContent = text;
+    wrap.appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = '0';
+      el.style.transition = 'opacity 0.25s';
+      setTimeout(() => el.remove(), 260);
+    }, duration);
+  }
+
+  // ==================== 大厅渲染 ====================
+  function renderLobby() {
+    $('lobbyView').classList.remove('hidden');
+    $('raidView').classList.add('hidden');
+    $('resultModal').classList.add('hidden');
+    $('bagModal').classList.add('hidden');
+
+    const stashVal = save.stash.reduce((s, i) => s + i.value, 0);
+    $('topMoney').textContent = formatMoney(save.money);
+    $('topStashVal').textContent = formatMoney(stashVal);
+    $('topExtracts').textContent = `${save.stats.extracts}/${save.stats.raids}`;
+    $('muteLobbyBtn').textContent = SFX.isMuted() ? '🔇 静音' : '🔊 音效';
+
+    // 鲸鱼娘立绘与气泡
+    $('mascotStage').innerHTML = Art.renderWhalePortraitSVG(save.equipped.skinId, mascotMood);
+    $('mascotSpeech').textContent = mascotLine;
+
+    const w = WEAPONS.find(x => x.id === save.equipped.weaponId) || WEAPONS[0];
+    const a = ARMORS.find(x => x.id === save.equipped.armorId) || ARMORS[0];
+    const b = BACKPACKS.find(x => x.id === save.equipped.backpackId) || BACKPACKS[0];
+    const sb = SAFEBOXES.find(x => x.id === save.equipped.safeboxId) || SAFEBOXES[0];
+
+    $('loadoutSummary').innerHTML = `
+      <div class="loadout-row"><span>主武器</span><strong>${w.icon} ${w.name}</strong></div>
+      <div class="loadout-row"><span>护甲</span><strong>🛡️ ${a.name} (+${a.maxShield})</strong></div>
+      <div class="loadout-row"><span>背包</span><strong>🎒 ${b.slots} 格</strong></div>
+      <div class="loadout-row"><span>安全箱</span><strong>🔒 ${sb.slots} 格保底</strong></div>
+    `;
+
+    const cloudSt = typeof Cloud !== 'undefined' ? Cloud.getSession() : { loggedIn: false };
+    const cloudTop = $('cloudTopBtn');
+    if (cloudTop) {
+      cloudTop.textContent = cloudSt.loggedIn ? `☁️ ${cloudSt.username}` : '☁️ 未登录';
+      cloudTop.classList.toggle('btn-green', cloudSt.loggedIn);
+    }
+
+    // 页签按钮状态 & 联机人数角标
+    const netSt = typeof Net !== 'undefined' ? Net.getStatus() : { inRoom: false, peers: [] };
+    const coopBtn = $('coopTabBtn');
+    if (coopBtn) {
+      coopBtn.textContent = netSt.inRoom
+        ? `🌐 联机(${netSt.peers.length + 1}人)`
+        : '🌐 好友联机';
+    }
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.tab === activeTab);
+    });
+
+    const panel = $('tabPanel');
+    if (activeTab === 'deploy') renderDeployTab(panel);
+    else if (activeTab === 'coop') renderCoopTab(panel);
+    else if (activeTab === 'stash') renderStashTab(panel);
+    else if (activeTab === 'shop') renderShopTab(panel);
+    else if (activeTab === 'skins') renderSkinsTab(panel);
+    else if (activeTab === 'museum') renderMuseumTab(panel);
+    else if (activeTab === 'cloud') renderCloudTab(panel);
+  }
+
+  function renderCoopBannerHTML() {
+    if (typeof Net === 'undefined') return '';
+    const st = Net.getStatus();
+    if (!st.inRoom) {
+      return `
+        <div class="coop-banner">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <strong style="font-size:13px;">🌐 好友联机</strong>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <button class="btn btn-sm btn-green" onclick="App.createCoopRoom()">➕ 创建房间</button>
+            <input id="quickRoomInput" class="coop-input" placeholder="输入房间号" maxlength="8" />
+            <button class="btn btn-sm btn-primary" onclick="App.joinCoopRoom(document.getElementById('quickRoomInput').value)">🔑 加入</button>
+          </div>
+        </div>
+      `;
+    }
+    const statusDot = st.connected ? '<span class="status-dot"></span>' : '<span class="status-dot wait"></span>';
+    const peerNames = [st.myName + (st.isHost ? '(房主)' : ''), ...st.peers.map(p => p.name + (p.isHost ? '(房主)' : ''))].join('、');
+    return `
+      <div class="coop-banner" style="background:linear-gradient(90deg,#ecfdf5,#e0f2fe);border-color:#0ea5e9;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          ${statusDot}
+          <strong style="font-size:13.5px;color:#0369a1;">房间号：【${st.roomCode}】</strong>
+          <span style="font-size:12px;font-weight:800;color:#047857;">👥 小队(${st.peers.length + 1}人)：${peerNames}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <button class="btn btn-sm btn-gold" onclick="App.copyRoomInvite()">📋 复制邀请</button>
+          <button class="btn btn-sm" onclick="App.setTab('coop')">⚙️ 房间详情</button>
+          <button class="btn btn-sm btn-pink" onclick="App.leaveCoopRoom()">🚪 退出房间</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderDeployTab(panel) {
+    const selectedMap = MAPS.find(m => m.id === save.selectedMapId) || MAPS[0];
+    const selectedDiff = DIFFICULTIES.find(d => d.id === save.selectedDifficultyId) || DIFFICULTIES[1];
+    const combinedLootMult = +(selectedMap.lootMult * selectedDiff.valueMult).toFixed(2);
+    const netSt = typeof Net !== 'undefined' ? Net.getStatus() : { inRoom: false, peers: [] };
+    panel.innerHTML = `
+      ${renderCoopBannerHTML()}
+      <div class="section-h">
+        <span>⚔️ 选择难度</span>
+      </div>
+      <div class="diff-grid">
+        ${DIFFICULTIES.map(d => {
+          const sel = d.id === selectedDiff.id;
+          return `
+            <div class="diff-card ${sel ? 'selected' : ''}" style="--diff-color:${d.color};background:${sel ? d.bg : '#ffffff'};border-color:${sel ? d.color : 'var(--ink)'};" onclick="App.selectDifficulty('${d.id}')">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+                <strong style="font-size:14px;">${d.icon} ${d.name}</strong>
+                <span class="map-tag" style="background:${d.color};font-size:10px;padding:2px 6px;">${d.enemyBadge}</span>
+              </div>
+              <div style="font-size:11px;font-weight:900;color:#b45309;">🎁 ${d.lootBadge}</div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+
+      <div class="section-h" style="margin-top:12px;">
+        <span>🗺️ 选择海域</span>
+        <span style="font-size:12px;color:#475569;">最高单局：${formatMoney(save.stats.bestRun)}</span>
+      </div>
+      <div class="map-grid">
+        ${MAPS.map(m => `
+          <div class="map-card ${m.id === save.selectedMapId ? 'selected' : ''}" onclick="App.selectMap('${m.id}')">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-size:16px;">${m.name}</strong>
+              <span class="map-tag" style="background:${m.tagColor}">${m.tag}</span>
+            </div>
+            <div class="map-meta">
+              <span>⏱️ ${Math.floor(m.duration/60)}分${m.duration%60 ? (m.duration%60)+'秒' : ''}</span>
+              <span>💰 倍率 x${m.lootMult}</span>
+              <span>${m.hasBoss ? '👑 利维坦Boss' : '👾 巡逻小队'}</span>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+
+      <div class="deploy-bar">
+        <div>
+          <div style="font-size:15px;font-weight:900;">
+            ${selectedMap.name} · <span style="color:${selectedDiff.color}">${selectedDiff.icon}${selectedDiff.name}</span>
+            <span style="font-size:12.5px;color:#b45309;margin-left:6px;">估值 x${combinedLootMult} · 爆率 x${selectedDiff.rarityMult}${selectedDiff.safeBonus > 0 ? ` · 保险柜+${selectedDiff.safeBonus}` : ''}</span>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-deploy" onclick="App.launchRaid()">
+          ${netSt.inRoom ? `🐳 小队同步出击 (${netSt.peers.length + 1}人)` : '🐳 立即空降出击！'}
+        </button>
+      </div>
+    `;
+  }
+
+  function renderStashTab(panel) {
+    const order = { mythic: 6, legend: 5, epic: 4, rare: 3, uncommon: 2, common: 1 };
+    const sorted = [...save.stash].sort((a, b) => (order[b.rarity] - order[a.rarity]) || (b.value - a.value));
+    const total = sorted.reduce((s, i) => s + i.value, 0);
+
+    panel.innerHTML = `
+      <div class="section-h" style="flex-wrap:wrap;">
+        <span>📦 战利品仓库（${sorted.length} 件 · 总估值 ${formatMoney(total)}）</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn btn-sm" onclick="App.sellTrash()" ${sorted.length ? '' : 'disabled'}>🧹 卖掉白/绿/蓝杂物</button>
+          <button class="btn btn-sm btn-gold" onclick="App.sellAllStash()" ${sorted.length ? '' : 'disabled'}>💰 一键全部变现</button>
+        </div>
+      </div>
+      ${sorted.length === 0 ? `
+        <div style="text-align:center;padding:42px 16px;color:#64748b;font-weight:800;">
+          仓库空空如也～快和汐鲸一起出发搜刮大金大红吧！🐳✨
+        </div>
+      ` : `
+        <div class="item-grid">
+          ${sorted.map(it => {
+            const r = RARITIES[it.rarity] || RARITIES.common;
+            return `
+              <div class="loot-tile ${it.rarity}" style="background:${r.bg};border-color:${r.color};">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <span style="font-size:22px;">${it.icon}</span>
+                  <span class="loot-badge" style="background:${r.color}">${r.name}</span>
+                </div>
+                <strong style="font-size:13px;">${it.name}</strong>
+                <div style="font-size:12px;font-weight:900;color:#b45309;">${formatMoney(it.value)}</div>
+                <button class="btn btn-sm" style="margin-top:4px;" onclick="App.sellItem('${it.uid}')">出售</button>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `}
+    `;
+  }
+
+  function renderShopTab(panel) {
+    const renderGroup = (title, list, ownedArr, equippedId, kind, extraFn) => `
+      <div class="section-h"><span>${title}</span></div>
+      <div class="shop-grid">
+        ${list.map(item => {
+          const owned = ownedArr.includes(item.id);
+          const eq = equippedId === item.id;
+          return `
+            <div class="shop-card ${eq ? 'equipped' : ''}">
+              <div>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                  <strong style="font-size:14.5px;">${item.icon ? item.icon + ' ' : ''}${item.name}</strong>
+                  ${eq ? '<span class="loot-badge" style="background:#0ea5e9;">装备中</span>' : ''}
+                </div>
+                <div style="font-size:11.5px;color:#475569;margin-top:4px;line-height:1.4;">${item.desc}</div>
+                <div style="font-size:11.5px;font-weight:800;color:#1d4ed8;margin-top:5px;">${extraFn(item)}</div>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">
+                <strong style="font-size:13px;color:#b45309;">${owned ? '已拥有' : formatMoney(item.price)}</strong>
+                ${owned
+                  ? `<button class="btn btn-sm ${eq ? '' : 'btn-primary'}" ${eq ? 'disabled' : ''} onclick="App.equipItem('${kind}','${item.id}')">${eq ? '已装备' : '装备'}</button>`
+                  : `<button class="btn btn-sm btn-gold" ${save.money < item.price ? 'disabled' : ''} onclick="App.buyItem('${kind}','${item.id}')">购买</button>`
+                }
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+
+    panel.innerHTML =
+      renderGroup('🔫 卡通军火库（11款）', WEAPONS, save.ownedWeapons, save.equipped.weaponId, 'weapon',
+        w => `伤害 ${w.damage}${w.pellets > 1 ? '×' + w.pellets : ''} · 弹匣 ${w.magSize} · ${w.tag || w.type}`) +
+      renderGroup('🛡️ 潮汐护甲', ARMORS, save.ownedArmors, save.equipped.armorId, 'armor',
+        a => `护盾 +${a.maxShield} · 减伤 ${Math.round(a.dmgReduce * 100)}%${a.tier >= 4 ? ' · 自动回盾' : ''}`) +
+      renderGroup('🎒 扩容背包', BACKPACKS, save.ownedBackpacks, save.equipped.backpackId, 'backpack',
+        b => `局内可携带 ${b.slots} 件战利品`) +
+      renderGroup('🔒 安全箱升级', SAFEBOXES, save.ownedSafeboxes, save.equipped.safeboxId, 'safebox',
+        s => `安全保护 ${s.slots} 格`);
+  }
+
+  function renderSkinsTab(panel) {
+    panel.innerHTML = `
+      <div class="section-h"><span>🎀 汐鲸换装衣橱</span></div>
+      <div class="shop-grid">
+        ${SKINS.map(s => {
+          const owned = save.ownedSkins.includes(s.id);
+          const eq = save.equipped.skinId === s.id;
+          return `
+            <div class="shop-card ${eq ? 'equipped' : ''}">
+              <div style="display:flex;gap:10px;align-items:center;">
+                <div style="width:74px;height:76px;flex-shrink:0;">
+                  ${Art.renderWhalePortraitSVG(s.id, 'happy')}
+                </div>
+                <div>
+                  <strong style="font-size:14.5px;">${s.name}</strong>
+                  <div style="font-size:11.5px;color:#475569;margin-top:4px;line-height:1.4;">${s.desc}</div>
+                </div>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">
+                <strong style="font-size:13px;color:#b45309;">${owned ? '已解锁' : formatMoney(s.price)}</strong>
+                ${owned
+                  ? `<button class="btn btn-sm ${eq ? '' : 'btn-primary'}" ${eq ? 'disabled' : ''} onclick="App.equipItem('skin','${s.id}')">${eq ? '穿戴中' : '换上'}</button>`
+                  : `<button class="btn btn-sm btn-gold" ${save.money < s.price ? 'disabled' : ''} onclick="App.buyItem('skin','${s.id}')">解锁皮肤</button>`
+                }
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  function renderCoopTab(panel) {
+    const st = typeof Net !== 'undefined' ? Net.getStatus() : { inRoom: false, peers: [], myName: '汐鲸特工' };
+    const mapObj = MAPS.find(m => m.id === save.selectedMapId) || MAPS[0];
+    const diffObj = DIFFICULTIES.find(d => d.id === save.selectedDifficultyId) || DIFFICULTIES[1];
+    const myW = WEAPONS.find(w => w.id === save.equipped.weaponId) || WEAPONS[0];
+    const myS = SKINS.find(s => s.id === save.equipped.skinId) || SKINS[0];
+
+    const allMembers = [
+      { id: st.myId, name: st.myName + ' (我)', skinId: save.equipped.skinId, weaponId: save.equipped.weaponId, isHost: st.isHost, inRaid: RaidEngine.isRunning() },
+      ...st.peers,
+    ];
+
+    panel.innerHTML = `
+      <div class="section-h" style="flex-wrap:wrap;">
+        <span>🌐 好友联机房间</span>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="font-size:12px;color:#475569;">昵称：</span>
+          <input id="playerNameInput" class="coop-input" style="width:120px;" value="${st.myName}" maxlength="12" />
+          <button class="btn btn-sm" onclick="App.changePlayerName(document.getElementById('playerNameInput').value)">保存</button>
+        </div>
+      </div>
+
+      ${!st.inRoom ? `
+        <div style="padding:16px;border-radius:16px;border:2.5px solid var(--ink);background:linear-gradient(135deg,#f0f9ff,#ecfdf5);display:flex;flex-direction:column;gap:12px;">
+          <div style="font-size:14px;font-weight:900;">🐳 创建或加入 4 位联机房间</div>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <button class="btn btn-green" onclick="App.createCoopRoom()">➕ 一键创建新房间</button>
+            <span style="font-weight:900;color:#64748b;">或</span>
+            <input id="coopRoomInput" class="coop-input" style="width:140px;font-size:15px;" placeholder="输入好友房间号" maxlength="8" />
+            <button class="btn btn-primary" onclick="App.joinCoopRoom(document.getElementById('coopRoomInput').value)">🔑 加入房间</button>
+          </div>
+        </div>
+      ` : `
+        <div style="padding:14px;border-radius:16px;border:2.5px solid #0284c7;background:linear-gradient(135deg,#e0f2fe,#ecfdf5);display:flex;flex-direction:column;gap:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              ${st.connected ? '<span class="status-dot"></span>' : '<span class="status-dot wait"></span>'}
+              <strong style="font-size:17px;color:#0369a1;">房间号：${st.roomCode}</strong>
+              <span class="pill" style="background:#ffffff;">${st.connected ? `🟢 已连通 (${st.brokerName})` : '🟡 正在连接云端信令...'}</span>
+              <span class="pill">🗺️ ${mapObj.name} · ${diffObj.icon}${diffObj.name}</span>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-sm btn-gold" onclick="App.copyRoomInvite()">📋 复制房间号/邀请链接</button>
+              <button class="btn btn-sm btn-pink" onclick="App.leaveCoopRoom()">🚪 退出房间</button>
+            </div>
+          </div>
+
+          <div class="section-h" style="margin-top:4px;">
+            <span>👥 房间内鲸鱼娘小队（${allMembers.length} 人在线）</span>
+          </div>
+          <div class="peer-grid">
+            ${allMembers.map(m => {
+              const w = WEAPONS.find(x => x.id === m.weaponId) || myW;
+              const s = SKINS.find(x => x.id === m.skinId) || myS;
+              return `
+                <div class="peer-card">
+                  <div style="width:62px;height:64px;flex-shrink:0;">
+                    ${Art.renderWhalePortraitSVG(s.id, 'happy')}
+                  </div>
+                  <div style="flex:1;min-width:0;">
+                    <div style="font-size:13.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                      ${m.isHost ? '👑 ' : '🐳 '}${m.name}
+                    </div>
+                    <div style="font-size:11.5px;color:#475569;margin-top:2px;">🎀 ${s.name.split('（')[0]}</div>
+                    <div style="font-size:11.5px;color:#0369a1;font-weight:800;margin-top:2px;">${w.icon} ${w.name}</div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="deploy-bar" style="margin-top:6px;">
+            <div style="font-size:14px;font-weight:900;">
+              ${st.isHost ? '👑 房主发起全队同步空降' : '🐳 等待房主空降或直接会合'}
+            </div>
+            <button class="btn btn-primary btn-deploy" onclick="App.launchRaid()">🐳 小队同步空降！</button>
+          </div>
+        </div>
+      `}
+    `;
+  }
+
+  function renderCloudTab(panel) {
+    const cs = typeof Cloud !== 'undefined' ? Cloud.getSession() : { apiUrl: '', loggedIn: false };
+    const syncTimeText = cs.lastSyncAt
+      ? new Date(cs.lastSyncAt).toLocaleString('zh-CN', { hour12: false })
+      : '尚未同步';
+
+    panel.innerHTML = `
+      <div class="cloud-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <strong style="font-size:15px;">☁️ 云端存档（Cloudflare Worker + D1）</strong>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <input id="cloudApiInput" class="cloud-input" style="width:230px;font-size:11.5px;" value="${cs.apiUrl}" placeholder="https://你的worker.workers.dev" />
+            <button class="btn btn-sm" onclick="App.testCloudApi()">🔍 测试连接</button>
+          </div>
+        </div>
+
+        ${!cs.loggedIn ? `
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <input id="cloudUserInput" class="cloud-input" style="width:138px;" placeholder="特工账号 (2~16位)" maxlength="16" />
+            <input id="cloudPassInput" type="password" class="cloud-input" style="width:138px;" placeholder="密码 (4~32位)" maxlength="32" />
+            <button class="btn btn-sm btn-primary" onclick="App.cloudLogin()">🚀 登录并读档</button>
+            <button class="btn btn-sm btn-green" onclick="App.cloudRegister()">✨ 注册并上传当前存档</button>
+          </div>
+        ` : `
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 10px;border-radius:12px;background:#ecfdf5;border:1.8px solid #6ee7b7;">
+            <div style="font-size:12.5px;font-weight:800;color:#065f46;">
+              🟢 已登录特工：<strong>${cs.username}</strong> · 最近同步：${syncTimeText}
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-sm btn-green" onclick="App.cloudPushNow()">☁️ 立即上传</button>
+              <button class="btn btn-sm btn-primary" onclick="App.cloudPullNow()">⬇️ 拉取云档</button>
+              <button class="btn btn-sm btn-pink" onclick="App.cloudLogout()">退出</button>
+            </div>
+          </div>
+        `}
+
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding-top:4px;border-top:1.5px dashed #cbd5e1;">
+          <span style="font-size:12px;font-weight:800;color:#475569;">📋 离线存档码备份：</span>
+          <button class="btn btn-sm" onclick="App.exportSaveCode()">导出存档码</button>
+          <button class="btn btn-sm" onclick="App.importSaveCode()">导入存档码</button>
+        </div>
+      </div>
+
+      <div class="section-h" style="margin-top:12px;flex-wrap:wrap;">
+        <span>🏆 全服特工排行榜</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn btn-sm ${lbSortBy === 'wealth' ? 'btn-gold' : ''}" onclick="App.loadLeaderboard('wealth')">💰 总资产榜</button>
+          <button class="btn btn-sm ${lbSortBy === 'bestRun' ? 'btn-gold' : ''}" onclick="App.loadLeaderboard('bestRun')">🔥 最高撤离</button>
+          <button class="btn btn-sm ${lbSortBy === 'discovered' ? 'btn-gold' : ''}" onclick="App.loadLeaderboard('discovered')">📖 图鉴榜</button>
+          <button class="btn btn-sm btn-primary" onclick="App.loadLeaderboard('${lbSortBy}')">🔄 刷新</button>
+        </div>
+      </div>
+
+      ${lbLoading ? `<div style="text-align:center;padding:24px;color:#0284c7;font-weight:800;">🌐 正在拉取全服排行榜...</div>`
+        : lbError ? `<div style="padding:14px;border-radius:14px;background:#fff1f2;border:1.8px solid #fecdd3;color:#be123c;font-size:12.5px;font-weight:800;">⚠️ ${lbError}</div>`
+        : !lbRows ? `<div style="text-align:center;padding:20px;color:#64748b;font-size:12.5px;font-weight:800;">点击上方「🔄 刷新」或任一榜单按钮查看全服高手排名～</div>`
+        : lbRows.length === 0 ? `<div style="text-align:center;padding:20px;color:#64748b;font-weight:800;">排行榜还没有人上榜，注册个账号抢占榜一吧！🐳</div>`
+        : `<div class="lb-list">
+            ${lbRows.map(r => {
+              const medal = r.rank === 1 ? '🥇' : r.rank === 2 ? '🥈' : r.rank === 3 ? '🥉' : `#${r.rank}`;
+              const isMe = cs.loggedIn && cs.username === r.username;
+              const mainStat = lbSortBy === 'bestRun'
+                ? `单局最高 ${formatMoney(r.bestRun)}`
+                : lbSortBy === 'discovered'
+                  ? `图鉴 ${r.discoveredCount} / ${LOOT_ITEMS.length}`
+                  : `总资产 ${formatMoney(r.totalWealth)}`;
+              return `
+                <div class="lb-row ${isMe ? 'me' : ''}">
+                  <div class="lb-rank">${medal}</div>
+                  <div style="width:44px;height:46px;flex-shrink:0;">
+                    ${Art.renderWhalePortraitSVG(r.skinId || 'azure', 'happy')}
+                  </div>
+                  <div style="flex:1;min-width:0;">
+                    <div style="font-size:13.5px;font-weight:900;">${r.username}${isMe ? ' (我)' : ''}</div>
+                    <div style="font-size:11px;color:#64748b;">撤离 ${r.extracts} 次 · 击杀 ${r.kills}</div>
+                  </div>
+                  <div style="text-align:right;">
+                    <div style="font-size:13.5px;font-weight:900;color:#b45309;">${mainStat}</div>
+                    <div style="font-size:11px;color:#64748b;">最高 ${formatMoney(r.bestRun)}</div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>`
+      }
+    `;
+  }
+
+  function renderMuseumTab(panel) {
+    const order = { mythic: 6, legend: 5, epic: 4, rare: 3, uncommon: 2, common: 1 };
+    const sorted = [...LOOT_ITEMS].sort((a, b) => order[b.rarity] - order[a.rarity] || b.value - a.value);
+    const unlockedCount = save.discovered.length;
+    panel.innerHTML = `
+      <div class="section-h">
+        <span>🏆 鲸渊藏品图鉴（已点亮 ${unlockedCount} / ${LOOT_ITEMS.length}）</span>
+      </div>
+      <div class="item-grid">
+        ${sorted.map(it => {
+          const got = save.discovered.includes(it.id);
+          const r = RARITIES[it.rarity];
+          return `
+            <div class="loot-tile ${got && it.rarity === 'mythic' ? 'mythic' : ''}" style="background:${got ? r.bg : '#f1f5f9'};border-color:${got ? r.color : '#cbd5e1'};opacity:${got ? 1 : 0.62};">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span style="font-size:22px;filter:${got ? 'none' : 'grayscale(1) brightness(0.4)'};">${it.icon}</span>
+                <span class="loot-badge" style="background:${r.color}">${r.name}</span>
+              </div>
+              <strong style="font-size:12.5px;">${got ? it.name : '？？？未发现'}</strong>
+              <div style="font-size:11px;color:#475569;line-height:1.35;">${got ? it.desc : '成功撤离带出后点亮图鉴'}</div>
+              <div style="font-size:11.5px;font-weight:900;color:#b45309;">参考估值 ${formatMoney(it.value)}</div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  // ==================== 大厅交互方法 ====================
+  function setTab(t) {
+    SFX.uiClick();
+    activeTab = t;
+    renderLobby();
+    if (t === 'cloud' && !lbRows && !lbLoading) {
+      loadLeaderboard(lbSortBy, true);
+    }
+  }
+
+  function selectMap(id) {
+    SFX.uiClick();
+    save.selectedMapId = id;
+    if (typeof Net !== 'undefined') {
+      Net.setConfig({ mapId: save.selectedMapId, difficultyId: save.selectedDifficultyId || 'normal' });
+    }
+    persist();
+    renderLobby();
+  }
+
+  function selectDifficulty(id) {
+    SFX.uiClick();
+    save.selectedDifficultyId = id;
+    if (typeof Net !== 'undefined') {
+      Net.setConfig({ mapId: save.selectedMapId, difficultyId: save.selectedDifficultyId || 'normal' });
+    }
+    const d = DIFFICULTIES.find(x => x.id === id) || DIFFICULTIES[1];
+    if (id === 'extreme') {
+      mascotMood = 'combat';
+      mascotLine = `哇！是【💀高难】挑战！怪物会超级凶猛，但大红爆率翻倍哦，汐鲸全力掩护你！🐳🔥`;
+    } else if (id === 'hard') {
+      mascotMood = 'sparkle';
+      mascotLine = `【🔥困难】模式大金大红爆率很高呢，中心金库还多刷了蓝鲸保险柜！✨`;
+    } else if (id === 'easy') {
+      mascotMood = 'happy';
+      mascotLine = `【🌱简单】模式很适合悠闲摸箱子练手，一起愉快去海滩散步吧～🐳`;
+    } else {
+      mascotMood = 'happy';
+      mascotLine = WHALE_LINES.lobby[0];
+    }
+    persist();
+    renderLobby();
+  }
+
+  function pokeMascot() {
+    SFX.uiClick();
+    const moods = ['happy', 'cheer', 'sparkle'];
+    mascotMood = moods[Math.floor(Math.random() * moods.length)];
+    mascotLine = WHALE_LINES.lobby[Math.floor(Math.random() * WHALE_LINES.lobby.length)];
+    renderLobby();
+  }
+
+  function sellItem(uid) {
+    const idx = save.stash.findIndex(x => x.uid === uid);
+    if (idx === -1) return;
+    const it = save.stash.splice(idx, 1)[0];
+    save.money += it.value;
+    SFX.pickup();
+    persist();
+    showToast(`售出【${it.name}】获得 ${formatMoney(it.value)}`, 'good', 1800);
+    renderLobby();
+  }
+
+  function sellTrash() {
+    const trash = ['common', 'uncommon', 'rare'];
+    let earned = 0, count = 0;
+    save.stash = save.stash.filter(it => {
+      if (trash.includes(it.rarity)) { earned += it.value; count++; return false; }
+      return true;
+    });
+    if (count === 0) { showToast('仓库里已经没有白/绿/蓝杂物啦～', 'info'); return; }
+    save.money += earned;
+    SFX.lootReveal('legend');
+    persist();
+    showToast(`🧹 清理 ${count} 件杂物，入账 ${formatMoney(earned)}！`, 'good');
+    renderLobby();
+  }
+
+  function sellAllStash() {
+    if (save.stash.length === 0) return;
+    const earned = save.stash.reduce((s, i) => s + i.value, 0);
+    const count = save.stash.length;
+    save.stash = [];
+    save.money += earned;
+    SFX.lootReveal('legend');
+    persist();
+    showToast(`💰 全部 ${count} 件战利品变现 ${formatMoney(earned)}！`, 'good');
+    renderLobby();
+  }
+
+  function buyItem(kind, id) {
+    const mapCfg = {
+      weapon:   { list: WEAPONS,   owned: 'ownedWeapons',   eq: 'weaponId' },
+      armor:    { list: ARMORS,    owned: 'ownedArmors',    eq: 'armorId' },
+      backpack: { list: BACKPACKS, owned: 'ownedBackpacks', eq: 'backpackId' },
+      safebox:  { list: SAFEBOXES, owned: 'ownedSafeboxes', eq: 'safeboxId' },
+      skin:     { list: SKINS,     owned: 'ownedSkins',     eq: 'skinId' },
+    }[kind];
+    if (!mapCfg) return;
+    const item = mapCfg.list.find(x => x.id === id);
+    if (!item || save.money < item.price) return;
+    save.money -= item.price;
+    if (!save[mapCfg.owned].includes(id)) save[mapCfg.owned].push(id);
+    save.equipped[mapCfg.eq] = id;
+    SFX.lootReveal('epic');
+    mascotMood = 'cheer';
+    mascotLine = `太棒啦！已解锁并装备【${item.name}】，快去实战试试吧～🐳✨`;
+    persist();
+    showToast(`✨ 购买并装备【${item.name}】！`, 'good');
+    renderLobby();
+  }
+
+  function equipItem(kind, id) {
+    const eqKey = { weapon: 'weaponId', armor: 'armorId', backpack: 'backpackId', safebox: 'safeboxId', skin: 'skinId' }[kind];
+    if (!eqKey) return;
+    save.equipped[eqKey] = id;
+    SFX.uiClick();
+    if (typeof Net !== 'undefined') Net.sendHello(true);
+    persist();
+    renderLobby();
+  }
+
+  function createCoopRoom() {
+    SFX.uiClick();
+    if (typeof Net === 'undefined') return;
+    const code = Net.createRoom({
+      mapId: save.selectedMapId,
+      difficultyId: save.selectedDifficultyId || 'normal',
+    });
+    mascotMood = 'cheer';
+    mascotLine = `联机房间【${code}】已创建！把房间号发给朋友就能一起搜打撤啦～🐳✨`;
+    showToast(`🌐 已创建联机房间【${code}】！等待好友加入...`, 'good', 2800);
+    renderLobby();
+  }
+
+  function joinCoopRoom(code) {
+    SFX.uiClick();
+    if (typeof Net === 'undefined') return;
+    const clean = String(code || '').trim();
+    if (!clean) {
+      showToast('请先输入 4~8 位房间号哦～', 'warn');
+      return;
+    }
+    Net.joinRoom(clean, false, {
+      mapId: save.selectedMapId,
+      difficultyId: save.selectedDifficultyId || 'normal',
+    });
+    mascotMood = 'sparkle';
+    mascotLine = `已加入联机房间【${clean.toUpperCase()}】！正在和队友建立深海声呐连接～🐳`;
+    showToast(`🔑 正在加入房间【${clean.toUpperCase()}】...`, 'info', 2200);
+    renderLobby();
+  }
+
+  function leaveCoopRoom() {
+    SFX.uiClick();
+    if (typeof Net === 'undefined') return;
+    Net.leaveRoom(false);
+    showToast('🚪 已退出联机房间，切回单人模式', 'info', 1800);
+    renderLobby();
+  }
+
+  function copyRoomInvite() {
+    SFX.uiClick();
+    if (typeof Net === 'undefined') return;
+    const st = Net.getStatus();
+    if (!st.inRoom) return;
+    let inviteText = `🐳 来《鲸渊搜打撤》和我组队摸大红！联机房间号：${st.roomCode}`;
+    try {
+      if (location.protocol.startsWith('http')) {
+        const u = new URL(location.href);
+        u.searchParams.set('room', st.roomCode);
+        inviteText += `  点链接直接进房：${u.toString()}`;
+      }
+    } catch {}
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(inviteText).then(() => {
+        showToast(`📋 已复制邀请口令（房间号 ${st.roomCode}），快发给朋友吧！`, 'good', 2600);
+      }).catch(() => {
+        showToast(`房间号：${st.roomCode}（直接告诉朋友输入即可）`, 'good', 2600);
+      });
+    } else {
+      showToast(`房间号：${st.roomCode}（直接告诉朋友输入即可）`, 'good', 2600);
+    }
+  }
+
+  function changePlayerName(name) {
+    SFX.uiClick();
+    if (typeof Net === 'undefined') return;
+    Net.setName(name);
+    showToast(`✨ 特工昵称已更新为【${Net.myName}】`, 'good', 1800);
+    renderLobby();
+  }
+
+  let currentCoopSeed = '';
+
+  // ==================== 启动局内搜打撤 ====================
+  function launchRaid(remoteRaidCfg = null) {
+    SFX.unlock();
+    SFX.uiClick();
+    $('lobbyView').classList.add('hidden');
+    $('raidView').classList.remove('hidden');
+    $('resultModal').classList.add('hidden');
+    $('helpModal').classList.add('hidden');
+    $('lootDrawer').classList.add('hidden');
+    bagModalOpen = false;
+    $('bagModal').classList.add('hidden');
+    currentContainer = null;
+
+    let raidSeed = 'solo_' + Date.now();
+    const netSt = typeof Net !== 'undefined' ? Net.getStatus() : { inRoom: false };
+    const calloutBar = $('coopCalloutBar');
+    if (calloutBar) calloutBar.classList.toggle('hidden', !netSt.inRoom);
+
+    if (remoteRaidCfg && remoteRaidCfg.raidSeed) {
+      save.selectedMapId = remoteRaidCfg.mapId || save.selectedMapId;
+      save.selectedDifficultyId = remoteRaidCfg.difficultyId || save.selectedDifficultyId;
+      raidSeed = remoteRaidCfg.raidSeed;
+      currentCoopSeed = raidSeed;
+    } else if (netSt.inRoom) {
+      raidSeed = currentCoopSeed || ('coop_' + netSt.roomCode + '_' + Math.floor(Date.now() / 15000));
+      currentCoopSeed = raidSeed;
+      Net.sendGame({
+        t: 'raid_start',
+        mapId: save.selectedMapId,
+        difficultyId: save.selectedDifficultyId || 'normal',
+        raidSeed,
+      });
+    }
+
+    RaidEngine.startRaid({
+      mapId: save.selectedMapId,
+      difficultyId: save.selectedDifficultyId || 'normal',
+      raidSeed,
+      weaponId: save.equipped.weaponId,
+      armorId: save.equipped.armorId,
+      backpackId: save.equipped.backpackId,
+      safeboxId: save.equipped.safeboxId,
+      skinId: save.equipped.skinId,
+      medkits: 2,
+    }, {
+      onHUDUpdate: updateHUD,
+      onContainerChange: renderLootDrawer,
+      onContainerProgress: updateLootDrawerProgress,
+      onRareDrop(item) {
+        if (item.rarity === 'mythic') {
+          showToast(`🔥 欧皇降临！摸出大红【${item.name}】(${formatMoney(item.value)})！快塞安全箱！`, 'mythic', 4200);
+        } else {
+          showToast(`✨ 出金啦！【${item.name}】(${formatMoney(item.value)})`, 'good', 2800);
+        }
+      },
+      onToast: showToast,
+      onToggleBag: toggleBagModal,
+      onRaidEnd: handleRaidEnd,
+    });
+  }
+
+  // ==================== 局内 HUD 同步 ====================
+  function updateHUD(h) {
+    if (!h) return;
+    $('hpBar').style.width = `${Math.max(0, (h.hp / h.maxHp) * 100)}%`;
+    $('hpText').textContent = `${h.hp}/${h.maxHp}`;
+    $('shBar').style.width = `${h.maxShield ? Math.max(0, (h.shield / h.maxShield) * 100) : 0}%`;
+    $('shText').textContent = `${h.shield}/${h.maxShield}`;
+
+    const mm = String(Math.floor(h.timeLeft / 60)).padStart(2, '0');
+    const ss = String(h.timeLeft % 60).padStart(2, '0');
+    const timerEl = $('raidTimer');
+    const dTag = h.diffDef ? `${h.diffDef.icon}${h.diffDef.name} · ` : '';
+    timerEl.textContent = `${dTag}⏱️ ${mm}:${ss}`;
+    timerEl.classList.toggle('urgent', h.timeLeft <= 45);
+
+    $('raidValText').textContent = `💰 ${formatMoney(h.totalValue)}  |  🎒 ${h.bagCount}/${h.bagSlots}  🔒 ${h.safeCount}/${h.safeSlots}`;
+    $('weaponHudText').textContent = `${h.weaponIcon} ${h.weaponName}`;
+    $('ammoText').textContent = h.reloading ? '换弹中...' : `${h.ammo} / ${h.magSize}`;
+    $('medBadge').textContent = `x${h.medkits}`;
+
+    // 撤离读条横幅
+    const exEl = $('extractBanner');
+    if (h.extracting) {
+      exEl.classList.remove('hidden');
+      $('extractBannerText').textContent = `🐳 正在撤离：${h.extractZoneName}（${h.extractLeft}s）`;
+      $('extractBarFill').style.width = `${Math.min(100, h.extractPct * 100)}%`;
+    } else {
+      exEl.classList.add('hidden');
+    }
+
+    // 技能冷却遮罩
+    const dashCdEl = $('dashCdOverlay');
+    if (h.dashCd > 0) { dashCdEl.classList.remove('hidden'); dashCdEl.textContent = h.dashCd.toFixed(1); }
+    else dashCdEl.classList.add('hidden');
+
+    const skillCdEl = $('skillCdOverlay');
+    if (h.skillCd > 0) { skillCdEl.classList.remove('hidden'); skillCdEl.textContent = Math.ceil(h.skillCd); }
+    else skillCdEl.classList.add('hidden');
+
+    // 附近有箱子时高亮搜刮按钮
+    const interBtn = $('interactBtn');
+    interBtn.classList.toggle('interact', h.canInteract);
+    $('interactBtnLabel').textContent = h.canInteract ? '搜刮!' : '搜刮';
+
+    $('autoAimBtn').textContent = h.autoAim ? '🎯锁敌:开' : '🎯锁敌:关';
+
+    if (bagModalOpen) renderBagModal(h);
+  }
+
+  // ==================== 搜刮容器抽屉 ====================
+  function renderLootDrawer(c) {
+    currentContainer = c;
+    const drawer = $('lootDrawer');
+    if (!c || c.items.length === 0) {
+      drawer.classList.add('hidden');
+      return;
+    }
+    drawer.classList.remove('hidden');
+    const def = CONTAINER_TYPES[c.type] || CONTAINER_TYPES.crate;
+    $('lootDrawerTitle').textContent = `📦 ${def.name} (${c.items.length})`;
+
+    const allRevealedCount = c.items.filter(x => x.revealed).length;
+    $('lootAllBtn').disabled = allRevealedCount === 0;
+    $('lootAllBtn').onclick = () => RaidEngine.lootAllRevealed(c.id);
+
+    $('lootSlots').innerHTML = c.items.map(it => {
+      if (!it.revealed) {
+        return `
+          <div class="loot-slot-card" id="slot_${it.uid}">
+            <div class="spinner-box">
+              <span class="spin-icon">🔎</span>
+              <span>检索中</span>
+              <div class="bar-track" style="width:88%;height:4.5px;background:#e2e8f0;">
+                <div class="bar-fill bar-sh" id="prog_${it.uid}" style="width:${Math.round(it.revealProgress * 100)}%"></div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+      const r = RARITIES[it.rarity] || RARITIES.common;
+      return `
+        <div class="loot-slot-card ${it.rarity}" style="background:${r.bg};border-color:${r.color};">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:2px;">
+            <span style="font-size:15px;line-height:1;">${it.icon}</span>
+            <span class="loot-badge" style="background:${r.color};font-size:9px;padding:1px 5px;">${r.name}</span>
+          </div>
+          <strong style="font-size:10.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${it.name}">${it.name}</strong>
+          <div style="font-size:10px;font-weight:900;color:#b45309;">${formatMoney(it.value)}</div>
+          <div style="display:flex;gap:3px;margin-top:2px;">
+            <button class="btn btn-sm btn-primary" style="flex:1;padding:2px 3px;font-size:10px;border-radius:7px;" onclick="RaidEngine.lootItemFromContainer('${c.id}','${it.uid}',false)">拿</button>
+            <button class="btn btn-sm btn-gold" style="padding:2px 5px;font-size:10px;border-radius:7px;" title="存入安全箱" onclick="RaidEngine.lootItemFromContainer('${c.id}','${it.uid}',true)">🔒</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function updateLootDrawerProgress(c) {
+    if (!c) return;
+    for (const it of c.items) {
+      if (!it.revealed) {
+        const bar = document.getElementById('prog_' + it.uid);
+        if (bar) bar.style.width = `${Math.round(it.revealProgress * 100)}%`;
+        break;
+      }
+    }
+  }
+
+  // ==================== 局内背包 & 安全箱管理 ====================
+  function toggleBagModal() {
+    bagModalOpen = !bagModalOpen;
+    $('bagModal').classList.toggle('hidden', !bagModalOpen);
+    if (bagModalOpen) {
+      RaidEngine.closeOpenContainer();
+      renderBagModal(RaidEngine.getHUDState());
+    }
+  }
+
+  function renderBagModal(h) {
+    if (!h) return;
+    $('bagModalBody').innerHTML = `
+      <div class="section-h">
+        <span>🔒 安全箱（${h.safeCount}/${h.safeSlots} · 阵亡绝不掉落 · ${formatMoney(h.safeValue)}）</span>
+      </div>
+      ${h.safe.length === 0 ? '<div style="font-size:12px;color:#64748b;padding:8px 0;">还没有放入安全箱的宝贝，快把最贵的大金大红锁进来！</div>' : `
+        <div class="item-grid">
+          ${h.safe.map(it => {
+            const r = RARITIES[it.rarity];
+            return `
+              <div class="loot-tile ${it.rarity}" style="background:${r.bg};border-color:${r.color};">
+                <div style="display:flex;justify-content:space-between;"><span>${it.icon}</span><span class="loot-badge" style="background:${r.color}">${r.name}</span></div>
+                <strong style="font-size:12px;">${it.name}</strong>
+                <div style="font-size:11.5px;font-weight:900;color:#b45309;">${formatMoney(it.value)}</div>
+                <button class="btn btn-sm" onclick="RaidEngine.moveBagSafe('${it.uid}',true)">移回背包</button>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `}
+
+      <div class="section-h" style="margin-top:14px;">
+        <span>🎒 普通背包（${h.bagCount}/${h.bagSlots} · 撤离成功带回）</span>
+      </div>
+      ${h.bag.length === 0 ? '<div style="font-size:12px;color:#64748b;padding:8px 0;">背包空空如也～</div>' : `
+        <div class="item-grid">
+          ${h.bag.map(it => {
+            const r = RARITIES[it.rarity];
+            return `
+              <div class="loot-tile ${it.rarity}" style="background:${r.bg};border-color:${r.color};">
+                <div style="display:flex;justify-content:space-between;"><span>${it.icon}</span><span class="loot-badge" style="background:${r.color}">${r.name}</span></div>
+                <strong style="font-size:12px;">${it.name}</strong>
+                <div style="font-size:11.5px;font-weight:900;color:#b45309;">${formatMoney(it.value)}</div>
+                <div style="display:flex;gap:4px;">
+                  <button class="btn btn-sm btn-gold" style="flex:1;" onclick="RaidEngine.moveBagSafe('${it.uid}',false)">🔒进安全箱</button>
+                  <button class="btn btn-sm btn-pink" onclick="RaidEngine.dropItem('${it.uid}',false)">丢</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `}
+    `;
+  }
+
+  // ==================== 撤离结算 ====================
+  function handleRaidEnd(res) {
+    save.stats.raids++;
+    save.stats.kills += res.kills;
+    if (res.success) save.stats.extracts++;
+    if (res.totalValue > save.stats.bestRun) save.stats.bestRun = res.totalValue;
+
+    // 带回的物品全部入库并点亮图鉴
+    let hasMythic = false;
+    res.keptItems.forEach(it => {
+      save.stash.push(it);
+      if (it.rarity === 'mythic') hasMythic = true;
+      if (!save.discovered.includes(it.id)) save.discovered.push(it.id);
+    });
+
+    // 若失败且资金见底，发放鲸鱼娘低保安慰金
+    let reliefBonus = 0;
+    if (!res.success && save.money < 5000 && res.totalValue < 5000) {
+      reliefBonus = 6000;
+      save.money += reliefBonus;
+    }
+
+    mascotMood = res.success ? (hasMythic || res.totalValue >= 500000 ? 'sparkle' : 'cheer') : 'worried';
+    mascotLine = res.success
+      ? WHALE_LINES.victory[Math.floor(Math.random() * WHALE_LINES.victory.length)]
+      : WHALE_LINES.defeat[Math.floor(Math.random() * WHALE_LINES.defeat.length)];
+
+    persist();
+
+    // 显示结算弹窗
+    const isMillion = res.totalValue >= 1000000;
+    $('resultModalBody').innerHTML = `
+      <div class="result-header ${res.success ? 'win' : 'lose'}">
+        <div class="result-portrait">${Art.renderWhalePortraitSVG(save.equipped.skinId, mascotMood)}</div>
+        <div style="flex:1;">
+          <div style="font-size:20px;font-weight:900;color:${res.success ? '#047857' : '#be123c'};">
+            ${res.success ? '🎉 撤离成功！满载而归！' : '🫧 紧急鲸泡逃生'}
+          </div>
+          <div style="font-size:12.5px;color:#334155;margin-top:3px;">${res.reason}</div>
+          <div style="font-size:22px;font-weight:900;color:#b45309;margin-top:6px;">
+            带回总值：${formatMoney(res.totalValue)}
+          </div>
+          ${isMillion ? '<span class="million-stamp">🏆 百万撤离达成！</span>' : ''}
+          ${hasMythic ? '<span class="million-stamp" style="margin-left:6px;">🔥 大红秘宝入库！</span>' : ''}
+        </div>
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+        <span class="pill">🗺️ ${res.mapDef.name}</span>
+        ${res.diffDef ? `<span class="pill" style="background:${res.diffDef.bg};color:${res.diffDef.color};border-color:${res.diffDef.color};">${res.diffDef.icon} ${res.diffDef.name}难度</span>` : ''}
+        <span class="pill">🎯 击败敌人：${res.kills}</span>
+        <span class="pill">⏱️ 用时：${res.timeUsed}秒</span>
+        ${res.bossKilled ? '<span class="pill" style="background:#fef2f2;color:#b91c1c;">👑 击破利维坦</span>' : ''}
+        ${reliefBonus ? `<span class="pill" style="background:#ecfdf5;color:#047857;">🐳 汐鲸低保 +${formatMoney(reliefBonus)}</span>` : ''}
+      </div>
+
+      <div class="section-h"><span>✅ 已安全入库战利品（${res.keptItems.length} 件）</span></div>
+      ${res.keptItems.length === 0 ? '<div style="font-size:12.5px;color:#64748b;padding:8px 0;">本次未带回战利品，下次记得先塞安全箱哦～</div>' : `
+        <div class="item-grid">
+          ${res.keptItems.map(it => {
+            const r = RARITIES[it.rarity];
+            return `
+              <div class="loot-tile ${it.rarity}" style="background:${r.bg};border-color:${r.color};">
+                <div style="display:flex;justify-content:space-between;"><span>${it.icon}</span><span class="loot-badge" style="background:${r.color}">${r.name}</span></div>
+                <strong style="font-size:12px;">${it.name}</strong>
+                <div style="font-size:11.5px;font-weight:900;color:#b45309;">${formatMoney(it.value)}</div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `}
+
+      ${res.lostItems.length > 0 ? `
+        <div class="section-h" style="margin-top:12px;color:#be123c;"><span>💨 遗憾遗失在海域（${res.lostItems.length} 件 · ${formatMoney(res.lostValue)}）</span></div>
+        <div style="font-size:12px;color:#64748b;">
+          ${res.lostItems.map(i => `${i.icon}${i.name}`).join('、')}
+        </div>
+      ` : ''}
+
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap;">
+        <button class="btn" onclick="App.returnLobby()">🏠 返回基地整理仓库</button>
+        <button class="btn btn-primary" onclick="App.launchRaid()">🐳 再来一局！</button>
+      </div>
+    `;
+    $('resultModal').classList.remove('hidden');
+  }
+
+  function returnLobby() {
+    SFX.uiClick();
+    renderLobby();
+  }
+
+  let landscapeWanted = false;
+
+  function syncViewportLayout() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const nativeLandscape = w > h;
+    const useVirtual = landscapeWanted && !nativeLandscape;
+    const isCompactLandscape = useVirtual || (nativeLandscape && h <= 560);
+
+    document.body.classList.toggle('virtual-landscape', useVirtual);
+    document.body.classList.toggle('compact-landscape', isCompactLandscape);
+
+    if (useVirtual) {
+      document.documentElement.style.setProperty('--app-w', h + 'px');
+      document.documentElement.style.setProperty('--app-h', w + 'px');
+    } else {
+      document.documentElement.style.removeProperty('--app-w');
+      document.documentElement.style.removeProperty('--app-h');
+    }
+
+    const activeLandscape = useVirtual || (landscapeWanted && nativeLandscape);
+    const lb = $('landscapeLobbyBtn');
+    const rb = $('landscapeRaidBtn');
+    if (lb) lb.textContent = activeLandscape ? '📱 退出横屏' : '📱 横屏';
+    if (rb) rb.textContent = activeLandscape ? '📱竖屏' : '📱横屏';
+
+    if (typeof RaidEngine !== 'undefined' && RaidEngine.resize) {
+      RaidEngine.resize();
+    }
+  }
+
+  async function toggleLandscape() {
+    SFX.uiClick();
+    landscapeWanted = !landscapeWanted;
+
+    if (landscapeWanted) {
+      // 优先尝试系统全屏 + 原生横屏锁定；若手机开了竖屏锁或浏览器不支持，自动回退为 90° 虚拟横屏
+      try {
+        const el = document.documentElement;
+        if (!document.fullscreenElement && el.requestFullscreen) {
+          await el.requestFullscreen().catch(() => {});
+        }
+        if (screen.orientation && screen.orientation.lock) {
+          await screen.orientation.lock('landscape').catch(() => {});
+        }
+      } catch {}
+      syncViewportLayout();
+      setTimeout(syncViewportLayout, 180);
+      showToast('📱 已开启横屏模式！左右双摇杆视野更开阔～', 'info', 2000);
+    } else {
+      try {
+        if (screen.orientation && screen.orientation.unlock) {
+          screen.orientation.unlock();
+        }
+        if (document.fullscreenElement && document.exitFullscreen) {
+          await document.exitFullscreen().catch(() => {});
+        }
+      } catch {}
+      syncViewportLayout();
+      setTimeout(syncViewportLayout, 180);
+      showToast('📱 已切回默认方向', 'info', 1600);
+    }
+  }
+
+  function toggleMute() {
+    const m = SFX.toggleMute();
+    if (!m) SFX.uiClick();
+    $('muteLobbyBtn').textContent = m ? '🔇 静音' : '🔊 音效';
+    const rm = $('muteRaidBtn');
+    if (rm) rm.textContent = m ? '🔇' : '🔊';
+  }
+
+  function init() {
+    // 绑定手机开火按钮按住/松开事件
+    const fireBtn = $('fireBtn');
+    if (fireBtn) {
+      const down = (e) => { e.preventDefault(); SFX.unlock(); RaidEngine.setTouchFire(true); };
+      const up = (e) => { e.preventDefault(); RaidEngine.setTouchFire(false); };
+      fireBtn.addEventListener('touchstart', down, { passive: false });
+      fireBtn.addEventListener('touchend', up);
+      fireBtn.addEventListener('touchcancel', up);
+      fireBtn.addEventListener('mousedown', down);
+      window.addEventListener('mouseup', () => RaidEngine.setTouchFire(false));
+    }
+
+    // 绑定零后端联机模块
+    if (typeof Net !== 'undefined') {
+      Net.setProfileGetter(() => ({
+        skinId: save.equipped.skinId,
+        weaponId: save.equipped.weaponId,
+        inRaid: RaidEngine.isRunning(),
+      }));
+      Net.setListeners({
+        onToast: showToast,
+        onRoomChange(st) {
+          if (!st.isHost && st.roomConfig) {
+            if (st.roomConfig.mapId) save.selectedMapId = st.roomConfig.mapId;
+            if (st.roomConfig.difficultyId) save.selectedDifficultyId = st.roomConfig.difficultyId;
+          }
+          if (!RaidEngine.isRunning()) {
+            const activeEl = document.activeElement;
+            if (!activeEl || activeEl.tagName !== 'INPUT') {
+              renderLobby();
+            }
+          }
+        },
+        onGameMsg(msg) {
+          if (msg.t === 'raid_start') {
+            currentCoopSeed = msg.raidSeed;
+            if (!RaidEngine.isRunning()) {
+              showToast(`🐳 房主【${msg.sname || '队友'}】发起了小队空降，正在同步进入海域！`, 'good', 2600);
+              launchRaid(msg);
+            }
+            return;
+          }
+          RaidEngine.onNetMessage(msg);
+        },
+      });
+
+      // 检测 URL ?room=XXXX 参数自动加入房间
+      try {
+        const params = new URLSearchParams(location.search);
+        const autoRoom = params.get('room');
+        if (autoRoom) {
+          Net.joinRoom(autoRoom, false, {
+            mapId: save.selectedMapId,
+            difficultyId: save.selectedDifficultyId || 'normal',
+          });
+        }
+      } catch {}
+    }
+
+    window.addEventListener('resize', syncViewportLayout);
+    window.addEventListener('orientationchange', () => setTimeout(syncViewportLayout, 160));
+    document.addEventListener('fullscreenchange', () => setTimeout(syncViewportLayout, 120));
+    syncViewportLayout();
+    renderLobby();
+  }
+
+  function toggleHelpModal() {
+    SFX.uiClick();
+    const el = $('helpModal');
+    if (el) el.classList.toggle('hidden');
+  }
+
+  // ==================== 云端存档与排行榜操作 ====================
+  function syncApiUrlFromInput() {
+    const inp = $('cloudApiInput');
+    if (inp && typeof Cloud !== 'undefined') Cloud.setApiUrl(inp.value);
+  }
+
+  async function testCloudApi() {
+    SFX.uiClick();
+    syncApiUrlFromInput();
+    try {
+      const res = await Cloud.checkHealth();
+      if (res.dbReady) {
+        showToast('✅ 云端 Worker 与 D1 数据库连接成功！', 'good', 2800);
+        loadLeaderboard(lbSortBy, true);
+      } else {
+        showToast(`⚠️ Worker 已通，但尚未绑定 D1 数据库 (变量名 DB)`, 'warn', 3500);
+      }
+    } catch (err) {
+      showToast('❌ 连接失败：' + err.message, 'warn', 3200);
+    }
+  }
+
+  async function cloudRegister() {
+    SFX.uiClick();
+    syncApiUrlFromInput();
+    const u = ($('cloudUserInput')?.value || '').trim();
+    const p = $('cloudPassInput')?.value || '';
+    if (!u || !p) { showToast('请输入账号和密码～', 'warn'); return; }
+    try {
+      const res = await Cloud.auth('register', u, p, save);
+      if (typeof Net !== 'undefined') Net.setName(res.username);
+      showToast(`🎉 注册成功！已将当前本地存档上传至【${res.username}】`, 'good', 2800);
+      renderLobby();
+      loadLeaderboard(lbSortBy, true);
+    } catch (err) {
+      showToast('❌ 注册失败：' + err.message, 'warn', 3000);
+    }
+  }
+
+  async function cloudLogin() {
+    SFX.uiClick();
+    syncApiUrlFromInput();
+    const u = ($('cloudUserInput')?.value || '').trim();
+    const p = $('cloudPassInput')?.value || '';
+    if (!u || !p) { showToast('请输入账号和密码～', 'warn'); return; }
+    try {
+      const res = await Cloud.auth('login', u, p);
+      if (res.saveData && typeof res.saveData === 'object') {
+        const base = defaultSave();
+        save = {
+          ...base,
+          ...res.saveData,
+          equipped: { ...base.equipped, ...(res.saveData.equipped || {}) },
+          stats: { ...base.stats, ...(res.saveData.stats || {}) },
+        };
+        persist(true);
+      }
+      if (typeof Net !== 'undefined') Net.setName(res.username);
+      showToast(`☁️ 登录成功！已恢复【${res.username}】的云端存档`, 'good', 2800);
+      renderLobby();
+      loadLeaderboard(lbSortBy, true);
+    } catch (err) {
+      showToast('❌ 登录失败：' + err.message, 'warn', 3000);
+    }
+  }
+
+  async function cloudPushNow() {
+    SFX.uiClick();
+    syncApiUrlFromInput();
+    try {
+      await Cloud.pushSave(save);
+      showToast('☁️ 存档已安全上传到云端 D1！', 'good', 2200);
+      renderLobby();
+      loadLeaderboard(lbSortBy, true);
+    } catch (err) {
+      showToast('❌ 上传失败：' + err.message, 'warn', 2800);
+    }
+  }
+
+  async function cloudPullNow() {
+    SFX.uiClick();
+    syncApiUrlFromInput();
+    try {
+      const res = await Cloud.pullSave();
+      if (res.saveData && typeof res.saveData === 'object') {
+        const base = defaultSave();
+        save = {
+          ...base,
+          ...res.saveData,
+          equipped: { ...base.equipped, ...(res.saveData.equipped || {}) },
+          stats: { ...base.stats, ...(res.saveData.stats || {}) },
+        };
+        persist(true);
+      }
+      showToast('⬇️ 已从云端拉取最新存档！', 'good', 2200);
+      renderLobby();
+    } catch (err) {
+      showToast('❌ 拉取失败：' + err.message, 'warn', 2800);
+    }
+  }
+
+  function cloudLogout() {
+    SFX.uiClick();
+    Cloud.logout();
+    showToast('已退出云端账号（本地进度仍保留）', 'info', 2000);
+    renderLobby();
+  }
+
+  async function loadLeaderboard(by = 'wealth', silent = false) {
+    lbSortBy = by;
+    lbLoading = true;
+    lbError = '';
+    if (activeTab === 'cloud') renderLobby();
+    try {
+      lbRows = await Cloud.fetchLeaderboard(by);
+    } catch (err) {
+      lbError = err.message || '拉取排行榜失败';
+      if (!silent) showToast('⚠️ ' + lbError, 'warn', 2600);
+    } finally {
+      lbLoading = false;
+      if (activeTab === 'cloud') renderLobby();
+    }
+  }
+
+  function exportSaveCode() {
+    SFX.uiClick();
+    const json = JSON.stringify(save);
+    const code = btoa(unescape(encodeURIComponent(json)));
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(() => {
+        showToast('📋 存档码已复制到剪贴板！可发到微信保存备份', 'good', 2600);
+      }).catch(() => prompt('请全选复制下方存档码：', code));
+    } else {
+      prompt('请全选复制下方存档码：', code);
+    }
+  }
+
+  function importSaveCode() {
+    SFX.uiClick();
+    const code = prompt('请粘贴之前导出的存档码：');
+    if (!code) return;
+    try {
+      const json = decodeURIComponent(escape(atob(code.trim())));
+      const parsed = JSON.parse(json);
+      if (!parsed || typeof parsed !== 'object' || typeof parsed.money !== 'number') {
+        throw new Error('无效存档格式');
+      }
+      const base = defaultSave();
+      save = {
+        ...base,
+        ...parsed,
+        equipped: { ...base.equipped, ...(parsed.equipped || {}) },
+        stats: { ...base.stats, ...(parsed.stats || {}) },
+      };
+      persist();
+      showToast('🎉 存档码导入成功！进度已恢复', 'good', 2600);
+      renderLobby();
+    } catch {
+      showToast('❌ 存档码无效或已损坏，请检查是否完整复制', 'warn', 2800);
+    }
+  }
+
+  return {
+    init,
+    setTab,
+    selectMap,
+    selectDifficulty,
+    pokeMascot,
+    sellItem,
+    sellTrash,
+    sellAllStash,
+    buyItem,
+    equipItem,
+    createCoopRoom,
+    joinCoopRoom,
+    leaveCoopRoom,
+    copyRoomInvite,
+    changePlayerName,
+    launchRaid,
+    toggleBagModal,
+    toggleHelpModal,
+    testCloudApi,
+    cloudRegister,
+    cloudLogin,
+    cloudPushNow,
+    cloudPullNow,
+    cloudLogout,
+    loadLeaderboard,
+    exportSaveCode,
+    importSaveCode,
+    returnLobby,
+    toggleMute,
+    toggleLandscape,
+  };
+})();
+
+window.addEventListener('DOMContentLoaded', () => App.init());

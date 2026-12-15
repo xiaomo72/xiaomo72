@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>🐳 鲸渊搜打撤</title>
+  <style>
+/*__INLINE_CSS__*/
+  </style>
+</head>
+<body>
+  <div id="appRoot">
+  <!-- 顶部浮动提示区 -->
+  <div id="toastWrap"></div>
+
+  <!-- ==================== 基地大厅界面 ==================== -->
+  <div id="lobbyView">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">🐳</div>
+        <div>
+          <div class="brand-title">鲸渊搜打撤</div>
+        </div>
+      </div>
+      <div class="top-stats">
+        <span class="pill pill-money">🪙 <span id="topMoney">¥0</span></span>
+        <span class="pill">📦 仓库 <span id="topStashVal">¥0</span></span>
+        <span class="pill">🏆 撤离 <span id="topExtracts">0/0</span></span>
+        <button id="cloudTopBtn" class="btn btn-sm" onclick="App.setTab('cloud')">☁️ 未登录</button>
+        <button id="helpLobbyBtn" class="btn btn-sm" onclick="App.toggleHelpModal()" title="玩法与联机说明">❓</button>
+        <button id="landscapeLobbyBtn" class="btn btn-sm btn-primary" onclick="App.toggleLandscape()">📱 横屏</button>
+        <button id="muteLobbyBtn" class="btn btn-sm" onclick="App.toggleMute()">🔊 音效</button>
+      </div>
+    </header>
+
+    <main class="lobby-body">
+      <!-- 左侧：鲸鱼娘看板与当前整备 -->
+      <section class="hero-col">
+        <div class="anime-card mascot-card">
+          <div id="mascotStage" class="mascot-stage" title="点一点和汐鲸互动" onclick="App.pokeMascot()"></div>
+          <div id="mascotSpeech" class="speech-bubble"></div>
+        </div>
+
+        <div class="anime-card loadout-summary" id="loadoutSummary"></div>
+      </section>
+
+      <!-- 右侧：出击 / 仓库 / 商店 / 换装 / 图鉴 -->
+      <section class="main-col">
+        <nav class="nav-tabs">
+          <button class="tab-btn active" data-tab="deploy" onclick="App.setTab('deploy')">🗺️ 海域出击</button>
+          <button class="tab-btn" data-tab="coop" id="coopTabBtn" onclick="App.setTab('coop')">🌐 好友联机</button>
+          <button class="tab-btn" data-tab="stash" onclick="App.setTab('stash')">📦 仓库变现</button>
+          <button class="tab-btn" data-tab="shop" onclick="App.setTab('shop')">🔫 军火扩容</button>
+          <button class="tab-btn" data-tab="skins" onclick="App.setTab('skins')">🎀 鲸娘换装</button>
+          <button class="tab-btn" data-tab="museum" onclick="App.setTab('museum')">🏆 大红图鉴</button>
+          <button class="tab-btn" data-tab="cloud" id="cloudTabBtn" onclick="App.setTab('cloud')">☁️ 云档排行</button>
+        </nav>
+
+        <div id="tabPanel" class="anime-card tab-panel"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== 局内搜打撤战斗视图 ==================== -->
+  <div id="raidView" class="hidden">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- 顶部 HUD -->
+    <div class="hud-top">
+      <div class="hud-box bars-wrap">
+        <div class="bar-row">
+          <span>❤️</span>
+          <div class="bar-track"><div id="hpBar" class="bar-fill bar-hp" style="width:100%"></div></div>
+          <span id="hpText" style="min-width:44px;text-align:right;">100/100</span>
+        </div>
+        <div class="bar-row">
+          <span>🛡️</span>
+          <div class="bar-track"><div id="shBar" class="bar-fill bar-sh" style="width:100%"></div></div>
+          <span id="shText" style="min-width:44px;text-align:right;">35/35</span>
+        </div>
+        <div id="raidValText" style="font-size:11.5px;color:#fde047;font-weight:900;margin-top:2px;">
+          💰 ¥0 | 🎒 0/10 🔒 0/2
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div id="raidTimer" class="hud-box timer-pill">⏱️ 03:30</div>
+        <div id="extractBanner" class="extract-banner hidden">
+          <div id="extractBannerText">🐳 正在撤离...</div>
+          <div class="extract-bar-track"><div id="extractBarFill" class="extract-bar-fill" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <canvas id="minimapCanvas" width="132" height="100"></canvas>
+        <div class="mini-actions">
+          <button id="autoAimBtn" class="btn btn-sm" onclick="RaidEngine.toggleAutoAim()">🎯锁敌:开</button>
+          <button id="landscapeRaidBtn" class="btn btn-sm btn-primary" onclick="App.toggleLandscape()">📱横屏</button>
+          <button id="muteRaidBtn" class="btn btn-sm" onclick="App.toggleMute()">🔊</button>
+          <button class="btn btn-sm btn-pink" onclick="RaidEngine.abortToLobby()">撤退</button>
+        </div>
+        <div id="coopCalloutBar" class="mini-actions hidden">
+          <button class="btn btn-sm btn-gold" onclick="RaidEngine.sendCallout('🔥这里有大红!')">🔥出红</button>
+          <button class="btn btn-sm btn-green" onclick="RaidEngine.sendCallout('🐳快去撤离点!')">🐳撤离</button>
+          <button class="btn btn-sm" onclick="RaidEngine.sendCallout('🆘求火力支援!')">🆘支援</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部武器信息 & 触屏/快捷技能盘 -->
+    <div class="hud-bottom">
+      <div class="hud-box weapon-hud">
+        <div>
+          <div id="weaponHudText" style="font-size:13px;font-weight:900;">🫧 泡泡冲锋枪</div>
+          <div id="ammoText" class="ammo-big">28 / 28</div>
+        </div>
+        <button class="btn btn-sm btn-gold" onclick="App.toggleBagModal()">🎒 背包/安全箱</button>
+      </div>
+
+      <div class="action-pad">
+        <button id="interactBtn" class="act-btn" onclick="RaidEngine.triggerInteract()">
+          <span style="font-size:16px;">📦</span>
+          <span id="interactBtnLabel">搜刮</span>
+        </button>
+        <button class="act-btn" onclick="RaidEngine.triggerHeal()">
+          <span style="font-size:15px;">🍪</span>
+          <span id="medBadge">x2</span>
+        </button>
+        <button class="act-btn" onclick="RaidEngine.triggerReload()">
+          <span style="font-size:15px;">🔄</span>
+          <span>换弹</span>
+        </button>
+
+        <button class="act-btn skill" onclick="RaidEngine.triggerWhaleSkill()">
+          <span style="font-size:16px;">🐳</span>
+          <span>鲸歌E</span>
+          <div id="skillCdOverlay" class="act-cd hidden">0</div>
+        </button>
+        <button class="act-btn" onclick="RaidEngine.triggerDash()">
+          <span style="font-size:16px;">💨</span>
+          <span>闪避</span>
+          <div id="dashCdOverlay" class="act-cd hidden">0</div>
+        </button>
+        <button id="fireBtn" class="act-btn fire">
+          <span style="font-size:18px;">🔥</span>
+          <span>开火</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 搜刮箱子抽屉 -->
+    <div id="lootDrawer" class="hidden">
+      <div class="loot-drawer-head">
+        <strong id="lootDrawerTitle" style="font-size:14.5px;">📦 容器</strong>
+        <div style="display:flex;gap:6px;">
+          <button id="lootAllBtn" class="btn btn-sm btn-green">✨ 全部装包</button>
+          <button class="btn btn-sm" onclick="RaidEngine.closeOpenContainer()">关闭</button>
+        </div>
+      </div>
+      <div id="lootSlots" class="loot-slots"></div>
+    </div>
+  </div>
+
+  <!-- 局内背包 / 安全箱管理弹窗 -->
+  <div id="bagModal" class="modal-backdrop hidden" onclick="if(event.target===this) App.toggleBagModal()">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <strong style="font-size:17px;">🎒 战术背包 & 🔒 鲸鱼安全箱</strong>
+        <button class="btn btn-sm" onclick="App.toggleBagModal()">继续战斗</button>
+      </div>
+      <div id="bagModalBody"></div>
+    </div>
+  </div>
+
+  <!-- 撤离结算弹窗 -->
+  <div id="resultModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div id="resultModalBody"></div>
+    </div>
+  </div>
+
+  <!-- 玩法与联机帮助弹窗（❓） -->
+  <div id="helpModal" class="modal-backdrop hidden" onclick="if(event.target===this) App.toggleHelpModal()">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <strong style="font-size:17px;">❓ 玩法说明与联机指南</strong>
+        <button class="btn btn-sm" onclick="App.toggleHelpModal()">知道了</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;font-size:12.5px;line-height:1.65;color:#334155;">
+        <div style="padding:10px 12px;border-radius:14px;background:#f0f9ff;border:1.8px solid #bae6fd;">
+          <div style="font-weight:900;color:#0369a1;margin-bottom:4px;">📖 搜打撤核心流程</div>
+          ① 靠近各类箱子与<strong>蓝鲸保险柜</strong>按 <code>F</code>（或点亮起的搜刮键）开启逐格检索；<br/>
+          ② 摸到大金/大红第一时间点 <code>🔒</code> 放进<strong>安全箱</strong>，就算撤离失败也绝对不会掉落；<br/>
+          ③ 每次出击免费配发 <strong>2 个鲸鱼曲奇医疗包</strong>（开启粉色医疗箱还可额外补充）；<br/>
+          ④ 跟随屏幕绿色箭头前往<strong>鲸鱼潜艇撤离点</strong>坚持 5 秒即可满载撤离、解锁大红图鉴！
+        </div>
+        <div style="padding:10px 12px;border-radius:14px;background:#fefce8;border:1.8px solid #fde68a;">
+          <div style="font-weight:900;color:#a16207;margin-bottom:4px;">🎮 操作方式</div>
+          <strong>电脑键鼠：</strong><code>WASD</code> 移动 · 鼠标瞄准左键开火 · <code>Space</code> 鲸尾闪避 · <code>E</code> 鲸歌冲击波（震飞敌方弹幕并晕眩周围敌人） · <code>F</code> 搜刮 · <code>Q</code> 打药 · <code>R</code> 换弹 · <code>Tab</code> 背包<br/>
+          <strong>手机触屏：</strong>左半屏虚拟摇杆移动 · 右半屏瞄准摇杆或直接点开火（默认开启智能锁敌） · 顶部可一键切换<strong>横屏模式</strong>
+        </div>
+        <div style="padding:10px 12px;border-radius:14px;background:#fff1f2;border:1.8px solid #fecdd3;">
+          <div style="font-weight:900;color:#be123c;margin-bottom:4px;">⚔️ 4 档难度与爆率规则</div>
+          难度越高，怪物的血量、伤害、射速与数量越强，但<strong>大金/大红爆率</strong>、<strong>宝物综合估值</strong>以及中心金库额外刷新的<strong>蓝鲸保险柜数量</strong>都会大幅提升！换装皮肤会在大厅立绘与局内小人同步变身。
+        </div>
+        <div style="padding:10px 12px;border-radius:14px;background:#ecfdf5;border:1.8px solid #a7f3d0;">
+          <div style="font-weight:900;color:#047857;margin-bottom:4px;">🌐 好友实时联机说明</div>
+          无需自己搭建后端服务器！无论通过 Cloudflare Pages 网址还是直接发 HTML 单文件给朋友，只要在「🌐 好友联机」里输入相同的 <strong>4 位房间号</strong>，即可同步空降同一片海域：实时看到队友走位/换装/射击、协同击杀利维坦 Boss、手快抢蓝鲸保险柜大红！
+        </div>
+      </div>
+    </div>
+  </div>
+  </div><!-- /#appRoot -->
+
+  <script>
+/*__INLINE_JS__*/
+  </script>
+</body>
+</html>

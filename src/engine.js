@@ -1,0 +1,2332 @@
+// ==================== 《鲸渊搜打撤》局内核心战斗与搜刮引擎 ====================
+const RaidEngine = (() => {
+  let canvas = null;
+  let ctx = null;
+  let miniCanvas = null;
+  let miniCtx = null;
+
+  let running = false;
+  let rafId = 0;
+  let lastTs = 0;
+  let state = null;
+  let callbacks = {};
+
+  // 输入状态（同时支持 PC 键鼠 + 手机双摇杆 + 自动瞄准）
+  const input = {
+    keys: {},
+    mouseX: 0,
+    mouseY: 0,
+    mouseDown: false,
+    aimMode: 'mouse', // 'mouse' | 'touch'
+    joyMove: { active: false, id: null, sx: 0, sy: 0, dx: 0, dy: 0 },
+    joyAim:  { active: false, id: null, sx: 0, sy: 0, dx: 0, dy: 0 },
+    touchFireBtn: false,
+    autoAim: true,
+  };
+
+  let seededMode = false;
+  let prngState = 123456789;
+  let itemSeq = 0;
+
+  function setSeed(seedStr) {
+    let h = 2166136261 >>> 0;
+    const s = String(seedStr || 'whale');
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    prngState = h || 123456789;
+    seededMode = true;
+  }
+  function clearSeed() { seededMode = false; }
+  function rnd() {
+    if (!seededMode) return Math.random();
+    let t = (prngState += 0x6D2B79F5);
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+
+  function rand(min, max) { return min + rnd() * (max - min); }
+  function randInt(min, max) { return Math.floor(rand(min, max + 1)); }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+  // 按稀有度权重与当前难度爆率抽取战利品
+  function rollLootItem(mapDef, tierBoost = 0, forceMythic = false, diffDef = DIFFICULTIES[1]) {
+    const d = diffDef || DIFFICULTIES[1];
+    const totalMult = mapDef.lootMult * (d.valueMult || 1);
+    if (forceMythic) {
+      const mythics = LOOT_ITEMS.filter(i => i.rarity === 'mythic');
+      return makeLootInstance(mythics[randInt(0, mythics.length - 1)], totalMult);
+    }
+    const base = mapDef.rarityBias;
+    const boost = tierBoost + (d.tierBoost || 0);
+    const rMult = d.rarityMult || 1;
+    const weights = {
+      common:   Math.max(1.5, base.common - boost * 9.5),
+      uncommon: Math.max(3.0, base.uncommon - boost * 3.8),
+      rare:     Math.max(4.5, base.rare + boost * 3.8),
+      epic:     Math.max(2.0, (base.epic + boost * 5.6) * (0.8 + 0.2 * rMult)),
+      legend:   Math.max(0.8, (base.legend + boost * 4.8) * rMult),
+      mythic:   Math.max(0.25, (base.mythic + boost * 3.0) * rMult),
+    };
+    const entries = Object.entries(weights);
+    const total = entries.reduce((s, [, w]) => s + w, 0);
+    let r = rnd() * total;
+    let chosenRarity = 'common';
+    for (const [rid, w] of entries) {
+      r -= w;
+      if (r <= 0) { chosenRarity = rid; break; }
+    }
+    const pool = LOOT_ITEMS.filter(i => i.rarity === chosenRarity);
+    const itemDef = pool[randInt(0, pool.length - 1)] || LOOT_ITEMS[0];
+    return makeLootInstance(itemDef, totalMult);
+  }
+
+  function makeLootInstance(def, mult = 1) {
+    const variance = rand(0.94, 1.08);
+    return {
+      uid: 'it_' + (++itemSeq) + '_' + Math.floor(rnd() * 90000 + 10000),
+      id: def.id,
+      name: def.name,
+      rarity: def.rarity,
+      icon: def.icon,
+      desc: def.desc,
+      value: Math.round((def.value * mult * variance) / 100) * 100,
+      revealed: false,
+      revealProgress: 0,
+    };
+  }
+
+  // ==================== 建筑房间与走廊地图生成器 ====================
+  function buildMap(mapDef, diffDef = DIFFICULTIES[1]) {
+    const W = mapDef.worldW;
+    const H = mapDef.worldH;
+    const walls = [];
+    const rooms = [];
+    const decors = [];
+    const containers = [];
+    const T = 36; // 墙体厚度
+
+    // 四周边界墙
+    walls.push({ x: 0, y: 0, w: W, h: T });
+    walls.push({ x: 0, y: H - T, w: W, h: T });
+    walls.push({ x: 0, y: 0, w: T, h: H });
+    walls.push({ x: W - T, y: 0, w: T, h: H });
+
+    // 生成带门洞的精致房间
+    function addRoom(rx, ry, rw, rh, label, doors = ['bottom'], safeCount = 0, crateCount = 3) {
+      rooms.push({ x: rx, y: ry, w: rw, h: rh, label });
+      const wallT = 26;
+      const doorW = 116;
+
+      // Top wall
+      if (doors.includes('top')) {
+        const seg = (rw - doorW) / 2;
+        walls.push({ x: rx, y: ry, w: seg, h: wallT });
+        walls.push({ x: rx + seg + doorW, y: ry, w: seg, h: wallT });
+      } else {
+        walls.push({ x: rx, y: ry, w: rw, h: wallT });
+      }
+      // Bottom wall
+      if (doors.includes('bottom')) {
+        const seg = (rw - doorW) / 2;
+        walls.push({ x: rx, y: ry + rh - wallT, w: seg, h: wallT });
+        walls.push({ x: rx + seg + doorW, y: ry + rh - wallT, w: seg, h: wallT });
+      } else {
+        walls.push({ x: rx, y: ry + rh - wallT, w: rw, h: wallT });
+      }
+      // Left wall
+      if (doors.includes('left')) {
+        const seg = (rh - doorW) / 2;
+        walls.push({ x: rx, y: ry, w: wallT, h: seg });
+        walls.push({ x: rx, y: ry + seg + doorW, w: wallT, h: seg });
+      } else {
+        walls.push({ x: rx, y: ry, w: wallT, h: rh });
+      }
+      // Right wall
+      if (doors.includes('right')) {
+        const seg = (rh - doorW) / 2;
+        walls.push({ x: rx + rw - wallT, y: ry, w: wallT, h: seg });
+        walls.push({ x: rx + rw - wallT, y: ry + seg + doorW, w: wallT, h: seg });
+      } else {
+        walls.push({ x: rx + rw - wallT, y: ry, w: wallT, h: rh });
+      }
+
+      // 房间内部容器布置
+      for (let i = 0; i < safeCount; i++) {
+        spawnContainerInRect(rx + 65, ry + 65, rw - 130, rh - 130, 'safe');
+      }
+      const types = ['crate', 'gunbox', 'medbox'];
+      for (let i = 0; i < crateCount; i++) {
+        const t = i === 0 && rnd() < 0.55 ? 'gunbox' : types[randInt(0, types.length - 1)];
+        spawnContainerInRect(rx + 56, ry + 56, rw - 112, rh - 112, t);
+      }
+    }
+
+    function spawnContainerInRect(x, y, w, h, type) {
+      const def = CONTAINER_TYPES[type];
+      for (let tries = 0; tries < 20; tries++) {
+        const cx = x + rnd() * Math.max(10, w);
+        const cy = y + rnd() * Math.max(10, h);
+        if (circleHitsWalls(cx, cy, 34, walls)) continue;
+        if (containers.some(c => Math.hypot(c.x - cx, c.y - cy) < 76)) continue;
+        const extra = (diffDef && rnd() < (diffDef.extraItemChance || 0)) ? 1 : 0;
+        const count = randInt(def.items[0], def.items[1]) + extra;
+        const items = [];
+        for (let k = 0; k < count; k++) {
+          items.push(rollLootItem(mapDef, def.tierBoost, false, diffDef));
+        }
+        containers.push({
+          id: 'cnt_' + containers.length,
+          type,
+          x: cx,
+          y: cy,
+          items,
+          searched: false,
+          medBonus: !!def.medBonus,
+        });
+        return true;
+      }
+      return false;
+    }
+
+    // 布局 6 个大房间 + 中心核心金库（高回报高风险区）
+    const cx = W / 2;
+    const cy = H / 2;
+    const safeBonus = diffDef ? (diffDef.safeBonus || 0) : 0;
+
+    // 中心核心金库（高难度下额外多刷蓝鲸保险柜！）
+    addRoom(cx - 230, cy - 170, 460, 340,
+      mapDef.hasBoss ? '星渊利维坦圣殿' : '蓝鲸核心金库',
+      ['top', 'bottom', 'left', 'right'],
+      (mapDef.hasBoss ? 3 : 2) + safeBonus,
+      3 + (safeBonus > 0 ? 1 : 0)
+    );
+
+    // 左上：医疗科研舱
+    addRoom(150, 140, 430, 310, '珊瑚医疗科研舱', ['right', 'bottom'], 1, 3);
+    // 右上：军备指挥室
+    addRoom(W - 580, 140, 430, 310, '潮汐军械库', ['left', 'bottom'], 1, 4);
+    // 左下：补给中转站（玩家出生点附近）
+    addRoom(150, H - 450, 400, 290, '浅湾着陆站', ['top', 'right'], 0, 3);
+    // 右下：深海集装箱货舱
+    addRoom(W - 570, H - 450, 420, 300, '霜鲸货运码头', ['top', 'left'], 1, 4);
+    // 正上方：观鲸观测台
+    addRoom(cx - 210, 120, 420, 240, '观鲸声呐塔', ['bottom', 'left', 'right'], 1, 2);
+
+    // 庭院战术掩体（卡通集装箱/海晶石柱）
+    const coverSpots = [
+      [cx - 430, cy - 90, 96, 48],
+      [cx + 334, cy - 90, 96, 48],
+      [cx - 430, cy + 95, 96, 48],
+      [cx + 334, cy + 95, 96, 48],
+      [cx - 50, H - 250, 100, 46],
+      [cx - 320, H - 280, 74, 74],
+      [cx + 260, H - 280, 74, 74],
+    ];
+    coverSpots.forEach(([x, y, w, h]) => {
+      walls.push({ x, y, w, h, isCrateWall: true });
+    });
+
+    // 室外零散箱子
+    for (let i = 0; i < 10; i++) {
+      spawnContainerInRect(180, 180, W - 360, H - 360, i % 3 === 0 ? 'gunbox' : 'crate');
+    }
+
+    // 地表卡通装饰（珊瑚丛、发光水母灯、鲸鱼地标贴纸）
+    for (let i = 0; i < 42; i++) {
+      decors.push({
+        x: rand(90, W - 90),
+        y: rand(90, H - 90),
+        kind: i % 3 === 0 ? 'bubbleSpot' : i % 3 === 1 ? 'coral' : 'star',
+        size: rand(10, 22),
+        phase: rand(0, Math.PI * 2),
+      });
+    }
+
+    // 撤离点（放置在远离出生点的三个方向，鼓励探索并规划撤离路线）
+    const extractZones = [
+      { id: 'ex1', name: '北港鲸鱼潜艇', x: W - 160, y: 120, radius: 84 },
+      { id: 'ex2', name: '东岸急流浮标', x: W - 140, y: H - 140, radius: 84 },
+      { id: 'ex3', name: '西礁应急逃生舱', x: 140, y: 115, radius: 78 },
+    ];
+
+    // 出生点（左下安全着陆区）
+    const spawn = { x: 260, y: H - 140 };
+
+    return { W, H, walls, rooms, decors, containers, extractZones, spawn };
+  }
+
+  // ==================== 碰撞 & 视线检测 ====================
+  function circleHitsRect(cx, cy, r, rect) {
+    const nx = clamp(cx, rect.x, rect.x + rect.w);
+    const ny = clamp(cy, rect.y, rect.y + rect.h);
+    const dx = cx - nx;
+    const dy = cy - ny;
+    return dx * dx + dy * dy < r * r;
+  }
+
+  function circleHitsWalls(cx, cy, r, walls) {
+    for (let i = 0; i < walls.length; i++) {
+      if (circleHitsRect(cx, cy, r, walls[i])) return true;
+    }
+    return false;
+  }
+
+  function moveWithSlide(ent, dx, dy, walls) {
+    const r = ent.radius;
+    if (dx !== 0) {
+      ent.x += dx;
+      for (let i = 0; i < walls.length; i++) {
+        const w = walls[i];
+        if (circleHitsRect(ent.x, ent.y, r, w)) {
+          if (dx > 0) ent.x = w.x - r;
+          else ent.x = w.x + w.w + r;
+        }
+      }
+    }
+    if (dy !== 0) {
+      ent.y += dy;
+      for (let i = 0; i < walls.length; i++) {
+        const w = walls[i];
+        if (circleHitsRect(ent.x, ent.y, r, w)) {
+          if (dy > 0) ent.y = w.y - r;
+          else ent.y = w.y + w.h + r;
+        }
+      }
+    }
+  }
+
+  function hasLineOfSight(x1, y1, x2, y2, walls) {
+    const dist = Math.hypot(x2 - x1, y2 - y1);
+    const steps = Math.max(4, Math.ceil(dist / 24));
+    for (let s = 1; s < steps; s++) {
+      const t = s / steps;
+      const px = x1 + (x2 - x1) * t;
+      const py = y1 + (y2 - y1) * t;
+      for (let i = 0; i < walls.length; i++) {
+        const w = walls[i];
+        if (px >= w.x && px <= w.x + w.w && py >= w.y && py <= w.y + w.h) {
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  // ==================== 启动一局搜打撤 ====================
+  function startRaid(config, cbs) {
+    callbacks = cbs || {};
+    canvas = document.getElementById('gameCanvas');
+    ctx = canvas.getContext('2d');
+    miniCanvas = document.getElementById('minimapCanvas');
+    miniCtx = miniCanvas.getContext('2d');
+
+    const mapDef = MAPS.find(m => m.id === config.mapId) || MAPS[0];
+    const diffDef = DIFFICULTIES.find(d => d.id === config.difficultyId) || DIFFICULTIES[1];
+    const weapon = WEAPONS.find(w => w.id === config.weaponId) || WEAPONS[0];
+    const armor = ARMORS.find(a => a.id === config.armorId) || ARMORS[0];
+    const backpack = BACKPACKS.find(b => b.id === config.backpackId) || BACKPACKS[0];
+    const safebox = SAFEBOXES.find(s => s.id === config.safeboxId) || SAFEBOXES[0];
+
+    const raidSeed = config.raidSeed || ('solo_' + Date.now());
+    itemSeq = 0;
+    setSeed(raidSeed + '_' + mapDef.id + '_' + diffDef.id);
+
+    const map = buildMap(mapDef, diffDef);
+
+    // 敌人生成（根据难度缩放血量、伤害、移速、射速、弹速与刷怪数）
+    const enemies = [];
+    function makeEnemyObj(typeId, x, y, uidSuffix) {
+      const def = ENEMY_TYPES[typeId];
+      const scaledHp = Math.max(20, Math.round(def.hp * diffDef.hpMult));
+      const scaledDmg = Math.max(4, Math.round(def.damage * diffDef.dmgMult));
+      const scaledSpeed = Math.round(def.speed * diffDef.speedMult);
+      const scaledFireRate = Math.max(0.24, +(def.fireRate * diffDef.fireRateMult).toFixed(2));
+      const scaledBulletSpeed = Math.round(def.bulletSpeed * diffDef.bulletSpeedMult);
+      const sightMult = diffDef.id === 'easy' ? 0.88 : diffDef.id === 'extreme' ? 1.15 : diffDef.id === 'hard' ? 1.07 : 1.0;
+      return {
+        id: 'en_' + uidSuffix,
+        typeId,
+        name: def.name,
+        isBoss: !!def.isBoss,
+        x, y,
+        vx: 0, vy: 0,
+        radius: def.radius,
+        hp: scaledHp,
+        maxHp: scaledHp,
+        speed: scaledSpeed,
+        damage: scaledDmg,
+        fireRate: scaledFireRate,
+        burstCount: def.burstCount || 1,
+        burstLeft: 0,
+        burstTick: 0,
+        pellets: def.pellets || 1,
+        spread: def.spread || 0.06,
+        bulletSpeed: scaledBulletSpeed,
+        range: def.range,
+        sight: Math.round(def.sight * sightMult),
+        armorReduce: def.armorReduce || 0,
+        canLunge: !!def.canLunge,
+        lungeCd: rand(2.5, 4.2),
+        lungeTimer: 0,
+        lungeDx: 0,
+        lungeDy: 0,
+        enraged: false,
+        summoned: false,
+        angle: rand(0, Math.PI * 2),
+        fireCd: rand(0.3, 0.85),
+        state: 'patrol', // patrol | chase
+        patrolTarget: { x, y },
+        patrolWait: rand(0.5, 1.8),
+        alertBubble: 0,
+        hitFlash: 0,
+        stunTimer: 0,
+        chargeTimer: 0,
+        burstCd: 3.0,
+        seed: rand(0, 100),
+      };
+    }
+
+    function spawnEnemy(typeId, x, y) {
+      enemies.push(makeEnemyObj(typeId, x, y, String(enemies.length)));
+    }
+
+    if (mapDef.hasBoss) {
+      spawnEnemy('boss', map.W / 2, map.H / 2);
+      // Boss 身旁配精英护卫（简单难度1名，普通/困难2名，高难3名）
+      spawnEnemy('crab', map.W / 2 - 120, map.H / 2 + 70);
+      if (diffDef.id !== 'easy') spawnEnemy('octo', map.W / 2 + 120, map.H / 2 - 70);
+      if (diffDef.id === 'extreme') spawnEnemy('crab', map.W / 2 + 110, map.H / 2 + 80);
+    } else if (mapDef.id === 'frost_dock') {
+      spawnEnemy('crab', map.W / 2 - 80, map.H / 2);
+      if (diffDef.id !== 'easy') spawnEnemy('crab', map.W / 2 + 80, map.H / 2);
+      if (diffDef.id === 'extreme') spawnEnemy('octo', map.W / 2, map.H / 2 - 75);
+    } else {
+      spawnEnemy(diffDef.id === 'easy' ? 'octo' : 'crab', map.W / 2, map.H / 2);
+      if (diffDef.id === 'extreme') spawnEnemy('crab', map.W / 2 + 75, map.H / 2);
+    }
+
+    const pool = mapDef.id === 'shallow_station'
+      ? ['diver', 'diver', 'octo', 'octo', 'crab']
+      : mapDef.id === 'frost_dock'
+        ? ['diver', 'octo', 'octo', 'crab', 'crab']
+        : ['octo', 'octo', 'crab', 'crab', 'diver'];
+
+    const scaledEnemyCount = Math.max(6, Math.round(mapDef.enemyCount * diffDef.countMult));
+    for (let i = 0; i < scaledEnemyCount; i++) {
+      for (let tries = 0; tries < 30; tries++) {
+        const ex = rand(140, map.W - 140);
+        const ey = rand(140, map.H - 140);
+        if (Math.hypot(ex - map.spawn.x, ey - map.spawn.y) < 420) continue;
+        if (circleHitsWalls(ex, ey, 32, map.walls)) continue;
+        spawnEnemy(pool[randInt(0, pool.length - 1)], ex, ey);
+        break;
+      }
+    }
+
+    clearSeed();
+
+    state = {
+      raidSeed,
+      mapDef,
+      diffDef,
+      map,
+      skinId: config.skinId || 'azure',
+      time: 0,
+      timeLeft: mapDef.duration,
+      kills: 0,
+      bossKilled: false,
+      ended: false,
+      remotePlayers: new Map(),
+      netSyncAccum: 0,
+      calloutText: '',
+      calloutTimer: 0,
+
+      player: {
+        x: map.spawn.x,
+        y: map.spawn.y,
+        vx: 0,
+        vy: 0,
+        radius: 19,
+        angle: -0.4,
+        hp: 100,
+        maxHp: 100,
+        shield: armor.maxShield,
+        maxShield: armor.maxShield,
+        armor,
+        weapon,
+        ammo: weapon.magSize,
+        fireCd: 0,
+        reloadTimer: 0,
+        dashTimer: 0,
+        dashCd: 0,
+        dashDx: 0,
+        dashDy: 0,
+        skillCd: 0,
+        skillMaxCd: 11,
+        medkits: config.medkits || 2,
+        recoil: 0,
+        muzzleFlash: 0,
+        hurtFlash: 0,
+        joyFlash: 0,
+      },
+
+      backpackSlots: backpack.slots,
+      safeboxSlots: safebox.slots,
+      bag: [],
+      safe: [],
+
+      enemies,
+      bullets: [],
+      particles: [],
+      floatTexts: [],
+      shockwaves: [],
+      lightningArcs: [],
+
+      camera: { x: map.spawn.x, y: map.spawn.y, shake: 0 },
+      nearestContainer: null,
+      openContainerId: null,
+      extractTimer: 0,
+      extractDuration: 5.0,
+      extractSonarTick: 0,
+      activeExtractZone: null,
+      bannerTimer: 0,
+      uiSyncAccum: 0,
+    };
+
+    // 绑定窗口尺寸与输入
+    resizeCanvas();
+    bindInputs();
+    running = true;
+    lastTs = performance.now();
+    SFX.unlock();
+
+    if (callbacks.onToast) {
+      callbacks.onToast(`🐳 已空降【${mapDef.name} · ${diffDef.icon}${diffDef.name}】！${diffDef.lootBadge}`, 'info');
+    }
+    if (callbacks.onHUDUpdate) callbacks.onHUDUpdate(getHUDState());
+
+    cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function stopRaid() {
+    running = false;
+    cancelAnimationFrame(rafId);
+    unbindInputs();
+  }
+
+  function isVirtualLandscape() {
+    return document.body && document.body.classList.contains('virtual-landscape');
+  }
+
+  function getViewportSize() {
+    if (isVirtualLandscape()) {
+      return { vw: window.innerHeight, vh: window.innerWidth };
+    }
+    return { vw: window.innerWidth, vh: window.innerHeight };
+  }
+
+  function toGamePoint(clientX, clientY) {
+    if (isVirtualLandscape()) {
+      return { x: clientY, y: window.innerWidth - clientX };
+    }
+    return { x: clientX, y: clientY };
+  }
+
+  function resizeCanvas() {
+    if (!canvas) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const { vw, vh } = getViewportSize();
+    canvas.width = Math.floor(vw * dpr);
+    canvas.height = Math.floor(vh * dpr);
+    canvas.style.width = vw + 'px';
+    canvas.style.height = vh + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    input.joyMove.active = false; input.joyMove.dx = 0; input.joyMove.dy = 0;
+    input.joyAim.active = false; input.joyAim.dx = 0; input.joyAim.dy = 0;
+  }
+
+  // ==================== 输入控制（PC 键鼠 + 手机触屏） ====================
+  function onKeyDown(e) {
+    if (!running || !state || state.ended) return;
+    const k = e.key.toLowerCase();
+    input.keys[k] = true;
+    if (k === ' ') { e.preventDefault(); triggerDash(); }
+    if (k === 'r') triggerReload();
+    if (k === 'q') triggerHeal();
+    if (k === 'e') triggerWhaleSkill();
+    if (k === 'f') triggerInteract();
+    if (k === 'tab' || k === 'b') {
+      e.preventDefault();
+      if (callbacks.onToggleBag) callbacks.onToggleBag();
+    }
+    if (k === 'escape') {
+      closeOpenContainer();
+    }
+  }
+  function onKeyUp(e) {
+    input.keys[e.key.toLowerCase()] = false;
+  }
+  function onMouseMove(e) {
+    const pt = toGamePoint(e.clientX, e.clientY);
+    input.mouseX = pt.x;
+    input.mouseY = pt.y;
+    input.aimMode = 'mouse';
+  }
+  function onMouseDown(e) {
+    if (e.button !== 0) return;
+    if (e.target !== canvas) return;
+    SFX.unlock();
+    const pt = toGamePoint(e.clientX, e.clientY);
+    input.mouseX = pt.x;
+    input.mouseY = pt.y;
+    input.mouseDown = true;
+    input.aimMode = 'mouse';
+  }
+  function onMouseUp() {
+    input.mouseDown = false;
+  }
+
+  // 手机双侧虚拟摇杆（左半屏移动，右半屏瞄准+射击；自动兼容虚拟横屏旋转）
+  function onTouchStart(e) {
+    if (!running || !state || state.ended) return;
+    if (e.target !== canvas) return;
+    SFX.unlock();
+    input.aimMode = 'touch';
+    const { vw } = getViewportSize();
+    const half = vw * 0.5;
+    for (const t of e.changedTouches) {
+      const pt = toGamePoint(t.clientX, t.clientY);
+      if (pt.x < half && !input.joyMove.active) {
+        input.joyMove = { active: true, id: t.identifier, sx: pt.x, sy: pt.y, dx: 0, dy: 0 };
+      } else if (pt.x >= half && !input.joyAim.active) {
+        input.joyAim = { active: true, id: t.identifier, sx: pt.x, sy: pt.y, dx: 0, dy: 0 };
+      }
+    }
+  }
+
+  function onTouchMove(e) {
+    if (!running) return;
+    if (e.target === canvas) e.preventDefault();
+    const maxR = 54;
+    for (const t of e.changedTouches) {
+      const pt = toGamePoint(t.clientX, t.clientY);
+      if (input.joyMove.active && t.identifier === input.joyMove.id) {
+        const dx = pt.x - input.joyMove.sx;
+        const dy = pt.y - input.joyMove.sy;
+        const dist = Math.hypot(dx, dy);
+        const scale = dist > maxR ? maxR / dist : 1;
+        input.joyMove.dx = (dx * scale) / maxR;
+        input.joyMove.dy = (dy * scale) / maxR;
+      } else if (input.joyAim.active && t.identifier === input.joyAim.id) {
+        const dx = pt.x - input.joyAim.sx;
+        const dy = pt.y - input.joyAim.sy;
+        const dist = Math.hypot(dx, dy);
+        const scale = dist > maxR ? maxR / dist : 1;
+        input.joyAim.dx = (dx * scale) / maxR;
+        input.joyAim.dy = (dy * scale) / maxR;
+      }
+    }
+  }
+
+  function onTouchEnd(e) {
+    for (const t of e.changedTouches) {
+      if (input.joyMove.active && t.identifier === input.joyMove.id) {
+        input.joyMove.active = false; input.joyMove.dx = 0; input.joyMove.dy = 0;
+      }
+      if (input.joyAim.active && t.identifier === input.joyAim.id) {
+        input.joyAim.active = false; input.joyAim.dx = 0; input.joyAim.dy = 0;
+      }
+    }
+  }
+
+  let bound = false;
+  function bindInputs() {
+    if (bound) return;
+    bound = true;
+    window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mousedown', onMouseDown);
+    window.addEventListener('mouseup', onMouseUp);
+    canvas.addEventListener('touchstart', onTouchStart, { passive: false });
+    canvas.addEventListener('touchmove', onTouchMove, { passive: false });
+    canvas.addEventListener('touchend', onTouchEnd);
+    canvas.addEventListener('touchcancel', onTouchEnd);
+  }
+
+  function unbindInputs() {
+    if (!bound) return;
+    bound = false;
+    window.removeEventListener('resize', resizeCanvas);
+    window.removeEventListener('keydown', onKeyDown);
+    window.removeEventListener('keyup', onKeyUp);
+    window.removeEventListener('mousemove', onMouseMove);
+    window.removeEventListener('mousedown', onMouseDown);
+    window.removeEventListener('mouseup', onMouseUp);
+    if (canvas) {
+      canvas.removeEventListener('touchstart', onTouchStart);
+      canvas.removeEventListener('touchmove', onTouchMove);
+      canvas.removeEventListener('touchend', onTouchEnd);
+      canvas.removeEventListener('touchcancel', onTouchEnd);
+    }
+    input.keys = {};
+    input.mouseDown = false;
+    input.touchFireBtn = false;
+    input.joyMove.active = false;
+    input.joyAim.active = false;
+  }
+
+  // ==================== 主动技能与交互动作 ====================
+  function triggerDash() {
+    if (!state || state.ended) return;
+    const p = state.player;
+    if (p.dashCd > 0) return;
+    let dx = 0, dy = 0;
+    if (input.keys['w'] || input.keys['arrowup']) dy -= 1;
+    if (input.keys['s'] || input.keys['arrowdown']) dy += 1;
+    if (input.keys['a'] || input.keys['arrowleft']) dx -= 1;
+    if (input.keys['d'] || input.keys['arrowright']) dx += 1;
+    if (input.joyMove.active && Math.hypot(input.joyMove.dx, input.joyMove.dy) > 0.15) {
+      dx = input.joyMove.dx; dy = input.joyMove.dy;
+    }
+    if (dx === 0 && dy === 0) {
+      dx = Math.cos(p.angle); dy = Math.sin(p.angle);
+    }
+    const len = Math.hypot(dx, dy) || 1;
+    p.dashDx = dx / len;
+    p.dashDy = dy / len;
+    p.dashTimer = 0.22;
+    p.dashCd = 2.3;
+    SFX.dash();
+    const s = Art.getSkin(state.skinId);
+    for (let i = 0; i < 12; i++) {
+      spawnParticle(p.x, p.y, rand(-90, 90), rand(-90, 90), rand(4, 9), s.skillColor, 0.45, 'bubble');
+    }
+  }
+
+  function triggerReload() {
+    if (!state || state.ended) return;
+    const p = state.player;
+    if (p.reloadTimer > 0 || p.ammo >= p.weapon.magSize) return;
+    p.reloadTimer = p.weapon.reloadTime;
+    SFX.reload();
+  }
+
+  function triggerHeal() {
+    if (!state || state.ended) return;
+    const p = state.player;
+    if (p.medkits <= 0) {
+      if (callbacks.onToast) callbacks.onToast('曲奇医疗包用完啦！可以搜刮粉色医疗箱补充～', 'warn');
+      return;
+    }
+    if (p.hp >= p.maxHp && p.shield >= p.maxShield) return;
+    p.medkits--;
+    p.hp = Math.min(p.maxHp, p.hp + 58);
+    p.shield = Math.min(p.maxShield, p.shield + 42);
+    SFX.heal();
+    spawnFloatText(p.x, p.y - 34, '+58 HP ✨', '#22c55e');
+    for (let i = 0; i < 14; i++) {
+      spawnParticle(p.x + rand(-18, 18), p.y + rand(-18, 18), rand(-30, 30), rand(-80, -30), rand(4, 7), '#4ade80', 0.65, 'star');
+    }
+  }
+
+  function triggerWhaleSkill() {
+    if (!state || state.ended) return;
+    const p = state.player;
+    if (p.skillCd > 0) return;
+    p.skillCd = p.skillMaxCd;
+    const s = Art.getSkin(state.skinId);
+    SFX.whaleSong();
+    state.camera.shake = Math.max(state.camera.shake, 7);
+
+    const waveRadius = 245;
+    state.shockwaves.push({ x: p.x, y: p.y, r: 22, maxR: waveRadius, life: 0.48, maxLife: 0.48, color: s.skillColor });
+
+    // 清除范围内敌方子弹！
+    let cleared = 0;
+    state.bullets = state.bullets.filter(b => {
+      if (!b.fromPlayer && Math.hypot(b.x - p.x, b.y - p.y) <= waveRadius) {
+        cleared++;
+        spawnParticle(b.x, b.y, rand(-50, 50), rand(-50, 50), 5, s.skillColor, 0.35, 'bubble');
+        return false;
+      }
+      return true;
+    });
+
+    // 击退 + 晕眩 + 伤害敌人
+    state.enemies.forEach(e => {
+      const dist = Math.hypot(e.x - p.x, e.y - p.y);
+      if (dist <= waveRadius) {
+        const ang = Math.atan2(e.y - p.y, e.x - p.x);
+        moveWithSlide(e, Math.cos(ang) * (e.isBoss ? 22 : 64), Math.sin(ang) * (e.isBoss ? 22 : 64), state.map.walls);
+        e.stunTimer = Math.max(e.stunTimer, e.isBoss ? 0.9 : 2.1);
+        damageEnemy(e, 38, true);
+      }
+    });
+
+    // 同时给汐鲸回复少量潮汐护盾
+    p.shield = Math.min(p.maxShield, p.shield + 20);
+    spawnFloatText(p.x, p.y - 40, cleared > 0 ? `🐳 鲸歌破弹 x${cleared}!` : '🐳 鲸歌冲击波!', s.skillColor);
+    if (typeof Net !== 'undefined') {
+      Net.sendGame({ t: 'skill', x: Math.round(p.x), y: Math.round(p.y), skinId: state.skinId });
+    }
+  }
+
+  function triggerInteract() {
+    if (!state || state.ended) return;
+    if (state.openContainerId) {
+      closeOpenContainer();
+      return;
+    }
+    const c = state.nearestContainer;
+    if (!c || c.items.length === 0) return;
+
+    // 医疗箱首次开启附赠 1 个曲奇医疗包！
+    if (c.medBonus && !c.searched) {
+      c.medBonus = false;
+      state.player.medkits++;
+      spawnFloatText(c.x, c.y - 26, '+1 曲奇医疗包 🍪', '#f472b6');
+      SFX.heal();
+    }
+    c.searched = true;
+    state.openContainerId = c.id;
+    SFX.uiClick();
+    if (callbacks.onContainerChange) callbacks.onContainerChange(c);
+  }
+
+  function closeOpenContainer() {
+    if (!state || !state.openContainerId) return;
+    state.openContainerId = null;
+    if (callbacks.onContainerChange) callbacks.onContainerChange(null);
+  }
+
+  // ==================== 背包 & 安全箱操作 ====================
+  function lootItemFromContainer(containerId, itemUid, toSafe = false) {
+    if (!state) return false;
+    const c = state.map.containers.find(x => x.id === containerId);
+    if (!c) return false;
+    const idx = c.items.findIndex(it => it.uid === itemUid);
+    if (idx === -1) return false;
+    const item = c.items[idx];
+    if (!item.revealed) return false;
+
+    if (toSafe) {
+      if (state.safe.length >= state.safeboxSlots) {
+        if (callbacks.onToast) callbacks.onToast('安全箱已满！先将低价物品移回背包吧～', 'warn');
+        return false;
+      }
+      c.items.splice(idx, 1);
+      state.safe.push(item);
+    } else {
+      if (state.bag.length >= state.backpackSlots) {
+        if (callbacks.onToast) callbacks.onToast('背包满啦！可以丢弃低价杂物或升级大背包～', 'warn');
+        return false;
+      }
+      c.items.splice(idx, 1);
+      state.bag.push(item);
+    }
+
+    SFX.pickup();
+    if (typeof Net !== 'undefined') {
+      Net.sendGame({ t: 'loot_take', cid: containerId, uid: item.uid });
+    }
+    if (callbacks.onContainerChange) callbacks.onContainerChange(c);
+    if (callbacks.onHUDUpdate) callbacks.onHUDUpdate(getHUDState());
+    return true;
+  }
+
+  function lootAllRevealed(containerId) {
+    if (!state) return;
+    const c = state.map.containers.find(x => x.id === containerId);
+    if (!c) return;
+    let moved = 0;
+    const takenUids = [];
+    for (let i = c.items.length - 1; i >= 0; i--) {
+      const it = c.items[i];
+      if (!it.revealed) continue;
+      // 大红/大金优先自动塞安全箱！
+      if ((it.rarity === 'mythic' || it.rarity === 'legend') && state.safe.length < state.safeboxSlots) {
+        c.items.splice(i, 1);
+        state.safe.push(it);
+        takenUids.push(it.uid);
+        moved++;
+      } else if (state.bag.length < state.backpackSlots) {
+        c.items.splice(i, 1);
+        state.bag.push(it);
+        takenUids.push(it.uid);
+        moved++;
+      }
+    }
+    if (moved > 0) {
+      SFX.pickup();
+      if (typeof Net !== 'undefined') {
+        takenUids.forEach(uid => Net.sendGame({ t: 'loot_take', cid: containerId, uid }));
+      }
+      if (c.items.length === 0) closeOpenContainer();
+      else if (callbacks.onContainerChange) callbacks.onContainerChange(c);
+      if (callbacks.onHUDUpdate) callbacks.onHUDUpdate(getHUDState());
+    }
+  }
+
+  function moveBagSafe(uid, fromSafe) {
+    if (!state) return;
+    if (fromSafe) {
+      if (state.bag.length >= state.backpackSlots) {
+        if (callbacks.onToast) callbacks.onToast('背包已满，无法移出安全箱', 'warn');
+        return;
+      }
+      const idx = state.safe.findIndex(x => x.uid === uid);
+      if (idx === -1) return;
+      state.bag.push(state.safe.splice(idx, 1)[0]);
+    } else {
+      if (state.safe.length >= state.safeboxSlots) {
+        if (callbacks.onToast) callbacks.onToast('安全箱已满！先移出一件腾位置吧', 'warn');
+        return;
+      }
+      const idx = state.bag.findIndex(x => x.uid === uid);
+      if (idx === -1) return;
+      state.safe.push(state.bag.splice(idx, 1)[0]);
+    }
+    SFX.pickup();
+    if (callbacks.onHUDUpdate) callbacks.onHUDUpdate(getHUDState());
+  }
+
+  function dropItem(uid, fromSafe) {
+    if (!state) return;
+    const list = fromSafe ? state.safe : state.bag;
+    const idx = list.findIndex(x => x.uid === uid);
+    if (idx === -1) return;
+    list.splice(idx, 1);
+    SFX.uiClick();
+    if (callbacks.onHUDUpdate) callbacks.onHUDUpdate(getHUDState());
+  }
+
+  // ==================== 粒子与飘字 ====================
+  function spawnParticle(x, y, vx, vy, size, color, life, shape = 'circle') {
+    if (state.particles.length > 220) return;
+    state.particles.push({ x, y, vx, vy, size, color, life, maxLife: life, shape });
+  }
+
+  function spawnFloatText(x, y, text, color = '#ffffff', big = false) {
+    state.floatTexts.push({ x, y, text, color, big, life: 0.95, maxLife: 0.95 });
+  }
+
+  // ==================== 战斗结算 ====================
+  function alertNearbyEnemies(x, y, radius) {
+    for (const other of state.enemies) {
+      if (other.state !== 'chase' && Math.hypot(other.x - x, other.y - y) <= radius) {
+        other.state = 'chase';
+        other.alertBubble = 1.0;
+      }
+    }
+  }
+
+  function damageEnemy(e, dmg, isSkill = false, fromRemote = false) {
+    if (e.hp <= 0) return;
+    let finalDmg;
+    let crit = false;
+    if (fromRemote) {
+      finalDmg = Math.max(1, Math.round(dmg));
+    } else {
+      crit = !isSkill && Math.random() < 0.16;
+      const armorMult = isSkill ? 1 : (1 - (e.armorReduce || 0));
+      finalDmg = Math.max(4, Math.round(dmg * armorMult * (crit ? 1.45 : 1)));
+      if (typeof Net !== 'undefined') {
+        Net.sendGame({ t: 'hit_enemy', eid: e.id, dmg: finalDmg, isSkill });
+      }
+    }
+    e.hp -= finalDmg;
+    e.hitFlash = 0.12;
+    e.state = 'chase';
+    // 呼叫附近队友协同包抄！
+    alertNearbyEnemies(e.x, e.y, 340);
+    if (!fromRemote) SFX.hit();
+    spawnFloatText(
+      e.x + rand(-10, 10),
+      e.y - e.radius - 6,
+      crit ? `✨${finalDmg}!` : (e.armorReduce > 0 && !isSkill ? `🛡️-${finalDmg}` : `-${finalDmg}`),
+      fromRemote ? '#7dd3fc' : crit ? '#fde047' : '#ffffff',
+      crit
+    );
+
+    // Boss 50% 血量触发二阶段狂暴 + 召唤支援！
+    if (e.isBoss && !e.enraged && e.hp > 0 && e.hp <= e.maxHp * 0.52) {
+      e.enraged = true;
+      e.speed *= 1.24;
+      e.fireRate *= 0.72;
+      state.camera.shake = Math.max(state.camera.shake, 10);
+      SFX.explosion();
+      state.shockwaves.push({ x: e.x, y: e.y, r: 20, maxR: 260, life: 0.55, maxLife: 0.55, color: '#ef4444' });
+      if (callbacks.onToast) {
+        callbacks.onToast('⚠️ 警告！【利维坦 MK-II】进入二阶段深渊狂暴，召唤章鱼护卫增援！', 'mythic', 3400);
+      }
+      if (!e.summoned) {
+        e.summoned = true;
+        const def = ENEMY_TYPES.octo;
+        const d = state.diffDef || DIFFICULTIES[1];
+        [-88, 88].forEach((ox, idx) => {
+          const sx = clamp(e.x + ox, 100, state.map.W - 100);
+          const sy = clamp(e.y + (idx === 0 ? -60 : 60), 100, state.map.H - 100);
+          if (!circleHitsWalls(sx, sy, 26, state.map.walls)) {
+            const sHp = Math.round(def.hp * d.hpMult);
+            state.enemies.push({
+              id: 'en_reinforce_' + idx,
+              typeId: 'octo', name: def.name, isBoss: false,
+              x: sx, y: sy, vx: 0, vy: 0, radius: def.radius,
+              hp: sHp, maxHp: sHp, speed: Math.round(def.speed * d.speedMult),
+              damage: Math.max(4, Math.round(def.damage * d.dmgMult)),
+              fireRate: +(def.fireRate * d.fireRateMult).toFixed(2),
+              burstCount: 1, burstLeft: 0, burstTick: 0,
+              pellets: def.pellets, spread: def.spread,
+              bulletSpeed: Math.round(def.bulletSpeed * d.bulletSpeedMult),
+              range: def.range, sight: def.sight, armorReduce: 0, canLunge: true,
+              lungeCd: 2.2, lungeTimer: 0, lungeDx: 0, lungeDy: 0,
+              enraged: false, summoned: false, angle: 0, fireCd: 0.6,
+              state: 'chase', patrolTarget: { x: sx, y: sy }, patrolWait: 1,
+              alertBubble: 1.4, hitFlash: 0, stunTimer: 0, chargeTimer: 0, burstCd: 3, seed: 42 + idx * 17,
+            });
+          }
+        });
+      }
+    }
+
+    if (e.hp <= 0) {
+      SFX.enemyKill();
+      if (!fromRemote) state.kills++;
+      if (e.isBoss) state.bossKilled = true;
+      state.camera.shake = Math.max(state.camera.shake, e.isBoss ? 12 : 4.5);
+
+      for (let i = 0; i < (e.isBoss ? 32 : 14); i++) {
+        spawnParticle(e.x, e.y, rand(-180, 180), rand(-180, 180), rand(5, 11), i % 2 === 0 ? '#38bdf8' : '#fde047', rand(0.4, 0.8), 'star');
+      }
+
+      // 掉落可搜刮战利品盒（使用确定性种子保证联机队友看到完全一致的掉落物！）
+      const deathId = 'death_' + e.id;
+      if (!state.map.containers.some(c => c.id === deathId)) {
+        setSeed((state.raidSeed || 'solo') + '_' + deathId);
+        const def = ENEMY_TYPES[e.typeId];
+        const d = state.diffDef || DIFFICULTIES[1];
+        const items = [];
+        if (def.guaranteedMythic) {
+          items.push(rollLootItem(state.mapDef, 3, true, d));
+          items.push(rollLootItem(state.mapDef, 2.5, d.id === 'extreme', d));
+        }
+        const extraRoll = (d.id === 'extreme' || (d.id === 'hard' && rnd() < 0.5)) ? 1 : 0;
+        for (let k = 0; k < def.lootRolls + extraRoll; k++) {
+          items.push(rollLootItem(state.mapDef, e.isBoss ? 2.4 : e.typeId === 'crab' ? 1.5 : 0.7, false, d));
+        }
+        clearSeed();
+        state.map.containers.push({
+          id: deathId,
+          type: 'deathbox',
+          x: e.x,
+          y: e.y,
+          items,
+          searched: false,
+        });
+      }
+
+      if (e.isBoss && callbacks.onToast) {
+        callbacks.onToast('🏆 击破【深渊鲸影·利维坦】！快去舔包拿传说大红！', 'mythic');
+      }
+    }
+  }
+
+  function damagePlayer(rawDmg) {
+    const p = state.player;
+    if (p.dashTimer > 0 || state.ended) return;
+    let dmg = Math.max(2, Math.round(rawDmg * (1 - p.armor.dmgReduce)));
+    if (p.shield > 0) {
+      const absorb = Math.min(p.shield, dmg);
+      p.shield -= absorb;
+      dmg -= absorb;
+    }
+    if (dmg > 0) p.hp = Math.max(0, p.hp - dmg);
+    p.hurtFlash = 0.22;
+    state.camera.shake = Math.max(state.camera.shake, 5.5);
+    SFX.playerHurt();
+    spawnFloatText(p.x, p.y - 30, `-${Math.round(rawDmg)}`, '#fb7185');
+
+    if (p.hp <= 0) {
+      finishRaid(false, '生命值归零，触发紧急鲸泡逃生！');
+    }
+  }
+
+  function spawnWeaponBullets(ox, oy, baseAngle, w, fromRemote = false) {
+    const perpX = -Math.sin(baseAngle);
+    const perpY = Math.cos(baseAngle);
+    const radMap = { SPLASH: 7.5, TRIDENT: 7.2, BOOMERANG: 8.5, SR: 5.5, CHAIN: 6.0, FROST: 6.2 };
+    const radius = radMap[w.type] || 4.5;
+
+    for (let i = 0; i < w.pellets; i++) {
+      let ang = baseAngle;
+      let bx = ox + Math.cos(baseAngle) * 24;
+      let by = oy + Math.sin(baseAngle) * 24;
+
+      if (w.dual) {
+        // 珊瑚双子手枪：左右平行双发！
+        const side = i === 0 ? -9 : 9;
+        bx += perpX * side;
+        by += perpY * side;
+        ang = baseAngle + (fromRemote ? 0 : rand(-w.spread * 0.5, w.spread * 0.5));
+      } else if (w.type === 'TRIDENT' && w.pellets > 1) {
+        // 深渊鲸姬圣戟：整齐三叉水浪扇形齐射！
+        const frac = (i / (w.pellets - 1)) * 2 - 1; // -1, 0, +1
+        ang = baseAngle + frac * w.spread;
+      } else if (w.pellets > 1) {
+        const frac = (i / (w.pellets - 1)) * 2 - 1;
+        ang = baseAngle + (fromRemote ? frac * w.spread : rand(-w.spread, w.spread));
+      } else {
+        ang = baseAngle + (fromRemote ? 0 : rand(-w.spread, w.spread));
+      }
+
+      state.bullets.push({
+        fromPlayer: true,
+        fromRemote,
+        x: bx, y: by,
+        vx: Math.cos(ang) * w.bulletSpeed,
+        vy: Math.sin(ang) * w.bulletSpeed,
+        damage: w.damage,
+        color: w.color,
+        radius,
+        pierce: !!w.pierce,
+        splashRadius: w.splashRadius || 0,
+        slowDur: w.slowDur || 0,
+        chainCount: w.chainCount || 0,
+        chainRange: w.chainRange || 170,
+        bouncesLeft: w.bounces || 0,
+        shieldLeech: w.shieldLeech || 0,
+        spin: 0,
+        hitIds: new Set(),
+        distLeft: w.range,
+        type: w.type,
+      });
+    }
+  }
+
+  function firePlayerWeapon() {
+    const p = state.player;
+    const w = p.weapon;
+    if (p.reloadTimer > 0 || p.fireCd > 0) return;
+    if (p.ammo <= 0) {
+      triggerReload();
+      return;
+    }
+
+    p.ammo--;
+    p.fireCd = w.fireRate;
+    p.recoil = 1;
+    p.muzzleFlash = 0.06;
+    SFX.shoot(w.type);
+    // 开枪枪声会吸引周围 480px 内的警戒敌人！
+    alertNearbyEnemies(p.x, p.y, 480);
+
+    spawnWeaponBullets(p.x, p.y, p.angle, w, false);
+
+    if (p.ammo === 0) triggerReload();
+    if (typeof Net !== 'undefined') {
+      Net.sendGame({
+        t: 'shoot',
+        x: Math.round(p.x),
+        y: Math.round(p.y),
+        angle: +p.angle.toFixed(3),
+        weaponId: w.id,
+      });
+    }
+  }
+
+  // ==================== 实时联机消息处理 ====================
+  function onNetMessage(msg) {
+    if (!running || !state || state.ended || !msg) return;
+
+    if (msg.t === 'pos') {
+      const w = WEAPONS.find(x => x.id === msg.weaponId) || WEAPONS[0];
+      let rp = state.remotePlayers.get(msg.sid);
+      if (!rp) {
+        rp = {
+          id: msg.sid,
+          name: msg.sname || '队友',
+          x: msg.x, y: msg.y,
+          tx: msg.x, ty: msg.y,
+          vx: msg.vx || 0, vy: msg.vy || 0,
+          angle: msg.angle || 0,
+          hp: msg.hp || 100, maxHp: msg.maxHp || 100,
+          shield: msg.shield || 0,
+          skinId: msg.skinId || 'azure',
+          weapon: w,
+          recoil: 0, muzzleFlash: 0, hurtFlash: 0, joyFlash: 0, dashTimer: 0, reloadTimer: 0,
+          calloutText: '', calloutTimer: 0,
+          lastSeen: performance.now(),
+        };
+        state.remotePlayers.set(msg.sid, rp);
+      } else {
+        rp.name = msg.sname || rp.name;
+        rp.tx = msg.x; rp.ty = msg.y;
+        rp.vx = msg.vx || 0; rp.vy = msg.vy || 0;
+        rp.angle = msg.angle || 0;
+        rp.hp = msg.hp ?? rp.hp;
+        rp.maxHp = msg.maxHp ?? rp.maxHp;
+        rp.shield = msg.shield ?? rp.shield;
+        rp.skinId = msg.skinId || rp.skinId;
+        rp.weapon = w;
+        rp.lastSeen = performance.now();
+      }
+      return;
+    }
+
+    if (msg.t === 'shoot') {
+      const rp = state.remotePlayers.get(msg.sid);
+      const w = WEAPONS.find(x => x.id === msg.weaponId) || (rp ? rp.weapon : WEAPONS[0]);
+      if (rp) {
+        rp.recoil = 1;
+        rp.muzzleFlash = 0.06;
+        rp.angle = msg.angle;
+      }
+      // 距离较近时播放队友枪声
+      if (Math.hypot(msg.x - state.player.x, msg.y - state.player.y) < 680) {
+        SFX.shoot(w.type);
+      }
+      spawnWeaponBullets(msg.x, msg.y, msg.angle, w, true);
+      return;
+    }
+
+    if (msg.t === 'skill') {
+      const s = Art.getSkin(msg.skinId || 'azure');
+      if (Math.hypot(msg.x - state.player.x, msg.y - state.player.y) < 750) {
+        SFX.whaleSong();
+      }
+      const waveRadius = 245;
+      state.shockwaves.push({ x: msg.x, y: msg.y, r: 22, maxR: waveRadius, life: 0.48, maxLife: 0.48, color: s.skillColor });
+      state.bullets = state.bullets.filter(b => {
+        if (!b.fromPlayer && Math.hypot(b.x - msg.x, b.y - msg.y) <= waveRadius) {
+          spawnParticle(b.x, b.y, rand(-50, 50), rand(-50, 50), 5, s.skillColor, 0.35, 'bubble');
+          return false;
+        }
+        return true;
+      });
+      spawnFloatText(msg.x, msg.y - 40, `🐳 ${msg.sname || '队友'} 鲸歌冲击波!`, s.skillColor);
+      return;
+    }
+
+    if (msg.t === 'hit_enemy') {
+      const e = state.enemies.find(x => x.id === msg.eid);
+      if (e && e.hp > 0) {
+        damageEnemy(e, msg.dmg || 15, !!msg.isSkill, true);
+      }
+      return;
+    }
+
+    if (msg.t === 'loot_take') {
+      const c = state.map.containers.find(x => x.id === msg.cid);
+      if (c) {
+        const idx = c.items.findIndex(it => it.uid === msg.uid);
+        if (idx !== -1) {
+          c.items.splice(idx, 1);
+          if (state.openContainerId === c.id) {
+            if (c.items.length === 0) closeOpenContainer();
+            else if (callbacks.onContainerChange) callbacks.onContainerChange(c);
+          }
+        }
+      }
+      return;
+    }
+
+    if (msg.t === 'callout') {
+      const rp = state.remotePlayers.get(msg.sid);
+      if (rp) {
+        rp.calloutText = msg.text;
+        rp.calloutTimer = 3.5;
+        if (msg.text.includes('大红') || msg.text.includes('大金')) rp.joyFlash = 2.5;
+      }
+      if (callbacks.onToast) {
+        callbacks.onToast(`💬 [${msg.sname || '队友'}]: ${msg.text}`, 'info', 2400);
+      }
+      return;
+    }
+  }
+
+  function sendCallout(text) {
+    if (!state || state.ended) return;
+    state.calloutText = text;
+    state.calloutTimer = 3.5;
+    SFX.uiClick();
+    if (typeof Net !== 'undefined') {
+      Net.sendGame({ t: 'callout', text });
+    }
+  }
+
+  function finishRaid(success, reason) {
+    if (state.ended) return;
+    state.ended = true;
+    closeOpenContainer();
+
+    const keptItems = success ? [...state.safe, ...state.bag] : [...state.safe];
+    const lostItems = success ? [] : [...state.bag];
+    const totalValue = keptItems.reduce((s, i) => s + i.value, 0);
+    const lostValue = lostItems.reduce((s, i) => s + i.value, 0);
+
+    if (success) SFX.victory();
+    else SFX.defeat();
+
+    setTimeout(() => {
+      stopRaid();
+      if (callbacks.onRaidEnd) {
+        callbacks.onRaidEnd({
+          success,
+          reason,
+          mapDef: state.mapDef,
+          diffDef: state.diffDef,
+          keptItems,
+          lostItems,
+          totalValue,
+          lostValue,
+          kills: state.kills,
+          bossKilled: state.bossKilled,
+          timeUsed: Math.round(state.time),
+        });
+      }
+    }, 350);
+  }
+
+  // ==================== 主循环 Update ====================
+  function loop(ts) {
+    if (!running || !state) return;
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+
+    update(dt);
+    render();
+
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function update(dt) {
+    if (state.ended) return;
+    state.time += dt;
+    state.timeLeft -= dt;
+    if (state.timeLeft <= 0) {
+      state.timeLeft = 0;
+      finishRaid(false, '潮汐封锁时间耗尽，未能及时登上撤离潜艇！');
+      return;
+    }
+
+    const p = state.player;
+    const walls = state.map.walls;
+
+    // 冷却更新
+    if (p.fireCd > 0) p.fireCd -= dt;
+    if (p.dashCd > 0) p.dashCd -= dt;
+    if (p.skillCd > 0) p.skillCd -= dt;
+    if (p.recoil > 0) p.recoil = Math.max(0, p.recoil - dt * 7);
+    if (p.muzzleFlash > 0) p.muzzleFlash -= dt;
+    if (p.hurtFlash > 0) p.hurtFlash -= dt;
+    if (p.joyFlash > 0) p.joyFlash -= dt;
+
+    // 传说级护甲缓慢回盾
+    if (p.armor.tier >= 4 && p.shield < p.maxShield && p.hurtFlash <= 0) {
+      p.shield = Math.min(p.maxShield, p.shield + dt * 4.5);
+    }
+
+    if (p.reloadTimer > 0) {
+      p.reloadTimer -= dt;
+      if (p.reloadTimer <= 0) {
+        p.reloadTimer = 0;
+        p.ammo = p.weapon.magSize;
+      }
+    }
+
+    // 移动计算（叠加护甲与轻重武器移速修正）
+    const baseSpeed = 235 * p.armor.speedMod * (p.weapon.speedMod || 1);
+    if (p.dashTimer > 0) {
+      p.dashTimer -= dt;
+      p.vx = p.dashDx * 560;
+      p.vy = p.dashDy * 560;
+      if (Math.random() < 0.7) {
+        spawnParticle(p.x, p.y + 4, rand(-30, 30), rand(-30, 30), rand(4, 8), Art.getSkin(state.skinId).skillColor, 0.3, 'bubble');
+      }
+    } else {
+      let mx = 0, my = 0;
+      if (input.keys['w'] || input.keys['arrowup']) my -= 1;
+      if (input.keys['s'] || input.keys['arrowdown']) my += 1;
+      if (input.keys['a'] || input.keys['arrowleft']) mx -= 1;
+      if (input.keys['d'] || input.keys['arrowright']) mx += 1;
+
+      if (input.joyMove.active && Math.hypot(input.joyMove.dx, input.joyMove.dy) > 0.08) {
+        mx = input.joyMove.dx;
+        my = input.joyMove.dy;
+      }
+      const len = Math.hypot(mx, my);
+      if (len > 1) { mx /= len; my /= len; }
+      p.vx = mx * baseSpeed;
+      p.vy = my * baseSpeed;
+    }
+
+    moveWithSlide(p, p.vx * dt, p.vy * dt, walls);
+
+    // 瞄准与射击
+    let wantFire = input.mouseDown || input.touchFireBtn;
+    if (input.aimMode === 'touch') {
+      const aimLen = Math.hypot(input.joyAim.dx, input.joyAim.dy);
+      if (input.joyAim.active && aimLen > 0.18) {
+        p.angle = Math.atan2(input.joyAim.dy, input.joyAim.dx);
+        if (aimLen > 0.42) wantFire = true;
+      } else if (input.autoAim) {
+        // 智能辅助锁定视野内最近敌人
+        let best = null, bestD = p.weapon.range + 60;
+        for (const e of state.enemies) {
+          const d = Math.hypot(e.x - p.x, e.y - p.y);
+          if (d < bestD && hasLineOfSight(p.x, p.y, e.x, e.y, walls)) {
+            bestD = d; best = e;
+          }
+        }
+        if (best) {
+          p.angle = Math.atan2(best.y - p.y, best.x - p.x);
+        } else if (Math.hypot(p.vx, p.vy) > 20) {
+          p.angle = Math.atan2(p.vy, p.vx);
+        }
+      }
+    } else {
+      // PC 鼠标瞄准
+      const { vw, vh } = getViewportSize();
+      const worldMx = input.mouseX - vw / 2 + state.camera.x;
+      const worldMy = input.mouseY - vh / 2 + state.camera.y;
+      p.angle = Math.atan2(worldMy - p.y, worldMx - p.x);
+    }
+
+    if (wantFire && !state.openContainerId) {
+      firePlayerWeapon();
+    }
+
+    // 相机平滑跟随
+    state.camera.x += (p.x - state.camera.x) * Math.min(1, dt * 8.5);
+    state.camera.y += (p.y - state.camera.y) * Math.min(1, dt * 8.5);
+    if (state.camera.shake > 0) state.camera.shake = Math.max(0, state.camera.shake - dt * 26);
+
+    // 检测附近可搜刮容器
+    let nearest = null;
+    let nearestD = 74;
+    for (const c of state.map.containers) {
+      if (c.items.length === 0) continue;
+      const d = Math.hypot(c.x - p.x, c.y - p.y);
+      if (d < nearestD) { nearestD = d; nearest = c; }
+    }
+    state.nearestContainer = nearest;
+
+    // 远离已打开容器时自动关闭面板
+    if (state.openContainerId) {
+      const oc = state.map.containers.find(c => c.id === state.openContainerId);
+      if (!oc || Math.hypot(oc.x - p.x, oc.y - p.y) > 105) {
+        closeOpenContainer();
+      } else {
+        // 搜打撤经典：逐格转圈揭晓物品！
+        let changed = false;
+        for (const it of oc.items) {
+          if (!it.revealed) {
+            const need = (RARITIES[it.rarity] || RARITIES.common).inspectTime;
+            const prevStep = Math.floor(it.revealProgress * 4);
+            it.revealProgress += dt / need;
+            if (Math.floor(it.revealProgress * 4) > prevStep && it.revealProgress < 1) {
+              SFX.inspectTick();
+            }
+            if (it.revealProgress >= 1) {
+              it.revealProgress = 1;
+              it.revealed = true;
+              SFX.lootReveal(it.rarity);
+              changed = true;
+              if (it.rarity === 'mythic' || it.rarity === 'legend') {
+                state.player.joyFlash = 2.6;
+                if (callbacks.onRareDrop) callbacks.onRareDrop(it);
+              }
+            }
+            break; // 每次只转圈揭晓当前第一个未鉴定格子，仪式感拉满！
+          }
+        }
+        if (changed && callbacks.onContainerChange) callbacks.onContainerChange(oc);
+        else if (callbacks.onContainerProgress) callbacks.onContainerProgress(oc);
+      }
+    }
+
+    // 敌人 AI 更新
+    for (let i = state.enemies.length - 1; i >= 0; i--) {
+      const e = state.enemies[i];
+      if (e.hp <= 0) { state.enemies.splice(i, 1); continue; }
+      if (e.hitFlash > 0) e.hitFlash -= dt;
+      if (e.alertBubble > 0) e.alertBubble -= dt;
+      if (e.slowTimer > 0) e.slowTimer -= dt;
+      if (e.stunTimer > 0) { e.stunTimer -= dt; continue; }
+      const slowMult = e.slowTimer > 0 ? 0.55 : 1;
+
+      const distToP = Math.hypot(p.x - e.x, p.y - e.y);
+      const canSee = distToP < e.sight && hasLineOfSight(e.x, e.y, p.x, p.y, walls);
+
+      if (canSee && e.state !== 'chase') {
+        e.state = 'chase';
+        e.alertBubble = 1.2;
+      }
+
+      if (e.state === 'chase') {
+        // 智能预判走位瞄准（高级怪与 Boss 会提前预判玩家跑位！）
+        const leadFactor = e.isBoss ? 0.34 : e.typeId === 'crab' ? 0.26 : e.typeId === 'octo' ? 0.22 : 0.12;
+        const flightTime = clamp(distToP / Math.max(200, e.bulletSpeed), 0, 0.7);
+        const aimX = p.x + p.vx * flightTime * leadFactor;
+        const aimY = p.y + p.vy * flightTime * leadFactor;
+        const ang = Math.atan2(aimY - e.y, aimX - e.x);
+        const dirAng = Math.atan2(p.y - e.y, p.x - e.x);
+        e.angle = ang;
+
+        // 章鱼突击手专属：墨汁突进冲锋！
+        if (e.canLunge) {
+          e.lungeCd -= dt;
+          if (e.lungeTimer > 0) {
+            e.lungeTimer -= dt;
+            moveWithSlide(e, e.lungeDx * e.speed * 2.35 * dt, e.lungeDy * e.speed * 2.35 * dt, walls);
+            if (Math.random() < 0.6) {
+              spawnParticle(e.x, e.y, rand(-30, 30), rand(-30, 30), 5, '#c084fc', 0.25, 'bubble');
+            }
+          } else if (e.lungeCd <= 0 && canSee && distToP > 130 && distToP < 340) {
+            e.lungeCd = rand(3.2, 4.8);
+            e.lungeTimer = 0.28;
+            e.lungeDx = Math.cos(dirAng);
+            e.lungeDy = Math.sin(dirAng);
+            spawnFloatText(e.x, e.y - 28, '⚡突进!', '#e879f9');
+          }
+        }
+
+        // 战术走位：积极压迫 + 灵活横移躲弹（受冰霜减速影响）
+        if (e.lungeTimer <= 0) {
+          const idealDist = e.typeId === 'octo' ? 115 : e.isBoss ? 225 : e.typeId === 'crab' ? 185 : 200;
+          let moveFactor = distToP > idealDist ? 1 : distToP < idealDist * 0.55 ? -0.4 : 0.15;
+          const strafe = Math.sin(state.time * (e.enraged ? 3.6 : 2.6) + e.seed) * 0.62;
+          const vx = (Math.cos(dirAng) * moveFactor - Math.sin(dirAng) * strafe) * e.speed * slowMult;
+          const vy = (Math.sin(dirAng) * moveFactor + Math.cos(dirAng) * strafe) * e.speed * slowMult;
+          moveWithSlide(e, vx * dt, vy * dt, walls);
+        }
+
+        // 敌人发射函数
+        const shootVolley = () => {
+          for (let k = 0; k < e.pellets; k++) {
+            const offset = e.pellets > 1
+              ? -e.spread + (2 * e.spread * k) / (e.pellets - 1) + rand(-0.03, 0.03)
+              : rand(-e.spread, e.spread);
+            const ba = ang + offset;
+            state.bullets.push({
+              fromPlayer: false,
+              x: e.x + Math.cos(ba) * (e.radius + 6),
+              y: e.y + Math.sin(ba) * (e.radius + 6),
+              vx: Math.cos(ba) * e.bulletSpeed,
+              vy: Math.sin(ba) * e.bulletSpeed,
+              damage: e.damage,
+              color: e.isBoss ? (e.enraged ? '#ef4444' : '#f43f5e') : e.typeId === 'crab' ? '#f97316' : '#fb7185',
+              radius: e.isBoss ? 6.8 : e.typeId === 'crab' ? 5.8 : 5,
+              distLeft: e.range + 95,
+            });
+          }
+          SFX.shoot('ENEMY');
+        };
+
+        // 开火逻辑 & 2连发连射
+        e.fireCd -= dt;
+        if (e.burstLeft > 0) {
+          e.burstTick -= dt;
+          if (e.burstTick <= 0 && canSee) {
+            e.burstLeft--;
+            e.burstTick = 0.14;
+            shootVolley();
+          }
+        }
+
+        if (e.isBoss) {
+          e.burstCd -= dt;
+          if (e.burstCd <= 0.72 && e.burstCd > 0) {
+            e.chargeTimer = e.burstCd;
+          } else if (e.burstCd <= 0) {
+            e.chargeTimer = 0;
+            e.burstCd = e.enraged ? 2.8 : 3.6;
+            const ringCount = e.enraged ? 16 : 12;
+            const ringSpeed = e.enraged ? 380 : 325;
+            for (let k = 0; k < ringCount; k++) {
+              const ba = e.angle + (k * Math.PI * 2) / ringCount;
+              state.bullets.push({
+                fromPlayer: false,
+                x: e.x + Math.cos(ba) * 34,
+                y: e.y + Math.sin(ba) * 34,
+                vx: Math.cos(ba) * ringSpeed,
+                vy: Math.sin(ba) * ringSpeed,
+                damage: e.damage,
+                color: e.enraged ? '#f43f5e' : '#2dd4bf',
+                radius: 7.2,
+                distLeft: 580,
+              });
+            }
+            // 蓄力激光线落点同步发射高速极光狙击弹！
+            for (let s = -1; s <= 1; s++) {
+              const ba = e.angle + s * 0.06;
+              state.bullets.push({
+                fromPlayer: false,
+                x: e.x + Math.cos(ba) * 36,
+                y: e.y + Math.sin(ba) * 36,
+                vx: Math.cos(ba) * 690,
+                vy: Math.sin(ba) * 690,
+                damage: e.damage + 6,
+                color: '#fde047',
+                radius: 6.5,
+                distLeft: 660,
+              });
+            }
+            SFX.shoot('SPLASH');
+          }
+        }
+
+        if (e.fireCd <= 0 && canSee && distToP < e.range) {
+          e.fireCd = e.fireRate * rand(0.84, 1.12);
+          shootVolley();
+          if (e.burstCount > 1) {
+            e.burstLeft = e.burstCount - 1;
+            e.burstTick = 0.15;
+          }
+        }
+
+        if (distToP > e.sight * 1.9) e.state = 'patrol';
+      } else {
+        // 休闲巡逻
+        e.patrolWait -= dt;
+        const dp = Math.hypot(e.patrolTarget.x - e.x, e.patrolTarget.y - e.y);
+        if (dp < 16 || e.patrolWait <= 0) {
+          e.patrolTarget = {
+            x: clamp(e.x + rand(-180, 180), 90, state.map.W - 90),
+            y: clamp(e.y + rand(-180, 180), 90, state.map.H - 90),
+          };
+          e.patrolWait = rand(2.2, 4.5);
+        } else {
+          const ang = Math.atan2(e.patrolTarget.y - e.y, e.patrolTarget.x - e.x);
+          e.angle = ang;
+          moveWithSlide(e, Math.cos(ang) * e.speed * 0.45 * dt, Math.sin(ang) * e.speed * 0.45 * dt, walls);
+        }
+      }
+    }
+
+    // 子弹更新与碰撞（支持反弹、冰霜减速、连锁闪电、吸血回盾、范围爆炸）
+    for (let i = state.bullets.length - 1; i >= 0; i--) {
+      const b = state.bullets[i];
+      const prevX = b.x;
+      const prevY = b.y;
+      const stepX = b.vx * dt;
+      const stepY = b.vy * dt;
+      b.x += stepX;
+      b.y += stepY;
+      b.distLeft -= Math.hypot(stepX, stepY);
+      if (b.type === 'BOOMERANG') b.spin = (b.spin || 0) + dt * 18;
+
+      let dead = b.distLeft <= 0;
+      if (!dead && circleHitsWalls(b.x, b.y, b.radius, walls)) {
+        if (b.bouncesLeft > 0) {
+          b.bouncesLeft--;
+          const hitX = circleHitsWalls(prevX + stepX, prevY, b.radius, walls);
+          const hitY = circleHitsWalls(prevX, prevY + stepY, b.radius, walls);
+          if (hitX) b.vx = -b.vx;
+          if (hitY || !hitX) b.vy = -b.vy;
+          b.x = prevX + (hitX ? -stepX * 0.5 : stepX * 0.5);
+          b.y = prevY + (hitY ? -stepY * 0.5 : stepY * 0.5);
+          if (b.hitIds) b.hitIds.clear();
+          SFX.bounce();
+          for (let k = 0; k < 5; k++) {
+            spawnParticle(b.x, b.y, rand(-90, 90), rand(-90, 90), 4, '#c7d2fe', 0.25, 'star');
+          }
+        } else {
+          dead = true;
+          spawnParticle(b.x, b.y, rand(-60, 60), rand(-60, 60), 4, b.color, 0.25, 'bubble');
+        }
+      }
+
+      if (!dead && b.fromPlayer) {
+        for (const e of state.enemies) {
+          if (b.hitIds && b.hitIds.has(e.id)) continue;
+          if (Math.hypot(e.x - b.x, e.y - b.y) <= e.radius + b.radius) {
+            if (b.hitIds) b.hitIds.add(e.id);
+            if (!b.fromRemote) {
+              damageEnemy(e, b.damage);
+              // 霜鲸极寒喷射器：冰冻减速
+              if (b.slowDur > 0) {
+                e.slowTimer = Math.max(e.slowTimer || 0, b.slowDur);
+                spawnParticle(e.x, e.y, rand(-50, 50), rand(-50, 50), 5, '#bae6fd', 0.4, 'bubble');
+              }
+              // 深渊鲸姬圣戟：命中回复潮汐护盾
+              if (b.shieldLeech > 0 && p.shield < p.maxShield) {
+                p.shield = Math.min(p.maxShield, p.shield + b.shieldLeech);
+              }
+              // 水母电弧脉冲枪：连锁闪电弹射附近敌人！
+              if (b.chainCount > 0) {
+                let curr = e;
+                const visited = new Set([e.id]);
+                for (let c = 0; c < b.chainCount; c++) {
+                  let nextE = null;
+                  let bestD = b.chainRange || 175;
+                  for (const cand of state.enemies) {
+                    if (cand.hp <= 0 || visited.has(cand.id)) continue;
+                    const d = Math.hypot(cand.x - curr.x, cand.y - curr.y);
+                    if (d < bestD) { bestD = d; nextE = cand; }
+                  }
+                  if (!nextE) break;
+                  visited.add(nextE.id);
+                  state.lightningArcs.push({ x1: curr.x, y1: curr.y, x2: nextE.x, y2: nextE.y, life: 0.22, maxLife: 0.22 });
+                  damageEnemy(nextE, Math.round(b.damage * 0.65), true);
+                  SFX.chainZap();
+                  curr = nextE;
+                }
+              }
+            } else {
+              e.hitFlash = 0.10;
+              if (b.slowDur > 0) e.slowTimer = Math.max(e.slowTimer || 0, b.slowDur);
+            }
+            if (!b.pierce) { dead = true; break; }
+          }
+        }
+      } else if (!dead && !b.fromPlayer) {
+        if (Math.hypot(p.x - b.x, p.y - b.y) <= p.radius + b.radius - 2) {
+          damagePlayer(b.damage);
+          dead = true;
+        }
+      }
+
+      if (dead) {
+        if (b.splashRadius > 0) {
+          SFX.explosion();
+          state.camera.shake = Math.max(state.camera.shake, b.type === 'TRIDENT' ? 3 : 5);
+          state.shockwaves.push({ x: b.x, y: b.y, r: 10, maxR: b.splashRadius, life: 0.28, maxLife: 0.28, color: b.color });
+          if (!b.fromRemote) {
+            state.enemies.forEach(e => {
+              if (Math.hypot(e.x - b.x, e.y - b.y) <= b.splashRadius + e.radius) {
+                if (!b.hitIds || !b.hitIds.has(e.id)) damageEnemy(e, b.damage * 0.72);
+              }
+            });
+          }
+          for (let k = 0; k < 12; k++) {
+            spawnParticle(b.x, b.y, rand(-150, 150), rand(-150, 150), rand(4.5, 8.5), k % 2 ? '#fde047' : b.color, 0.4, 'star');
+          }
+        }
+        state.bullets.splice(i, 1);
+      }
+    }
+
+    // 撤离点检测
+    let insideZone = null;
+    for (const z of state.map.extractZones) {
+      if (Math.hypot(p.x - z.x, p.y - z.y) <= z.radius) {
+        insideZone = z;
+        break;
+      }
+    }
+    if (insideZone) {
+      if (!state.activeExtractZone) {
+        state.activeExtractZone = insideZone;
+        state.extractSonarTick = 0;
+        SFX.sonar();
+        // 撤离声呐会惊动周边 720px 内的巡逻敌人赶来拦截！
+        alertNearbyEnemies(insideZone.x, insideZone.y, 720);
+        if (callbacks.onToast) callbacks.onToast(`🐳 潜艇上浮中！周边巡逻队听到了声呐，坚持 5 秒！`, 'good');
+      }
+      state.extractTimer += dt;
+      state.extractSonarTick += dt;
+      if (state.extractSonarTick >= 1.0) {
+        state.extractSonarTick = 0;
+        SFX.sonar();
+      }
+      if (state.extractTimer >= state.extractDuration) {
+        finishRaid(true, `乘坐【${insideZone.name}】成功撤离！`);
+        return;
+      }
+    } else {
+      state.activeExtractZone = null;
+      state.extractTimer = Math.max(0, state.extractTimer - dt * 2.5);
+    }
+
+    // 粒子、波纹、飘字更新
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const pt = state.particles[i];
+      pt.x += pt.vx * dt; pt.y += pt.vy * dt;
+      pt.vx *= 0.94; pt.vy *= 0.94;
+      pt.life -= dt;
+      if (pt.life <= 0) state.particles.splice(i, 1);
+    }
+    for (let i = state.shockwaves.length - 1; i >= 0; i--) {
+      const sw = state.shockwaves[i];
+      sw.life -= dt;
+      sw.r = sw.maxR * (1 - sw.life / sw.maxLife);
+      if (sw.life <= 0) state.shockwaves.splice(i, 1);
+    }
+    for (let i = state.lightningArcs.length - 1; i >= 0; i--) {
+      state.lightningArcs[i].life -= dt;
+      if (state.lightningArcs[i].life <= 0) state.lightningArcs.splice(i, 1);
+    }
+    for (let i = state.floatTexts.length - 1; i >= 0; i--) {
+      const ft = state.floatTexts[i];
+      ft.y -= dt * 36;
+      ft.life -= dt;
+      if (ft.life <= 0) state.floatTexts.splice(i, 1);
+    }
+
+    // 定期同步 HUD & 联机位置广播
+    if (state.calloutTimer > 0) state.calloutTimer -= dt;
+    state.netSyncAccum += dt;
+    if (state.netSyncAccum >= 0.068) {
+      state.netSyncAccum = 0;
+      if (typeof Net !== 'undefined' && Net.getStatus().inRoom) {
+        Net.sendGame({
+          t: 'pos',
+          x: Math.round(p.x),
+          y: Math.round(p.y),
+          vx: Math.round(p.vx),
+          vy: Math.round(p.vy),
+          angle: +p.angle.toFixed(2),
+          hp: Math.ceil(p.hp),
+          maxHp: p.maxHp,
+          shield: Math.ceil(p.shield),
+          skinId: state.skinId,
+          weaponId: p.weapon.id,
+        });
+      }
+    }
+
+    // 远程队友平滑插值移动
+    const nowPerf = performance.now();
+    for (const [sid, rp] of state.remotePlayers.entries()) {
+      if (nowPerf - rp.lastSeen > 10000) {
+        state.remotePlayers.delete(sid);
+        continue;
+      }
+      rp.x += (rp.tx - rp.x) * Math.min(1, dt * 14);
+      rp.y += (rp.ty - rp.y) * Math.min(1, dt * 14);
+      if (rp.recoil > 0) rp.recoil = Math.max(0, rp.recoil - dt * 7);
+      if (rp.muzzleFlash > 0) rp.muzzleFlash -= dt;
+      if (rp.joyFlash > 0) rp.joyFlash -= dt;
+      if (rp.calloutTimer > 0) rp.calloutTimer -= dt;
+    }
+
+    state.uiSyncAccum += dt;
+    if (state.uiSyncAccum >= 0.08) {
+      state.uiSyncAccum = 0;
+      if (callbacks.onHUDUpdate) callbacks.onHUDUpdate(getHUDState());
+    }
+  }
+
+  // ==================== Canvas 主画面渲染 ====================
+  function render() {
+    const { vw, vh } = getViewportSize();
+    const pal = state.mapDef.palette;
+
+    ctx.fillStyle = pal.water;
+    ctx.fillRect(0, 0, vw, vh);
+
+    const shakeX = state.camera.shake > 0 ? rand(-state.camera.shake, state.camera.shake) : 0;
+    const shakeY = state.camera.shake > 0 ? rand(-state.camera.shake, state.camera.shake) : 0;
+
+    ctx.save();
+    ctx.translate(vw / 2 - state.camera.x + shakeX, vh / 2 - state.camera.y + shakeY);
+
+    // 地图地板
+    ctx.fillStyle = pal.floor;
+    ctx.fillRect(0, 0, state.map.W, state.map.H);
+
+    // 清新网格砖纹
+    ctx.strokeStyle = pal.floorGrid;
+    ctx.lineWidth = 1.5;
+    const step = 64;
+    ctx.beginPath();
+    for (let x = 0; x <= state.map.W; x += step) { ctx.moveTo(x, 0); ctx.lineTo(x, state.map.H); }
+    for (let y = 0; y <= state.map.H; y += step) { ctx.moveTo(0, y); ctx.lineTo(state.map.W, y); }
+    ctx.stroke();
+
+    // 房间地板与动漫风房间地标文字
+    for (const r of state.map.rooms) {
+      ctx.fillStyle = pal.roomFloor;
+      ctx.fillRect(r.x, r.y, r.w, r.h);
+      ctx.fillStyle = state.mapDef.id === 'abyss_ruins' ? 'rgba(94, 234, 212, 0.12)' : 'rgba(30, 58, 95, 0.10)';
+      ctx.font = '900 22px "PingFang SC", "Microsoft YaHei", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(r.label, r.x + r.w / 2, r.y + r.h / 2);
+    }
+
+    // 地表卡通海洋装饰
+    for (const d of state.map.decors) {
+      ctx.save();
+      ctx.translate(d.x, d.y);
+      if (d.kind === 'bubbleSpot') {
+        ctx.strokeStyle = pal.accent;
+        ctx.globalAlpha = 0.25 + Math.sin(state.time * 2 + d.phase) * 0.1;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, d.size, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (d.kind === 'coral') {
+        ctx.fillStyle = 'rgba(244, 114, 182, 0.25)';
+        ctx.beginPath();
+        ctx.arc(-4, 0, d.size * 0.45, 0, Math.PI * 2);
+        ctx.arc(5, -3, d.size * 0.35, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.28)';
+        ctx.beginPath();
+        ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // 撤离点
+    for (const z of state.map.extractZones) {
+      const ratio = state.activeExtractZone && state.activeExtractZone.id === z.id
+        ? state.extractTimer / state.extractDuration : 0;
+      Art.drawExtractZone(ctx, z, state.time, ratio);
+    }
+
+    // 建筑墙体与卡通集装箱掩体（带立体顶面 + 粗描边）
+    for (const w of state.map.walls) {
+      // 投影
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.18)';
+      ctx.fillRect(w.x + 6, w.y + 8, w.w, w.h);
+
+      ctx.fillStyle = w.isCrateWall ? '#0284c7' : pal.wall;
+      ctx.strokeStyle = pal.wallStroke;
+      ctx.lineWidth = 2.6;
+      ctx.fillRect(w.x, w.y, w.w, w.h);
+      ctx.strokeRect(w.x, w.y, w.w, w.h);
+
+      // 立体高光顶边
+      ctx.fillStyle = w.isCrateWall ? '#38bdf8' : pal.wallTop;
+      ctx.fillRect(w.x + 3, w.y + 3, Math.max(0, w.w - 6), Math.max(4, Math.min(12, w.h - 6)));
+    }
+
+    // 搜刮容器
+    for (const c of state.map.containers) {
+      const isNear = state.nearestContainer && state.nearestContainer.id === c.id;
+      Art.drawContainer(ctx, c, state.time, isNear);
+    }
+
+    // 鲸歌冲击波 & 爆炸波纹
+    for (const sw of state.shockwaves) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, sw.life / sw.maxLife);
+      ctx.strokeStyle = sw.color;
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = sw.color;
+      ctx.globalAlpha *= 0.16;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 敌人
+    for (const e of state.enemies) {
+      Art.drawEnemy(ctx, e, state.time);
+    }
+
+    // 远程联机队友鲸鱼娘渲染
+    for (const rp of state.remotePlayers.values()) {
+      Art.drawChibiWhalePlayer(ctx, rp, rp.skinId || 'azure', state.time);
+      ctx.save();
+      ctx.translate(rp.x, rp.y);
+      // 队友头顶名字牌 + 迷你血条
+      const tag = `🐳 ${rp.name}`;
+      ctx.font = 'bold 11.5px "PingFang SC", "Microsoft YaHei", sans-serif';
+      const tw = Math.max(46, ctx.measureText(tag).width + 14);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.84)';
+      Art.roundRect(ctx, -tw / 2, -56, tw, 17, 8);
+      ctx.fill();
+      ctx.strokeStyle = '#34d399';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = '#a7f3d0';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(tag, 0, -47.5);
+
+      // 队友血条
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+      Art.roundRect(ctx, -18, -37, 36, 4.5, 2);
+      ctx.fill();
+      ctx.fillStyle = '#34d399';
+      Art.roundRect(ctx, -17, -36, Math.max(2, 34 * clamp((rp.hp || 100) / (rp.maxHp || 100), 0, 1)), 2.5, 1.5);
+      ctx.fill();
+
+      // 队友头顶快捷呼喊气泡
+      if (rp.calloutTimer > 0 && rp.calloutText) {
+        ctx.font = 'bold 12px "PingFang SC", "Microsoft YaHei", sans-serif';
+        const cw = ctx.measureText(rp.calloutText).width + 16;
+        ctx.fillStyle = '#fef9c3';
+        ctx.strokeStyle = '#182442';
+        ctx.lineWidth = 2;
+        Art.roundRect(ctx, -cw / 2, -80, cw, 21, 10);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#92400e';
+        ctx.fillText(rp.calloutText, 0, -69.5);
+      }
+      ctx.restore();
+    }
+
+    // 主角鲸鱼娘
+    Art.drawChibiWhalePlayer(ctx, state.player, state.skinId, state.time);
+    if (state.calloutTimer > 0 && state.calloutText) {
+      ctx.save();
+      ctx.translate(state.player.x, state.player.y);
+      ctx.font = 'bold 12px "PingFang SC", "Microsoft YaHei", sans-serif';
+      const cw = ctx.measureText(state.calloutText).width + 16;
+      ctx.fillStyle = '#e0f2fe';
+      ctx.strokeStyle = '#182442';
+      ctx.lineWidth = 2;
+      Art.roundRect(ctx, -cw / 2, -66, cw, 21, 10);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#0369a1';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(state.calloutText, 0, -55.5);
+      ctx.restore();
+    }
+
+    // 水母电弧连锁闪电
+    for (const arc of state.lightningArcs) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, arc.life / arc.maxLife);
+      const midX = (arc.x1 + arc.x2) / 2 + rand(-14, 14);
+      const midY = (arc.y1 + arc.y2) / 2 + rand(-14, 14);
+      ctx.strokeStyle = '#2dd4bf';
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(arc.x1, arc.y1);
+      ctx.lineTo(midX, midY);
+      ctx.lineTo(arc.x2, arc.y2);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 11 款武器定制子弹渲染（星月回旋刃 / 三叉海神浪 / 冰晶雪花 / 电弧球 / 极光射线）
+    for (const b of state.bullets) {
+      ctx.save();
+      if (b.type === 'BOOMERANG') {
+        ctx.translate(b.x, b.y);
+        ctx.rotate(b.spin || state.time * 18);
+        ctx.fillStyle = '#e0e7ff';
+        ctx.strokeStyle = b.color;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        for (let k = 0; k < 8; k++) {
+          const a = (k * Math.PI) / 4;
+          const r = k % 2 === 0 ? 11.5 : 4.2;
+          if (k === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+          else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (b.type === 'TRIDENT') {
+        const ang = Math.atan2(b.vy, b.vx);
+        ctx.translate(b.x, b.y);
+        ctx.rotate(ang);
+        ctx.strokeStyle = '#fbbf24';
+        ctx.fillStyle = '#38bdf8';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(11, 0);
+        ctx.quadraticCurveTo(2, -10, -7, -11);
+        ctx.quadraticCurveTo(0, 0, -7, 11);
+        ctx.quadraticCurveTo(2, 10, 11, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (b.type === 'FROST') {
+        ctx.translate(b.x, b.y);
+        ctx.rotate(state.time * 7);
+        ctx.fillStyle = 'rgba(224, 242, 254, 0.9)';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, -7.5); ctx.lineTo(6.5, 0); ctx.lineTo(0, 7.5); ctx.lineTo(-6.5, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        const trailFactor = b.type === 'SR' ? 0.055 : 0.032;
+        ctx.strokeStyle = b.color;
+        ctx.lineWidth = b.radius * 1.4;
+        ctx.lineCap = 'round';
+        ctx.globalAlpha = b.type === 'SR' ? 0.65 : 0.4;
+        ctx.beginPath();
+        ctx.moveTo(b.x, b.y);
+        ctx.lineTo(b.x - b.vx * trailFactor, b.y - b.vy * trailFactor);
+        ctx.stroke();
+
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = b.type === 'CHAIN' ? '#ccfbf1' : '#ffffff';
+        ctx.strokeStyle = b.color;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 动漫粒子
+    for (const pt of state.particles) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.fillStyle = pt.color;
+      if (pt.shape === 'bubble') {
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.size * 0.7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // 伤害与提示飘字
+    for (const ft of state.floatTexts) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+      ctx.font = (ft.big ? '900 18px' : '800 14px') + ' "PingFang SC", "Microsoft YaHei", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 3.5;
+      ctx.strokeText(ft.text, ft.x, ft.y);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.restore();
+    }
+
+    ctx.restore(); // end world transform
+
+    // 屏幕边缘：最近撤离点方向指针
+    drawExtractPointer(vw, vh);
+
+    // 绘制虚拟摇杆视觉反馈（仅触摸时显示）
+    drawTouchJoysticks();
+
+    // 战术小地图
+    renderMinimap();
+  }
+
+  function drawExtractPointer(vw, vh) {
+    const p = state.player;
+    let bestZ = null, bestD = Infinity;
+    for (const z of state.map.extractZones) {
+      const d = Math.hypot(z.x - p.x, z.y - p.y);
+      if (d < bestD) { bestD = d; bestZ = z; }
+    }
+    if (!bestZ || bestD < 260) return;
+
+    const ang = Math.atan2(bestZ.y - p.y, bestZ.x - p.x);
+    const padX = Math.min(vw * 0.38, 220);
+    const padY = Math.min(vh * 0.34, 150);
+    const px = vw / 2 + Math.cos(ang) * padX;
+    const py = vh / 2 + Math.sin(ang) * padY;
+
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.fillStyle = 'rgba(16, 185, 129, 0.92)';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2.2;
+    ctx.save();
+    ctx.rotate(ang);
+    ctx.beginPath();
+    ctx.moveTo(14, 0);
+    ctx.lineTo(-8, -8);
+    ctx.lineTo(-4, 0);
+    ctx.lineTo(-8, 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 3;
+    const distM = Math.round(bestD / 14);
+    ctx.strokeText(`撤离 ${distM}m`, 0, 20);
+    ctx.fillText(`撤离 ${distM}m`, 0, 20);
+    ctx.restore();
+  }
+
+  function drawTouchJoysticks() {
+    [
+      { j: input.joyMove, color: '#38bdf8' },
+      { j: input.joyAim,  color: '#fb7185' },
+    ].forEach(({ j, color }) => {
+      if (!j.active) return;
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(j.sx, j.sy, 54, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = color;
+      ctx.globalAlpha = 0.8;
+      ctx.beginPath();
+      ctx.arc(j.sx + j.dx * 54, j.sy + j.dy * 54, 22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+  }
+
+  function renderMinimap() {
+    if (!miniCtx || !state) return;
+    const mw = miniCanvas.width;
+    const mh = miniCanvas.height;
+    const sx = mw / state.map.W;
+    const sy = mh / state.map.H;
+
+    miniCtx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+    miniCtx.fillRect(0, 0, mw, mh);
+
+    // 房间底色
+    miniCtx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+    for (const r of state.map.rooms) {
+      miniCtx.fillRect(r.x * sx, r.y * sy, r.w * sx, r.h * sy);
+    }
+
+    // 墙体
+    miniCtx.fillStyle = 'rgba(148, 163, 184, 0.55)';
+    for (const w of state.map.walls) {
+      miniCtx.fillRect(w.x * sx, w.y * sy, Math.max(1.5, w.w * sx), Math.max(1.5, w.h * sy));
+    }
+
+    // 未开启的高级蓝鲸保险柜
+    for (const c of state.map.containers) {
+      if (c.type === 'safe' && c.items.length > 0) {
+        miniCtx.fillStyle = '#38bdf8';
+        miniCtx.fillRect(c.x * sx - 2.5, c.y * sy - 2.5, 5, 5);
+      }
+    }
+
+    // Boss 位置警告
+    for (const e of state.enemies) {
+      if (e.isBoss) {
+        miniCtx.fillStyle = '#ef4444';
+        miniCtx.beginPath();
+        miniCtx.arc(e.x * sx, e.y * sy, 4.5, 0, Math.PI * 2);
+        miniCtx.fill();
+      }
+    }
+
+    // 撤离点（绿色闪点）
+    miniCtx.fillStyle = '#4ade80';
+    for (const z of state.map.extractZones) {
+      miniCtx.beginPath();
+      miniCtx.arc(z.x * sx, z.y * sy, 4, 0, Math.PI * 2);
+      miniCtx.fill();
+    }
+
+    // 联机队友小地图标记（翠青色双环点）
+    for (const rp of state.remotePlayers.values()) {
+      miniCtx.fillStyle = '#34d399';
+      miniCtx.strokeStyle = '#ffffff';
+      miniCtx.lineWidth = 1.6;
+      miniCtx.beginPath();
+      miniCtx.arc(rp.x * sx, rp.y * sy, 3.8, 0, Math.PI * 2);
+      miniCtx.fill();
+      miniCtx.stroke();
+    }
+
+    // 玩家蓝白圆点
+    miniCtx.fillStyle = '#ffffff';
+    miniCtx.strokeStyle = '#38bdf8';
+    miniCtx.lineWidth = 2;
+    miniCtx.beginPath();
+    miniCtx.arc(state.player.x * sx, state.player.y * sy, 3.8, 0, Math.PI * 2);
+    miniCtx.fill();
+    miniCtx.stroke();
+  }
+
+  function getHUDState() {
+    if (!state) return null;
+    const p = state.player;
+    const bagValue = state.bag.reduce((s, i) => s + i.value, 0);
+    const safeValue = state.safe.reduce((s, i) => s + i.value, 0);
+    return {
+      hp: Math.ceil(p.hp),
+      maxHp: p.maxHp,
+      shield: Math.ceil(p.shield),
+      maxShield: p.maxShield,
+      ammo: p.ammo,
+      magSize: p.weapon.magSize,
+      reloading: p.reloadTimer > 0,
+      weaponName: p.weapon.name,
+      weaponIcon: p.weapon.icon,
+      medkits: p.medkits,
+      dashCd: Math.max(0, p.dashCd),
+      skillCd: Math.max(0, p.skillCd),
+      skillMaxCd: p.skillMaxCd,
+      timeLeft: Math.ceil(state.timeLeft),
+      kills: state.kills,
+      bagCount: state.bag.length,
+      bagSlots: state.backpackSlots,
+      safeCount: state.safe.length,
+      safeSlots: state.safeboxSlots,
+      totalValue: bagValue + safeValue,
+      safeValue,
+      canInteract: !!(state.nearestContainer && state.nearestContainer.items.length > 0),
+      nearestName: state.nearestContainer ? (CONTAINER_TYPES[state.nearestContainer.type]?.name || '容器') : '',
+      extracting: !!state.activeExtractZone,
+      extractPct: state.extractTimer / state.extractDuration,
+      extractLeft: Math.max(0, state.extractDuration - state.extractTimer).toFixed(1),
+      extractZoneName: state.activeExtractZone ? state.activeExtractZone.name : '',
+      bag: state.bag,
+      safe: state.safe,
+      autoAim: input.autoAim,
+      diffDef: state.diffDef,
+      peerCount: state.remotePlayers.size,
+    };
+  }
+
+  return {
+    startRaid,
+    stopRaid,
+    isRunning() { return running && !!state && !state.ended; },
+    resize: resizeCanvas,
+    onNetMessage,
+    sendCallout,
+    triggerDash,
+    triggerReload,
+    triggerHeal,
+    triggerWhaleSkill,
+    triggerInteract,
+    closeOpenContainer,
+    lootItemFromContainer,
+    lootAllRevealed,
+    moveBagSafe,
+    dropItem,
+    getHUDState,
+    setTouchFire(v) { input.touchFireBtn = !!v; if (v) input.aimMode = 'touch'; },
+    toggleAutoAim() { input.autoAim = !input.autoAim; return input.autoAim; },
+    abortToLobby() {
+      if (state && !state.ended) {
+        finishRaid(false, '主动撤退：已启动紧急鲸泡返回基地（保留安全箱物品）');
+      }
+    },
+  };
+})();

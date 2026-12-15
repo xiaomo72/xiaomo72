@@ -3,7 +3,12 @@ const path = require('path');
 
 const srcDir = path.join(__dirname, 'src');
 const tpl = fs.readFileSync(path.join(srcDir, 'template.html'), 'utf8');
-const css = fs.readFileSync(path.join(srcDir, 'styles.css'), 'utf8');
+// Embed each WebP atlas once so the downloadable game also works offline.
+const artCss = Array.from({length:5}, (_,sheet)=>{
+  const bytes=fs.readFileSync(path.join(srcDir,'loot','atlas-'+sheet+'.webp'));
+  return `.loot-pic.sheet-${sheet}{background-image:url(data:image/webp;base64,${bytes.toString('base64')})}`;
+}).join('\n');
+const css = fs.readFileSync(path.join(srcDir, 'styles.css'), 'utf8') + '\n' + artCss;
 
 const jsFiles = ['data.js', 'honors.js', 'audio.js', 'art.js', 'net.js', 'duo.js', 'arena.js', 'cloud.js', 'engine.js', 'ui.js'];
 const jsBundle = jsFiles

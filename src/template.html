@@ -177,6 +177,17 @@
     </div>
   </div>
 
+  <dialog id="artDialog" aria-labelledby="artName" onclick="if(event.target===this)this.close()">
+    <article>
+      <button class="art-close" aria-label="关闭大图" onclick="this.closest('dialog').close()">×</button>
+      <div id="artImage"></div>
+      <div class="art-copy">
+        <div><b id="artGrade"></b><span id="artValue"></span></div>
+        <h2 id="artName"></h2>
+        <p id="artLore"></p>
+      </div>
+    </article>
+  </dialog>
   <dialog class="modal-card gallery-dialog" id="galleryDialog">
     <div class="section-h"><strong id="galleryOwner">公开收藏柜</strong><button class="btn btn-sm" onclick="this.closest('dialog').close()">关闭</button></div>
     <div id="galleryBody"></div>

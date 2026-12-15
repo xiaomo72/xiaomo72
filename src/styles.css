@@ -1550,3 +1550,47 @@ body.compact-landscape .dose-strip button {min-height:31px;}
 .medal-card progress{accent-color:#0b9c95;width:100%;height:10px}
 .medal-card.supreme progress{accent-color:#ffc15a}
 .visit-btn{color:#075d7d;background:#d9f5ff;border:1px solid #89cbdf;border-radius:10px;min-height:32px;font-weight:800;cursor:pointer;font-size:12px}
+
+/* 每张图集以完整单元格定位，稀有度标签独立于画面。 */
+.loot-pic {
+  display:inline-block; box-sizing:border-box; flex:none; width:46px; aspect-ratio:1;
+  padding:0; border:0; border-radius:10px; background-color:#103358;
+  background-size:400% 200%; background-repeat:no-repeat;
+  box-shadow:inset 0 0 0 1px #ffffff55,0 2px 5px #08234433;
+  vertical-align:middle;
+}
+.loot-pic.sheet-4 {background-size:200% 100%}
+button.loot-pic {position:relative; cursor:zoom-in;}
+button.loot-pic:active {transform:scale(.97)}
+button.loot-pic:focus-visible {outline:3px solid #0cd4cf;outline-offset:2px}
+.loot-pic.pic-slot {width:32px;border-radius:6px}
+.loot-pic.pic-lost {width:24px;border-radius:5px;margin-right:4px}
+.loot-pic.pic-inspect,.loot-pic.pic-locked {width:min(62%,84px);border-radius:12px}
+.loot-pic.pic-locked {filter:saturate(.18) brightness(.68)}
+.loot-tile>div:first-child {align-items:center;gap:3px;flex-wrap:wrap}
+.loot-tile .loot-badge {flex:none;line-height:1.4}
+.display-case .pic-showcase {width:min(90%,126px);border-radius:13px}
+.display-case:has(.pic-showcase){justify-content:flex-start;gap:8px}
+.display-case:has(.pic-showcase)>small {margin-top:auto}
+.relic-pair .pic-showcase {width:100%;max-width:256px}
+.relic-pair .display-case {background:linear-gradient(145deg,#18518a,#101832 68%);border-color:#93ddff}
+.relic-pair .display-case:last-child {background:linear-gradient(145deg,#883e87,#271736 68%);border-color:#eebc87}
+#artDialog {width:min(90vw,390px);padding:0;margin:auto;max-height:92dvh;border:1px solid #94cbdb;
+  border-radius:22px;color:#fff;background:#091b33;box-shadow:0 20px 48px #0007;overflow:auto}
+#artDialog::backdrop {background:#031329c9}
+#artDialog article {position:relative}
+#artImage {display:flex;justify-content:center;background:#061527}
+.loot-pic.pic-large {width:min(100%,55dvh);border-radius:0;box-shadow:none}
+.art-close {position:absolute;z-index:1;right:10px;top:10px;width:40px;height:40px;
+  border-radius:50%;background:#06152acd;color:white;font-size:25px;line-height:1;border:1px solid #ffffff91;cursor:pointer}
+.art-copy {padding:16px 19px 20px;background:linear-gradient(135deg,#173955,#0a1c35)}
+.art-copy>div {display:flex;align-items:center;justify-content:space-between;font-size:13px;color:#ffdd92;font-weight:800}
+#artGrade {color:white;font-size:12px;padding:3px 9px;border-radius:8px}
+#artName {margin:10px 0 6px;font-size:21px}
+#artLore {font-size:14px;line-height:1.6;margin:0;color:#d4efff}
+@media(max-height:455px) and (orientation:landscape){
+  #artDialog{width:min(90vw,600px)}
+  #artDialog article{display:grid;grid-template-columns:46% 54%;align-items:center}
+  .loot-pic.pic-large{width:100%}
+  .art-copy{padding-top:54px;align-self:stretch}
+}

@@ -361,6 +361,42 @@ const App = (() => {
     `;
   }
 
+  // Rows follow the painted sheets, independent of inventory sorting and legacy emoji.
+  const artSheets=[
+    'dried_fish shell_btn sea_bolt bubble_soda tape_blue drift_bottle whale_cookie coral_shard',
+    'compass_mini battery_pack maid_ribbon sonar_chip pearl_orb whale_plush crystal_lens dive_watch',
+    'starfish_brooch data_disk aurora_prism whale_musicbox spade_charm abyss_core pearl_tiara gold_whale',
+    'whale_figure leviathan_eye gold_compass heart_of_whale star_crown eternal_pocket azure_teardrop open_weights',
+    'whale_tiara whale_song'
+  ];
+  const artCells=new Map();
+  artSheets.forEach((row,sheet)=>row.split(' ').forEach((id,n)=>{
+    const cols=sheet===4?2:4;
+    artCells.set(id,{sheet,x:100*(n%cols)/(cols-1),y:n>=cols?100:0});
+  }));
+  function lootPicture(item,mode='thumb') {
+    const cell=artCells.get(item.id);
+    if(!cell) return '<span>◇</span>';
+    const def=LOOT_BY_ID[item.id], locked=mode==='locked';
+    const attrs=`class="loot-pic sheet-${cell.sheet} pic-${mode}" style="background-position:${cell.x}% ${cell.y}%"`;
+    if (['inspect','showcase'].includes(mode)) {
+      return `<button type="button" ${attrs} aria-label="放大查看${def.name}" onclick="App.inspectArt('${def.id}',${Number(item.value)||0})"></button>`;
+    }
+    return `<span ${attrs} role="img" aria-label="${locked?'未发现':def.name}"></span>`;
+  }
+
+  function inspectArt(id,value) {
+    if(!artCells.has(id) || RaidEngine.isRunning()) return;
+    const def=LOOT_BY_ID[id],r=lootStyle(def);
+    $('artImage').innerHTML=lootPicture(def,'large');
+    $('artGrade').textContent=r.name;
+    $('artGrade').style.background=r.color;
+    $('artValue').textContent='估值 '+formatMoney(value||def.value);
+    $('artName').textContent=def.name;
+    $('artLore').textContent=def.desc;
+    $('artDialog').showModal();
+  }
+
   function lootStyle(it) {
     return LOOT_BY_ID[it.id]?.relic ? {name:'鲸渊至宝',bg:'#fff3d1',color:'#a25000'} : RARITIES[it.rarity]||RARITIES.common;
   }
@@ -389,7 +425,7 @@ const App = (() => {
             return `
               <div class="loot-tile ${it.rarity}" style="background:${r.bg};border-color:${r.color};">
                 <div style="display:flex;justify-content:space-between;align-items:center;">
-                  <span style="font-size:22px;">${it.icon}</span>
+                  ${lootPicture(it,'inspect')}
                   <span class="loot-badge" style="background:${r.color}">${r.name}</span>
                 </div>
                 <strong style="font-size:13px;">${it.name}</strong>
@@ -802,7 +838,7 @@ const App = (() => {
       const it=items[i],def=it && LOOT_BY_ID[it.id];
       if(!def) return '<div class="display-case empty">◇<small>空展位</small></div>';
       return `<div class="display-case ${def.relic?'relic':''}">
-        <span>${def.icon}</span><b>${def.name}</b><small>${formatMoney(it.value)}</small>
+        ${lootPicture(it,'showcase')}<b>${def.name}</b><small>${formatMoney(it.value)}</small>
         ${mine?`<button class="btn btn-sm" onclick="App.exhibit('${it.uid}',false)">取回仓库</button>`:''}</div>`;
     }).join('')}</div>`;
   }
@@ -885,7 +921,7 @@ const App = (() => {
     const sorted = [...LOOT_ITEMS].sort((a, b) => order[b.rarity] - order[a.rarity] || b.value - a.value);
     const unlockedCount = save.discovered.length;
     panel.innerHTML = `
-      <section class="ocean-panel"><small>公开展柜 · ${Cabinet.placed(save).length} / 6</small>
+      <section class="ocean-panel"><small>公开展柜 · ${Cabinet.placed(save).length} / 6 · 点图放大</small>
         <h2>${nameText(Net.myName)} 的收藏</h2>
         仅展示仓库中上架的实物。取回后可出售，图鉴记录不能上架。登录并同步后他人可见。
         <div class="case-tools"><button class="btn btn-sm" onclick="App.setTab('stash')">去仓库上架</button>
@@ -893,7 +929,7 @@ const App = (() => {
       </section>
       ${displaySlots(Cabinet.placed(save),true)}
       <div class="section-h">鲸鱼娘 · 顶级珍藏</div>
-      <div class="relic-pair">${WHALE_RELICS.map(it=>`<div class="display-case relic"><span>${it.icon}</span>
+      <div class="relic-pair">${WHALE_RELICS.map(it=>`<div class="display-case relic">${lootPicture(it,'showcase')}
       <b>${it.name}</b><small>${it.desc}</small><b>单件 0.0001%</b></div>`).join('')}</div>
       <p class="supply-info">每个地图原生箱、精英箱及首领箱对两件藏品各独立判定一次。重复开箱不重抽，难度不影响概率。</p>
       <div class="section-h">
@@ -906,7 +942,7 @@ const App = (() => {
           return `
             <div class="loot-tile ${got && it.rarity === 'mythic' ? 'mythic' : ''}" style="background:${got ? r.bg : '#f1f5f9'};border-color:${got ? r.color : '#cbd5e1'};opacity:${got ? 1 : 0.62};">
               <div style="display:flex;justify-content:space-between;align-items:center;">
-                <span style="font-size:22px;filter:${got ? 'none' : 'grayscale(1) brightness(0.4)'};">${it.icon}</span>
+                ${lootPicture(it,got?'inspect':'locked')}
                 <span class="loot-badge" style="background:${r.color}">${r.name}</span>
               </div>
               <strong style="font-size:12.5px;">${got ? it.name : '？？？未发现'}</strong>
@@ -1385,6 +1421,7 @@ const App = (() => {
     const wDurInfo = getItemDurability('weapon', save.equipped.weaponId);
     const aDurInfo = getItemDurability('armor', save.equipped.armorId);
 
+    if($('artDialog').open) $('artDialog').close();
     if($('galleryDialog').open) $('galleryDialog').close();
     announceEntry();
     RaidEngine.startRaid({
@@ -1563,7 +1600,7 @@ const App = (() => {
       return `
         <div class="loot-slot-card ${it.rarity}" style="background:${r.bg};border-color:${r.color};">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:2px;">
-            <span style="font-size:15px;line-height:1;">${it.icon}</span>
+            ${lootPicture(it,'slot')}
             <span class="loot-badge" style="background:${r.color};font-size:9px;padding:1px 5px;">${r.name}</span>
           </div>
           <strong style="font-size:10.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${it.name}">${it.name}</strong>
@@ -1671,7 +1708,7 @@ const App = (() => {
             const r = lootStyle(it);
             return `
               <div class="loot-tile ${it.rarity}" style="background:${r.bg};border-color:${r.color};">
-                <div style="display:flex;justify-content:space-between;"><span>${it.icon}</span><span class="loot-badge" style="background:${r.color}">${r.name}</span></div>
+                <div style="display:flex;justify-content:space-between;">${lootPicture(it)}<span class="loot-badge" style="background:${r.color}">${r.name}</span></div>
                 <strong style="font-size:12px;">${it.name}</strong>
                 <div style="font-size:11.5px;font-weight:900;color:#b45309;">${formatMoney(it.value)}</div>
                 <button class="btn btn-sm" onclick="RaidEngine.moveBagSafe('${it.uid}',true)">移回背包</button>
@@ -1690,7 +1727,7 @@ const App = (() => {
             const r = lootStyle(it);
             return `
               <div class="loot-tile ${it.rarity}" style="background:${r.bg};border-color:${r.color};">
-                <div style="display:flex;justify-content:space-between;"><span>${it.icon}</span><span class="loot-badge" style="background:${r.color}">${r.name}</span></div>
+                <div style="display:flex;justify-content:space-between;">${lootPicture(it)}<span class="loot-badge" style="background:${r.color}">${r.name}</span></div>
                 <strong style="font-size:12px;">${it.name}</strong>
                 <div style="font-size:11.5px;font-weight:900;color:#b45309;">${formatMoney(it.value)}</div>
                 <div style="display:flex;gap:4px;">
@@ -1789,7 +1826,7 @@ const App = (() => {
             const r = lootStyle(it);
             return `
               <div class="loot-tile ${it.rarity}" style="background:${r.bg};border-color:${r.color};">
-                <div style="display:flex;justify-content:space-between;"><span>${it.icon}</span><span class="loot-badge" style="background:${r.color}">${r.name}</span></div>
+                <div style="display:flex;justify-content:space-between;">${lootPicture(it)}<span class="loot-badge" style="background:${r.color}">${r.name}</span></div>
                 <strong style="font-size:12px;">${it.name}</strong>
                 <div style="font-size:11.5px;font-weight:900;color:#b45309;">${formatMoney(it.value)}</div>
               </div>
@@ -1801,7 +1838,7 @@ const App = (() => {
       ${res.lostItems.length > 0 ? `
         <div class="section-h" style="margin-top:12px;color:#be123c;"><span>💨 遗憾遗失在海域（${res.lostItems.length} 件 · ${formatMoney(res.lostValue)}）</span></div>
         <div style="font-size:12px;color:#64748b;">
-          ${res.lostItems.map(i => `${i.icon}${i.name}`).join('、')}
+          ${res.lostItems.map(i => `${lootPicture(i,'lost')}${i.name}`).join('、')}
         </div>
       ` : ''}
 
@@ -2193,7 +2230,7 @@ const App = (() => {
     joinCoopRoom,
     leaveCoopRoom,
     copyRoomInvite,
-    exhibit,shareCabinet,visitRank(index){viewCabinet(lbRows?.[index]?.username);},
+    inspectArt,exhibit,shareCabinet,visitRank(index){viewCabinet(lbRows?.[index]?.username);},
     openRename, previewRename, changePlayerName,
     launchRaid,
     toggleBagModal,

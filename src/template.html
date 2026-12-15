@@ -102,6 +102,7 @@
           <button id="autoAimBtn" class="btn btn-sm" onclick="RaidEngine.toggleAutoAim()">🎯锁敌:开</button>
           <button id="landscapeRaidBtn" class="btn btn-sm btn-primary" onclick="App.toggleLandscape()">📱横屏</button>
           <button id="muteRaidBtn" class="btn btn-sm" onclick="App.toggleMute()">🔊</button>
+          <button id="hudEditRaidBtn" class="btn btn-sm" title="自定义战斗按键" onclick="App.openHudCustomizer()">🎛️</button>
           <button class="btn btn-sm btn-pink" onclick="RaidEngine.abortToLobby()">撤退</button>
         </div>
         <div id="coopCalloutBar" class="mini-actions hidden">
@@ -113,8 +114,8 @@
     </div>
 
     <!-- 底部武器信息 & 触屏/快捷技能盘 -->
-    <div class="hud-bottom">
-      <div class="hud-box weapon-hud">
+    <div class="hud-bottom" id="hudBottom">
+      <div class="hud-box weapon-hud" id="weaponHud">
         <div>
           <div id="weaponHudText" style="font-size:13px;font-weight:900;">🫧 泡泡冲锋枪</div>
           <div style="display:flex;align-items:baseline;gap:8px;">
@@ -123,44 +124,101 @@
           </div>
         </div>
         <div class="quick-tools">
-          <button class="btn btn-sm btn-gold" onclick="App.toggleBagModal()">🎒背包</button>
-          <button id="quickArmor" class="btn btn-sm" onclick="App.quickArmor()" title="修甲 T">修甲</button>
+          <button id="bagBtn" class="btn btn-sm btn-gold" data-hud-btn="bag" onclick="App.toggleBagModal()">🎒背包</button>
+          <button id="quickArmor" class="btn btn-sm" data-hud-btn="armor" onclick="App.quickArmor()" title="修甲 T">修甲</button>
         </div>
       </div>
 
-      <div class="action-pad">
-        <div class="dose-strip">
+      <div class="action-pad" id="actionPad">
+        <div id="doseStrip" class="dose-strip" data-hud-btn="dose">
           <button id="dose0" title="珊瑚凝胶 1" onclick="RaidEngine.useMedicine(0)">回血</button>
           <button id="dose1" title="珍珠泡沫 2" onclick="RaidEngine.useMedicine(1)">补盾</button>
           <button id="dose2" title="逐浪汽水 3" onclick="RaidEngine.useMedicine(2)">疾跑</button>
         </div>
-        <button id="interactBtn" class="act-btn" aria-label="搜刮，保险柜需长按">
+        <button id="interactBtn" class="act-btn" data-hud-btn="interact" aria-label="搜刮，保险柜需长按">
           <span style="font-size:16px;">📦</span>
           <span id="interactBtnLabel">搜刮</span>
         </button>
-        <button class="act-btn" title="吃药 Q" onclick="RaidEngine.triggerHeal()">
+        <button id="healBtn" class="act-btn" data-hud-btn="heal" title="吃药 Q" onclick="RaidEngine.triggerHeal()">
           <span style="font-size:15px;">🍪</span>
           <span id="medBadge">吃药×2</span>
         </button>
-        <button class="act-btn" onclick="RaidEngine.triggerReload()">
+        <button id="reloadBtn" class="act-btn" data-hud-btn="reload" onclick="RaidEngine.triggerReload()">
           <span style="font-size:15px;">🔄</span>
           <span>换弹</span>
         </button>
 
-        <button class="act-btn skill" onclick="RaidEngine.triggerWhaleSkill()">
+        <button id="skillBtn" class="act-btn skill" data-hud-btn="skill" onclick="RaidEngine.triggerWhaleSkill()">
           <span id="skillBtnIcon" style="font-size:16px;">🐳</span>
           <span id="skillBtnLabel">鲸歌E</span>
           <div id="skillCdOverlay" class="act-cd hidden">0</div>
         </button>
-        <button class="act-btn" onclick="RaidEngine.triggerDash()">
+        <button id="dashBtn" class="act-btn" data-hud-btn="dash" onclick="RaidEngine.triggerDash()">
           <span style="font-size:16px;">💨</span>
           <span>闪避</span>
           <div id="dashCdOverlay" class="act-cd hidden">0</div>
         </button>
-        <button id="fireBtn" class="act-btn fire">
+        <button id="fireBtn" class="act-btn fire" data-hud-btn="fire">
           <span style="font-size:18px;">🔥</span>
           <span>开火</span>
         </button>
+      </div>
+    </div>
+
+    <!-- 自定义战斗按键交互浮层 -->
+    <div id="hudEditOverlay" class="hidden" aria-label="自定义战斗按键">
+      <div class="hud-zone-guides" aria-hidden="true">
+        <div id="hudZoneLeft" class="hud-zone-guide">🕹️ 左半屏：移动摇杆区</div>
+        <div id="hudZoneRight" class="hud-zone-guide">🎯 右半屏：瞄准摇杆区</div>
+      </div>
+      <div id="hudEditPanel" class="hud-edit-panel">
+        <div class="hud-edit-head">
+          <strong id="hudEditTitle">🎛️ 自定义战斗按键</strong>
+          <div class="hud-edit-actions">
+            <button type="button" class="btn btn-sm" id="hudEditCollapseBtn" onclick="App.toggleHudPanelCollapse()">收起</button>
+            <button type="button" class="btn btn-sm" onclick="App.resetHudLayout()">↺ 重置</button>
+            <button type="button" class="btn btn-sm btn-pink" onclick="App.closeHudCustomizer(false)">取消</button>
+            <button type="button" class="btn btn-sm btn-green" onclick="App.closeHudCustomizer(true)">✅ 保存</button>
+          </div>
+        </div>
+        <div id="hudEditBody" class="hud-edit-body">
+          <div class="hud-edit-tip">拖动任意局内按钮自由摆位，轻点按钮可单独缩放或隐藏（竖屏与横屏分开保存）。</div>
+          <div class="hud-edit-row">
+            <span class="hud-edit-label">快捷预设</span>
+            <div class="hud-edit-chips">
+              <button type="button" class="btn btn-sm" onclick="App.applyHudPreset('default')">右手标准</button>
+              <button type="button" class="btn btn-sm" onclick="App.applyHudPreset('mirror')">左手镜像</button>
+              <button type="button" class="btn btn-sm" onclick="App.applyHudPreset('large')">大号舒适</button>
+              <button type="button" class="btn btn-sm btn-primary" onclick="App.toggleLandscape()">📱 切横竖屏</button>
+            </div>
+          </div>
+          <div class="hud-edit-row">
+            <span class="hud-edit-label">全局选项</span>
+            <div class="hud-edit-chips">
+              <button type="button" class="btn btn-sm" id="hudMirrorBtn" onclick="App.toggleHudFlag('mirror')">左右镜像：关</button>
+              <button type="button" class="btn btn-sm" id="hudSwapStickBtn" onclick="App.toggleHudFlag('swapStick')">摇杆：左移右瞄</button>
+              <button type="button" class="btn btn-sm hidden" id="hudShowAllBtn" onclick="App.showAllHudButtons()">👁️ 恢复隐藏按钮</button>
+            </div>
+          </div>
+          <div class="hud-edit-sliders">
+            <label>整体大小 <strong id="hudGlobalScaleVal">100%</strong>
+              <input id="hudGlobalScale" type="range" min="75" max="135" step="5" value="100" oninput="App.setHudGlobal('scale', this.value / 100)">
+            </label>
+            <label>透明度 <strong id="hudGlobalOpacityVal">92%</strong>
+              <input id="hudGlobalOpacity" type="range" min="35" max="100" step="5" value="92" oninput="App.setHudGlobal('opacity', this.value / 100)">
+            </label>
+          </div>
+          <div id="hudBtnInspector" class="hud-btn-inspector">
+            <span class="hud-inspector-name" id="hudSelName">点击下方任意按键进行单键微调</span>
+            <div class="hud-inspector-ctrl hidden" id="hudSelControls">
+              <label>单键大小 <strong id="hudBtnScaleVal">100%</strong>
+                <input id="hudBtnScale" type="range" min="70" max="150" step="5" value="100" oninput="App.setSelectedHudScale(this.value / 100)">
+              </label>
+              <button type="button" class="btn btn-sm" id="hudBtnHideToggle" onclick="App.toggleSelectedHudHidden()">👁️ 隐藏</button>
+              <button type="button" class="btn btn-sm" onclick="App.resetSelectedHudBtn()">归位此键</button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -272,7 +330,9 @@
           <details><summary>曲目与作者 · CC0</summary>
           大厅 · Exploration Theme — Cleyton Kauffman<br>
           浅湾 · Aurora — Cal McEachern<br>
-          霜鲸港 · Airy，遗迹 · Sector，精英及撤离 · Pulse，首领 · Urgent — SRG774</details>
+          霜鲸港 · Airy，遗迹 · Sector，首领 · Urgent — SRG774<br>
+          精英及撤离 · RPG Battle Theme II (Fighting is not an option) — Cleyton Kauffman<br>
+          隐藏首领 · Epic Boss Battle — Juhani Junkala</details>
         </div>
         <div style="padding:10px 12px;border-radius:14px;background:#f0f9ff;border:1.8px solid #bae6fd;">
           <div style="font-weight:900;color:#0369a1;margin-bottom:4px;">📖 搜打撤核心流程</div>
@@ -285,6 +345,7 @@
           <div style="font-weight:900;color:#a16207;margin-bottom:4px;">🎮 操作方式</div>
           <strong>电脑键鼠：</strong><code>WASD</code> 移动 · 鼠标瞄准左键开火 · <code>Space</code> 鲸尾闪避 · <code>E</code> 鲸歌冲击波（震飞敌方弹幕并晕眩周围敌人） · <code>F</code> 搜刮 · <code>Q</code> 打药 · <code>T</code> 修甲（优先消耗符合品阶的最低档修理包） · <code>R</code> 换弹 · <code>Tab</code> 背包<br/>
           <strong>手机触屏：</strong>左半屏虚拟摇杆移动 · 右半屏瞄准摇杆或直接点开火（默认开启智能锁敌） · 顶部可一键切换<strong>横屏模式</strong>
+          <div style="margin-top:6px;"><button type="button" class="btn btn-sm btn-primary" onclick="App.toggleHelpModal();App.openHudCustomizer()">🎛️ 自定义战斗按键布局</button></div>
         </div>
         <div style="padding:10px 12px;border-radius:14px;background:#fff1f2;border:1.8px solid #fecdd3;">
           <div style="font-weight:900;color:#be123c;margin-bottom:4px;">⚔️ 4 档难度与爆率规则</div>

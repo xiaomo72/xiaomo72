@@ -22,6 +22,7 @@ const RaidEngine = (() => {
     joyAim:  { active: false, id: null, sx: 0, sy: 0, dx: 0, dy: 0 },
     touchFireBtn: false,
     autoAim: true,
+    swapStick: false,
   };
 
   let seededMode = false;
@@ -1057,9 +1058,10 @@ const RaidEngine = (() => {
     const half = vw * 0.5;
     for (const t of e.changedTouches) {
       const pt = toGamePoint(t.clientX, t.clientY);
-      if (pt.x < half && !input.joyMove.active) {
+      const isMoveHalf = input.swapStick ? pt.x >= half : pt.x < half;
+      if (isMoveHalf && !input.joyMove.active) {
         input.joyMove = { active: true, id: t.identifier, sx: pt.x, sy: pt.y, dx: 0, dy: 0 };
-      } else if (pt.x >= half && !input.joyAim.active) {
+      } else if (!isMoveHalf && !input.joyAim.active) {
         input.joyAim = { active: true, id: t.identifier, sx: pt.x, sy: pt.y, dx: 0, dy: 0 };
       }
     }
@@ -3569,6 +3571,9 @@ const RaidEngine = (() => {
     },
     getHUDState,
     setTouchFire(v) { input.touchFireBtn = !!v; if (v) input.aimMode = 'touch'; },
+    setSwapStick(v) { input.swapStick = !!v; },
+    getSwapStick() { return input.swapStick; },
+    onTouchStart,
     toggleAutoAim() { input.autoAim = !input.autoAim; return input.autoAim; },
     abortToLobby() {
       if (state && !state.ended) {

@@ -1,5 +1,51 @@
 // ==================== 《鲸渊搜打撤》大厅整备、仓库、商店与 HUD 控制器 ====================
 const App = (() => {
+  const HUD_BTNS = {
+    fire:     { id: 'fireBtn',     label: '🔥 开火',       required: true },
+    skill:    { id: 'skillBtn',    label: '🐳 技能 E',     required: false },
+    dash:     { id: 'dashBtn',     label: '💨 闪避',       required: false },
+    reload:   { id: 'reloadBtn',   label: '🔄 换弹',       required: false },
+    heal:     { id: 'healBtn',     label: '🍪 吃药 Q',     required: false },
+    interact: { id: 'interactBtn', label: '📦 搜刮',       required: true },
+    dose:     { id: 'doseStrip',   label: '💊 快捷药品条', required: false },
+    bag:      { id: 'bagBtn',      label: '🎒 背包',       required: true },
+    armor:    { id: 'quickArmor',  label: '🛡️ 修甲',       required: false },
+  };
+
+  function defaultHudLayout() {
+    return { mirror: false, swapStick: false, scale: 1, opacity: 0.92, portrait: {}, landscape: {} };
+  }
+
+  function normalizeHudLayout(raw) {
+    const base = defaultHudLayout();
+    if (!raw || typeof raw !== 'object') return base;
+    const clampNum = (v, lo, hi, def) => (typeof v === 'number' && Number.isFinite(v)) ? Math.max(lo, Math.min(hi, v)) : def;
+    const out = {
+      mirror: Boolean(raw.mirror),
+      swapStick: Boolean(raw.swapStick),
+      scale: Math.round(clampNum(raw.scale, 0.75, 1.35, 1) * 20) / 20,
+      opacity: Math.round(clampNum(raw.opacity, 0.35, 1, 0.92) * 20) / 20,
+      portrait: {},
+      landscape: {},
+    };
+    for (const orient of ['portrait', 'landscape']) {
+      const src = raw[orient];
+      if (!src || typeof src !== 'object') continue;
+      for (const [key, meta] of Object.entries(HUD_BTNS)) {
+        const c = src[key];
+        if (!c || typeof c !== 'object') continue;
+        const dx = Math.round(clampNum(c.dx, -1200, 1200, 0));
+        const dy = Math.round(clampNum(c.dy, -1200, 1200, 0));
+        const s = Math.round(clampNum(c.s, 0.7, 1.5, 1) * 20) / 20;
+        const hidden = meta.required ? false : Boolean(c.hidden);
+        if (dx !== 0 || dy !== 0 || s !== 1 || hidden) {
+          out[orient][key] = { dx, dy, s, hidden };
+        }
+      }
+    }
+    return out;
+  }
+
   function defaultSave() {
     return {
       money: 15000,
@@ -16,6 +62,7 @@ const App = (() => {
       repairKits: { rk_t2: 1 },
       heroPicked: false,
       warnings:false,
+      hudLayout: defaultHudLayout(),
       equipped: {
         heroId: 'whale',
         weaponId: 'bubble_smg',
@@ -60,6 +107,7 @@ const App = (() => {
       const merged = {
         ...base,
         ...parsed,
+        hudLayout: normalizeHudLayout(parsed.hudLayout),
         equipped: { ...base.equipped, ...(parsed.equipped || {}) },
         stats: { ...base.stats, ...(parsed.stats || {}) },
         weaponDurability: { ...base.weaponDurability, ...(parsed.weaponDurability || {}) },
@@ -322,6 +370,20 @@ const App = (() => {
     panel.scrollTop=scroll;
   }
 
+  function hudLayoutSummary() {
+    const h = normalizeHudLayout(save.hudLayout);
+    const orient = currentHudOrientation();
+    const customCount = Object.keys(h[orient] || {}).length;
+    const parts = [
+      h.mirror ? '左手镜像' : '惯用右手',
+      `大小 ${Math.round(h.scale * 100)}%`,
+      `透明 ${Math.round(h.opacity * 100)}%`,
+    ];
+    if (h.swapStick) parts.push('摇杆互换');
+    if (customCount) parts.push(`已微调 ${customCount} 键`);
+    return parts.join(' · ');
+  }
+
   function renderDeployTab(panel) {
     const selectedMap = MAPS.find(m => m.id === save.selectedMapId) || MAPS[0];
     const selectedDiff = DIFFICULTIES.find(d => d.id === save.selectedDifficultyId) || DIFFICULTIES[1];
@@ -349,6 +411,13 @@ const App = (() => {
       </div>
 
       ${warningOptions()}
+      <section class="hud-layout-card">
+        <div>
+          <strong>🎛️ 局内战斗按键布局</strong>
+          <small>${hudLayoutSummary()}</small>
+        </div>
+        <button type="button" class="btn btn-sm btn-primary" onclick="App.openHudCustomizer()">自定义按键</button>
+      </section>
       ${readinessPanel(selectedDiff)}
       <div class="section-h" style="margin-top:12px;">
         <span>🗺️ 选择海域</span>
@@ -1505,6 +1574,8 @@ const App = (() => {
 
     if($('artDialog').open) $('artDialog').close();
     if($('galleryDialog').open) $('galleryDialog').close();
+    if (hudEditing) closeHudCustomizer(false);
+    applyHudLayout();
     announceEntry();
     RaidEngine.startRaid({
       mapId: save.selectedMapId,
@@ -1827,6 +1898,7 @@ const App = (() => {
 
   // ==================== 撤离结算 ====================
   function handleRaidEnd(res) {
+    if (hudEditing) closeHudCustomizer(false);
     bagModalOpen = false;
     $('bagModal').classList.add('hidden');
     if (res.duo) DuoQueue.finish();
@@ -1969,6 +2041,376 @@ const App = (() => {
     if (typeof RaidEngine !== 'undefined' && RaidEngine.resize) {
       RaidEngine.resize();
     }
+    applyHudLayout(hudEditing && hudDraft ? hudDraft : save.hudLayout);
+    if (hudEditing) refreshHudEditUI();
+  }
+
+  let hudEditing = false;
+  let hudDraft = null;
+  let hudSelectedKey = null;
+  let hudOpenedFromLobby = false;
+  let hudPanelCollapsed = false;
+  let hudDrag = null;
+
+  function currentHudOrientation() {
+    if (typeof document === 'undefined' || typeof window === 'undefined') return 'portrait';
+    const compactLand = document.body?.classList.contains('compact-landscape');
+    return (compactLand || window.innerWidth > window.innerHeight) ? 'landscape' : 'portrait';
+  }
+
+  function toAppPoint(clientX, clientY) {
+    if (document.body?.classList.contains('virtual-landscape')) {
+      return { x: clientY, y: window.innerWidth - clientX };
+    }
+    return { x: clientX, y: clientY };
+  }
+
+  function getAppBox() {
+    if (document.body?.classList.contains('virtual-landscape')) {
+      return { w: window.innerHeight, h: window.innerWidth };
+    }
+    return { w: window.innerWidth, h: window.innerHeight };
+  }
+
+  function getBtnBoundsInApp(el) {
+    const r = el.getBoundingClientRect();
+    if (document.body?.classList.contains('virtual-landscape')) {
+      return {
+        left: r.top,
+        top: window.innerWidth - r.right,
+        right: r.bottom,
+        bottom: window.innerWidth - r.left,
+      };
+    }
+    return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+  }
+
+  function applyHudLayout(rawLayout = save.hudLayout) {
+    const h = normalizeHudLayout(rawLayout);
+    const bottom = $('hudBottom');
+    if (bottom) {
+      bottom.style.setProperty('--hud-scale', String(h.scale));
+      bottom.style.setProperty('--hud-alpha', String(h.opacity));
+      bottom.classList.toggle('hud-mirror', !!h.mirror);
+    }
+    if (typeof RaidEngine !== 'undefined' && RaidEngine.setSwapStick) {
+      RaidEngine.setSwapStick(!!h.swapStick);
+    }
+    const orientMap = h[currentHudOrientation()] || {};
+    for (const [key, meta] of Object.entries(HUD_BTNS)) {
+      const el = $(meta.id);
+      if (!el) continue;
+      const c = orientMap[key] || { dx: 0, dy: 0, s: 1, hidden: false };
+      el.style.setProperty('--bx', (c.dx || 0) + 'px');
+      el.style.setProperty('--by', (c.dy || 0) + 'px');
+      el.style.setProperty('--bs', String(c.s || 1));
+      if (c.hidden && !meta.required) el.setAttribute('data-hud-hidden', '1');
+      else el.removeAttribute('data-hud-hidden');
+      el.classList.toggle('hud-selected', hudEditing && hudSelectedKey === key);
+    }
+  }
+
+  function ensureDraftEntry(key) {
+    const orient = currentHudOrientation();
+    if (!hudDraft[orient][key]) {
+      hudDraft[orient][key] = { dx: 0, dy: 0, s: 1, hidden: false };
+    }
+    return hudDraft[orient][key];
+  }
+
+  function refreshHudEditUI() {
+    if (!hudEditing || !hudDraft) return;
+    const orient = currentHudOrientation();
+    const title = $('hudEditTitle');
+    if (title) title.textContent = `🎛️ 自定义战斗按键（${orient === 'landscape' ? '横屏' : '竖屏'}）`;
+
+    const mirrorBtn = $('hudMirrorBtn');
+    if (mirrorBtn) {
+      mirrorBtn.textContent = `左右镜像：${hudDraft.mirror ? '开' : '关'}`;
+      mirrorBtn.classList.toggle('btn-primary', !!hudDraft.mirror);
+    }
+    const swapBtn = $('hudSwapStickBtn');
+    if (swapBtn) {
+      swapBtn.textContent = hudDraft.swapStick ? '摇杆：右移左瞄' : '摇杆：左移右瞄';
+      swapBtn.classList.toggle('btn-primary', !!hudDraft.swapStick);
+    }
+    const zL = $('hudZoneLeft'), zR = $('hudZoneRight');
+    if (zL && zR) {
+      zL.textContent = hudDraft.swapStick ? '🎯 左半屏：瞄准摇杆区' : '🕹️ 左半屏：移动摇杆区';
+      zR.textContent = hudDraft.swapStick ? '🕹️ 右半屏：移动摇杆区' : '🎯 右半屏：瞄准摇杆区';
+    }
+
+    const gs = $('hudGlobalScale'), gsv = $('hudGlobalScaleVal');
+    if (gs && gsv) {
+      const pct = Math.round(hudDraft.scale * 100);
+      gs.value = String(pct);
+      gsv.textContent = pct + '%';
+    }
+    const go = $('hudGlobalOpacity'), gov = $('hudGlobalOpacityVal');
+    if (go && gov) {
+      const pct = Math.round(hudDraft.opacity * 100);
+      go.value = String(pct);
+      gov.textContent = pct + '%';
+    }
+
+    const hasHidden = Object.values(hudDraft[orient] || {}).some(v => v && v.hidden);
+    const showAllBtn = $('hudShowAllBtn');
+    if (showAllBtn) showAllBtn.classList.toggle('hidden', !hasHidden);
+
+    const selName = $('hudSelName');
+    const selCtrl = $('hudSelControls');
+    if (!hudSelectedKey || !HUD_BTNS[hudSelectedKey]) {
+      if (selName) selName.textContent = '拖动或轻点下方任意按键进行单键微调';
+      if (selCtrl) selCtrl.classList.add('hidden');
+      return;
+    }
+    const meta = HUD_BTNS[hudSelectedKey];
+    const cfg = hudDraft[orient][hudSelectedKey] || { dx: 0, dy: 0, s: 1, hidden: false };
+    if (selName) selName.textContent = `已选中：${meta.label}${meta.required ? '（核心必留）' : (cfg.hidden ? '（已隐藏）' : '')}`;
+    if (selCtrl) selCtrl.classList.remove('hidden');
+    const bs = $('hudBtnScale'), bsv = $('hudBtnScaleVal');
+    if (bs && bsv) {
+      const pct = Math.round((cfg.s || 1) * 100);
+      bs.value = String(pct);
+      bsv.textContent = pct + '%';
+    }
+    const hideBtn = $('hudBtnHideToggle');
+    if (hideBtn) {
+      hideBtn.disabled = !!meta.required;
+      hideBtn.textContent = meta.required ? '不可隐藏' : (cfg.hidden ? '👁️ 显示' : '🙈 隐藏');
+      hideBtn.classList.toggle('btn-gold', !!cfg.hidden);
+    }
+  }
+
+  function openHudCustomizer() {
+    SFX.uiClick();
+    if (hudEditing) return;
+    hudEditing = true;
+    hudDraft = normalizeHudLayout(save.hudLayout);
+    hudSelectedKey = 'fire';
+    hudPanelCollapsed = false;
+    hudOpenedFromLobby = !RaidEngine.isRunning();
+    if (typeof RaidEngine !== 'undefined') {
+      RaidEngine.setTouchFire?.(false);
+      RaidEngine.closeOpenContainer?.();
+    }
+    if (bagModalOpen) {
+      bagModalOpen = false;
+      $('bagModal')?.classList.add('hidden');
+    }
+
+    const rv = $('raidView');
+    if (hudOpenedFromLobby) {
+      $('lobbyView')?.classList.add('hidden');
+      rv?.classList.remove('hidden');
+      rv?.classList.add('preview-bg');
+    }
+    rv?.classList.add('hud-editing');
+    $('hudEditOverlay')?.classList.remove('hidden');
+    $('hudEditPanel')?.classList.remove('collapsed');
+    const colBtn = $('hudEditCollapseBtn');
+    if (colBtn) colBtn.textContent = '收起';
+
+    applyHudLayout(hudDraft);
+    refreshHudEditUI();
+  }
+
+  function closeHudCustomizer(commit) {
+    if (!hudEditing) return;
+    SFX.uiClick();
+    if (commit && hudDraft) {
+      save.hudLayout = normalizeHudLayout(hudDraft);
+      persist();
+      showToast('✅ 战斗按键布局已保存！', 'good', 1800);
+    }
+    hudEditing = false;
+    hudDraft = null;
+    hudSelectedKey = null;
+    hudDrag = null;
+
+    const rv = $('raidView');
+    rv?.classList.remove('hud-editing', 'preview-bg');
+    $('hudEditOverlay')?.classList.add('hidden');
+    applyHudLayout(save.hudLayout);
+
+    if (hudOpenedFromLobby && !RaidEngine.isRunning()) {
+      rv?.classList.add('hidden');
+      $('lobbyView')?.classList.remove('hidden');
+      renderLobby();
+    }
+    hudOpenedFromLobby = false;
+  }
+
+  function toggleHudPanelCollapse() {
+    hudPanelCollapsed = !hudPanelCollapsed;
+    $('hudEditPanel')?.classList.toggle('collapsed', hudPanelCollapsed);
+    const btn = $('hudEditCollapseBtn');
+    if (btn) btn.textContent = hudPanelCollapsed ? '展开面板' : '收起';
+  }
+
+  function resetHudLayout() {
+    if (!hudEditing || !hudDraft) return;
+    SFX.uiClick();
+    const orient = currentHudOrientation();
+    hudDraft[orient] = {};
+    hudDraft.mirror = false;
+    hudDraft.swapStick = false;
+    hudDraft.scale = 1;
+    hudDraft.opacity = 0.92;
+    applyHudLayout(hudDraft);
+    refreshHudEditUI();
+    showToast(`↺ 已重置${orient === 'landscape' ? '横屏' : '竖屏'}按键布局`, 'info', 1400);
+  }
+
+  function applyHudPreset(name) {
+    if (!hudEditing || !hudDraft) return;
+    SFX.uiClick();
+    const orient = currentHudOrientation();
+    hudDraft[orient] = {};
+    if (name === 'default') {
+      hudDraft.mirror = false;
+      hudDraft.swapStick = false;
+      hudDraft.scale = 1;
+      hudDraft.opacity = 0.92;
+    } else if (name === 'mirror') {
+      hudDraft.mirror = true;
+      hudDraft.swapStick = true;
+      hudDraft.scale = 1;
+      hudDraft.opacity = 0.92;
+    } else if (name === 'large') {
+      hudDraft.scale = 1.15;
+      hudDraft.opacity = 0.95;
+      hudDraft[orient].fire = { dx: 0, dy: 0, s: 1.15, hidden: false };
+    }
+    applyHudLayout(hudDraft);
+    refreshHudEditUI();
+  }
+
+  function toggleHudFlag(flag) {
+    if (!hudEditing || !hudDraft) return;
+    SFX.uiClick();
+    hudDraft[flag] = !hudDraft[flag];
+    applyHudLayout(hudDraft);
+    refreshHudEditUI();
+  }
+
+  function setHudGlobal(key, val) {
+    if (!hudEditing || !hudDraft) return;
+    hudDraft[key] = Number(val);
+    hudDraft = normalizeHudLayout(hudDraft);
+    applyHudLayout(hudDraft);
+    refreshHudEditUI();
+  }
+
+  function setSelectedHudScale(val) {
+    if (!hudEditing || !hudDraft || !hudSelectedKey) return;
+    const c = ensureDraftEntry(hudSelectedKey);
+    c.s = Math.max(0.7, Math.min(1.5, Math.round(Number(val) * 20) / 20));
+    applyHudLayout(hudDraft);
+    refreshHudEditUI();
+  }
+
+  function toggleSelectedHudHidden() {
+    if (!hudEditing || !hudDraft || !hudSelectedKey) return;
+    const meta = HUD_BTNS[hudSelectedKey];
+    if (!meta || meta.required) return;
+    SFX.uiClick();
+    const c = ensureDraftEntry(hudSelectedKey);
+    c.hidden = !c.hidden;
+    applyHudLayout(hudDraft);
+    refreshHudEditUI();
+  }
+
+  function showAllHudButtons() {
+    if (!hudEditing || !hudDraft) return;
+    SFX.uiClick();
+    const orient = currentHudOrientation();
+    for (const c of Object.values(hudDraft[orient] || {})) {
+      if (c) c.hidden = false;
+    }
+    applyHudLayout(hudDraft);
+    refreshHudEditUI();
+  }
+
+  function resetSelectedHudBtn() {
+    if (!hudEditing || !hudDraft || !hudSelectedKey) return;
+    SFX.uiClick();
+    delete hudDraft[currentHudOrientation()][hudSelectedKey];
+    applyHudLayout(hudDraft);
+    refreshHudEditUI();
+  }
+
+  function bindHudEditorDrag() {
+    const bottom = $('hudBottom');
+    if (!bottom) return;
+
+    const blockInEdit = (e) => {
+      if (!hudEditing) return;
+      if (e.target.closest('[data-hud-btn]')) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    bottom.addEventListener('touchstart', blockInEdit, { capture: true, passive: false });
+    bottom.addEventListener('mousedown', blockInEdit, true);
+    bottom.addEventListener('click', blockInEdit, true);
+
+    bottom.addEventListener('pointerdown', (e) => {
+      if (!hudEditing) return;
+      const btnEl = e.target.closest('[data-hud-btn]');
+      if (!btnEl) return;
+      const key = btnEl.dataset.hudBtn;
+      if (!HUD_BTNS[key]) return;
+      e.preventDefault();
+      e.stopPropagation();
+
+      hudSelectedKey = key;
+      const c = ensureDraftEntry(key);
+      const origDx = c.dx || 0;
+      const origDy = c.dy || 0;
+      const bounds = getBtnBoundsInApp(btnEl);
+      const box = getAppBox();
+      const margin = 6;
+      hudDrag = {
+        pointerId: e.pointerId,
+        key,
+        el: btnEl,
+        start: toAppPoint(e.clientX, e.clientY),
+        origDx,
+        origDy,
+        minDx: Math.round(origDx + (margin - bounds.left)),
+        maxDx: Math.round(origDx + (box.w - margin - bounds.right)),
+        minDy: Math.round(origDy + (margin - bounds.top)),
+        maxDy: Math.round(origDy + (box.h - margin - bounds.bottom)),
+      };
+      btnEl.classList.add('hud-dragging');
+      try { btnEl.setPointerCapture(e.pointerId); } catch {}
+      applyHudLayout(hudDraft);
+      refreshHudEditUI();
+    }, true);
+
+    const onMove = (e) => {
+      if (!hudEditing || !hudDrag || e.pointerId !== hudDrag.pointerId) return;
+      e.preventDefault();
+      const pt = toAppPoint(e.clientX, e.clientY);
+      const rawDx = Math.round(hudDrag.origDx + (pt.x - hudDrag.start.x));
+      const rawDy = Math.round(hudDrag.origDy + (pt.y - hudDrag.start.y));
+      const c = ensureDraftEntry(hudDrag.key);
+      c.dx = Math.max(hudDrag.minDx, Math.min(hudDrag.maxDx, rawDx));
+      c.dy = Math.max(hudDrag.minDy, Math.min(hudDrag.maxDy, rawDy));
+      hudDrag.el.style.setProperty('--bx', c.dx + 'px');
+      hudDrag.el.style.setProperty('--by', c.dy + 'px');
+    };
+    const onEnd = (e) => {
+      if (!hudDrag || e.pointerId !== hudDrag.pointerId) return;
+      hudDrag.el.classList.remove('hud-dragging');
+      try { hudDrag.el.releasePointerCapture(e.pointerId); } catch {}
+      hudDrag = null;
+      refreshHudEditUI();
+    };
+    window.addEventListener('pointermove', onMove, { passive: false });
+    window.addEventListener('pointerup', onEnd);
+    window.addEventListener('pointercancel', onEnd);
   }
 
   async function toggleLandscape() {
@@ -2091,7 +2533,9 @@ const App = (() => {
     window.addEventListener('resize', syncViewportLayout);
     window.addEventListener('orientationchange', () => setTimeout(syncViewportLayout, 160));
     document.addEventListener('fullscreenchange', () => setTimeout(syncViewportLayout, 120));
+    bindHudEditorDrag();
     syncViewportLayout();
+    applyHudLayout();
     const curH = getCurrentHero();
     mascotLine = (curH.lines && curH.lines[0]) || WHALE_LINES.lobby[0];
     renderLobby();
@@ -2163,10 +2607,12 @@ const App = (() => {
         save = {
           ...base,
           ...res.saveData,
+          hudLayout: normalizeHudLayout(res.saveData.hudLayout || save.hudLayout),
           equipped: { ...base.equipped, ...(res.saveData.equipped || {}) },
           stats: { ...base.stats, ...(res.saveData.stats || {}) },
         };
         persist(true);
+        applyHudLayout();
       }
       if (typeof Net !== 'undefined') Net.setName(displayNickname(save.nickname,res.username));
       announceEntry();
@@ -2201,10 +2647,12 @@ const App = (() => {
         save = {
           ...base,
           ...res.saveData,
+          hudLayout: normalizeHudLayout(res.saveData.hudLayout || save.hudLayout),
           equipped: { ...base.equipped, ...(res.saveData.equipped || {}) },
           stats: { ...base.stats, ...(res.saveData.stats || {}) },
         };
         persist(true);
+        applyHudLayout();
       }
       Net.setName(displayNickname(save.nickname,res.username || Cloud.getSession().username));
       showToast('⬇️ 已从云端拉取最新存档！', 'good', 2200);
@@ -2270,10 +2718,12 @@ const App = (() => {
       save = {
         ...base,
         ...parsed,
+        hudLayout: normalizeHudLayout(parsed.hudLayout || save.hudLayout),
         equipped: { ...base.equipped, ...(parsed.equipped || {}) },
         stats: { ...base.stats, ...(parsed.stats || {}) },
       };
       persist();
+      applyHudLayout();
       Net.setName(displayNickname(save.nickname,Cloud.getSession().username || Net.myName));
       showToast('🎉 存档码导入成功！进度已恢复', 'good', 2600);
       renderLobby();
@@ -2323,6 +2773,18 @@ const App = (() => {
     launchRaid,
     toggleBagModal,
     toggleHelpModal,
+    openHudCustomizer,
+    closeHudCustomizer,
+    toggleHudPanelCollapse,
+    resetHudLayout,
+    applyHudPreset,
+    toggleHudFlag,
+    setHudGlobal,
+    setSelectedHudScale,
+    toggleSelectedHudHidden,
+    showAllHudButtons,
+    resetSelectedHudBtn,
+    normalizeHudLayout,
     testCloudApi,
     cloudRegister,
     cloudLogin,

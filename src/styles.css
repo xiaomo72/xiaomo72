@@ -1687,3 +1687,108 @@ button.loot-pic:focus-visible {outline:3px solid #0cd4cf;outline-offset:2px}
 .warning-options button{flex:1;min-height:42px;font-weight:800;font-size:13px;padding:6px 2px;cursor:pointer;border-radius:10px;background:white;border:1px solid #87acc7;color:#294a66}
 .warning-options button[aria-pressed=true]{background:#096383;color:#fff;border-color:#083c60;box-shadow:0 2px #083c60}
 .warning-options button:last-child[aria-pressed=true]{background:#924507;border-color:#643309;box-shadow:0 2px #643309}
+
+/* 自定义战斗局内按键与布局编辑器 */
+.hud-layout-card{
+  margin:10px 0;padding:10px 12px;background:#f0f9ff;border:1.5px solid #94c7df;border-radius:15px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#163453;
+}
+.hud-layout-card small{display:block;color:#486078;font-size:11.5px;margin-top:2px;font-weight:700}
+
+.hud-bottom .action-pad{
+  pointer-events:none;
+  gap:calc(8px * max(1,var(--hud-scale,1)));
+}
+.hud-bottom [data-hud-btn]{
+  pointer-events:auto;
+  position:relative;left:var(--bx,0px);top:var(--by,0px);
+  scale:calc(var(--hud-scale,1) * var(--bs,1));
+  opacity:var(--hud-alpha,0.92);
+  touch-action:none;
+}
+.hud-bottom.hud-mirror{flex-direction:row-reverse}
+.hud-bottom.hud-mirror .action-pad{direction:rtl}
+.hud-bottom.hud-mirror .action-pad > *{direction:ltr}
+@media(max-width:780px){
+  body:not(.compact-landscape) .hud-bottom.hud-mirror .weapon-hud{align-items:flex-end;text-align:right}
+}
+.hud-bottom [data-hud-hidden="1"]{display:none!important}
+
+#raidView.hud-editing.preview-bg{
+  background:
+    radial-gradient(circle at 50% 48%, rgba(56,189,248,0.16), transparent 60%),
+    repeating-linear-gradient(0deg, rgba(148,163,184,0.08) 0 1px, transparent 1px 44px),
+    repeating-linear-gradient(90deg, rgba(148,163,184,0.08) 0 1px, transparent 1px 44px),
+    linear-gradient(160deg,#08203e 0%,#0b3b5e 52%,#0c1f3c 100%);
+}
+#raidView.hud-editing .hud-top,
+#raidView.hud-editing #lootDrawer{pointer-events:none;opacity:0.4}
+#raidView.hud-editing .hud-bottom{z-index:41}
+#raidView.hud-editing [data-hud-btn]{
+  cursor:grab;
+  outline:2px dashed rgba(125,211,252,0.88);
+  outline-offset:2px;
+  opacity:0.98!important;
+  z-index:42;
+}
+#raidView.hud-editing [data-hud-btn].hud-dragging{cursor:grabbing;z-index:46}
+#raidView.hud-editing [data-hud-btn].hud-selected{
+  outline:3px solid #fde047;
+  box-shadow:0 0 0 4px rgba(250,204,21,0.34),0 4px 16px rgba(0,0,0,0.45);
+  z-index:45;
+}
+#raidView.hud-editing [data-hud-hidden="1"]{
+  display:flex!important;
+  opacity:0.34!important;
+  filter:grayscale(0.55);
+  outline-color:#fca5a5;
+}
+
+#hudEditOverlay{
+  position:absolute;inset:0;z-index:35;pointer-events:none;
+}
+.hud-zone-guides{
+  position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;pointer-events:none;
+}
+.hud-zone-guide{
+  display:flex;align-items:center;justify-content:center;
+  border-right:1.5px dashed rgba(125,211,252,0.28);
+  color:rgba(224,242,254,0.42);font-size:13px;font-weight:900;text-align:center;padding:12px;
+}
+.hud-zone-guide:last-child{border-right:none}
+
+.hud-edit-panel{
+  position:absolute;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+  width:min(94%,490px);pointer-events:auto;
+  background:rgba(12,30,58,0.94);color:#f8fafc;
+  border:2px solid #7dd3fc;border-radius:16px;padding:10px 12px;
+  box-shadow:0 12px 32px rgba(2,12,27,0.55);
+  max-height:56%;overflow-y:auto;
+}
+.hud-edit-panel.collapsed .hud-edit-body{display:none}
+.hud-edit-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.hud-edit-head strong{font-size:13.5px;color:#e0f2fe}
+.hud-edit-actions{display:flex;gap:5px;flex-wrap:wrap}
+.hud-edit-actions .btn{padding:5px 9px;font-size:11.5px;min-height:30px}
+.hud-edit-body{margin-top:8px;display:flex;flex-direction:column;gap:7px;font-size:12px}
+.hud-edit-tip{color:#bae6fd;font-size:11px;line-height:1.4}
+.hud-edit-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.hud-edit-label{color:#93c5fd;font-weight:900;font-size:11.5px;min-width:52px}
+.hud-edit-chips{display:flex;gap:5px;flex-wrap:wrap}
+.hud-edit-chips .btn{padding:4px 8px;font-size:11px;min-height:28px}
+.hud-edit-sliders{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hud-edit-sliders label,.hud-inspector-ctrl label{
+  display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:800;color:#e2e8f0;
+}
+.hud-edit-sliders input,.hud-inspector-ctrl input{width:100%;accent-color:#38bdf8}
+.hud-btn-inspector{
+  padding:7px 9px;border-radius:11px;background:rgba(30,58,95,0.75);border:1.5px solid rgba(125,211,252,0.45);
+  display:flex;flex-direction:column;gap:6px;
+}
+.hud-inspector-name{font-weight:900;color:#fde047;font-size:12px}
+.hud-inspector-ctrl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hud-inspector-ctrl label{flex:1;min-width:130px}
+.hud-inspector-ctrl .btn{padding:5px 9px;font-size:11px;min-height:30px}
+body.compact-landscape .hud-edit-panel{top:6px;width:min(82%,560px);padding:8px 10px;max-height:52%}
+body.compact-landscape .hud-edit-tip{display:none}
+

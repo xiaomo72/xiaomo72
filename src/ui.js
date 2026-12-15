@@ -1,43 +1,46 @@
 // ==================== 《鲸渊搜打撤》大厅整备、仓库、商店与 HUD 控制器 ====================
 const App = (() => {
   const HUD_BTNS = {
-    fire:     { id: 'fireBtn',     label: '🔥 开火',       required: true },
-    skill:    { id: 'skillBtn',    label: '🐳 技能 E',     required: false },
-    dash:     { id: 'dashBtn',     label: '💨 闪避',       required: false },
-    reload:   { id: 'reloadBtn',   label: '🔄 换弹',       required: false },
-    heal:     { id: 'healBtn',     label: '🍪 吃药 Q',     required: false },
-    interact: { id: 'interactBtn', label: '📦 搜刮',       required: true },
-    dose:     { id: 'doseStrip',   label: '💊 快捷药品条', required: false },
-    bag:      { id: 'bagBtn',      label: '🎒 背包',       required: true },
-    armor:    { id: 'quickArmor',  label: '🛡️ 修甲',       required: false },
+    fire:     { id: 'fireBtn',     label: '🔥 开火',       short: '🔥开火', required: true },
+    skill:    { id: 'skillBtn',    label: '🐳 技能 E',     short: '🐳技能', required: false },
+    dash:     { id: 'dashBtn',     label: '💨 闪避',       short: '💨闪避', required: false },
+    reload:   { id: 'reloadBtn',   label: '🔄 换弹',       short: '🔄换弹', required: false },
+    heal:     { id: 'healBtn',     label: '🍪 吃药 Q',     short: '🍪吃药', required: false },
+    interact: { id: 'interactBtn', label: '📦 搜刮',       short: '📦搜刮', required: true },
+    dose:     { id: 'doseStrip',   label: '💊 快捷药品条', short: '💊药品', required: false },
+    bag:      { id: 'bagBtn',      label: '🎒 背包',       short: '🎒背包', required: true },
+    armor:    { id: 'quickArmor',  label: '🛡️ 修甲',       short: '🛡️修甲', required: false },
   };
 
   function defaultHudLayout() {
-    return { mirror: false, swapStick: false, scale: 1, opacity: 0.92, portrait: {}, landscape: {} };
+    return { v: 2, mirror: false, swapStick: false, opacity: 0.92, portrait: {}, landscape: {} };
   }
 
   function normalizeHudLayout(raw) {
     const base = defaultHudLayout();
     if (!raw || typeof raw !== 'object') return base;
     const clampNum = (v, lo, hi, def) => (typeof v === 'number' && Number.isFinite(v)) ? Math.max(lo, Math.min(hi, v)) : def;
+    const legacyScale = !(raw.v >= 2) && typeof raw.scale === 'number' && Number.isFinite(raw.scale) && Math.abs(raw.scale - 1) > 0.001
+      ? clampNum(raw.scale, 0.75, 1.35, 1)
+      : 1;
     const out = {
+      v: 2,
       mirror: Boolean(raw.mirror),
       swapStick: Boolean(raw.swapStick),
-      scale: Math.round(clampNum(raw.scale, 0.75, 1.35, 1) * 20) / 20,
       opacity: Math.round(clampNum(raw.opacity, 0.35, 1, 0.92) * 20) / 20,
       portrait: {},
       landscape: {},
     };
     for (const orient of ['portrait', 'landscape']) {
-      const src = raw[orient];
-      if (!src || typeof src !== 'object') continue;
+      const src = raw[orient] && typeof raw[orient] === 'object' ? raw[orient] : {};
       for (const [key, meta] of Object.entries(HUD_BTNS)) {
-        const c = src[key];
-        if (!c || typeof c !== 'object') continue;
-        const dx = Math.round(clampNum(c.dx, -1200, 1200, 0));
-        const dy = Math.round(clampNum(c.dy, -1200, 1200, 0));
-        const s = Math.round(clampNum(c.s, 0.7, 1.5, 1) * 20) / 20;
-        const hidden = meta.required ? false : Boolean(c.hidden);
+        const c = src[key] && typeof src[key] === 'object' ? src[key] : null;
+        if (!c && legacyScale === 1) continue;
+        const dx = c ? Math.round(clampNum(c.dx, -1200, 1200, 0)) : 0;
+        const dy = c ? Math.round(clampNum(c.dy, -1200, 1200, 0)) : 0;
+        const rawS = (c ? clampNum(c.s, 0.65, 1.6, 1) : 1) * legacyScale;
+        const s = Math.round(clampNum(rawS, 0.65, 1.6, 1) * 20) / 20;
+        const hidden = meta.required ? false : Boolean(c && c.hidden);
         if (dx !== 0 || dy !== 0 || s !== 1 || hidden) {
           out[orient][key] = { dx, dy, s, hidden };
         }
@@ -83,7 +86,6 @@ const App = (() => {
     };
   }
 
-  const RENAME_FEE = 50000;
   let save = loadSave();
   let activeTab = 'deploy', shopPage='med', ownedOnly=false;
   let mascotMood = 'default';
@@ -351,13 +353,14 @@ const App = (() => {
 
   function warningOptions(){
     const on=save.warnings===true;
+    const pct=Math.round(WARNING_DROP_RATE*100);
     return `<section class="warning-options">
       <header><strong>怪物攻击预警</strong><small>个人设置 · 开局锁定</small></header>
       <div role="group" aria-label="怪物攻击预警">
         <button aria-pressed="${!on}" onclick="App.setWarnings(false)">关闭 · 正常爆率</button>
         <button aria-pressed="${on}" onclick="App.setWarnings(true)">开启 · 爆率 ×${WARNING_DROP_RATE}</button>
       </div>
-      <p>${on?'显示攻击范围和倒计时。所有掉落含保底、至宝各保留 60%，可能空箱。':'不显示攻击范围和倒计时，保留当前难度的全部掉落。'}</p>
+      <p>${on?`显示攻击范围和倒计时。所有掉落含保底、至宝各保留 ${pct}%，可能空箱。`:'不显示攻击范围和倒计时，保留当前难度的全部掉落。'}</p>
     </section>`;
   }
   function setWarnings(on){
@@ -376,11 +379,10 @@ const App = (() => {
     const customCount = Object.keys(h[orient] || {}).length;
     const parts = [
       h.mirror ? '左手镜像' : '惯用右手',
-      `大小 ${Math.round(h.scale * 100)}%`,
       `透明 ${Math.round(h.opacity * 100)}%`,
+      customCount ? `已独立调整 ${customCount} 键` : '各键独立大小/摆位',
     ];
     if (h.swapStick) parts.push('摇杆互换');
-    if (customCount) parts.push(`已微调 ${customCount} 键`);
     return parts.join(' · ');
   }
 
@@ -443,7 +445,7 @@ const App = (() => {
         <div>
           <div style="font-size:15px;font-weight:900;">
             ${selectedMap.name} · <span style="color:${selectedDiff.color}">${selectedDiff.icon}${selectedDiff.name}</span>
-            <span style="font-size:12.5px;color:#b45309;margin-left:6px;">估值 x${combinedLootMult} · 难度爆率 ×${selectedDiff.rarityMult}${save.warnings===true?' · 预警 ×0.6':''}${selectedDiff.safeBonus > 0 ? ` · 保险柜+${selectedDiff.safeBonus}` : ''}</span>
+            <span style="font-size:12.5px;color:#b45309;margin-left:6px;">估值 x${combinedLootMult} · 难度爆率 ×${selectedDiff.rarityMult}${save.warnings===true?` · 预警 ×${WARNING_DROP_RATE}`:''}${selectedDiff.safeBonus > 0 ? ` · 保险柜+${selectedDiff.safeBonus}` : ''}</span>
           </div>
         </div>
         <button class="btn btn-primary btn-deploy" onclick="App.launchRaid()">
@@ -712,7 +714,7 @@ const App = (() => {
   function renderSkinsTab(panel) {
     const viewHero = HERO_BY_ID[skinViewHeroId] || HEROES[0];
     const heroSkins = SKINS.filter(s => (s.heroId || 'whale') === viewHero.id);
-    const heroPrice = 68000;
+    const heroPrice = HERO_UNLOCK_PRICE;
     const isHeroOwned = save.ownedHeroes.includes(viewHero.id);
 
     panel.innerHTML = `
@@ -1208,7 +1210,7 @@ const App = (() => {
 
   function unlockHero(heroId) {
     const h = HERO_BY_ID[heroId];
-    const price = 68000;
+    const price = HERO_UNLOCK_PRICE;
     if (!h || save.ownedHeroes.includes(heroId) || save.money < price) return;
     save.money -= price;
     applyStarterHero(heroId);
@@ -1617,13 +1619,17 @@ const App = (() => {
     });
   }
 
+  function setText(el, val) {
+    if (el && el.textContent !== val) el.textContent = val;
+  }
+
   // ==================== 局内 HUD 同步 ====================
   function updateHUD(h) {
     if (!h) return;
     $('hpBar').style.width = `${Math.max(0, (h.hp / h.maxHp) * 100)}%`;
-    $('hpText').textContent = `${h.hp}/${h.maxHp}`;
+    setText($('hpText'), `${h.hp}/${h.maxHp}`);
     $('shBar').style.width = `${h.maxShield ? Math.max(0, (h.shield / h.maxShield) * 100) : 0}%`;
-    $('shText').textContent = `${h.shield}/${h.maxShield}`;
+    setText($('shText'), `${h.shield}/${h.maxShield}`);
 
     const mm = String(Math.floor(h.timeLeft / 60)).padStart(2, '0');
     const ss = String(h.timeLeft % 60).padStart(2, '0');
@@ -1637,46 +1643,46 @@ const App = (() => {
     timerEl.classList.toggle('urgent', h.timeLeft <= 45);
 
     const raidValue = `💰${formatMoney(h.totalValue)}  🎒${h.bagCount}/${h.bagSlots}  🔒${h.safeCount}/${h.safeSlots}`;
-    if ($('raidValText').textContent !== raidValue) $('raidValText').textContent = raidValue;
-    $('weaponHudText').textContent = `${h.weaponIcon} ${h.weaponName}`;
-    $('ammoText').textContent = h.reloading ? '换弹中...' : `${h.ammo} / ${h.magSize}`;
+    setText($('raidValText'), raidValue);
+    setText($('weaponHudText'), `${h.weaponIcon} ${h.weaponName}`);
+    setText($('ammoText'), h.reloading ? '换弹中...' : `${h.ammo} / ${h.magSize}`);
     const wDurEl = $('weaponDurHud');
     if (wDurEl && h.weaponMaxDurability) {
       const wp = Math.round((h.weaponDurability / h.weaponMaxDurability) * 100);
-      wDurEl.textContent = `🔧 ${h.weaponDurability}/${h.weaponMaxDurability}`;
-      wDurEl.style.color = wp <= 0 ? '#ef4444' : wp <= 30 ? '#fbbf24' : '#93c5fd';
+      setText(wDurEl, `🔧 ${h.weaponDurability}/${h.weaponMaxDurability}`);
+      const wc = wp <= 0 ? '#ef4444' : wp <= 30 ? '#fbbf24' : '#93c5fd';
+      if (wDurEl.style.color !== wc) wDurEl.style.color = wc;
     }
     const aDurEl = $('armorDurHud');
     if (aDurEl && h.armorMaxDurability) {
       const ap = Math.round((h.armorDurability / h.armorMaxDurability) * 100);
-      aDurEl.textContent = `🛡️ 甲耐 ${h.armorDurability}/${h.armorMaxDurability}`;
-      aDurEl.style.color = ap <= 0 ? '#ef4444' : ap <= 30 ? '#fbbf24' : '#cbd5e1';
+      setText(aDurEl, `🛡️ 甲耐 ${h.armorDurability}/${h.armorMaxDurability}`);
+      const ac = ap <= 0 ? '#ef4444' : ap <= 30 ? '#fbbf24' : '#cbd5e1';
+      if (aDurEl.style.color !== ac) aDurEl.style.color = ac;
     }
     MEDICINES.forEach((m,i)=>{
       const btn=$('dose'+i), count=h.medicines[m.id]||0;
       const cd=m.seconds && h.boostLeft>0 ? h.boostLeft : h.medicineCd;
       const label=m.label+(cd && count ? ' '+cd+'s' : '×'+count);
-      if (btn.textContent!==label) btn.textContent=label;
+      setText(btn, label);
       const disabled=!count || cd>0;
       if (btn.disabled!==disabled) btn.disabled=disabled;
     });
-    $('medBadge').textContent = `吃药×${h.medkits}`;
+    setText($('medBadge'), `吃药×${h.medkits}`);
     const kit = findUsableRepairKit(h.armorTier);
-    $('quickArmor').textContent = '修甲' + (kit ? '×' + save.repairKits[kit.id] : '×0');
+    setText($('quickArmor'), '修甲' + (kit ? '×' + save.repairKits[kit.id] : '×0'));
     $('squadHud').classList.toggle('hidden', !h.duo);
-    if (h.duo) $('squadHud').textContent = h.duo;
+    if (h.duo) setText($('squadHud'), h.duo);
     if (h.heroDef) {
-      const si = $('skillBtnIcon');
-      const sl = $('skillBtnLabel');
-      if (si) si.textContent = h.heroDef.skillIcon || '🐳';
-      if (sl) sl.textContent = (h.heroDef.skillName || '技能').slice(0, 2) + 'E';
+      setText($('skillBtnIcon'), h.heroDef.skillIcon || '🐳');
+      setText($('skillBtnLabel'), (h.heroDef.skillName || '技能').slice(0, 2) + 'E');
     }
 
     // 撤离读条横幅
     const exEl = $('extractBanner');
     if (h.extracting) {
       exEl.classList.remove('hidden');
-      $('extractBannerText').textContent = `🐳 正在撤离：${h.extractZoneName}（${h.extractLeft}s）`;
+      setText($('extractBannerText'), `🐳 正在撤离：${h.extractZoneName}（${h.extractLeft}s）`);
       $('extractBarFill').style.width = `${Math.min(100, h.extractPct * 100)}%`;
     } else {
       exEl.classList.add('hidden');
@@ -1684,20 +1690,20 @@ const App = (() => {
 
     // 技能冷却遮罩
     const dashCdEl = $('dashCdOverlay');
-    if (h.dashCd > 0) { dashCdEl.classList.remove('hidden'); dashCdEl.textContent = h.dashCd.toFixed(1); }
+    if (h.dashCd > 0) { dashCdEl.classList.remove('hidden'); setText(dashCdEl, h.dashCd.toFixed(1)); }
     else dashCdEl.classList.add('hidden');
 
     const skillCdEl = $('skillCdOverlay');
-    if (h.skillCd > 0) { skillCdEl.classList.remove('hidden'); skillCdEl.textContent = Math.ceil(h.skillCd); }
+    if (h.skillCd > 0) { skillCdEl.classList.remove('hidden'); setText(skillCdEl, String(Math.ceil(h.skillCd))); }
     else skillCdEl.classList.add('hidden');
 
     // 附近有箱子时高亮搜刮按钮
     const interBtn = $('interactBtn');
     interBtn.classList.toggle('interact', h.canInteract);
     interBtn.style.setProperty('--unlock', (h.unlockRatio * 360) + 'deg');
-    $('interactBtnLabel').textContent = h.locked ? (h.unlockRatio ? (3 * (1 - h.unlockRatio)).toFixed(1) + 's' : '按住3s') : h.canInteract ? '搜刮!' : '搜刮';
+    setText($('interactBtnLabel'), h.locked ? (h.unlockRatio ? (3 * (1 - h.unlockRatio)).toFixed(1) + 's' : '按住3s') : h.canInteract ? '搜刮!' : '搜刮');
 
-    $('autoAimBtn').textContent = h.autoAim ? '🎯锁敌:开' : '🎯锁敌:关';
+    setText($('autoAimBtn'), h.autoAim ? '🎯锁敌:开' : '🎯锁敌:关');
 
     if (bagModalOpen) renderBagModal(h);
   }
@@ -1966,7 +1972,7 @@ const App = (() => {
 
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
         <span class="pill">🗺️ ${res.mapDef.name}</span>
-        <span class="pill">${res.warnings?'预警开启 · 爆率 ×0.6':'预警关闭 · 正常爆率'}</span>
+        <span class="pill">${res.warnings?`预警开启 · 爆率 ×${WARNING_DROP_RATE}`:'预警关闭 · 正常爆率'}</span>
         ${res.diffDef ? `<span class="pill" style="background:${res.diffDef.bg};color:${res.diffDef.color};border-color:${res.diffDef.color};">${res.diffDef.icon} ${res.diffDef.name}难度</span>` : ''}
         <span class="pill">🎯 击败怪物：${res.kills}</span>
         ${res.duo ? `<span class="pill">${res.duo}</span>` : ''}
@@ -2089,7 +2095,6 @@ const App = (() => {
     const h = normalizeHudLayout(rawLayout);
     const bottom = $('hudBottom');
     if (bottom) {
-      bottom.style.setProperty('--hud-scale', String(h.scale));
       bottom.style.setProperty('--hud-alpha', String(h.opacity));
       bottom.classList.toggle('hud-mirror', !!h.mirror);
     }
@@ -2140,17 +2145,22 @@ const App = (() => {
       zR.textContent = hudDraft.swapStick ? '🕹️ 右半屏：移动摇杆区' : '🎯 右半屏：瞄准摇杆区';
     }
 
-    const gs = $('hudGlobalScale'), gsv = $('hudGlobalScaleVal');
-    if (gs && gsv) {
-      const pct = Math.round(hudDraft.scale * 100);
-      gs.value = String(pct);
-      gsv.textContent = pct + '%';
-    }
     const go = $('hudGlobalOpacity'), gov = $('hudGlobalOpacityVal');
     if (go && gov) {
       const pct = Math.round(hudDraft.opacity * 100);
       go.value = String(pct);
       gov.textContent = pct + '%';
+    }
+
+    const picker = $('hudBtnPicker');
+    if (picker) {
+      picker.innerHTML = Object.entries(HUD_BTNS).map(([key, meta]) => {
+        const c = hudDraft[orient][key] || { dx: 0, dy: 0, s: 1, hidden: false };
+        const pct = Math.round((c.s || 1) * 100);
+        const badge = c.hidden ? '<small>隐</small>' : (pct !== 100 ? `<small>${pct}%</small>` : '');
+        const cls = `hud-pick-chip${hudSelectedKey === key ? ' active' : ''}${c.hidden ? ' is-hidden' : ''}`;
+        return `<button type="button" class="${cls}" onclick="App.selectHudBtn('${key}')">${meta.short}${badge}</button>`;
+      }).join('');
     }
 
     const hasHidden = Object.values(hudDraft[orient] || {}).some(v => v && v.hidden);
@@ -2160,17 +2170,18 @@ const App = (() => {
     const selName = $('hudSelName');
     const selCtrl = $('hudSelControls');
     if (!hudSelectedKey || !HUD_BTNS[hudSelectedKey]) {
-      if (selName) selName.textContent = '拖动或轻点下方任意按键进行单键微调';
+      if (selName) selName.textContent = '拖动或轻点任意按键进行独立大小与摆位微调';
       if (selCtrl) selCtrl.classList.add('hidden');
       return;
     }
     const meta = HUD_BTNS[hudSelectedKey];
     const cfg = hudDraft[orient][hudSelectedKey] || { dx: 0, dy: 0, s: 1, hidden: false };
-    if (selName) selName.textContent = `已选中：${meta.label}${meta.required ? '（核心必留）' : (cfg.hidden ? '（已隐藏）' : '')}`;
+    const pct = Math.round((cfg.s || 1) * 100);
+    const posNote = (cfg.dx || cfg.dy) ? ` · 偏移(${cfg.dx || 0},${cfg.dy || 0})` : '';
+    if (selName) selName.textContent = `已选中：${meta.label} · ${pct}%${posNote}${meta.required ? ' · 核心必留' : (cfg.hidden ? ' · 已隐藏' : '')}`;
     if (selCtrl) selCtrl.classList.remove('hidden');
     const bs = $('hudBtnScale'), bsv = $('hudBtnScaleVal');
     if (bs && bsv) {
-      const pct = Math.round((cfg.s || 1) * 100);
       bs.value = String(pct);
       bsv.textContent = pct + '%';
     }
@@ -2248,6 +2259,14 @@ const App = (() => {
     if (btn) btn.textContent = hudPanelCollapsed ? '展开面板' : '收起';
   }
 
+  function selectHudBtn(key) {
+    if (!hudEditing || !hudDraft || !HUD_BTNS[key]) return;
+    SFX.uiClick();
+    hudSelectedKey = key;
+    applyHudLayout(hudDraft);
+    refreshHudEditUI();
+  }
+
   function resetHudLayout() {
     if (!hudEditing || !hudDraft) return;
     SFX.uiClick();
@@ -2255,7 +2274,6 @@ const App = (() => {
     hudDraft[orient] = {};
     hudDraft.mirror = false;
     hudDraft.swapStick = false;
-    hudDraft.scale = 1;
     hudDraft.opacity = 0.92;
     applyHudLayout(hudDraft);
     refreshHudEditUI();
@@ -2270,17 +2288,20 @@ const App = (() => {
     if (name === 'default') {
       hudDraft.mirror = false;
       hudDraft.swapStick = false;
-      hudDraft.scale = 1;
       hudDraft.opacity = 0.92;
     } else if (name === 'mirror') {
       hudDraft.mirror = true;
       hudDraft.swapStick = true;
-      hudDraft.scale = 1;
       hudDraft.opacity = 0.92;
     } else if (name === 'large') {
-      hudDraft.scale = 1.15;
       hudDraft.opacity = 0.95;
-      hudDraft[orient].fire = { dx: 0, dy: 0, s: 1.15, hidden: false };
+      const presetSizes = {
+        fire: 1.25, skill: 1.15, dash: 1.15, interact: 1.15,
+        heal: 1.1, reload: 1.05, dose: 1.05, bag: 1.05, armor: 1.05,
+      };
+      for (const [k, s] of Object.entries(presetSizes)) {
+        hudDraft[orient][k] = { dx: 0, dy: 0, s, hidden: false };
+      }
     }
     applyHudLayout(hudDraft);
     refreshHudEditUI();
@@ -2296,6 +2317,7 @@ const App = (() => {
 
   function setHudGlobal(key, val) {
     if (!hudEditing || !hudDraft) return;
+    if (key !== 'opacity') return;
     hudDraft[key] = Number(val);
     hudDraft = normalizeHudLayout(hudDraft);
     applyHudLayout(hudDraft);
@@ -2305,7 +2327,17 @@ const App = (() => {
   function setSelectedHudScale(val) {
     if (!hudEditing || !hudDraft || !hudSelectedKey) return;
     const c = ensureDraftEntry(hudSelectedKey);
-    c.s = Math.max(0.7, Math.min(1.5, Math.round(Number(val) * 20) / 20));
+    c.s = Math.max(0.65, Math.min(1.6, Math.round(Number(val) * 20) / 20));
+    applyHudLayout(hudDraft);
+    refreshHudEditUI();
+  }
+
+  function stepSelectedHudScale(delta) {
+    if (!hudEditing || !hudDraft || !hudSelectedKey) return;
+    SFX.uiClick();
+    const c = ensureDraftEntry(hudSelectedKey);
+    const next = Math.max(0.65, Math.min(1.6, Math.round(((c.s || 1) + Number(delta)) * 20) / 20));
+    c.s = next;
     applyHudLayout(hudDraft);
     refreshHudEditUI();
   }
@@ -2411,6 +2443,9 @@ const App = (() => {
     window.addEventListener('pointermove', onMove, { passive: false });
     window.addEventListener('pointerup', onEnd);
     window.addEventListener('pointercancel', onEnd);
+    window.addEventListener('keydown', (e) => {
+      if (hudEditing && e.key === 'Escape') closeHudCustomizer(false);
+    });
   }
 
   async function toggleLandscape() {
@@ -2776,11 +2811,13 @@ const App = (() => {
     openHudCustomizer,
     closeHudCustomizer,
     toggleHudPanelCollapse,
+    selectHudBtn,
     resetHudLayout,
     applyHudPreset,
     toggleHudFlag,
     setHudGlobal,
     setSelectedHudScale,
+    stepSelectedHudScale,
     toggleSelectedHudHidden,
     showAllHudButtons,
     resetSelectedHudBtn,

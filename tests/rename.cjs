@@ -18,16 +18,16 @@ function client(money) {
   return {fields,storage,net,save:()=>stored,writes:()=>writes,
     rename(value){fields.playerNameInput={value};app.changePlayerName();}};
 }
-const poor=client(49999);
+const poor=client(87999);
 poor.rename('白鲸');
 assert.equal(poor.writes(),0);
-const c=client(50000);
+const c=client(88000);
 for (const value of ['  ','蓝鲸 ','1234567890123','\u200b','<>']) c.rename(value);
 assert.equal(c.writes(),0);
 c.storage.fail=true;
 c.rename('白鲸');
 assert.equal(c.net.myName,'蓝鲸');
-assert.equal(c.save().money,50000);
+assert.equal(c.save().money,88000);
 c.storage.fail=false;
 c.rename(' 白鲸🐳 ');
 c.rename('第二次');
@@ -35,8 +35,8 @@ assert.equal(c.writes(),1);
 assert.equal(c.net.myName,'白鲸🐳');
 assert.equal(c.save().nickname,c.net.myName);
 assert.equal(c.save().money,0);
-const rich=client(150000);
+const rich=client(200000);
 rich.rename('星海');
 rich.rename('波浪');
-assert.equal(rich.save().money,100000);
+assert.equal(rich.save().money,112000);
 console.log('rename tests passed');

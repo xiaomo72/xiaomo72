@@ -1704,12 +1704,11 @@ button.loot-pic:focus-visible {outline:3px solid #0cd4cf;outline-offset:2px}
 
 .hud-bottom .action-pad{
   pointer-events:none;
-  gap:calc(8px * max(1,var(--hud-scale,1)));
 }
 .hud-bottom [data-hud-btn]{
   pointer-events:auto;
   position:relative;left:var(--bx,0px);top:var(--by,0px);
-  scale:calc(var(--hud-scale,1) * var(--bs,1));
+  scale:var(--bs,1);
   opacity:var(--hud-alpha,0.92);
   touch-action:none;
 }
@@ -1784,19 +1783,36 @@ button.loot-pic:focus-visible {outline:3px solid #0cd4cf;outline-offset:2px}
 .hud-edit-chips{display:flex;gap:5px;flex-wrap:wrap}
 .hud-edit-chips .btn{padding:4px 8px;font-size:11px;min-height:28px}
 .hud-edit-sliders{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hud-edit-sliders.single{grid-template-columns:1fr}
 .hud-edit-sliders label,.hud-inspector-ctrl label{
   display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:800;color:#e2e8f0;
 }
 .hud-edit-sliders input,.hud-inspector-ctrl input{width:100%;accent-color:#38bdf8}
+.hud-btn-picker{
+  display:flex;flex-wrap:wrap;gap:4px;
+}
+.hud-btn-picker .hud-pick-chip{
+  border:1.5px solid rgba(125,211,252,0.45);background:rgba(15,35,66,0.85);color:#dbeafe;
+  border-radius:9px;padding:3px 7px;font-size:11px;font-weight:800;cursor:pointer;
+  display:inline-flex;align-items:center;gap:3px;min-height:26px;
+}
+.hud-btn-picker .hud-pick-chip.active{
+  background:#0284c7;border-color:#fde047;color:#fff;box-shadow:0 0 0 1.5px #fde047;
+}
+.hud-btn-picker .hud-pick-chip.is-hidden{opacity:0.55;border-style:dashed;color:#fecaca}
+.hud-btn-picker .hud-pick-chip small{font-size:10px;color:#fde047;font-weight:900}
 .hud-btn-inspector{
   padding:7px 9px;border-radius:11px;background:rgba(30,58,95,0.75);border:1.5px solid rgba(125,211,252,0.45);
   display:flex;flex-direction:column;gap:6px;
 }
 .hud-inspector-name{font-weight:900;color:#fde047;font-size:12px}
-.hud-inspector-ctrl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.hud-inspector-ctrl label{flex:1;min-width:130px}
+.hud-inspector-ctrl{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.hud-size-stepper{flex:1;min-width:170px;display:flex;flex-direction:column;gap:3px}
+.hud-size-label{font-size:11px;font-weight:800;color:#e2e8f0}
+.hud-size-bar{display:flex;align-items:center;gap:6px}
+.hud-size-bar .btn{padding:2px 8px;min-height:26px;min-width:28px;font-size:14px;line-height:1}
 .hud-inspector-ctrl .btn{padding:5px 9px;font-size:11px;min-height:30px}
-body.compact-landscape .hud-edit-panel{top:6px;width:min(82%,560px);padding:8px 10px;max-height:52%}
+body.compact-landscape .hud-edit-panel{top:6px;width:min(86%,580px);padding:8px 10px;max-height:56%}
 body.compact-landscape .hud-edit-tip{display:none}
 
 
@@ -1981,7 +1997,7 @@ body.compact-landscape .hud-edit-tip{display:none}
           </div>
         </div>
         <div id="hudEditBody" class="hud-edit-body">
-          <div class="hud-edit-tip">拖动任意局内按钮自由摆位，轻点按钮可单独缩放或隐藏（竖屏与横屏分开保存）。</div>
+          <div class="hud-edit-tip">拖动任意按键自由摆位，每个按键大小完全独立设置（竖屏与横屏分开保存）。</div>
           <div class="hud-edit-row">
             <span class="hud-edit-label">快捷预设</span>
             <div class="hud-edit-chips">
@@ -1999,20 +2015,23 @@ body.compact-landscape .hud-edit-tip{display:none}
               <button type="button" class="btn btn-sm hidden" id="hudShowAllBtn" onclick="App.showAllHudButtons()">👁️ 恢复隐藏按钮</button>
             </div>
           </div>
-          <div class="hud-edit-sliders">
-            <label>整体大小 <strong id="hudGlobalScaleVal">100%</strong>
-              <input id="hudGlobalScale" type="range" min="75" max="135" step="5" value="100" oninput="App.setHudGlobal('scale', this.value / 100)">
-            </label>
-            <label>透明度 <strong id="hudGlobalOpacityVal">92%</strong>
+          <div class="hud-edit-sliders single">
+            <label>整体透明度 <strong id="hudGlobalOpacityVal">92%</strong>
               <input id="hudGlobalOpacity" type="range" min="35" max="100" step="5" value="92" oninput="App.setHudGlobal('opacity', this.value / 100)">
             </label>
           </div>
+          <div id="hudBtnPicker" class="hud-btn-picker" aria-label="选择要单独调整的按键"></div>
           <div id="hudBtnInspector" class="hud-btn-inspector">
-            <span class="hud-inspector-name" id="hudSelName">点击下方任意按键进行单键微调</span>
+            <span class="hud-inspector-name" id="hudSelName">点击任意按键进行单键大小与摆位调整</span>
             <div class="hud-inspector-ctrl hidden" id="hudSelControls">
-              <label>单键大小 <strong id="hudBtnScaleVal">100%</strong>
-                <input id="hudBtnScale" type="range" min="70" max="150" step="5" value="100" oninput="App.setSelectedHudScale(this.value / 100)">
-              </label>
+              <div class="hud-size-stepper">
+                <span class="hud-size-label">单键大小 <strong id="hudBtnScaleVal">100%</strong></span>
+                <div class="hud-size-bar">
+                  <button type="button" class="btn btn-sm" aria-label="缩小此键" onclick="App.stepSelectedHudScale(-0.05)">−</button>
+                  <input id="hudBtnScale" type="range" min="65" max="160" step="5" value="100" oninput="App.setSelectedHudScale(this.value / 100)">
+                  <button type="button" class="btn btn-sm" aria-label="放大此键" onclick="App.stepSelectedHudScale(0.05)">+</button>
+                </div>
+              </div>
               <button type="button" class="btn btn-sm" id="hudBtnHideToggle" onclick="App.toggleSelectedHudHidden()">👁️ 隐藏</button>
               <button type="button" class="btn btn-sm" onclick="App.resetSelectedHudBtn()">归位此键</button>
             </div>
@@ -2148,7 +2167,7 @@ body.compact-landscape .hud-edit-tip{display:none}
         </div>
         <div style="padding:10px 12px;border-radius:14px;background:#fff1f2;border:1.8px solid #fecdd3;">
           <div style="font-weight:900;color:#be123c;margin-bottom:4px;">⚔️ 4 档难度与爆率规则</div>
-          <strong>怪物攻击预警</strong>默认关闭。开启后显示危险区域、招式和倒计时，所有战利品和医疗箱补给各自按原概率 ×0.6 掉落，物品价值不变。联机仅影响自己，本局不能更改。<br/>
+          <strong>怪物攻击预警</strong>默认关闭。开启后显示危险区域、招式和倒计时，所有战利品和医疗箱补给各自按原概率 ×0.3 掉落，物品价值不变。联机仅影响自己，本局不能更改。<br/>
           战备分为主武器与护甲阶数之和，简单最多 4 分，普通最多 8 分，困难 6–12 分，高难 10–14 分。损坏装备只计入上限，组队逐人检查。<br/>数字键 1 回血、2 补盾、3 疾跑。每种每局最多带两份，共用 5 秒冷却，Q 仍用曲奇。<br/>
           联机海域长宽各增加 30%，有四处新建筑。电鳗擅长近身冲刺，水母释放环形冲击，蝠鲼会横移并远程攻击。<br/>
           难度越高，怪物的血量、伤害、射速与数量越强，但<strong>大金/大红爆率</strong>、<strong>宝物综合估值</strong>以及中心金库额外刷新的<strong>蓝鲸保险柜数量</strong>都会大幅提升！换装皮肤会在大厅立绘与局内小人同步变身。
@@ -2281,6 +2300,10 @@ const HEROES = [
 
 const HERO_BY_ID = Object.fromEntries(HEROES.map(h => [h.id, h]));
 
+const HERO_UNLOCK_PRICE = 128000;
+const SKIN_PRICE = 1280000;
+const RENAME_FEE = 88000;
+
 const SKINS = [
   // ===== 汐鲸 (whale) 5套皮肤 =====
   {
@@ -2299,7 +2322,7 @@ const SKINS = [
     id: 'butler', frame: 1, fxName: '怀表银针',
     heroId: 'whale',
     name: '深海汐鲸（经典执事）',
-    price: 790000,
+    price: SKIN_PRICE,
     defaultExpr: 'happy',
     desc: '银边燕尾西装配冰蓝领结、白手套和鎏金怀表链。',
     hairMain: '#476cb8', hairLight: '#76c7ff', hairDark: '#263a6b',
@@ -2311,7 +2334,7 @@ const SKINS = [
     id: 'sakura', frame: 2, fxName: '樱花飞雨',
     heroId: 'whale',
     name: '樱潮粉鲸（偶像水手裙）',
-    price: 790000,
+    price: SKIN_PRICE,
     defaultExpr: 'wink',
     desc: '草莓樱花渐层长发配五瓣樱花发饰，奶白粉樱水手百褶裙，俏皮眨眼 Wink！',
     hairMain: '#f472b6', hairLight: '#fbcfe8', hairDark: '#9d174d',
@@ -2323,7 +2346,7 @@ const SKINS = [
     id: 'aurora', frame: 3, fxName: '弦月极光',
     heroId: 'whale',
     name: '极光星海（星穹歌姬斗篷）',
-    price: 790000,
+    price: SKIN_PRICE,
     defaultExpr: 'serene',
     desc: '极光薄荷×梦幻紫长发配新月星饰，身披星空魔法斗篷，空灵沉静浅笑。',
     hairMain: '#6366f1', hairLight: '#5eead4', hairDark: '#312e81',
@@ -2335,7 +2358,7 @@ const SKINS = [
     id: 'royal', frame: 4, fxName: '王冠流金',
     heroId: 'whale',
     name: '鎏金皇家女仆（宫廷洛丽塔）',
-    price: 790000,
+    price: SKIN_PRICE,
     defaultExpr: 'smug',
     desc: '银白霜雪长发加冕迷你鎏金王冠，黑丝绒洛丽塔蓬蓬裙，得意小虎牙自信笑！',
     hairMain: '#94a3b8', hairLight: '#f8fafc', hairDark: '#334155',
@@ -2361,7 +2384,7 @@ const SKINS = [
     id: 'gpt_eclipse', frame: 6, fxName: '赤龙焰痕',
     heroId: 'gpt',
     name: '绯月墨龙（夜樱华服）',
-    price: 790000,
+    price: SKIN_PRICE,
     defaultExpr: 'cool',
     desc: '玄紫霜银长发配赤金龙角，深蓝暗金广袖龙袍，冷艳半眯凤眸！',
     hairMain: '#6d5bbd', hairLight: '#e9d5ff', hairDark: '#2e1065',
@@ -2387,7 +2410,7 @@ const SKINS = [
     id: 'gem_candy', frame: 8, fxName: '甜心糖霜',
     heroId: 'gemini',
     name: '蜜桃糖霜猫（甜心偶像）',
-    price: 790000,
+    price: SKIN_PRICE,
     defaultExpr: 'wink',
     desc: '淡粉奶油波浪发配蝴蝶结猫耳，奶白粉星小礼裙，超级甜美星星眨眼！',
     hairMain: '#f472b6', hairLight: '#fef08a', hairDark: '#be185d',
@@ -2413,7 +2436,7 @@ const SKINS = [
     id: 'claude_crimson', frame: 10, fxName: '绯红圣印',
     heroId: 'claude',
     name: '绯红执政官（星辉礼装）',
-    price: 790000,
+    price: SKIN_PRICE,
     defaultExpr: 'sharp',
     desc: '深绯焰色长发配金十字勋章，黑金红绒学士礼服，锐利自信的智者眼神！',
     hairMain: '#b91c1c', hairLight: '#fb923c', hairDark: '#450a0a',
@@ -2453,7 +2476,7 @@ const WEAPONS = [
     tier: 1,
     maxDurability: 110,
     icon: '🌸',
-    price: 38000,
+    price: 55000,
     damage: 16,
     fireRate: 0.16,
     magSize: 24,
@@ -2475,7 +2498,7 @@ const WEAPONS = [
     tier: 2,
     maxDurability: 120,
     icon: '🔫',
-    price: 75000,
+    price: 110000,
     damage: 28,
     fireRate: 0.14,
     magSize: 30,
@@ -2495,7 +2518,7 @@ const WEAPONS = [
     tier: 2,
     maxDurability: 120,
     icon: '🌊',
-    price: 118000,
+    price: 175000,
     damage: 17,
     fireRate: 0.56,
     magSize: 8,
@@ -2515,7 +2538,7 @@ const WEAPONS = [
     tier: 3,
     maxDurability: 140,
     icon: '❄️',
-    price: 175000,
+    price: 268000,
     damage: 15,
     fireRate: 0.09,
     magSize: 45,
@@ -2536,7 +2559,7 @@ const WEAPONS = [
     tier: 3,
     maxDurability: 140,
     icon: '⚡',
-    price: 250000,
+    price: 388000,
     damage: 98,
     fireRate: 0.70,
     magSize: 6,
@@ -2557,7 +2580,7 @@ const WEAPONS = [
     tier: 4,
     maxDurability: 160,
     icon: '🪼',
-    price: 340000,
+    price: 540000,
     damage: 36,
     fireRate: 0.21,
     magSize: 22,
@@ -2579,7 +2602,7 @@ const WEAPONS = [
     tier: 4,
     maxDurability: 180,
     icon: '🦈',
-    price: 460000,
+    price: 740000,
     damage: 22,
     fireRate: 0.072,
     magSize: 80,
@@ -2600,7 +2623,7 @@ const WEAPONS = [
     tier: 5,
     maxDurability: 180,
     icon: '🌟',
-    price: 620000,
+    price: 1020000,
     damage: 82,
     fireRate: 0.50,
     magSize: 10,
@@ -2621,7 +2644,7 @@ const WEAPONS = [
     tier: 5,
     maxDurability: 190,
     icon: '🏹',
-    price: 820000,
+    price: 1360000,
     damage: 66,
     fireRate: 0.35,
     magSize: 14,
@@ -2644,7 +2667,7 @@ const WEAPONS = [
     tier: 6,
     maxDurability: 210,
     icon: '💎',
-    price: 1080000,
+    price: 1850000,
     damage: 42,
     fireRate: 0.125,
     magSize: 36,
@@ -2665,7 +2688,7 @@ const WEAPONS = [
     tier: 6,
     maxDurability: 210,
     icon: '💥',
-    price: 1380000,
+    price: 2380000,
     damage: 112,
     fireRate: 0.56,
     magSize: 10,
@@ -2687,7 +2710,7 @@ const WEAPONS = [
     tier: 6,
     maxDurability: 220,
     icon: '🔱',
-    price: 1880000,
+    price: 3280000,
     damage: 48,
     fireRate: 0.32,
     magSize: 18,
@@ -2709,7 +2732,7 @@ const WEAPONS = [
     tier: 7,
     maxDurability: 260,
     icon: '👑',
-    price: 2880000,
+    price: 5280000,
     damage: 62,
     fireRate: 0.27,
     magSize: 24,
@@ -2733,74 +2756,74 @@ const WEAPONS = [
 
 // 保持原有装备索引，展示时按品阶排序。
 WEAPONS.push(
-  {id:'mint_skate',name:'薄荷飞鳐',type:'DUAL',tier:2,icon:'🌿',price:96000,maxDurability:120,
+  {id:'mint_skate',name:'薄荷飞鳐',type:'DUAL',tier:2,icon:'🌿',price:142000,maxDurability:120,
    damage:18,fireRate:.18,magSize:20,reloadTime:1.1,spread:.075,pellets:2,dual:true,speedMod:1.12,
    bulletSpeed:680,range:395,color:'#4ade80',tag:'2阶 · 双发疾行',desc:'移速 +12%，近距离双发，适合快速搜刮。'},
-  {id:'bell_frost',name:'冰铃鸣奏',type:'SR',tier:3,icon:'🔔',price:218000,maxDurability:145,
+  {id:'bell_frost',name:'冰铃鸣奏',type:'SR',tier:3,icon:'🔔',price:335000,maxDurability:145,
    damage:76,fireRate:.45,magSize:9,reloadTime:1.35,spread:.012,pellets:1,slowDur:1.2,
    bulletSpeed:890,range:740,color:'#7dd3fc',tag:'3阶 · 冰铃',desc:'命中怪物后减速 1.2 秒，方便拉开距离。'},
-  {id:'coral_halo',name:'瑚光花环',type:'SG',tier:4,icon:'🌺',price:395000,maxDurability:165,
+  {id:'coral_halo',name:'瑚光花环',type:'SG',tier:4,icon:'🌺',price:630000,maxDurability:165,
    damage:20,fireRate:.49,magSize:10,reloadTime:1.6,spread:.24,pellets:6,shieldLeech:1,
    bulletSpeed:640,range:350,color:'#fb7185',tag:'4阶 · 吸盾散射',desc:'射出六片花瓣，每片命中怪物回复 1 点护盾。'},
-  {id:'storm_lantern',name:'雷雨引灯',type:'CHAIN',tier:5,icon:'🏮',price:738000,maxDurability:190,
+  {id:'storm_lantern',name:'雷雨引灯',type:'CHAIN',tier:5,icon:'🏮',price:1220000,maxDurability:190,
    damage:56,fireRate:.245,magSize:22,reloadTime:1.6,spread:.04,pellets:1,chainCount:3,chainRange:188,
    bulletSpeed:765,range:580,color:'#a78bfa',tag:'5阶 · 连锁电弧',desc:'命中后电弧最多波及三个附近的怪物。'},
-  {id:'moon_echo',name:'月环回声',type:'BOOMERANG',tier:6,icon:'🌙',price:1490000,maxDurability:220,
+  {id:'moon_echo',name:'月环回声',type:'BOOMERANG',tier:6,icon:'🌙',price:2580000,maxDurability:220,
    damage:84,fireRate:.29,magSize:16,reloadTime:1.4,spread:.035,pellets:1,bounces:3,lifeLeech:2,
    bulletSpeed:860,range:880,color:'#f9a8d4',tag:'6阶 · 弹射汲取',desc:'月环遇墙最多反弹三次，命中怪物回复 2 点生命。'},
-  {id:'polar_rose',name:'极昼蔷薇',type:'BEAM',tier:7,icon:'🌹',price:2690000,maxDurability:260,
+  {id:'polar_rose',name:'极昼蔷薇',type:'BEAM',tier:7,icon:'🌹',price:4880000,maxDurability:260,
    damage:67,fireRate:.125,magSize:34,reloadTime:1.65,spread:.023,pellets:1,pierce:true,slowDur:.6,shieldLeech:3,speedMod:1.09,
    bulletSpeed:960,range:790,color:'#f472b6',tag:'7阶 · 贯穿冰束',desc:'移速 +9%，冰束贯穿并减速怪物，命中怪物回复 3 点护盾。'}
 );
 
 const ARMORS = [
   { id: 'cloth',               name: '水手便服',         tier: 1, maxDurability: 100, price: 0,       maxShield: 35,  hpBonus: 0,   dmgReduce: 0.05, speedMod: 1.02, desc: '轻便灵活的鲸鱼娘水手装，自带薄薄的水泡护膜。' },
-  { id: 'coral',               name: '珊瑚轻型甲',       tier: 2, maxDurability: 120, price: 48000,   maxShield: 80,  hpBonus: 10,  dmgReduce: 0.15, speedMod: 1.01, desc: '海晶纤维编织的战术背心，兼顾防护与跑图速度。' },
-  { id: 'tide_vest',           name: '潮汐反射背心',     tier: 3, maxDurability: 145, price: 135000,  maxShield: 125, hpBonus: 20,  dmgReduce: 0.23, speedMod: 1.03, desc: '轻量化深海纳米涂层护甲，护盾厚实还加 3% 移速！' },
-  { id: 'glacier',             name: '霜鲸重装护盾',     tier: 4, maxDurability: 165, price: 280000,  maxShield: 175, hpBonus: 35,  dmgReduce: 0.30, speedMod: 0.98, desc: '极地冰晶复合装甲，自带基础护盾微弱自动恢复。' },
-  { id: 'abyss',               name: '星渊女武神甲',     tier: 5, maxDurability: 190, price: 580000,  maxShield: 240, hpBonus: 55,  dmgReduce: 0.38, speedMod: 1.00, desc: '深海传说级能量护甲，高减伤+每秒恢复护盾，稳健挑战Boss！' },
-  { id: 'leviathan_plate',     name: '利维坦钛晶战甲',   tier: 6, maxDurability: 220, price: 1150000, maxShield: 330, hpBonus: 80,  dmgReduce: 0.45, speedMod: 1.02, desc: '拆解利维坦核心锻造的重型幻彩战铠，硬扛狂暴弹幕！' },
-  { id: 'whale_emperor_aegis', name: '星渊鲸皇圣铠',     tier: 7, maxDurability: 260, price: 2400000, maxShield: 460, hpBonus: 120, dmgReduce: 0.54, speedMod: 1.06, desc: '【终极毕业防具】+120生命、+460护盾、54%减伤、高速自动回盾且移速+6%！' },
+  { id: 'coral',               name: '珊瑚轻型甲',       tier: 2, maxDurability: 120, price: 72000,   maxShield: 80,  hpBonus: 10,  dmgReduce: 0.15, speedMod: 1.01, desc: '海晶纤维编织的战术背心，兼顾防护与跑图速度。' },
+  { id: 'tide_vest',           name: '潮汐反射背心',     tier: 3, maxDurability: 145, price: 210000,  maxShield: 125, hpBonus: 20,  dmgReduce: 0.23, speedMod: 1.03, desc: '轻量化深海纳米涂层护甲，护盾厚实还加 3% 移速！' },
+  { id: 'glacier',             name: '霜鲸重装护盾',     tier: 4, maxDurability: 165, price: 450000,  maxShield: 175, hpBonus: 35,  dmgReduce: 0.30, speedMod: 0.98, desc: '极地冰晶复合装甲，自带基础护盾微弱自动恢复。' },
+  { id: 'abyss',               name: '星渊女武神甲',     tier: 5, maxDurability: 190, price: 960000,  maxShield: 240, hpBonus: 55,  dmgReduce: 0.38, speedMod: 1.00, desc: '深海传说级能量护甲，高减伤+每秒恢复护盾，稳健挑战Boss！' },
+  { id: 'leviathan_plate',     name: '利维坦钛晶战甲',   tier: 6, maxDurability: 220, price: 1980000, maxShield: 330, hpBonus: 80,  dmgReduce: 0.45, speedMod: 1.02, desc: '拆解利维坦核心锻造的重型幻彩战铠，硬扛狂暴弹幕！' },
+  { id: 'whale_emperor_aegis', name: '星渊鲸皇圣铠',     tier: 7, maxDurability: 260, price: 4380000, maxShield: 460, hpBonus: 120, dmgReduce: 0.54, speedMod: 1.06, desc: '【终极毕业防具】+120生命、+460护盾、54%减伤、高速自动回盾且移速+6%！' },
 ];
 
 ARMORS.push(
-  {id:'skate_suit',name:'飞鳐滑翔衣',tier:2,maxDurability:115,price:59000,maxShield:55,hpBonus:5,dmgReduce:.11,speedMod:1.14,desc:'移速 +14%，轻装跑图。'},
-  {id:'conch_mail',name:'海螺堡垒',tier:3,maxDurability:170,price:152000,maxShield:135,hpBonus:38,dmgReduce:.26,speedMod:.91,desc:'移速 −9%，加厚外壳更耐磨。'},
-  {id:'pearl_suit',name:'珍珠潮衣',tier:4,maxDurability:155,price:315000,maxShield:215,hpBonus:15,dmgReduce:.24,speedMod:1.09,desc:'移速 +9%，侧重护盾与机动。'},
-  {id:'turtle_shell',name:'玄龟磐甲',tier:5,maxDurability:225,price:695000,maxShield:225,hpBonus:95,dmgReduce:.42,speedMod:.9,desc:'移速 −10%，高生命与高耐久。'},
-  {id:'wind_silk',name:'流云鲸纱',tier:6,maxDurability:205,price:1280000,maxShield:300,hpBonus:60,dmgReduce:.39,speedMod:1.17,desc:'移速 +17%，适合长距离转场。'},
-  {id:'solar_shell',name:'日冕鲸堡',tier:7,maxDurability:295,price:2580000,maxShield:510,hpBonus:155,dmgReduce:.56,speedMod:.92,desc:'移速 −8%，为高压战斗提供厚重防护。'}
+  {id:'skate_suit',name:'飞鳐滑翔衣',tier:2,maxDurability:115,price:88000,maxShield:55,hpBonus:5,dmgReduce:.11,speedMod:1.14,desc:'移速 +14%，轻装跑图。'},
+  {id:'conch_mail',name:'海螺堡垒',tier:3,maxDurability:170,price:238000,maxShield:135,hpBonus:38,dmgReduce:.26,speedMod:.91,desc:'移速 −9%，加厚外壳更耐磨。'},
+  {id:'pearl_suit',name:'珍珠潮衣',tier:4,maxDurability:155,price:510000,maxShield:215,hpBonus:15,dmgReduce:.24,speedMod:1.09,desc:'移速 +9%，侧重护盾与机动。'},
+  {id:'turtle_shell',name:'玄龟磐甲',tier:5,maxDurability:225,price:1160000,maxShield:225,hpBonus:95,dmgReduce:.42,speedMod:.9,desc:'移速 −10%，高生命与高耐久。'},
+  {id:'wind_silk',name:'流云鲸纱',tier:6,maxDurability:205,price:2220000,maxShield:300,hpBonus:60,dmgReduce:.39,speedMod:1.17,desc:'移速 +17%，适合长距离转场。'},
+  {id:'solar_shell',name:'日冕鲸堡',tier:7,maxDurability:295,price:4680000,maxShield:510,hpBonus:155,dmgReduce:.56,speedMod:.92,desc:'移速 −8%，为高压战斗提供厚重防护。'}
 );
 
 const MEDICINES = [
-  {id:'gel',name:'珊瑚凝胶',label:'回血',price:3200,hp:90,desc:'立即回复 90 生命。'},
-  {id:'foam',name:'珍珠泡沫',label:'补盾',price:4200,shield:120,desc:'立即回复 120 护盾。'},
-  {id:'rush',name:'逐浪汽水',label:'疾跑',price:5500,seconds:8,desc:'8 秒内移速 +32%，与已有加速不叠加。'}
+  {id:'gel',name:'珊瑚凝胶',label:'回血',price:6800,hp:90,desc:'立即回复 90 生命。'},
+  {id:'foam',name:'珍珠泡沫',label:'补盾',price:8800,shield:120,desc:'立即回复 120 护盾。'},
+  {id:'rush',name:'逐浪汽水',label:'疾跑',price:11800,seconds:8,desc:'8 秒内移速 +32%，与已有加速不叠加。'}
 ];
 
 const REPAIR_KITS = [
-  { id: 'rk_t2', name: '基础维修工具包',     maxTier: 2, repairAmount: 70,  price: 18000,  icon: '🔧', color: '#10b981', desc: '可修理 1~2 阶武器或防具，恢复 70 点耐久度。' },
-  { id: 'rk_t4', name: '精良深海修理箱',     maxTier: 4, repairAmount: 110, price: 55000,  icon: '🧰', color: '#3b82f6', desc: '可修理 1~4 阶武器或防具，恢复 110 点耐久度。' },
-  { id: 'rk_t6', name: '军工纳米维护套件',   maxTier: 6, repairAmount: 160, price: 145000, icon: '🛠️', color: '#a855f7', desc: '可修理 1~6 阶高阶神武与战甲，恢复 160 点耐久度。' },
-  { id: 'rk_t7', name: '鲸皇圣源修复核心',   maxTier: 7, repairAmount: 300, price: 320000, icon: '💠', color: '#f59e0b', desc: '可修复全部 1~7 阶（含终极毕业神装），一次直接满修耐久！' },
+  { id: 'rk_t2', name: '基础维修工具包',     maxTier: 2, repairAmount: 70,  price: 28000,  icon: '🔧', color: '#10b981', desc: '可修理 1~2 阶武器或防具，恢复 70 点耐久度。' },
+  { id: 'rk_t4', name: '精良深海修理箱',     maxTier: 4, repairAmount: 110, price: 88000,  icon: '🧰', color: '#3b82f6', desc: '可修理 1~4 阶武器或防具，恢复 110 点耐久度。' },
+  { id: 'rk_t6', name: '军工纳米维护套件',   maxTier: 6, repairAmount: 160, price: 248000, icon: '🛠️', color: '#a855f7', desc: '可修理 1~6 阶高阶神武与战甲，恢复 160 点耐久度。' },
+  { id: 'rk_t7', name: '鲸皇圣源修复核心',   maxTier: 7, repairAmount: 300, price: 560000, icon: '💠', color: '#f59e0b', desc: '可修复全部 1~7 阶（含终极毕业神装），一次直接满修耐久！' },
 ];
 
 const BACKPACKS = [
   { id: 'pouch',        name: '小海星挎包',       slots: 10, price: 0,       desc: '可爱的斜挎小包，可装 10 件战利品。' },
-  { id: 'daypack',      name: '蓝鲸双肩包',       slots: 15, price: 58000,   desc: '大容量鲸鱼造型双肩包，可装 15 件战利品。' },
-  { id: 'tactical',     name: '深海战术行囊',     slots: 20, price: 165000,  desc: '专业搜打撤拓展包，轻松装下 20 件珍宝！' },
-  { id: 'whalebag',     name: '次元鲸腹背包',     slots: 26, price: 380000,  desc: '鲸鱼娘的魔法异次元口袋，26 格海量装载！' },
-  { id: 'abyss_pack',   name: '渊海量子行囊',     slots: 32, price: 860000,  desc: '折叠空间黑科技背囊，高达 32 格全图扫荡！' },
-  { id: 'infinity_maw', name: '吞天鲸腹奇点包',   slots: 40, price: 1680000, desc: '【毕业背包】40 格无限空间质感，把全图大红全部吞进肚子带回家！' },
+  { id: 'daypack',      name: '蓝鲸双肩包',       slots: 15, price: 88000,   desc: '大容量鲸鱼造型双肩包，可装 15 件战利品。' },
+  { id: 'tactical',     name: '深海战术行囊',     slots: 20, price: 258000,  desc: '专业搜打撤拓展包，轻松装下 20 件珍宝！' },
+  { id: 'whalebag',     name: '次元鲸腹背包',     slots: 26, price: 620000,  desc: '鲸鱼娘的魔法异次元口袋，26 格海量装载！' },
+  { id: 'abyss_pack',   name: '渊海量子行囊',     slots: 32, price: 1480000, desc: '折叠空间黑科技背囊，高达 32 格全图扫荡！' },
+  { id: 'infinity_maw', name: '吞天鲸腹奇点包',   slots: 40, price: 2980000, desc: '【毕业背包】40 格无限空间质感，把全图大红全部吞进肚子带回家！' },
 ];
 
 const SAFEBOXES = [
   { id: 'safe2',  name: '贝壳保险盒 (2格)',   slots: 2,  price: 0,       desc: '撤离失败也能稳稳保住 2 件最贵重的大金/大红。' },
-  { id: 'safe3',  name: '珍珠保险箱 (3格)',   slots: 3,  price: 120000,  desc: '升级至 3 格绝对安全空间，摸到大红立刻塞进去！' },
-  { id: 'safe4',  name: '深蓝加密箱 (4格)',   slots: 4,  price: 320000,  desc: '4 格豪华安全箱，再也不怕高危地图翻车。' },
-  { id: 'safe6',  name: '鲸歌圣匣 (6格)',     slots: 6,  price: 720000,  desc: '6 格高阶安全箱，百万撤离强力保底！' },
-  { id: 'safe8',  name: '星海秘钥保险库 (8格)', slots: 8, price: 1380000, desc: '8 格超豪华移动金库，大金大红统统锁死！' },
-  { id: 'safe10', name: '永恒鲸皇圣柜 (10格)', slots: 10, price: 2480000, desc: '【毕业安全箱】整整 10 格绝对保底，彻底告别翻车掉宝！' },
+  { id: 'safe3',  name: '珍珠保险箱 (3格)',   slots: 3,  price: 188000,  desc: '升级至 3 格绝对安全空间，摸到大红立刻塞进去！' },
+  { id: 'safe4',  name: '深蓝加密箱 (4格)',   slots: 4,  price: 520000,  desc: '4 格豪华安全箱，再也不怕高危地图翻车。' },
+  { id: 'safe6',  name: '鲸歌圣匣 (6格)',     slots: 6,  price: 1220000, desc: '6 格高阶安全箱，百万撤离强力保底！' },
+  { id: 'safe8',  name: '星海秘钥保险库 (8格)', slots: 8, price: 2480000, desc: '8 格超豪华移动金库，大金大红统统锁死！' },
+  { id: 'safe10', name: '永恒鲸皇圣柜 (10格)', slots: 10, price: 4680000, desc: '【毕业安全箱】整整 10 格绝对保底，彻底告别翻车掉宝！' },
 ];
 
 const WHALE_RELICS = [
@@ -3100,7 +3123,7 @@ for(const enemy of Object.values(ENEMY_TYPES)){
   enemy.fireRate=+(enemy.fireRate*.94).toFixed(3);
 }
 
-const WARNING_DROP_RATE=.6;
+const WARNING_DROP_RATE=.3;
 function searchable(c){
   return !!(c && (c.items.length || (!c.searched && (c.medBonus || c.emptySafe))));
 }
@@ -8050,7 +8073,7 @@ const RaidEngine = (() => {
     Music.play(mapDef.id);
 
     if (callbacks.onToast) {
-      const mode=warnings?"预警开 · 掉落 ×0.6":"预警关 · 正常掉落";
+      const mode=warnings?"预警开 · 掉落 ×"+WARNING_DROP_RATE:"预警关 · 正常掉落";
       if (state.arena) callbacks.onToast(`${mode}｜第 ${state.player.team+1} 队 · ${config.roster.filter(x=>x.startsWith('wh_')).length} 真人 · ${config.roster.filter(x=>x.startsWith('bot_')).length} 人机 · 青色队友免伤 · 前5秒免怪伤`, 'good',3200);
       else callbacks.onToast(`🐳 已空降【${mapDef.name} · ${diffDef.icon}${diffDef.name}】 · ${mode}`, 'info');
     }
@@ -10682,43 +10705,46 @@ const RaidEngine = (() => {
 // ==================== 《鲸渊搜打撤》大厅整备、仓库、商店与 HUD 控制器 ====================
 const App = (() => {
   const HUD_BTNS = {
-    fire:     { id: 'fireBtn',     label: '🔥 开火',       required: true },
-    skill:    { id: 'skillBtn',    label: '🐳 技能 E',     required: false },
-    dash:     { id: 'dashBtn',     label: '💨 闪避',       required: false },
-    reload:   { id: 'reloadBtn',   label: '🔄 换弹',       required: false },
-    heal:     { id: 'healBtn',     label: '🍪 吃药 Q',     required: false },
-    interact: { id: 'interactBtn', label: '📦 搜刮',       required: true },
-    dose:     { id: 'doseStrip',   label: '💊 快捷药品条', required: false },
-    bag:      { id: 'bagBtn',      label: '🎒 背包',       required: true },
-    armor:    { id: 'quickArmor',  label: '🛡️ 修甲',       required: false },
+    fire:     { id: 'fireBtn',     label: '🔥 开火',       short: '🔥开火', required: true },
+    skill:    { id: 'skillBtn',    label: '🐳 技能 E',     short: '🐳技能', required: false },
+    dash:     { id: 'dashBtn',     label: '💨 闪避',       short: '💨闪避', required: false },
+    reload:   { id: 'reloadBtn',   label: '🔄 换弹',       short: '🔄换弹', required: false },
+    heal:     { id: 'healBtn',     label: '🍪 吃药 Q',     short: '🍪吃药', required: false },
+    interact: { id: 'interactBtn', label: '📦 搜刮',       short: '📦搜刮', required: true },
+    dose:     { id: 'doseStrip',   label: '💊 快捷药品条', short: '💊药品', required: false },
+    bag:      { id: 'bagBtn',      label: '🎒 背包',       short: '🎒背包', required: true },
+    armor:    { id: 'quickArmor',  label: '🛡️ 修甲',       short: '🛡️修甲', required: false },
   };
 
   function defaultHudLayout() {
-    return { mirror: false, swapStick: false, scale: 1, opacity: 0.92, portrait: {}, landscape: {} };
+    return { v: 2, mirror: false, swapStick: false, opacity: 0.92, portrait: {}, landscape: {} };
   }
 
   function normalizeHudLayout(raw) {
     const base = defaultHudLayout();
     if (!raw || typeof raw !== 'object') return base;
     const clampNum = (v, lo, hi, def) => (typeof v === 'number' && Number.isFinite(v)) ? Math.max(lo, Math.min(hi, v)) : def;
+    const legacyScale = !(raw.v >= 2) && typeof raw.scale === 'number' && Number.isFinite(raw.scale) && Math.abs(raw.scale - 1) > 0.001
+      ? clampNum(raw.scale, 0.75, 1.35, 1)
+      : 1;
     const out = {
+      v: 2,
       mirror: Boolean(raw.mirror),
       swapStick: Boolean(raw.swapStick),
-      scale: Math.round(clampNum(raw.scale, 0.75, 1.35, 1) * 20) / 20,
       opacity: Math.round(clampNum(raw.opacity, 0.35, 1, 0.92) * 20) / 20,
       portrait: {},
       landscape: {},
     };
     for (const orient of ['portrait', 'landscape']) {
-      const src = raw[orient];
-      if (!src || typeof src !== 'object') continue;
+      const src = raw[orient] && typeof raw[orient] === 'object' ? raw[orient] : {};
       for (const [key, meta] of Object.entries(HUD_BTNS)) {
-        const c = src[key];
-        if (!c || typeof c !== 'object') continue;
-        const dx = Math.round(clampNum(c.dx, -1200, 1200, 0));
-        const dy = Math.round(clampNum(c.dy, -1200, 1200, 0));
-        const s = Math.round(clampNum(c.s, 0.7, 1.5, 1) * 20) / 20;
-        const hidden = meta.required ? false : Boolean(c.hidden);
+        const c = src[key] && typeof src[key] === 'object' ? src[key] : null;
+        if (!c && legacyScale === 1) continue;
+        const dx = c ? Math.round(clampNum(c.dx, -1200, 1200, 0)) : 0;
+        const dy = c ? Math.round(clampNum(c.dy, -1200, 1200, 0)) : 0;
+        const rawS = (c ? clampNum(c.s, 0.65, 1.6, 1) : 1) * legacyScale;
+        const s = Math.round(clampNum(rawS, 0.65, 1.6, 1) * 20) / 20;
+        const hidden = meta.required ? false : Boolean(c && c.hidden);
         if (dx !== 0 || dy !== 0 || s !== 1 || hidden) {
           out[orient][key] = { dx, dy, s, hidden };
         }
@@ -10764,7 +10790,6 @@ const App = (() => {
     };
   }
 
-  const RENAME_FEE = 50000;
   let save = loadSave();
   let activeTab = 'deploy', shopPage='med', ownedOnly=false;
   let mascotMood = 'default';
@@ -11032,13 +11057,14 @@ const App = (() => {
 
   function warningOptions(){
     const on=save.warnings===true;
+    const pct=Math.round(WARNING_DROP_RATE*100);
     return `<section class="warning-options">
       <header><strong>怪物攻击预警</strong><small>个人设置 · 开局锁定</small></header>
       <div role="group" aria-label="怪物攻击预警">
         <button aria-pressed="${!on}" onclick="App.setWarnings(false)">关闭 · 正常爆率</button>
         <button aria-pressed="${on}" onclick="App.setWarnings(true)">开启 · 爆率 ×${WARNING_DROP_RATE}</button>
       </div>
-      <p>${on?'显示攻击范围和倒计时。所有掉落含保底、至宝各保留 60%，可能空箱。':'不显示攻击范围和倒计时，保留当前难度的全部掉落。'}</p>
+      <p>${on?`显示攻击范围和倒计时。所有掉落含保底、至宝各保留 ${pct}%，可能空箱。`:'不显示攻击范围和倒计时，保留当前难度的全部掉落。'}</p>
     </section>`;
   }
   function setWarnings(on){
@@ -11057,11 +11083,10 @@ const App = (() => {
     const customCount = Object.keys(h[orient] || {}).length;
     const parts = [
       h.mirror ? '左手镜像' : '惯用右手',
-      `大小 ${Math.round(h.scale * 100)}%`,
       `透明 ${Math.round(h.opacity * 100)}%`,
+      customCount ? `已独立调整 ${customCount} 键` : '各键独立大小/摆位',
     ];
     if (h.swapStick) parts.push('摇杆互换');
-    if (customCount) parts.push(`已微调 ${customCount} 键`);
     return parts.join(' · ');
   }
 
@@ -11124,7 +11149,7 @@ const App = (() => {
         <div>
           <div style="font-size:15px;font-weight:900;">
             ${selectedMap.name} · <span style="color:${selectedDiff.color}">${selectedDiff.icon}${selectedDiff.name}</span>
-            <span style="font-size:12.5px;color:#b45309;margin-left:6px;">估值 x${combinedLootMult} · 难度爆率 ×${selectedDiff.rarityMult}${save.warnings===true?' · 预警 ×0.6':''}${selectedDiff.safeBonus > 0 ? ` · 保险柜+${selectedDiff.safeBonus}` : ''}</span>
+            <span style="font-size:12.5px;color:#b45309;margin-left:6px;">估值 x${combinedLootMult} · 难度爆率 ×${selectedDiff.rarityMult}${save.warnings===true?` · 预警 ×${WARNING_DROP_RATE}`:''}${selectedDiff.safeBonus > 0 ? ` · 保险柜+${selectedDiff.safeBonus}` : ''}</span>
           </div>
         </div>
         <button class="btn btn-primary btn-deploy" onclick="App.launchRaid()">
@@ -11393,7 +11418,7 @@ const App = (() => {
   function renderSkinsTab(panel) {
     const viewHero = HERO_BY_ID[skinViewHeroId] || HEROES[0];
     const heroSkins = SKINS.filter(s => (s.heroId || 'whale') === viewHero.id);
-    const heroPrice = 68000;
+    const heroPrice = HERO_UNLOCK_PRICE;
     const isHeroOwned = save.ownedHeroes.includes(viewHero.id);
 
     panel.innerHTML = `
@@ -11889,7 +11914,7 @@ const App = (() => {
 
   function unlockHero(heroId) {
     const h = HERO_BY_ID[heroId];
-    const price = 68000;
+    const price = HERO_UNLOCK_PRICE;
     if (!h || save.ownedHeroes.includes(heroId) || save.money < price) return;
     save.money -= price;
     applyStarterHero(heroId);
@@ -12298,13 +12323,17 @@ const App = (() => {
     });
   }
 
+  function setText(el, val) {
+    if (el && el.textContent !== val) el.textContent = val;
+  }
+
   // ==================== 局内 HUD 同步 ====================
   function updateHUD(h) {
     if (!h) return;
     $('hpBar').style.width = `${Math.max(0, (h.hp / h.maxHp) * 100)}%`;
-    $('hpText').textContent = `${h.hp}/${h.maxHp}`;
+    setText($('hpText'), `${h.hp}/${h.maxHp}`);
     $('shBar').style.width = `${h.maxShield ? Math.max(0, (h.shield / h.maxShield) * 100) : 0}%`;
-    $('shText').textContent = `${h.shield}/${h.maxShield}`;
+    setText($('shText'), `${h.shield}/${h.maxShield}`);
 
     const mm = String(Math.floor(h.timeLeft / 60)).padStart(2, '0');
     const ss = String(h.timeLeft % 60).padStart(2, '0');
@@ -12318,46 +12347,46 @@ const App = (() => {
     timerEl.classList.toggle('urgent', h.timeLeft <= 45);
 
     const raidValue = `💰${formatMoney(h.totalValue)}  🎒${h.bagCount}/${h.bagSlots}  🔒${h.safeCount}/${h.safeSlots}`;
-    if ($('raidValText').textContent !== raidValue) $('raidValText').textContent = raidValue;
-    $('weaponHudText').textContent = `${h.weaponIcon} ${h.weaponName}`;
-    $('ammoText').textContent = h.reloading ? '换弹中...' : `${h.ammo} / ${h.magSize}`;
+    setText($('raidValText'), raidValue);
+    setText($('weaponHudText'), `${h.weaponIcon} ${h.weaponName}`);
+    setText($('ammoText'), h.reloading ? '换弹中...' : `${h.ammo} / ${h.magSize}`);
     const wDurEl = $('weaponDurHud');
     if (wDurEl && h.weaponMaxDurability) {
       const wp = Math.round((h.weaponDurability / h.weaponMaxDurability) * 100);
-      wDurEl.textContent = `🔧 ${h.weaponDurability}/${h.weaponMaxDurability}`;
-      wDurEl.style.color = wp <= 0 ? '#ef4444' : wp <= 30 ? '#fbbf24' : '#93c5fd';
+      setText(wDurEl, `🔧 ${h.weaponDurability}/${h.weaponMaxDurability}`);
+      const wc = wp <= 0 ? '#ef4444' : wp <= 30 ? '#fbbf24' : '#93c5fd';
+      if (wDurEl.style.color !== wc) wDurEl.style.color = wc;
     }
     const aDurEl = $('armorDurHud');
     if (aDurEl && h.armorMaxDurability) {
       const ap = Math.round((h.armorDurability / h.armorMaxDurability) * 100);
-      aDurEl.textContent = `🛡️ 甲耐 ${h.armorDurability}/${h.armorMaxDurability}`;
-      aDurEl.style.color = ap <= 0 ? '#ef4444' : ap <= 30 ? '#fbbf24' : '#cbd5e1';
+      setText(aDurEl, `🛡️ 甲耐 ${h.armorDurability}/${h.armorMaxDurability}`);
+      const ac = ap <= 0 ? '#ef4444' : ap <= 30 ? '#fbbf24' : '#cbd5e1';
+      if (aDurEl.style.color !== ac) aDurEl.style.color = ac;
     }
     MEDICINES.forEach((m,i)=>{
       const btn=$('dose'+i), count=h.medicines[m.id]||0;
       const cd=m.seconds && h.boostLeft>0 ? h.boostLeft : h.medicineCd;
       const label=m.label+(cd && count ? ' '+cd+'s' : '×'+count);
-      if (btn.textContent!==label) btn.textContent=label;
+      setText(btn, label);
       const disabled=!count || cd>0;
       if (btn.disabled!==disabled) btn.disabled=disabled;
     });
-    $('medBadge').textContent = `吃药×${h.medkits}`;
+    setText($('medBadge'), `吃药×${h.medkits}`);
     const kit = findUsableRepairKit(h.armorTier);
-    $('quickArmor').textContent = '修甲' + (kit ? '×' + save.repairKits[kit.id] : '×0');
+    setText($('quickArmor'), '修甲' + (kit ? '×' + save.repairKits[kit.id] : '×0'));
     $('squadHud').classList.toggle('hidden', !h.duo);
-    if (h.duo) $('squadHud').textContent = h.duo;
+    if (h.duo) setText($('squadHud'), h.duo);
     if (h.heroDef) {
-      const si = $('skillBtnIcon');
-      const sl = $('skillBtnLabel');
-      if (si) si.textContent = h.heroDef.skillIcon || '🐳';
-      if (sl) sl.textContent = (h.heroDef.skillName || '技能').slice(0, 2) + 'E';
+      setText($('skillBtnIcon'), h.heroDef.skillIcon || '🐳');
+      setText($('skillBtnLabel'), (h.heroDef.skillName || '技能').slice(0, 2) + 'E');
     }
 
     // 撤离读条横幅
     const exEl = $('extractBanner');
     if (h.extracting) {
       exEl.classList.remove('hidden');
-      $('extractBannerText').textContent = `🐳 正在撤离：${h.extractZoneName}（${h.extractLeft}s）`;
+      setText($('extractBannerText'), `🐳 正在撤离：${h.extractZoneName}（${h.extractLeft}s）`);
       $('extractBarFill').style.width = `${Math.min(100, h.extractPct * 100)}%`;
     } else {
       exEl.classList.add('hidden');
@@ -12365,20 +12394,20 @@ const App = (() => {
 
     // 技能冷却遮罩
     const dashCdEl = $('dashCdOverlay');
-    if (h.dashCd > 0) { dashCdEl.classList.remove('hidden'); dashCdEl.textContent = h.dashCd.toFixed(1); }
+    if (h.dashCd > 0) { dashCdEl.classList.remove('hidden'); setText(dashCdEl, h.dashCd.toFixed(1)); }
     else dashCdEl.classList.add('hidden');
 
     const skillCdEl = $('skillCdOverlay');
-    if (h.skillCd > 0) { skillCdEl.classList.remove('hidden'); skillCdEl.textContent = Math.ceil(h.skillCd); }
+    if (h.skillCd > 0) { skillCdEl.classList.remove('hidden'); setText(skillCdEl, String(Math.ceil(h.skillCd))); }
     else skillCdEl.classList.add('hidden');
 
     // 附近有箱子时高亮搜刮按钮
     const interBtn = $('interactBtn');
     interBtn.classList.toggle('interact', h.canInteract);
     interBtn.style.setProperty('--unlock', (h.unlockRatio * 360) + 'deg');
-    $('interactBtnLabel').textContent = h.locked ? (h.unlockRatio ? (3 * (1 - h.unlockRatio)).toFixed(1) + 's' : '按住3s') : h.canInteract ? '搜刮!' : '搜刮';
+    setText($('interactBtnLabel'), h.locked ? (h.unlockRatio ? (3 * (1 - h.unlockRatio)).toFixed(1) + 's' : '按住3s') : h.canInteract ? '搜刮!' : '搜刮');
 
-    $('autoAimBtn').textContent = h.autoAim ? '🎯锁敌:开' : '🎯锁敌:关';
+    setText($('autoAimBtn'), h.autoAim ? '🎯锁敌:开' : '🎯锁敌:关');
 
     if (bagModalOpen) renderBagModal(h);
   }
@@ -12647,7 +12676,7 @@ const App = (() => {
 
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
         <span class="pill">🗺️ ${res.mapDef.name}</span>
-        <span class="pill">${res.warnings?'预警开启 · 爆率 ×0.6':'预警关闭 · 正常爆率'}</span>
+        <span class="pill">${res.warnings?`预警开启 · 爆率 ×${WARNING_DROP_RATE}`:'预警关闭 · 正常爆率'}</span>
         ${res.diffDef ? `<span class="pill" style="background:${res.diffDef.bg};color:${res.diffDef.color};border-color:${res.diffDef.color};">${res.diffDef.icon} ${res.diffDef.name}难度</span>` : ''}
         <span class="pill">🎯 击败怪物：${res.kills}</span>
         ${res.duo ? `<span class="pill">${res.duo}</span>` : ''}
@@ -12770,7 +12799,6 @@ const App = (() => {
     const h = normalizeHudLayout(rawLayout);
     const bottom = $('hudBottom');
     if (bottom) {
-      bottom.style.setProperty('--hud-scale', String(h.scale));
       bottom.style.setProperty('--hud-alpha', String(h.opacity));
       bottom.classList.toggle('hud-mirror', !!h.mirror);
     }
@@ -12821,17 +12849,22 @@ const App = (() => {
       zR.textContent = hudDraft.swapStick ? '🕹️ 右半屏：移动摇杆区' : '🎯 右半屏：瞄准摇杆区';
     }
 
-    const gs = $('hudGlobalScale'), gsv = $('hudGlobalScaleVal');
-    if (gs && gsv) {
-      const pct = Math.round(hudDraft.scale * 100);
-      gs.value = String(pct);
-      gsv.textContent = pct + '%';
-    }
     const go = $('hudGlobalOpacity'), gov = $('hudGlobalOpacityVal');
     if (go && gov) {
       const pct = Math.round(hudDraft.opacity * 100);
       go.value = String(pct);
       gov.textContent = pct + '%';
+    }
+
+    const picker = $('hudBtnPicker');
+    if (picker) {
+      picker.innerHTML = Object.entries(HUD_BTNS).map(([key, meta]) => {
+        const c = hudDraft[orient][key] || { dx: 0, dy: 0, s: 1, hidden: false };
+        const pct = Math.round((c.s || 1) * 100);
+        const badge = c.hidden ? '<small>隐</small>' : (pct !== 100 ? `<small>${pct}%</small>` : '');
+        const cls = `hud-pick-chip${hudSelectedKey === key ? ' active' : ''}${c.hidden ? ' is-hidden' : ''}`;
+        return `<button type="button" class="${cls}" onclick="App.selectHudBtn('${key}')">${meta.short}${badge}</button>`;
+      }).join('');
     }
 
     const hasHidden = Object.values(hudDraft[orient] || {}).some(v => v && v.hidden);
@@ -12841,17 +12874,18 @@ const App = (() => {
     const selName = $('hudSelName');
     const selCtrl = $('hudSelControls');
     if (!hudSelectedKey || !HUD_BTNS[hudSelectedKey]) {
-      if (selName) selName.textContent = '拖动或轻点下方任意按键进行单键微调';
+      if (selName) selName.textContent = '拖动或轻点任意按键进行独立大小与摆位微调';
       if (selCtrl) selCtrl.classList.add('hidden');
       return;
     }
     const meta = HUD_BTNS[hudSelectedKey];
     const cfg = hudDraft[orient][hudSelectedKey] || { dx: 0, dy: 0, s: 1, hidden: false };
-    if (selName) selName.textContent = `已选中：${meta.label}${meta.required ? '（核心必留）' : (cfg.hidden ? '（已隐藏）' : '')}`;
+    const pct = Math.round((cfg.s || 1) * 100);
+    const posNote = (cfg.dx || cfg.dy) ? ` · 偏移(${cfg.dx || 0},${cfg.dy || 0})` : '';
+    if (selName) selName.textContent = `已选中：${meta.label} · ${pct}%${posNote}${meta.required ? ' · 核心必留' : (cfg.hidden ? ' · 已隐藏' : '')}`;
     if (selCtrl) selCtrl.classList.remove('hidden');
     const bs = $('hudBtnScale'), bsv = $('hudBtnScaleVal');
     if (bs && bsv) {
-      const pct = Math.round((cfg.s || 1) * 100);
       bs.value = String(pct);
       bsv.textContent = pct + '%';
     }
@@ -12929,6 +12963,14 @@ const App = (() => {
     if (btn) btn.textContent = hudPanelCollapsed ? '展开面板' : '收起';
   }
 
+  function selectHudBtn(key) {
+    if (!hudEditing || !hudDraft || !HUD_BTNS[key]) return;
+    SFX.uiClick();
+    hudSelectedKey = key;
+    applyHudLayout(hudDraft);
+    refreshHudEditUI();
+  }
+
   function resetHudLayout() {
     if (!hudEditing || !hudDraft) return;
     SFX.uiClick();
@@ -12936,7 +12978,6 @@ const App = (() => {
     hudDraft[orient] = {};
     hudDraft.mirror = false;
     hudDraft.swapStick = false;
-    hudDraft.scale = 1;
     hudDraft.opacity = 0.92;
     applyHudLayout(hudDraft);
     refreshHudEditUI();
@@ -12951,17 +12992,20 @@ const App = (() => {
     if (name === 'default') {
       hudDraft.mirror = false;
       hudDraft.swapStick = false;
-      hudDraft.scale = 1;
       hudDraft.opacity = 0.92;
     } else if (name === 'mirror') {
       hudDraft.mirror = true;
       hudDraft.swapStick = true;
-      hudDraft.scale = 1;
       hudDraft.opacity = 0.92;
     } else if (name === 'large') {
-      hudDraft.scale = 1.15;
       hudDraft.opacity = 0.95;
-      hudDraft[orient].fire = { dx: 0, dy: 0, s: 1.15, hidden: false };
+      const presetSizes = {
+        fire: 1.25, skill: 1.15, dash: 1.15, interact: 1.15,
+        heal: 1.1, reload: 1.05, dose: 1.05, bag: 1.05, armor: 1.05,
+      };
+      for (const [k, s] of Object.entries(presetSizes)) {
+        hudDraft[orient][k] = { dx: 0, dy: 0, s, hidden: false };
+      }
     }
     applyHudLayout(hudDraft);
     refreshHudEditUI();
@@ -12977,6 +13021,7 @@ const App = (() => {
 
   function setHudGlobal(key, val) {
     if (!hudEditing || !hudDraft) return;
+    if (key !== 'opacity') return;
     hudDraft[key] = Number(val);
     hudDraft = normalizeHudLayout(hudDraft);
     applyHudLayout(hudDraft);
@@ -12986,7 +13031,17 @@ const App = (() => {
   function setSelectedHudScale(val) {
     if (!hudEditing || !hudDraft || !hudSelectedKey) return;
     const c = ensureDraftEntry(hudSelectedKey);
-    c.s = Math.max(0.7, Math.min(1.5, Math.round(Number(val) * 20) / 20));
+    c.s = Math.max(0.65, Math.min(1.6, Math.round(Number(val) * 20) / 20));
+    applyHudLayout(hudDraft);
+    refreshHudEditUI();
+  }
+
+  function stepSelectedHudScale(delta) {
+    if (!hudEditing || !hudDraft || !hudSelectedKey) return;
+    SFX.uiClick();
+    const c = ensureDraftEntry(hudSelectedKey);
+    const next = Math.max(0.65, Math.min(1.6, Math.round(((c.s || 1) + Number(delta)) * 20) / 20));
+    c.s = next;
     applyHudLayout(hudDraft);
     refreshHudEditUI();
   }
@@ -13092,6 +13147,9 @@ const App = (() => {
     window.addEventListener('pointermove', onMove, { passive: false });
     window.addEventListener('pointerup', onEnd);
     window.addEventListener('pointercancel', onEnd);
+    window.addEventListener('keydown', (e) => {
+      if (hudEditing && e.key === 'Escape') closeHudCustomizer(false);
+    });
   }
 
   async function toggleLandscape() {
@@ -13457,11 +13515,13 @@ const App = (() => {
     openHudCustomizer,
     closeHudCustomizer,
     toggleHudPanelCollapse,
+    selectHudBtn,
     resetHudLayout,
     applyHudPreset,
     toggleHudFlag,
     setHudGlobal,
     setSelectedHudScale,
+    stepSelectedHudScale,
     toggleSelectedHudHidden,
     showAllHudButtons,
     resetSelectedHudBtn,

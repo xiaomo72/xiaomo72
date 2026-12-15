@@ -9,7 +9,7 @@ assert.equal(skins.length,11);
 assert.equal(new Set(skins.map(s=>s.frame)).size,11);
 assert.equal(new Set(skins.map(s=>s.fxName)).size,11);
 for(const s of skins){
-  assert.equal(s.price,heroes.some(h=>h.defaultSkin===s.id)?0:790000);
+  assert.equal(s.price,heroes.some(h=>h.defaultSkin===s.id)?0:1280000);
   for(const w of weapons){
     const raid={bullets:[],skinId:s.id};
     engine.set(raid);

@@ -956,7 +956,7 @@ const RaidEngine = (() => {
     Music.play(mapDef.id);
 
     if (callbacks.onToast) {
-      const mode=warnings?"预警开 · 掉落 ×0.6":"预警关 · 正常掉落";
+      const mode=warnings?"预警开 · 掉落 ×"+WARNING_DROP_RATE:"预警关 · 正常掉落";
       if (state.arena) callbacks.onToast(`${mode}｜第 ${state.player.team+1} 队 · ${config.roster.filter(x=>x.startsWith('wh_')).length} 真人 · ${config.roster.filter(x=>x.startsWith('bot_')).length} 人机 · 青色队友免伤 · 前5秒免怪伤`, 'good',3200);
       else callbacks.onToast(`🐳 已空降【${mapDef.name} · ${diffDef.icon}${diffDef.name}】 · ${mode}`, 'info');
     }

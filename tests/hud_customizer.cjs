@@ -26,6 +26,8 @@ for (const [key, id] of expectedButtons) {
 }
 assert(tpl.includes('id="hudEditOverlay"'), '缺少自定义浮层');
 assert(tpl.includes('id="hudEditRaidBtn"'), '缺少局内入口按钮');
+assert(tpl.includes('id="hudBtnPicker"'), '缺少单键快速选择栏');
+assert(!tpl.includes('id="hudGlobalScale"'), '不应保留统一大小滑块');
 
 function makeEl(id, dataset = {}) {
   const classes = new Set();
@@ -158,12 +160,12 @@ function createAppEnv(initialSave = { money: 20000, heroPicked: true }) {
   };
 }
 
-// 2) normalizeHudLayout 边界值与核心键保护
+// 2) normalizeHudLayout 边界值、核心键保护与旧版全局 scale 自动迁移
 const env = createAppEnv();
 const norm = env.app.normalizeHudLayout({
+  v: 2,
   mirror: 1,
   swapStick: true,
-  scale: 99,
   opacity: 0.1,
   portrait: {
     fire: { dx: 5000, dy: -2000, s: 2.5, hidden: true },
@@ -172,24 +174,36 @@ const norm = env.app.normalizeHudLayout({
     unknownBtn: { dx: 10, dy: 10, s: 1, hidden: true },
   },
 });
+assert.equal(norm.v, 2);
 assert.equal(norm.mirror, true);
 assert.equal(norm.swapStick, true);
-assert.equal(norm.scale, 1.35);
+assert.equal(norm.scale, undefined, '新版布局不再使用统一缩放字段');
 assert.equal(norm.opacity, 0.35);
 assert.equal(norm.portrait.fire.dx, 1200);
 assert.equal(norm.portrait.fire.dy, -1200);
-assert.equal(norm.portrait.fire.s, 1.5);
+assert.equal(norm.portrait.fire.s, 1.6);
 assert.equal(norm.portrait.fire.hidden, false, '核心开火键不可隐藏');
 assert.equal(norm.portrait.reload.hidden, true, '非核心换弹键可隐藏');
 assert.equal(norm.portrait.dash, undefined, '未改动默认值的按键不冗余存储');
 assert.equal(norm.portrait.unknownBtn, undefined, '未知键名应被忽略');
 
-// 3) 交互编辑流程：预设、单键微调、隐藏/恢复、取消不落盘、保存落盘
+// 旧版全局 scale 自动展开为各键独立大小
+const migrated = env.app.normalizeHudLayout({
+  scale: 1.2,
+  portrait: { fire: { dx: 0, dy: 0, s: 1.1, hidden: false } },
+});
+assert.equal(migrated.v, 2);
+assert.equal(migrated.portrait.fire.s, 1.3);
+assert.equal(migrated.portrait.dash.s, 1.2);
+assert.equal(migrated.landscape.fire.s, 1.2);
+
+// 3) 交互编辑流程：预设、单键独立大小、隐藏/恢复、取消不落盘、保存落盘
 env.app.init();
 env.app.openHudCustomizer();
 assert(env.els.raidView.classList.contains('hud-editing'));
 assert(env.els.raidView.classList.contains('preview-bg'));
 assert(!env.els.hudEditOverlay.classList.contains('hidden'));
+assert(env.els.hudBtnPicker.innerHTML.includes('🔥开火'));
 
 env.app.applyHudPreset('mirror');
 assert(env.els.hudBottom.classList.contains('hud-mirror'));
@@ -201,45 +215,50 @@ assert.equal(env.getSave().hudLayout, undefined, '取消时不应写入 localSto
 assert.equal(env.getSwapStick(), false);
 assert(!env.els.raidView.classList.contains('hud-editing'));
 
-// 再次打开，拖拽并保存竖屏布局
+// 再次打开，测试大号舒适预设（各键独立大小）、拖拽、步进缩放、独立保存
 env.app.openHudCustomizer();
 env.app.applyHudPreset('large');
+assert.equal(env.els.fireBtn.style.getPropertyValue('--bs'), '1.25');
+assert.equal(env.els.dashBtn.style.getPropertyValue('--bs'), '1.15');
+assert.equal(env.els.reloadBtn.style.getPropertyValue('--bs'), '1.05');
+
 env.app.setHudGlobal('opacity', 0.7);
 const pd = env.els.hudBottom._listeners.pointerdown[0];
 const pm = env.winListeners.pointermove[0];
 const pu = env.winListeners.pointerup[0];
 
-// 选中并拖动 reloadBtn（非核心键）
+// 选中并拖动 reloadBtn（非核心键），单独缩小不影响 fireBtn
 pd({ pointerId: 1, target: env.els.reloadBtn, clientX: 300, clientY: 660, preventDefault() {}, stopPropagation() {} });
 pm({ pointerId: 1, clientX: 250, clientY: 610, preventDefault() {} });
 pu({ pointerId: 1 });
 assert.equal(env.els.reloadBtn.style.getPropertyValue('--bx'), '-50px');
 assert.equal(env.els.reloadBtn.style.getPropertyValue('--by'), '-50px');
 
-env.app.setSelectedHudScale(1.25);
-assert.equal(env.els.reloadBtn.style.getPropertyValue('--bs'), '1.25');
+env.app.setSelectedHudScale(0.75);
+env.app.stepSelectedHudScale(0.05);
+assert.equal(env.els.reloadBtn.style.getPropertyValue('--bs'), '0.8');
+assert.equal(env.els.fireBtn.style.getPropertyValue('--bs'), '1.25', '修改单键大小不得影响其他按键');
 env.app.toggleSelectedHudHidden();
 assert.equal(env.els.reloadBtn.getAttribute('data-hud-hidden'), '1');
 
-// 切换到横屏微调 fireBtn，验证横竖屏分开存储
+// 切换到横屏用面板芯片选中 fireBtn 单独调大，验证横竖屏分开存储
 env.win.innerWidth = 844;
 env.win.innerHeight = 390;
 env.bodyEl.classList.add('compact-landscape');
-pd({ pointerId: 2, target: env.els.fireBtn, clientX: 300, clientY: 300, preventDefault() {}, stopPropagation() {} });
-env.app.setSelectedHudScale(1.3);
+env.app.selectHudBtn('fire');
+env.app.setSelectedHudScale(1.45);
 env.app.toggleSelectedHudHidden(); // fire 为核心键，不可隐藏
-pu({ pointerId: 2 });
 assert.equal(env.els.fireBtn.getAttribute('data-hud-hidden'), undefined);
 
 env.app.closeHudCustomizer(true);
 const saved = env.getSave().hudLayout;
-assert.equal(saved.scale, 1.15);
 assert.equal(saved.opacity, 0.7);
 assert.equal(saved.portrait.reload.dx, -50);
 assert.equal(saved.portrait.reload.dy, -50);
-assert.equal(saved.portrait.reload.s, 1.25);
+assert.equal(saved.portrait.reload.s, 0.8);
 assert.equal(saved.portrait.reload.hidden, true);
-assert.equal(saved.landscape.fire.s, 1.3);
+assert.equal(saved.portrait.fire.s, 1.25);
+assert.equal(saved.landscape.fire.s, 1.45);
 assert.equal(saved.landscape.fire.hidden, false);
 
 // 4) 验证 RaidEngine 左右摇杆互换逻辑

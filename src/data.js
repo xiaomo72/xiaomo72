@@ -104,6 +104,10 @@ const HEROES = [
 
 const HERO_BY_ID = Object.fromEntries(HEROES.map(h => [h.id, h]));
 
+const HERO_UNLOCK_PRICE = 128000;
+const SKIN_PRICE = 1280000;
+const RENAME_FEE = 88000;
+
 const SKINS = [
   // ===== 汐鲸 (whale) 5套皮肤 =====
   {
@@ -122,7 +126,7 @@ const SKINS = [
     id: 'butler', frame: 1, fxName: '怀表银针',
     heroId: 'whale',
     name: '深海汐鲸（经典执事）',
-    price: 790000,
+    price: SKIN_PRICE,
     defaultExpr: 'happy',
     desc: '银边燕尾西装配冰蓝领结、白手套和鎏金怀表链。',
     hairMain: '#476cb8', hairLight: '#76c7ff', hairDark: '#263a6b',
@@ -134,7 +138,7 @@ const SKINS = [
     id: 'sakura', frame: 2, fxName: '樱花飞雨',
     heroId: 'whale',
     name: '樱潮粉鲸（偶像水手裙）',
-    price: 790000,
+    price: SKIN_PRICE,
     defaultExpr: 'wink',
     desc: '草莓樱花渐层长发配五瓣樱花发饰，奶白粉樱水手百褶裙，俏皮眨眼 Wink！',
     hairMain: '#f472b6', hairLight: '#fbcfe8', hairDark: '#9d174d',
@@ -146,7 +150,7 @@ const SKINS = [
     id: 'aurora', frame: 3, fxName: '弦月极光',
     heroId: 'whale',
     name: '极光星海（星穹歌姬斗篷）',
-    price: 790000,
+    price: SKIN_PRICE,
     defaultExpr: 'serene',
     desc: '极光薄荷×梦幻紫长发配新月星饰，身披星空魔法斗篷，空灵沉静浅笑。',
     hairMain: '#6366f1', hairLight: '#5eead4', hairDark: '#312e81',
@@ -158,7 +162,7 @@ const SKINS = [
     id: 'royal', frame: 4, fxName: '王冠流金',
     heroId: 'whale',
     name: '鎏金皇家女仆（宫廷洛丽塔）',
-    price: 790000,
+    price: SKIN_PRICE,
     defaultExpr: 'smug',
     desc: '银白霜雪长发加冕迷你鎏金王冠，黑丝绒洛丽塔蓬蓬裙，得意小虎牙自信笑！',
     hairMain: '#94a3b8', hairLight: '#f8fafc', hairDark: '#334155',
@@ -184,7 +188,7 @@ const SKINS = [
     id: 'gpt_eclipse', frame: 6, fxName: '赤龙焰痕',
     heroId: 'gpt',
     name: '绯月墨龙（夜樱华服）',
-    price: 790000,
+    price: SKIN_PRICE,
     defaultExpr: 'cool',
     desc: '玄紫霜银长发配赤金龙角，深蓝暗金广袖龙袍，冷艳半眯凤眸！',
     hairMain: '#6d5bbd', hairLight: '#e9d5ff', hairDark: '#2e1065',
@@ -210,7 +214,7 @@ const SKINS = [
     id: 'gem_candy', frame: 8, fxName: '甜心糖霜',
     heroId: 'gemini',
     name: '蜜桃糖霜猫（甜心偶像）',
-    price: 790000,
+    price: SKIN_PRICE,
     defaultExpr: 'wink',
     desc: '淡粉奶油波浪发配蝴蝶结猫耳，奶白粉星小礼裙，超级甜美星星眨眼！',
     hairMain: '#f472b6', hairLight: '#fef08a', hairDark: '#be185d',
@@ -236,7 +240,7 @@ const SKINS = [
     id: 'claude_crimson', frame: 10, fxName: '绯红圣印',
     heroId: 'claude',
     name: '绯红执政官（星辉礼装）',
-    price: 790000,
+    price: SKIN_PRICE,
     defaultExpr: 'sharp',
     desc: '深绯焰色长发配金十字勋章，黑金红绒学士礼服，锐利自信的智者眼神！',
     hairMain: '#b91c1c', hairLight: '#fb923c', hairDark: '#450a0a',
@@ -276,7 +280,7 @@ const WEAPONS = [
     tier: 1,
     maxDurability: 110,
     icon: '🌸',
-    price: 38000,
+    price: 55000,
     damage: 16,
     fireRate: 0.16,
     magSize: 24,
@@ -298,7 +302,7 @@ const WEAPONS = [
     tier: 2,
     maxDurability: 120,
     icon: '🔫',
-    price: 75000,
+    price: 110000,
     damage: 28,
     fireRate: 0.14,
     magSize: 30,
@@ -318,7 +322,7 @@ const WEAPONS = [
     tier: 2,
     maxDurability: 120,
     icon: '🌊',
-    price: 118000,
+    price: 175000,
     damage: 17,
     fireRate: 0.56,
     magSize: 8,
@@ -338,7 +342,7 @@ const WEAPONS = [
     tier: 3,
     maxDurability: 140,
     icon: '❄️',
-    price: 175000,
+    price: 268000,
     damage: 15,
     fireRate: 0.09,
     magSize: 45,
@@ -359,7 +363,7 @@ const WEAPONS = [
     tier: 3,
     maxDurability: 140,
     icon: '⚡',
-    price: 250000,
+    price: 388000,
     damage: 98,
     fireRate: 0.70,
     magSize: 6,
@@ -380,7 +384,7 @@ const WEAPONS = [
     tier: 4,
     maxDurability: 160,
     icon: '🪼',
-    price: 340000,
+    price: 540000,
     damage: 36,
     fireRate: 0.21,
     magSize: 22,
@@ -402,7 +406,7 @@ const WEAPONS = [
     tier: 4,
     maxDurability: 180,
     icon: '🦈',
-    price: 460000,
+    price: 740000,
     damage: 22,
     fireRate: 0.072,
     magSize: 80,
@@ -423,7 +427,7 @@ const WEAPONS = [
     tier: 5,
     maxDurability: 180,
     icon: '🌟',
-    price: 620000,
+    price: 1020000,
     damage: 82,
     fireRate: 0.50,
     magSize: 10,
@@ -444,7 +448,7 @@ const WEAPONS = [
     tier: 5,
     maxDurability: 190,
     icon: '🏹',
-    price: 820000,
+    price: 1360000,
     damage: 66,
     fireRate: 0.35,
     magSize: 14,
@@ -467,7 +471,7 @@ const WEAPONS = [
     tier: 6,
     maxDurability: 210,
     icon: '💎',
-    price: 1080000,
+    price: 1850000,
     damage: 42,
     fireRate: 0.125,
     magSize: 36,
@@ -488,7 +492,7 @@ const WEAPONS = [
     tier: 6,
     maxDurability: 210,
     icon: '💥',
-    price: 1380000,
+    price: 2380000,
     damage: 112,
     fireRate: 0.56,
     magSize: 10,
@@ -510,7 +514,7 @@ const WEAPONS = [
     tier: 6,
     maxDurability: 220,
     icon: '🔱',
-    price: 1880000,
+    price: 3280000,
     damage: 48,
     fireRate: 0.32,
     magSize: 18,
@@ -532,7 +536,7 @@ const WEAPONS = [
     tier: 7,
     maxDurability: 260,
     icon: '👑',
-    price: 2880000,
+    price: 5280000,
     damage: 62,
     fireRate: 0.27,
     magSize: 24,
@@ -556,74 +560,74 @@ const WEAPONS = [
 
 // 保持原有装备索引，展示时按品阶排序。
 WEAPONS.push(
-  {id:'mint_skate',name:'薄荷飞鳐',type:'DUAL',tier:2,icon:'🌿',price:96000,maxDurability:120,
+  {id:'mint_skate',name:'薄荷飞鳐',type:'DUAL',tier:2,icon:'🌿',price:142000,maxDurability:120,
    damage:18,fireRate:.18,magSize:20,reloadTime:1.1,spread:.075,pellets:2,dual:true,speedMod:1.12,
    bulletSpeed:680,range:395,color:'#4ade80',tag:'2阶 · 双发疾行',desc:'移速 +12%，近距离双发，适合快速搜刮。'},
-  {id:'bell_frost',name:'冰铃鸣奏',type:'SR',tier:3,icon:'🔔',price:218000,maxDurability:145,
+  {id:'bell_frost',name:'冰铃鸣奏',type:'SR',tier:3,icon:'🔔',price:335000,maxDurability:145,
    damage:76,fireRate:.45,magSize:9,reloadTime:1.35,spread:.012,pellets:1,slowDur:1.2,
    bulletSpeed:890,range:740,color:'#7dd3fc',tag:'3阶 · 冰铃',desc:'命中怪物后减速 1.2 秒，方便拉开距离。'},
-  {id:'coral_halo',name:'瑚光花环',type:'SG',tier:4,icon:'🌺',price:395000,maxDurability:165,
+  {id:'coral_halo',name:'瑚光花环',type:'SG',tier:4,icon:'🌺',price:630000,maxDurability:165,
    damage:20,fireRate:.49,magSize:10,reloadTime:1.6,spread:.24,pellets:6,shieldLeech:1,
    bulletSpeed:640,range:350,color:'#fb7185',tag:'4阶 · 吸盾散射',desc:'射出六片花瓣，每片命中怪物回复 1 点护盾。'},
-  {id:'storm_lantern',name:'雷雨引灯',type:'CHAIN',tier:5,icon:'🏮',price:738000,maxDurability:190,
+  {id:'storm_lantern',name:'雷雨引灯',type:'CHAIN',tier:5,icon:'🏮',price:1220000,maxDurability:190,
    damage:56,fireRate:.245,magSize:22,reloadTime:1.6,spread:.04,pellets:1,chainCount:3,chainRange:188,
    bulletSpeed:765,range:580,color:'#a78bfa',tag:'5阶 · 连锁电弧',desc:'命中后电弧最多波及三个附近的怪物。'},
-  {id:'moon_echo',name:'月环回声',type:'BOOMERANG',tier:6,icon:'🌙',price:1490000,maxDurability:220,
+  {id:'moon_echo',name:'月环回声',type:'BOOMERANG',tier:6,icon:'🌙',price:2580000,maxDurability:220,
    damage:84,fireRate:.29,magSize:16,reloadTime:1.4,spread:.035,pellets:1,bounces:3,lifeLeech:2,
    bulletSpeed:860,range:880,color:'#f9a8d4',tag:'6阶 · 弹射汲取',desc:'月环遇墙最多反弹三次，命中怪物回复 2 点生命。'},
-  {id:'polar_rose',name:'极昼蔷薇',type:'BEAM',tier:7,icon:'🌹',price:2690000,maxDurability:260,
+  {id:'polar_rose',name:'极昼蔷薇',type:'BEAM',tier:7,icon:'🌹',price:4880000,maxDurability:260,
    damage:67,fireRate:.125,magSize:34,reloadTime:1.65,spread:.023,pellets:1,pierce:true,slowDur:.6,shieldLeech:3,speedMod:1.09,
    bulletSpeed:960,range:790,color:'#f472b6',tag:'7阶 · 贯穿冰束',desc:'移速 +9%，冰束贯穿并减速怪物，命中怪物回复 3 点护盾。'}
 );
 
 const ARMORS = [
   { id: 'cloth',               name: '水手便服',         tier: 1, maxDurability: 100, price: 0,       maxShield: 35,  hpBonus: 0,   dmgReduce: 0.05, speedMod: 1.02, desc: '轻便灵活的鲸鱼娘水手装，自带薄薄的水泡护膜。' },
-  { id: 'coral',               name: '珊瑚轻型甲',       tier: 2, maxDurability: 120, price: 48000,   maxShield: 80,  hpBonus: 10,  dmgReduce: 0.15, speedMod: 1.01, desc: '海晶纤维编织的战术背心，兼顾防护与跑图速度。' },
-  { id: 'tide_vest',           name: '潮汐反射背心',     tier: 3, maxDurability: 145, price: 135000,  maxShield: 125, hpBonus: 20,  dmgReduce: 0.23, speedMod: 1.03, desc: '轻量化深海纳米涂层护甲，护盾厚实还加 3% 移速！' },
-  { id: 'glacier',             name: '霜鲸重装护盾',     tier: 4, maxDurability: 165, price: 280000,  maxShield: 175, hpBonus: 35,  dmgReduce: 0.30, speedMod: 0.98, desc: '极地冰晶复合装甲，自带基础护盾微弱自动恢复。' },
-  { id: 'abyss',               name: '星渊女武神甲',     tier: 5, maxDurability: 190, price: 580000,  maxShield: 240, hpBonus: 55,  dmgReduce: 0.38, speedMod: 1.00, desc: '深海传说级能量护甲，高减伤+每秒恢复护盾，稳健挑战Boss！' },
-  { id: 'leviathan_plate',     name: '利维坦钛晶战甲',   tier: 6, maxDurability: 220, price: 1150000, maxShield: 330, hpBonus: 80,  dmgReduce: 0.45, speedMod: 1.02, desc: '拆解利维坦核心锻造的重型幻彩战铠，硬扛狂暴弹幕！' },
-  { id: 'whale_emperor_aegis', name: '星渊鲸皇圣铠',     tier: 7, maxDurability: 260, price: 2400000, maxShield: 460, hpBonus: 120, dmgReduce: 0.54, speedMod: 1.06, desc: '【终极毕业防具】+120生命、+460护盾、54%减伤、高速自动回盾且移速+6%！' },
+  { id: 'coral',               name: '珊瑚轻型甲',       tier: 2, maxDurability: 120, price: 72000,   maxShield: 80,  hpBonus: 10,  dmgReduce: 0.15, speedMod: 1.01, desc: '海晶纤维编织的战术背心，兼顾防护与跑图速度。' },
+  { id: 'tide_vest',           name: '潮汐反射背心',     tier: 3, maxDurability: 145, price: 210000,  maxShield: 125, hpBonus: 20,  dmgReduce: 0.23, speedMod: 1.03, desc: '轻量化深海纳米涂层护甲，护盾厚实还加 3% 移速！' },
+  { id: 'glacier',             name: '霜鲸重装护盾',     tier: 4, maxDurability: 165, price: 450000,  maxShield: 175, hpBonus: 35,  dmgReduce: 0.30, speedMod: 0.98, desc: '极地冰晶复合装甲，自带基础护盾微弱自动恢复。' },
+  { id: 'abyss',               name: '星渊女武神甲',     tier: 5, maxDurability: 190, price: 960000,  maxShield: 240, hpBonus: 55,  dmgReduce: 0.38, speedMod: 1.00, desc: '深海传说级能量护甲，高减伤+每秒恢复护盾，稳健挑战Boss！' },
+  { id: 'leviathan_plate',     name: '利维坦钛晶战甲',   tier: 6, maxDurability: 220, price: 1980000, maxShield: 330, hpBonus: 80,  dmgReduce: 0.45, speedMod: 1.02, desc: '拆解利维坦核心锻造的重型幻彩战铠，硬扛狂暴弹幕！' },
+  { id: 'whale_emperor_aegis', name: '星渊鲸皇圣铠',     tier: 7, maxDurability: 260, price: 4380000, maxShield: 460, hpBonus: 120, dmgReduce: 0.54, speedMod: 1.06, desc: '【终极毕业防具】+120生命、+460护盾、54%减伤、高速自动回盾且移速+6%！' },
 ];
 
 ARMORS.push(
-  {id:'skate_suit',name:'飞鳐滑翔衣',tier:2,maxDurability:115,price:59000,maxShield:55,hpBonus:5,dmgReduce:.11,speedMod:1.14,desc:'移速 +14%，轻装跑图。'},
-  {id:'conch_mail',name:'海螺堡垒',tier:3,maxDurability:170,price:152000,maxShield:135,hpBonus:38,dmgReduce:.26,speedMod:.91,desc:'移速 −9%，加厚外壳更耐磨。'},
-  {id:'pearl_suit',name:'珍珠潮衣',tier:4,maxDurability:155,price:315000,maxShield:215,hpBonus:15,dmgReduce:.24,speedMod:1.09,desc:'移速 +9%，侧重护盾与机动。'},
-  {id:'turtle_shell',name:'玄龟磐甲',tier:5,maxDurability:225,price:695000,maxShield:225,hpBonus:95,dmgReduce:.42,speedMod:.9,desc:'移速 −10%，高生命与高耐久。'},
-  {id:'wind_silk',name:'流云鲸纱',tier:6,maxDurability:205,price:1280000,maxShield:300,hpBonus:60,dmgReduce:.39,speedMod:1.17,desc:'移速 +17%，适合长距离转场。'},
-  {id:'solar_shell',name:'日冕鲸堡',tier:7,maxDurability:295,price:2580000,maxShield:510,hpBonus:155,dmgReduce:.56,speedMod:.92,desc:'移速 −8%，为高压战斗提供厚重防护。'}
+  {id:'skate_suit',name:'飞鳐滑翔衣',tier:2,maxDurability:115,price:88000,maxShield:55,hpBonus:5,dmgReduce:.11,speedMod:1.14,desc:'移速 +14%，轻装跑图。'},
+  {id:'conch_mail',name:'海螺堡垒',tier:3,maxDurability:170,price:238000,maxShield:135,hpBonus:38,dmgReduce:.26,speedMod:.91,desc:'移速 −9%，加厚外壳更耐磨。'},
+  {id:'pearl_suit',name:'珍珠潮衣',tier:4,maxDurability:155,price:510000,maxShield:215,hpBonus:15,dmgReduce:.24,speedMod:1.09,desc:'移速 +9%，侧重护盾与机动。'},
+  {id:'turtle_shell',name:'玄龟磐甲',tier:5,maxDurability:225,price:1160000,maxShield:225,hpBonus:95,dmgReduce:.42,speedMod:.9,desc:'移速 −10%，高生命与高耐久。'},
+  {id:'wind_silk',name:'流云鲸纱',tier:6,maxDurability:205,price:2220000,maxShield:300,hpBonus:60,dmgReduce:.39,speedMod:1.17,desc:'移速 +17%，适合长距离转场。'},
+  {id:'solar_shell',name:'日冕鲸堡',tier:7,maxDurability:295,price:4680000,maxShield:510,hpBonus:155,dmgReduce:.56,speedMod:.92,desc:'移速 −8%，为高压战斗提供厚重防护。'}
 );
 
 const MEDICINES = [
-  {id:'gel',name:'珊瑚凝胶',label:'回血',price:3200,hp:90,desc:'立即回复 90 生命。'},
-  {id:'foam',name:'珍珠泡沫',label:'补盾',price:4200,shield:120,desc:'立即回复 120 护盾。'},
-  {id:'rush',name:'逐浪汽水',label:'疾跑',price:5500,seconds:8,desc:'8 秒内移速 +32%，与已有加速不叠加。'}
+  {id:'gel',name:'珊瑚凝胶',label:'回血',price:6800,hp:90,desc:'立即回复 90 生命。'},
+  {id:'foam',name:'珍珠泡沫',label:'补盾',price:8800,shield:120,desc:'立即回复 120 护盾。'},
+  {id:'rush',name:'逐浪汽水',label:'疾跑',price:11800,seconds:8,desc:'8 秒内移速 +32%，与已有加速不叠加。'}
 ];
 
 const REPAIR_KITS = [
-  { id: 'rk_t2', name: '基础维修工具包',     maxTier: 2, repairAmount: 70,  price: 18000,  icon: '🔧', color: '#10b981', desc: '可修理 1~2 阶武器或防具，恢复 70 点耐久度。' },
-  { id: 'rk_t4', name: '精良深海修理箱',     maxTier: 4, repairAmount: 110, price: 55000,  icon: '🧰', color: '#3b82f6', desc: '可修理 1~4 阶武器或防具，恢复 110 点耐久度。' },
-  { id: 'rk_t6', name: '军工纳米维护套件',   maxTier: 6, repairAmount: 160, price: 145000, icon: '🛠️', color: '#a855f7', desc: '可修理 1~6 阶高阶神武与战甲，恢复 160 点耐久度。' },
-  { id: 'rk_t7', name: '鲸皇圣源修复核心',   maxTier: 7, repairAmount: 300, price: 320000, icon: '💠', color: '#f59e0b', desc: '可修复全部 1~7 阶（含终极毕业神装），一次直接满修耐久！' },
+  { id: 'rk_t2', name: '基础维修工具包',     maxTier: 2, repairAmount: 70,  price: 28000,  icon: '🔧', color: '#10b981', desc: '可修理 1~2 阶武器或防具，恢复 70 点耐久度。' },
+  { id: 'rk_t4', name: '精良深海修理箱',     maxTier: 4, repairAmount: 110, price: 88000,  icon: '🧰', color: '#3b82f6', desc: '可修理 1~4 阶武器或防具，恢复 110 点耐久度。' },
+  { id: 'rk_t6', name: '军工纳米维护套件',   maxTier: 6, repairAmount: 160, price: 248000, icon: '🛠️', color: '#a855f7', desc: '可修理 1~6 阶高阶神武与战甲，恢复 160 点耐久度。' },
+  { id: 'rk_t7', name: '鲸皇圣源修复核心',   maxTier: 7, repairAmount: 300, price: 560000, icon: '💠', color: '#f59e0b', desc: '可修复全部 1~7 阶（含终极毕业神装），一次直接满修耐久！' },
 ];
 
 const BACKPACKS = [
   { id: 'pouch',        name: '小海星挎包',       slots: 10, price: 0,       desc: '可爱的斜挎小包，可装 10 件战利品。' },
-  { id: 'daypack',      name: '蓝鲸双肩包',       slots: 15, price: 58000,   desc: '大容量鲸鱼造型双肩包，可装 15 件战利品。' },
-  { id: 'tactical',     name: '深海战术行囊',     slots: 20, price: 165000,  desc: '专业搜打撤拓展包，轻松装下 20 件珍宝！' },
-  { id: 'whalebag',     name: '次元鲸腹背包',     slots: 26, price: 380000,  desc: '鲸鱼娘的魔法异次元口袋，26 格海量装载！' },
-  { id: 'abyss_pack',   name: '渊海量子行囊',     slots: 32, price: 860000,  desc: '折叠空间黑科技背囊，高达 32 格全图扫荡！' },
-  { id: 'infinity_maw', name: '吞天鲸腹奇点包',   slots: 40, price: 1680000, desc: '【毕业背包】40 格无限空间质感，把全图大红全部吞进肚子带回家！' },
+  { id: 'daypack',      name: '蓝鲸双肩包',       slots: 15, price: 88000,   desc: '大容量鲸鱼造型双肩包，可装 15 件战利品。' },
+  { id: 'tactical',     name: '深海战术行囊',     slots: 20, price: 258000,  desc: '专业搜打撤拓展包，轻松装下 20 件珍宝！' },
+  { id: 'whalebag',     name: '次元鲸腹背包',     slots: 26, price: 620000,  desc: '鲸鱼娘的魔法异次元口袋，26 格海量装载！' },
+  { id: 'abyss_pack',   name: '渊海量子行囊',     slots: 32, price: 1480000, desc: '折叠空间黑科技背囊，高达 32 格全图扫荡！' },
+  { id: 'infinity_maw', name: '吞天鲸腹奇点包',   slots: 40, price: 2980000, desc: '【毕业背包】40 格无限空间质感，把全图大红全部吞进肚子带回家！' },
 ];
 
 const SAFEBOXES = [
   { id: 'safe2',  name: '贝壳保险盒 (2格)',   slots: 2,  price: 0,       desc: '撤离失败也能稳稳保住 2 件最贵重的大金/大红。' },
-  { id: 'safe3',  name: '珍珠保险箱 (3格)',   slots: 3,  price: 120000,  desc: '升级至 3 格绝对安全空间，摸到大红立刻塞进去！' },
-  { id: 'safe4',  name: '深蓝加密箱 (4格)',   slots: 4,  price: 320000,  desc: '4 格豪华安全箱，再也不怕高危地图翻车。' },
-  { id: 'safe6',  name: '鲸歌圣匣 (6格)',     slots: 6,  price: 720000,  desc: '6 格高阶安全箱，百万撤离强力保底！' },
-  { id: 'safe8',  name: '星海秘钥保险库 (8格)', slots: 8, price: 1380000, desc: '8 格超豪华移动金库，大金大红统统锁死！' },
-  { id: 'safe10', name: '永恒鲸皇圣柜 (10格)', slots: 10, price: 2480000, desc: '【毕业安全箱】整整 10 格绝对保底，彻底告别翻车掉宝！' },
+  { id: 'safe3',  name: '珍珠保险箱 (3格)',   slots: 3,  price: 188000,  desc: '升级至 3 格绝对安全空间，摸到大红立刻塞进去！' },
+  { id: 'safe4',  name: '深蓝加密箱 (4格)',   slots: 4,  price: 520000,  desc: '4 格豪华安全箱，再也不怕高危地图翻车。' },
+  { id: 'safe6',  name: '鲸歌圣匣 (6格)',     slots: 6,  price: 1220000, desc: '6 格高阶安全箱，百万撤离强力保底！' },
+  { id: 'safe8',  name: '星海秘钥保险库 (8格)', slots: 8, price: 2480000, desc: '8 格超豪华移动金库，大金大红统统锁死！' },
+  { id: 'safe10', name: '永恒鲸皇圣柜 (10格)', slots: 10, price: 4680000, desc: '【毕业安全箱】整整 10 格绝对保底，彻底告别翻车掉宝！' },
 ];
 
 const WHALE_RELICS = [
@@ -923,7 +927,7 @@ for(const enemy of Object.values(ENEMY_TYPES)){
   enemy.fireRate=+(enemy.fireRate*.94).toFixed(3);
 }
 
-const WARNING_DROP_RATE=.6;
+const WARNING_DROP_RATE=.3;
 function searchable(c){
   return !!(c && (c.items.length || (!c.searched && (c.medBonus || c.emptySafe))));
 }

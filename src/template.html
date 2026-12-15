@@ -182,7 +182,7 @@
           </div>
         </div>
         <div id="hudEditBody" class="hud-edit-body">
-          <div class="hud-edit-tip">拖动任意局内按钮自由摆位，轻点按钮可单独缩放或隐藏（竖屏与横屏分开保存）。</div>
+          <div class="hud-edit-tip">拖动任意按键自由摆位，每个按键大小完全独立设置（竖屏与横屏分开保存）。</div>
           <div class="hud-edit-row">
             <span class="hud-edit-label">快捷预设</span>
             <div class="hud-edit-chips">
@@ -200,20 +200,23 @@
               <button type="button" class="btn btn-sm hidden" id="hudShowAllBtn" onclick="App.showAllHudButtons()">👁️ 恢复隐藏按钮</button>
             </div>
           </div>
-          <div class="hud-edit-sliders">
-            <label>整体大小 <strong id="hudGlobalScaleVal">100%</strong>
-              <input id="hudGlobalScale" type="range" min="75" max="135" step="5" value="100" oninput="App.setHudGlobal('scale', this.value / 100)">
-            </label>
-            <label>透明度 <strong id="hudGlobalOpacityVal">92%</strong>
+          <div class="hud-edit-sliders single">
+            <label>整体透明度 <strong id="hudGlobalOpacityVal">92%</strong>
               <input id="hudGlobalOpacity" type="range" min="35" max="100" step="5" value="92" oninput="App.setHudGlobal('opacity', this.value / 100)">
             </label>
           </div>
+          <div id="hudBtnPicker" class="hud-btn-picker" aria-label="选择要单独调整的按键"></div>
           <div id="hudBtnInspector" class="hud-btn-inspector">
-            <span class="hud-inspector-name" id="hudSelName">点击下方任意按键进行单键微调</span>
+            <span class="hud-inspector-name" id="hudSelName">点击任意按键进行单键大小与摆位调整</span>
             <div class="hud-inspector-ctrl hidden" id="hudSelControls">
-              <label>单键大小 <strong id="hudBtnScaleVal">100%</strong>
-                <input id="hudBtnScale" type="range" min="70" max="150" step="5" value="100" oninput="App.setSelectedHudScale(this.value / 100)">
-              </label>
+              <div class="hud-size-stepper">
+                <span class="hud-size-label">单键大小 <strong id="hudBtnScaleVal">100%</strong></span>
+                <div class="hud-size-bar">
+                  <button type="button" class="btn btn-sm" aria-label="缩小此键" onclick="App.stepSelectedHudScale(-0.05)">−</button>
+                  <input id="hudBtnScale" type="range" min="65" max="160" step="5" value="100" oninput="App.setSelectedHudScale(this.value / 100)">
+                  <button type="button" class="btn btn-sm" aria-label="放大此键" onclick="App.stepSelectedHudScale(0.05)">+</button>
+                </div>
+              </div>
               <button type="button" class="btn btn-sm" id="hudBtnHideToggle" onclick="App.toggleSelectedHudHidden()">👁️ 隐藏</button>
               <button type="button" class="btn btn-sm" onclick="App.resetSelectedHudBtn()">归位此键</button>
             </div>
@@ -349,7 +352,7 @@
         </div>
         <div style="padding:10px 12px;border-radius:14px;background:#fff1f2;border:1.8px solid #fecdd3;">
           <div style="font-weight:900;color:#be123c;margin-bottom:4px;">⚔️ 4 档难度与爆率规则</div>
-          <strong>怪物攻击预警</strong>默认关闭。开启后显示危险区域、招式和倒计时，所有战利品和医疗箱补给各自按原概率 ×0.6 掉落，物品价值不变。联机仅影响自己，本局不能更改。<br/>
+          <strong>怪物攻击预警</strong>默认关闭。开启后显示危险区域、招式和倒计时，所有战利品和医疗箱补给各自按原概率 ×0.3 掉落，物品价值不变。联机仅影响自己，本局不能更改。<br/>
           战备分为主武器与护甲阶数之和，简单最多 4 分，普通最多 8 分，困难 6–12 分，高难 10–14 分。损坏装备只计入上限，组队逐人检查。<br/>数字键 1 回血、2 补盾、3 疾跑。每种每局最多带两份，共用 5 秒冷却，Q 仍用曲奇。<br/>
           联机海域长宽各增加 30%，有四处新建筑。电鳗擅长近身冲刺，水母释放环形冲击，蝠鲼会横移并远程攻击。<br/>
           难度越高，怪物的血量、伤害、射速与数量越强，但<strong>大金/大红爆率</strong>、<strong>宝物综合估值</strong>以及中心金库额外刷新的<strong>蓝鲸保险柜数量</strong>都会大幅提升！换装皮肤会在大厅立绘与局内小人同步变身。

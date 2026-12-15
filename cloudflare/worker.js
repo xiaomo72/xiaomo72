@@ -43,6 +43,8 @@ async function ensureSchema(db) {
   await db.prepare(`CREATE INDEX IF NOT EXISTS idx_players_wealth ON players(total_wealth DESC)`).run();
   await db.prepare(`CREATE INDEX IF NOT EXISTS idx_players_best_run ON players(best_run DESC)`).run();
   await db.prepare(`CREATE INDEX IF NOT EXISTS idx_players_discovered ON players(discovered_count DESC)`).run();
+  await db.prepare('CREATE TABLE IF NOT EXISTS arrivals(username TEXT PRIMARY KEY,nickname TEXT,title TEXT,at INTEGER)').run();
+  await db.prepare('CREATE INDEX IF NOT EXISTS idx_arrival_time ON arrivals(at)').run();
   schemaInitialized = true;
 }
 
@@ -136,6 +138,38 @@ export default {
 
     try {
       await ensureSchema(env.DB);
+
+      // 只公开仓库中明确上架的实物，不公开仓库其余内容和图鉴。
+      if (request.method==='GET' && path==='/api/gallery') {
+        const user=normalizeUsername(url.searchParams.get('user'));
+        if (!user) return jsonRes({ok:false,error:'无效藏家'},400);
+        const row=await env.DB.prepare('SELECT username, save_json FROM players WHERE username=?').bind(user).first();
+        if (!row) return jsonRes({ok:false,error:'未找到藏家'},404);
+        const s=JSON.parse(row.save_json);
+        const items=(Array.isArray(s.stash)?s.stash:[]).filter(it=>it?.exhibited===true && it.uid && typeof it.id==='string')
+          .slice(0,6).map(it=>({id:it.id,value:Math.max(0,Math.floor(Number(it.value)||0))}));
+        return jsonRes({ok:true,nickname:displayNickname(s.nickname,row.username),items});
+      }
+      if (path==='/api/arrivals') {
+        const now=Date.now();
+        if (request.method==='GET') {
+          const rows=await env.DB.prepare('SELECT nickname,title,at FROM arrivals WHERE at>? ORDER BY at ASC').bind(now-90000).all();
+          return jsonRes({ok:true,list:rows.results||[]});
+        }
+        if (request.method==='POST') {
+          const auth=request.headers.get('Authorization')||'';
+          if (!auth.startsWith('Bearer ') || !auth.slice(7).trim()) return jsonRes({ok:false,error:'请登录'},401);
+          const row=await env.DB.prepare('SELECT username,save_json FROM players WHERE token=?').bind(auth.slice(7).trim()).first();
+          if (!row) return jsonRes({ok:false,error:'请重新登录'},401);
+          const s=JSON.parse(row.save_json), st=s.stats||{};
+          const title=st.doubleRuns>=100?'crown':st.kills>=30000?'abyss':st.extracts>=1000?'tide':'';
+          if (!title) return jsonRes({ok:true,sent:false});
+          const r=await env.DB.prepare(`INSERT INTO arrivals(username,nickname,title,at) VALUES(?,?,?,?)
+            ON CONFLICT(username) DO UPDATE SET nickname=excluded.nickname,title=excluded.title,at=excluded.at
+            WHERE arrivals.at<=excluded.at-120000`).bind(row.username,displayNickname(s.nickname,row.username),title,now).run();
+          return jsonRes({ok:true,sent:r.meta.changes>0});
+        }
+      }
 
       // 1. 注册 / 登录接口
       if (request.method === 'POST' && path === '/api/auth') {

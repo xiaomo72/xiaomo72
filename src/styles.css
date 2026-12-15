@@ -1528,3 +1528,25 @@ body.compact-landscape .dose-strip button {min-height:31px;}
   body:not(.compact-landscape) .lb-row {gap:5px;padding:8px 5px;}
   body:not(.compact-landscape) .lb-row>div:last-child {max-width:40%;overflow-wrap:anywhere;}
 }
+.gallery-dialog{margin:auto;max-height:88dvh;color:var(--ink)}
+.gallery-dialog::backdrop{background:#071f3dbf}
+.ocean-panel{background:radial-gradient(ellipse at 100% 0,#0e929e,transparent 68%),linear-gradient(130deg,#0a2148,#0c4665);border-radius:17px;color:#dcfbff;font-size:12px;line-height:1.6;padding:14px;margin-bottom:12px;overflow-wrap:anywhere}
+.ocean-panel h2{font-size:20px;margin:3px 0;color:white}
+.ocean-panel small{letter-spacing:2px;color:#a9fcf0;font-weight:900}
+.case-tools,.medal-card>div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
+.case-tools{margin-top:10px}
+.display-grid,.honor-grid,.relic-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:9px;margin-bottom:14px}
+.display-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.relic-pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+.display-case,.medal-card{display:flex;flex-direction:column;background:#f3fcff;border:1px solid #85bbdb;border-radius:14px;padding:12px;gap:6px;font-size:13px;line-height:1.5;color:#103358;overflow-wrap:anywhere}
+.display-case{align-items:center;justify-content:center;text-align:center;padding:9px 4px;font-size:12px;min-height:108px;background:radial-gradient(ellipse at top,#206780,#0a1f42);color:#ddfaff}
+.display-case.empty{background:#e6f3fa;border:1px dashed #77aecc;color:#4c7591}
+.display-case span{font-size:30px;filter:drop-shadow(0 3px 8px #9ffaff66)}
+.display-case .btn{padding:5px;font-size:11px;min-height:34px}
+.display-case.relic,.medal-card.supreme{color:#fff1bb;background:radial-gradient(ellipse at 90% 0,#744078,#241e50 80%);border-color:#ecbe54}
+.relic-pair .display-case{padding:11px;justify-content:flex-start}
+.relic-pair small{font-size:11px;color:#fff;flex:1}
+.medal-card p{margin:0;flex:1}
+.medal-card progress{accent-color:#0b9c95;width:100%;height:10px}
+.medal-card.supreme progress{accent-color:#ffc15a}
+.visit-btn{color:#075d7d;background:#d9f5ff;border:1px solid #89cbdf;border-radius:10px;min-height:32px;font-weight:800;cursor:pointer;font-size:12px}

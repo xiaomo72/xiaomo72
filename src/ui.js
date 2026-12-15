@@ -260,6 +260,7 @@ const App = (() => {
     else if (activeTab === 'stash') renderStashTab(panel);
     else if (activeTab === 'shop') renderShopTab(panel);
     else if (activeTab === 'skins') renderSkinsTab(panel);
+    else if (activeTab === 'honors') renderHonors(panel);
     else if (activeTab === 'museum') renderMuseumTab(panel);
     else if (activeTab === 'cloud') renderCloudTab(panel);
   }
@@ -360,27 +361,31 @@ const App = (() => {
     `;
   }
 
+  function lootStyle(it) {
+    return LOOT_BY_ID[it.id]?.relic ? {name:'鲸渊至宝',bg:'#fff3d1',color:'#a25000'} : RARITIES[it.rarity]||RARITIES.common;
+  }
   function renderStashTab(panel) {
     const order = { mythic: 6, legend: 5, epic: 4, rare: 3, uncommon: 2, common: 1 };
-    const sorted = [...save.stash].sort((a, b) => (order[b.rarity] - order[a.rarity]) || (b.value - a.value));
+    const sorted = save.stash.filter(it=>!it.exhibited).sort((a, b) => (order[b.rarity] - order[a.rarity]) || (b.value - a.value));
     const total = sorted.reduce((s, i) => s + i.value, 0);
 
     panel.innerHTML = `
       <div class="section-h" style="flex-wrap:wrap;">
-        <span>📦 战利品仓库（${sorted.length} 件 · 总估值 ${formatMoney(total)}）</span>
+        <span>📦 可出售仓库（${sorted.length} 件 · 总估值 ${formatMoney(total)}）</span>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button class="btn btn-sm" onclick="App.sellTrash()" ${sorted.length ? '' : 'disabled'}>🧹 卖掉白/绿/蓝杂物</button>
-          <button class="btn btn-sm btn-gold" onclick="App.sellAllStash()" ${sorted.length ? '' : 'disabled'}>💰 一键全部变现</button>
+          <button class="btn btn-sm btn-gold" onclick="App.sellAllStash()" ${sorted.length ? '' : 'disabled'}>💰 出售未展出物品</button>
         </div>
       </div>
+      <p class="supply-info">展柜中有 ${Cabinet.placed(save).length} 件，仅展示中的实物受保护。<button class="btn btn-sm" onclick="App.setTab('museum')">查看展柜</button></p>
       ${sorted.length === 0 ? `
         <div style="text-align:center;padding:42px 16px;color:#64748b;font-weight:800;">
-          仓库空空如也～快和汐鲸一起出发搜刮大金大红吧！🐳✨
+          暂无可出售物品
         </div>
       ` : `
         <div class="item-grid">
           ${sorted.map(it => {
-            const r = RARITIES[it.rarity] || RARITIES.common;
+            const r = lootStyle(it);
             return `
               <div class="loot-tile ${it.rarity}" style="background:${r.bg};border-color:${r.color};">
                 <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -389,6 +394,7 @@ const App = (() => {
                 </div>
                 <strong style="font-size:13px;">${it.name}</strong>
                 <div style="font-size:12px;font-weight:900;color:#b45309;">${formatMoney(it.value)}</div>
+                <button class="btn btn-sm btn-primary" onclick="App.exhibit('${it.uid}',true)">放入展柜</button>
                 <button class="btn btn-sm" style="margin-top:4px;" onclick="App.sellItem('${it.uid}')">出售</button>
               </div>
             `;
@@ -746,7 +752,7 @@ const App = (() => {
         : !lbRows ? `<div style="text-align:center;padding:20px;color:#64748b;font-size:12.5px;font-weight:800;">点击上方「🔄 刷新」或任一榜单按钮查看全服高手排名～</div>`
         : lbRows.length === 0 ? `<div style="text-align:center;padding:20px;color:#64748b;font-weight:800;">排行榜还没有人上榜，注册个账号抢占榜一吧！🐳</div>`
         : `<div class="lb-list">
-            ${lbRows.map(r => {
+            ${lbRows.map((r,index) => {
               const medal = r.rank === 1 ? '🥇' : r.rank === 2 ? '🥈' : r.rank === 3 ? '🥉' : `#${r.rank}`;
               const isMe = cs.loggedIn && cs.username === r.username;
               const displayName = isMe ? Net.myName : displayNickname(r.nickname,r.username);
@@ -763,6 +769,7 @@ const App = (() => {
                   </div>
                   <div style="flex:1;min-width:0;">
                     <div class="lb-name">${nameText(displayName)}${isMe ? ' (我)' : ''}</div>
+                    <button class="visit-btn" onclick="App.visitRank(${index})">看展柜 ›</button>
                     <div style="font-size:11px;color:#64748b;">撤离 ${r.extracts} 次 · 击杀 ${r.kills}</div>
                   </div>
                   <div style="text-align:right;">
@@ -777,18 +784,125 @@ const App = (() => {
     `;
   }
 
+  function renderHonors(panel) {
+    const unlocked=Honors.earned(save);
+    panel.innerHTML=`<section class="ocean-panel"><small>航海勋章</small><h2>成就 · ${unlocked.length} / ${Honors.goals.length}</h2>
+      顶级称号进入游戏或出击时会向全服在线玩家公告。需登录云档，同账号每两分钟最多一次。</section>
+      <div class="honor-grid">${[...Honors.goals].reverse().map(g=>{
+        const n=Honors.progress(save,g), done=n>=g.need;
+        return `<div class="medal-card ${g.top?'supreme':''}">
+          <div><b>${g.top?'👑':'🏅'} ${g.name}</b><small>${done?'已达成':g.top?'顶级':'挑战'}</small></div>
+          <p>${g.text}</p><progress max="${g.need}" value="${Math.min(n,g.need)}"></progress>
+          <small>${n.toLocaleString()} / ${g.need.toLocaleString()}</small></div>`;
+      }).join('')}</div>`;
+  }
+
+  function displaySlots(items,mine) {
+    return `<div class="display-grid">${Array.from({length:6},(_,i)=>{
+      const it=items[i],def=it && LOOT_BY_ID[it.id];
+      if(!def) return '<div class="display-case empty">◇<small>空展位</small></div>';
+      return `<div class="display-case ${def.relic?'relic':''}">
+        <span>${def.icon}</span><b>${def.name}</b><small>${formatMoney(it.value)}</small>
+        ${mine?`<button class="btn btn-sm" onclick="App.exhibit('${it.uid}',false)">取回仓库</button>`:''}</div>`;
+    }).join('')}</div>`;
+  }
+
+  function exhibit(uid,on) {
+    const issue=Cabinet.move(save,uid,on);
+    if(issue) return showToast(issue,'warn');
+    if(!persist(true)){
+      Cabinet.move(save,uid,!on);
+      return showToast('保存失败，展柜未改变','warn');
+    }
+    renderLobby();
+    showToast(on?'已上架，出售时自动跳过':'已取回仓库','good',1200);
+    if(Cloud.getSession().loggedIn) {
+      clearTimeout(cloudSyncTimer);
+      Cloud.pushSave(save).catch(()=>showToast('展柜已在本地更新，请重试上传云档','warn'));
+    }
+  }
+  async function shareCabinet() {
+    const cs=Cloud.getSession();
+    if(!cs.loggedIn) return showToast('请先登录云档','warn');
+    const url='https://xiaomo72.cc.cd/#gallery='+encodeURIComponent(cs.username);
+    try {
+      await Cloud.pushSave(save);
+    } catch { return showToast('云档同步失败，请稍后重试','warn'); }
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast('展柜链接已复制，可发给好友','good');
+    } catch { window.prompt('复制展柜链接',url); }
+  }
+  let galleryRequest=0;
+  async function viewCabinet(user) {
+    if (!user || RaidEngine.isRunning()) return;
+    const seq=++galleryRequest,dialog=$('galleryDialog');
+    $('galleryOwner').textContent='公开收藏柜';
+    $('galleryBody').textContent='正在参观…';
+    if(!dialog.open) dialog.showModal();
+    try {
+      const profile=await Cloud.gallery(user);
+      if(seq!==galleryRequest) return;
+      $('galleryOwner').textContent=profile.nickname+' 的展柜';
+      $('galleryBody').innerHTML=displaySlots(profile.items,false);
+    } catch {
+      if(seq===galleryRequest) $('galleryBody').textContent='暂时无法打开这个展柜，请稍后重试。';
+    }
+  }
+  function visitLink() {
+    if(!location.hash.startsWith('#gallery=')) return;
+    try { viewCabinet(decodeURIComponent(location.hash.slice(9))); } catch {}
+  }
+
+  let readingNews=false;
+  const notices=new Map();
+  async function readNews() {
+    if(document.hidden || readingNews) return;
+    readingNews=true;
+    try {
+      const {list}=await Cloud.arrivals();
+      const live=new Set();
+      const incoming=[];
+      for (const e of list) {
+        const g=Honors.goals.find(g=>g.top && g.id===e.title);
+        if(!g) continue;
+        const id=JSON.stringify([e.at,e.nickname,g.id]);
+        live.add(id);
+        if(!notices.has(id)) incoming.push('👑 【'+g.name+'】'+e.nickname+' 进入鲸渊');
+        notices.set(id,true);
+      }
+      for(const id of notices.keys()) if(!live.has(id)) notices.delete(id);
+      if(incoming.length) showToast(incoming.join(' · '),'mythic',4800);
+    } catch {} finally { readingNews=false; }
+  }
+  function announceEntry() {
+    if(Cloud.getSession().loggedIn && Honors.earned(save).some(g=>g.top))
+      Cloud.announce().then(readNews).catch(()=>{});
+  }
+
   function renderMuseumTab(panel) {
     const order = { mythic: 6, legend: 5, epic: 4, rare: 3, uncommon: 2, common: 1 };
     const sorted = [...LOOT_ITEMS].sort((a, b) => order[b.rarity] - order[a.rarity] || b.value - a.value);
     const unlockedCount = save.discovered.length;
     panel.innerHTML = `
+      <section class="ocean-panel"><small>公开展柜 · ${Cabinet.placed(save).length} / 6</small>
+        <h2>${nameText(Net.myName)} 的收藏</h2>
+        仅展示仓库中上架的实物。取回后可出售，图鉴记录不能上架。登录并同步后他人可见。
+        <div class="case-tools"><button class="btn btn-sm" onclick="App.setTab('stash')">去仓库上架</button>
+        <button class="btn btn-sm btn-gold" onclick="App.shareCabinet()">复制展柜链接</button></div>
+      </section>
+      ${displaySlots(Cabinet.placed(save),true)}
+      <div class="section-h">鲸鱼娘 · 顶级珍藏</div>
+      <div class="relic-pair">${WHALE_RELICS.map(it=>`<div class="display-case relic"><span>${it.icon}</span>
+      <b>${it.name}</b><small>${it.desc}</small><b>单件 0.0001%</b></div>`).join('')}</div>
+      <p class="supply-info">每个地图原生箱、精英箱及首领箱对两件藏品各独立判定一次。重复开箱不重抽，难度不影响概率。</p>
       <div class="section-h">
         <span>🏆 鲸渊藏品图鉴（已点亮 ${unlockedCount} / ${LOOT_ITEMS.length}）</span>
       </div>
       <div class="item-grid">
         ${sorted.map(it => {
           const got = save.discovered.includes(it.id);
-          const r = RARITIES[it.rarity];
+          const r = lootStyle(it);
           return `
             <div class="loot-tile ${got && it.rarity === 'mythic' ? 'mythic' : ''}" style="background:${got ? r.bg : '#f1f5f9'};border-color:${got ? r.color : '#cbd5e1'};opacity:${got ? 1 : 0.62};">
               <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -810,6 +924,10 @@ const App = (() => {
     SFX.uiClick();
     activeTab = t;
     renderLobby();
+    $('tabPanel').scrollTop=0;
+    const bar=document.querySelector('.nav-tabs');
+    if (bar && getComputedStyle(bar).position==='sticky' && bar.getBoundingClientRect().top<=1)
+      bar.parentElement.scrollIntoView({block:'start'});
     if (t === 'cloud' && !lbLoading) {
       loadLeaderboard(lbSortBy, true);
     }
@@ -960,7 +1078,7 @@ const App = (() => {
 
   function sellItem(uid) {
     const idx = save.stash.findIndex(x => x.uid === uid);
-    if (idx === -1) return;
+    if (idx === -1 || save.stash[idx].exhibited) return;
     const it = save.stash.splice(idx, 1)[0];
     save.money += it.value;
     SFX.pickup();
@@ -973,7 +1091,7 @@ const App = (() => {
     const trash = ['common', 'uncommon', 'rare'];
     let earned = 0, count = 0;
     save.stash = save.stash.filter(it => {
-      if (trash.includes(it.rarity)) { earned += it.value; count++; return false; }
+      if (!it.exhibited && trash.includes(it.rarity)) { earned += it.value; count++; return false; }
       return true;
     });
     if (count === 0) { showToast('仓库里已经没有白/绿/蓝杂物啦～', 'info'); return; }
@@ -985,10 +1103,11 @@ const App = (() => {
   }
 
   function sellAllStash() {
-    if (save.stash.length === 0) return;
-    const earned = save.stash.reduce((s, i) => s + i.value, 0);
-    const count = save.stash.length;
-    save.stash = [];
+    const sale=save.stash.filter(i=>!i.exhibited);
+    if (!sale.length) return;
+    const earned=sale.reduce((s,i)=>s+i.value,0);
+    const count=sale.length;
+    save.stash=Cabinet.placed(save);
     save.money += earned;
     SFX.lootReveal('legend');
     persist();
@@ -1266,6 +1385,8 @@ const App = (() => {
     const wDurInfo = getItemDurability('weapon', save.equipped.weaponId);
     const aDurInfo = getItemDurability('armor', save.equipped.armorId);
 
+    if($('galleryDialog').open) $('galleryDialog').close();
+    announceEntry();
     RaidEngine.startRaid({
       mapId: save.selectedMapId,
       difficultyId: save.selectedDifficultyId || 'normal',
@@ -1438,7 +1559,7 @@ const App = (() => {
           </div>
         `;
       }
-      const r = RARITIES[it.rarity] || RARITIES.common;
+      const r = lootStyle(it);
       return `
         <div class="loot-slot-card ${it.rarity}" style="background:${r.bg};border-color:${r.color};">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:2px;">
@@ -1547,7 +1668,7 @@ const App = (() => {
       ${h.safe.length === 0 ? '<div style="font-size:12px;color:#64748b;padding:8px 0;">还没有放入安全箱的宝贝，快把最贵的大金大红锁进来！</div>' : `
         <div class="item-grid">
           ${h.safe.map(it => {
-            const r = RARITIES[it.rarity];
+            const r = lootStyle(it);
             return `
               <div class="loot-tile ${it.rarity}" style="background:${r.bg};border-color:${r.color};">
                 <div style="display:flex;justify-content:space-between;"><span>${it.icon}</span><span class="loot-badge" style="background:${r.color}">${r.name}</span></div>
@@ -1566,7 +1687,7 @@ const App = (() => {
       ${h.bag.length === 0 ? '<div style="font-size:12px;color:#64748b;padding:8px 0;">背包空空如也～</div>' : `
         <div class="item-grid">
           ${h.bag.map(it => {
-            const r = RARITIES[it.rarity];
+            const r = lootStyle(it);
             return `
               <div class="loot-tile ${it.rarity}" style="background:${r.bg};border-color:${r.color};">
                 <div style="display:flex;justify-content:space-between;"><span>${it.icon}</span><span class="loot-badge" style="background:${r.color}">${r.name}</span></div>
@@ -1589,6 +1710,8 @@ const App = (() => {
     bagModalOpen = false;
     $('bagModal').classList.add('hidden');
     if (res.duo) DuoQueue.finish();
+    const previous=Honors.earned(save);
+    Honors.record(save,res);
     save.stats.raids++;
     save.stats.kills += res.kills;
     if (res.success) save.stats.extracts++;
@@ -1625,9 +1748,15 @@ const App = (() => {
 
     persist();
 
+    const awards=Honors.earned(save).filter(g=>!previous.includes(g));
+    if(awards.some(g=>g.top) && Cloud.getSession().loggedIn){
+      clearTimeout(cloudSyncTimer);
+      Cloud.pushSave(save).then(announceEntry).catch(()=>showToast('请同步云档以启用全服公告','warn'));
+    }
     // 显示结算弹窗
     const isMillion = res.totalValue >= 1000000;
     $('resultModalBody').innerHTML = `
+      ${awards.length?`<div class="ocean-panel">🏆 新成就 · ${awards.map(g=>g.name).join('、')}</div>`:''}
       <div class="result-header ${res.success ? 'win' : 'lose'}">
         <div class="result-portrait">${Art.renderWhalePortraitSVG(save.equipped.skinId, mascotMood)}</div>
         <div style="flex:1;">
@@ -1657,7 +1786,7 @@ const App = (() => {
       ${res.keptItems.length === 0 ? '<div style="font-size:12.5px;color:#64748b;padding:8px 0;">本次未带回战利品，下次记得先塞安全箱哦～</div>' : `
         <div class="item-grid">
           ${res.keptItems.map(it => {
-            const r = RARITIES[it.rarity];
+            const r = lootStyle(it);
             return `
               <div class="loot-tile ${it.rarity}" style="background:${r.bg};border-color:${r.color};">
                 <div style="display:flex;justify-content:space-between;"><span>${it.icon}</span><span class="loot-badge" style="background:${r.color}">${r.name}</span></div>
@@ -1829,6 +1958,12 @@ const App = (() => {
       } catch {}
     }
 
+    readNews();
+    setInterval(readNews,25000);
+    document.addEventListener('visibilitychange',readNews);
+    announceEntry();
+    window.addEventListener('hashchange',visitLink);
+    visitLink();
     window.addEventListener('resize', syncViewportLayout);
     window.addEventListener('orientationchange', () => setTimeout(syncViewportLayout, 160));
     document.addEventListener('fullscreenchange', () => setTimeout(syncViewportLayout, 120));
@@ -1882,6 +2017,7 @@ const App = (() => {
       const res = await Cloud.auth('register', u, p, save);
       if (typeof Net !== 'undefined') Net.setName(displayNickname(save.nickname,res.username));
       const h = getCurrentHero();
+      announceEntry();
       showToast(`🎉 注册成功！特工【${Net.myName}】携手【${h.name}】开启征程！`, 'good', 3000);
       renderLobby();
       loadLeaderboard(lbSortBy, true);
@@ -1909,6 +2045,7 @@ const App = (() => {
         persist(true);
       }
       if (typeof Net !== 'undefined') Net.setName(displayNickname(save.nickname,res.username));
+      announceEntry();
       showToast(`☁️ 登录成功！已恢复【${Net.myName}】的云端存档`, 'good', 2800);
       renderLobby();
       loadLeaderboard(lbSortBy, true);
@@ -2056,6 +2193,7 @@ const App = (() => {
     joinCoopRoom,
     leaveCoopRoom,
     copyRoomInvite,
+    exhibit,shareCabinet,visitRank(index){viewCabinet(lbRows?.[index]?.username);},
     openRename, previewRename, changePlayerName,
     launchRaid,
     toggleBagModal,

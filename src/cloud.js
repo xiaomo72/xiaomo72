@@ -40,7 +40,7 @@ const Cloud = (() => {
     const base = cleanUrl(cfg.apiUrl || DEFAULT_API_URL);
     if (!base) throw new Error('请先填写 Cloudflare Worker 网址');
     const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
-    if (cfg.token) headers['Authorization'] = 'Bearer ' + cfg.token;
+    if (cfg.token && !opts.public) headers['Authorization'] = 'Bearer ' + cfg.token;
 
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 9000);
@@ -85,7 +85,19 @@ const Cloud = (() => {
     return res;
   }
 
-  async function pushSave(saveData) {
+  // 串行写入，防止快速上架再取回时旧快照覆盖新快照。
+  let writing=Promise.resolve();
+  function pushSave(saveData) {
+    const account=cfg.username, api=cfg.apiUrl;
+    const task=writing.then(()=>{
+      if(!cfg.token || account!==cfg.username || api!==cfg.apiUrl) throw Error('云档账户已切换');
+      return writeSave(saveData);
+    });
+    writing=task.catch(()=>{});
+    return task;
+  }
+
+  async function writeSave(saveData) {
     if (!cfg.token) return null;
     syncing = true;
     try {
@@ -150,6 +162,9 @@ const Cloud = (() => {
     pushSave,
     pullSave,
     fetchLeaderboard,
+    gallery:user=>req('/api/gallery?user='+encodeURIComponent(user),{public:true}),
+    arrivals:()=>req('/api/arrivals',{public:true}),
+    announce:()=>req('/api/arrivals',{method:'POST'}),
     logout,
   };
 })();

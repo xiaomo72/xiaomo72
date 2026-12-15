@@ -59,7 +59,7 @@ const RaidEngine = (() => {
       return makeLootInstance(LOOT_BY_ID[specificId], totalMult);
     }
     if (forceRarity === true || forceRarity === 'mythic') {
-      const mythics = LOOT_ITEMS.filter(i => i.rarity === 'mythic' && i.id !== 'open_weights');
+      const mythics = LOOT_ITEMS.filter(i => i.rarity === 'mythic' && !i.relic && i.id !== 'open_weights');
       return makeLootInstance(mythics[randInt(0, mythics.length - 1)], totalMult);
     }
     if (forceRarity === 'legend') {
@@ -89,9 +89,18 @@ const RaidEngine = (() => {
       r -= w;
       if (r <= 0) { chosenRarity = rid; break; }
     }
-    const pool = LOOT_ITEMS.filter(i => i.rarity === chosenRarity && i.id !== 'open_weights');
+    const pool = LOOT_ITEMS.filter(i => i.rarity === chosenRarity && !i.relic && i.id !== 'open_weights');
     const itemDef = pool[randInt(0, pool.length - 1)] || LOOT_ITEMS[0];
     return makeLootInstance(itemDef, totalMult);
+  }
+
+  // 独立种子，不改变地形、普通战利品、敌人或原有物品编号。
+  function addRelics(items,seed) {
+    for(const def of WHALE_RELICS) {
+      setSeed(seed+'|relic|'+def.id);
+      if (relicHit(rnd)) items.push(makeLootInstance(def));
+    }
+    clearSeed();
   }
 
   function makeLootInstance(def, mult = 1) {
@@ -811,6 +820,7 @@ const RaidEngine = (() => {
     }
 
     clearSeed();
+    for(const c of map.containers) addRelics(c.items,raidSeed+'|'+c.id);
 
     const activeSkin = Art.getSkin(config.skinId || 'azure');
     const heroDef = (typeof HERO_BY_ID !== 'undefined' && HERO_BY_ID[activeSkin.heroId]) || HEROES[0];
@@ -1634,6 +1644,8 @@ const RaidEngine = (() => {
     if (e.hp <= 0) {
       if (!fromRemote) {
         state.kills++;
+        if(e.isSecretBoss) state.ownSecret=true;
+        else if(e.typeId==='boss') state.ownBoss=true;
         state.killCombo = state.killComboTimer > 0 ? state.killCombo + 1 : 1;
         state.killComboTimer = 4.5;
       }
@@ -1668,6 +1680,7 @@ const RaidEngine = (() => {
           items.push(rollLootItem(state.mapDef, e.isBoss ? 1.15 : e.isElite ? 0.85 : e.typeId === 'crab' ? 0.65 : 0.30, false, d, null, true));
         }
         // 各端击杀顺序可能不同。战利品编号只依赖敌人和格位。
+        if (e.isSecretBoss || e.isBoss || e.isElite) addRelics(items,state.raidSeed+'|'+deathId);
         items.forEach((it, i) => { it.uid = deathId + '_' + i; });
         clearSeed();
         state.map.containers.push({
@@ -2003,7 +2016,8 @@ const RaidEngine = (() => {
           totalValue,
           lostValue,
           kills: state.kills,
-          duo: state.arena?.result(),
+          duo: state.arena?.result(), frags:state.arena?.frags(),
+          searchedSafes:state.searchedSafes,ownBoss:!!state.ownBoss,ownSecret:!!state.ownSecret,
           bossKilled: state.bossKilled,
           timeUsed: Math.round(state.time),
           weaponId: finalWeaponId,

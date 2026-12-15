@@ -614,7 +614,20 @@ const SAFEBOXES = [
   { id: 'safe10', name: '永恒鲸皇圣柜 (10格)', slots: 10, price: 2480000, desc: '【毕业安全箱】整整 10 格绝对保底，彻底告别翻车掉宝！' },
 ];
 
+const WHALE_RELICS = [
+  {id:'whale_tiara',name:'鲸鱼娘的初潮星冠',icon:'👑',rarity:'mythic',relic:true,value:18880000,
+   desc:'汐鲸第一次唤醒潮汐时戴的银冠。月光落下，七颗星砂便随海浪依次亮起。'},
+  {id:'whale_song',name:'鲸鱼娘的心音海螺',icon:'🐚',rarity:'mythic',relic:true,value:18880000,
+   desc:'汐鲸把第一首鲸歌藏进了螺壳。贴近耳畔，能听到远方归航的汽笛。'},
+];
+// 32 位均匀整数只取整百万区间，避免取模偏差。
+function relicHit(random) {
+  let x;
+  do { x=Math.floor(random()*4294967296); } while(x>=4294000000);
+  return x%1000000===0;
+}
 const LOOT_ITEMS = [
+  ...WHALE_RELICS,
   // Common (白)
   { id: 'dried_fish',    name: '湿漉漉的小鱼干', rarity: 'common',   value: 1600,   icon: '🐟', desc: '汐鲸平时最爱偷吃的零食，稍微有点咸。' },
   { id: 'shell_btn',     name: '贝壳纽扣',       rarity: 'common',   value: 2100,   icon: '🐚', desc: '海滩上随处可见的圆润小贝壳。' },

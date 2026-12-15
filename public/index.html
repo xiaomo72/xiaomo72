@@ -1535,6 +1535,28 @@ body.compact-landscape .dose-strip button {min-height:31px;}
   body:not(.compact-landscape) .lb-row {gap:5px;padding:8px 5px;}
   body:not(.compact-landscape) .lb-row>div:last-child {max-width:40%;overflow-wrap:anywhere;}
 }
+.gallery-dialog{margin:auto;max-height:88dvh;color:var(--ink)}
+.gallery-dialog::backdrop{background:#071f3dbf}
+.ocean-panel{background:radial-gradient(ellipse at 100% 0,#0e929e,transparent 68%),linear-gradient(130deg,#0a2148,#0c4665);border-radius:17px;color:#dcfbff;font-size:12px;line-height:1.6;padding:14px;margin-bottom:12px;overflow-wrap:anywhere}
+.ocean-panel h2{font-size:20px;margin:3px 0;color:white}
+.ocean-panel small{letter-spacing:2px;color:#a9fcf0;font-weight:900}
+.case-tools,.medal-card>div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
+.case-tools{margin-top:10px}
+.display-grid,.honor-grid,.relic-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:9px;margin-bottom:14px}
+.display-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.relic-pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+.display-case,.medal-card{display:flex;flex-direction:column;background:#f3fcff;border:1px solid #85bbdb;border-radius:14px;padding:12px;gap:6px;font-size:13px;line-height:1.5;color:#103358;overflow-wrap:anywhere}
+.display-case{align-items:center;justify-content:center;text-align:center;padding:9px 4px;font-size:12px;min-height:108px;background:radial-gradient(ellipse at top,#206780,#0a1f42);color:#ddfaff}
+.display-case.empty{background:#e6f3fa;border:1px dashed #77aecc;color:#4c7591}
+.display-case span{font-size:30px;filter:drop-shadow(0 3px 8px #9ffaff66)}
+.display-case .btn{padding:5px;font-size:11px;min-height:34px}
+.display-case.relic,.medal-card.supreme{color:#fff1bb;background:radial-gradient(ellipse at 90% 0,#744078,#241e50 80%);border-color:#ecbe54}
+.relic-pair .display-case{padding:11px;justify-content:flex-start}
+.relic-pair small{font-size:11px;color:#fff;flex:1}
+.medal-card p{margin:0;flex:1}
+.medal-card progress{accent-color:#0b9c95;width:100%;height:10px}
+.medal-card.supreme progress{accent-color:#ffc15a}
+.visit-btn{color:#075d7d;background:#d9f5ff;border:1px solid #89cbdf;border-radius:10px;min-height:32px;font-weight:800;cursor:pointer;font-size:12px}
 
   </style>
 </head>
@@ -1582,7 +1604,8 @@ body.compact-landscape .dose-strip button {min-height:31px;}
           <button class="tab-btn" data-tab="stash" onclick="App.setTab('stash')">📦 仓库变现</button>
           <button class="tab-btn" data-tab="shop" onclick="App.setTab('shop')">🛒 装备补给</button>
           <button class="tab-btn" data-tab="skins" onclick="App.setTab('skins')">🎀 英雄换装</button>
-          <button class="tab-btn" data-tab="museum" onclick="App.setTab('museum')">🏆 大红图鉴</button>
+          <button class="tab-btn" data-tab="museum" onclick="App.setTab('museum')">💎 收藏柜</button>
+          <button class="tab-btn" data-tab="honors" onclick="App.setTab('honors')">🏆 成就</button>
           <button class="tab-btn" data-tab="cloud" id="cloudTabBtn" onclick="App.setTab('cloud')">☁️ 云档排行</button>
         </nav>
 
@@ -1705,6 +1728,11 @@ body.compact-landscape .dose-strip button {min-height:31px;}
       <div id="lootSlots" class="loot-slots"></div>
     </div>
   </div>
+
+  <dialog class="modal-card gallery-dialog" id="galleryDialog">
+    <div class="section-h"><strong id="galleryOwner">公开收藏柜</strong><button class="btn btn-sm" onclick="this.closest('dialog').close()">关闭</button></div>
+    <div id="galleryBody"></div>
+  </dialog>
 
   <dialog class="modal-card" id="renameDialog" aria-labelledby="renameTitle">
     <h2 id="renameTitle">更改特工昵称</h2>
@@ -2415,7 +2443,20 @@ const SAFEBOXES = [
   { id: 'safe10', name: '永恒鲸皇圣柜 (10格)', slots: 10, price: 2480000, desc: '【毕业安全箱】整整 10 格绝对保底，彻底告别翻车掉宝！' },
 ];
 
+const WHALE_RELICS = [
+  {id:'whale_tiara',name:'鲸鱼娘的初潮星冠',icon:'👑',rarity:'mythic',relic:true,value:18880000,
+   desc:'汐鲸第一次唤醒潮汐时戴的银冠。月光落下，七颗星砂便随海浪依次亮起。'},
+  {id:'whale_song',name:'鲸鱼娘的心音海螺',icon:'🐚',rarity:'mythic',relic:true,value:18880000,
+   desc:'汐鲸把第一首鲸歌藏进了螺壳。贴近耳畔，能听到远方归航的汽笛。'},
+];
+// 32 位均匀整数只取整百万区间，避免取模偏差。
+function relicHit(random) {
+  let x;
+  do { x=Math.floor(random()*4294967296); } while(x>=4294000000);
+  return x%1000000===0;
+}
 const LOOT_ITEMS = [
+  ...WHALE_RELICS,
   // Common (白)
   { id: 'dried_fish',    name: '湿漉漉的小鱼干', rarity: 'common',   value: 1600,   icon: '🐟', desc: '汐鲸平时最爱偷吃的零食，稍微有点咸。' },
   { id: 'shell_btn',     name: '贝壳纽扣',       rarity: 'common',   value: 2100,   icon: '🐚', desc: '海滩上随处可见的圆润小贝壳。' },
@@ -2826,6 +2867,55 @@ const WHALE_LINES = {
 function formatMoney(n) {
   return '¥' + Math.floor(n).toLocaleString('zh-CN');
 }
+
+
+// ----- honors.js -----
+// 进度由存档战绩推导，老玩家的击败、撤离和图鉴记录直接生效。
+const Honors = (() => {
+  const goals=[
+    ['return','远洋常客','成功撤离',100,'extracts'],
+    ['hunt','清道夫','累计击败怪物',3000,'kills'],
+    ['archive','海图编纂者','带回不同物品',30,'catalog'],
+    ['gold','浮金航线','成功撤离且单局带回 200 万',20,'goldRuns'],
+    ['keys','金库巡游','成功撤离局中累计开启保险柜',200,'locks'],
+    ['duo','逆流双星','八人双排单局击败至少 3 名对手并撤离',15,'duoRuns'],
+    ['dark','无光航道','高难单局亲手击败至少 20 只怪物并撤离',30,'darkRuns'],
+    ['twins','双王落幕','高难同局亲手击败利维坦和隐藏首领并撤离',10,'doubleRuns'],
+    ['tide','万潮归航','累计成功撤离',1000,'extracts',true],
+    ['abyss','深渊裁决者','累计击败怪物',30000,'kills',true],
+    ['crown','鲸渊无冕王','高难同局亲手击败双王并撤离',100,'doubleRuns',true],
+  ].map(([id,name,text,need,key,top=false])=>({id,name,text,need,key,top}));
+  function progress(save,g) {
+    return g.key==='catalog' ? new Set(save.discovered||[]).size : Math.max(0,Number(save.stats?.[g.key])||0);
+  }
+  const earned=save=>goals.filter(g=>progress(save,g)>=g.need);
+  function record(save,r) {
+    if (!r.success) return;
+    const add=(key,n=1)=>save.stats[key]=(save.stats[key]||0)+n;
+    add('locks',r.searchedSafes||0);
+    if(r.totalValue>=2000000) add('goldRuns');
+    if(r.duo && r.frags>=3) add('duoRuns');
+    if(r.diffDef?.id==='extreme'){
+      if(r.kills>=20) add('darkRuns');
+      if(r.ownBoss && r.ownSecret) add('doubleRuns');
+    }
+  }
+  return {goals,progress,earned,record};
+})();
+
+// 上架只锁定指定的仓库实例，估值仍计入原资产。
+const Cabinet = (() => {
+  const placed=s=>s.stash.filter(i=>i.exhibited===true);
+  function move(s,uid,on) {
+    const it=s.stash.find(i=>i.uid===uid);
+    if (!it || !LOOT_BY_ID[it.id] || !!it.exhibited===on) return '该物品已移动或售出';
+    if (on && placed(s).length>=6) return '展柜已满，请先取回一件';
+    if(on) it.exhibited=true;
+    else delete it.exhibited;
+    return '';
+  }
+  return {placed,move};
+})();
 
 
 // ----- audio.js -----
@@ -6096,6 +6186,7 @@ function createArena(s, roster, {damagePlayer,damageEnemy,moveWithSlide,getFlowS
     return "我方"+(mine+1)+"队\n剩"+count+"队";
   }
   return {owns,isLeader:id=>leader()===id,step,collide,receive,nearest,fieldFor,targets,other,hitArea,publishShots,status,
+    frags:()=>frag,
     result:()=>`第 ${mine+1} 队 · 击败对手 ${frag} 人`,
     exit:source=>Net.sendGame({t:'duo_exit',source})};
 }
@@ -6144,7 +6235,7 @@ const Cloud = (() => {
     const base = cleanUrl(cfg.apiUrl || DEFAULT_API_URL);
     if (!base) throw new Error('请先填写 Cloudflare Worker 网址');
     const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
-    if (cfg.token) headers['Authorization'] = 'Bearer ' + cfg.token;
+    if (cfg.token && !opts.public) headers['Authorization'] = 'Bearer ' + cfg.token;
 
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 9000);
@@ -6189,7 +6280,19 @@ const Cloud = (() => {
     return res;
   }
 
-  async function pushSave(saveData) {
+  // 串行写入，防止快速上架再取回时旧快照覆盖新快照。
+  let writing=Promise.resolve();
+  function pushSave(saveData) {
+    const account=cfg.username, api=cfg.apiUrl;
+    const task=writing.then(()=>{
+      if(!cfg.token || account!==cfg.username || api!==cfg.apiUrl) throw Error('云档账户已切换');
+      return writeSave(saveData);
+    });
+    writing=task.catch(()=>{});
+    return task;
+  }
+
+  async function writeSave(saveData) {
     if (!cfg.token) return null;
     syncing = true;
     try {
@@ -6254,6 +6357,9 @@ const Cloud = (() => {
     pushSave,
     pullSave,
     fetchLeaderboard,
+    gallery:user=>req('/api/gallery?user='+encodeURIComponent(user),{public:true}),
+    arrivals:()=>req('/api/arrivals',{public:true}),
+    announce:()=>req('/api/arrivals',{method:'POST'}),
     logout,
   };
 })();
@@ -6321,7 +6427,7 @@ const RaidEngine = (() => {
       return makeLootInstance(LOOT_BY_ID[specificId], totalMult);
     }
     if (forceRarity === true || forceRarity === 'mythic') {
-      const mythics = LOOT_ITEMS.filter(i => i.rarity === 'mythic' && i.id !== 'open_weights');
+      const mythics = LOOT_ITEMS.filter(i => i.rarity === 'mythic' && !i.relic && i.id !== 'open_weights');
       return makeLootInstance(mythics[randInt(0, mythics.length - 1)], totalMult);
     }
     if (forceRarity === 'legend') {
@@ -6351,9 +6457,18 @@ const RaidEngine = (() => {
       r -= w;
       if (r <= 0) { chosenRarity = rid; break; }
     }
-    const pool = LOOT_ITEMS.filter(i => i.rarity === chosenRarity && i.id !== 'open_weights');
+    const pool = LOOT_ITEMS.filter(i => i.rarity === chosenRarity && !i.relic && i.id !== 'open_weights');
     const itemDef = pool[randInt(0, pool.length - 1)] || LOOT_ITEMS[0];
     return makeLootInstance(itemDef, totalMult);
+  }
+
+  // 独立种子，不改变地形、普通战利品、敌人或原有物品编号。
+  function addRelics(items,seed) {
+    for(const def of WHALE_RELICS) {
+      setSeed(seed+'|relic|'+def.id);
+      if (relicHit(rnd)) items.push(makeLootInstance(def));
+    }
+    clearSeed();
   }
 
   function makeLootInstance(def, mult = 1) {
@@ -7073,6 +7188,7 @@ const RaidEngine = (() => {
     }
 
     clearSeed();
+    for(const c of map.containers) addRelics(c.items,raidSeed+'|'+c.id);
 
     const activeSkin = Art.getSkin(config.skinId || 'azure');
     const heroDef = (typeof HERO_BY_ID !== 'undefined' && HERO_BY_ID[activeSkin.heroId]) || HEROES[0];
@@ -7896,6 +8012,8 @@ const RaidEngine = (() => {
     if (e.hp <= 0) {
       if (!fromRemote) {
         state.kills++;
+        if(e.isSecretBoss) state.ownSecret=true;
+        else if(e.typeId==='boss') state.ownBoss=true;
         state.killCombo = state.killComboTimer > 0 ? state.killCombo + 1 : 1;
         state.killComboTimer = 4.5;
       }
@@ -7930,6 +8048,7 @@ const RaidEngine = (() => {
           items.push(rollLootItem(state.mapDef, e.isBoss ? 1.15 : e.isElite ? 0.85 : e.typeId === 'crab' ? 0.65 : 0.30, false, d, null, true));
         }
         // 各端击杀顺序可能不同。战利品编号只依赖敌人和格位。
+        if (e.isSecretBoss || e.isBoss || e.isElite) addRelics(items,state.raidSeed+'|'+deathId);
         items.forEach((it, i) => { it.uid = deathId + '_' + i; });
         clearSeed();
         state.map.containers.push({
@@ -8265,7 +8384,8 @@ const RaidEngine = (() => {
           totalValue,
           lostValue,
           kills: state.kills,
-          duo: state.arena?.result(),
+          duo: state.arena?.result(), frags:state.arena?.frags(),
+          searchedSafes:state.searchedSafes,ownBoss:!!state.ownBoss,ownSecret:!!state.ownSecret,
           bossKilled: state.bossKilled,
           timeUsed: Math.round(state.time),
           weaponId: finalWeaponId,
@@ -9887,6 +10007,7 @@ const App = (() => {
     else if (activeTab === 'stash') renderStashTab(panel);
     else if (activeTab === 'shop') renderShopTab(panel);
     else if (activeTab === 'skins') renderSkinsTab(panel);
+    else if (activeTab === 'honors') renderHonors(panel);
     else if (activeTab === 'museum') renderMuseumTab(panel);
     else if (activeTab === 'cloud') renderCloudTab(panel);
   }
@@ -9987,27 +10108,31 @@ const App = (() => {
     `;
   }
 
+  function lootStyle(it) {
+    return LOOT_BY_ID[it.id]?.relic ? {name:'鲸渊至宝',bg:'#fff3d1',color:'#a25000'} : RARITIES[it.rarity]||RARITIES.common;
+  }
   function renderStashTab(panel) {
     const order = { mythic: 6, legend: 5, epic: 4, rare: 3, uncommon: 2, common: 1 };
-    const sorted = [...save.stash].sort((a, b) => (order[b.rarity] - order[a.rarity]) || (b.value - a.value));
+    const sorted = save.stash.filter(it=>!it.exhibited).sort((a, b) => (order[b.rarity] - order[a.rarity]) || (b.value - a.value));
     const total = sorted.reduce((s, i) => s + i.value, 0);
 
     panel.innerHTML = `
       <div class="section-h" style="flex-wrap:wrap;">
-        <span>📦 战利品仓库（${sorted.length} 件 · 总估值 ${formatMoney(total)}）</span>
+        <span>📦 可出售仓库（${sorted.length} 件 · 总估值 ${formatMoney(total)}）</span>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button class="btn btn-sm" onclick="App.sellTrash()" ${sorted.length ? '' : 'disabled'}>🧹 卖掉白/绿/蓝杂物</button>
-          <button class="btn btn-sm btn-gold" onclick="App.sellAllStash()" ${sorted.length ? '' : 'disabled'}>💰 一键全部变现</button>
+          <button class="btn btn-sm btn-gold" onclick="App.sellAllStash()" ${sorted.length ? '' : 'disabled'}>💰 出售未展出物品</button>
         </div>
       </div>
+      <p class="supply-info">展柜中有 ${Cabinet.placed(save).length} 件，仅展示中的实物受保护。<button class="btn btn-sm" onclick="App.setTab('museum')">查看展柜</button></p>
       ${sorted.length === 0 ? `
         <div style="text-align:center;padding:42px 16px;color:#64748b;font-weight:800;">
-          仓库空空如也～快和汐鲸一起出发搜刮大金大红吧！🐳✨
+          暂无可出售物品
         </div>
       ` : `
         <div class="item-grid">
           ${sorted.map(it => {
-            const r = RARITIES[it.rarity] || RARITIES.common;
+            const r = lootStyle(it);
             return `
               <div class="loot-tile ${it.rarity}" style="background:${r.bg};border-color:${r.color};">
                 <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -10016,6 +10141,7 @@ const App = (() => {
                 </div>
                 <strong style="font-size:13px;">${it.name}</strong>
                 <div style="font-size:12px;font-weight:900;color:#b45309;">${formatMoney(it.value)}</div>
+                <button class="btn btn-sm btn-primary" onclick="App.exhibit('${it.uid}',true)">放入展柜</button>
                 <button class="btn btn-sm" style="margin-top:4px;" onclick="App.sellItem('${it.uid}')">出售</button>
               </div>
             `;
@@ -10373,7 +10499,7 @@ const App = (() => {
         : !lbRows ? `<div style="text-align:center;padding:20px;color:#64748b;font-size:12.5px;font-weight:800;">点击上方「🔄 刷新」或任一榜单按钮查看全服高手排名～</div>`
         : lbRows.length === 0 ? `<div style="text-align:center;padding:20px;color:#64748b;font-weight:800;">排行榜还没有人上榜，注册个账号抢占榜一吧！🐳</div>`
         : `<div class="lb-list">
-            ${lbRows.map(r => {
+            ${lbRows.map((r,index) => {
               const medal = r.rank === 1 ? '🥇' : r.rank === 2 ? '🥈' : r.rank === 3 ? '🥉' : `#${r.rank}`;
               const isMe = cs.loggedIn && cs.username === r.username;
               const displayName = isMe ? Net.myName : displayNickname(r.nickname,r.username);
@@ -10390,6 +10516,7 @@ const App = (() => {
                   </div>
                   <div style="flex:1;min-width:0;">
                     <div class="lb-name">${nameText(displayName)}${isMe ? ' (我)' : ''}</div>
+                    <button class="visit-btn" onclick="App.visitRank(${index})">看展柜 ›</button>
                     <div style="font-size:11px;color:#64748b;">撤离 ${r.extracts} 次 · 击杀 ${r.kills}</div>
                   </div>
                   <div style="text-align:right;">
@@ -10404,18 +10531,125 @@ const App = (() => {
     `;
   }
 
+  function renderHonors(panel) {
+    const unlocked=Honors.earned(save);
+    panel.innerHTML=`<section class="ocean-panel"><small>航海勋章</small><h2>成就 · ${unlocked.length} / ${Honors.goals.length}</h2>
+      顶级称号进入游戏或出击时会向全服在线玩家公告。需登录云档，同账号每两分钟最多一次。</section>
+      <div class="honor-grid">${[...Honors.goals].reverse().map(g=>{
+        const n=Honors.progress(save,g), done=n>=g.need;
+        return `<div class="medal-card ${g.top?'supreme':''}">
+          <div><b>${g.top?'👑':'🏅'} ${g.name}</b><small>${done?'已达成':g.top?'顶级':'挑战'}</small></div>
+          <p>${g.text}</p><progress max="${g.need}" value="${Math.min(n,g.need)}"></progress>
+          <small>${n.toLocaleString()} / ${g.need.toLocaleString()}</small></div>`;
+      }).join('')}</div>`;
+  }
+
+  function displaySlots(items,mine) {
+    return `<div class="display-grid">${Array.from({length:6},(_,i)=>{
+      const it=items[i],def=it && LOOT_BY_ID[it.id];
+      if(!def) return '<div class="display-case empty">◇<small>空展位</small></div>';
+      return `<div class="display-case ${def.relic?'relic':''}">
+        <span>${def.icon}</span><b>${def.name}</b><small>${formatMoney(it.value)}</small>
+        ${mine?`<button class="btn btn-sm" onclick="App.exhibit('${it.uid}',false)">取回仓库</button>`:''}</div>`;
+    }).join('')}</div>`;
+  }
+
+  function exhibit(uid,on) {
+    const issue=Cabinet.move(save,uid,on);
+    if(issue) return showToast(issue,'warn');
+    if(!persist(true)){
+      Cabinet.move(save,uid,!on);
+      return showToast('保存失败，展柜未改变','warn');
+    }
+    renderLobby();
+    showToast(on?'已上架，出售时自动跳过':'已取回仓库','good',1200);
+    if(Cloud.getSession().loggedIn) {
+      clearTimeout(cloudSyncTimer);
+      Cloud.pushSave(save).catch(()=>showToast('展柜已在本地更新，请重试上传云档','warn'));
+    }
+  }
+  async function shareCabinet() {
+    const cs=Cloud.getSession();
+    if(!cs.loggedIn) return showToast('请先登录云档','warn');
+    const url='https://xiaomo72.cc.cd/#gallery='+encodeURIComponent(cs.username);
+    try {
+      await Cloud.pushSave(save);
+    } catch { return showToast('云档同步失败，请稍后重试','warn'); }
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast('展柜链接已复制，可发给好友','good');
+    } catch { window.prompt('复制展柜链接',url); }
+  }
+  let galleryRequest=0;
+  async function viewCabinet(user) {
+    if (!user || RaidEngine.isRunning()) return;
+    const seq=++galleryRequest,dialog=$('galleryDialog');
+    $('galleryOwner').textContent='公开收藏柜';
+    $('galleryBody').textContent='正在参观…';
+    if(!dialog.open) dialog.showModal();
+    try {
+      const profile=await Cloud.gallery(user);
+      if(seq!==galleryRequest) return;
+      $('galleryOwner').textContent=profile.nickname+' 的展柜';
+      $('galleryBody').innerHTML=displaySlots(profile.items,false);
+    } catch {
+      if(seq===galleryRequest) $('galleryBody').textContent='暂时无法打开这个展柜，请稍后重试。';
+    }
+  }
+  function visitLink() {
+    if(!location.hash.startsWith('#gallery=')) return;
+    try { viewCabinet(decodeURIComponent(location.hash.slice(9))); } catch {}
+  }
+
+  let readingNews=false;
+  const notices=new Map();
+  async function readNews() {
+    if(document.hidden || readingNews) return;
+    readingNews=true;
+    try {
+      const {list}=await Cloud.arrivals();
+      const live=new Set();
+      const incoming=[];
+      for (const e of list) {
+        const g=Honors.goals.find(g=>g.top && g.id===e.title);
+        if(!g) continue;
+        const id=JSON.stringify([e.at,e.nickname,g.id]);
+        live.add(id);
+        if(!notices.has(id)) incoming.push('👑 【'+g.name+'】'+e.nickname+' 进入鲸渊');
+        notices.set(id,true);
+      }
+      for(const id of notices.keys()) if(!live.has(id)) notices.delete(id);
+      if(incoming.length) showToast(incoming.join(' · '),'mythic',4800);
+    } catch {} finally { readingNews=false; }
+  }
+  function announceEntry() {
+    if(Cloud.getSession().loggedIn && Honors.earned(save).some(g=>g.top))
+      Cloud.announce().then(readNews).catch(()=>{});
+  }
+
   function renderMuseumTab(panel) {
     const order = { mythic: 6, legend: 5, epic: 4, rare: 3, uncommon: 2, common: 1 };
     const sorted = [...LOOT_ITEMS].sort((a, b) => order[b.rarity] - order[a.rarity] || b.value - a.value);
     const unlockedCount = save.discovered.length;
     panel.innerHTML = `
+      <section class="ocean-panel"><small>公开展柜 · ${Cabinet.placed(save).length} / 6</small>
+        <h2>${nameText(Net.myName)} 的收藏</h2>
+        仅展示仓库中上架的实物。取回后可出售，图鉴记录不能上架。登录并同步后他人可见。
+        <div class="case-tools"><button class="btn btn-sm" onclick="App.setTab('stash')">去仓库上架</button>
+        <button class="btn btn-sm btn-gold" onclick="App.shareCabinet()">复制展柜链接</button></div>
+      </section>
+      ${displaySlots(Cabinet.placed(save),true)}
+      <div class="section-h">鲸鱼娘 · 顶级珍藏</div>
+      <div class="relic-pair">${WHALE_RELICS.map(it=>`<div class="display-case relic"><span>${it.icon}</span>
+      <b>${it.name}</b><small>${it.desc}</small><b>单件 0.0001%</b></div>`).join('')}</div>
+      <p class="supply-info">每个地图原生箱、精英箱及首领箱对两件藏品各独立判定一次。重复开箱不重抽，难度不影响概率。</p>
       <div class="section-h">
         <span>🏆 鲸渊藏品图鉴（已点亮 ${unlockedCount} / ${LOOT_ITEMS.length}）</span>
       </div>
       <div class="item-grid">
         ${sorted.map(it => {
           const got = save.discovered.includes(it.id);
-          const r = RARITIES[it.rarity];
+          const r = lootStyle(it);
           return `
             <div class="loot-tile ${got && it.rarity === 'mythic' ? 'mythic' : ''}" style="background:${got ? r.bg : '#f1f5f9'};border-color:${got ? r.color : '#cbd5e1'};opacity:${got ? 1 : 0.62};">
               <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -10437,6 +10671,10 @@ const App = (() => {
     SFX.uiClick();
     activeTab = t;
     renderLobby();
+    $('tabPanel').scrollTop=0;
+    const bar=document.querySelector('.nav-tabs');
+    if (bar && getComputedStyle(bar).position==='sticky' && bar.getBoundingClientRect().top<=1)
+      bar.parentElement.scrollIntoView({block:'start'});
     if (t === 'cloud' && !lbLoading) {
       loadLeaderboard(lbSortBy, true);
     }
@@ -10587,7 +10825,7 @@ const App = (() => {
 
   function sellItem(uid) {
     const idx = save.stash.findIndex(x => x.uid === uid);
-    if (idx === -1) return;
+    if (idx === -1 || save.stash[idx].exhibited) return;
     const it = save.stash.splice(idx, 1)[0];
     save.money += it.value;
     SFX.pickup();
@@ -10600,7 +10838,7 @@ const App = (() => {
     const trash = ['common', 'uncommon', 'rare'];
     let earned = 0, count = 0;
     save.stash = save.stash.filter(it => {
-      if (trash.includes(it.rarity)) { earned += it.value; count++; return false; }
+      if (!it.exhibited && trash.includes(it.rarity)) { earned += it.value; count++; return false; }
       return true;
     });
     if (count === 0) { showToast('仓库里已经没有白/绿/蓝杂物啦～', 'info'); return; }
@@ -10612,10 +10850,11 @@ const App = (() => {
   }
 
   function sellAllStash() {
-    if (save.stash.length === 0) return;
-    const earned = save.stash.reduce((s, i) => s + i.value, 0);
-    const count = save.stash.length;
-    save.stash = [];
+    const sale=save.stash.filter(i=>!i.exhibited);
+    if (!sale.length) return;
+    const earned=sale.reduce((s,i)=>s+i.value,0);
+    const count=sale.length;
+    save.stash=Cabinet.placed(save);
     save.money += earned;
     SFX.lootReveal('legend');
     persist();
@@ -10893,6 +11132,8 @@ const App = (() => {
     const wDurInfo = getItemDurability('weapon', save.equipped.weaponId);
     const aDurInfo = getItemDurability('armor', save.equipped.armorId);
 
+    if($('galleryDialog').open) $('galleryDialog').close();
+    announceEntry();
     RaidEngine.startRaid({
       mapId: save.selectedMapId,
       difficultyId: save.selectedDifficultyId || 'normal',
@@ -11065,7 +11306,7 @@ const App = (() => {
           </div>
         `;
       }
-      const r = RARITIES[it.rarity] || RARITIES.common;
+      const r = lootStyle(it);
       return `
         <div class="loot-slot-card ${it.rarity}" style="background:${r.bg};border-color:${r.color};">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:2px;">
@@ -11174,7 +11415,7 @@ const App = (() => {
       ${h.safe.length === 0 ? '<div style="font-size:12px;color:#64748b;padding:8px 0;">还没有放入安全箱的宝贝，快把最贵的大金大红锁进来！</div>' : `
         <div class="item-grid">
           ${h.safe.map(it => {
-            const r = RARITIES[it.rarity];
+            const r = lootStyle(it);
             return `
               <div class="loot-tile ${it.rarity}" style="background:${r.bg};border-color:${r.color};">
                 <div style="display:flex;justify-content:space-between;"><span>${it.icon}</span><span class="loot-badge" style="background:${r.color}">${r.name}</span></div>
@@ -11193,7 +11434,7 @@ const App = (() => {
       ${h.bag.length === 0 ? '<div style="font-size:12px;color:#64748b;padding:8px 0;">背包空空如也～</div>' : `
         <div class="item-grid">
           ${h.bag.map(it => {
-            const r = RARITIES[it.rarity];
+            const r = lootStyle(it);
             return `
               <div class="loot-tile ${it.rarity}" style="background:${r.bg};border-color:${r.color};">
                 <div style="display:flex;justify-content:space-between;"><span>${it.icon}</span><span class="loot-badge" style="background:${r.color}">${r.name}</span></div>
@@ -11216,6 +11457,8 @@ const App = (() => {
     bagModalOpen = false;
     $('bagModal').classList.add('hidden');
     if (res.duo) DuoQueue.finish();
+    const previous=Honors.earned(save);
+    Honors.record(save,res);
     save.stats.raids++;
     save.stats.kills += res.kills;
     if (res.success) save.stats.extracts++;
@@ -11252,9 +11495,15 @@ const App = (() => {
 
     persist();
 
+    const awards=Honors.earned(save).filter(g=>!previous.includes(g));
+    if(awards.some(g=>g.top) && Cloud.getSession().loggedIn){
+      clearTimeout(cloudSyncTimer);
+      Cloud.pushSave(save).then(announceEntry).catch(()=>showToast('请同步云档以启用全服公告','warn'));
+    }
     // 显示结算弹窗
     const isMillion = res.totalValue >= 1000000;
     $('resultModalBody').innerHTML = `
+      ${awards.length?`<div class="ocean-panel">🏆 新成就 · ${awards.map(g=>g.name).join('、')}</div>`:''}
       <div class="result-header ${res.success ? 'win' : 'lose'}">
         <div class="result-portrait">${Art.renderWhalePortraitSVG(save.equipped.skinId, mascotMood)}</div>
         <div style="flex:1;">
@@ -11284,7 +11533,7 @@ const App = (() => {
       ${res.keptItems.length === 0 ? '<div style="font-size:12.5px;color:#64748b;padding:8px 0;">本次未带回战利品，下次记得先塞安全箱哦～</div>' : `
         <div class="item-grid">
           ${res.keptItems.map(it => {
-            const r = RARITIES[it.rarity];
+            const r = lootStyle(it);
             return `
               <div class="loot-tile ${it.rarity}" style="background:${r.bg};border-color:${r.color};">
                 <div style="display:flex;justify-content:space-between;"><span>${it.icon}</span><span class="loot-badge" style="background:${r.color}">${r.name}</span></div>
@@ -11456,6 +11705,12 @@ const App = (() => {
       } catch {}
     }
 
+    readNews();
+    setInterval(readNews,25000);
+    document.addEventListener('visibilitychange',readNews);
+    announceEntry();
+    window.addEventListener('hashchange',visitLink);
+    visitLink();
     window.addEventListener('resize', syncViewportLayout);
     window.addEventListener('orientationchange', () => setTimeout(syncViewportLayout, 160));
     document.addEventListener('fullscreenchange', () => setTimeout(syncViewportLayout, 120));
@@ -11509,6 +11764,7 @@ const App = (() => {
       const res = await Cloud.auth('register', u, p, save);
       if (typeof Net !== 'undefined') Net.setName(displayNickname(save.nickname,res.username));
       const h = getCurrentHero();
+      announceEntry();
       showToast(`🎉 注册成功！特工【${Net.myName}】携手【${h.name}】开启征程！`, 'good', 3000);
       renderLobby();
       loadLeaderboard(lbSortBy, true);
@@ -11536,6 +11792,7 @@ const App = (() => {
         persist(true);
       }
       if (typeof Net !== 'undefined') Net.setName(displayNickname(save.nickname,res.username));
+      announceEntry();
       showToast(`☁️ 登录成功！已恢复【${Net.myName}】的云端存档`, 'good', 2800);
       renderLobby();
       loadLeaderboard(lbSortBy, true);
@@ -11683,6 +11940,7 @@ const App = (() => {
     joinCoopRoom,
     leaveCoopRoom,
     copyRoomInvite,
+    exhibit,shareCabinet,visitRank(index){viewCabinet(lbRows?.[index]?.username);},
     openRename, previewRename, changePlayerName,
     launchRaid,
     toggleBagModal,

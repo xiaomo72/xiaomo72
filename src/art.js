@@ -1199,6 +1199,52 @@ const Art = (() => {
       ctx.beginPath();
       ctx.arc(20, 0, 3.2, 0, Math.PI * 2);
       ctx.fill();
+    } else if (wDef.type === 'BEAM') {
+      // 海晶棱镜光束枪：白粉棱镜晶体枪身 + 双棱镜导轨
+      ctx.translate(10 - kick * 0.7, 0);
+      flashX = 28;
+      ctx.fillStyle = '#fdf2f8';
+      roundRect(ctx, 0, -4.5, 22, 9, 3.5);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ec4899';
+      ctx.beginPath();
+      ctx.moveTo(6, 0); ctx.lineTo(12, -5.5); ctx.lineTo(18, 0); ctx.lineTo(12, 5.5);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f472b6';
+      roundRect(ctx, 19, -2.5, 7, 5, 2);
+      ctx.fill(); ctx.stroke();
+    } else if (wDef.type === 'NOVA') {
+      // 深海星核榴弹炮：厚重红金短炮筒 + 星核能量鼓
+      ctx.translate(9 - kick * 1.1, 0);
+      flashX = 27;
+      ctx.fillStyle = '#1e293b';
+      roundRect(ctx, 0, -6.5, 21, 13, 4);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fb7185';
+      ctx.beginPath(); ctx.arc(9, 0, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fde047';
+      roundRect(ctx, 18, -7.5, 5.5, 15, 2);
+      ctx.fill(); ctx.stroke();
+    } else if (wDef.type === 'OMEGA') {
+      // 苍穹鲸皇·终焉星炮：金翼白金圣炮 + 旋转苍穹星核！
+      ctx.translate(8 - kick * 0.85, 0);
+      flashX = 34;
+      // 侧翼黄金羽翼
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.moveTo(3, -5); ctx.lineTo(14, -12); ctx.lineTo(19, -5);
+      ctx.moveTo(3, 5); ctx.lineTo(14, 12); ctx.lineTo(19, 5);
+      ctx.fill(); ctx.stroke();
+      // 白金主炮身
+      ctx.fillStyle = '#ffffff';
+      roundRect(ctx, 0, -5.5, 28, 11, 4);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#38bdf8';
+      roundRect(ctx, 12, -3, 15, 6, 2);
+      ctx.fill();
+      // 核心皇冠光球
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath(); ctx.arc(7, 0, 4.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     } else {
       // 经典枪械：SMG / AR / SG / SR / SPLASH
       ctx.translate(11 - kick, 0);
@@ -1252,7 +1298,7 @@ const Art = (() => {
         drawFlash(flashX, -9, 0.72);
         drawFlash(flashX, 9, 0.72);
       } else {
-        drawFlash(flashX, 0, wDef.type === 'TRIDENT' || wDef.type === 'SPLASH' ? 1.2 : 1);
+        drawFlash(flashX, 0, (wDef.type === 'TRIDENT' || wDef.type === 'SPLASH' || wDef.type === 'OMEGA' || wDef.type === 'NOVA') ? 1.25 : 1);
       }
     }
     ctx.restore();

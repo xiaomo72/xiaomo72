@@ -103,6 +103,18 @@ const SFX = (() => {
         tone(659.25, 0.22, 'sine', 0.09, 987.77, 0.025);
         tone(1046.5, 0.16, 'sine', 0.07, 783.99, 0.05);
         noise(0.08, 0.07, 2400);
+      } else if (weaponType === 'BEAM') {
+        tone(1320, 0.10, 'sine', 0.09, 1980);
+        tone(880, 0.08, 'triangle', 0.07, 1540, 0.015);
+      } else if (weaponType === 'NOVA') {
+        tone(180, 0.22, 'sawtooth', 0.13, 68);
+        noise(0.18, 0.14, 900);
+        tone(520, 0.14, 'triangle', 0.07, 220, 0.04);
+      } else if (weaponType === 'OMEGA') {
+        tone(523.25, 0.18, 'triangle', 0.11, 1046.5);
+        tone(783.99, 0.20, 'sine', 0.10, 1567.98, 0.02);
+        tone(1567.98, 0.15, 'sawtooth', 0.06, 880, 0.04);
+        noise(0.09, 0.08, 3200);
       } else {
         tone(280, 0.07, 'square', 0.06, 140);
       }

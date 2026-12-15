@@ -1613,8 +1613,8 @@ const WEAPONS = [
     name: '珊瑚双子手枪',
     type: 'DUAL',
     icon: '🌸',
-    price: 14000,
-    damage: 15,
+    price: 38000,
+    damage: 16,
     fireRate: 0.16,
     magSize: 24,
     reloadTime: 1.05,
@@ -1633,8 +1633,8 @@ const WEAPONS = [
     name: '深蓝突击步枪',
     type: 'AR',
     icon: '🔫',
-    price: 26000,
-    damage: 27,
+    price: 75000,
+    damage: 28,
     fireRate: 0.14,
     magSize: 30,
     reloadTime: 1.5,
@@ -1651,8 +1651,8 @@ const WEAPONS = [
     name: '潮汐星浪霰弹',
     type: 'SG',
     icon: '🌊',
-    price: 42000,
-    damage: 16,
+    price: 118000,
+    damage: 17,
     fireRate: 0.56,
     magSize: 8,
     reloadTime: 1.65,
@@ -1669,16 +1669,16 @@ const WEAPONS = [
     name: '霜鲸极寒喷射器',
     type: 'FROST',
     icon: '❄️',
-    price: 62000,
-    damage: 14,
+    price: 175000,
+    damage: 15,
     fireRate: 0.09,
     magSize: 45,
     reloadTime: 1.6,
     spread: 0.17,
     pellets: 2,
-    slowDur: 2.1,
-    bulletSpeed: 500,
-    range: 340,
+    slowDur: 2.2,
+    bulletSpeed: 520,
+    range: 350,
     color: '#7dd3fc',
     tag: '冰霜减速45%',
     desc: '持续喷射极寒冰晶霜雾，命中大幅冻结减速敌人，专克高速突进的章鱼海盗！',
@@ -1688,16 +1688,16 @@ const WEAPONS = [
     name: '极光磁轨狙击',
     type: 'SR',
     icon: '⚡',
-    price: 88000,
-    damage: 94,
-    fireRate: 0.72,
+    price: 250000,
+    damage: 98,
+    fireRate: 0.70,
     magSize: 6,
     reloadTime: 1.8,
     spread: 0.012,
     pellets: 1,
     pierce: true,
     bulletSpeed: 1080,
-    range: 820,
+    range: 840,
     color: '#a855f7',
     tag: '直线穿透 · 高暴击',
     desc: '发射贯穿敌阵的极光射线，高穿透、超高单发暴击，专克重甲与Boss。',
@@ -1707,15 +1707,15 @@ const WEAPONS = [
     name: '水母电弧脉冲枪',
     type: 'CHAIN',
     icon: '🪼',
-    price: 115000,
-    damage: 34,
-    fireRate: 0.22,
+    price: 340000,
+    damage: 36,
+    fireRate: 0.21,
     magSize: 22,
     reloadTime: 1.55,
     spread: 0.04,
     pellets: 1,
     chainCount: 2,
-    chainRange: 175,
+    chainRange: 185,
     bulletSpeed: 820,
     range: 590,
     color: '#2dd4bf',
@@ -1727,11 +1727,11 @@ const WEAPONS = [
     name: '鲨齿潮汐加特林',
     type: 'MG',
     icon: '🦈',
-    price: 148000,
-    damage: 21,
+    price: 460000,
+    damage: 22,
     fireRate: 0.072,
     magSize: 80,
-    reloadTime: 2.25,
+    reloadTime: 2.2,
     spread: 0.13,
     pellets: 1,
     speedMod: 0.94,
@@ -1746,16 +1746,16 @@ const WEAPONS = [
     name: '鲸鸣星光炮',
     type: 'SPLASH',
     icon: '🌟',
-    price: 180000,
-    damage: 78,
-    fireRate: 0.52,
+    price: 620000,
+    damage: 82,
+    fireRate: 0.50,
     magSize: 10,
-    reloadTime: 1.9,
+    reloadTime: 1.85,
     spread: 0.04,
     pellets: 1,
-    splashRadius: 90,
-    bulletSpeed: 560,
-    range: 560,
+    splashRadius: 94,
+    bulletSpeed: 580,
+    range: 580,
     color: '#f59e0b',
     tag: '范围星光爆炸',
     desc: '汐鲸亲手改装的梦幻星光重炮！命中即引发璀璨鲸跃水波范围爆炸。',
@@ -1765,9 +1765,9 @@ const WEAPONS = [
     name: '星海回旋鲸弓',
     type: 'BOOMERANG',
     icon: '🏹',
-    price: 220000,
-    damage: 62,
-    fireRate: 0.36,
+    price: 820000,
+    damage: 66,
+    fireRate: 0.35,
     magSize: 14,
     reloadTime: 1.4,
     spread: 0.02,
@@ -1775,53 +1775,124 @@ const WEAPONS = [
     pierce: true,
     bounces: 2,
     speedMod: 1.05,
-    bulletSpeed: 720,
-    range: 860,
+    bulletSpeed: 740,
+    range: 880,
     color: '#818cf8',
     tag: '穿透 + 碰墙反弹×2',
     desc: '发射高速旋转的星月光刃，可穿透多名敌人并在墙壁间弹射2次，拐角隔墙克星！',
+  },
+  {
+    id: 'prism_beam',
+    name: '海晶棱镜光束枪',
+    type: 'BEAM',
+    icon: '💎',
+    price: 1080000,
+    damage: 42,
+    fireRate: 0.125,
+    magSize: 36,
+    reloadTime: 1.5,
+    spread: 0.018,
+    pellets: 1,
+    pierce: true,
+    bulletSpeed: 1040,
+    range: 760,
+    color: '#ec4899',
+    tag: '高射速穿透激光',
+    desc: '【高阶神武】折射深海棱镜的粉紫激光束，零延迟高穿透连射，一线敌人瞬间蒸发！',
+  },
+  {
+    id: 'nova_launcher',
+    name: '深海星核榴弹炮',
+    type: 'NOVA',
+    icon: '💥',
+    price: 1380000,
+    damage: 112,
+    fireRate: 0.56,
+    magSize: 10,
+    reloadTime: 1.9,
+    spread: 0.05,
+    pellets: 1,
+    splashRadius: 128,
+    slowDur: 1.6,
+    bulletSpeed: 540,
+    range: 620,
+    color: '#fb7185',
+    tag: '128px超大核爆 + 震荡减速',
+    desc: '【高阶神武】发射压缩深海星核重弹，引发超广域星云震荡爆破并冻结减速群敌！',
   },
   {
     id: 'abyss_trident',
     name: '深渊鲸姬圣戟',
     type: 'TRIDENT',
     icon: '🔱',
-    price: 360000,
-    damage: 44,
-    fireRate: 0.34,
+    price: 1880000,
+    damage: 48,
+    fireRate: 0.32,
     magSize: 18,
-    reloadTime: 1.65,
+    reloadTime: 1.6,
     spread: 0.14,
     pellets: 3,
-    splashRadius: 56,
-    shieldLeech: 3,
-    bulletSpeed: 740,
-    range: 620,
+    splashRadius: 62,
+    shieldLeech: 4,
+    bulletSpeed: 760,
+    range: 640,
     color: '#fbbf24',
     tag: '三叉爆破 · 命中回盾',
-    desc: '【传说毕业神武】挥射三道海神星渊戟浪，附带范围水爆与命中自动回盾，高难利维坦终结者！',
+    desc: '【准毕业神武】挥射三道海神星渊戟浪，附带范围水爆与命中自动回盾，刚正面无敌！',
+  },
+  {
+    id: 'celestial_rail',
+    name: '苍穹鲸皇·终焉星炮',
+    type: 'OMEGA',
+    icon: '👑',
+    price: 2880000,
+    damage: 62,
+    fireRate: 0.27,
+    magSize: 24,
+    reloadTime: 1.5,
+    spread: 0.075,
+    pellets: 3,
+    pierce: true,
+    splashRadius: 72,
+    chainCount: 2,
+    chainRange: 200,
+    shieldLeech: 5,
+    lifeLeech: 2,
+    speedMod: 1.06,
+    bulletSpeed: 920,
+    range: 780,
+    color: '#fde047',
+    tag: '毕业神器 · 3发穿透爆破+连锁+双吸',
+    desc: '【终极毕业神器】鲸渊最高工艺结晶！三道苍穹星辉光弹兼具穿透、连锁闪电、星爆与命中回血回盾！',
   },
 ];
 
 const ARMORS = [
-  { id: 'cloth',   name: '水手便服',     tier: 1, price: 0,      maxShield: 35,  dmgReduce: 0.05, speedMod: 1.02, desc: '轻便灵活的鲸鱼娘水手装，自带薄薄的水泡护膜。' },
-  { id: 'coral',   name: '珊瑚轻型甲',   tier: 2, price: 18000,  maxShield: 75,  dmgReduce: 0.16, speedMod: 1.00, desc: '海晶纤维编织的战术背心，兼顾防护与跑图速度。' },
-  { id: 'glacier', name: '霜鲸重装护盾', tier: 3, price: 58000,  maxShield: 130, dmgReduce: 0.28, speedMod: 0.96, desc: '极地冰晶复合装甲，能够硬抗精英章鱼的猛烈齐射。' },
-  { id: 'abyss',   name: '星渊女武神甲', tier: 4, price: 150000, maxShield: 210, dmgReduce: 0.38, speedMod: 0.98, desc: '深海传说级能量护甲，自带自动微弱回盾，挑战利维坦首选！' },
+  { id: 'cloth',               name: '水手便服',         tier: 1, price: 0,       maxShield: 35,  hpBonus: 0,   dmgReduce: 0.05, speedMod: 1.02, desc: '轻便灵活的鲸鱼娘水手装，自带薄薄的水泡护膜。' },
+  { id: 'coral',               name: '珊瑚轻型甲',       tier: 2, price: 48000,   maxShield: 80,  hpBonus: 10,  dmgReduce: 0.15, speedMod: 1.01, desc: '海晶纤维编织的战术背心，兼顾防护与跑图速度。' },
+  { id: 'tide_vest',           name: '潮汐反射背心',     tier: 3, price: 135000,  maxShield: 125, hpBonus: 20,  dmgReduce: 0.23, speedMod: 1.03, desc: '轻量化深海纳米涂层护甲，护盾厚实还加 3% 移速！' },
+  { id: 'glacier',             name: '霜鲸重装护盾',     tier: 4, price: 280000,  maxShield: 175, hpBonus: 35,  dmgReduce: 0.30, speedMod: 0.98, desc: '极地冰晶复合装甲，自带基础护盾微弱自动恢复。' },
+  { id: 'abyss',               name: '星渊女武神甲',     tier: 5, price: 580000,  maxShield: 240, hpBonus: 55,  dmgReduce: 0.38, speedMod: 1.00, desc: '深海传说级能量护甲，高减伤+每秒恢复护盾，稳健挑战Boss！' },
+  { id: 'leviathan_plate',     name: '利维坦钛晶战甲',   tier: 6, price: 1150000, maxShield: 330, hpBonus: 80,  dmgReduce: 0.45, speedMod: 1.02, desc: '拆解利维坦核心锻造的重型幻彩战铠，硬扛狂暴弹幕！' },
+  { id: 'whale_emperor_aegis', name: '星渊鲸皇圣铠',     tier: 7, price: 2400000, maxShield: 460, hpBonus: 120, dmgReduce: 0.54, speedMod: 1.06, desc: '【终极毕业防具】+120生命、+460护盾、54%减伤、高速自动回盾且移速+6%！' },
 ];
 
 const BACKPACKS = [
-  { id: 'pouch',  name: '小海星挎包',   slots: 10, price: 0,      desc: '可爱的斜挎小包，可装 10 件战利品。' },
-  { id: 'daypack',name: '蓝鲸双肩包',   slots: 15, price: 22000,  desc: '大容量鲸鱼造型双肩包，可装 15 件战利品。' },
-  { id: 'tactical',name: '深海战术行囊', slots: 20, price: 65000,  desc: '专业搜打撤拓展包，轻松装下 20 件珍宝！' },
-  { id: 'whalebag',name: '次元鲸腹背包', slots: 26, price: 160000, desc: '鲸鱼娘的魔法异次元口袋，整整 26 格爽塞全场！' },
+  { id: 'pouch',        name: '小海星挎包',       slots: 10, price: 0,       desc: '可爱的斜挎小包，可装 10 件战利品。' },
+  { id: 'daypack',      name: '蓝鲸双肩包',       slots: 15, price: 58000,   desc: '大容量鲸鱼造型双肩包，可装 15 件战利品。' },
+  { id: 'tactical',     name: '深海战术行囊',     slots: 20, price: 165000,  desc: '专业搜打撤拓展包，轻松装下 20 件珍宝！' },
+  { id: 'whalebag',     name: '次元鲸腹背包',     slots: 26, price: 380000,  desc: '鲸鱼娘的魔法异次元口袋，26 格海量装载！' },
+  { id: 'abyss_pack',   name: '渊海量子行囊',     slots: 32, price: 860000,  desc: '折叠空间黑科技背囊，高达 32 格全图扫荡！' },
+  { id: 'infinity_maw', name: '吞天鲸腹奇点包',   slots: 40, price: 1680000, desc: '【毕业背包】40 格无限空间质感，把全图大红全部吞进肚子带回家！' },
 ];
 
 const SAFEBOXES = [
-  { id: 'safe2', name: '贝壳保险盒 (2格)', slots: 2, price: 0,      desc: '撤离失败也能稳稳保住 2 件最贵重的大金/大红。' },
-  { id: 'safe3', name: '珍珠保险箱 (3格)', slots: 3, price: 45000,  desc: '升级至 3 格绝对安全空间，摸到大红立刻塞进去！' },
-  { id: 'safe4', name: '深蓝加密箱 (4格)', slots: 4, price: 130000, desc: '4 格豪华安全箱，再也不怕高危地图翻车。' },
-  { id: 'safe6', name: '鲸歌圣匣 (6格)',   slots: 6, price: 280000, desc: '6 格终极安全箱，百万撤离保底神器！' },
+  { id: 'safe2',  name: '贝壳保险盒 (2格)',   slots: 2,  price: 0,       desc: '撤离失败也能稳稳保住 2 件最贵重的大金/大红。' },
+  { id: 'safe3',  name: '珍珠保险箱 (3格)',   slots: 3,  price: 120000,  desc: '升级至 3 格绝对安全空间，摸到大红立刻塞进去！' },
+  { id: 'safe4',  name: '深蓝加密箱 (4格)',   slots: 4,  price: 320000,  desc: '4 格豪华安全箱，再也不怕高危地图翻车。' },
+  { id: 'safe6',  name: '鲸歌圣匣 (6格)',     slots: 6,  price: 720000,  desc: '6 格高阶安全箱，百万撤离强力保底！' },
+  { id: 'safe8',  name: '星海秘钥保险库 (8格)', slots: 8, price: 1380000, desc: '8 格超豪华移动金库，大金大红统统锁死！' },
+  { id: 'safe10', name: '永恒鲸皇圣柜 (10格)', slots: 10, price: 2480000, desc: '【毕业安全箱】整整 10 格绝对保底，彻底告别翻车掉宝！' },
 ];
 
 const LOOT_ITEMS = [
@@ -1952,12 +2023,12 @@ const ENEMY_TYPES = {
     id: 'diver',
     name: '发条泡泡兵',
     hp: 118,
-    speed: 148,
+    speed: 145,
     radius: 20,
-    fireRate: 0.82,
+    fireRate: 0.88,
     burstCount: 2,
     damage: 17,
-    bulletSpeed: 470,
+    bulletSpeed: 305,
     range: 410,
     sight: 540,
     color: '#60a5fa',
@@ -1969,13 +2040,13 @@ const ENEMY_TYPES = {
     id: 'octo',
     name: '章鱼突击手',
     hp: 170,
-    speed: 184,
+    speed: 180,
     radius: 22,
-    fireRate: 1.02,
+    fireRate: 1.08,
     damage: 14,
     pellets: 5,
     spread: 0.34,
-    bulletSpeed: 495,
+    bulletSpeed: 320,
     range: 340,
     sight: 560,
     canLunge: true,
@@ -1988,13 +2059,13 @@ const ENEMY_TYPES = {
     id: 'crab',
     name: '重装蟹壳卫士',
     hp: 345,
-    speed: 114,
+    speed: 112,
     radius: 27,
-    fireRate: 0.56,
+    fireRate: 0.60,
     damage: 21,
     pellets: 3,
     spread: 0.20,
-    bulletSpeed: 520,
+    bulletSpeed: 340,
     range: 460,
     sight: 580,
     armorReduce: 0.28,
@@ -2007,13 +2078,13 @@ const ENEMY_TYPES = {
     id: 'doubao',
     name: '豆包 · 语音精英',
     hp: 390,
-    speed: 162,
+    speed: 158,
     radius: 25,
-    fireRate: 0.92,
+    fireRate: 0.96,
     damage: 16,
     pellets: 4,
     spread: 0.24,
-    bulletSpeed: 480,
+    bulletSpeed: 315,
     range: 460,
     sight: 590,
     armorReduce: 0.14,
@@ -2027,13 +2098,13 @@ const ENEMY_TYPES = {
     id: 'boss',
     name: '深渊鲸影·利维坦 MK-II',
     hp: 1480,
-    speed: 134,
+    speed: 132,
     radius: 44,
-    fireRate: 0.62,
+    fireRate: 0.66,
     damage: 24,
     pellets: 3,
     spread: 0.16,
-    bulletSpeed: 540,
+    bulletSpeed: 360,
     range: 640,
     sight: 720,
     armorReduce: 0.15,
@@ -2046,13 +2117,13 @@ const ENEMY_TYPES = {
     id: 'muscle_liang',
     name: '？？？ · 开源肌肉战神',
     hp: 2150,
-    speed: 158,
+    speed: 154,
     radius: 40,
-    fireRate: 0.56,
+    fireRate: 0.60,
     damage: 27,
     pellets: 5,
     spread: 0.22,
-    bulletSpeed: 580,
+    bulletSpeed: 380,
     range: 660,
     sight: 820,
     armorReduce: 0.22,
@@ -2087,16 +2158,17 @@ const DIFFICULTIES = [
     dmgMult: 0.68,
     speedMult: 0.86,
     fireRateMult: 1.25,
-    bulletSpeedMult: 0.84,
+    bulletSpeedMult: 0.78,
     countMult: 0.78,
     tierBoost: -0.35,
     rarityMult: 0.62,
     valueMult: 0.85,
     extraItemChance: 0,
     safeBonus: 0,
+    mapDesc: '宽门疏散地形 · 撤离点更近',
     enemyBadge: '怪物强度 65%',
     lootBadge: '爆率 x0.62 · 估值 x0.85',
-    desc: '怪物血量与伤害较低，适合新手摸图熟悉撤离路线。',
+    desc: '地形开阔宽敞、怪物弹速偏慢，适合新手摸图熟悉撤离路线。',
   },
   {
     id: 'normal',
@@ -2108,16 +2180,17 @@ const DIFFICULTIES = [
     dmgMult: 1.00,
     speedMult: 1.00,
     fireRateMult: 1.00,
-    bulletSpeedMult: 1.00,
+    bulletSpeedMult: 0.92,
     countMult: 1.00,
     tierBoost: 0,
     rarityMult: 1.00,
     valueMult: 1.00,
     extraItemChance: 0.08,
     safeBonus: 0,
+    mapDesc: '标准海域建筑 · 均衡掩体',
     enemyBadge: '怪物强度 100%',
     lootBadge: '标准爆率 x1.0 · 估值 x1.0',
-    desc: '标准搜打撤节奏，稀有度珍贵、出货有惊喜感。',
+    desc: '标准搜打撤地形与节奏，稀有度珍贵、出货有惊喜感。',
   },
   {
     id: 'hard',
@@ -2129,16 +2202,17 @@ const DIFFICULTIES = [
     dmgMult: 1.32,
     speedMult: 1.12,
     fireRateMult: 0.84,
-    bulletSpeedMult: 1.14,
+    bulletSpeedMult: 1.04,
     countMult: 1.22,
     tierBoost: 0.55,
     rarityMult: 1.38,
     valueMult: 1.28,
     extraItemChance: 0.30,
     safeBonus: 1,
+    mapDesc: '增设战术防线碉堡 + 额外秘库',
     enemyBadge: '怪物强度 138%',
     lootBadge: '高阶爆率 x1.38 · 估值 x1.28',
-    desc: '精锐小队驻守！保险柜+1，大金与大红爆率稳步提升。',
+    desc: '精锐小队驻守！海域新增警戒碉堡房与更多保险柜，爆率提升。',
   },
   {
     id: 'extreme',
@@ -2150,16 +2224,17 @@ const DIFFICULTIES = [
     dmgMult: 1.65,
     speedMult: 1.24,
     fireRateMult: 0.72,
-    bulletSpeedMult: 1.26,
+    bulletSpeedMult: 1.15,
     countMult: 1.45,
     tierBoost: 1.10,
     rarityMult: 1.85,
     valueMult: 1.65,
     extraItemChance: 0.55,
     safeBonus: 2,
+    mapDesc: '戒严迷宫封锁 + 秘密禁区金库',
     enemyBadge: '怪物强度 185%',
     lootBadge: '稀世爆率 x1.85 · 估值 x1.65',
-    desc: '深渊梦魇级围剿！保险柜+2、单件估值飙升，真正的硬核挑战！',
+    desc: '深渊戒严迷宫结构！新增重兵把守的秘密禁区金库，保险柜+2、单件估值飙升！',
   },
 ];
 
@@ -2303,6 +2378,18 @@ const SFX = (() => {
         tone(659.25, 0.22, 'sine', 0.09, 987.77, 0.025);
         tone(1046.5, 0.16, 'sine', 0.07, 783.99, 0.05);
         noise(0.08, 0.07, 2400);
+      } else if (weaponType === 'BEAM') {
+        tone(1320, 0.10, 'sine', 0.09, 1980);
+        tone(880, 0.08, 'triangle', 0.07, 1540, 0.015);
+      } else if (weaponType === 'NOVA') {
+        tone(180, 0.22, 'sawtooth', 0.13, 68);
+        noise(0.18, 0.14, 900);
+        tone(520, 0.14, 'triangle', 0.07, 220, 0.04);
+      } else if (weaponType === 'OMEGA') {
+        tone(523.25, 0.18, 'triangle', 0.11, 1046.5);
+        tone(783.99, 0.20, 'sine', 0.10, 1567.98, 0.02);
+        tone(1567.98, 0.15, 'sawtooth', 0.06, 880, 0.04);
+        noise(0.09, 0.08, 3200);
       } else {
         tone(280, 0.07, 'square', 0.06, 140);
       }
@@ -3698,6 +3785,52 @@ const Art = (() => {
       ctx.beginPath();
       ctx.arc(20, 0, 3.2, 0, Math.PI * 2);
       ctx.fill();
+    } else if (wDef.type === 'BEAM') {
+      // 海晶棱镜光束枪：白粉棱镜晶体枪身 + 双棱镜导轨
+      ctx.translate(10 - kick * 0.7, 0);
+      flashX = 28;
+      ctx.fillStyle = '#fdf2f8';
+      roundRect(ctx, 0, -4.5, 22, 9, 3.5);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ec4899';
+      ctx.beginPath();
+      ctx.moveTo(6, 0); ctx.lineTo(12, -5.5); ctx.lineTo(18, 0); ctx.lineTo(12, 5.5);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f472b6';
+      roundRect(ctx, 19, -2.5, 7, 5, 2);
+      ctx.fill(); ctx.stroke();
+    } else if (wDef.type === 'NOVA') {
+      // 深海星核榴弹炮：厚重红金短炮筒 + 星核能量鼓
+      ctx.translate(9 - kick * 1.1, 0);
+      flashX = 27;
+      ctx.fillStyle = '#1e293b';
+      roundRect(ctx, 0, -6.5, 21, 13, 4);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fb7185';
+      ctx.beginPath(); ctx.arc(9, 0, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fde047';
+      roundRect(ctx, 18, -7.5, 5.5, 15, 2);
+      ctx.fill(); ctx.stroke();
+    } else if (wDef.type === 'OMEGA') {
+      // 苍穹鲸皇·终焉星炮：金翼白金圣炮 + 旋转苍穹星核！
+      ctx.translate(8 - kick * 0.85, 0);
+      flashX = 34;
+      // 侧翼黄金羽翼
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.moveTo(3, -5); ctx.lineTo(14, -12); ctx.lineTo(19, -5);
+      ctx.moveTo(3, 5); ctx.lineTo(14, 12); ctx.lineTo(19, 5);
+      ctx.fill(); ctx.stroke();
+      // 白金主炮身
+      ctx.fillStyle = '#ffffff';
+      roundRect(ctx, 0, -5.5, 28, 11, 4);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#38bdf8';
+      roundRect(ctx, 12, -3, 15, 6, 2);
+      ctx.fill();
+      // 核心皇冠光球
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath(); ctx.arc(7, 0, 4.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     } else {
       // 经典枪械：SMG / AR / SG / SR / SPLASH
       ctx.translate(11 - kick, 0);
@@ -3751,7 +3884,7 @@ const Art = (() => {
         drawFlash(flashX, -9, 0.72);
         drawFlash(flashX, 9, 0.72);
       } else {
-        drawFlash(flashX, 0, wDef.type === 'TRIDENT' || wDef.type === 'SPLASH' ? 1.2 : 1);
+        drawFlash(flashX, 0, (wDef.type === 'TRIDENT' || wDef.type === 'SPLASH' || wDef.type === 'OMEGA' || wDef.type === 'NOVA') ? 1.25 : 1);
       }
     }
     ctx.restore();
@@ -5114,7 +5247,7 @@ const RaidEngine = (() => {
     };
   }
 
-  // ==================== 建筑房间与走廊地图生成器 ====================
+  // ==================== 建筑房间与走廊地图生成器（3张地图独立布局 + 4档难度动态地形） ====================
   function buildMap(mapDef, diffDef = DIFFICULTIES[1]) {
     const W = mapDef.worldW;
     const H = mapDef.worldH;
@@ -5123,6 +5256,8 @@ const RaidEngine = (() => {
     const decors = [];
     const containers = [];
     const T = 36; // 墙体厚度
+    const did = (diffDef && diffDef.id) || 'normal';
+    const doorW = did === 'easy' ? 144 : did === 'normal' ? 116 : did === 'hard' ? 98 : 88;
 
     // 四周边界墙
     walls.push({ x: 0, y: 0, w: W, h: T });
@@ -5134,59 +5269,54 @@ const RaidEngine = (() => {
     function addRoom(rx, ry, rw, rh, label, doors = ['bottom'], safeCount = 0, crateCount = 3) {
       rooms.push({ x: rx, y: ry, w: rw, h: rh, label });
       const wallT = 26;
-      const doorW = 116;
+      const dw = Math.min(doorW, Math.max(70, Math.min(rw, rh) - 64));
 
-      // Top wall
       if (doors.includes('top')) {
-        const seg = (rw - doorW) / 2;
+        const seg = (rw - dw) / 2;
         walls.push({ x: rx, y: ry, w: seg, h: wallT });
-        walls.push({ x: rx + seg + doorW, y: ry, w: seg, h: wallT });
+        walls.push({ x: rx + seg + dw, y: ry, w: seg, h: wallT });
       } else {
         walls.push({ x: rx, y: ry, w: rw, h: wallT });
       }
-      // Bottom wall
       if (doors.includes('bottom')) {
-        const seg = (rw - doorW) / 2;
+        const seg = (rw - dw) / 2;
         walls.push({ x: rx, y: ry + rh - wallT, w: seg, h: wallT });
-        walls.push({ x: rx + seg + doorW, y: ry + rh - wallT, w: seg, h: wallT });
+        walls.push({ x: rx + seg + dw, y: ry + rh - wallT, w: seg, h: wallT });
       } else {
         walls.push({ x: rx, y: ry + rh - wallT, w: rw, h: wallT });
       }
-      // Left wall
       if (doors.includes('left')) {
-        const seg = (rh - doorW) / 2;
+        const seg = (rh - dw) / 2;
         walls.push({ x: rx, y: ry, w: wallT, h: seg });
-        walls.push({ x: rx, y: ry + seg + doorW, w: wallT, h: seg });
+        walls.push({ x: rx, y: ry + seg + dw, w: wallT, h: seg });
       } else {
         walls.push({ x: rx, y: ry, w: wallT, h: rh });
       }
-      // Right wall
       if (doors.includes('right')) {
-        const seg = (rh - doorW) / 2;
+        const seg = (rh - dw) / 2;
         walls.push({ x: rx + rw - wallT, y: ry, w: wallT, h: seg });
-        walls.push({ x: rx + rw - wallT, y: ry + seg + doorW, w: wallT, h: seg });
+        walls.push({ x: rx + rw - wallT, y: ry + seg + dw, w: wallT, h: seg });
       } else {
         walls.push({ x: rx + rw - wallT, y: ry, w: wallT, h: rh });
       }
 
-      // 房间内部容器布置
       for (let i = 0; i < safeCount; i++) {
-        spawnContainerInRect(rx + 65, ry + 65, rw - 130, rh - 130, 'safe');
+        spawnContainerInRect(rx + 60, ry + 60, rw - 120, rh - 120, 'safe');
       }
       const types = ['crate', 'gunbox', 'medbox'];
       for (let i = 0; i < crateCount; i++) {
         const t = i === 0 && rnd() < 0.55 ? 'gunbox' : types[randInt(0, types.length - 1)];
-        spawnContainerInRect(rx + 56, ry + 56, rw - 112, rh - 112, t);
+        spawnContainerInRect(rx + 54, ry + 54, rw - 108, rh - 108, t);
       }
     }
 
     function spawnContainerInRect(x, y, w, h, type) {
       const def = CONTAINER_TYPES[type];
-      for (let tries = 0; tries < 20; tries++) {
+      for (let tries = 0; tries < 22; tries++) {
         const cx = x + rnd() * Math.max(10, w);
         const cy = y + rnd() * Math.max(10, h);
         if (circleHitsWalls(cx, cy, 34, walls)) continue;
-        if (containers.some(c => Math.hypot(c.x - cx, c.y - cy) < 76)) continue;
+        if (containers.some(c => Math.hypot(c.x - cx, c.y - cy) < 74)) continue;
         const extra = (diffDef && rnd() < (diffDef.extraItemChance || 0)) ? 1 : 0;
         const count = randInt(def.items[0], def.items[1]) + extra;
         const items = [];
@@ -5207,51 +5337,123 @@ const RaidEngine = (() => {
       return false;
     }
 
-    // 布局 6 个大房间 + 中心核心金库（高回报高风险区）
     const cx = W / 2;
     const cy = H / 2;
     const safeBonus = diffDef ? (diffDef.safeBonus || 0) : 0;
+    let spawn = { x: 260, y: H - 140 };
+    let extractZones = [];
+    let doubaoSpots = [];
 
-    // 中心核心金库（高难度下额外多刷蓝鲸保险柜！）
-    addRoom(cx - 230, cy - 170, 460, 340,
-      mapDef.hasBoss ? '星渊利维坦圣殿' : '蓝鲸核心金库',
-      ['top', 'bottom', 'left', 'right'],
-      (mapDef.hasBoss ? 3 : 2) + safeBonus,
-      3 + (safeBonus > 0 ? 1 : 0)
-    );
+    if (mapDef.id === 'shallow_station') {
+      // ===== 地图 1：浅湾科研站（环形生态科考浮岛 + 东西双翼实验舱 + 南岸沙滩） =====
+      addRoom(cx - 220, cy - 155, 440, 310, '蓝鲸中央科研金库', ['top', 'bottom', 'left', 'right'], 2 + safeBonus, 3);
+      addRoom(150, 140, 420, 290, '珊瑚医疗培育室', ['right', 'bottom'], 1, 3);
+      addRoom(W - 570, 140, 420, 290, '潮汐光学实验室', ['left', 'bottom'], 1, 3);
+      addRoom(140, H - 440, 370, 280, '浅湾着陆补给站', ['top', 'right'], 0, 3);
+      addRoom(cx - 190, 110, 380, 220, '观鲸声呐塔', ['bottom', 'left', 'right'], 1, 2);
 
-    // 左上：医疗科研舱
-    addRoom(150, 140, 430, 310, '珊瑚医疗科研舱', ['right', 'bottom'], 1, 3);
-    // 右上：军备指挥室
-    addRoom(W - 580, 140, 430, 310, '潮汐军械库', ['left', 'bottom'], 1, 4);
-    // 左下：补给中转站（玩家出生点附近）
-    addRoom(150, H - 450, 400, 290, '浅湾着陆站', ['top', 'right'], 0, 3);
-    // 右下：深海集装箱货舱
-    addRoom(W - 570, H - 450, 420, 300, '霜鲸货运码头', ['top', 'left'], 1, 4);
-    // 正上方：观鲸观测台
-    addRoom(cx - 210, 120, 420, 240, '观鲸声呐塔', ['bottom', 'left', 'right'], 1, 2);
+      // 环形遮阳掩体
+      [[cx - 420, cy - 85, 86, 46], [cx + 334, cy - 85, 86, 46], [cx - 420, cy + 85, 86, 46], [cx + 334, cy + 85, 86, 46], [cx - 60, H - 240, 120, 44]]
+        .forEach(([x, y, w, h]) => walls.push({ x, y, w, h, isCrateWall: true }));
 
-    // 庭院战术掩体（卡通集装箱/海晶石柱）
-    const coverSpots = [
-      [cx - 430, cy - 90, 96, 48],
-      [cx + 334, cy - 90, 96, 48],
-      [cx - 430, cy + 95, 96, 48],
-      [cx + 334, cy + 95, 96, 48],
-      [cx - 50, H - 250, 100, 46],
-      [cx - 320, H - 280, 74, 74],
-      [cx + 260, H - 280, 74, 74],
-    ];
-    coverSpots.forEach(([x, y, w, h]) => {
-      walls.push({ x, y, w, h, isCrateWall: true });
-    });
+      spawn = { x: 260, y: H - 125 };
+      doubaoSpots = [{ x: W - 360, y: 280 }, { x: 360, y: 280 }];
+      extractZones = did === 'easy'
+        ? [
+            { id: 'ex1', name: '东岸浅湾浮桥', x: W - 260, y: H - 190, radius: 92 },
+            { id: 'ex2', name: '北港鲸鱼潜艇', x: W - 180, y: 150, radius: 88 },
+            { id: 'ex3', name: '西礁应急逃生舱', x: 165, y: 145, radius: 84 },
+          ]
+        : [
+            { id: 'ex1', name: '北港鲸鱼潜艇', x: W - 150, y: 120, radius: 82 },
+            { id: 'ex2', name: '东岸急流浮标', x: W - 140, y: H - 140, radius: 82 },
+            { id: 'ex3', name: '西礁应急逃生舱', x: 140, y: 115, radius: 76 },
+          ];
+    } else if (mapDef.id === 'frost_dock') {
+      // ===== 地图 2：霜鲸港船坞（南北货运走廊 + 四大集装箱仓库 + 码头迷宫栈道） =====
+      addRoom(cx - 240, cy - 165, 480, 330, '港务调度金库', ['top', 'bottom', 'left', 'right'], 2 + safeBonus, 4);
+      addRoom(140, 150, 460, 300, '冷链货柜A区', ['right', 'bottom'], 1, 4);
+      addRoom(W - 600, 150, 460, 300, '重型军械货栈B区', ['left', 'bottom'], 1, 4);
+      addRoom(140, H - 460, 460, 300, '破冰轮修船坞', ['top', 'right'], 0, 3);
+      addRoom(W - 600, H - 460, 460, 300, '远洋珍宝货舱C区', ['top', 'left'], 1, 4);
+
+      // 港口集装箱长条阵列（营造巷战感）
+      [
+        [cx - 460, cy - 150, 46, 150], [cx + 414, cy - 150, 46, 150],
+        [cx - 460, cy + 40, 46, 150],  [cx + 414, cy + 40, 46, 150],
+        [cx - 150, 190, 300, 42],      [cx - 150, H - 230, 300, 42],
+        [720, cy - 30, 110, 60],       [W - 830, cy - 30, 110, 60],
+      ].forEach(([x, y, w, h]) => walls.push({ x, y, w, h, isCrateWall: true }));
+
+      // 出生在西侧入港栈桥，路线感完全不同！
+      spawn = { x: 120, y: cy };
+      doubaoSpots = [{ x: W - 370, y: 300 }, { x: W - 370, y: H - 310 }];
+      extractZones = did === 'easy'
+        ? [
+            { id: 'ex1', name: '北码头破冰艇', x: cx, y: 120, radius: 90 },
+            { id: 'ex2', name: '东港灯塔渡口', x: W - 150, y: cy, radius: 88 },
+            { id: 'ex3', name: '南湾拖轮撤离点', x: cx, y: H - 120, radius: 88 },
+          ]
+        : [
+            { id: 'ex1', name: '东北深水航道艇', x: W - 135, y: 115, radius: 82 },
+            { id: 'ex2', name: '东南急冻码头', x: W - 135, y: H - 120, radius: 82 },
+            { id: 'ex3', name: '北端货运浮标', x: cx + 180, y: 105, radius: 76 },
+          ];
+    } else {
+      // ===== 地图 3：深渊潮汐遗迹（对称星海神殿 + 四角祭坛偏殿 + 石柱圣殿大厅） =====
+      addRoom(cx - 260, cy - 190, 520, 380, '星渊利维坦圣殿', ['top', 'bottom', 'left', 'right'], 3 + safeBonus, 4);
+      addRoom(170, 160, 370, 290, '西北星辰密室', ['right', 'bottom'], 1, 3);
+      addRoom(W - 540, 160, 370, 290, '东北潮汐秘殿', ['left', 'bottom'], 1, 3);
+      addRoom(170, H - 450, 370, 290, '西南古鲸神龛', ['top', 'right'], 1, 3);
+      addRoom(W - 540, H - 450, 370, 290, '东南海晶宝库', ['top', 'left'], 1, 3);
+      addRoom(cx - 180, 110, 360, 210, '深渊北祭坛', ['bottom', 'left', 'right'], 1, 2);
+
+      // 古代圣殿方尖石柱阵
+      [
+        [cx - 460, cy - 220, 68, 68], [cx + 392, cy - 220, 68, 68],
+        [cx - 460, cy + 152, 68, 68], [cx + 392, cy + 152, 68, 68],
+        [cx - 420, cy - 34, 68, 68],  [cx + 352, cy - 34, 68, 68],
+        [cx - 34, H - 270, 68, 68],   [cx - 34, 380, 68, 68],
+      ].forEach(([x, y, w, h]) => walls.push({ x, y, w, h, isCrateWall: true }));
+
+      // 出生在正南神殿入口广场！
+      spawn = { x: cx, y: H - 120 };
+      doubaoSpots = [{ x: W - 355, y: 305 }, { x: 355, y: 305 }];
+      extractZones = did === 'easy'
+        ? [
+            { id: 'ex1', name: '圣殿西侧传送阵', x: 145, y: cy, radius: 90 },
+            { id: 'ex2', name: '圣殿东侧传送阵', x: W - 145, y: cy, radius: 90 },
+            { id: 'ex3', name: '北端星门浮标', x: cx, y: 110, radius: 85 },
+          ]
+        : [
+            { id: 'ex1', name: '北境极光星门', x: cx, y: 95, radius: 80 },
+            { id: 'ex2', name: '东北深渊裂隙舱', x: W - 130, y: 120, radius: 78 },
+            { id: 'ex3', name: '西北远古潜艇', x: 130, y: 120, radius: 78 },
+          ];
+    }
+
+    // ===== 按难度动态改造地图结构（困难增设防线碉堡；高难新增戒严迷宫 + 秘密禁区金库！） =====
+    if (did === 'hard' || did === 'extreme') {
+      // 困难及以上：在南/北主干道增设战术碉堡掩体
+      walls.push({ x: cx - 320, y: H - 310, w: 120, h: 36, isCrateWall: true });
+      walls.push({ x: cx + 200, y: H - 310, w: 120, h: 36, isCrateWall: true });
+      addRoom(cx - 180, H - 455, 360, 210, did === 'extreme' ? '戒严秘密禁区金库' : '前线警戒碉堡', ['top', 'left', 'right'], did === 'extreme' ? 2 : 1, 3);
+    }
+    if (did === 'extreme') {
+      // 高难专属：东西通道增设封锁集装箱迷宫掩体
+      walls.push({ x: cx - 540, y: cy - 110, w: 38, h: 220, isCrateWall: true });
+      walls.push({ x: cx + 502, y: cy - 110, w: 38, h: 220, isCrateWall: true });
+      walls.push({ x: cx - 120, y: 385, w: 240, h: 34, isCrateWall: true });
+    }
 
     // 室外零散箱子
-    for (let i = 0; i < 10; i++) {
+    const outdoorBoxes = did === 'extreme' ? 13 : did === 'hard' ? 11 : 9;
+    for (let i = 0; i < outdoorBoxes; i++) {
       spawnContainerInRect(180, 180, W - 360, H - 360, i % 3 === 0 ? 'gunbox' : 'crate');
     }
 
-    // 地表卡通装饰（珊瑚丛、发光水母灯、鲸鱼地标贴纸）
-    for (let i = 0; i < 42; i++) {
+    // 地表卡通装饰（随地图风格变化：浅湾浪泡珊瑚 / 霜鲸冰晶雪花 / 深渊星阵符文）
+    for (let i = 0; i < 46; i++) {
       decors.push({
         x: rand(90, W - 90),
         y: rand(90, H - 90),
@@ -5261,17 +5463,7 @@ const RaidEngine = (() => {
       });
     }
 
-    // 撤离点（放置在远离出生点的三个方向，鼓励探索并规划撤离路线）
-    const extractZones = [
-      { id: 'ex1', name: '北港鲸鱼潜艇', x: W - 160, y: 120, radius: 84 },
-      { id: 'ex2', name: '东岸急流浮标', x: W - 140, y: H - 140, radius: 84 },
-      { id: 'ex3', name: '西礁应急逃生舱', x: 140, y: 115, radius: 78 },
-    ];
-
-    // 出生点（左下安全着陆区）
-    const spawn = { x: 260, y: H - 140 };
-
-    return { W, H, walls, rooms, decors, containers, extractZones, spawn };
+    return { W, H, walls, rooms, decors, containers, extractZones, spawn, doubaoSpots };
   }
 
   // ==================== 碰撞 & 视线检测 ====================
@@ -5428,16 +5620,20 @@ const RaidEngine = (() => {
       if (diffDef.id === 'extreme') spawnEnemy('crab', map.W / 2 + 75, map.H / 2);
     }
 
-    // 在关键高价值房间刷新精英怪「豆包 · 语音精英」！
-    const doubaoSpots = [
-      { x: map.W - 360, y: 290 },
-      { x: 355, y: 290 },
-    ];
+    // 在关键高价值房间刷新精英怪「豆包 · 语音精英」（带墙体碰撞安全寻位）
+    const doubaoSpots = map.doubaoSpots || [{ x: map.W - 360, y: 290 }, { x: 355, y: 290 }];
     const doubaoCount = mapDef.id === 'shallow_station' ? 1 : 2;
     for (let i = 0; i < doubaoCount; i++) {
       const sp = doubaoSpots[i];
+      if (!sp) continue;
       if (!circleHitsWalls(sp.x, sp.y, 28, map.walls)) {
         spawnEnemy('doubao', sp.x, sp.y);
+      } else {
+        for (let tries = 0; tries < 15; tries++) {
+          const sx = clamp(sp.x + rand(-90, 90), 120, map.W - 120);
+          const sy = clamp(sp.y + rand(-90, 90), 120, map.H - 120);
+          if (!circleHitsWalls(sx, sy, 28, map.walls)) { spawnEnemy('doubao', sx, sy); break; }
+        }
       }
     }
 
@@ -5463,7 +5659,7 @@ const RaidEngine = (() => {
 
     const activeSkin = Art.getSkin(config.skinId || 'azure');
     const heroDef = (typeof HERO_BY_ID !== 'undefined' && HERO_BY_ID[activeSkin.heroId]) || HEROES[0];
-    const playerMaxHp = Math.max(80, 100 + (heroDef.hpBonus || 0));
+    const playerMaxHp = Math.max(80, 100 + (heroDef.hpBonus || 0) + (armor.hpBonus || 0));
 
     state = {
       raidSeed,
@@ -6263,7 +6459,10 @@ const RaidEngine = (() => {
   function spawnWeaponBullets(ox, oy, baseAngle, w, fromRemote = false) {
     const perpX = -Math.sin(baseAngle);
     const perpY = Math.cos(baseAngle);
-    const radMap = { SPLASH: 7.5, TRIDENT: 7.2, BOOMERANG: 8.5, SR: 5.5, CHAIN: 6.0, FROST: 6.2 };
+    const radMap = {
+      SPLASH: 7.5, NOVA: 9.2, OMEGA: 7.8, TRIDENT: 7.2,
+      BOOMERANG: 8.5, SR: 5.5, BEAM: 5.8, CHAIN: 6.0, FROST: 6.2
+    };
     const radius = radMap[w.type] || 4.5;
 
     for (let i = 0; i < w.pellets; i++) {
@@ -6277,9 +6476,9 @@ const RaidEngine = (() => {
         bx += perpX * side;
         by += perpY * side;
         ang = baseAngle + (fromRemote ? 0 : rand(-w.spread * 0.5, w.spread * 0.5));
-      } else if (w.type === 'TRIDENT' && w.pellets > 1) {
-        // 深渊鲸姬圣戟：整齐三叉水浪扇形齐射！
-        const frac = (i / (w.pellets - 1)) * 2 - 1; // -1, 0, +1
+      } else if ((w.type === 'TRIDENT' || w.type === 'OMEGA') && w.pellets > 1) {
+        // 圣戟 / 苍穹终焉星炮：整齐三道扇形齐射！
+        const frac = (i / (w.pellets - 1)) * 2 - 1;
         ang = baseAngle + frac * w.spread;
       } else if (w.pellets > 1) {
         const frac = (i / (w.pellets - 1)) * 2 - 1;
@@ -6304,6 +6503,7 @@ const RaidEngine = (() => {
         chainRange: w.chainRange || 170,
         bouncesLeft: w.bounces || 0,
         shieldLeech: w.shieldLeech || 0,
+        lifeLeech: w.lifeLeech || 0,
         spin: 0,
         hitIds: new Set(),
         distLeft: w.range,
@@ -6532,9 +6732,10 @@ const RaidEngine = (() => {
     if (p.hurtFlash > 0) p.hurtFlash -= dt;
     if (p.joyFlash > 0) p.joyFlash -= dt;
 
-    // 传说级护甲缓慢回盾
+    // 高阶护甲自动回盾（4阶起逐渐增强：3.5 / 6 / 8.5 / 12 每秒）
     if (p.armor.tier >= 4 && p.shield < p.maxShield && p.hurtFlash <= 0) {
-      p.shield = Math.min(p.maxShield, p.shield + dt * 4.5);
+      const regenRate = p.armor.tier >= 7 ? 12 : p.armor.tier >= 6 ? 8.5 : p.armor.tier >= 5 ? 6 : 3.5;
+      p.shield = Math.min(p.maxShield, p.shield + dt * regenRate);
     }
 
     if (p.reloadTimer > 0) {
@@ -6783,8 +6984,8 @@ const RaidEngine = (() => {
           } else if (e.burstCd <= 0) {
             e.chargeTimer = 0;
             e.burstCd = e.enraged ? 2.8 : 3.6;
-            const ringCount = e.enraged ? 16 : 12;
-            const ringSpeed = e.enraged ? 380 : 325;
+            const ringCount = e.enraged ? 14 : 10;
+            const ringSpeed = e.enraged ? 285 : 240;
             for (let k = 0; k < ringCount; k++) {
               const ba = e.angle + (k * Math.PI * 2) / ringCount;
               state.bullets.push({
@@ -6799,15 +7000,15 @@ const RaidEngine = (() => {
                 distLeft: 580,
               });
             }
-            // 蓄力激光线落点同步发射高速极光狙击弹！
+            // 蓄力激光线落点同步发射预警狙击弹（速度更合理可走位躲避！）
             for (let s = -1; s <= 1; s++) {
               const ba = e.angle + s * 0.06;
               state.bullets.push({
                 fromPlayer: false,
                 x: e.x + Math.cos(ba) * 36,
                 y: e.y + Math.sin(ba) * 36,
-                vx: Math.cos(ba) * 690,
-                vy: Math.sin(ba) * 690,
+                vx: Math.cos(ba) * 440,
+                vy: Math.sin(ba) * 440,
                 damage: e.damage + 6,
                 color: '#fde047',
                 radius: 6.5,
@@ -6910,9 +7111,12 @@ const RaidEngine = (() => {
                 e.slowTimer = Math.max(e.slowTimer || 0, b.slowDur);
                 spawnParticle(e.x, e.y, rand(-50, 50), rand(-50, 50), 5, '#bae6fd', 0.4, 'bubble');
               }
-              // 深渊鲸姬圣戟：命中回复潮汐护盾
+              // 深渊鲸姬圣戟 / 苍穹终焉星炮：命中回复潮汐护盾 & 生命
               if (b.shieldLeech > 0 && p.shield < p.maxShield) {
                 p.shield = Math.min(p.maxShield, p.shield + b.shieldLeech);
+              }
+              if (b.lifeLeech > 0 && p.hp < p.maxHp) {
+                p.hp = Math.min(p.maxHp, p.hp + b.lifeLeech);
               }
               // 水母电弧脉冲枪：连锁闪电弹射附近敌人！
               if (b.chainCount > 0) {
@@ -6957,6 +7161,7 @@ const RaidEngine = (() => {
             state.enemies.forEach(e => {
               if (Math.hypot(e.x - b.x, e.y - b.y) <= b.splashRadius + e.radius) {
                 if (!b.hitIds || !b.hitIds.has(e.id)) damageEnemy(e, b.damage * 0.72);
+                if (b.slowDur > 0) e.slowTimer = Math.max(e.slowTimer || 0, b.slowDur);
               }
             });
           }
@@ -7267,19 +7472,19 @@ const RaidEngine = (() => {
       ctx.restore();
     }
 
-    // 11 款武器定制子弹渲染（星月回旋刃 / 三叉海神浪 / 冰晶雪花 / 电弧球 / 极光射线）
+    // 14 款武器定制子弹渲染（星月回旋刃 / 三叉圣戟 / 苍穹皇星 / 棱镜光束 / 冰晶 / 电弧 / 极光射线）
     for (const b of state.bullets) {
       ctx.save();
-      if (b.type === 'BOOMERANG') {
+      if (b.type === 'BOOMERANG' || b.type === 'OMEGA') {
         ctx.translate(b.x, b.y);
-        ctx.rotate(b.spin || state.time * 18);
-        ctx.fillStyle = '#e0e7ff';
-        ctx.strokeStyle = b.color;
+        ctx.rotate(b.type === 'OMEGA' ? Math.atan2(b.vy, b.vx) : (b.spin || state.time * 18));
+        ctx.fillStyle = b.type === 'OMEGA' ? '#fef08a' : '#e0e7ff';
+        ctx.strokeStyle = b.type === 'OMEGA' ? '#0ea5e9' : b.color;
         ctx.lineWidth = 2.4;
         ctx.beginPath();
         for (let k = 0; k < 8; k++) {
           const a = (k * Math.PI) / 4;
-          const r = k % 2 === 0 ? 11.5 : 4.2;
+          const r = k % 2 === 0 ? (b.type === 'OMEGA' ? 12.5 : 11.5) : 4.4;
           if (k === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
           else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
         }
@@ -7312,6 +7517,16 @@ const RaidEngine = (() => {
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
+      } else if (b.type === 'BEAM') {
+        const ang = Math.atan2(b.vy, b.vx);
+        ctx.translate(b.x, b.y);
+        ctx.rotate(ang);
+        ctx.fillStyle = '#fdf2f8';
+        ctx.strokeStyle = '#ec4899';
+        ctx.lineWidth = 2.2;
+        Art.roundRect(ctx, -18, -3.2, 28, 6.4, 3);
+        ctx.fill();
+        ctx.stroke();
       } else {
         const trailFactor = b.type === 'SR' ? 0.055 : 0.032;
         ctx.strokeStyle = b.color;
@@ -7324,7 +7539,7 @@ const RaidEngine = (() => {
         ctx.stroke();
 
         ctx.globalAlpha = 1;
-        ctx.fillStyle = b.type === 'CHAIN' ? '#ccfbf1' : '#ffffff';
+        ctx.fillStyle = b.type === 'CHAIN' ? '#ccfbf1' : b.type === 'NOVA' ? '#ffe4e6' : '#ffffff';
         ctx.strokeStyle = b.color;
         ctx.lineWidth = 2.4;
         ctx.beginPath();
@@ -7808,6 +8023,7 @@ const App = (() => {
                 <span class="map-tag" style="background:${d.color};font-size:10px;padding:2px 6px;">${d.enemyBadge}</span>
               </div>
               <div style="font-size:11px;font-weight:900;color:#b45309;">🎁 ${d.lootBadge}</div>
+              <div style="font-size:10.5px;color:#475569;font-weight:700;">🗺️ ${d.mapDesc}</div>
             </div>
           `;
         }).join('')}
@@ -7916,13 +8132,13 @@ const App = (() => {
     `;
 
     panel.innerHTML =
-      renderGroup('🔫 卡通军火库（11款）', WEAPONS, save.ownedWeapons, save.equipped.weaponId, 'weapon',
+      renderGroup(`🔫 卡通军火库（${WEAPONS.length}款）`, WEAPONS, save.ownedWeapons, save.equipped.weaponId, 'weapon',
         w => `伤害 ${w.damage}${w.pellets > 1 ? '×' + w.pellets : ''} · 弹匣 ${w.magSize} · ${w.tag || w.type}`) +
-      renderGroup('🛡️ 潮汐护甲', ARMORS, save.ownedArmors, save.equipped.armorId, 'armor',
-        a => `护盾 +${a.maxShield} · 减伤 ${Math.round(a.dmgReduce * 100)}%${a.tier >= 4 ? ' · 自动回盾' : ''}`) +
-      renderGroup('🎒 扩容背包', BACKPACKS, save.ownedBackpacks, save.equipped.backpackId, 'backpack',
+      renderGroup(`🛡️ 潮汐护甲（${ARMORS.length}款）`, ARMORS, save.ownedArmors, save.equipped.armorId, 'armor',
+        a => `护盾 +${a.maxShield}${a.hpBonus ? ' · 生命+' + a.hpBonus : ''} · 减伤 ${Math.round(a.dmgReduce * 100)}%${a.tier >= 4 ? ' · 自动回盾' : ''}`) +
+      renderGroup(`🎒 扩容背包（${BACKPACKS.length}款）`, BACKPACKS, save.ownedBackpacks, save.equipped.backpackId, 'backpack',
         b => `局内可携带 ${b.slots} 件战利品`) +
-      renderGroup('🔒 安全箱升级', SAFEBOXES, save.ownedSafeboxes, save.equipped.safeboxId, 'safebox',
+      renderGroup(`🔒 安全箱升级（${SAFEBOXES.length}款）`, SAFEBOXES, save.ownedSafeboxes, save.equipped.safeboxId, 'safebox',
         s => `安全保护 ${s.slots} 格`);
   }
 

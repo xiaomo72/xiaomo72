@@ -217,6 +217,7 @@ const App = (() => {
                 <span class="map-tag" style="background:${d.color};font-size:10px;padding:2px 6px;">${d.enemyBadge}</span>
               </div>
               <div style="font-size:11px;font-weight:900;color:#b45309;">🎁 ${d.lootBadge}</div>
+              <div style="font-size:10.5px;color:#475569;font-weight:700;">🗺️ ${d.mapDesc}</div>
             </div>
           `;
         }).join('')}
@@ -325,13 +326,13 @@ const App = (() => {
     `;
 
     panel.innerHTML =
-      renderGroup('🔫 卡通军火库（11款）', WEAPONS, save.ownedWeapons, save.equipped.weaponId, 'weapon',
+      renderGroup(`🔫 卡通军火库（${WEAPONS.length}款）`, WEAPONS, save.ownedWeapons, save.equipped.weaponId, 'weapon',
         w => `伤害 ${w.damage}${w.pellets > 1 ? '×' + w.pellets : ''} · 弹匣 ${w.magSize} · ${w.tag || w.type}`) +
-      renderGroup('🛡️ 潮汐护甲', ARMORS, save.ownedArmors, save.equipped.armorId, 'armor',
-        a => `护盾 +${a.maxShield} · 减伤 ${Math.round(a.dmgReduce * 100)}%${a.tier >= 4 ? ' · 自动回盾' : ''}`) +
-      renderGroup('🎒 扩容背包', BACKPACKS, save.ownedBackpacks, save.equipped.backpackId, 'backpack',
+      renderGroup(`🛡️ 潮汐护甲（${ARMORS.length}款）`, ARMORS, save.ownedArmors, save.equipped.armorId, 'armor',
+        a => `护盾 +${a.maxShield}${a.hpBonus ? ' · 生命+' + a.hpBonus : ''} · 减伤 ${Math.round(a.dmgReduce * 100)}%${a.tier >= 4 ? ' · 自动回盾' : ''}`) +
+      renderGroup(`🎒 扩容背包（${BACKPACKS.length}款）`, BACKPACKS, save.ownedBackpacks, save.equipped.backpackId, 'backpack',
         b => `局内可携带 ${b.slots} 件战利品`) +
-      renderGroup('🔒 安全箱升级', SAFEBOXES, save.ownedSafeboxes, save.equipped.safeboxId, 'safebox',
+      renderGroup(`🔒 安全箱升级（${SAFEBOXES.length}款）`, SAFEBOXES, save.ownedSafeboxes, save.equipped.safeboxId, 'safebox',
         s => `安全保护 ${s.slots} 格`);
   }
 

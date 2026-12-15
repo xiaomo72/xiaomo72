@@ -101,7 +101,7 @@ const RaidEngine = (() => {
     };
   }
 
-  // ==================== 建筑房间与走廊地图生成器 ====================
+  // ==================== 建筑房间与走廊地图生成器（3张地图独立布局 + 4档难度动态地形） ====================
   function buildMap(mapDef, diffDef = DIFFICULTIES[1]) {
     const W = mapDef.worldW;
     const H = mapDef.worldH;
@@ -110,6 +110,8 @@ const RaidEngine = (() => {
     const decors = [];
     const containers = [];
     const T = 36; // 墙体厚度
+    const did = (diffDef && diffDef.id) || 'normal';
+    const doorW = did === 'easy' ? 144 : did === 'normal' ? 116 : did === 'hard' ? 98 : 88;
 
     // 四周边界墙
     walls.push({ x: 0, y: 0, w: W, h: T });
@@ -121,59 +123,54 @@ const RaidEngine = (() => {
     function addRoom(rx, ry, rw, rh, label, doors = ['bottom'], safeCount = 0, crateCount = 3) {
       rooms.push({ x: rx, y: ry, w: rw, h: rh, label });
       const wallT = 26;
-      const doorW = 116;
+      const dw = Math.min(doorW, Math.max(70, Math.min(rw, rh) - 64));
 
-      // Top wall
       if (doors.includes('top')) {
-        const seg = (rw - doorW) / 2;
+        const seg = (rw - dw) / 2;
         walls.push({ x: rx, y: ry, w: seg, h: wallT });
-        walls.push({ x: rx + seg + doorW, y: ry, w: seg, h: wallT });
+        walls.push({ x: rx + seg + dw, y: ry, w: seg, h: wallT });
       } else {
         walls.push({ x: rx, y: ry, w: rw, h: wallT });
       }
-      // Bottom wall
       if (doors.includes('bottom')) {
-        const seg = (rw - doorW) / 2;
+        const seg = (rw - dw) / 2;
         walls.push({ x: rx, y: ry + rh - wallT, w: seg, h: wallT });
-        walls.push({ x: rx + seg + doorW, y: ry + rh - wallT, w: seg, h: wallT });
+        walls.push({ x: rx + seg + dw, y: ry + rh - wallT, w: seg, h: wallT });
       } else {
         walls.push({ x: rx, y: ry + rh - wallT, w: rw, h: wallT });
       }
-      // Left wall
       if (doors.includes('left')) {
-        const seg = (rh - doorW) / 2;
+        const seg = (rh - dw) / 2;
         walls.push({ x: rx, y: ry, w: wallT, h: seg });
-        walls.push({ x: rx, y: ry + seg + doorW, w: wallT, h: seg });
+        walls.push({ x: rx, y: ry + seg + dw, w: wallT, h: seg });
       } else {
         walls.push({ x: rx, y: ry, w: wallT, h: rh });
       }
-      // Right wall
       if (doors.includes('right')) {
-        const seg = (rh - doorW) / 2;
+        const seg = (rh - dw) / 2;
         walls.push({ x: rx + rw - wallT, y: ry, w: wallT, h: seg });
-        walls.push({ x: rx + rw - wallT, y: ry + seg + doorW, w: wallT, h: seg });
+        walls.push({ x: rx + rw - wallT, y: ry + seg + dw, w: wallT, h: seg });
       } else {
         walls.push({ x: rx + rw - wallT, y: ry, w: wallT, h: rh });
       }
 
-      // 房间内部容器布置
       for (let i = 0; i < safeCount; i++) {
-        spawnContainerInRect(rx + 65, ry + 65, rw - 130, rh - 130, 'safe');
+        spawnContainerInRect(rx + 60, ry + 60, rw - 120, rh - 120, 'safe');
       }
       const types = ['crate', 'gunbox', 'medbox'];
       for (let i = 0; i < crateCount; i++) {
         const t = i === 0 && rnd() < 0.55 ? 'gunbox' : types[randInt(0, types.length - 1)];
-        spawnContainerInRect(rx + 56, ry + 56, rw - 112, rh - 112, t);
+        spawnContainerInRect(rx + 54, ry + 54, rw - 108, rh - 108, t);
       }
     }
 
     function spawnContainerInRect(x, y, w, h, type) {
       const def = CONTAINER_TYPES[type];
-      for (let tries = 0; tries < 20; tries++) {
+      for (let tries = 0; tries < 22; tries++) {
         const cx = x + rnd() * Math.max(10, w);
         const cy = y + rnd() * Math.max(10, h);
         if (circleHitsWalls(cx, cy, 34, walls)) continue;
-        if (containers.some(c => Math.hypot(c.x - cx, c.y - cy) < 76)) continue;
+        if (containers.some(c => Math.hypot(c.x - cx, c.y - cy) < 74)) continue;
         const extra = (diffDef && rnd() < (diffDef.extraItemChance || 0)) ? 1 : 0;
         const count = randInt(def.items[0], def.items[1]) + extra;
         const items = [];
@@ -194,51 +191,123 @@ const RaidEngine = (() => {
       return false;
     }
 
-    // 布局 6 个大房间 + 中心核心金库（高回报高风险区）
     const cx = W / 2;
     const cy = H / 2;
     const safeBonus = diffDef ? (diffDef.safeBonus || 0) : 0;
+    let spawn = { x: 260, y: H - 140 };
+    let extractZones = [];
+    let doubaoSpots = [];
 
-    // 中心核心金库（高难度下额外多刷蓝鲸保险柜！）
-    addRoom(cx - 230, cy - 170, 460, 340,
-      mapDef.hasBoss ? '星渊利维坦圣殿' : '蓝鲸核心金库',
-      ['top', 'bottom', 'left', 'right'],
-      (mapDef.hasBoss ? 3 : 2) + safeBonus,
-      3 + (safeBonus > 0 ? 1 : 0)
-    );
+    if (mapDef.id === 'shallow_station') {
+      // ===== 地图 1：浅湾科研站（环形生态科考浮岛 + 东西双翼实验舱 + 南岸沙滩） =====
+      addRoom(cx - 220, cy - 155, 440, 310, '蓝鲸中央科研金库', ['top', 'bottom', 'left', 'right'], 2 + safeBonus, 3);
+      addRoom(150, 140, 420, 290, '珊瑚医疗培育室', ['right', 'bottom'], 1, 3);
+      addRoom(W - 570, 140, 420, 290, '潮汐光学实验室', ['left', 'bottom'], 1, 3);
+      addRoom(140, H - 440, 370, 280, '浅湾着陆补给站', ['top', 'right'], 0, 3);
+      addRoom(cx - 190, 110, 380, 220, '观鲸声呐塔', ['bottom', 'left', 'right'], 1, 2);
 
-    // 左上：医疗科研舱
-    addRoom(150, 140, 430, 310, '珊瑚医疗科研舱', ['right', 'bottom'], 1, 3);
-    // 右上：军备指挥室
-    addRoom(W - 580, 140, 430, 310, '潮汐军械库', ['left', 'bottom'], 1, 4);
-    // 左下：补给中转站（玩家出生点附近）
-    addRoom(150, H - 450, 400, 290, '浅湾着陆站', ['top', 'right'], 0, 3);
-    // 右下：深海集装箱货舱
-    addRoom(W - 570, H - 450, 420, 300, '霜鲸货运码头', ['top', 'left'], 1, 4);
-    // 正上方：观鲸观测台
-    addRoom(cx - 210, 120, 420, 240, '观鲸声呐塔', ['bottom', 'left', 'right'], 1, 2);
+      // 环形遮阳掩体
+      [[cx - 420, cy - 85, 86, 46], [cx + 334, cy - 85, 86, 46], [cx - 420, cy + 85, 86, 46], [cx + 334, cy + 85, 86, 46], [cx - 60, H - 240, 120, 44]]
+        .forEach(([x, y, w, h]) => walls.push({ x, y, w, h, isCrateWall: true }));
 
-    // 庭院战术掩体（卡通集装箱/海晶石柱）
-    const coverSpots = [
-      [cx - 430, cy - 90, 96, 48],
-      [cx + 334, cy - 90, 96, 48],
-      [cx - 430, cy + 95, 96, 48],
-      [cx + 334, cy + 95, 96, 48],
-      [cx - 50, H - 250, 100, 46],
-      [cx - 320, H - 280, 74, 74],
-      [cx + 260, H - 280, 74, 74],
-    ];
-    coverSpots.forEach(([x, y, w, h]) => {
-      walls.push({ x, y, w, h, isCrateWall: true });
-    });
+      spawn = { x: 260, y: H - 125 };
+      doubaoSpots = [{ x: W - 360, y: 280 }, { x: 360, y: 280 }];
+      extractZones = did === 'easy'
+        ? [
+            { id: 'ex1', name: '东岸浅湾浮桥', x: W - 260, y: H - 190, radius: 92 },
+            { id: 'ex2', name: '北港鲸鱼潜艇', x: W - 180, y: 150, radius: 88 },
+            { id: 'ex3', name: '西礁应急逃生舱', x: 165, y: 145, radius: 84 },
+          ]
+        : [
+            { id: 'ex1', name: '北港鲸鱼潜艇', x: W - 150, y: 120, radius: 82 },
+            { id: 'ex2', name: '东岸急流浮标', x: W - 140, y: H - 140, radius: 82 },
+            { id: 'ex3', name: '西礁应急逃生舱', x: 140, y: 115, radius: 76 },
+          ];
+    } else if (mapDef.id === 'frost_dock') {
+      // ===== 地图 2：霜鲸港船坞（南北货运走廊 + 四大集装箱仓库 + 码头迷宫栈道） =====
+      addRoom(cx - 240, cy - 165, 480, 330, '港务调度金库', ['top', 'bottom', 'left', 'right'], 2 + safeBonus, 4);
+      addRoom(140, 150, 460, 300, '冷链货柜A区', ['right', 'bottom'], 1, 4);
+      addRoom(W - 600, 150, 460, 300, '重型军械货栈B区', ['left', 'bottom'], 1, 4);
+      addRoom(140, H - 460, 460, 300, '破冰轮修船坞', ['top', 'right'], 0, 3);
+      addRoom(W - 600, H - 460, 460, 300, '远洋珍宝货舱C区', ['top', 'left'], 1, 4);
+
+      // 港口集装箱长条阵列（营造巷战感）
+      [
+        [cx - 460, cy - 150, 46, 150], [cx + 414, cy - 150, 46, 150],
+        [cx - 460, cy + 40, 46, 150],  [cx + 414, cy + 40, 46, 150],
+        [cx - 150, 190, 300, 42],      [cx - 150, H - 230, 300, 42],
+        [720, cy - 30, 110, 60],       [W - 830, cy - 30, 110, 60],
+      ].forEach(([x, y, w, h]) => walls.push({ x, y, w, h, isCrateWall: true }));
+
+      // 出生在西侧入港栈桥，路线感完全不同！
+      spawn = { x: 120, y: cy };
+      doubaoSpots = [{ x: W - 370, y: 300 }, { x: W - 370, y: H - 310 }];
+      extractZones = did === 'easy'
+        ? [
+            { id: 'ex1', name: '北码头破冰艇', x: cx, y: 120, radius: 90 },
+            { id: 'ex2', name: '东港灯塔渡口', x: W - 150, y: cy, radius: 88 },
+            { id: 'ex3', name: '南湾拖轮撤离点', x: cx, y: H - 120, radius: 88 },
+          ]
+        : [
+            { id: 'ex1', name: '东北深水航道艇', x: W - 135, y: 115, radius: 82 },
+            { id: 'ex2', name: '东南急冻码头', x: W - 135, y: H - 120, radius: 82 },
+            { id: 'ex3', name: '北端货运浮标', x: cx + 180, y: 105, radius: 76 },
+          ];
+    } else {
+      // ===== 地图 3：深渊潮汐遗迹（对称星海神殿 + 四角祭坛偏殿 + 石柱圣殿大厅） =====
+      addRoom(cx - 260, cy - 190, 520, 380, '星渊利维坦圣殿', ['top', 'bottom', 'left', 'right'], 3 + safeBonus, 4);
+      addRoom(170, 160, 370, 290, '西北星辰密室', ['right', 'bottom'], 1, 3);
+      addRoom(W - 540, 160, 370, 290, '东北潮汐秘殿', ['left', 'bottom'], 1, 3);
+      addRoom(170, H - 450, 370, 290, '西南古鲸神龛', ['top', 'right'], 1, 3);
+      addRoom(W - 540, H - 450, 370, 290, '东南海晶宝库', ['top', 'left'], 1, 3);
+      addRoom(cx - 180, 110, 360, 210, '深渊北祭坛', ['bottom', 'left', 'right'], 1, 2);
+
+      // 古代圣殿方尖石柱阵
+      [
+        [cx - 460, cy - 220, 68, 68], [cx + 392, cy - 220, 68, 68],
+        [cx - 460, cy + 152, 68, 68], [cx + 392, cy + 152, 68, 68],
+        [cx - 420, cy - 34, 68, 68],  [cx + 352, cy - 34, 68, 68],
+        [cx - 34, H - 270, 68, 68],   [cx - 34, 380, 68, 68],
+      ].forEach(([x, y, w, h]) => walls.push({ x, y, w, h, isCrateWall: true }));
+
+      // 出生在正南神殿入口广场！
+      spawn = { x: cx, y: H - 120 };
+      doubaoSpots = [{ x: W - 355, y: 305 }, { x: 355, y: 305 }];
+      extractZones = did === 'easy'
+        ? [
+            { id: 'ex1', name: '圣殿西侧传送阵', x: 145, y: cy, radius: 90 },
+            { id: 'ex2', name: '圣殿东侧传送阵', x: W - 145, y: cy, radius: 90 },
+            { id: 'ex3', name: '北端星门浮标', x: cx, y: 110, radius: 85 },
+          ]
+        : [
+            { id: 'ex1', name: '北境极光星门', x: cx, y: 95, radius: 80 },
+            { id: 'ex2', name: '东北深渊裂隙舱', x: W - 130, y: 120, radius: 78 },
+            { id: 'ex3', name: '西北远古潜艇', x: 130, y: 120, radius: 78 },
+          ];
+    }
+
+    // ===== 按难度动态改造地图结构（困难增设防线碉堡；高难新增戒严迷宫 + 秘密禁区金库！） =====
+    if (did === 'hard' || did === 'extreme') {
+      // 困难及以上：在南/北主干道增设战术碉堡掩体
+      walls.push({ x: cx - 320, y: H - 310, w: 120, h: 36, isCrateWall: true });
+      walls.push({ x: cx + 200, y: H - 310, w: 120, h: 36, isCrateWall: true });
+      addRoom(cx - 180, H - 455, 360, 210, did === 'extreme' ? '戒严秘密禁区金库' : '前线警戒碉堡', ['top', 'left', 'right'], did === 'extreme' ? 2 : 1, 3);
+    }
+    if (did === 'extreme') {
+      // 高难专属：东西通道增设封锁集装箱迷宫掩体
+      walls.push({ x: cx - 540, y: cy - 110, w: 38, h: 220, isCrateWall: true });
+      walls.push({ x: cx + 502, y: cy - 110, w: 38, h: 220, isCrateWall: true });
+      walls.push({ x: cx - 120, y: 385, w: 240, h: 34, isCrateWall: true });
+    }
 
     // 室外零散箱子
-    for (let i = 0; i < 10; i++) {
+    const outdoorBoxes = did === 'extreme' ? 13 : did === 'hard' ? 11 : 9;
+    for (let i = 0; i < outdoorBoxes; i++) {
       spawnContainerInRect(180, 180, W - 360, H - 360, i % 3 === 0 ? 'gunbox' : 'crate');
     }
 
-    // 地表卡通装饰（珊瑚丛、发光水母灯、鲸鱼地标贴纸）
-    for (let i = 0; i < 42; i++) {
+    // 地表卡通装饰（随地图风格变化：浅湾浪泡珊瑚 / 霜鲸冰晶雪花 / 深渊星阵符文）
+    for (let i = 0; i < 46; i++) {
       decors.push({
         x: rand(90, W - 90),
         y: rand(90, H - 90),
@@ -248,17 +317,7 @@ const RaidEngine = (() => {
       });
     }
 
-    // 撤离点（放置在远离出生点的三个方向，鼓励探索并规划撤离路线）
-    const extractZones = [
-      { id: 'ex1', name: '北港鲸鱼潜艇', x: W - 160, y: 120, radius: 84 },
-      { id: 'ex2', name: '东岸急流浮标', x: W - 140, y: H - 140, radius: 84 },
-      { id: 'ex3', name: '西礁应急逃生舱', x: 140, y: 115, radius: 78 },
-    ];
-
-    // 出生点（左下安全着陆区）
-    const spawn = { x: 260, y: H - 140 };
-
-    return { W, H, walls, rooms, decors, containers, extractZones, spawn };
+    return { W, H, walls, rooms, decors, containers, extractZones, spawn, doubaoSpots };
   }
 
   // ==================== 碰撞 & 视线检测 ====================
@@ -415,16 +474,20 @@ const RaidEngine = (() => {
       if (diffDef.id === 'extreme') spawnEnemy('crab', map.W / 2 + 75, map.H / 2);
     }
 
-    // 在关键高价值房间刷新精英怪「豆包 · 语音精英」！
-    const doubaoSpots = [
-      { x: map.W - 360, y: 290 },
-      { x: 355, y: 290 },
-    ];
+    // 在关键高价值房间刷新精英怪「豆包 · 语音精英」（带墙体碰撞安全寻位）
+    const doubaoSpots = map.doubaoSpots || [{ x: map.W - 360, y: 290 }, { x: 355, y: 290 }];
     const doubaoCount = mapDef.id === 'shallow_station' ? 1 : 2;
     for (let i = 0; i < doubaoCount; i++) {
       const sp = doubaoSpots[i];
+      if (!sp) continue;
       if (!circleHitsWalls(sp.x, sp.y, 28, map.walls)) {
         spawnEnemy('doubao', sp.x, sp.y);
+      } else {
+        for (let tries = 0; tries < 15; tries++) {
+          const sx = clamp(sp.x + rand(-90, 90), 120, map.W - 120);
+          const sy = clamp(sp.y + rand(-90, 90), 120, map.H - 120);
+          if (!circleHitsWalls(sx, sy, 28, map.walls)) { spawnEnemy('doubao', sx, sy); break; }
+        }
       }
     }
 
@@ -450,7 +513,7 @@ const RaidEngine = (() => {
 
     const activeSkin = Art.getSkin(config.skinId || 'azure');
     const heroDef = (typeof HERO_BY_ID !== 'undefined' && HERO_BY_ID[activeSkin.heroId]) || HEROES[0];
-    const playerMaxHp = Math.max(80, 100 + (heroDef.hpBonus || 0));
+    const playerMaxHp = Math.max(80, 100 + (heroDef.hpBonus || 0) + (armor.hpBonus || 0));
 
     state = {
       raidSeed,
@@ -1250,7 +1313,10 @@ const RaidEngine = (() => {
   function spawnWeaponBullets(ox, oy, baseAngle, w, fromRemote = false) {
     const perpX = -Math.sin(baseAngle);
     const perpY = Math.cos(baseAngle);
-    const radMap = { SPLASH: 7.5, TRIDENT: 7.2, BOOMERANG: 8.5, SR: 5.5, CHAIN: 6.0, FROST: 6.2 };
+    const radMap = {
+      SPLASH: 7.5, NOVA: 9.2, OMEGA: 7.8, TRIDENT: 7.2,
+      BOOMERANG: 8.5, SR: 5.5, BEAM: 5.8, CHAIN: 6.0, FROST: 6.2
+    };
     const radius = radMap[w.type] || 4.5;
 
     for (let i = 0; i < w.pellets; i++) {
@@ -1264,9 +1330,9 @@ const RaidEngine = (() => {
         bx += perpX * side;
         by += perpY * side;
         ang = baseAngle + (fromRemote ? 0 : rand(-w.spread * 0.5, w.spread * 0.5));
-      } else if (w.type === 'TRIDENT' && w.pellets > 1) {
-        // 深渊鲸姬圣戟：整齐三叉水浪扇形齐射！
-        const frac = (i / (w.pellets - 1)) * 2 - 1; // -1, 0, +1
+      } else if ((w.type === 'TRIDENT' || w.type === 'OMEGA') && w.pellets > 1) {
+        // 圣戟 / 苍穹终焉星炮：整齐三道扇形齐射！
+        const frac = (i / (w.pellets - 1)) * 2 - 1;
         ang = baseAngle + frac * w.spread;
       } else if (w.pellets > 1) {
         const frac = (i / (w.pellets - 1)) * 2 - 1;
@@ -1291,6 +1357,7 @@ const RaidEngine = (() => {
         chainRange: w.chainRange || 170,
         bouncesLeft: w.bounces || 0,
         shieldLeech: w.shieldLeech || 0,
+        lifeLeech: w.lifeLeech || 0,
         spin: 0,
         hitIds: new Set(),
         distLeft: w.range,
@@ -1519,9 +1586,10 @@ const RaidEngine = (() => {
     if (p.hurtFlash > 0) p.hurtFlash -= dt;
     if (p.joyFlash > 0) p.joyFlash -= dt;
 
-    // 传说级护甲缓慢回盾
+    // 高阶护甲自动回盾（4阶起逐渐增强：3.5 / 6 / 8.5 / 12 每秒）
     if (p.armor.tier >= 4 && p.shield < p.maxShield && p.hurtFlash <= 0) {
-      p.shield = Math.min(p.maxShield, p.shield + dt * 4.5);
+      const regenRate = p.armor.tier >= 7 ? 12 : p.armor.tier >= 6 ? 8.5 : p.armor.tier >= 5 ? 6 : 3.5;
+      p.shield = Math.min(p.maxShield, p.shield + dt * regenRate);
     }
 
     if (p.reloadTimer > 0) {
@@ -1770,8 +1838,8 @@ const RaidEngine = (() => {
           } else if (e.burstCd <= 0) {
             e.chargeTimer = 0;
             e.burstCd = e.enraged ? 2.8 : 3.6;
-            const ringCount = e.enraged ? 16 : 12;
-            const ringSpeed = e.enraged ? 380 : 325;
+            const ringCount = e.enraged ? 14 : 10;
+            const ringSpeed = e.enraged ? 285 : 240;
             for (let k = 0; k < ringCount; k++) {
               const ba = e.angle + (k * Math.PI * 2) / ringCount;
               state.bullets.push({
@@ -1786,15 +1854,15 @@ const RaidEngine = (() => {
                 distLeft: 580,
               });
             }
-            // 蓄力激光线落点同步发射高速极光狙击弹！
+            // 蓄力激光线落点同步发射预警狙击弹（速度更合理可走位躲避！）
             for (let s = -1; s <= 1; s++) {
               const ba = e.angle + s * 0.06;
               state.bullets.push({
                 fromPlayer: false,
                 x: e.x + Math.cos(ba) * 36,
                 y: e.y + Math.sin(ba) * 36,
-                vx: Math.cos(ba) * 690,
-                vy: Math.sin(ba) * 690,
+                vx: Math.cos(ba) * 440,
+                vy: Math.sin(ba) * 440,
                 damage: e.damage + 6,
                 color: '#fde047',
                 radius: 6.5,
@@ -1897,9 +1965,12 @@ const RaidEngine = (() => {
                 e.slowTimer = Math.max(e.slowTimer || 0, b.slowDur);
                 spawnParticle(e.x, e.y, rand(-50, 50), rand(-50, 50), 5, '#bae6fd', 0.4, 'bubble');
               }
-              // 深渊鲸姬圣戟：命中回复潮汐护盾
+              // 深渊鲸姬圣戟 / 苍穹终焉星炮：命中回复潮汐护盾 & 生命
               if (b.shieldLeech > 0 && p.shield < p.maxShield) {
                 p.shield = Math.min(p.maxShield, p.shield + b.shieldLeech);
+              }
+              if (b.lifeLeech > 0 && p.hp < p.maxHp) {
+                p.hp = Math.min(p.maxHp, p.hp + b.lifeLeech);
               }
               // 水母电弧脉冲枪：连锁闪电弹射附近敌人！
               if (b.chainCount > 0) {
@@ -1944,6 +2015,7 @@ const RaidEngine = (() => {
             state.enemies.forEach(e => {
               if (Math.hypot(e.x - b.x, e.y - b.y) <= b.splashRadius + e.radius) {
                 if (!b.hitIds || !b.hitIds.has(e.id)) damageEnemy(e, b.damage * 0.72);
+                if (b.slowDur > 0) e.slowTimer = Math.max(e.slowTimer || 0, b.slowDur);
               }
             });
           }
@@ -2254,19 +2326,19 @@ const RaidEngine = (() => {
       ctx.restore();
     }
 
-    // 11 款武器定制子弹渲染（星月回旋刃 / 三叉海神浪 / 冰晶雪花 / 电弧球 / 极光射线）
+    // 14 款武器定制子弹渲染（星月回旋刃 / 三叉圣戟 / 苍穹皇星 / 棱镜光束 / 冰晶 / 电弧 / 极光射线）
     for (const b of state.bullets) {
       ctx.save();
-      if (b.type === 'BOOMERANG') {
+      if (b.type === 'BOOMERANG' || b.type === 'OMEGA') {
         ctx.translate(b.x, b.y);
-        ctx.rotate(b.spin || state.time * 18);
-        ctx.fillStyle = '#e0e7ff';
-        ctx.strokeStyle = b.color;
+        ctx.rotate(b.type === 'OMEGA' ? Math.atan2(b.vy, b.vx) : (b.spin || state.time * 18));
+        ctx.fillStyle = b.type === 'OMEGA' ? '#fef08a' : '#e0e7ff';
+        ctx.strokeStyle = b.type === 'OMEGA' ? '#0ea5e9' : b.color;
         ctx.lineWidth = 2.4;
         ctx.beginPath();
         for (let k = 0; k < 8; k++) {
           const a = (k * Math.PI) / 4;
-          const r = k % 2 === 0 ? 11.5 : 4.2;
+          const r = k % 2 === 0 ? (b.type === 'OMEGA' ? 12.5 : 11.5) : 4.4;
           if (k === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
           else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
         }
@@ -2299,6 +2371,16 @@ const RaidEngine = (() => {
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
+      } else if (b.type === 'BEAM') {
+        const ang = Math.atan2(b.vy, b.vx);
+        ctx.translate(b.x, b.y);
+        ctx.rotate(ang);
+        ctx.fillStyle = '#fdf2f8';
+        ctx.strokeStyle = '#ec4899';
+        ctx.lineWidth = 2.2;
+        Art.roundRect(ctx, -18, -3.2, 28, 6.4, 3);
+        ctx.fill();
+        ctx.stroke();
       } else {
         const trailFactor = b.type === 'SR' ? 0.055 : 0.032;
         ctx.strokeStyle = b.color;
@@ -2311,7 +2393,7 @@ const RaidEngine = (() => {
         ctx.stroke();
 
         ctx.globalAlpha = 1;
-        ctx.fillStyle = b.type === 'CHAIN' ? '#ccfbf1' : '#ffffff';
+        ctx.fillStyle = b.type === 'CHAIN' ? '#ccfbf1' : b.type === 'NOVA' ? '#ffe4e6' : '#ffffff';
         ctx.strokeStyle = b.color;
         ctx.lineWidth = 2.4;
         ctx.beginPath();

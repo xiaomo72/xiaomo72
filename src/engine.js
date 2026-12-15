@@ -52,7 +52,7 @@ const RaidEngine = (() => {
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
   // 按稀有度权重与当前难度爆率抽取战利品（进一步收紧大金/大红爆率，稀世感拉满！）
-  function rollLootItem(mapDef, tierBoost = 0, forceRarity = null, diffDef = DIFFICULTIES[1], specificId = null) {
+  function rollLootItem(mapDef, tierBoost = 0, forceRarity = null, diffDef = DIFFICULTIES[1], specificId = null, monster = false) {
     const d = diffDef || DIFFICULTIES[1];
     const totalMult = mapDef.lootMult * (d.valueMult || 1);
     if (specificId && LOOT_BY_ID[specificId]) {
@@ -77,6 +77,10 @@ const RaidEngine = (() => {
       legend:   Math.max(0.22, (base.legend + boost * 0.72) * rMult),
       mythic:   Math.max(0.03, (base.mythic + boost * 0.16) * rMult),
     };
+    if (monster) {
+      weights.legend *= .60;
+      weights.mythic *= .45;
+    }
     const entries = Object.entries(weights);
     const total = entries.reduce((s, [, w]) => s + w, 0);
     let r = rnd() * total;
@@ -220,8 +224,8 @@ const RaidEngine = (() => {
       extractZones = did === 'easy'
         ? [
             { id: 'ex1', name: '东岸浅湾浮桥', x: W - 260, y: H - 190, radius: 92 },
-            { id: 'ex2', name: '北港鲸鱼潜艇', x: W - 180, y: 150, radius: 88 },
-            { id: 'ex3', name: '西礁应急逃生舱', x: 165, y: 145, radius: 84 },
+            { id: 'ex2', name: '北港鲸鱼潜艇', x: W - 180, y: 100, radius: 88 },
+            { id: 'ex3', name: '西礁应急逃生舱', x: 165, y: 100, radius: 84 },
           ]
         : [
             { id: 'ex1', name: '北港鲸鱼潜艇', x: W - 150, y: 120, radius: 82 },
@@ -309,6 +313,23 @@ const RaidEngine = (() => {
       walls.push({ x: cx - 540, y: cy - 110, w: 38, h: 220, isCrateWall: true });
       walls.push({ x: cx + 502, y: cy - 110, w: 38, h: 220, isCrateWall: true });
       for (const offset of [-250, 90]) walls.push({ x: cx + offset, y: 385, w: 160, h: 34, isCrateWall: true });
+    }
+
+    // 联机专属侧翼与中继站，避开四队出生线、撤离点和中央通道。
+    if (mapDef.online) {
+      const names = mapDef.id === 'shallow_station'
+        ? ['海草温室','潮间带样本库','浮标观测站','珊瑚育苗舱']
+        : mapDef.id === 'frost_dock'
+        ? ['旧渡轮候船室','东港检修站','冻品中转仓','南岸起重机房']
+        : ['海镜回廊','落星祭室','月相观测台','沉没碑林'];
+      const doors=['top','bottom','left','right'];
+      addRoom(210,cy-140,370,280,names[0],doors,0,3);
+      addRoom(W-580,cy-140,370,280,names[1],doors,0,3);
+      addRoom(cx-735,155,340,240,names[2],doors,0,2);
+      addRoom(cx+395,H-395,340,240,names[3],doors,0,2);
+      for (const x of [cx-170,cx+70]) {
+        for (const y of [cy-405,cy+365]) walls.push({x,y,w:100,h:40,isCrateWall:true});
+      }
     }
 
     // 室外零散箱子
@@ -648,7 +669,7 @@ const RaidEngine = (() => {
     miniCanvas = document.getElementById('minimapCanvas');
     miniCtx = miniCanvas.getContext('2d');
 
-    const mapDef = MAPS.find(m => m.id === config.mapId) || MAPS[0];
+    const mapDef = raidMap(MAPS.find(m => m.id === config.mapId) || MAPS[0], config.online || config.roster);
     const diffDef = DIFFICULTIES.find(d => d.id === config.difficultyId) || DIFFICULTIES[1];
     const weapon = WEAPONS.find(w => w.id === config.weaponId) || WEAPONS[0];
     const armor = ARMORS.find(a => a.id === config.armorId) || ARMORS[0];
@@ -771,6 +792,8 @@ const RaidEngine = (() => {
         ? ['diver', 'octo', 'octo', 'crab', 'crab']
         : ['octo', 'octo', 'crab', 'crab', 'diver'];
 
+    const newcomers = ['eel','jelly','ray'];
+    pool.push(...newcomers);
     const scaledEnemyCount = Math.max(6, Math.round(mapDef.enemyCount * diffDef.countMult));
     for (let i = 0; i < scaledEnemyCount; i++) {
       for (let tries = 0; tries < 30; tries++) {
@@ -782,7 +805,7 @@ const RaidEngine = (() => {
           if (Math.hypot(dx,dy)<420) continue;
         } else if (Math.hypot(ex - map.spawn.x, ey - map.spawn.y) < 420) continue;
         if (circleHitsWalls(ex, ey, 32, map.walls)) continue;
-        spawnEnemy(pool[randInt(0, pool.length - 1)], ex, ey);
+        spawnEnemy(newcomers[i] || pool[randInt(0,pool.length-1)], ex, ey);
         break;
       }
     }
@@ -1612,16 +1635,16 @@ const RaidEngine = (() => {
         const items = [];
         if (def.secretRewardId) {
           items.push(rollLootItem(state.mapDef, 3, 'mythic', d, def.secretRewardId));
-          items.push(rollLootItem(state.mapDef, 2.0, 'legend', d));
+          // 隐藏首领保留专属收藏品，取消额外保底金。
         } else if (def.bossMythicChance) {
           const mChance = def.bossMythicChance * (d.id === 'extreme' ? 1.55 : d.id === 'hard' ? 1.25 : d.id === 'easy' ? 0.55 : 1.0);
           items.push(rollLootItem(state.mapDef, 2.0, rnd() < mChance ? 'mythic' : 'legend', d));
         } else if (def.guaranteedMythic) {
           items.push(rollLootItem(state.mapDef, 2.2, 'mythic', d));
         }
-        const extraRoll = (d.id === 'extreme' || (d.id === 'hard' && rnd() < 0.40)) ? 1 : 0;
-        for (let k = 0; k < def.lootRolls + extraRoll; k++) {
-          items.push(rollLootItem(state.mapDef, e.isBoss ? 1.15 : e.isElite ? 0.85 : e.typeId === 'crab' ? 0.65 : 0.30, false, d));
+        const extraRoll = rnd() < (d.id === 'extreme' ? .5 : d.id === 'hard' ? .2 : 0) ? 1 : 0;
+        for (let k = 0; k < Math.max(1,def.lootRolls-1) + extraRoll; k++) {
+          items.push(rollLootItem(state.mapDef, e.isBoss ? 1.15 : e.isElite ? 0.85 : e.typeId === 'crab' ? 0.65 : 0.30, false, d, null, true));
         }
         // 各端击杀顺序可能不同。战利品编号只依赖敌人和格位。
         items.forEach((it, i) => { it.uid = deathId + '_' + i; });
@@ -1639,7 +1662,7 @@ const RaidEngine = (() => {
       if (e.isSecretBoss && callbacks.onToast) {
         callbacks.onToast('⚡ 传奇成就！你击败了隐藏强敌【？？？ · 开源肌肉战神】！快去拾取极秘大红！', 'mythic', 5200);
       } else if (e.isBoss && callbacks.onToast) {
-        callbacks.onToast('🏆 击破【深渊鲸影·利维坦】！快去舔包拿传说大红！', 'mythic');
+        callbacks.onToast('🏆 击破【深渊鲸影·利维坦】！金冠宝箱已掉落！', 'mythic');
       } else if (e.typeId === 'doubao' && callbacks.onToast) {
         callbacks.onToast('🎧 击败精英【豆包 · 语音精英】！快去拾取高价值礼盒～', 'good', 2600);
       }
@@ -2268,7 +2291,7 @@ const RaidEngine = (() => {
             if (Math.hypot(state.player.x-e.x,state.player.y-e.y)<=150) damagePlayer(e.damage + 5);
           }
         } else {
-          const idealDist = e.typeId === 'octo' ? 115 : e.isBoss ? 225 : e.typeId === 'crab' ? 185 : 200;
+          const idealDist = ENEMY_TYPES[e.typeId].idealDist || (e.typeId === 'octo' ? 115 : e.isBoss ? 225 : e.typeId === 'crab' ? 185 : 200);
           const flowLen = flow ? Math.hypot(flow.x, flow.y) : 0;
           const flowDot = flow && flowLen > 0 ? (flow.x * ux + flow.y * uy) / flowLen : -1;
           let directOK = false;
@@ -2285,7 +2308,8 @@ const RaidEngine = (() => {
             mvx = ux; mvy = uy;
           } else if (canSee && directOK) {
             const moveFactor = distToP < idealDist * 0.55 ? -0.45 : 0.08;
-            const strafe = Math.sin(state.time * (e.enraged ? 3.6 : 2.6) + e.seed) * 0.7;
+            const strafe = e.typeId==='ray' ? (Math.sin(state.time*1.45+e.seed)>0 ? 1 : -1)
+              : Math.sin(state.time * (e.enraged ? 3.6 : 2.6) + e.seed) * 0.7;
             mvx = ux * moveFactor - uy * strafe;
             mvy = uy * moveFactor + ux * strafe;
             if (circleHitsWalls(e.x + mvx * 36, e.y + mvy * 36, e.radius + 1, walls)) {
@@ -2302,7 +2326,7 @@ const RaidEngine = (() => {
         }
 
         const mvLen = Math.hypot(mvx, mvy);
-        const moveSpeed = e.speed * slowMult;
+        const moveSpeed = e.speed * slowMult * (e.typeId==='eel' && e.lungeTimer>0 ? 1.8 : 1);
         if (mvLen > 0.01) {
           const nx = mvx / mvLen;
           const ny = mvy / mvLen;
@@ -2337,7 +2361,7 @@ const RaidEngine = (() => {
             const offset = e.pellets > 1
               ? -e.spread + (2 * e.spread * k) / (e.pellets - 1) + rand(-0.03, 0.03)
               : rand(-e.spread, e.spread);
-            const ba = ang + offset;
+            const ba = ang + offset + (e.typeId==='jelly' ? Math.sin(state.time*3+e.seed)*.14 : 0);
             state.bullets.push({
               fromPlayer: false,
               x: e.x + Math.cos(ba) * (e.radius + 6),
@@ -2345,7 +2369,7 @@ const RaidEngine = (() => {
               vx: Math.cos(ba) * e.bulletSpeed,
               vy: Math.sin(ba) * e.bulletSpeed,
               damage: e.damage,
-              color: e.isSecretBoss ? '#fbbf24' : e.typeId === 'doubao' ? '#38bdf8' : e.isBoss ? (e.enraged ? '#ef4444' : '#f43f5e') : e.typeId === 'crab' ? '#f97316' : '#fb7185',
+              color: ENEMY_TYPES[e.typeId].idealDist ? ENEMY_TYPES[e.typeId].color : e.isSecretBoss ? '#fbbf24' : e.typeId === 'doubao' ? '#38bdf8' : e.isBoss ? (e.enraged ? '#ef4444' : '#f43f5e') : e.typeId === 'crab' ? '#f97316' : '#fb7185',
               radius: e.isBoss ? 6.8 : e.typeId === 'doubao' ? 6.2 : e.typeId === 'crab' ? 5.8 : 5,
               distLeft: e.range + 95,
             });

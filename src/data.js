@@ -696,11 +696,38 @@ const MAPS = [
       accent: '#2dd4bf',
       water: '#1d4ed8',
     },
-    desc: '发光水母照亮的古老星海圣殿！深处盘踞着二阶段狂暴 Boss「机械利维坦」，高概率掉落传说大红！',
+    desc: '发光水母照亮的古老星海圣殿！深处盘踞着二阶段狂暴 Boss「机械利维坦」，有机会掉落传说大红！',
   },
 ];
 
+// 只为联机生成扩展地图，不改写单机的共享定义。
+function raidMap(base, online) {
+  if (!online) return base;
+  return { ...base, online:true, worldW:Math.round(base.worldW*1.3),
+    worldH:Math.round(base.worldH*1.3), enemyCount:base.enemyCount+6, hasBoss:true };
+}
+
+const READINESS = {easy:0, normal:0, hard:6, extreme:10};
+function gearScore(weaponTier, armorTier, weaponDur, armorDur) {
+  return (weaponDur>0 ? weaponTier : 0) + (armorDur>0 ? armorTier : 0);
+}
+
 const ENEMY_TYPES = {
+  eel: {
+    id:'eel', name:'闪潮电鳗', hp:108, speed:205, radius:19,
+    fireRate:1.15, damage:10, burstCount:2, bulletSpeed:330, range:235, sight:465,
+    canLunge:true, idealDist:85, color:'#18b9a6', accent:'#fef08a', lootRolls:2, score:220,
+  },
+  jelly: {
+    id:'jelly', name:'星灯水母', hp:155, speed:92, radius:22,
+    fireRate:1.65, damage:9, pellets:7, spread:.88, bulletSpeed:210, range:395, sight:510,
+    idealDist:285, color:'#db63c4', accent:'#fbcfe8', lootRolls:3, score:260,
+  },
+  ray: {
+    id:'ray', name:'霜翼蝠鲼', hp:198, speed:155, radius:27,
+    fireRate:1.38, damage:16, pellets:2, spread:.09, bulletSpeed:405, range:530, sight:630,
+    idealDist:365, color:'#4274e2', accent:'#b4f7ff', lootRolls:3, score:340,
+  },
   diver: {
     id: 'diver',
     name: '发条泡泡兵',
@@ -791,7 +818,7 @@ const ENEMY_TYPES = {
     sight: 720,
     armorReduce: 0.15,
     lootRolls: 5,
-    bossMythicChance: 0.42,
+    bossMythicChance: 0.20,
     isBoss: true,
     score: 2500,
   },

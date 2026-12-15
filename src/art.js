@@ -1377,7 +1377,64 @@ const Art = (() => {
     ctx.strokeStyle = '#182442';
     ctx.lineWidth = e.isBoss ? 3.6 : 2.6;
 
-    if (e.typeId === 'diver') {
+    if (['eel','jelly','ray'].includes(e.typeId)) {
+      const def=ENEMY_TYPES[e.typeId], flash=e.hitFlash>0;
+      const fill=flash?'#fff':def.color;
+      const oval=(x,y,w,h,color,outline=false)=>{
+        ctx.beginPath(); ctx.ellipse(x,y,w,h,0,0,Math.PI*2);
+        ctx.fillStyle=color; ctx.fill(); if(outline)ctx.stroke();
+      };
+      const eye=(x,y)=>{
+        oval(x,y,3.2,4,'#122343');
+        oval(x+1,y-1.5,1.2,1.4,'#fff');
+      };
+      ctx.lineCap='round';ctx.lineJoin='round';
+      if(e.typeId==='jelly'){
+        const wave=Math.sin(time*5+e.seed);
+        for(let k=-2;k<=2;k++){
+          const x=k*6;
+          ctx.beginPath();ctx.moveTo(x,1);
+          ctx.bezierCurveTo(x+8*wave,10,x-8*wave,15,x+wave*5,22-Math.abs(k)*3);
+          ctx.strokeStyle='#592e77';ctx.lineWidth=5;ctx.stroke();
+          ctx.strokeStyle=def.accent;ctx.lineWidth=2.4;ctx.stroke();
+        }
+        ctx.lineWidth=2.5;ctx.strokeStyle='#30204f';
+        ctx.beginPath();ctx.moveTo(-21,3);
+        ctx.bezierCurveTo(-20,-27+wave*3,20,-27+wave*3,21,3);
+        ctx.quadraticCurveTo(0,13,-21,3);ctx.fillStyle=fill;ctx.fill();ctx.stroke();
+        oval(-8,-11,5,2.6,'#fff3fa');
+        eye(-7,-2);eye(7,-2);
+        oval(0,2,2,1.5,'#ffe7aa');
+        for(let i=-1;i<=1;i++)oval(i*10,8,2.8,2.8,'#fff6ab');
+      } else {
+        ctx.rotate(e.angle);
+        if(e.typeId==='eel'){
+          const bend=8*Math.sin(time*10+e.seed);
+          ctx.beginPath();ctx.moveTo(6,0);
+          ctx.bezierCurveTo(-9,20,-17,-16,-27,bend);
+          ctx.strokeStyle='#123649';ctx.lineWidth=12;ctx.stroke();
+          ctx.strokeStyle=fill;ctx.lineWidth=8;ctx.stroke();
+          ctx.strokeStyle='#123649';ctx.lineWidth=2.4;
+          oval(6,0,14,12,fill,true);
+          oval(12,0,6,9,'#8dffcf');eye(9,-5);eye(9,5);
+          ctx.beginPath();ctx.moveTo(-16,-13);ctx.lineTo(-5,-15);ctx.lineTo(-10,-7);
+          ctx.lineTo(-2,-10);ctx.lineTo(-13,3);ctx.lineTo(-10,-5);ctx.lineTo(-18,-3);ctx.closePath();
+          ctx.fillStyle='#ffe665';ctx.fill();ctx.lineWidth=1.5;ctx.stroke();
+        } else {
+          const wing=29+3*Math.sin(time*6+e.seed);
+          ctx.beginPath();ctx.moveTo(-8,0);ctx.quadraticCurveTo(-23,bob*4,-35,0);ctx.stroke();
+          ctx.beginPath();ctx.moveTo(20,0);
+          ctx.quadraticCurveTo(16,-17,-9,-wing);ctx.quadraticCurveTo(-5,-12,-18,0);
+          ctx.quadraticCurveTo(-5,12,-9,wing);ctx.quadraticCurveTo(16,17,20,0);
+          ctx.fillStyle=fill;ctx.fill();ctx.stroke();
+          oval(3,0,13,9,flash?'white':def.accent);
+          for(const sign of [-1,1]){
+            eye(10,sign*5);
+            oval(-3,sign*16,2.5,2.5,'#edffff');oval(3,sign*13,1.6,1.6,'#edffff');
+          }
+        }
+      }
+    } else if (e.typeId === 'diver') {
       // 圆滚滚复古发条潜水头盔兵
       ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : '#60a5fa';
       roundRect(ctx, -13, 0, 26, 15, 6);

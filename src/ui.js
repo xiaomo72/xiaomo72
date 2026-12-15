@@ -88,6 +88,36 @@ const App = (() => {
     return { cur, max, pct, tier: def.tier || 1, def };
   }
 
+  function currentReadiness() {
+    const w=getItemDurability('weapon',save.equipped.weaponId);
+    const a=getItemDurability('armor',save.equipped.armorId);
+    return gearScore(w.tier,a.tier,w.cur,a.cur);
+  }
+
+  function readinessPanel(diff) {
+    const score=currentReadiness(), need=READINESS[diff.id];
+    return `<div class="readiness ${score<need?'below':''}">
+      <strong>战备 ${score} 分 · ${need ? diff.name+'需 '+need+' 分' : '本档不限'}</strong>
+      <span>${score<need ? '还差 '+(need-score)+' 分，可更换装备或降低难度' : '主武器阶数 + 护甲阶数，耐久为零不计分'}</span>
+    </div>`;
+  }
+
+  function checkEntry(diffId, checkTeam=true) {
+    const need=READINESS[diffId] || 0;
+    if (currentReadiness()<need) {
+      showToast('战备不足，还差 '+(need-currentReadiness())+' 分。请更换装备或降低难度','warn');
+      return false;
+    }
+    if (checkTeam) {
+      const peer=Net.getStatus().peers.find(p=>p.readiness==null || p.readiness<need);
+      if (peer) {
+        showToast(peer.name+(peer.readiness==null ? ' 请刷新至最新版本' : ' 战备还差 '+(need-peer.readiness)+' 分'),'warn');
+        return false;
+      }
+    }
+    return true;
+  }
+
   function findUsableRepairKit(tier) {
     return REPAIR_KITS.find(k => k.maxTier >= tier && (save.repairKits[k.id] || 0) > 0) || null;
   }
@@ -246,7 +276,7 @@ const App = (() => {
           return `
             <div class="diff-card ${sel ? 'selected' : ''}" style="--diff-color:${d.color};background:${sel ? d.bg : '#ffffff'};border-color:${sel ? d.color : 'var(--ink)'};" onclick="App.selectDifficulty('${d.id}')">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;">
-                <strong style="font-size:14px;">${d.icon} ${d.name}</strong>
+                <strong style="font-size:14px;">${d.icon} ${d.name}${READINESS[d.id] ? " · "+READINESS[d.id]+"分" : ""}</strong>
                 <span class="map-tag" style="background:${d.color};font-size:10px;padding:2px 6px;">${d.enemyBadge}</span>
               </div>
               <div style="font-size:11px;font-weight:900;color:#b45309;">🎁 ${d.lootBadge}</div>
@@ -256,6 +286,7 @@ const App = (() => {
         }).join('')}
       </div>
 
+      ${readinessPanel(selectedDiff)}
       <div class="section-h" style="margin-top:12px;">
         <span>🗺️ 选择海域</span>
         <span style="font-size:12px;color:#475569;">最高单局：${formatMoney(save.stats.bestRun)}</span>
@@ -501,7 +532,7 @@ const App = (() => {
     const myS = SKINS.find(s => s.id === save.equipped.skinId) || SKINS[0];
 
     const allMembers = [
-      { id: st.myId, name: st.myName + ' (我)', skinId: save.equipped.skinId, weaponId: save.equipped.weaponId, isHost: st.isHost, inRaid: RaidEngine.isRunning() },
+      { id: st.myId, name: st.myName + ' (我)', readiness:currentReadiness(), skinId: save.equipped.skinId, weaponId: save.equipped.weaponId, isHost: st.isHost, inRaid: RaidEngine.isRunning() },
       ...st.peers,
     ];
 
@@ -515,9 +546,10 @@ const App = (() => {
         </div>
       </div>
 
+      ${readinessPanel(diffObj)}
       <section class="duo-card">
         <div class="duo-title">八人双排 <small>4 队 × 2 人</small></div>
-        <div>${mapObj.name} · ${diffObj.name} · ${mapObj.duration/60} 分钟 · 2 个撤离点</div>
+        <div>${mapObj.name} · ${diffObj.name} · 扩展海域 · ${mapObj.duration/60} 分钟 · 2 个撤离点</div>
         <p>先在下方组队，也可单人匹配。等待 15 秒后随机难度人机补位。小怪、豆包和利维坦同时出没，带回战利品仍需撤离。</p>
         <button class="btn btn-gold" onclick="App.matchDuo()" ${st.inRoom && (!st.isHost || st.peers.length > 1) ? 'disabled' : ''}>${st.peers.length > 1 ? '双排最多两人' : st.inRoom && !st.isHost ? '等待房主匹配' : st.peers.length ? '双人组队匹配' : '单人匹配队友'}</button>
       </section>
@@ -560,7 +592,7 @@ const App = (() => {
                   </div>
                   <div style="flex:1;min-width:0;">
                     <div style="font-size:13.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-                      ${m.isHost ? '👑 ' : '🐳 '}${m.name}
+                      ${m.isHost ? '👑 ' : '🐳 '}${m.name} · 战备${m.readiness ?? '待同步'}
                     </div>
                     <div style="font-size:11.5px;color:#475569;margin-top:2px;">🎀 ${s.name.split('（')[0]}</div>
                     <div style="font-size:11.5px;color:#0369a1;font-weight:800;margin-top:2px;">${w.icon} ${w.name}</div>
@@ -950,6 +982,7 @@ const App = (() => {
     if (kind === 'weapon') save.weaponDurability[id] = newDur;
     else save.armorDurability[id] = newDur;
     SFX.reload();
+    Net.sendHello(true);
     persist();
     showToast(`🔧 已使用【${kit.name}】修复【${d.def.name}】至 ${newDur}/${d.max}`, 'good', 2200);
     renderLobby();
@@ -964,6 +997,7 @@ const App = (() => {
     if (kind === 'weapon') save.weaponDurability[id] = newDur;
     else save.armorDurability[id] = newDur;
     SFX.reload();
+    Net.sendHello(true);
     persist();
     showToast(`🔧 花费 ${formatMoney(kit.price)} 修理【${d.def.name}】至 ${newDur}/${d.max}`, 'good', 2200);
     renderLobby();
@@ -1066,6 +1100,10 @@ const App = (() => {
   // ==================== 启动局内搜打撤 ====================
   function launchRaid(remoteRaidCfg = null) {
     if (DuoQueue.busy() || RaidEngine.isRunning() || RaidEngine.isSettling() || (!remoteRaidCfg && waitingForHost())) return;
+    if (!checkEntry(remoteRaidCfg?.difficultyId || save.selectedDifficultyId,!remoteRaidCfg)) {
+      if (remoteRaidCfg?.roster) DuoQueue.finish();
+      return;
+    }
     SFX.unlock();
     SFX.uiClick();
     $('lobbyView').classList.add('hidden');
@@ -1423,6 +1461,7 @@ const App = (() => {
       save.armorDurability[res.armorId] = Math.max(0, res.armorDurability);
     }
 
+    Net.sendHello(true);
     // 带回的物品全部入库并点亮图鉴
     let hasMythic = false;
     res.keptItems.forEach(it => {
@@ -1600,6 +1639,7 @@ const App = (() => {
         skinId: save.equipped.skinId,
         weaponId: save.equipped.weaponId,
         inRaid: RaidEngine.isRunning(),
+        readiness: currentReadiness(),
         raidSeed: currentCoopSeed,
       }));
       Net.setListeners({
@@ -1853,6 +1893,7 @@ const App = (() => {
     equipItem,
     matchDuo() {
       SFX.unlock();
+      if (!checkEntry(save.selectedDifficultyId)) return;
       DuoQueue.start(save.selectedMapId, save.selectedDifficultyId || 'normal', showToast);
     },
     createCoopRoom,

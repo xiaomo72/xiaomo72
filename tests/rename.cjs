@@ -39,4 +39,7 @@ const rich=client(200000);
 rich.rename('星海');
 rich.rename('波浪');
 assert.equal(rich.save().money,112000);
+assert.equal(rich.fields.renamePay.textContent,'确认支付 ¥88,000 改名');
+const uiText=fs.readFileSync(__dirname+'/../src/ui.js','utf8');
+assert(!/改名\s*·\s*5万|支付\s*5\s*万|扣除\s*5\s*万/.test(uiText),'ui.js 不得残存写死的 5 万改名文案');
 console.log('rename tests passed');

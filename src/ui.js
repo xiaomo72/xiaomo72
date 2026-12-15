@@ -110,32 +110,37 @@ const App = (() => {
     });
   }
 
+  function hydrateSave(parsed, fallbackHudLayout) {
+    const base = defaultSave();
+    if (!parsed || typeof parsed !== 'object') return base;
+    const merged = {
+      ...base,
+      ...parsed,
+      stash: normalizeStashRelics(parsed.stash),
+      hudLayout: normalizeHudLayout(parsed.hudLayout || fallbackHudLayout),
+      equipped: { ...base.equipped, ...(parsed.equipped || {}) },
+      stats: { ...base.stats, ...(parsed.stats || {}) },
+      weaponDurability: { ...base.weaponDurability, ...(parsed.weaponDurability || {}) },
+      armorDurability: { ...base.armorDurability, ...(parsed.armorDurability || {}) },
+      repairKits: { ...base.repairKits, ...(parsed.repairKits || {}) },
+      medicines: { ...base.medicines, ...(parsed.medicines || {}) },
+    };
+    if (!Array.isArray(merged.ownedHeroes) || merged.ownedHeroes.length === 0) {
+      merged.ownedHeroes = ['whale'];
+    }
+    const sk = SKIN_BY_ID[merged.equipped.skinId] || SKINS[0];
+    merged.equipped.heroId = sk.heroId || 'whale';
+    if (!merged.ownedHeroes.includes(merged.equipped.heroId)) {
+      merged.ownedHeroes.push(merged.equipped.heroId);
+    }
+    return merged;
+  }
+
   function loadSave() {
     try {
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return defaultSave();
-      const parsed = JSON.parse(raw);
-      const base = defaultSave();
-      const merged = {
-        ...base,
-        ...parsed,
-        stash: normalizeStashRelics(parsed.stash),
-        hudLayout: normalizeHudLayout(parsed.hudLayout),
-        equipped: { ...base.equipped, ...(parsed.equipped || {}) },
-        stats: { ...base.stats, ...(parsed.stats || {}) },
-        weaponDurability: { ...base.weaponDurability, ...(parsed.weaponDurability || {}) },
-        armorDurability: { ...base.armorDurability, ...(parsed.armorDurability || {}) },
-        repairKits: { ...base.repairKits, ...(parsed.repairKits || {}) },
-      };
-      if (!Array.isArray(merged.ownedHeroes) || merged.ownedHeroes.length === 0) {
-        merged.ownedHeroes = ['whale'];
-      }
-      const sk = SKIN_BY_ID[merged.equipped.skinId] || SKINS[0];
-      merged.equipped.heroId = sk.heroId || 'whale';
-      if (!merged.ownedHeroes.includes(merged.equipped.heroId)) {
-        merged.ownedHeroes.push(merged.equipped.heroId);
-      }
-      return merged;
+      return hydrateSave(JSON.parse(raw));
     } catch {
       return defaultSave();
     }
@@ -283,7 +288,7 @@ const App = (() => {
 
     $('loadoutSummary').innerHTML = `
       <div class="nameplate"><strong>🐳 ${nameText(Net.myName)}</strong>
-        <button class="btn btn-sm" onclick="App.openRename()">改名 · 5万</button>
+        <button class="btn btn-sm" onclick="App.openRename()">改名 · ${formatMoney(RENAME_FEE)}</button>
       </div>
       <div class="loadout-row"><span>当前特工</span><strong>${curHero.badge} ${curHero.name}</strong></div>
       <div class="loadout-row"><span>专属技能</span><strong>${curHero.skillIcon} ${curHero.skillName}</strong></div>
@@ -667,9 +672,15 @@ const App = (() => {
       (['weapon','armor'].includes(shopPage) ? readinessPanel(DIFFICULTIES.find(d=>d.id===save.selectedDifficultyId)||DIFFICULTIES[1]) : '') +
       (shopPage==='med' ? meds() : shopPage==='repair' ? renderRepairSection() : shopPage==='weapon' ?
       renderGroup(`🔫 卡通军火库（${WEAPONS.length}款）`, WEAPONS, save.ownedWeapons, save.equipped.weaponId, 'weapon',
-        w => `伤害 ${w.damage}${w.pellets > 1 ? '×' + w.pellets : ''} · 弹匣 ${w.magSize} · ${w.tag || w.type}`, true) : shopPage==='armor' ?
+        w => {
+          const spd = w.speedMod && w.speedMod !== 1 ? ` · 移速${w.speedMod > 1 ? '+' : '−'}${Math.abs(Math.round((w.speedMod - 1) * 100))}%` : '';
+          return `伤害 ${w.damage}${w.pellets > 1 ? '×' + w.pellets : ''} · 弹匣 ${w.magSize}${spd} · ${w.tag || w.type}`;
+        }, true) : shopPage==='armor' ?
       renderGroup(`🛡️ 潮汐护甲（${ARMORS.length}款）`, ARMORS, save.ownedArmors, save.equipped.armorId, 'armor',
-        a => `${a.tier}阶 · 护盾 +${a.maxShield}${a.hpBonus ? ' · 生命+' + a.hpBonus : ''} · 减伤 ${Math.round(a.dmgReduce * 100)}%${a.tier >= 4 ? ' · 自动回盾' : ''}`, true) :
+        a => {
+          const spd = a.speedMod && a.speedMod !== 1 ? ` · 移速${a.speedMod > 1 ? '+' : '−'}${Math.abs(Math.round((a.speedMod - 1) * 100))}%` : '';
+          return `${a.tier}阶 · 护盾 +${a.maxShield}${a.hpBonus ? ' · 生命+' + a.hpBonus : ''} · 减伤 ${Math.round(a.dmgReduce * 100)}%${spd}${a.tier >= 4 ? ' · 自动回盾' : ''}`;
+        }, true) :
       renderGroup(`🎒 扩容背包（${BACKPACKS.length}款）`, BACKPACKS, save.ownedBackpacks, save.equipped.backpackId, 'backpack',
         b => `局内可携带 ${b.slots} 件战利品`) +
       renderGroup(`🔒 安全箱升级（${SAFEBOXES.length}款）`, SAFEBOXES, save.ownedSafeboxes, save.equipped.safeboxId, 'safebox',
@@ -818,7 +829,7 @@ const App = (() => {
     panel.innerHTML = `
       <div class="section-h" style="flex-wrap:wrap;">
         <span>🌐 好友联机房间</span>
-        <button class="btn btn-sm" onclick="App.openRename()">改名 · 5万</button>
+        <button class="btn btn-sm" onclick="App.openRename()">改名 · ${formatMoney(RENAME_FEE)}</button>
       </div>
 
       ${warningOptions()}
@@ -1516,7 +1527,7 @@ const App = (() => {
     $('nameAfter').textContent=remaining>=0 ? formatMoney(remaining) : '余额不足';
     $('nameHint').textContent=issue;
     $('renamePay').disabled=!!issue;
-    $('renamePay').textContent='确认支付 5 万改名';
+    $('renamePay').textContent='确认支付 ' + formatMoney(RENAME_FEE) + ' 改名';
     return issue ? null : name;
   }
 
@@ -1542,7 +1553,7 @@ const App = (() => {
       }).catch(()=>showToast('昵称已在本地保存，排行榜同步失败，请到云档页上传','warn'));
     }
     SFX.uiClick();
-    showToast('已改名为【'+name+'】 · 扣除 5 万游戏币','good',2000);
+    showToast('已改名为【'+name+'】 · 扣除 ' + formatMoney(RENAME_FEE) + ' 游戏币','good',2000);
   }
 
   let currentCoopSeed = '';
@@ -2682,15 +2693,7 @@ const App = (() => {
     try {
       const res = await Cloud.auth('login', u, p);
       if (res.saveData && typeof res.saveData === 'object') {
-        const base = defaultSave();
-        save = {
-          ...base,
-          ...res.saveData,
-          stash: normalizeStashRelics(res.saveData.stash),
-          hudLayout: normalizeHudLayout(res.saveData.hudLayout || save.hudLayout),
-          equipped: { ...base.equipped, ...(res.saveData.equipped || {}) },
-          stats: { ...base.stats, ...(res.saveData.stats || {}) },
-        };
+        save = hydrateSave(res.saveData, save.hudLayout);
         persist(true);
         applyHudLayout();
       }
@@ -2723,15 +2726,7 @@ const App = (() => {
     try {
       const res = await Cloud.pullSave();
       if (res.saveData && typeof res.saveData === 'object') {
-        const base = defaultSave();
-        save = {
-          ...base,
-          ...res.saveData,
-          stash: normalizeStashRelics(res.saveData.stash),
-          hudLayout: normalizeHudLayout(res.saveData.hudLayout || save.hudLayout),
-          equipped: { ...base.equipped, ...(res.saveData.equipped || {}) },
-          stats: { ...base.stats, ...(res.saveData.stats || {}) },
-        };
+        save = hydrateSave(res.saveData, save.hudLayout);
         persist(true);
         applyHudLayout();
       }
@@ -2795,15 +2790,7 @@ const App = (() => {
       if (!parsed || typeof parsed !== 'object' || typeof parsed.money !== 'number') {
         throw new Error('无效存档格式');
       }
-      const base = defaultSave();
-      save = {
-        ...base,
-        ...parsed,
-        stash: normalizeStashRelics(parsed.stash),
-        hudLayout: normalizeHudLayout(parsed.hudLayout || save.hudLayout),
-        equipped: { ...base.equipped, ...(parsed.equipped || {}) },
-        stats: { ...base.stats, ...(parsed.stats || {}) },
-      };
+      save = hydrateSave(parsed, save.hudLayout);
       persist();
       applyHudLayout();
       Net.setName(displayNickname(save.nickname,Cloud.getSession().username || Net.myName));

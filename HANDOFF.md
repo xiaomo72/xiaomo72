@@ -5,7 +5,7 @@
 - 正式网址：https://xiaomo72.cc.cd
 - GitHub 仓库：https://github.com/xiaomo72/xiaomo72 （main 分支，Cloudflare Git 自动部署）
 - 在线云存档后端：https://whale-cloud.2441736283bb.workers.dev （Worker + D1，绑定变量名 DB）
-- 最新提交：`f8cca5f` 怪物AI重构（精确视线+三体型流场）+ 汐鲸加强 + 平衡调整
+- 最新功能提交：`793d858` 怪物AI重构（精确视线+三体型流场）+ 汐鲸加强 + 平衡调整
 
 ## 工作区（源码）
 `/root/workspace/whale-extract/`

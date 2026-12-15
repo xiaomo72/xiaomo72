@@ -5521,7 +5521,7 @@ const RaidEngine = (() => {
     const containers = [];
     const T = 36; // 墙体厚度
     const did = (diffDef && diffDef.id) || 'normal';
-    const doorW = did === 'easy' ? 144 : did === 'normal' ? 116 : did === 'hard' ? 98 : 88;
+    const doorW = did === 'easy' ? 156 : did === 'normal' ? 128 : did === 'hard' ? 116 : 112;
 
     // 四周边界墙
     walls.push({ x: 0, y: 0, w: W, h: T });
@@ -5787,6 +5787,165 @@ const RaidEngine = (() => {
     return true;
   }
 
+  // ==================== 网格寻路导航（BFS 流场，避免怪物撞墙发呆） ====================
+  const NAV_CELL = 28;
+
+  function buildNavField(W, H, walls, clearance) {
+    const cols = Math.ceil(W / NAV_CELL);
+    const rows = Math.ceil(H / NAV_CELL);
+    const blocked = new Uint8Array(cols * rows);
+    for (let i = 0; i < walls.length; i++) {
+      const w = walls[i];
+      const c0 = Math.max(0, Math.floor((w.x - clearance) / NAV_CELL));
+      const c1 = Math.min(cols - 1, Math.floor((w.x + w.w + clearance) / NAV_CELL));
+      const r0 = Math.max(0, Math.floor((w.y - clearance) / NAV_CELL));
+      const r1 = Math.min(rows - 1, Math.floor((w.y + w.h + clearance) / NAV_CELL));
+      for (let r = r0; r <= r1; r++) {
+        for (let c = c0; c <= c1; c++) {
+          if (blocked[r * cols + c]) continue;
+          const cx = c * NAV_CELL + NAV_CELL * 0.5;
+          const cy = r * NAV_CELL + NAV_CELL * 0.5;
+          if (circleHitsRect(cx, cy, clearance, w)) blocked[r * cols + c] = 1;
+        }
+      }
+    }
+    return {
+      cols, rows, blocked,
+      dist: new Int32Array(cols * rows),
+      queue: new Int32Array(cols * rows),
+      targetC: -1, targetR: -1,
+    };
+  }
+
+  function findNearestFreeCell(field, c, r, maxRad = 6) {
+    const { cols, rows, blocked } = field;
+    c = clamp(c, 0, cols - 1);
+    r = clamp(r, 0, rows - 1);
+    if (!blocked[r * cols + c]) return [c, r];
+    let best = null;
+    let bestD = Infinity;
+    for (let rad = 1; rad <= maxRad; rad++) {
+      for (let dr = -rad; dr <= rad; dr++) {
+        for (let dc = -rad; dc <= rad; dc++) {
+          if (Math.max(Math.abs(dr), Math.abs(dc)) !== rad) continue;
+          const rr = r + dr;
+          const cc = c + dc;
+          if (rr < 0 || rr >= rows || cc < 0 || cc >= cols) continue;
+          if (blocked[rr * cols + cc]) continue;
+          const d = dc * dc + dr * dr;
+          if (d < bestD) { bestD = d; best = [cc, rr]; }
+        }
+      }
+      if (best) return best;
+    }
+    return null;
+  }
+
+  function computeFlowField(field, targetX, targetY) {
+    const { cols, rows, blocked, dist, queue } = field;
+    const tc = clamp(Math.floor(targetX / NAV_CELL), 0, cols - 1);
+    const tr = clamp(Math.floor(targetY / NAV_CELL), 0, rows - 1);
+    const free = findNearestFreeCell(field, tc, tr, 8);
+    if (!free) return;
+    field.targetC = free[0];
+    field.targetR = free[1];
+    dist.fill(-1);
+    let qh = 0, qt = 0;
+    const start = free[1] * cols + free[0];
+    dist[start] = 0;
+    queue[qt++] = start;
+    while (qh < qt) {
+      const idx = queue[qh++];
+      const nd = dist[idx] + 1;
+      const r = (idx / cols) | 0;
+      const c = idx - r * cols;
+      if (c > 0) {
+        const ni = idx - 1;
+        if (!blocked[ni] && dist[ni] === -1) { dist[ni] = nd; queue[qt++] = ni; }
+      }
+      if (c < cols - 1) {
+        const ni = idx + 1;
+        if (!blocked[ni] && dist[ni] === -1) { dist[ni] = nd; queue[qt++] = ni; }
+      }
+      if (r > 0) {
+        const ni = idx - cols;
+        if (!blocked[ni] && dist[ni] === -1) { dist[ni] = nd; queue[qt++] = ni; }
+      }
+      if (r < rows - 1) {
+        const ni = idx + cols;
+        if (!blocked[ni] && dist[ni] === -1) { dist[ni] = nd; queue[qt++] = ni; }
+      }
+    }
+  }
+
+  // 从流场中取下一步方向（梯度下降），若所在格被卡墙则先往最近可走格挪
+  function getFlowStep(e, field) {
+    if (!field) return null;
+    const { cols, rows, blocked, dist } = field;
+    const c = clamp(Math.floor(e.x / NAV_CELL), 0, cols - 1);
+    const r = clamp(Math.floor(e.y / NAV_CELL), 0, rows - 1);
+    const idx = r * cols + c;
+    if (blocked[idx] || dist[idx] < 0) {
+      const free = findNearestFreeCell(field, c, r, 4);
+      if (!free) return null;
+      const tx = free[0] * NAV_CELL + NAV_CELL * 0.5;
+      const ty = free[1] * NAV_CELL + NAV_CELL * 0.5;
+      const dx = tx - e.x, dy = ty - e.y;
+      const len = Math.hypot(dx, dy) || 1;
+      return { x: dx / len, y: dy / len };
+    }
+    const curD = dist[idx];
+    if (curD <= 0) return null;
+    let bestIdx = -1;
+    let bestD = curD;
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        if (dr === 0 && dc === 0) continue;
+        const nr = r + dr, nc = c + dc;
+        if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) continue;
+        const ni = nr * cols + nc;
+        if (blocked[ni]) continue;
+        if (dr !== 0 && dc !== 0) {
+          // 不切墙角
+          if (blocked[r * cols + nc] || blocked[nr * cols + c]) continue;
+        }
+        const nd = dist[ni];
+        if (nd >= 0 && nd < bestD) {
+          bestD = nd;
+          bestIdx = ni;
+        }
+      }
+    }
+    if (bestIdx === -1) {
+      // 平级时朝 target 走
+      const dx = (field.targetC + 0.5) * NAV_CELL - e.x;
+      const dy = (field.targetR + 0.5) * NAV_CELL - e.y;
+      const len = Math.hypot(dx, dy);
+      return len > 1 ? { x: dx / len, y: dy / len } : null;
+    }
+    const br = (bestIdx / cols) | 0;
+    const bc = bestIdx - br * cols;
+    const tx = bc * NAV_CELL + NAV_CELL * 0.5;
+    const ty = br * NAV_CELL + NAV_CELL * 0.5;
+    const dx = tx - e.x, dy = ty - e.y;
+    const len = Math.hypot(dx, dy) || 1;
+    return { x: dx / len, y: dy / len };
+  }
+
+  function updateNavFields(dt, p) {
+    if (!state || !state.navSmall || !state.navBig) return;
+    state.navTimer -= dt;
+    const pc = clamp(Math.floor(p.x / NAV_CELL), 0, state.navSmall.cols - 1);
+    const pr = clamp(Math.floor(p.y / NAV_CELL), 0, state.navSmall.rows - 1);
+    const cellKey = pr * state.navSmall.cols + pc;
+    if (state.navTimer <= 0 || cellKey !== state.navPlayerCell) {
+      state.navTimer = 0.24;
+      state.navPlayerCell = cellKey;
+      computeFlowField(state.navSmall, p.x, p.y);
+      computeFlowField(state.navBig, p.x, p.y);
+    }
+  }
+
   // ==================== 启动一局搜打撤 ====================
   function startRaid(config, cbs) {
     callbacks = cbs || {};
@@ -5858,6 +6017,10 @@ const RaidEngine = (() => {
         patrolTarget: { x, y },
         patrolWait: rand(0.5, 1.8),
         alertBubble: 0,
+        alertMem: 0,
+        stuckTimer: 0,
+        detourTimer: 0,
+        detourDir: 1,
         hitFlash: 0,
         stunTimer: 0,
         chargeTimer: 0,
@@ -6011,6 +6174,10 @@ const RaidEngine = (() => {
       activeExtractZone: null,
       bannerTimer: 0,
       uiSyncAccum: 0,
+      navSmall: buildNavField(map.W, map.H, map.walls, 24),
+      navBig: buildNavField(map.W, map.H, map.walls, 36),
+      navTimer: 0,
+      navPlayerCell: -1,
     };
 
     // 绑定窗口尺寸与输入
@@ -6408,7 +6575,8 @@ const RaidEngine = (() => {
       angle: Math.atan2(p.y - sy, p.x - sx),
       fireCd: 0.9, state: 'chase',
       patrolTarget: { x: sx, y: sy }, patrolWait: 1,
-      alertBubble: 2.0, hitFlash: 0, stunTimer: 0, chargeTimer: 0, burstCd: 3.0, seed: 77,
+      alertBubble: 2.0, alertMem: 8.0, stuckTimer: 0, detourTimer: 0, detourDir: 1,
+      hitFlash: 0, stunTimer: 0, chargeTimer: 0, burstCd: 3.0, seed: 77,
     });
 
     SFX.secretBossSpawn();
@@ -6568,9 +6736,12 @@ const RaidEngine = (() => {
   // ==================== 战斗结算 ====================
   function alertNearbyEnemies(x, y, radius) {
     for (const other of state.enemies) {
-      if (other.state !== 'chase' && Math.hypot(other.x - x, other.y - y) <= radius) {
-        other.state = 'chase';
-        other.alertBubble = 1.0;
+      if (Math.hypot(other.x - x, other.y - y) <= radius) {
+        other.alertMem = 5.0;
+        if (other.state !== 'chase') {
+          other.state = 'chase';
+          other.alertBubble = 1.0;
+        }
       }
     }
   }
@@ -6592,6 +6763,7 @@ const RaidEngine = (() => {
     e.hp -= finalDmg;
     e.hitFlash = 0.12;
     e.state = 'chase';
+    e.alertMem = 5.0;
     // 呼叫附近队友协同包抄！
     alertNearbyEnemies(e.x, e.y, 340);
     if (!fromRemote) SFX.hit(crit);
@@ -6647,7 +6819,8 @@ const RaidEngine = (() => {
               lungeCd: 2.2, lungeTimer: 0, lungeDx: 0, lungeDy: 0,
               enraged: false, summoned: false, angle: 0, fireCd: 0.6,
               state: 'chase', patrolTarget: { x: sx, y: sy }, patrolWait: 1,
-              alertBubble: 1.4, hitFlash: 0, stunTimer: 0, chargeTimer: 0, burstCd: 3, seed: 42 + idx * 17,
+              alertBubble: 1.4, alertMem: 6.0, stuckTimer: 0, detourTimer: 0, detourDir: 1,
+              hitFlash: 0, stunTimer: 0, chargeTimer: 0, burstCd: 3, seed: 42 + idx * 17,
             });
           }
         });
@@ -7186,6 +7359,8 @@ const RaidEngine = (() => {
     }
 
     // 敌人 AI 更新
+    updateNavFields(dt, p);
+
     for (let i = state.enemies.length - 1; i >= 0; i--) {
       const e = state.enemies[i];
       if (e.hp <= 0) { state.enemies.splice(i, 1); continue; }
@@ -7193,15 +7368,21 @@ const RaidEngine = (() => {
       if (e.alertBubble > 0) e.alertBubble -= dt;
       if (e.slowTimer > 0) e.slowTimer -= dt;
       if (e.sayTimer > 0) e.sayTimer -= dt;
-      if (e.stunTimer > 0) { e.stunTimer -= dt; continue; }
+      if (e.stunTimer > 0) { e.stunTimer -= dt; e.stuckTimer = 0; e.vx = 0; e.vy = 0; continue; }
       const slowMult = e.slowTimer > 0 ? 0.55 : 1;
+      const prevEX = e.x, prevEY = e.y;
 
       const distToP = Math.hypot(p.x - e.x, p.y - e.y);
       const canSee = distToP < e.sight && hasLineOfSight(e.x, e.y, p.x, p.y, walls);
 
-      if (canSee && e.state !== 'chase') {
-        e.state = 'chase';
-        e.alertBubble = 1.2;
+      if (canSee) {
+        e.alertMem = 5.0;
+        if (e.state !== 'chase') {
+          e.state = 'chase';
+          e.alertBubble = 1.2;
+        }
+      } else if (e.alertMem > 0) {
+        e.alertMem -= dt;
       }
 
       if (e.state === 'chase') {
@@ -7212,7 +7393,6 @@ const RaidEngine = (() => {
         const aimY = p.y + p.vy * flightTime * leadFactor;
         const ang = Math.atan2(aimY - e.y, aimX - e.x);
         const dirAng = Math.atan2(p.y - e.y, p.x - e.x);
-        e.angle = ang;
 
         // 精英怪「豆包」专属台词气泡 & 语音泡泡叮咚！
         if (e.typeId === 'doubao') {
@@ -7234,23 +7414,10 @@ const RaidEngine = (() => {
           }
         }
 
-        // 突进冲锋（章鱼墨汁突进 / 隐藏Boss肌肉重拳冲锋）
+        // 突进冲锋触发（只在能看见玩家时发动）
         if (e.canLunge) {
           e.lungeCd -= dt;
-          if (e.lungeTimer > 0) {
-            e.lungeTimer -= dt;
-            moveWithSlide(e, e.lungeDx * e.speed * (e.isSecretBoss ? 2.6 : 2.35) * dt, e.lungeDy * e.speed * (e.isSecretBoss ? 2.6 : 2.35) * dt, walls);
-            if (Math.random() < 0.65) {
-              spawnParticle(e.x, e.y, rand(-30, 30), rand(-30, 30), 5, e.isSecretBoss ? '#fbbf24' : '#c084fc', 0.25, 'bubble');
-            }
-            if (e.isSecretBoss && e.lungeTimer <= 0) {
-              // 冲锋落点震地重拳！
-              SFX.heavySlam();
-              state.camera.shake = Math.max(state.camera.shake, 9);
-              state.shockwaves.push({ x: e.x, y: e.y, r: 16, maxR: 160, life: 0.4, maxLife: 0.4, color: '#fbbf24' });
-              if (Math.hypot(p.x - e.x, p.y - e.y) <= 150) damagePlayer(e.damage + 5);
-            }
-          } else if (e.lungeCd <= 0 && canSee && distToP > 130 && distToP < (e.isSecretBoss ? 420 : 340)) {
+          if (e.lungeTimer <= 0 && e.lungeCd <= 0 && canSee && distToP > 130 && distToP < (e.isSecretBoss ? 420 : 340)) {
             e.lungeCd = rand(3.2, 4.8);
             e.lungeTimer = e.isSecretBoss ? 0.34 : 0.28;
             e.lungeDx = Math.cos(dirAng);
@@ -7259,14 +7426,73 @@ const RaidEngine = (() => {
           }
         }
 
-        // 战术走位：积极压迫 + 灵活横移躲弹（受冰霜减速影响）
-        if (e.lungeTimer <= 0) {
+        // 计算移动意图：看见玩家时战术走位，被墙挡住时沿 BFS 流场绕门包抄！
+        let mvx = 0, mvy = 0;
+        if (e.lungeTimer > 0) {
+          e.lungeTimer -= dt;
+          const lungeMult = e.isSecretBoss ? 2.6 : 2.35;
+          mvx = e.lungeDx * lungeMult;
+          mvy = e.lungeDy * lungeMult;
+          if (Math.random() < 0.65) {
+            spawnParticle(e.x, e.y, rand(-30, 30), rand(-30, 30), 5, e.isSecretBoss ? '#fbbf24' : '#c084fc', 0.25, 'bubble');
+          }
+          if (e.isSecretBoss && e.lungeTimer <= 0) {
+            SFX.heavySlam();
+            state.camera.shake = Math.max(state.camera.shake, 9);
+            state.shockwaves.push({ x: e.x, y: e.y, r: 16, maxR: 160, life: 0.4, maxLife: 0.4, color: '#fbbf24' });
+            if (Math.hypot(p.x - e.x, p.y - e.y) <= 150) damagePlayer(e.damage + 5);
+          }
+        } else if (canSee) {
           const idealDist = e.typeId === 'octo' ? 115 : e.isBoss ? 225 : e.typeId === 'crab' ? 185 : 200;
-          let moveFactor = distToP > idealDist ? 1 : distToP < idealDist * 0.55 ? -0.4 : 0.15;
+          const moveFactor = distToP > idealDist ? 1 : distToP < idealDist * 0.55 ? -0.4 : 0.15;
           const strafe = Math.sin(state.time * (e.enraged ? 3.6 : 2.6) + e.seed) * 0.62;
-          const vx = (Math.cos(dirAng) * moveFactor - Math.sin(dirAng) * strafe) * e.speed * slowMult;
-          const vy = (Math.sin(dirAng) * moveFactor + Math.cos(dirAng) * strafe) * e.speed * slowMult;
-          moveWithSlide(e, vx * dt, vy * dt, walls);
+          mvx = Math.cos(dirAng) * moveFactor - Math.sin(dirAng) * strafe;
+          mvy = Math.sin(dirAng) * moveFactor + Math.cos(dirAng) * strafe;
+        } else {
+          const navField = e.radius >= 27 ? state.navBig : state.navSmall;
+          const flow = getFlowStep(e, navField);
+          if (flow) { mvx = flow.x; mvy = flow.y; }
+          else { mvx = Math.cos(dirAng); mvy = Math.sin(dirAng); }
+        }
+
+        // 卡墙自动脱困：朝侧向绕一步，再配合流场重新贴墙绕路
+        if (e.detourTimer > 0 && e.lungeTimer <= 0) {
+          e.detourTimer -= dt;
+          const ox = -mvy * e.detourDir;
+          const oy = mvx * e.detourDir;
+          mvx = ox * 0.9 + mvx * 0.25;
+          mvy = oy * 0.9 + mvy * 0.25;
+        }
+
+        const mvLen = Math.hypot(mvx, mvy);
+        const moveSpeed = e.speed * slowMult;
+        if (mvLen > 0.01) {
+          const nx = mvx / mvLen;
+          const ny = mvy / mvLen;
+          moveWithSlide(e, nx * moveSpeed * dt, ny * moveSpeed * dt, walls);
+          e.vx = nx * moveSpeed;
+          e.vy = ny * moveSpeed;
+          e.angle = canSee ? ang : Math.atan2(ny, nx);
+        } else {
+          e.vx = 0;
+          e.vy = 0;
+          e.angle = ang;
+        }
+
+        // 卡住检测 & 自动侧移脱困
+        if (e.lungeTimer <= 0) {
+          const moved = Math.hypot(e.x - prevEX, e.y - prevEY);
+          const expected = moveSpeed * dt;
+          if (expected > 0.2 && moved < expected * 0.35) {
+            e.stuckTimer = (e.stuckTimer || 0) + dt;
+          } else {
+            e.stuckTimer = Math.max(0, (e.stuckTimer || 0) - dt * 2);
+          }
+          if (e.stuckTimer > 0.32) {
+            e.stuckTimer = 0;
+            e.detourTimer = 0.45;
+            e.detourDir = Math.random() < 0.5 ? -1 : 1;
+          }
         }
 
         // 敌人发射函数
@@ -7292,7 +7518,7 @@ const RaidEngine = (() => {
           else SFX.shoot('ENEMY');
         };
 
-        // 开火逻辑 & 2连发连射
+        // 开火逻辑 & 2连发连射（只打有视野的目标，不穿墙乱射）
         e.fireCd -= dt;
         if (e.burstLeft > 0) {
           e.burstTick -= dt;
@@ -7304,44 +7530,50 @@ const RaidEngine = (() => {
         }
 
         if (e.isBoss) {
-          e.burstCd -= dt;
-          if (e.burstCd <= 0.72 && e.burstCd > 0) {
-            e.chargeTimer = e.burstCd;
-          } else if (e.burstCd <= 0) {
+          if (canSee || distToP < 320) {
+            e.burstCd -= dt;
+            if (e.burstCd <= 0.72 && e.burstCd > 0) {
+              e.chargeTimer = e.burstCd;
+            } else if (e.burstCd <= 0) {
+              e.chargeTimer = 0;
+              e.burstCd = e.enraged ? 2.8 : 3.6;
+              const ringCount = e.enraged ? 14 : 10;
+              const ringSpeed = e.enraged ? 285 : 240;
+              for (let k = 0; k < ringCount; k++) {
+                const ba = e.angle + (k * Math.PI * 2) / ringCount;
+                state.bullets.push({
+                  fromPlayer: false,
+                  x: e.x + Math.cos(ba) * 34,
+                  y: e.y + Math.sin(ba) * 34,
+                  vx: Math.cos(ba) * ringSpeed,
+                  vy: Math.sin(ba) * ringSpeed,
+                  damage: e.damage,
+                  color: e.enraged ? '#f43f5e' : '#2dd4bf',
+                  radius: 7.2,
+                  distLeft: 580,
+                });
+              }
+              // 蓄力激光线落点同步发射预警狙击弹（速度更合理可走位躲避！）
+              if (canSee) {
+                for (let s = -1; s <= 1; s++) {
+                  const ba = e.angle + s * 0.06;
+                  state.bullets.push({
+                    fromPlayer: false,
+                    x: e.x + Math.cos(ba) * 36,
+                    y: e.y + Math.sin(ba) * 36,
+                    vx: Math.cos(ba) * 440,
+                    vy: Math.sin(ba) * 440,
+                    damage: e.damage + 6,
+                    color: '#fde047',
+                    radius: 6.5,
+                    distLeft: 660,
+                  });
+                }
+              }
+              SFX.shoot('SPLASH');
+            }
+          } else {
             e.chargeTimer = 0;
-            e.burstCd = e.enraged ? 2.8 : 3.6;
-            const ringCount = e.enraged ? 14 : 10;
-            const ringSpeed = e.enraged ? 285 : 240;
-            for (let k = 0; k < ringCount; k++) {
-              const ba = e.angle + (k * Math.PI * 2) / ringCount;
-              state.bullets.push({
-                fromPlayer: false,
-                x: e.x + Math.cos(ba) * 34,
-                y: e.y + Math.sin(ba) * 34,
-                vx: Math.cos(ba) * ringSpeed,
-                vy: Math.sin(ba) * ringSpeed,
-                damage: e.damage,
-                color: e.enraged ? '#f43f5e' : '#2dd4bf',
-                radius: 7.2,
-                distLeft: 580,
-              });
-            }
-            // 蓄力激光线落点同步发射预警狙击弹（速度更合理可走位躲避！）
-            for (let s = -1; s <= 1; s++) {
-              const ba = e.angle + s * 0.06;
-              state.bullets.push({
-                fromPlayer: false,
-                x: e.x + Math.cos(ba) * 36,
-                y: e.y + Math.sin(ba) * 36,
-                vx: Math.cos(ba) * 440,
-                vy: Math.sin(ba) * 440,
-                damage: e.damage + 6,
-                color: '#fde047',
-                radius: 6.5,
-                distLeft: 660,
-              });
-            }
-            SFX.shoot('SPLASH');
           }
         }
 
@@ -7354,21 +7586,67 @@ const RaidEngine = (() => {
           }
         }
 
-        if (distToP > e.sight * 1.9) e.state = 'patrol';
+        // 丢失视野一段时间后才会回巡逻，期间会沿流场绕墙追击
+        if (!canSee && (e.alertMem || 0) <= 0 && distToP > 220) {
+          e.state = 'patrol';
+          e.patrolWait = 0;
+          e.vx = 0;
+          e.vy = 0;
+        }
       } else {
-        // 休闲巡逻
+        // 休闲巡逻：只选视线可达的可行点，避免傻站面壁
+        e.vx = 0;
+        e.vy = 0;
         e.patrolWait -= dt;
         const dp = Math.hypot(e.patrolTarget.x - e.x, e.patrolTarget.y - e.y);
-        if (dp < 16 || e.patrolWait <= 0) {
-          e.patrolTarget = {
-            x: clamp(e.x + rand(-180, 180), 90, state.map.W - 90),
-            y: clamp(e.y + rand(-180, 180), 90, state.map.H - 90),
-          };
+        const targetBlocked = circleHitsWalls(e.patrolTarget.x, e.patrolTarget.y, e.radius + 4, walls);
+        if (dp < 16 || e.patrolWait <= 0 || targetBlocked) {
+          let tx = e.x;
+          let ty = e.y;
+          for (let tries = 0; tries < 10; tries++) {
+            const cx = clamp(e.x + rand(-190, 190), 80, state.map.W - 80);
+            const cy = clamp(e.y + rand(-190, 190), 80, state.map.H - 80);
+            if (Math.hypot(cx - e.x, cy - e.y) < 60) continue;
+            if (circleHitsWalls(cx, cy, e.radius + 4, walls)) continue;
+            if (!hasLineOfSight(e.x, e.y, cx, cy, walls)) continue;
+            tx = cx;
+            ty = cy;
+            break;
+          }
+          e.patrolTarget = { x: tx, y: ty };
           e.patrolWait = rand(2.2, 4.5);
         } else {
           const ang = Math.atan2(e.patrolTarget.y - e.y, e.patrolTarget.x - e.x);
           e.angle = ang;
-          moveWithSlide(e, Math.cos(ang) * e.speed * 0.45 * dt, Math.sin(ang) * e.speed * 0.45 * dt, walls);
+          const spd = e.speed * 0.45;
+          moveWithSlide(e, Math.cos(ang) * spd * dt, Math.sin(ang) * spd * dt, walls);
+          e.vx = Math.cos(ang) * spd;
+          e.vy = Math.sin(ang) * spd;
+          if (Math.hypot(e.x - prevEX, e.y - prevEY) < spd * dt * 0.25) {
+            e.patrolWait = 0;
+          }
+        }
+      }
+    }
+
+    // 轻量怪物间碰撞分离，避免全都叠成一团显得呆板
+    for (let i = 0; i < state.enemies.length; i++) {
+      const a = state.enemies[i];
+      if (a.hp <= 0) continue;
+      for (let j = i + 1; j < state.enemies.length; j++) {
+        const b = state.enemies[j];
+        if (b.hp <= 0) continue;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const minD = a.radius + b.radius + 4;
+        const d2 = dx * dx + dy * dy;
+        if (d2 > 0.01 && d2 < minD * minD) {
+          const d = Math.sqrt(d2);
+          const push = (minD - d) * 0.08;
+          const nx = dx / d;
+          const ny = dy / d;
+          moveWithSlide(a, -nx * push, -ny * push, walls);
+          moveWithSlide(b, nx * push, ny * push, walls);
         }
       }
     }

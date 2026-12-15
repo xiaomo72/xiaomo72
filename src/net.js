@@ -165,6 +165,7 @@ const Net = (() => {
         name: msg.sname || '特工',
         skinId: msg.skinId || 'azure',
         weaponId: msg.weaponId || 'bubble_smg',
+        gearTotal: Number.isInteger(msg.gearTotal) ? msg.gearTotal : null,
         readiness: Number.isInteger(msg.readiness) ? msg.readiness : null,
         isHost: !!msg.isHost,
         inRaid: !!msg.inRaid,
@@ -187,7 +188,7 @@ const Net = (() => {
       const next = peers.get(msg.sid);
       if (beforeHost !== hostId || beforeConfig.mapId !== roomConfig.mapId ||
           beforeConfig.difficultyId !== roomConfig.difficultyId || !prev ||
-          ['name','skinId','weaponId','isHost','inRaid','readiness'].some(k => prev[k] !== next[k])) {
+          ['name','skinId','weaponId','isHost','inRaid','readiness','gearTotal'].some(k => prev[k] !== next[k])) {
         emitRoomChange();
       }
       return;
@@ -356,7 +357,7 @@ const Net = (() => {
       t: 'hello',
       skinId: prof.skinId,
       weaponId: prof.weaponId,
-      readiness: prof.readiness,
+      readiness: prof.readiness, gearTotal: prof.gearTotal,
       inRaid: !!prof.inRaid,
       isHost,
       cfg: isHost ? roomConfig : undefined,

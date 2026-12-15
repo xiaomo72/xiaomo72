@@ -37,7 +37,7 @@ const DuoQueue = (() => {
     begin(ticket,mapId,difficultyId);
   }
   function begin(ticket,mapId,difficultyId) {
-    const channel = '@queue3_' + mapId + '_' + difficultyId;
+    const channel = '@queue4_' + mapId + '_' + difficultyId;
     q = {ticket,mapId,difficultyId,channel,host:ticket.sid===Net.myId,started:performance.now(),count:ticket.ids.length};
     el('matchModal').classList.remove('hidden');
     if (q.host) Net.switchChannel(channel);

@@ -1482,6 +1482,30 @@ body.compact-landscape .quick-tools .btn {min-height:30px;font-size:11px;}
 .readiness span {font-size:11.5px;font-weight:650;}
 .readiness.below {background:#fff7ed;color:#9a3412;border-color:#fdba74;}
 
+.supply-nav,.dose-strip {display:flex;gap:4px;}
+.supply-nav button {flex:1;padding:7px 2px;min-height:38px;white-space:nowrap;}
+.supply-nav button:last-child {flex:1.5}
+.supply-info {font-size:12px;font-weight:700;color:#315979;line-height:1.55;}
+.supply-card {font-size:13px;gap:10px;border-top:4px solid #24bd96;}
+.supply-card:nth-child(2) {border-top-color:#2696ee;}
+.supply-card:nth-child(3) {border-top-color:#f59e0b;}
+.supply-card strong,.supply-card div:last-child {display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;}
+.supply-card small {color:#1d5876;}
+.dose-strip {grid-column:1/-1; width:100%;}
+.dose-strip button {flex:1;min-width:0;padding:0;min-height:38px;border-radius:13px;border:1.5px solid #92f6cd;background:#0a4945f5;color:white;font-size:11px;font-weight:900;white-space:nowrap;box-shadow:0 2px 5px #082a4750;}
+.dose-strip button:nth-child(2){background:#153f79ef;border-color:#92ddff;}
+.dose-strip button:last-child{background:#744117ef;border-color:#fde68a;}
+.dose-strip button:disabled {opacity:.58;}
+body.compact-landscape .dose-strip button {min-height:31px;}
+
+.gear-preview {color:#06725e;font-size:12px;font-weight:800;margin-top:6px;}
+.gear-preview.over {color:#ac4909;}
+@media(max-width:780px) {
+  body:not(.compact-landscape) .nav-tabs {flex-wrap:wrap;gap:5px;}
+  body:not(.compact-landscape) .tab-btn {flex:1 1 22%;padding:6px 1px;min-height:36px;font-size:clamp(10px,3.1vw,13px);}
+  .supply-nav button {font-size:12px;}
+}
+
   </style>
 </head>
 <body>
@@ -1526,7 +1550,7 @@ body.compact-landscape .quick-tools .btn {min-height:30px;font-size:11px;}
           <button class="tab-btn active" data-tab="deploy" onclick="App.setTab('deploy')">🗺️ 海域出击</button>
           <button class="tab-btn" data-tab="coop" id="coopTabBtn" onclick="App.setTab('coop')">🌐 好友联机</button>
           <button class="tab-btn" data-tab="stash" onclick="App.setTab('stash')">📦 仓库变现</button>
-          <button class="tab-btn" data-tab="shop" onclick="App.setTab('shop')">🔫 军火扩容</button>
+          <button class="tab-btn" data-tab="shop" onclick="App.setTab('shop')">🛒 装备补给</button>
           <button class="tab-btn" data-tab="skins" onclick="App.setTab('skins')">🎀 英雄换装</button>
           <button class="tab-btn" data-tab="museum" onclick="App.setTab('museum')">🏆 大红图鉴</button>
           <button class="tab-btn" data-tab="cloud" id="cloudTabBtn" onclick="App.setTab('cloud')">☁️ 云档排行</button>
@@ -1604,6 +1628,11 @@ body.compact-landscape .quick-tools .btn {min-height:30px;font-size:11px;}
       </div>
 
       <div class="action-pad">
+        <div class="dose-strip">
+          <button id="dose0" title="珊瑚凝胶 1" onclick="RaidEngine.useMedicine(0)">回血</button>
+          <button id="dose1" title="珍珠泡沫 2" onclick="RaidEngine.useMedicine(1)">补盾</button>
+          <button id="dose2" title="逐浪汽水 3" onclick="RaidEngine.useMedicine(2)">疾跑</button>
+        </div>
         <button id="interactBtn" class="act-btn" aria-label="搜刮，保险柜需长按">
           <span style="font-size:16px;">📦</span>
           <span id="interactBtnLabel">搜刮</span>
@@ -1695,7 +1724,7 @@ body.compact-landscape .quick-tools .btn {min-height:30px;font-size:11px;}
         </div>
         <div style="padding:10px 12px;border-radius:14px;background:#fff1f2;border:1.8px solid #fecdd3;">
           <div style="font-weight:900;color:#be123c;margin-bottom:4px;">⚔️ 4 档难度与爆率规则</div>
-          战备分为主武器与护甲阶数之和，损坏的装备不计分。简单和普通不限，困难至少 6 分，高难至少 10 分。组队逐人检查。<br/>
+          战备分为主武器与护甲阶数之和，简单最多 4 分，普通最多 8 分，困难 6–12 分，高难 10–14 分。损坏装备只计入上限，组队逐人检查。<br/>数字键 1 回血、2 补盾、3 疾跑。每种每局最多带两份，共用 5 秒冷却，Q 仍用曲奇。<br/>
           联机海域长宽各增加 30%，有四处新建筑。电鳗擅长近身冲刺，水母释放慢速扇形弹，蝠鲼会横移并远程攻击。<br/>
           难度越高，怪物的血量、伤害、射速与数量越强，但<strong>大金/大红爆率</strong>、<strong>宝物综合估值</strong>以及中心金库额外刷新的<strong>蓝鲸保险柜数量</strong>都会大幅提升！换装皮肤会在大厅立绘与局内小人同步变身。
         </div>
@@ -2265,6 +2294,28 @@ const WEAPONS = [
   },
 ];
 
+// 保持原有装备索引，展示时按品阶排序。
+WEAPONS.push(
+  {id:'mint_skate',name:'薄荷飞鳐',type:'DUAL',tier:2,icon:'🌿',price:96000,maxDurability:120,
+   damage:18,fireRate:.18,magSize:20,reloadTime:1.1,spread:.075,pellets:2,dual:true,speedMod:1.12,
+   bulletSpeed:680,range:395,color:'#4ade80',tag:'2阶 · 双发疾行',desc:'移速 +12%，近距离双发，适合快速搜刮。'},
+  {id:'bell_frost',name:'冰铃鸣奏',type:'SR',tier:3,icon:'🔔',price:218000,maxDurability:145,
+   damage:76,fireRate:.45,magSize:9,reloadTime:1.35,spread:.012,pellets:1,slowDur:1.2,
+   bulletSpeed:890,range:740,color:'#7dd3fc',tag:'3阶 · 冰铃',desc:'命中怪物后减速 1.2 秒，方便拉开距离。'},
+  {id:'coral_halo',name:'瑚光花环',type:'SG',tier:4,icon:'🌺',price:395000,maxDurability:165,
+   damage:20,fireRate:.49,magSize:10,reloadTime:1.6,spread:.24,pellets:6,shieldLeech:1,
+   bulletSpeed:640,range:350,color:'#fb7185',tag:'4阶 · 吸盾散射',desc:'射出六片花瓣，每片命中怪物回复 1 点护盾。'},
+  {id:'storm_lantern',name:'雷雨引灯',type:'CHAIN',tier:5,icon:'🏮',price:738000,maxDurability:190,
+   damage:56,fireRate:.245,magSize:22,reloadTime:1.6,spread:.04,pellets:1,chainCount:3,chainRange:188,
+   bulletSpeed:765,range:580,color:'#a78bfa',tag:'5阶 · 连锁电弧',desc:'命中后电弧最多波及三个附近的怪物。'},
+  {id:'moon_echo',name:'月环回声',type:'BOOMERANG',tier:6,icon:'🌙',price:1490000,maxDurability:220,
+   damage:84,fireRate:.29,magSize:16,reloadTime:1.4,spread:.035,pellets:1,bounces:3,lifeLeech:2,
+   bulletSpeed:860,range:880,color:'#f9a8d4',tag:'6阶 · 弹射汲取',desc:'月环遇墙最多反弹三次，命中怪物回复 2 点生命。'},
+  {id:'polar_rose',name:'极昼蔷薇',type:'BEAM',tier:7,icon:'🌹',price:2690000,maxDurability:260,
+   damage:67,fireRate:.125,magSize:34,reloadTime:1.65,spread:.023,pellets:1,pierce:true,slowDur:.6,shieldLeech:3,speedMod:1.09,
+   bulletSpeed:960,range:790,color:'#f472b6',tag:'7阶 · 贯穿冰束',desc:'移速 +9%，冰束贯穿并减速怪物，命中怪物回复 3 点护盾。'}
+);
+
 const ARMORS = [
   { id: 'cloth',               name: '水手便服',         tier: 1, maxDurability: 100, price: 0,       maxShield: 35,  hpBonus: 0,   dmgReduce: 0.05, speedMod: 1.02, desc: '轻便灵活的鲸鱼娘水手装，自带薄薄的水泡护膜。' },
   { id: 'coral',               name: '珊瑚轻型甲',       tier: 2, maxDurability: 120, price: 48000,   maxShield: 80,  hpBonus: 10,  dmgReduce: 0.15, speedMod: 1.01, desc: '海晶纤维编织的战术背心，兼顾防护与跑图速度。' },
@@ -2273,6 +2324,21 @@ const ARMORS = [
   { id: 'abyss',               name: '星渊女武神甲',     tier: 5, maxDurability: 190, price: 580000,  maxShield: 240, hpBonus: 55,  dmgReduce: 0.38, speedMod: 1.00, desc: '深海传说级能量护甲，高减伤+每秒恢复护盾，稳健挑战Boss！' },
   { id: 'leviathan_plate',     name: '利维坦钛晶战甲',   tier: 6, maxDurability: 220, price: 1150000, maxShield: 330, hpBonus: 80,  dmgReduce: 0.45, speedMod: 1.02, desc: '拆解利维坦核心锻造的重型幻彩战铠，硬扛狂暴弹幕！' },
   { id: 'whale_emperor_aegis', name: '星渊鲸皇圣铠',     tier: 7, maxDurability: 260, price: 2400000, maxShield: 460, hpBonus: 120, dmgReduce: 0.54, speedMod: 1.06, desc: '【终极毕业防具】+120生命、+460护盾、54%减伤、高速自动回盾且移速+6%！' },
+];
+
+ARMORS.push(
+  {id:'skate_suit',name:'飞鳐滑翔衣',tier:2,maxDurability:115,price:59000,maxShield:55,hpBonus:5,dmgReduce:.11,speedMod:1.14,desc:'移速 +14%，轻装跑图。'},
+  {id:'conch_mail',name:'海螺堡垒',tier:3,maxDurability:170,price:152000,maxShield:135,hpBonus:38,dmgReduce:.26,speedMod:.91,desc:'移速 −9%，加厚外壳更耐磨。'},
+  {id:'pearl_suit',name:'珍珠潮衣',tier:4,maxDurability:155,price:315000,maxShield:215,hpBonus:15,dmgReduce:.24,speedMod:1.09,desc:'移速 +9%，侧重护盾与机动。'},
+  {id:'turtle_shell',name:'玄龟磐甲',tier:5,maxDurability:225,price:695000,maxShield:225,hpBonus:95,dmgReduce:.42,speedMod:.9,desc:'移速 −10%，高生命与高耐久。'},
+  {id:'wind_silk',name:'流云鲸纱',tier:6,maxDurability:205,price:1280000,maxShield:300,hpBonus:60,dmgReduce:.39,speedMod:1.17,desc:'移速 +17%，适合长距离转场。'},
+  {id:'solar_shell',name:'日冕鲸堡',tier:7,maxDurability:295,price:2580000,maxShield:510,hpBonus:155,dmgReduce:.56,speedMod:.92,desc:'移速 −8%，为高压战斗提供厚重防护。'}
+);
+
+const MEDICINES = [
+  {id:'gel',name:'珊瑚凝胶',label:'回血',price:3200,hp:90,desc:'立即回复 90 生命。'},
+  {id:'foam',name:'珍珠泡沫',label:'补盾',price:4200,shield:120,desc:'立即回复 120 护盾。'},
+  {id:'rush',name:'逐浪汽水',label:'疾跑',price:5500,seconds:8,desc:'8 秒内移速 +32%，与已有加速不叠加。'}
 ];
 
 const REPAIR_KITS = [
@@ -2431,6 +2497,12 @@ function raidMap(base, online) {
 }
 
 const READINESS = {easy:0, normal:0, hard:6, extreme:10};
+const GEAR_CAP = {easy:4, normal:8, hard:12, extreme:14};
+function gearIssue(id,score,total) {
+  if (total>GEAR_CAP[id]) return '战备超限 '+(total-GEAR_CAP[id])+' 分';
+  if (score<READINESS[id]) return '战备还差 '+(READINESS[id]-score)+' 分';
+  return '';
+}
 function gearScore(weaponTier, armorTier, weaponDur, armorDur) {
   return (weaponDur>0 ? weaponTier : 0) + (armorDur>0 ? armorTier : 0);
 }
@@ -5217,6 +5289,7 @@ const Net = (() => {
         name: msg.sname || '特工',
         skinId: msg.skinId || 'azure',
         weaponId: msg.weaponId || 'bubble_smg',
+        gearTotal: Number.isInteger(msg.gearTotal) ? msg.gearTotal : null,
         readiness: Number.isInteger(msg.readiness) ? msg.readiness : null,
         isHost: !!msg.isHost,
         inRaid: !!msg.inRaid,
@@ -5239,7 +5312,7 @@ const Net = (() => {
       const next = peers.get(msg.sid);
       if (beforeHost !== hostId || beforeConfig.mapId !== roomConfig.mapId ||
           beforeConfig.difficultyId !== roomConfig.difficultyId || !prev ||
-          ['name','skinId','weaponId','isHost','inRaid','readiness'].some(k => prev[k] !== next[k])) {
+          ['name','skinId','weaponId','isHost','inRaid','readiness','gearTotal'].some(k => prev[k] !== next[k])) {
         emitRoomChange();
       }
       return;
@@ -5408,7 +5481,7 @@ const Net = (() => {
       t: 'hello',
       skinId: prof.skinId,
       weaponId: prof.weaponId,
-      readiness: prof.readiness,
+      readiness: prof.readiness, gearTotal: prof.gearTotal,
       inRaid: !!prof.inRaid,
       isHost,
       cfg: isHost ? roomConfig : undefined,
@@ -5621,7 +5694,7 @@ const DuoQueue = (() => {
     begin(ticket,mapId,difficultyId);
   }
   function begin(ticket,mapId,difficultyId) {
-    const channel = '@queue3_' + mapId + '_' + difficultyId;
+    const channel = '@queue4_' + mapId + '_' + difficultyId;
     q = {ticket,mapId,difficultyId,channel,host:ticket.sid===Net.myId,started:performance.now(),count:ticket.ids.length};
     el('matchModal').classList.remove('hidden');
     if (q.host) Net.switchChannel(channel);
@@ -7015,7 +7088,8 @@ const RaidEngine = (() => {
         speedBoostTimer: 0,
         skillCd: 0,
         skillMaxCd: heroDef.skillCd || 11,
-        medkits: config.medkits || 2,
+        medkits: config.medkits ?? 2,
+        medicines: {...config.medicines}, medicineCd:0,
         recoil: 0,
         muzzleFlash: 0,
         hurtFlash: 0,
@@ -7117,6 +7191,7 @@ const RaidEngine = (() => {
     if (k === ' ') { e.preventDefault(); triggerDash(); }
     if (k === 'r') triggerReload();
     if (k === 'q' && !e.repeat) triggerHeal();
+    if (!e.repeat && ['1','2','3'].includes(k)) useMedicine(Number(k)-1);
     if (k === 't' && !e.repeat) callbacks.onRepairArmor?.();
     if (k === 'e') triggerWhaleSkill();
     if (k === 'f' && !e.repeat) triggerInteract('key');
@@ -7298,6 +7373,25 @@ const RaidEngine = (() => {
     SFX.reload();
   }
 
+  function useMedicine(index) {
+    if (!running || !state || state.ended) return;
+    const p=state.player, med=MEDICINES[index];
+    if (!med || !p.medicines[med.id] || p.medicineCd>0) return;
+    if ((med.hp && p.hp>=p.maxHp) || (med.shield && p.shield>=p.maxShield) ||
+        (med.seconds && p.speedBoostTimer>0)) {
+      return callbacks.onToast?.(med.seconds?'加速中，汽水未消耗':'已满，药品未消耗','info',900);
+    }
+    if (!callbacks.consumeMedicine?.(med.id)) return;
+    p.medicines[med.id]--;
+    p.medicineCd=5;
+    if (med.hp) p.hp=Math.min(p.maxHp,p.hp+med.hp);
+    if (med.shield) p.shield=Math.min(p.maxShield,p.shield+med.shield);
+    if (med.seconds) p.speedBoostTimer=med.seconds;
+    SFX.heal();
+    spawnFloatText(p.x,p.y-36,med.name,'#5eead4');
+    callbacks.onHUDUpdate?.(getHUDState());
+  }
+
   function triggerHeal() {
     if (!state || state.ended) return;
     const p = state.player;
@@ -7354,7 +7448,7 @@ const RaidEngine = (() => {
       const waveRadius = 155;
       state.shockwaves.push({ x: p.x, y: p.y, r: 16, maxR: waveRadius, life: 0.36, maxLife: 0.36, color: s.skillColor });
       state.bullets = state.bullets.filter(b => b.fromPlayer || Math.hypot(b.x - p.x, b.y - p.y) > waveRadius);
-      p.speedBoostTimer = 3.2;
+      p.speedBoostTimer = Math.max(3.2,p.speedBoostTimer);
       for (let k = 0; k < 6; k++) {
         const ba = p.angle + (k * Math.PI * 2) / 6;
         state.bullets.push({
@@ -8167,6 +8261,7 @@ const RaidEngine = (() => {
     if (p.dashCd > 0) p.dashCd -= dt;
     if (p.skillCd > 0) p.skillCd -= dt;
     if (p.speedBoostTimer > 0) p.speedBoostTimer -= dt;
+    if (p.medicineCd>0) p.medicineCd=Math.max(0,p.medicineCd-dt);
     if (state.killComboTimer > 0) state.killComboTimer -= dt;
     if (p.recoil > 0) p.recoil = Math.max(0, p.recoil - dt * 7);
     if (p.muzzleFlash > 0) p.muzzleFlash -= dt;
@@ -9399,6 +9494,7 @@ const RaidEngine = (() => {
       armorDurability: Math.round(p.armorDurability),
       armorMaxDurability: p.armorMaxDurability,
       medkits: p.medkits,
+      medicines:p.medicines, medicineCd:Math.ceil(p.medicineCd), boostLeft:Math.ceil(p.speedBoostTimer),
       dashCd: Math.max(0, p.dashCd),
       skillCd: Math.max(0, p.skillCd),
       skillMaxCd: p.skillMaxCd,
@@ -9438,7 +9534,7 @@ const RaidEngine = (() => {
     sendCallout,
     triggerDash,
     triggerReload,
-    triggerHeal,
+    triggerHeal, useMedicine,
     triggerWhaleSkill,
     triggerInteract,
     closeOpenContainer,
@@ -9493,6 +9589,7 @@ const App = (() => {
       ownedSkins: ['azure'],
       weaponDurability: { bubble_smg: 100 },
       armorDurability: { cloth: 100 },
+      medicines: {gel:1,foam:1,rush:1},
       repairKits: { rk_t2: 1 },
       heroPicked: false,
       equipped: {
@@ -9516,7 +9613,7 @@ const App = (() => {
   }
 
   let save = loadSave();
-  let activeTab = 'deploy';
+  let activeTab = 'deploy', shopPage='med', ownedOnly=false;
   let mascotMood = 'default';
   let mascotLine = WHALE_LINES.lobby[0];
   let bagModalOpen = false;
@@ -9575,24 +9672,51 @@ const App = (() => {
     return gearScore(w.tier,a.tier,w.cur,a.cur);
   }
 
+  function gearTotal() {
+    return getItemDurability('weapon',save.equipped.weaponId).tier + getItemDurability('armor',save.equipped.armorId).tier;
+  }
+  function gearBand(id) {
+    return (READINESS[id] ? READINESS[id]+'–' : '≤') + GEAR_CAP[id]+' 分';
+  }
   function readinessPanel(diff) {
-    const score=currentReadiness(), need=READINESS[diff.id];
-    return `<div class="readiness ${score<need?'below':''}">
-      <strong>战备 ${score} 分 · ${need ? diff.name+'需 '+need+' 分' : '本档不限'}</strong>
-      <span>${score<need ? '还差 '+(need-score)+' 分，可更换装备或降低难度' : '主武器阶数 + 护甲阶数，耐久为零不计分'}</span>
+    const score=currentReadiness(),total=gearTotal(),issue=gearIssue(diff.id,score,total);
+    return `<div class="readiness ${issue?'below':''}">
+      <strong>战备 ${score} 分${total!==score?'（原阶 '+total+'）':''} · ${diff.name} ${gearBand(diff.id)}</strong>
+      ${issue?'<button class="btn btn-sm" onclick="App.fitGear()">一键适配</button>':''}
+      <span>${issue?issue+'，可调整装备或难度':'主武器 + 护甲，损坏装备只计入上限'}</span>
     </div>`;
+  }
+  function fitGear() {
+    if (DuoQueue.busy() || RaidEngine.isRunning()) return;
+    const id=save.selectedDifficultyId;
+    let best;
+    for (const wid of save.ownedWeapons) for (const aid of save.ownedArmors) {
+      const w=getItemDurability('weapon',wid),a=getItemDurability('armor',aid);
+      const total=w.tier+a.tier;
+      if (!w.cur || !a.cur || gearIssue(id,total,total)) continue;
+      const rank=total*1000+(wid===save.equipped.weaponId?300:0)+(aid===save.equipped.armorId?250:0)+w.pct+a.pct;
+      if (!best || rank>best.rank) best={rank,w,a};
+    }
+    if (!best) return showToast('没有符合要求的完好组合，请修理装备或切换难度','warn');
+    save.equipped.weaponId=best.w.def.id;
+    save.equipped.armorId=best.a.def.id;
+    persist();
+    Net.sendHello(true);
+    renderLobby();
+    showToast('已换装 · '+best.w.def.name+' + '+best.a.def.name,'good');
   }
 
   function checkEntry(diffId, checkTeam=true) {
-    const need=READINESS[diffId] || 0;
-    if (currentReadiness()<need) {
-      showToast('战备不足，还差 '+(need-currentReadiness())+' 分。请更换装备或降低难度','warn');
+    const issue=gearIssue(diffId,currentReadiness(),gearTotal());
+    if (issue) {
+      showToast(issue+'，请调整装备或难度','warn');
       return false;
     }
-    if (checkTeam) {
-      const peer=Net.getStatus().peers.find(p=>p.readiness==null || p.readiness<need);
-      if (peer) {
-        showToast(peer.name+(peer.readiness==null ? ' 请刷新至最新版本' : ' 战备还差 '+(need-peer.readiness)+' 分'),'warn');
+    if (checkTeam) for (const peer of Net.getStatus().peers) {
+      const why=peer.readiness==null || peer.gearTotal==null ? '请刷新至最新版本' :
+        gearIssue(diffId,peer.readiness,peer.gearTotal);
+      if (why) {
+        showToast(peer.name+' '+why,'warn');
         return false;
       }
     }
@@ -9757,7 +9881,7 @@ const App = (() => {
           return `
             <div class="diff-card ${sel ? 'selected' : ''}" style="--diff-color:${d.color};background:${sel ? d.bg : '#ffffff'};border-color:${sel ? d.color : 'var(--ink)'};" onclick="App.selectDifficulty('${d.id}')">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;">
-                <strong style="font-size:14px;">${d.icon} ${d.name}${READINESS[d.id] ? " · "+READINESS[d.id]+"分" : ""}</strong>
+                <strong style="font-size:14px;">${d.icon} ${d.name} · ${gearBand(d.id)}</strong>
                 <span class="map-tag" style="background:${d.color};font-size:10px;padding:2px 6px;">${d.enemyBadge}</span>
               </div>
               <div style="font-size:11px;font-weight:900;color:#b45309;">🎁 ${d.lootBadge}</div>
@@ -9840,7 +9964,25 @@ const App = (() => {
     `;
   }
 
+  function buyMedicine(id) {
+    const med=MEDICINES.find(m=>m.id===id);
+    if (!med || save.money<med.price || RaidEngine.isRunning()) return;
+    save.money-=med.price;
+    save.medicines[id]=(save.medicines[id]||0)+1;
+    persist();
+    SFX.pickup();
+    renderLobby();
+    showToast(med.name+' +1','good',950);
+  }
   function renderShopTab(panel) {
+    const categories={med:'药品',repair:'维修',weapon:'武器',armor:'护甲',bags:'背包箱子'};
+    const meds=()=>`<div class="section-h">随身药盒</div>
+      <p class="supply-info">每种自动携带最多 2 份，用后扣库存。三种药共用 5 秒冷却，曲奇医疗包单独使用。</p>
+      <div class="shop-grid">${MEDICINES.map((m,i)=>`<div class="shop-card supply-card">
+        <strong>${i+1} · ${m.name} <small>库存 ×${save.medicines[m.id]||0}</small></strong>
+        <div>${m.desc}</div>
+        <div><b>${formatMoney(m.price)}</b><button class="btn btn-sm btn-gold" ${save.money<m.price?'disabled':''} onclick="App.buyMedicine('${m.id}')">购买 +1</button></div>
+      </div>`).join('')}</div>`;
     const renderRepairSection = () => `
       <div class="section-h">
         <span>🔧 修理包补给（对应品阶修理武器与防具）</span>
@@ -9867,10 +10009,20 @@ const App = (() => {
       </div>
     `;
 
+    function gearPreview(kind,item,owned) {
+      const diff=save.selectedDifficultyId, isWeapon=kind==='weapon';
+      const other=isWeapon ? getItemDurability('armor',save.equipped.armorId) : getItemDurability('weapon',save.equipped.weaponId);
+      const total=item.tier+other.tier;
+      const score=gearScore(item.tier,other.tier,owned?getItemDurability(kind,item.id).cur:1,other.cur);
+      const issue=gearIssue(diff,score,total);
+      return `<div class="gear-preview ${issue?'over':''}">换装后 ${score} 分 · ${issue||'可出击'}</div>`;
+    }
     const renderGroup = (title, list, ownedArr, equippedId, kind, extraFn, hasDurability = false) => `
-      <div class="section-h"><span>${title}</span></div>
+      <div class="section-h"><span>${title}</span>
+        ${hasDurability?`<button class="btn btn-sm" onclick="App.toggleOwned()">${ownedOnly?'显示全部':'只看已拥有'}</button>`:''}
+      </div>
       <div class="shop-grid">
-        ${list.map(item => {
+        ${list.filter(x=>!ownedOnly || !hasDurability || ownedArr.includes(x.id)).sort((a,b)=>(a.tier||0)-(b.tier||0)).map(item => {
           const owned = ownedArr.includes(item.id);
           const eq = equippedId === item.id;
           let durHtml = '';
@@ -9903,6 +10055,7 @@ const App = (() => {
                 </div>
                 <div style="font-size:11.5px;color:#475569;margin-top:4px;line-height:1.4;">${item.desc}</div>
                 <div style="font-size:11.5px;font-weight:800;color:#1d4ed8;margin-top:5px;">${extraFn(item)}</div>
+                ${hasDurability && !eq ? gearPreview(kind,item,owned) : ''}
                 ${durHtml}
               </div>
               <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:6px;flex-wrap:wrap;">
@@ -9921,16 +10074,18 @@ const App = (() => {
       </div>
     `;
 
-    panel.innerHTML =
-      renderRepairSection() +
+    panel.innerHTML = `<div class="supply-nav">${Object.entries(categories).map(([id,label])=>
+      `<button class="btn btn-sm ${id===shopPage?'btn-primary':''}" onclick="App.shopCategory('${id}')">${label}</button>`).join('')}</div>` +
+      (['weapon','armor'].includes(shopPage) ? readinessPanel(DIFFICULTIES.find(d=>d.id===save.selectedDifficultyId)||DIFFICULTIES[1]) : '') +
+      (shopPage==='med' ? meds() : shopPage==='repair' ? renderRepairSection() : shopPage==='weapon' ?
       renderGroup(`🔫 卡通军火库（${WEAPONS.length}款）`, WEAPONS, save.ownedWeapons, save.equipped.weaponId, 'weapon',
-        w => `伤害 ${w.damage}${w.pellets > 1 ? '×' + w.pellets : ''} · 弹匣 ${w.magSize} · ${w.tag || w.type}`, true) +
+        w => `伤害 ${w.damage}${w.pellets > 1 ? '×' + w.pellets : ''} · 弹匣 ${w.magSize} · ${w.tag || w.type}`, true) : shopPage==='armor' ?
       renderGroup(`🛡️ 潮汐护甲（${ARMORS.length}款）`, ARMORS, save.ownedArmors, save.equipped.armorId, 'armor',
-        a => `${a.tier}阶 · 护盾 +${a.maxShield}${a.hpBonus ? ' · 生命+' + a.hpBonus : ''} · 减伤 ${Math.round(a.dmgReduce * 100)}%${a.tier >= 4 ? ' · 自动回盾' : ''}`, true) +
+        a => `${a.tier}阶 · 护盾 +${a.maxShield}${a.hpBonus ? ' · 生命+' + a.hpBonus : ''} · 减伤 ${Math.round(a.dmgReduce * 100)}%${a.tier >= 4 ? ' · 自动回盾' : ''}`, true) :
       renderGroup(`🎒 扩容背包（${BACKPACKS.length}款）`, BACKPACKS, save.ownedBackpacks, save.equipped.backpackId, 'backpack',
         b => `局内可携带 ${b.slots} 件战利品`) +
       renderGroup(`🔒 安全箱升级（${SAFEBOXES.length}款）`, SAFEBOXES, save.ownedSafeboxes, save.equipped.safeboxId, 'safebox',
-        s => `安全保护 ${s.slots} 格`);
+        s => `安全保护 ${s.slots} 格`));
   }
 
   function renderSkinsTab(panel) {
@@ -10013,7 +10168,7 @@ const App = (() => {
     const myS = SKINS.find(s => s.id === save.equipped.skinId) || SKINS[0];
 
     const allMembers = [
-      { id: st.myId, name: st.myName + ' (我)', readiness:currentReadiness(), skinId: save.equipped.skinId, weaponId: save.equipped.weaponId, isHost: st.isHost, inRaid: RaidEngine.isRunning() },
+      { id: st.myId, name: st.myName + ' (我)', readiness:currentReadiness(), gearTotal:gearTotal(), skinId: save.equipped.skinId, weaponId: save.equipped.weaponId, isHost: st.isHost, inRaid: RaidEngine.isRunning() },
       ...st.peers,
     ];
 
@@ -10073,7 +10228,7 @@ const App = (() => {
                   </div>
                   <div style="flex:1;min-width:0;">
                     <div style="font-size:13.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-                      ${m.isHost ? '👑 ' : '🐳 '}${m.name} · 战备${m.readiness ?? '待同步'}
+                      ${m.isHost ? '👑 ' : '🐳 '}${m.name} · 战备${m.readiness ?? '待同步'}${m.gearTotal!=null && m.gearTotal!==m.readiness?'（原阶 '+m.gearTotal+'）':''}
                     </div>
                     <div style="font-size:11.5px;color:#475569;margin-top:2px;">🎀 ${s.name.split('（')[0]}</div>
                     <div style="font-size:11.5px;color:#0369a1;font-weight:800;margin-top:2px;">${w.icon} ${w.name}</div>
@@ -10420,12 +10575,13 @@ const App = (() => {
     }[kind];
     if (!mapCfg) return;
     const item = mapCfg.list.find(x => x.id === id);
-    if (!item || save.money < item.price) return;
+    if (!item || save.money < item.price || save[mapCfg.owned].includes(id)) return;
     save.money -= item.price;
     if (!save[mapCfg.owned].includes(id)) save[mapCfg.owned].push(id);
     if (kind === 'weapon') save.weaponDurability[id] = item.maxDurability || 100;
     if (kind === 'armor') save.armorDurability[id] = item.maxDurability || 100;
     save.equipped[mapCfg.eq] = id;
+    if (kind==='weapon'||kind==='armor') Net.sendHello(true);
     if (kind === 'skin') {
       const sk = SKIN_BY_ID[id];
       if (sk && sk.heroId) save.equipped.heroId = sk.heroId;
@@ -10455,7 +10611,7 @@ const App = (() => {
     if (d.cur >= d.max) return;
     const kit = findUsableRepairKit(d.tier);
     if (!kit) {
-      showToast(`缺少能修理 ${d.tier} 阶装备的修理包，请先在上方购买！`, 'warn', 2400);
+      showToast(`缺少能修理 ${d.tier} 阶装备的修理包，请到维修页购买！`, 'warn', 2400);
       return;
     }
     save.repairKits[kit.id]--;
@@ -10635,8 +10791,15 @@ const App = (() => {
       safeboxId: save.equipped.safeboxId,
       skinId: save.equipped.skinId,
       medkits: 2,
+      medicines:Object.fromEntries(MEDICINES.map(m=>[m.id,Math.min(2,save.medicines[m.id]||0)])),
     }, {
       onHUDUpdate: updateHUD,
+      consumeMedicine(id) {
+        if (!(save.medicines[id]>0)) return false;
+        save.medicines[id]--;
+        persist();
+        return true;
+      },
       onContainerChange: renderLootDrawer,
       onContainerProgress: updateLootDrawerProgress,
       onRareDrop(item) {
@@ -10688,6 +10851,14 @@ const App = (() => {
       aDurEl.textContent = `🛡️ 甲耐 ${h.armorDurability}/${h.armorMaxDurability}`;
       aDurEl.style.color = ap <= 0 ? '#ef4444' : ap <= 30 ? '#fbbf24' : '#cbd5e1';
     }
+    MEDICINES.forEach((m,i)=>{
+      const btn=$('dose'+i), count=h.medicines[m.id]||0;
+      const cd=m.seconds && h.boostLeft>0 ? h.boostLeft : h.medicineCd;
+      const label=m.label+(cd && count ? ' '+cd+'s' : '×'+count);
+      if (btn.textContent!==label) btn.textContent=label;
+      const disabled=!count || cd>0;
+      if (btn.disabled!==disabled) btn.disabled=disabled;
+    });
     $('medBadge').textContent = `吃药×${h.medkits}`;
     const kit = findUsableRepairKit(h.armorTier);
     $('quickArmor').textContent = '修甲' + (kit ? '×' + save.repairKits[kit.id] : '×0');
@@ -11120,7 +11291,7 @@ const App = (() => {
         skinId: save.equipped.skinId,
         weaponId: save.equipped.weaponId,
         inRaid: RaidEngine.isRunning(),
-        readiness: currentReadiness(),
+        readiness: currentReadiness(), gearTotal:gearTotal(),
         raidSeed: currentCoopSeed,
       }));
       Net.setListeners({
@@ -11366,6 +11537,10 @@ const App = (() => {
     sellTrash,
     sellAllStash,
     buyItem,
+    fitGear,
+    buyMedicine,
+    toggleOwned() { ownedOnly=!ownedOnly; renderLobby(); },
+    shopCategory(id) { shopPage=id; renderLobby(); },
     buyRepairKit,
     repairEquipment,
     buyAndRepair,

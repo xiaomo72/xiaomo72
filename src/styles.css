@@ -1474,3 +1474,27 @@ body.compact-landscape .quick-tools .btn {min-height:30px;font-size:11px;}
 }
 .readiness span {font-size:11.5px;font-weight:650;}
 .readiness.below {background:#fff7ed;color:#9a3412;border-color:#fdba74;}
+
+.supply-nav,.dose-strip {display:flex;gap:4px;}
+.supply-nav button {flex:1;padding:7px 2px;min-height:38px;white-space:nowrap;}
+.supply-nav button:last-child {flex:1.5}
+.supply-info {font-size:12px;font-weight:700;color:#315979;line-height:1.55;}
+.supply-card {font-size:13px;gap:10px;border-top:4px solid #24bd96;}
+.supply-card:nth-child(2) {border-top-color:#2696ee;}
+.supply-card:nth-child(3) {border-top-color:#f59e0b;}
+.supply-card strong,.supply-card div:last-child {display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;}
+.supply-card small {color:#1d5876;}
+.dose-strip {grid-column:1/-1; width:100%;}
+.dose-strip button {flex:1;min-width:0;padding:0;min-height:38px;border-radius:13px;border:1.5px solid #92f6cd;background:#0a4945f5;color:white;font-size:11px;font-weight:900;white-space:nowrap;box-shadow:0 2px 5px #082a4750;}
+.dose-strip button:nth-child(2){background:#153f79ef;border-color:#92ddff;}
+.dose-strip button:last-child{background:#744117ef;border-color:#fde68a;}
+.dose-strip button:disabled {opacity:.58;}
+body.compact-landscape .dose-strip button {min-height:31px;}
+
+.gear-preview {color:#06725e;font-size:12px;font-weight:800;margin-top:6px;}
+.gear-preview.over {color:#ac4909;}
+@media(max-width:780px) {
+  body:not(.compact-landscape) .nav-tabs {flex-wrap:wrap;gap:5px;}
+  body:not(.compact-landscape) .tab-btn {flex:1 1 22%;padding:6px 1px;min-height:36px;font-size:clamp(10px,3.1vw,13px);}
+  .supply-nav button {font-size:12px;}
+}

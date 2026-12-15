@@ -542,6 +542,28 @@ const WEAPONS = [
   },
 ];
 
+// 保持原有装备索引，展示时按品阶排序。
+WEAPONS.push(
+  {id:'mint_skate',name:'薄荷飞鳐',type:'DUAL',tier:2,icon:'🌿',price:96000,maxDurability:120,
+   damage:18,fireRate:.18,magSize:20,reloadTime:1.1,spread:.075,pellets:2,dual:true,speedMod:1.12,
+   bulletSpeed:680,range:395,color:'#4ade80',tag:'2阶 · 双发疾行',desc:'移速 +12%，近距离双发，适合快速搜刮。'},
+  {id:'bell_frost',name:'冰铃鸣奏',type:'SR',tier:3,icon:'🔔',price:218000,maxDurability:145,
+   damage:76,fireRate:.45,magSize:9,reloadTime:1.35,spread:.012,pellets:1,slowDur:1.2,
+   bulletSpeed:890,range:740,color:'#7dd3fc',tag:'3阶 · 冰铃',desc:'命中怪物后减速 1.2 秒，方便拉开距离。'},
+  {id:'coral_halo',name:'瑚光花环',type:'SG',tier:4,icon:'🌺',price:395000,maxDurability:165,
+   damage:20,fireRate:.49,magSize:10,reloadTime:1.6,spread:.24,pellets:6,shieldLeech:1,
+   bulletSpeed:640,range:350,color:'#fb7185',tag:'4阶 · 吸盾散射',desc:'射出六片花瓣，每片命中怪物回复 1 点护盾。'},
+  {id:'storm_lantern',name:'雷雨引灯',type:'CHAIN',tier:5,icon:'🏮',price:738000,maxDurability:190,
+   damage:56,fireRate:.245,magSize:22,reloadTime:1.6,spread:.04,pellets:1,chainCount:3,chainRange:188,
+   bulletSpeed:765,range:580,color:'#a78bfa',tag:'5阶 · 连锁电弧',desc:'命中后电弧最多波及三个附近的怪物。'},
+  {id:'moon_echo',name:'月环回声',type:'BOOMERANG',tier:6,icon:'🌙',price:1490000,maxDurability:220,
+   damage:84,fireRate:.29,magSize:16,reloadTime:1.4,spread:.035,pellets:1,bounces:3,lifeLeech:2,
+   bulletSpeed:860,range:880,color:'#f9a8d4',tag:'6阶 · 弹射汲取',desc:'月环遇墙最多反弹三次，命中怪物回复 2 点生命。'},
+  {id:'polar_rose',name:'极昼蔷薇',type:'BEAM',tier:7,icon:'🌹',price:2690000,maxDurability:260,
+   damage:67,fireRate:.125,magSize:34,reloadTime:1.65,spread:.023,pellets:1,pierce:true,slowDur:.6,shieldLeech:3,speedMod:1.09,
+   bulletSpeed:960,range:790,color:'#f472b6',tag:'7阶 · 贯穿冰束',desc:'移速 +9%，冰束贯穿并减速怪物，命中怪物回复 3 点护盾。'}
+);
+
 const ARMORS = [
   { id: 'cloth',               name: '水手便服',         tier: 1, maxDurability: 100, price: 0,       maxShield: 35,  hpBonus: 0,   dmgReduce: 0.05, speedMod: 1.02, desc: '轻便灵活的鲸鱼娘水手装，自带薄薄的水泡护膜。' },
   { id: 'coral',               name: '珊瑚轻型甲',       tier: 2, maxDurability: 120, price: 48000,   maxShield: 80,  hpBonus: 10,  dmgReduce: 0.15, speedMod: 1.01, desc: '海晶纤维编织的战术背心，兼顾防护与跑图速度。' },
@@ -550,6 +572,21 @@ const ARMORS = [
   { id: 'abyss',               name: '星渊女武神甲',     tier: 5, maxDurability: 190, price: 580000,  maxShield: 240, hpBonus: 55,  dmgReduce: 0.38, speedMod: 1.00, desc: '深海传说级能量护甲，高减伤+每秒恢复护盾，稳健挑战Boss！' },
   { id: 'leviathan_plate',     name: '利维坦钛晶战甲',   tier: 6, maxDurability: 220, price: 1150000, maxShield: 330, hpBonus: 80,  dmgReduce: 0.45, speedMod: 1.02, desc: '拆解利维坦核心锻造的重型幻彩战铠，硬扛狂暴弹幕！' },
   { id: 'whale_emperor_aegis', name: '星渊鲸皇圣铠',     tier: 7, maxDurability: 260, price: 2400000, maxShield: 460, hpBonus: 120, dmgReduce: 0.54, speedMod: 1.06, desc: '【终极毕业防具】+120生命、+460护盾、54%减伤、高速自动回盾且移速+6%！' },
+];
+
+ARMORS.push(
+  {id:'skate_suit',name:'飞鳐滑翔衣',tier:2,maxDurability:115,price:59000,maxShield:55,hpBonus:5,dmgReduce:.11,speedMod:1.14,desc:'移速 +14%，轻装跑图。'},
+  {id:'conch_mail',name:'海螺堡垒',tier:3,maxDurability:170,price:152000,maxShield:135,hpBonus:38,dmgReduce:.26,speedMod:.91,desc:'移速 −9%，加厚外壳更耐磨。'},
+  {id:'pearl_suit',name:'珍珠潮衣',tier:4,maxDurability:155,price:315000,maxShield:215,hpBonus:15,dmgReduce:.24,speedMod:1.09,desc:'移速 +9%，侧重护盾与机动。'},
+  {id:'turtle_shell',name:'玄龟磐甲',tier:5,maxDurability:225,price:695000,maxShield:225,hpBonus:95,dmgReduce:.42,speedMod:.9,desc:'移速 −10%，高生命与高耐久。'},
+  {id:'wind_silk',name:'流云鲸纱',tier:6,maxDurability:205,price:1280000,maxShield:300,hpBonus:60,dmgReduce:.39,speedMod:1.17,desc:'移速 +17%，适合长距离转场。'},
+  {id:'solar_shell',name:'日冕鲸堡',tier:7,maxDurability:295,price:2580000,maxShield:510,hpBonus:155,dmgReduce:.56,speedMod:.92,desc:'移速 −8%，为高压战斗提供厚重防护。'}
+);
+
+const MEDICINES = [
+  {id:'gel',name:'珊瑚凝胶',label:'回血',price:3200,hp:90,desc:'立即回复 90 生命。'},
+  {id:'foam',name:'珍珠泡沫',label:'补盾',price:4200,shield:120,desc:'立即回复 120 护盾。'},
+  {id:'rush',name:'逐浪汽水',label:'疾跑',price:5500,seconds:8,desc:'8 秒内移速 +32%，与已有加速不叠加。'}
 ];
 
 const REPAIR_KITS = [
@@ -708,6 +745,12 @@ function raidMap(base, online) {
 }
 
 const READINESS = {easy:0, normal:0, hard:6, extreme:10};
+const GEAR_CAP = {easy:4, normal:8, hard:12, extreme:14};
+function gearIssue(id,score,total) {
+  if (total>GEAR_CAP[id]) return '战备超限 '+(total-GEAR_CAP[id])+' 分';
+  if (score<READINESS[id]) return '战备还差 '+(READINESS[id]-score)+' 分';
+  return '';
+}
 function gearScore(weaponTier, armorTier, weaponDur, armorDur) {
   return (weaponDur>0 ? weaponTier : 0) + (armorDur>0 ? armorTier : 0);
 }

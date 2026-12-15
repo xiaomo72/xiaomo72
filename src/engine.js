@@ -876,7 +876,8 @@ const RaidEngine = (() => {
         speedBoostTimer: 0,
         skillCd: 0,
         skillMaxCd: heroDef.skillCd || 11,
-        medkits: config.medkits || 2,
+        medkits: config.medkits ?? 2,
+        medicines: {...config.medicines}, medicineCd:0,
         recoil: 0,
         muzzleFlash: 0,
         hurtFlash: 0,
@@ -978,6 +979,7 @@ const RaidEngine = (() => {
     if (k === ' ') { e.preventDefault(); triggerDash(); }
     if (k === 'r') triggerReload();
     if (k === 'q' && !e.repeat) triggerHeal();
+    if (!e.repeat && ['1','2','3'].includes(k)) useMedicine(Number(k)-1);
     if (k === 't' && !e.repeat) callbacks.onRepairArmor?.();
     if (k === 'e') triggerWhaleSkill();
     if (k === 'f' && !e.repeat) triggerInteract('key');
@@ -1159,6 +1161,25 @@ const RaidEngine = (() => {
     SFX.reload();
   }
 
+  function useMedicine(index) {
+    if (!running || !state || state.ended) return;
+    const p=state.player, med=MEDICINES[index];
+    if (!med || !p.medicines[med.id] || p.medicineCd>0) return;
+    if ((med.hp && p.hp>=p.maxHp) || (med.shield && p.shield>=p.maxShield) ||
+        (med.seconds && p.speedBoostTimer>0)) {
+      return callbacks.onToast?.(med.seconds?'加速中，汽水未消耗':'已满，药品未消耗','info',900);
+    }
+    if (!callbacks.consumeMedicine?.(med.id)) return;
+    p.medicines[med.id]--;
+    p.medicineCd=5;
+    if (med.hp) p.hp=Math.min(p.maxHp,p.hp+med.hp);
+    if (med.shield) p.shield=Math.min(p.maxShield,p.shield+med.shield);
+    if (med.seconds) p.speedBoostTimer=med.seconds;
+    SFX.heal();
+    spawnFloatText(p.x,p.y-36,med.name,'#5eead4');
+    callbacks.onHUDUpdate?.(getHUDState());
+  }
+
   function triggerHeal() {
     if (!state || state.ended) return;
     const p = state.player;
@@ -1215,7 +1236,7 @@ const RaidEngine = (() => {
       const waveRadius = 155;
       state.shockwaves.push({ x: p.x, y: p.y, r: 16, maxR: waveRadius, life: 0.36, maxLife: 0.36, color: s.skillColor });
       state.bullets = state.bullets.filter(b => b.fromPlayer || Math.hypot(b.x - p.x, b.y - p.y) > waveRadius);
-      p.speedBoostTimer = 3.2;
+      p.speedBoostTimer = Math.max(3.2,p.speedBoostTimer);
       for (let k = 0; k < 6; k++) {
         const ba = p.angle + (k * Math.PI * 2) / 6;
         state.bullets.push({
@@ -2028,6 +2049,7 @@ const RaidEngine = (() => {
     if (p.dashCd > 0) p.dashCd -= dt;
     if (p.skillCd > 0) p.skillCd -= dt;
     if (p.speedBoostTimer > 0) p.speedBoostTimer -= dt;
+    if (p.medicineCd>0) p.medicineCd=Math.max(0,p.medicineCd-dt);
     if (state.killComboTimer > 0) state.killComboTimer -= dt;
     if (p.recoil > 0) p.recoil = Math.max(0, p.recoil - dt * 7);
     if (p.muzzleFlash > 0) p.muzzleFlash -= dt;
@@ -3260,6 +3282,7 @@ const RaidEngine = (() => {
       armorDurability: Math.round(p.armorDurability),
       armorMaxDurability: p.armorMaxDurability,
       medkits: p.medkits,
+      medicines:p.medicines, medicineCd:Math.ceil(p.medicineCd), boostLeft:Math.ceil(p.speedBoostTimer),
       dashCd: Math.max(0, p.dashCd),
       skillCd: Math.max(0, p.skillCd),
       skillMaxCd: p.skillMaxCd,
@@ -3299,7 +3322,7 @@ const RaidEngine = (() => {
     sendCallout,
     triggerDash,
     triggerReload,
-    triggerHeal,
+    triggerHeal, useMedicine,
     triggerWhaleSkill,
     triggerInteract,
     closeOpenContainer,

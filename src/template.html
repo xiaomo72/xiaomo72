@@ -50,7 +50,7 @@
           <button class="tab-btn active" data-tab="deploy" onclick="App.setTab('deploy')">🗺️ 海域出击</button>
           <button class="tab-btn" data-tab="coop" id="coopTabBtn" onclick="App.setTab('coop')">🌐 好友联机</button>
           <button class="tab-btn" data-tab="stash" onclick="App.setTab('stash')">📦 仓库变现</button>
-          <button class="tab-btn" data-tab="shop" onclick="App.setTab('shop')">🔫 军火扩容</button>
+          <button class="tab-btn" data-tab="shop" onclick="App.setTab('shop')">🛒 装备补给</button>
           <button class="tab-btn" data-tab="skins" onclick="App.setTab('skins')">🎀 英雄换装</button>
           <button class="tab-btn" data-tab="museum" onclick="App.setTab('museum')">🏆 大红图鉴</button>
           <button class="tab-btn" data-tab="cloud" id="cloudTabBtn" onclick="App.setTab('cloud')">☁️ 云档排行</button>
@@ -128,6 +128,11 @@
       </div>
 
       <div class="action-pad">
+        <div class="dose-strip">
+          <button id="dose0" title="珊瑚凝胶 1" onclick="RaidEngine.useMedicine(0)">回血</button>
+          <button id="dose1" title="珍珠泡沫 2" onclick="RaidEngine.useMedicine(1)">补盾</button>
+          <button id="dose2" title="逐浪汽水 3" onclick="RaidEngine.useMedicine(2)">疾跑</button>
+        </div>
         <button id="interactBtn" class="act-btn" aria-label="搜刮，保险柜需长按">
           <span style="font-size:16px;">📦</span>
           <span id="interactBtnLabel">搜刮</span>
@@ -219,7 +224,7 @@
         </div>
         <div style="padding:10px 12px;border-radius:14px;background:#fff1f2;border:1.8px solid #fecdd3;">
           <div style="font-weight:900;color:#be123c;margin-bottom:4px;">⚔️ 4 档难度与爆率规则</div>
-          战备分为主武器与护甲阶数之和，损坏的装备不计分。简单和普通不限，困难至少 6 分，高难至少 10 分。组队逐人检查。<br/>
+          战备分为主武器与护甲阶数之和，简单最多 4 分，普通最多 8 分，困难 6–12 分，高难 10–14 分。损坏装备只计入上限，组队逐人检查。<br/>数字键 1 回血、2 补盾、3 疾跑。每种每局最多带两份，共用 5 秒冷却，Q 仍用曲奇。<br/>
           联机海域长宽各增加 30%，有四处新建筑。电鳗擅长近身冲刺，水母释放慢速扇形弹，蝠鲼会横移并远程攻击。<br/>
           难度越高，怪物的血量、伤害、射速与数量越强，但<strong>大金/大红爆率</strong>、<strong>宝物综合估值</strong>以及中心金库额外刷新的<strong>蓝鲸保险柜数量</strong>都会大幅提升！换装皮肤会在大厅立绘与局内小人同步变身。
         </div>

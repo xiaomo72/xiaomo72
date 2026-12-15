@@ -362,27 +362,46 @@ const RaidEngine = (() => {
         }
       }
     }
+    if (state && state.map) {
+      const minX = 36 + r, minY = 36 + r;
+      ent.x = clamp(ent.x, minX, state.map.W - minX);
+      ent.y = clamp(ent.y, minY, state.map.H - minY);
+    }
+  }
+
+  // 精确线段-矩形求交：避免采样步长漏掉墙角/门框（怪物“隔角看见玩家”会顶着墙冲）
+  function segmentHitsRect(x1, y1, x2, y2, rect) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    let t0 = 0, t1 = 1;
+    const p = [-dx, dx, -dy, dy];
+    const q = [x1 - rect.x, rect.x + rect.w - x1, y1 - rect.y, rect.y + rect.h - y1];
+    for (let i = 0; i < 4; i++) {
+      if (Math.abs(p[i]) < 1e-9) {
+        if (q[i] < 0) return false;
+      } else {
+        const r = q[i] / p[i];
+        if (p[i] < 0) {
+          if (r > t1) return false;
+          if (r > t0) t0 = r;
+        } else {
+          if (r < t0) return false;
+          if (r < t1) t1 = r;
+        }
+      }
+    }
+    return t0 <= t1;
   }
 
   function hasLineOfSight(x1, y1, x2, y2, walls) {
-    const dist = Math.hypot(x2 - x1, y2 - y1);
-    const steps = Math.max(4, Math.ceil(dist / 24));
-    for (let s = 1; s < steps; s++) {
-      const t = s / steps;
-      const px = x1 + (x2 - x1) * t;
-      const py = y1 + (y2 - y1) * t;
-      for (let i = 0; i < walls.length; i++) {
-        const w = walls[i];
-        if (px >= w.x && px <= w.x + w.w && py >= w.y && py <= w.y + w.h) {
-          return false;
-        }
-      }
+    for (let i = 0; i < walls.length; i++) {
+      if (segmentHitsRect(x1, y1, x2, y2, walls[i])) return false;
     }
     return true;
   }
 
   // ==================== 网格寻路导航（BFS 流场，避免怪物撞墙发呆） ====================
-  const NAV_CELL = 28;
+  const NAV_CELL = 20;
 
   function buildNavField(W, H, walls, clearance) {
     const cols = Math.ceil(W / NAV_CELL);
@@ -411,35 +430,44 @@ const RaidEngine = (() => {
     };
   }
 
-  function findNearestFreeCell(field, c, r, maxRad = 6) {
+  function findNearestFreeCell(field, c, r, maxRad = 6, lx = null, ly = null, walls = null) {
     const { cols, rows, blocked } = field;
     c = clamp(c, 0, cols - 1);
     r = clamp(r, 0, rows - 1);
     if (!blocked[r * cols + c]) return [c, r];
-    let best = null;
-    let bestD = Infinity;
-    for (let rad = 1; rad <= maxRad; rad++) {
-      for (let dr = -rad; dr <= rad; dr++) {
-        for (let dc = -rad; dc <= rad; dc++) {
-          if (Math.max(Math.abs(dr), Math.abs(dc)) !== rad) continue;
-          const rr = r + dr;
-          const cc = c + dc;
-          if (rr < 0 || rr >= rows || cc < 0 || cc >= cols) continue;
-          if (blocked[rr * cols + cc]) continue;
-          const d = dc * dc + dr * dr;
-          if (d < bestD) { bestD = d; best = [cc, rr]; }
+    const needLos = walls && lx !== null && ly !== null;
+    for (let pass = 0; pass < (needLos ? 2 : 1); pass++) {
+      const useLos = needLos && pass === 0;
+      let best = null;
+      let bestD = Infinity;
+      for (let rad = 1; rad <= maxRad; rad++) {
+        for (let dr = -rad; dr <= rad; dr++) {
+          for (let dc = -rad; dc <= rad; dc++) {
+            if (Math.max(Math.abs(dr), Math.abs(dc)) !== rad) continue;
+            const rr = r + dr;
+            const cc = c + dc;
+            if (rr < 0 || rr >= rows || cc < 0 || cc >= cols) continue;
+            if (blocked[rr * cols + cc]) continue;
+            if (useLos) {
+              const tx = cc * NAV_CELL + NAV_CELL * 0.5;
+              const ty = rr * NAV_CELL + NAV_CELL * 0.5;
+              if (!hasLineOfSight(tx, ty, lx, ly, walls)) continue;
+            }
+            const d = dc * dc + dr * dr;
+            if (d < bestD) { bestD = d; best = [cc, rr]; }
+          }
         }
+        if (best) return best;
       }
-      if (best) return best;
     }
     return null;
   }
 
-  function computeFlowField(field, targetX, targetY) {
+  function computeFlowField(field, targetX, targetY, walls = null) {
     const { cols, rows, blocked, dist, queue } = field;
     const tc = clamp(Math.floor(targetX / NAV_CELL), 0, cols - 1);
     const tr = clamp(Math.floor(targetY / NAV_CELL), 0, rows - 1);
-    const free = findNearestFreeCell(field, tc, tr, 8);
+    const free = findNearestFreeCell(field, tc, tr, 10, targetX, targetY, walls);
     if (!free) return;
     field.targetC = free[0];
     field.targetR = free[1];
@@ -472,15 +500,58 @@ const RaidEngine = (() => {
     }
   }
 
-  // 从流场中取下一步方向（梯度下降），若所在格被卡墙则先往最近可走格挪
+  // 实体所在格被安全边距判为“不可走”时，从周围挑选流场距离最近且能直线到达的可走格
+  function findFlowExitCell(field, c, r, ent, walls) {
+    const { cols, rows, blocked, dist } = field;
+    // 只取最近一圈能到的可走格：避免从门框旁直接瞄向屋里更远的格子，导致横向顶门框
+    for (let rad = 1; rad <= 5; rad++) {
+      let best = null;
+      let bestScore = Infinity;
+      for (let dr = -rad; dr <= rad; dr++) {
+        for (let dc = -rad; dc <= rad; dc++) {
+          if (Math.max(Math.abs(dr), Math.abs(dc)) !== rad) continue;
+          const rr = r + dr, cc = c + dc;
+          if (rr < 0 || rr >= rows || cc < 0 || cc >= cols) continue;
+          const ni = rr * cols + cc;
+          if (blocked[ni] || dist[ni] < 0) continue;
+          const tx = cc * NAV_CELL + NAV_CELL * 0.5;
+          const ty = rr * NAV_CELL + NAV_CELL * 0.5;
+          if (walls && !hasLineOfSight(ent.x, ent.y, tx, ty, walls)) continue;
+          const geom = Math.hypot(tx - ent.x, ty - ent.y);
+          const score = dist[ni] * 16 + geom;
+          if (score < bestScore) { bestScore = score; best = [cc, rr]; }
+        }
+      }
+      if (best) return best;
+    }
+    return null;
+  }
+
+  // 直线采样检查：供路径拉直用（走的是该怪物体型对应的导航网格）
+  function navLineClear(field, x1, y1, x2, y2) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const dist = Math.hypot(dx, dy);
+    const steps = Math.max(2, Math.ceil(dist / (NAV_CELL * 0.5)));
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps;
+      const c = clamp(Math.floor((x1 + dx * t) / NAV_CELL), 0, field.cols - 1);
+      const r = clamp(Math.floor((y1 + dy * t) / NAV_CELL), 0, field.rows - 1);
+      if (field.blocked[r * field.cols + c]) return false;
+    }
+    return true;
+  }
+
+  // 从流场中取下一步方向（梯度下降 + 前瞻拉直），若所在格被卡墙则先往最近可走格挪
   function getFlowStep(e, field) {
     if (!field) return null;
     const { cols, rows, blocked, dist } = field;
+    const walls = state && state.map ? state.map.walls : null;
     const c = clamp(Math.floor(e.x / NAV_CELL), 0, cols - 1);
     const r = clamp(Math.floor(e.y / NAV_CELL), 0, rows - 1);
     const idx = r * cols + c;
     if (blocked[idx] || dist[idx] < 0) {
-      const free = findNearestFreeCell(field, c, r, 4);
+      let free = findFlowExitCell(field, c, r, e, walls);
+      if (!free) free = findNearestFreeCell(field, c, r, 5, e.x, e.y, walls);
       if (!free) return null;
       const tx = free[0] * NAV_CELL + NAV_CELL * 0.5;
       const ty = free[1] * NAV_CELL + NAV_CELL * 0.5;
@@ -490,54 +561,74 @@ const RaidEngine = (() => {
     }
     const curD = dist[idx];
     if (curD <= 0) return null;
-    let bestIdx = -1;
-    let bestD = curD;
-    for (let dr = -1; dr <= 1; dr++) {
-      for (let dc = -1; dc <= 1; dc++) {
-        if (dr === 0 && dc === 0) continue;
-        const nr = r + dr, nc = c + dc;
-        if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) continue;
-        const ni = nr * cols + nc;
-        if (blocked[ni]) continue;
-        if (dr !== 0 && dc !== 0) {
-          // 不切墙角
-          if (blocked[r * cols + nc] || blocked[nr * cols + c]) continue;
-        }
-        const nd = dist[ni];
-        if (nd >= 0 && nd < bestD) {
-          bestD = nd;
-          bestIdx = ni;
+
+    // 沿梯度向前收集若干路点，再把最远的可直线到达的路点作为目标（抹平抖动的方块路径）
+    const path = [];
+    let cc = c, rr = r, cd = curD;
+    for (let step = 0; step < 10; step++) {
+      let bestIdx = -1;
+      let bestD = cd;
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (dr === 0 && dc === 0) continue;
+          const nr = rr + dr, nc = cc + dc;
+          if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) continue;
+          const ni = nr * cols + nc;
+          if (blocked[ni]) continue;
+          if (dr !== 0 && dc !== 0) {
+            if (blocked[rr * cols + nc] || blocked[nr * cols + cc]) continue;
+          }
+          const nd = dist[ni];
+          if (nd >= 0 && nd < bestD) {
+            bestD = nd;
+            bestIdx = ni;
+          }
         }
       }
+      if (bestIdx === -1) break;
+      const br = (bestIdx / cols) | 0;
+      const bc = bestIdx - br * cols;
+      path.push({ x: bc * NAV_CELL + NAV_CELL * 0.5, y: br * NAV_CELL + NAV_CELL * 0.5 });
+      cc = bc; rr = br; cd = bestD;
+      if (cd <= 0) break;
     }
-    if (bestIdx === -1) {
-      // 平级时朝 target 走
+
+    let target = path[0];
+    if (path.length > 1) {
+      for (let i = path.length - 1; i >= 0; i--) {
+        if (navLineClear(field, e.x, e.y, path[i].x, path[i].y)) { target = path[i]; break; }
+      }
+    }
+    if (!target) {
       const dx = (field.targetC + 0.5) * NAV_CELL - e.x;
       const dy = (field.targetR + 0.5) * NAV_CELL - e.y;
       const len = Math.hypot(dx, dy);
       return len > 1 ? { x: dx / len, y: dy / len } : null;
     }
-    const br = (bestIdx / cols) | 0;
-    const bc = bestIdx - br * cols;
-    const tx = bc * NAV_CELL + NAV_CELL * 0.5;
-    const ty = br * NAV_CELL + NAV_CELL * 0.5;
-    const dx = tx - e.x, dy = ty - e.y;
-    const len = Math.hypot(dx, dy) || 1;
-    return { x: dx / len, y: dy / len };
+    const dx = target.x - e.x, dy = target.y - e.y;
+    const len = Math.hypot(dx, dy);
+    return len > 0.5 ? { x: dx / len, y: dy / len } : null;
   }
 
   function updateNavFields(dt, p) {
-    if (!state || !state.navSmall || !state.navBig) return;
+    if (!state || !state.navSmall || !state.navMid || !state.navBig) return;
     state.navTimer -= dt;
-    const pc = clamp(Math.floor(p.x / NAV_CELL), 0, state.navSmall.cols - 1);
-    const pr = clamp(Math.floor(p.y / NAV_CELL), 0, state.navSmall.rows - 1);
-    const cellKey = pr * state.navSmall.cols + pc;
-    if (state.navTimer <= 0 || cellKey !== state.navPlayerCell) {
-      state.navTimer = 0.24;
-      state.navPlayerCell = cellKey;
-      computeFlowField(state.navSmall, p.x, p.y);
-      computeFlowField(state.navBig, p.x, p.y);
+    // 固定节奏刷新（玩家每跨一格就重算太费）；追踪时仍有直线视线/直接瞄准兜底
+    if (state.navTimer <= 0) {
+      state.navTimer = 0.28;
+      const walls = state.map.walls;
+      computeFlowField(state.navSmall, p.x, p.y, walls);
+      computeFlowField(state.navMid, p.x, p.y, walls);
+      computeFlowField(state.navBig, p.x, p.y, walls);
+      state.navVersion = (state.navVersion || 0) + 1;
     }
+  }
+
+  // 按怪物体型选导航网格：小怪 22 / 精英与蟹卫 28 / Boss 44，避免大体型穿不过门或卡门框
+  function getNavFieldFor(e) {
+    if (e.radius >= 38) return state.navBig;
+    if (e.radius >= 25) return state.navMid;
+    return state.navSmall;
   }
 
   // ==================== 启动一局搜打撤 ====================
@@ -613,6 +704,13 @@ const RaidEngine = (() => {
         alertBubble: 0,
         alertMem: 0,
         stuckTimer: 0,
+        navLock: 0,
+        flowTimer: 0,
+        flowCell: -1,
+        flowVer: -1,
+        flowDx: 0,
+        flowDy: 0,
+        flowHas: false,
         detourTimer: 0,
         detourDir: 1,
         hitFlash: 0,
@@ -685,7 +783,8 @@ const RaidEngine = (() => {
     const aMaxDur = armor.maxDurability || 100;
     const wDur = clamp(config.weaponDurability ?? wMaxDur, 0, wMaxDur);
     const aDur = clamp(config.armorDurability ?? aMaxDur, 0, aMaxDur);
-    const initMaxShield = aDur <= 0 ? 0 : (aDur / aMaxDur <= 0.30 ? Math.round(armor.maxShield * 0.65) : armor.maxShield);
+    const heroShieldMult = heroDef.shieldMult || 1;
+    const initMaxShield = aDur <= 0 ? 0 : Math.round((aDur / aMaxDur <= 0.30 ? armor.maxShield * 0.65 : armor.maxShield) * heroShieldMult);
 
     state = {
       raidSeed,
@@ -768,10 +867,12 @@ const RaidEngine = (() => {
       activeExtractZone: null,
       bannerTimer: 0,
       uiSyncAccum: 0,
-      navSmall: buildNavField(map.W, map.H, map.walls, 24),
-      navBig: buildNavField(map.W, map.H, map.walls, 36),
+      navSmall: buildNavField(map.W, map.H, map.walls, 22),
+      navMid: buildNavField(map.W, map.H, map.walls, 28),
+      navBig: buildNavField(map.W, map.H, map.walls, 44),
       navTimer: 0,
       navPlayerCell: -1,
+      navVersion: 0,
     };
 
     // 绑定窗口尺寸与输入
@@ -1090,9 +1191,9 @@ const RaidEngine = (() => {
       }
       spawnFloatText(p.x, p.y - 42, '📖 圣典结界 +32HP!', '#fbbf24', true);
     } else {
-      // 汐鲸 DeepSeek：鲸歌冲击波（清弹 + 击退晕眩 + 回 20 护盾）
-      const waveRadius = 245;
-      state.shockwaves.push({ x: p.x, y: p.y, r: 22, maxR: waveRadius, life: 0.48, maxLife: 0.48, color: s.skillColor });
+      // 汐鲸 DeepSeek：鲸歌震爆（大范围清弹 + 击退晕眩 2.6s + 回 36 护盾与 10 生命）
+      const waveRadius = 290;
+      state.shockwaves.push({ x: p.x, y: p.y, r: 22, maxR: waveRadius, life: 0.52, maxLife: 0.52, color: s.skillColor });
       let cleared = 0;
       state.bullets = state.bullets.filter(b => {
         if (!b.fromPlayer && Math.hypot(b.x - p.x, b.y - p.y) <= waveRadius) {
@@ -1106,13 +1207,14 @@ const RaidEngine = (() => {
         const dist = Math.hypot(e.x - p.x, e.y - p.y);
         if (dist <= waveRadius) {
           const ang = Math.atan2(e.y - p.y, e.x - p.x);
-          moveWithSlide(e, Math.cos(ang) * (e.isBoss ? 22 : 64), Math.sin(ang) * (e.isBoss ? 22 : 64), state.map.walls);
-          e.stunTimer = Math.max(e.stunTimer, e.isBoss ? 0.9 : 2.1);
-          damageEnemy(e, 38, true);
+          moveWithSlide(e, Math.cos(ang) * (e.isBoss ? 28 : 88), Math.sin(ang) * (e.isBoss ? 28 : 88), state.map.walls);
+          e.stunTimer = Math.max(e.stunTimer, e.isBoss ? 1.1 : 2.6);
+          damageEnemy(e, 55, true);
         }
       });
-      p.shield = Math.min(p.maxShield, p.shield + 20);
-      spawnFloatText(p.x, p.y - 40, cleared > 0 ? `🐳 鲸歌破弹 x${cleared}!` : '🐳 鲸歌冲击波!', s.skillColor);
+      p.shield = Math.min(p.maxShield, p.shield + 36);
+      p.hp = Math.min(p.maxHp, p.hp + 10);
+      spawnFloatText(p.x, p.y - 40, cleared > 0 ? `🐳 鲸歌冲击波 · 破弹x${cleared}!` : '🐳 鲸歌冲击波!', s.skillColor);
     }
 
     if (typeof Net !== 'undefined') {
@@ -1488,14 +1590,14 @@ const RaidEngine = (() => {
     const aRatio = p.armorMaxDurability > 0 ? p.armorDurability / p.armorMaxDurability : 1;
     const effReduce = aRatio <= 0 ? 0 : (aRatio <= 0.30 ? p.armor.dmgReduce * 0.55 : p.armor.dmgReduce);
     if (p.armorDurability > 0) {
-      p.armorDurability = Math.max(0, +(p.armorDurability - Math.max(0.45, rawDmg * 0.14)).toFixed(1));
+      p.armorDurability = Math.max(0, +(p.armorDurability - Math.max(0.35, rawDmg * 0.08)).toFixed(1));
       const newRatio = p.armorDurability / p.armorMaxDurability;
       if (newRatio <= 0) {
         p.maxShield = 0;
         p.shield = 0;
         if (callbacks.onToast) callbacks.onToast('🛡️ 警告！防具耐久已耗尽损坏，护盾与减伤失效！', 'warn', 3200);
       } else if (newRatio <= 0.30) {
-        p.maxShield = Math.round(p.armor.maxShield * 0.65);
+        p.maxShield = Math.round(p.armor.maxShield * 0.65 * ((state.heroDef && state.heroDef.shieldMult) || 1));
         p.shield = Math.min(p.shield, p.maxShield);
         if (!state.warnedLowArmDur) {
           state.warnedLowArmDur = true;
@@ -1504,7 +1606,8 @@ const RaidEngine = (() => {
       }
     }
 
-    let dmg = Math.max(2, Math.round(rawDmg * (1 - effReduce)));
+    const heroDmgMult = (state.heroDef && state.heroDef.dmgTakenMult) || 1;
+    let dmg = Math.max(2, Math.round(rawDmg * (1 - effReduce) * heroDmgMult));
     if (p.shield > 0) {
       const absorb = Math.min(p.shield, dmg);
       p.shield -= absorb;
@@ -1968,8 +2071,10 @@ const RaidEngine = (() => {
 
       const distToP = Math.hypot(p.x - e.x, p.y - e.y);
       const canSee = distToP < e.sight && hasLineOfSight(e.x, e.y, p.x, p.y, walls);
+      // 近身感知：就算被墙角挡住视线，贴脸也会被惊动并绕过来查看
+      const nearSense = distToP < Math.min(e.sight, e.isBoss ? 260 : 150);
 
-      if (canSee) {
+      if (canSee || nearSense) {
         e.alertMem = 5.0;
         if (e.state !== 'chase') {
           e.state = 'chase';
@@ -2020,8 +2125,28 @@ const RaidEngine = (() => {
           }
         }
 
-        // 计算移动意图：看见玩家时战术走位，被墙挡住时沿 BFS 流场绕门包抄！
+        // 计算移动意图：视线 + 流场双保险，直线被墙/门框挡住就沿 BFS 流场绕门包抄
         let mvx = 0, mvy = 0;
+        const navField = getNavFieldFor(e);
+        const flowC = clamp(Math.floor(e.x / NAV_CELL), 0, navField.cols - 1);
+        const flowR = clamp(Math.floor(e.y / NAV_CELL), 0, navField.rows - 1);
+        const flowCell = flowR * navField.cols + flowC;
+        let flow = null;
+        e.flowTimer = (e.flowTimer || 0) - dt;
+        if (e.flowTimer <= 0 || e.flowCell !== flowCell || e.flowVer !== (state.navVersion || 0)) {
+          const nf = getFlowStep(e, navField);
+          e.flowTimer = 0.16;
+          e.flowCell = flowCell;
+          e.flowVer = state.navVersion || 0;
+          e.flowHas = !!nf;
+          e.flowDx = nf ? nf.x : 0;
+          e.flowDy = nf ? nf.y : 0;
+          flow = nf;
+        } else if (e.flowHas) {
+          flow = { x: e.flowDx, y: e.flowDy };
+        }
+        const ux = (p.x - e.x) / (distToP || 1);
+        const uy = (p.y - e.y) / (distToP || 1);
         if (e.lungeTimer > 0) {
           e.lungeTimer -= dt;
           const lungeMult = e.isSecretBoss ? 2.6 : 2.35;
@@ -2036,26 +2161,38 @@ const RaidEngine = (() => {
             state.shockwaves.push({ x: e.x, y: e.y, r: 16, maxR: 160, life: 0.4, maxLife: 0.4, color: '#fbbf24' });
             if (Math.hypot(p.x - e.x, p.y - e.y) <= 150) damagePlayer(e.damage + 5);
           }
-        } else if (canSee) {
-          const idealDist = e.typeId === 'octo' ? 115 : e.isBoss ? 225 : e.typeId === 'crab' ? 185 : 200;
-          const moveFactor = distToP > idealDist ? 1 : distToP < idealDist * 0.55 ? -0.4 : 0.15;
-          const strafe = Math.sin(state.time * (e.enraged ? 3.6 : 2.6) + e.seed) * 0.62;
-          mvx = Math.cos(dirAng) * moveFactor - Math.sin(dirAng) * strafe;
-          mvy = Math.sin(dirAng) * moveFactor + Math.cos(dirAng) * strafe;
         } else {
-          const navField = e.radius >= 27 ? state.navBig : state.navSmall;
-          const flow = getFlowStep(e, navField);
-          if (flow) { mvx = flow.x; mvy = flow.y; }
-          else { mvx = Math.cos(dirAng); mvy = Math.sin(dirAng); }
-        }
-
-        // 卡墙自动脱困：朝侧向绕一步，再配合流场重新贴墙绕路
-        if (e.detourTimer > 0 && e.lungeTimer <= 0) {
-          e.detourTimer -= dt;
-          const ox = -mvy * e.detourDir;
-          const oy = mvx * e.detourDir;
-          mvx = ox * 0.9 + mvx * 0.25;
-          mvy = oy * 0.9 + mvy * 0.25;
+          const idealDist = e.typeId === 'octo' ? 115 : e.isBoss ? 225 : e.typeId === 'crab' ? 185 : 200;
+          const flowLen = flow ? Math.hypot(flow.x, flow.y) : 0;
+          const flowDot = flow && flowLen > 0 ? (flow.x * ux + flow.y * uy) / flowLen : -1;
+          let directOK = false;
+          if (canSee && (!flow || flowDot > 0.55)) {
+            // 探一步：前方没有墙体才允许直线压上，避免门框/墙角把怪卡住
+            const probe = canSee ? Math.min(42, Math.max(16, distToP * 0.45)) : 0;
+            directOK = probe > 0 && !circleHitsWalls(e.x + ux * probe, e.y + uy * probe, e.radius + 1, walls);
+          }
+          if (e.navLock > 0) {
+            e.navLock -= dt;
+            directOK = false;
+          }
+          if (canSee && directOK && distToP > idealDist) {
+            mvx = ux; mvy = uy;
+          } else if (canSee && directOK) {
+            const moveFactor = distToP < idealDist * 0.55 ? -0.45 : 0.08;
+            const strafe = Math.sin(state.time * (e.enraged ? 3.6 : 2.6) + e.seed) * 0.7;
+            mvx = ux * moveFactor - uy * strafe;
+            mvy = uy * moveFactor + ux * strafe;
+            if (circleHitsWalls(e.x + mvx * 36, e.y + mvy * 36, e.radius + 1, walls)) {
+              const sx = -mvx, sy = -mvy;
+              if (!circleHitsWalls(e.x + sx * 36, e.y + sy * 36, e.radius + 1, walls)) { mvx = sx; mvy = sy; }
+              else if (flow) { mvx = flow.x; mvy = flow.y; }
+              else { mvx = 0; mvy = 0; }
+            }
+          } else if (flow) {
+            mvx = flow.x; mvy = flow.y;
+          } else {
+            mvx = ux; mvy = uy;
+          }
         }
 
         const mvLen = Math.hypot(mvx, mvy);
@@ -2073,7 +2210,7 @@ const RaidEngine = (() => {
           e.angle = ang;
         }
 
-        // 卡住检测 & 自动侧移脱困
+        // 卡住检测：短暂强制走流场，避免一直顶着墙角
         if (e.lungeTimer <= 0) {
           const moved = Math.hypot(e.x - prevEX, e.y - prevEY);
           const expected = moveSpeed * dt;
@@ -2082,10 +2219,9 @@ const RaidEngine = (() => {
           } else {
             e.stuckTimer = Math.max(0, (e.stuckTimer || 0) - dt * 2);
           }
-          if (e.stuckTimer > 0.32) {
+          if (e.stuckTimer > 0.28) {
             e.stuckTimer = 0;
-            e.detourTimer = 0.45;
-            e.detourDir = Math.random() < 0.5 ? -1 : 1;
+            e.navLock = 0.7;
           }
         }
 
@@ -3009,7 +3145,8 @@ const RaidEngine = (() => {
         p.armorDurability = Math.min(p.armorMaxDurability, p.armorDurability + amount);
         state.warnedLowArmDur = p.armorDurability / p.armorMaxDurability <= 0.30;
         const aRatio = p.armorDurability / p.armorMaxDurability;
-        p.maxShield = aRatio <= 0 ? 0 : (aRatio <= 0.30 ? Math.round(p.armor.maxShield * 0.65) : p.armor.maxShield);
+        const shieldMult = (state.heroDef && state.heroDef.shieldMult) || 1;
+        p.maxShield = aRatio <= 0 ? 0 : Math.round((aRatio <= 0.30 ? p.armor.maxShield * 0.65 : p.armor.maxShield) * shieldMult);
         p.shield = Math.min(p.maxShield, p.shield + Math.round(amount * 0.4));
         spawnFloatText(p.x, p.y - 36, `🛡️ 防具耐久+${amount}`, '#4ade80');
       }

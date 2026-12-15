@@ -459,7 +459,7 @@ const App = (() => {
         }
       </div>
       <div style="font-size:12px;color:#475569;margin-bottom:10px;">
-        <strong>技能：</strong>${viewHero.skillDesc}
+        <strong>技能：</strong>${viewHero.skillDesc}${viewHero.passiveDesc ? `<br><strong>被动：</strong>${viewHero.passiveName || ''}${viewHero.passiveDesc}` : ''}
       </div>
 
       <div class="shop-grid">
@@ -822,7 +822,7 @@ const App = (() => {
               <strong style="font-size:15px;">${h.badge} ${h.name}</strong>
               <span class="map-tag" style="background:${h.accent};font-size:10px;">${h.codename}</span>
               <div style="font-size:11.5px;font-weight:900;color:#0369a1;">${h.skillIcon} ${h.skillName}</div>
-              <div style="font-size:11px;color:#475569;line-height:1.35;">${h.skillDesc}</div>
+              <div style="font-size:11px;color:#475569;line-height:1.35;">${h.skillDesc}${h.passiveDesc ? `<br><span style="color:#0369a1;">被动·${h.passiveName || ''}：${h.passiveDesc}</span>` : ''}</div>
               <button class="btn btn-sm btn-primary" style="width:100%;margin-top:4px;">选择 ${h.name}</button>
             </div>
           `;

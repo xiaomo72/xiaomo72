@@ -1,5 +1,5 @@
 // ==================== 《鲸渊搜打撤》核心数据配置 ====================
-const GAME_VERSION = '1.0.0';
+const GAME_VERSION = '1.1.0';
 const SAVE_KEY = 'whale_extract_save_v1';
 
 const RARITIES = {
@@ -21,10 +21,14 @@ const HEROES = [
     defaultSkin: 'azure',
     skillName: '鲸歌冲击波',
     skillIcon: '🐳',
-    skillCd: 11,
-    skillDesc: '震飞周围弹幕、击退晕眩敌人，并回复 20 点护盾。',
-    hpBonus: 0,
+    skillCd: 10,
+    skillDesc: '鲸歌冲击波：击退并晕眩周围敌人 2.6 秒、清除弹幕，回复 36 护盾与 10 生命。',
+    hpBonus: 20,
     speedBonus: 1.0,
+    passiveName: '潮汐庇护',
+    passiveDesc: '护盾上限 +15%，受到的伤害降低 10%。',
+    shieldMult: 1.15,
+    dmgTakenMult: 0.90,
     accent: '#38bdf8',
     lines: [
       '指挥官，今天也一起去浅海摸个大红回来吧～🐳✨',
@@ -705,7 +709,7 @@ const ENEMY_TYPES = {
     radius: 20,
     fireRate: 0.88,
     burstCount: 2,
-    damage: 17,
+    damage: 15,
     bulletSpeed: 305,
     range: 410,
     sight: 540,
@@ -721,7 +725,7 @@ const ENEMY_TYPES = {
     speed: 180,
     radius: 22,
     fireRate: 1.08,
-    damage: 14,
+    damage: 12,
     pellets: 5,
     spread: 0.34,
     bulletSpeed: 320,
@@ -740,7 +744,7 @@ const ENEMY_TYPES = {
     speed: 112,
     radius: 27,
     fireRate: 0.60,
-    damage: 21,
+    damage: 18,
     pellets: 3,
     spread: 0.20,
     bulletSpeed: 340,
@@ -759,7 +763,7 @@ const ENEMY_TYPES = {
     speed: 158,
     radius: 25,
     fireRate: 0.96,
-    damage: 16,
+    damage: 14,
     pellets: 4,
     spread: 0.24,
     bulletSpeed: 315,
@@ -779,7 +783,7 @@ const ENEMY_TYPES = {
     speed: 132,
     radius: 44,
     fireRate: 0.66,
-    damage: 24,
+    damage: 22,
     pellets: 3,
     spread: 0.16,
     bulletSpeed: 360,
@@ -798,7 +802,7 @@ const ENEMY_TYPES = {
     speed: 154,
     radius: 40,
     fireRate: 0.60,
-    damage: 27,
+    damage: 24,
     pellets: 5,
     spread: 0.22,
     bulletSpeed: 380,

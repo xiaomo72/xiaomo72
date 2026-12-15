@@ -2,7 +2,7 @@
 const Music=(()=>{
   const scenes={
     harbor:['harbor',1],shallow_station:['bay',1],frost_dock:['frost',1],abyss_ruins:['ruins',1],
-    elite:['elite',1],boss:['boss',.93],secret:['boss',.78],extract:['elite',1.09]
+    elite:['elite',1],boss:['boss',.93],secret:['secret',1],extract:['elite',1.05]
   };
   let volume=30;
   try{const v=localStorage.getItem('whale.music.v1');if(v!==null&&Number.isFinite(+v))volume=Math.max(0,Math.min(100,+v));}catch{}

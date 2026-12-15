@@ -3,13 +3,15 @@ const GAME_VERSION = '1.1.0';
 const SAVE_KEY = 'whale_extract_save_v1';
 
 const RARITIES = {
-  common:   { id: 'common',   name: '普通', color: '#94a3b8', bg: '#f1f5f9', border: '#cbd5e1', glow: 'rgba(148,163,184,0.35)', inspectTime: 0.35, pitch: 380 },
-  uncommon: { id: 'uncommon', name: '精良', color: '#10b981', bg: '#ecfdf5', border: '#6ee7b7', glow: 'rgba(16,185,129,0.45)',  inspectTime: 0.45, pitch: 460 },
-  rare:     { id: 'rare',     name: '稀有', color: '#3b82f6', bg: '#eff6ff', border: '#93c5fd', glow: 'rgba(59,130,246,0.55)',  inspectTime: 0.60, pitch: 560 },
-  epic:     { id: 'epic',     name: '史诗', color: '#a855f7', bg: '#faf5ff', border: '#d8b4fe', glow: 'rgba(168,85,247,0.65)',  inspectTime: 0.80, pitch: 680 },
-  legend:   { id: 'legend',   name: '大金', color: '#f59e0b', bg: '#fffbeb', border: '#fcd34d', glow: 'rgba(245,158,11,0.75)',  inspectTime: 1.05, pitch: 820 },
-  mythic:   { id: 'mythic',   name: '大红', color: '#ef4444', bg: '#fef2f2', border: '#fca5a5', glow: 'rgba(239,68,68,0.85)',   inspectTime: 1.35, pitch: 980 },
+  common:    { id: 'common',    name: '普通',     color: '#94a3b8', bg: '#f1f5f9', border: '#cbd5e1', glow: 'rgba(148,163,184,0.35)', inspectTime: 0.35, pitch: 380 },
+  uncommon:  { id: 'uncommon',  name: '精良',     color: '#10b981', bg: '#ecfdf5', border: '#6ee7b7', glow: 'rgba(16,185,129,0.45)',  inspectTime: 0.45, pitch: 460 },
+  rare:      { id: 'rare',      name: '稀有',     color: '#3b82f6', bg: '#eff6ff', border: '#93c5fd', glow: 'rgba(59,130,246,0.55)',  inspectTime: 0.60, pitch: 560 },
+  epic:      { id: 'epic',      name: '史诗',     color: '#a855f7', bg: '#faf5ff', border: '#d8b4fe', glow: 'rgba(168,85,247,0.65)',  inspectTime: 0.80, pitch: 680 },
+  legend:    { id: 'legend',    name: '✦ 大金',   color: '#d97706', bg: 'linear-gradient(155deg,#fffef2,#fef3c7 55%,#fde68a)', border: '#f59e0b', glow: 'rgba(245,158,11,0.75)', inspectTime: 1.05, pitch: 820 },
+  mythic:    { id: 'mythic',    name: '🔥 大红',  color: '#dc2626', bg: 'linear-gradient(150deg,#3d0814,#6c1022 52%,#26060d)', border: '#fb7185', glow: 'rgba(239,68,68,0.92)',  inspectTime: 1.45, pitch: 980 },
+  prismatic: { id: 'prismatic', name: '🌈 幻彩',  color: '#ec4899', bg: 'linear-gradient(145deg,#2b0f5e,#142b64 48%,#580d3a)', border: '#f472b6', glow: 'rgba(236,72,153,0.98)', inspectTime: 2.05, pitch: 1180 },
 };
+const RARITY_ORDER = { prismatic: 7, mythic: 6, legend: 5, epic: 4, rare: 3, uncommon: 2, common: 1 };
 
 const HEROES = [
   {
@@ -631,10 +633,10 @@ const SAFEBOXES = [
 ];
 
 const WHALE_RELICS = [
-  {id:'whale_tiara',name:'鲸鱼娘的初潮星冠',icon:'👑',rarity:'mythic',relic:true,value:18880000,
-   desc:'汐鲸第一次唤醒潮汐时戴的银冠。月光落下，七颗星砂便随海浪依次亮起。'},
-  {id:'whale_song',name:'鲸鱼娘的心音海螺',icon:'🐚',rarity:'mythic',relic:true,value:18880000,
-   desc:'汐鲸把第一首鲸歌藏进了螺壳。贴近耳畔，能听到远方归航的汽笛。'},
+  {id:'whale_tiara',name:'鲸鱼娘的初潮星冠',icon:'👑',rarity:'prismatic',relic:true,value:28320000,
+   desc:'【幻彩至宝】汐鲸第一次唤醒潮汐时戴的星穹银冠。月光落下，七颗星砂便随虹浪依次亮起。'},
+  {id:'whale_song',name:'鲸鱼娘的心音海螺',icon:'🐚',rarity:'prismatic',relic:true,value:28320000,
+   desc:'【幻彩至宝】汐鲸把第一首鲸歌藏进了螺壳。贴近耳畔，能听到跨越极光海的归航汽笛。'},
 ];
 // 32 位均匀整数只取整百万区间，避免取模偏差。
 function relicHit(random) {

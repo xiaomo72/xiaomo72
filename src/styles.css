@@ -1808,3 +1808,280 @@ button.loot-pic:focus-visible {outline:3px solid #0cd4cf;outline-offset:2px}
 body.compact-landscape .hud-edit-panel{top:6px;width:min(86%,580px);padding:8px 10px;max-height:56%}
 body.compact-landscape .hud-edit-tip{display:none}
 
+/* ==================== 高阶品质分级特效：大金 / 大红 / 幻彩至宝 ==================== */
+.loot-val { color: #b45309; }
+.loot-desc { color: #475569; }
+.loot-slot-card { position: relative; overflow: hidden; }
+.loot-tile > *, .loot-slot-card > *, .display-case > * { position: relative; z-index: 1; }
+
+/* 🟡 大金 (legend)：温润浅暖金丝绸 + 柔和斜向金辉 */
+.loot-tile.legend,
+.loot-slot-card.legend {
+  background: linear-gradient(155deg, #fffef2 0%, #fef3c7 58%, #fde68a 100%) !important;
+  border-color: #f59e0b !important;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.85), 0 0 10px rgba(245,158,11,0.34);
+}
+.loot-tile.legend::after,
+.loot-slot-card.legend::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 28%, rgba(255,255,255,0.62) 48%, rgba(253,224,71,0.36) 54%, transparent 72%);
+  transform: translateX(-135%);
+  animation: goldSheen 3.8s ease-in-out infinite;
+}
+.loot-tile.legend .loot-name,
+.loot-slot-card.legend .loot-name { color: #78350f; }
+.loot-tile.legend .loot-val,
+.loot-slot-card.legend .loot-val { color: #b45309; }
+.loot-tile.legend .loot-pic,
+.loot-slot-card.legend .loot-pic { box-shadow: 0 0 0 1.5px #fbbf24, 0 2px 8px rgba(245,158,11,0.45); }
+.loot-badge.legend {
+  background: linear-gradient(135deg, #f59e0b, #b45309) !important;
+  border: 1px solid #fef08a;
+  color: #fffbeb;
+  box-shadow: 0 1px 6px rgba(245,158,11,0.45);
+}
+
+/* 🔴 大红 (mythic)：深绯暗红黑金丝绒底 + 顶边赤金光带 + 炽红呼吸脉冲 + 红金扫光 */
+.loot-tile.mythic,
+.loot-slot-card.mythic {
+  background:
+    radial-gradient(circle at 85% 15%, rgba(251,113,133,0.34), transparent 55%),
+    linear-gradient(150deg, #3b0714 0%, #6d0f23 50%, #24050c 100%) !important;
+  border: 2.3px solid #fb7185 !important;
+  color: #fff1f2;
+  animation: mythicFlare 2s ease-in-out infinite;
+}
+.loot-tile.mythic::before,
+.loot-slot-card.mythic::before {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; top: 0; height: 3px;
+  pointer-events: none;
+  z-index: 2;
+  background: linear-gradient(90deg, #f43f5e, #fde047, #fb7185, #f59e0b, #f43f5e);
+  background-size: 200% 100%;
+  animation: mythicRibbon 2.6s linear infinite;
+}
+.loot-tile.mythic::after,
+.loot-slot-card.mythic::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 22%, rgba(254,205,211,0.28) 44%, rgba(253,224,71,0.42) 52%, transparent 74%);
+  transform: translateX(-140%);
+  animation: mythicSweep 2.5s ease-in-out infinite;
+}
+.loot-tile.mythic .loot-name,
+.loot-slot-card.mythic .loot-name { color: #fff1f2; text-shadow: 0 1px 4px rgba(0,0,0,0.55); }
+.loot-tile.mythic .loot-desc { color: #fecdd3; }
+.loot-tile.mythic .loot-val,
+.loot-slot-card.mythic .loot-val { color: #fde047; text-shadow: 0 0 8px rgba(250,204,21,0.55); }
+.loot-tile.mythic .loot-pic,
+.loot-slot-card.mythic .loot-pic {
+  box-shadow: 0 0 0 2px #fda4af, 0 0 12px rgba(244,63,94,0.75);
+}
+.loot-badge.mythic {
+  background: linear-gradient(135deg, #ef4444 0%, #991b1b 55%, #f59e0b 100%) !important;
+  border: 1px solid #fde047;
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.45);
+  box-shadow: 0 0 10px rgba(239,68,68,0.65);
+}
+
+/* 🌈 幻彩·至宝 (prismatic)：流动全息七彩霓虹边框 + 深海极光星云底 + 棱镜虹光扫过 */
+.loot-tile.prismatic,
+.loot-slot-card.prismatic,
+.display-case.prismatic {
+  position: relative;
+  overflow: hidden;
+  border: 2.5px solid transparent !important;
+  background:
+    radial-gradient(circle at 18% 12%, rgba(56,189,248,0.34), transparent 52%),
+    radial-gradient(circle at 86% 85%, rgba(244,114,182,0.34), transparent 54%),
+    linear-gradient(145deg, #1b0d42 0%, #0f2557 50%, #3d0c3a 100%) padding-box,
+    linear-gradient(125deg, #ff4d94, #facc15, #34d399, #38bdf8, #a855f7, #ff4d94) border-box !important;
+  background-size: 100% 100%, 100% 100%, 100% 100%, 280% 280% !important;
+  color: #f8fafc;
+  animation: prismBorderFlow 3.4s linear infinite, prismHalo 2.6s ease-in-out infinite;
+}
+.loot-tile.prismatic::after,
+.loot-slot-card.prismatic::after,
+.display-case.prismatic::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 18%,
+    rgba(255,95,158,0.28) 36%,
+    rgba(250,204,21,0.34) 44%,
+    rgba(52,211,153,0.32) 52%,
+    rgba(56,189,248,0.36) 60%,
+    rgba(192,132,252,0.28) 68%,
+    transparent 84%
+  );
+  transform: translateX(-145%);
+  animation: prismSweep 2.4s ease-in-out infinite;
+}
+.loot-tile.prismatic .loot-name,
+.loot-slot-card.prismatic .loot-name,
+.display-case.prismatic b { color: #ffffff; text-shadow: 0 0 10px rgba(125,211,252,0.7); }
+.loot-tile.prismatic .loot-desc,
+.display-case.prismatic small { color: #e0f2fe; }
+.loot-tile.prismatic .loot-val,
+.loot-slot-card.prismatic .loot-val,
+.display-case.prismatic .loot-val {
+  background: linear-gradient(90deg, #fde047, #6ee7b7, #7dd3fc, #f9a8d4, #fde047);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-weight: 900;
+  animation: prismTextFlow 3s linear infinite;
+}
+.loot-tile.prismatic .loot-pic,
+.loot-slot-card.prismatic .loot-pic,
+.display-case.prismatic .loot-pic {
+  box-shadow: 0 0 0 2px #7dd3fc, 0 0 14px rgba(244,114,182,0.8), 0 0 22px rgba(56,189,248,0.5);
+}
+.loot-badge.prismatic {
+  background: linear-gradient(115deg, #ec4899, #f59e0b, #10b981, #0ea5e9, #8b5cf6, #ec4899) !important;
+  background-size: 260% 260% !important;
+  border: 1px solid rgba(255,255,255,0.88);
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(15,23,42,0.75);
+  box-shadow: 0 0 12px rgba(236,72,153,0.72);
+  animation: prismBorderFlow 3s linear infinite;
+}
+
+/* 展柜分级底座：大金 / 大红 / 幻彩 */
+.display-case { position: relative; overflow: hidden; }
+.display-case.legend {
+  background: radial-gradient(ellipse at top, #78480a, #2d1b06 82%);
+  border: 2px solid #fbbf24;
+  box-shadow: 0 0 14px rgba(245,158,11,0.38);
+}
+.display-case.legend .loot-val { color: #fde68a; }
+.display-case.mythic {
+  background: radial-gradient(ellipse at top, #8c1229, #2b0610 82%);
+  border: 2.2px solid #fb7185;
+  box-shadow: 0 0 18px rgba(239,68,68,0.55);
+  animation: mythicFlare 2.2s ease-in-out infinite;
+}
+.display-case.mythic .loot-val { color: #fde047; }
+.relic-pair .display-case.prismatic { padding: 12px; justify-content: flex-start; }
+
+/* 大图预览弹窗 (#artDialog) 分级辉光 */
+#artDialog[data-rarity="legend"] {
+  border: 2.5px solid #fbbf24;
+  box-shadow: 0 0 0 2px rgba(251,191,36,0.35), 0 18px 46px rgba(180,83,9,0.55);
+}
+#artDialog[data-rarity="mythic"] {
+  border: 2.5px solid #fb7185;
+  box-shadow: 0 0 0 3px rgba(239,68,68,0.45), 0 0 32px rgba(239,68,68,0.65);
+}
+#artDialog[data-rarity="mythic"] .art-copy {
+  background: linear-gradient(145deg, #4f0a1b, #1c050c);
+}
+#artDialog[data-rarity="prismatic"] {
+  border: 3px solid transparent;
+  background:
+    linear-gradient(#091b33, #091b33) padding-box,
+    linear-gradient(125deg, #ff4d94, #facc15, #34d399, #38bdf8, #a855f7, #ff4d94) border-box;
+  background-size: 100% 100%, 280% 280%;
+  animation: prismBorderFlow 3.2s linear infinite, prismHalo 2.6s ease-in-out infinite;
+}
+#artDialog[data-rarity="prismatic"] .art-copy {
+  background: linear-gradient(145deg, #251052, #102552 52%, #470e39);
+}
+
+/* 出货 Toast 与撤离印章分级 */
+.toast.legend {
+  background: linear-gradient(90deg, #fffbeb, #fef3c7);
+  border-color: #f59e0b;
+  color: #92400e;
+  box-shadow: 0 4px 16px rgba(245,158,11,0.42);
+}
+.toast.mythic {
+  background: linear-gradient(100deg, #450a18, #881337 55%, #5c1218);
+  border-color: #fde047;
+  color: #fff1f2;
+  font-size: 14.5px;
+  box-shadow: 0 0 0 2px rgba(239,68,68,0.55), 0 8px 24px rgba(185,28,28,0.6);
+}
+.toast.prismatic {
+  border: 2.5px solid transparent;
+  background:
+    linear-gradient(105deg, #1e0b46, #0f2c66 50%, #4b0d3e) padding-box,
+    linear-gradient(120deg, #ff4d94, #facc15, #34d399, #38bdf8, #a855f7, #ff4d94) border-box;
+  background-size: 100% 100%, 260% 260%;
+  color: #ffffff;
+  font-size: 15px;
+  text-shadow: 0 1px 6px rgba(56,189,248,0.75);
+  animation: popIn 0.2s ease, prismBorderFlow 2.6s linear infinite, prismHalo 2.2s ease-in-out infinite;
+}
+.million-stamp.mythic-stamp {
+  background: linear-gradient(120deg, #991b1b, #ef4444, #f59e0b);
+  color: #fffbeb;
+  border-color: #fde047;
+}
+.million-stamp.prismatic-stamp {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(115deg, #ec4899, #f59e0b, #10b981, #0ea5e9, #8b5cf6, #ec4899) padding-box,
+    linear-gradient(115deg, #ffffff, #fde047, #7dd3fc) border-box;
+  background-size: 260% 260%, 100% 100%;
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(15,23,42,0.75);
+  animation: prismBorderFlow 2.8s linear infinite;
+}
+
+@keyframes goldSheen {
+  0%, 55% { transform: translateX(-135%); }
+  100% { transform: translateX(145%); }
+}
+@keyframes mythicRibbon {
+  to { background-position: 200% 0; }
+}
+@keyframes mythicSweep {
+  0%, 35% { transform: translateX(-140%); }
+  100% { transform: translateX(150%); }
+}
+@keyframes mythicFlare {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(239,68,68,0.78), 0 0 14px rgba(239,68,68,0.58); }
+  50% { box-shadow: 0 0 0 3px rgba(253,224,71,0.92), 0 0 22px rgba(244,63,94,0.88); }
+}
+@keyframes prismBorderFlow {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+@keyframes prismSweep {
+  0%, 25% { transform: translateX(-145%); }
+  100% { transform: translateX(155%); }
+}
+@keyframes prismTextFlow {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 220% 50%; }
+}
+@keyframes prismHalo {
+  0%, 100% { box-shadow: 0 0 14px rgba(244,114,182,0.72), 0 0 26px rgba(56,189,248,0.45); }
+  50% { box-shadow: 0 0 18px rgba(52,211,153,0.78), 0 0 30px rgba(168,85,247,0.68); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loot-tile.legend::after, .loot-slot-card.legend::after,
+  .loot-tile.mythic, .loot-slot-card.mythic, .loot-tile.mythic::before, .loot-tile.mythic::after,
+  .loot-tile.prismatic, .loot-slot-card.prismatic, .display-case.prismatic,
+  .loot-tile.prismatic::after, .loot-slot-card.prismatic::after, .display-case.prismatic::after,
+  .loot-badge.prismatic, .loot-tile.prismatic .loot-val, .display-case.prismatic .loot-val,
+  .toast.prismatic, .million-stamp.prismatic-stamp, #artDialog[data-rarity="prismatic"] {
+    animation: none !important;
+  }
+}
+
+

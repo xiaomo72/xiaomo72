@@ -1517,21 +1517,27 @@ const RaidEngine = (() => {
     if (!c) return;
     let moved = 0;
     const takenUids = [];
-    for (let i = c.items.length - 1; i >= 0; i--) {
-      const it = c.items[i];
-      if (!it.revealed) continue;
-      // 大红/大金优先自动塞安全箱！
-      if ((it.rarity === 'mythic' || it.rarity === 'legend') && state.safe.length < state.safeboxSlots) {
-        c.items.splice(i, 1);
+    // 按稀有度与估值从高到低依次装包，确保幻彩/大红优先锁入安全箱
+    const indices = c.items
+      .map((it, idx) => ({ it, idx }))
+      .filter(x => x.it.revealed)
+      .sort((a, b) => ((RARITY_ORDER[b.it.rarity] || 0) - (RARITY_ORDER[a.it.rarity] || 0)) || (b.it.value - a.it.value));
+    const takenSet = new Set();
+    for (const { it, idx } of indices) {
+      if ((it.rarity === 'prismatic' || it.rarity === 'mythic' || it.rarity === 'legend') && state.safe.length < state.safeboxSlots) {
         state.safe.push(it);
         takenUids.push(it.uid);
+        takenSet.add(idx);
         moved++;
       } else if (state.bag.length < state.backpackSlots) {
-        c.items.splice(i, 1);
         state.bag.push(it);
         takenUids.push(it.uid);
+        takenSet.add(idx);
         moved++;
       }
+    }
+    if (takenSet.size > 0) {
+      c.items = c.items.filter((_, idx) => !takenSet.has(idx));
     }
     if (moved > 0) {
       SFX.pickup();
@@ -2408,8 +2414,43 @@ const RaidEngine = (() => {
               it.revealed = true;
               SFX.lootReveal(it.rarity);
               changed = true;
-              if (it.rarity === 'mythic' || it.rarity === 'legend') {
-                state.player.joyFlash = 2.6;
+              if (it.rarity === 'prismatic' || it.rarity === 'mythic' || it.rarity === 'legend') {
+                state.player.joyFlash = it.rarity === 'prismatic' ? 4.2 : it.rarity === 'mythic' ? 3.2 : 2.2;
+                const fx = state.player.x, fy = state.player.y;
+                if (it.rarity === 'prismatic') {
+                  const prismColors = ['#ff5f9e', '#fbbf24', '#34d399', '#38bdf8', '#a855f7', '#ffffff'];
+                  state.camera.shake = Math.max(state.camera.shake, 11);
+                  state.shockwaves.push(
+                    { x: fx, y: fy, r: 14, maxR: 260, life: 0.72, maxLife: 0.72, color: '#f472b6' },
+                    { x: fx, y: fy, r: 10, maxR: 200, life: 0.58, maxLife: 0.58, color: '#38bdf8' },
+                    { x: fx, y: fy, r: 6,  maxR: 140, life: 0.44, maxLife: 0.44, color: '#fde047' },
+                  );
+                  for (let k = 0; k < 34; k++) {
+                    const ang = (Math.PI * 2 * k) / 34 + rand(-0.1, 0.1);
+                    const spd = rand(95, 250);
+                    spawnParticle(fx, fy, Math.cos(ang) * spd, Math.sin(ang) * spd, rand(4.5, 8.5), prismColors[k % prismColors.length], rand(0.65, 1.15), 'star');
+                  }
+                  spawnFloatText(fx, fy - 48, `🌈 幻彩至宝 · ${it.name}!`, '#f472b6');
+                } else if (it.rarity === 'mythic') {
+                  state.camera.shake = Math.max(state.camera.shake, 7);
+                  state.shockwaves.push(
+                    { x: fx, y: fy, r: 12, maxR: 195, life: 0.55, maxLife: 0.55, color: '#ef4444' },
+                    { x: fx, y: fy, r: 8,  maxR: 135, life: 0.42, maxLife: 0.42, color: '#fde047' },
+                  );
+                  for (let k = 0; k < 22; k++) {
+                    const ang = (Math.PI * 2 * k) / 22 + rand(-0.12, 0.12);
+                    const spd = rand(80, 190);
+                    spawnParticle(fx, fy, Math.cos(ang) * spd, Math.sin(ang) * spd, rand(4, 7.5), k % 3 === 0 ? '#fde047' : '#fb7185', rand(0.55, 0.9), 'star');
+                  }
+                  spawnFloatText(fx, fy - 44, `🔥 出大红 · ${it.name}!`, '#fb7185');
+                } else {
+                  state.shockwaves.push({ x: fx, y: fy, r: 10, maxR: 115, life: 0.36, maxLife: 0.36, color: '#fbbf24' });
+                  for (let k = 0; k < 12; k++) {
+                    const ang = (Math.PI * 2 * k) / 12;
+                    spawnParticle(fx, fy, Math.cos(ang) * rand(60, 125), Math.sin(ang) * rand(60, 125), rand(3.5, 6), '#fbbf24', 0.55, 'star');
+                  }
+                  spawnFloatText(fx, fy - 40, `✦ 出大金 · ${it.name}`, '#fbbf24');
+                }
                 if (callbacks.onRareDrop) callbacks.onRareDrop(it);
               }
             }

@@ -271,7 +271,13 @@ const SFX = (() => {
     },
 
     inspectTick(rarityId = 'common') {
-      if (rarityId === 'mythic' || rarityId === 'legend') {
+      if (rarityId === 'prismatic') {
+        this.heartbeat();
+        tone(1174.66, 0.08, 'sine', 0.055, 1567.98, 0.03);
+      } else if (rarityId === 'mythic') {
+        this.heartbeat();
+        tone(164.81, 0.09, 'triangle', 0.06, 130.81, 0.02);
+      } else if (rarityId === 'legend') {
         this.heartbeat();
       } else {
         tone(680, 0.035, 'sine', 0.045, 740);
@@ -279,7 +285,15 @@ const SFX = (() => {
     },
 
     lootReveal(rarityId) {
-      if (rarityId === 'mythic') {
+      if (rarityId === 'prismatic') {
+        // Celestial Prismatic Relic fanfare!
+        tone(130.81, 0.72, 'triangle', 0.12, 261.63);
+        tone(196.00, 0.65, 'sine', 0.08, 392.00, 0.04);
+        [523.25, 659.25, 783.99, 987.77, 1046.5, 1318.5, 1567.98, 1975.53, 2093.0].forEach((f, i) => {
+          tone(f, 0.64, 'triangle', 0.12, f * 1.015, i * 0.052);
+          tone(f * 2, 0.42, 'sine', 0.06, f * 2.01, i * 0.052 + 0.025);
+        });
+      } else if (rarityId === 'mythic') {
         // Radiant anime SSR / Red Loot fanfare!
         tone(130.81, 0.45, 'triangle', 0.10, 261.63);
         [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98, 2093].forEach((f, i) => {

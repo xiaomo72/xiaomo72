@@ -20,6 +20,10 @@ assert.equal(H.earned(s).filter(g=>g.top).length,3);
 assert.equal(s.stats.locks,404);
 assert.equal(s.stats.duoRuns,101);
 assert.equal(defs.length,2);
+for(const relic of defs){
+  assert.equal(relic.rarity,'prismatic');
+  assert.equal(relic.value,28320000);
+}
 const word=x=>x/4294967296;
 let seq=[4294967295,1000000];
 assert(relicHit(()=>word(seq.shift())));

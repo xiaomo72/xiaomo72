@@ -4,19 +4,68 @@ const Art = (() => {
     return SKINS.find(s => s.id === skinId) || SKINS[0];
   }
 
-  // One decoded atlas shared by the lobby, previews and every player.
-  const wardrobe=typeof WARDROBE_URL==='string' && typeof Image!=='undefined' ? new Image() : null;
-  if(wardrobe){
-    wardrobe.src=WARDROBE_URL;
-    document.documentElement.style.setProperty('--wardrobe','url("'+WARDROBE_URL+'")');
+  // The lobby and the raid share the same expressions and movement beats.
+  const poses={
+    azure:         ['提裙招手',3.4, 5,-26,  9,  8,1.02,  0,'wave'],
+    butler:        ['抚胸行礼',4.5,-7, 18, 27,  4, .82, -7,'bow'],
+    sakura:        ['侧身比心',2.6, 9, 26,-38, 10,1.00,  6,'petal'],
+    aurora:        ['踏月轻浮',4.1,-5, 14,-24,  6, .86,  0,'moon'],
+    royal:         ['昂首屈膝',3.8, 4,-13, 19,  7, .92, -4,'crown'],
+    gpt_lotus:     ['舒袖凝神',5.0, 6, 28,-16,  6, .94,  3,'lotus'],
+    gpt_eclipse:   ['侧目蓄势',3.6,-8,-22, 13,  9, .72,-12,'flame'],
+    gem_star:      ['探头摆尾',2.9,11, 34, 10, 11,1.04,  8,'star'],
+    gem_candy:     ['猫爪蹦跳',2.2,-9, 32,-30, 12,1.08,  4,'heart'],
+    claude_amber:  ['低头阅卷',4.8, 8,-10, 30,  7, .89,  6,'page'],
+    claude_crimson:['挥袖号令',3.2,-4, 45,-10,  8, .76, -9,'seal']
+  };
+  function profile(s){
+    const [label,period,tilt,left,right,pace,openness,slant,key]=poses[s.id];
+    return {label,period,tilt,left,right,pace,openness,slant,key};
   }
-
+  function motion(s,t,moving,dash){
+    const a=profile(s),phase=t*2*Math.PI/a.period;
+    const sin=Math.sin, cos=Math.cos, wave=sin(phase), pulse=Math.max(0,wave)**4;
+    const step=sin(t*a.pace), stride=moving?step:0;
+    const flying=a.key==='moon'||a.key==='lotus';
+    const spring=a.key==='heart'||a.key==='petal';
+    const runningLift=flying?1.6*step-2:1.4-(spring?4.5:3)*Math.abs(step);
+    let lift=wave, nod=wave, lean=0, wrist=wave;
+    switch(a.key){
+      case 'wave': wrist=sin(phase*3)*pulse; lean=wave*1.3;break;
+      case 'bow': lift=3*pulse; nod=pulse; lean=2*pulse; wrist=-pulse;break;
+      case 'petal': lift=-Math.abs(wave)*2;lean=2*wave;nod=sin(phase*2);break;
+      case 'moon': lift=3*wave;nod=cos(phase);wrist=-wave;break;
+      case 'crown': lift=2*pulse-1;nod=-cos(phase);lean=-pulse;break;
+      case 'lotus': lift=2*cos(phase);wrist=sin(phase+.8);break;
+      case 'flame': lean=2*pulse;nod=pulse;wrist=-pulse;break;
+      case 'star': lean=2.4*wave;nod=sin(phase+.6);wrist=sin(phase*2);break;
+      case 'heart': lift=-4*pulse;nod=cos(phase);wrist=sin(phase*2);break;
+      case 'page': nod=pulse;lift=1.6*pulse;wrist=cos(phase);break;
+      case 'seal': wrist=2*pulse;lean=-1.5*pulse;nod=-wave;break;
+    }
+    return {...a,phase,wrist,lean:dash?4:moving?1:lean,
+      bob:dash?2:moving?runningLift:lift,
+      tiltRad:(dash?12:moving?stride*4:a.tilt*nod)*Math.PI/180,
+      stride:flying?stride*.35:stride,tail:sin((moving?t*a.pace:phase*2)-.5)*(a.key==='star' ? .54:.29)};
+  }
+  function pupil(key){
+    switch(key){
+      case 'wave': return 'M-4 1Q-2 -2 0 1T4 1Q1 6 -4 1';
+      case 'bow': return 'M0 -5L3 0L0 5L-3 0Z';
+      case 'petal':return 'M0 4Q-8 -1 -3 -4Q0 -5 0 -2Q1 -5 4 -4Q7 -1 0 4';
+      case 'moon': return 'M2 -5A5 5 0 1 0 5 2Q-3 3 2 -5';
+      case 'crown':return 'M-5 -3L-2 0L0 -4L2 0L5 -3L4 3H-4Z';
+      case 'lotus':return 'M0 4Q-6 0 -4 -3L-1 0L0 -5L1 0L4 -3Q6 0 0 4';
+      case 'flame':return 'M0 5Q-5 2 -1 -5Q0 -1 3 -2Q5 2 0 5';
+      case 'star':return 'M0 -6L1 -1L6 0L1 1L0 6L-1 1L-6 0L-1 -1Z';
+      case 'heart':return 'M0 4C-10 -2 -3 -7 0 -3C3 -7 10 -2 0 4';
+      case 'page':return 'M-4 -3L0 -1L4 -3V2L0 4L-4 2Z';
+      case 'seal':return 'M-1 -5H1V-1H4V1H1V5H-1V1H-4V-1H-1Z';
+    }
+  }
   function renderWhalePortraitSVG(skinId = 'azure', mood = 'default') {
     const s = getSkin(skinId);
-    if(wardrobe){
-      const mark=({cheer:'🎉',sparkle:'✨',worried:'💧',combat:'⚡',wink:'💕',smug:'👑',cool:'❄️',cat:'🐾'})[mood]||'';
-      return `<span class="whale-svg costume" role="img" aria-label="${s.name}" style="--glow:${s.skillColor};background-position:${s.frame%4*100/3}% ${Math.floor(s.frame/4)*50}%"><i>${mark}</i></span>`;
-    }
+    const pose=profile(s);
     const heroId = s.heroId || 'whale';
     const expr = (!mood || mood === 'default' || mood === 'happy') ? (s.defaultExpr || 'happy') : mood;
     const uid = 'w_' + s.id + '_' + expr + '_' + Math.floor(Math.random() * 9999);
@@ -34,11 +83,12 @@ const Art = (() => {
       const ry = isCool ? 10.5 : isGentle ? 13.5 : 15.5;
       const irisRy = isCool ? 9.2 : isGentle ? 11.8 : 13.5;
       return `
-        <g>
+        <g transform="translate(${cx} ${cy}) rotate(${pose.slant*(cx<110?-1:1)}) scale(1 ${pose.openness}) translate(${-cx} ${-cy})">
           <ellipse cx="${cx}" cy="${cy + 1}" rx="15" ry="${ry}" fill="#ffffff"/>
           <ellipse cx="${cx}" cy="${cy + 1.5}" rx="12.2" ry="${irisRy}" fill="url(#${uid}_eye)"/>
           <path d="M${cx - 8.5} ${cy + 4.5} Q${cx} ${cy + irisRy} ${cx + 8.5} ${cy + 4.5} Q${cx} ${cy + 8.5} ${cx - 8.5} ${cy + 4.5} Z" fill="${s.eyeLight}" opacity="0.95"/>
           <ellipse cx="${cx}" cy="${cy + 0.5}" rx="5.0" ry="${isCool ? 4.8 : 6.0}" fill="#18223d"/>
+          <path transform="translate(${cx+1} ${cy+1}) scale(.79)" d="${pupil(pose.key)}" fill="${s.eyeLight}"/>
           ${isSparkle
             ? `<path d="M${cx} ${cy - 6} L${cx + 2.4} ${cy - 0.5} L${cx + 8} ${cy + 1.8} L${cx + 2.4} ${cy + 4} L${cx} ${cy + 9.5} L${cx - 2.4} ${cy + 4} L${cx - 8} ${cy + 1.8} L${cx - 2.4} ${cy - 0.5} Z" fill="#ffffff"/>`
             : ''}
@@ -115,6 +165,15 @@ const Art = (() => {
 
     // ==================== 4 位英雄 × 专属背饰/尾巴/头饰/服装 ====================
     let backDecorSVG = '';
+    if(expr===s.defaultExpr){
+      if(s.id==='butler') mouthMarkup='<path d="M102 127Q111 133 119 125" fill="none" stroke="#382537" stroke-width="2.5" stroke-linecap="round"/>';
+      if(s.id==='gem_candy'){
+        eyesMarkup=renderGlossyEye(84,114)+renderGlossyEye(136,114);
+        mouthMarkup='<path d="M101 127Q105 132 110 127Q115 132 119 127Q110 145 101 127Z" fill="#ff8297" stroke="#402741" stroke-width="2"/>';
+      }
+      if(s.id==='aurora') mouthMarkup='<ellipse cx="110" cy="130" rx="3.8" ry="4.5" fill="#f48799" stroke="#50293c" stroke-width="2"/>';
+      if(s.id==='claude_crimson') mouthMarkup='<path d="M103 129L117 128" stroke="#462332" stroke-width="2.7" stroke-linecap="round"/>';
+    }
     let headwearSVG = '';
     let outfitSVG = '';
     let frontPropSVG = '';
@@ -158,10 +217,6 @@ const Art = (() => {
       `;
       outfitSVG = `
         <!-- 飘逸广袖小手 -->
-        <path d="M76 158 L46 164 L54 184 L78 178 Z" fill="${s.coat}" stroke="#2b1e24" stroke-width="3" stroke-linejoin="round"/>
-        <circle cx="48" cy="168" r="6.8" fill="#fff2eb" stroke="#2b1e24" stroke-width="2.6"/>
-        <path d="M144 158 L174 164 L166 184 L142 178 Z" fill="${s.coat}" stroke="#2b1e24" stroke-width="3" stroke-linejoin="round"/>
-        <circle cx="172" cy="168" r="6.8" fill="#fff2eb" stroke="#2b1e24" stroke-width="2.6"/>
         <!-- 素白小高跟 -->
         <rect x="84" y="196" width="20" height="24" rx="9" fill="#ffffff" stroke="#2b1e24" stroke-width="3"/>
         <rect x="116" y="196" width="20" height="24" rx="9" fill="#ffffff" stroke="#2b1e24" stroke-width="3"/>
@@ -207,10 +262,6 @@ const Art = (() => {
       `;
       outfitSVG = `
         <!-- 星空薄纱宽袖小手 -->
-        <path d="M76 160 L48 148 L46 164 L72 174 Z" fill="${s.hairMain}" stroke="#2b1e24" stroke-width="3" stroke-linejoin="round"/>
-        <circle cx="47" cy="150" r="7" fill="#fff2eb" stroke="#2b1e24" stroke-width="2.6"/>
-        <path d="M144 162 L170 176 L160 190 L138 176 Z" fill="${s.hairMain}" stroke="#2b1e24" stroke-width="3" stroke-linejoin="round"/>
-        <circle cx="166" cy="184" r="7" fill="#fff2eb" stroke="#2b1e24" stroke-width="2.6"/>
         <!-- 蓬蓬白毛绒袜套 + 紫蓝厚底小鞋 -->
         <rect x="81" y="194" width="24" height="20" rx="9" fill="#ffffff" stroke="#2b1e24" stroke-width="3"/>
         <rect x="115" y="194" width="24" height="20" rx="9" fill="#ffffff" stroke="#2b1e24" stroke-width="3"/>
@@ -249,10 +300,6 @@ const Art = (() => {
       `;
       outfitSVG = `
         <!-- 复古米白蕾丝泡泡长袖 -->
-        <path d="M76 158 L50 150 L48 168 L72 178 Z" fill="${s.coat}" stroke="#2b1e24" stroke-width="3" stroke-linejoin="round"/>
-        <circle cx="50" cy="154" r="6.8" fill="#fff2eb" stroke="#2b1e24" stroke-width="2.6"/>
-        <path d="M144 160 L168 176 L158 190 L138 176 Z" fill="${s.coat}" stroke="#2b1e24" stroke-width="3" stroke-linejoin="round"/>
-        <circle cx="164" cy="184" r="6.8" fill="#fff2eb" stroke="#2b1e24" stroke-width="2.6"/>
         <!-- 奶油系带小短靴 -->
         <rect x="84" y="198" width="20" height="22" rx="8" fill="#fef3c7" stroke="#2b1e24" stroke-width="3"/>
         <rect x="116" y="198" width="20" height="22" rx="8" fill="#fef3c7" stroke="#2b1e24" stroke-width="3"/>
@@ -303,11 +350,6 @@ const Art = (() => {
           </g>
         `;
         outfitSVG = `
-          <path d="M75 162 L52 146 L46 157 L68 174 Z" fill="#ffffff" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>
-          <path d="M55 149 L49 158" stroke="#f472b6" stroke-width="3.2" stroke-linecap="round"/>
-          <circle cx="46" cy="147" r="7.5" fill="#fff1ea" stroke="#2b1e24" stroke-width="2.8"/>
-          <path d="M145 164 L164 180 L156 189 L138 176 Z" fill="#ffffff" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>
-          <circle cx="162" cy="186" r="7" fill="#fff1ea" stroke="#2b1e24" stroke-width="2.8"/>
           <rect x="83" y="196" width="21" height="24" rx="9" fill="#ffffff" stroke="#2b1e24" stroke-width="3.1"/>
           <rect x="116" y="196" width="21" height="24" rx="9" fill="#ffffff" stroke="#2b1e24" stroke-width="3.1"/>
           <path d="M83 210 H104 V216 Q93.5 222 83 216 Z" fill="#ec4899" stroke="#2b1e24" stroke-width="2.6"/>
@@ -337,10 +379,6 @@ const Art = (() => {
           <rect x="116" y="196" width="22" height="24" rx="9" fill="#1e1b4b" stroke="#2b1e24" stroke-width="3.2"/>
           <path d="M72 178 L148 178 L158 206 Q110 214 62 206 Z" fill="#312e81" stroke="#2b1e24" stroke-width="3.3" stroke-linejoin="round"/>
           <path d="M68 200 Q110 208 152 200" fill="none" stroke="#5eead4" stroke-width="3.2" stroke-linecap="round"/>
-          <path d="M74 160 L48 145 L44 162 L68 176 Z" fill="#3730a3" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>
-          <circle cx="46" cy="148" r="7.2" fill="#fff1ea" stroke="#2b1e24" stroke-width="2.8"/>
-          <path d="M146 162 L166 178 L156 192 L138 177 Z" fill="#3730a3" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>
-          <circle cx="163" cy="186" r="7" fill="#fff1ea" stroke="#2b1e24" stroke-width="2.8"/>
           <path d="M72 153 Q110 147 148 153 L160 184 Q134 194 110 186 Q86 194 60 184 Z" fill="#1e1b4b" stroke="#2b1e24" stroke-width="3.3" stroke-linejoin="round"/>
           <path d="M64 180 Q86 189 110 181 Q134 189 156 180" fill="none" stroke="#fde047" stroke-width="2.8" stroke-linecap="round"/>
           <path d="M110 156 L119 167 L110 178 L101 167 Z" fill="#2dd4bf" stroke="#fde047" stroke-width="2.6" stroke-linejoin="round"/>
@@ -363,11 +401,6 @@ const Art = (() => {
           </g>
         `;
         outfitSVG = `
-          <ellipse cx="64" cy="160" rx="13" ry="11" fill="#18181b" stroke="#2b1e24" stroke-width="3.1"/>
-          <path d="M62 156 L47 146 L44 156 L58 166 Z" fill="#ffffff" stroke="#2b1e24" stroke-width="2.8" stroke-linejoin="round"/>
-          <circle cx="45" cy="147" r="7.2" fill="#fff1ea" stroke="#2b1e24" stroke-width="2.8"/>
-          <ellipse cx="154" cy="166" rx="12" ry="10.5" fill="#18181b" stroke="#2b1e24" stroke-width="3.1"/>
-          <circle cx="163" cy="184" r="7" fill="#fff1ea" stroke="#2b1e24" stroke-width="2.8"/>
           <rect x="83" y="196" width="21" height="24" rx="9" fill="#ffffff" stroke="#2b1e24" stroke-width="3.1"/>
           <rect x="116" y="196" width="21" height="24" rx="9" fill="#ffffff" stroke="#2b1e24" stroke-width="3.1"/>
           <path d="M83 210 H104 V217 Q93.5 222 83 217 Z" fill="#18181b" stroke="#2b1e24" stroke-width="2.6"/>
@@ -393,10 +426,6 @@ const Art = (() => {
           </g>
         `;
         outfitSVG = `
-          <path d="M74 162 L52 146 L46 156 L68 174 Z" fill="${s.coat}" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>
-          <circle cx="46" cy="147" r="7.5" fill="#fff1ea" stroke="#2b1e24" stroke-width="2.8"/>
-          <path d="M146 164 L164 180 L156 189 L138 176 Z" fill="${s.coat}" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>
-          <circle cx="162" cy="186" r="7" fill="#fff1ea" stroke="#2b1e24" stroke-width="2.8"/>
           <rect x="81" y="196" width="23" height="24" rx="10" fill="#232734" stroke="#2b1e24" stroke-width="3.2"/>
           <rect x="116" y="196" width="23" height="24" rx="10" fill="#232734" stroke="#2b1e24" stroke-width="3.2"/>
           <path d="M76 154 Q110 148 144 154 L148 202 Q110 208 72 202 Z" fill="${s.coat}" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
@@ -407,7 +436,60 @@ const Art = (() => {
       }
     }
 
-    return `<svg viewBox="0 0 220 228" xmlns="http://www.w3.org/2000/svg" class="whale-svg">
+    if(s.id==='azure'){
+      outfitSVG=`<g stroke="#242743" stroke-width="3" stroke-linejoin="round">
+        <path d="M82 196V215Q94 227 103 215V196M117 196V215Q129 227 138 215V196" fill="#fff"/>
+        <path d="M81 212H104Q104 227 81 219ZM116 212H139Q139 227 116 219Z" fill="#293863"/>
+        <path d="M76 151Q109 140 144 151L164 202Q111 224 56 202Z" fill="#253768"/>
+        <path d="M91 159L77 207Q110 216 143 207L129 159" fill="#476cb8" stroke="none"/>
+        <path d="M58 198Q108 220 162 198" fill="none" stroke="#e5edff" stroke-dasharray="3 2"/>
+        <path d="M86 153H134L142 189Q138 197 131 195Q125 204 117 199Q110 207 102 199Q93 204 88 196Q74 198 78 186Z" fill="#fff"/>
+        <path d="M84 167H136V175H84Z" fill="#202b50"/>
+        <path d="M105 168H115V174H105Z" stroke="#ffda91" stroke-width="1.6"/>
+        <path d="M110 159L96 154L98 166L110 161L122 166L124 154Z" fill="#242753"/>
+        <path d="M99 186Q103 176 114 185Q118 188 119 182Q122 179 125 181L122 185L125 189Q120 189 118 187Q106 197 99 186" stroke="none" fill="#4468aa"/>
+        <circle cx="104" cy="185" r="1.4" fill="white" stroke="none"/>
+      </g>`;
+    } else if(s.id==='butler'){
+      outfitSVG+=`<path d="M80 158L96 164L91 172L105 192L79 169ZM140 158L124 164L129 172L115 192L141 169Z" fill="#eaf5ff" stroke="#658aba" stroke-width="2"/>
+        <path d="M115 184Q140 202 141 174" fill="none" stroke="#ffdb84" stroke-width="2"/><circle cx="137" cy="190" r="5" fill="#ffecbc" stroke="#aa762c" stroke-width="2"/>`;
+    }
+    const accent=['#fff','#bceaff','#ffbbd9','#67f9e4','#ffd36a','#f2efff','#ffba47','#ffefa3','#ffeff5','#fff5ba','#fcd873'][s.frame];
+    const ornament=`<g transform="translate(157 85) rotate(12)" stroke-linejoin="round">
+      <path d="M0 2Q16 6 15 29L9 23L6 28L1 7" stroke="${s.hairDark}" stroke-width="1.8" fill="${s.ribbon}"/>
+      <path d="M0 0Q-17 -17 -16 -2T0 1Q15 13 16 -2T0 0" fill="${s.ribbon}" stroke="${s.hairDark}" stroke-width="2.4"/>
+      <g fill="${accent}" stroke="${s.hairDark}" stroke-width="1.2">
+        ${['azure','sakura','gpt_lotus'].includes(s.id)?Array.from({length:5},(_,i)=>`<ellipse cy="-6" rx="4.5" ry="6" transform="rotate(${i*72})"/>`).join(''):`<path d="${pupil(pose.key)}" transform="scale(2.1)" stroke-width=".85"/>`}
+      </g>
+      <circle r="2.5" fill="#ffe585"/><path d="M1 9Q6 21 1 32" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="1 4" stroke-linecap="round"/>
+      <path d="M1 29L5 34L1 40L-3 34Z" fill="${accent}" stroke="${s.hairDark}" stroke-width="1.3"/>
+    </g>`;
+    const locks=[-1,1].map(side=>`<g transform="translate(110 0) scale(${side} 1)">
+      <path d="M52 94Q72 115 62 132T70 160Q56 162 53 146Q47 165 63 170Q41 175 43 153C43 136 60 131 52 94Z" fill="url(#${uid}_hair)" stroke="${s.hairDark}" stroke-width="2.2"/>
+      <path d="M56 109Q61 124 54 136T50 161M65 105Q79 127 70 138T81 153" fill="none" stroke="${s.hairLight}" stroke-width="2.7" stroke-linecap="round"/>
+      <path d="M42 69Q31 56 14 57M47 85Q38 76 30 77" fill="none" stroke="#fff" opacity=".35" stroke-width="2" stroke-linecap="round"/>
+      <path d="M41 131l-2 4m6 -5l-2 4" stroke="#ff819f" stroke-width="1.5" stroke-linecap="round"/>
+    </g>`).join('');
+    if(!['azure','butler'].includes(s.id)){
+      outfitSVG+=`<g fill="none" stroke="${s.coatTrim}" stroke-width="1.7" stroke-linecap="round">
+        <path d="M81 163Q92 181 110 182Q128 181 139 163M82 189L80 198M90 190L88 200M130 190L132 200M138 189L140 198" opacity=".8"/>
+        <path d="M71 195Q110 209 149 195" stroke-dasharray="1 4"/>
+        <path d="${pupil(pose.key)}" transform="translate(110 190) scale(1.25)" fill="${accent}" stroke="${s.hairDark}" stroke-width="1"/>
+        <circle cx="84" cy="169" r="2.5" fill="${accent}"/><circle cx="136" cy="169" r="2.5" fill="${accent}"/>
+      </g>`;
+    }
+    const sleeve=s.id==='azure'||s.id==='sakura'?'#fff':s.coat;
+    function arm(side){
+      return `<g transform="translate(${110+side*34} 164) scale(${side} 1)">
+        <g class="doll-arm ${side===1?'right':'left'}">
+          <path d="M-5 -9Q11 -14 22 0L30 6L22 21Q2 20 -5 8Z" fill="${sleeve}" stroke="#30263a" stroke-width="3"/>
+          <path d="M17 -2L12 15" stroke="${s.coatTrim}" stroke-width="4"/>
+          <path d="M25 5Q35 0 37 8Q44 18 31 21Q21 20 22 15Z" fill="${s.id==='butler'?'#fff':'#ffece1'}" stroke="#30263a" stroke-width="2.8"/>
+          <circle cx="18" cy="10" r="3" fill="${s.ribbon}"/>
+        </g></g>`;
+    }
+    const style=`--beat:${pose.period}s;--tilt:${pose.tilt}deg;--left:${-pose.left}deg;--right:${pose.right}deg;--glow:${s.skillColor};--blink:${pose.period*.79+.8}s`;
+    return `<svg viewBox="0 0 220 228" xmlns="http://www.w3.org/2000/svg" class="whale-svg doll ${pose.key}" role="img" aria-label="${s.name}" style="${style}">
       <defs>
         <linearGradient id="${uid}_hair" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stop-color="${s.hairDark}"/>
@@ -426,6 +508,7 @@ const Art = (() => {
       </defs>
 
       <!-- 背饰（鲸尾 / 龙翼龙尾 / 大猫尾 / 宫廷飘带） -->
+      <g class="doll-body">
       ${backDecorSVG}
 
       <!-- 蓬松海浪卷后发 -->
@@ -433,10 +516,11 @@ const Art = (() => {
             fill="url(#${uid}_hair)" stroke="#2b1e24" stroke-width="3.8" stroke-linejoin="round"/>
 
       <!-- 专属主题头饰 -->
-      ${headwearSVG}
+
 
       <!-- 专属主题服装 -->
       ${outfitSVG}
+      <g class="doll-head">${headwearSVG}
 
       <!-- 软糯团子脸蛋 -->
       <path d="M56 104 C56 68, 164 68, 164 104 C166 136, 146 158, 110 158 C74 158, 54 136, 56 104 Z"
@@ -445,7 +529,7 @@ const Art = (() => {
       <ellipse cx="148" cy="129" rx="13" ry="7.5" fill="url(#${uid}_blush)"/>
 
       <!-- 差异化表情大眼与小嘴 -->
-      ${eyesMarkup}
+      <g class="doll-eyes">${eyesMarkup}</g>
       ${mouthMarkup}
 
       <!-- 蓬松前刘海与鬓角 -->
@@ -458,7 +542,11 @@ const Art = (() => {
         : ''}
 
       <!-- 随身专属道具（浮游小蓝团 / 魔导古书 / 星芒） -->
-      ${frontPropSVG}
+      ${locks}
+      <path d="M92 57Q78 63 76 84M106 68Q102 76 105 87M120 55Q134 60 137 75" stroke="${s.hairLight}" stroke-width="2" fill="none" opacity=".46"/>
+      <path d="M63 74L60 82M67 78L65 84M150 71L154 77" stroke="#fff" stroke-width="3" opacity=".68" stroke-linecap="round"/>
+      ${ornament}
+      </g>${arm(-1)}${arm(1)}<g class="doll-prop">${frontPropSVG}</g></g>
       ${extraMarkup}
     </svg>`;
   }
@@ -521,14 +609,303 @@ const Art = (() => {
     ctx.restore();
   }
 
+  const eyeMarks=typeof Path2D==='undefined'?{}:Object.fromEntries(Object.values(poses).map(a=>[a[8],new Path2D(pupil(a[8]))]));
+
+  // Both hands and the prop share a local frame, even when the player turns.
+  function heldItem(ctx,p,s,time,m){
+    const wDef=p.weapon,ink='#2b1e32',left=Math.cos(p.angle)<0;
+    const dir=left?-1:1, recoil=p.recoil||0, dual=wDef.type==='DUAL';
+    const reload=p.reloadTimer>0?Math.sin(Math.PI*p.reloadTimer/wDef.reloadTime):0;
+    const vertical=Math.sin(p.angle);
+    const angle=Math.atan2(vertical,Math.abs(Math.cos(p.angle)))+
+      (p.dashTimer>0 ? .37:reload*.52-recoil*.07+m.wrist*.048);
+    const up=Math.max(0,-vertical);
+    // Keep the hands to the side of the cheek when looking up.
+    const offset=dual?29:wDef.type==='TRIDENT'||wDef.type==='BOOMERANG'?26:22;
+    const x=up*up*offset-2+m.lean*.45, y=10+Math.abs(vertical)*1.6+m.bob*.85;
+    const cos=Math.cos(angle),sin=Math.sin(angle);
+    const bow=wDef.type==='BOOMERANG', lance=wDef.type==='TRIDENT';
+    const base=lance?6+recoil*8:bow?10:9-recoil*3.5-reload*3;
+    const grip=dual?[[base+2,-7],[base+2,10]]:bow?[[base-4-recoil*4,0],[base+11,0]]:
+      lance?[[base-3,0],[base+8,0]]:[[base+2,3.3],[base+12,2.2]];
+    ctx.save();
+    ctx.scale(dir,1);
+    ctx.lineCap=ctx.lineJoin='round';
+    for(let i=0;i<2;i++){
+      const [gx,gy]=grip[i],hx=x+gx*cos-gy*sin,hy=y+gx*sin+gy*cos;
+      const sx=(i?8:-8)+m.lean,sy=7+m.bob;
+      ctx.beginPath();
+      ctx.moveTo(sx,sy);
+      ctx.quadraticCurveTo((sx+hx)*.5-2,Math.max(sy,hy)+5-reload*4,hx,hy);
+      ctx.lineWidth=9;ctx.strokeStyle=ink;ctx.stroke();
+      ctx.lineWidth=6;ctx.strokeStyle=s.id==='azure'?'#fff':s.coat;ctx.stroke();
+      ctx.lineWidth=1.4;ctx.strokeStyle=s.coatTrim;ctx.stroke();
+    }
+    ctx.translate(x,y);
+    ctx.rotate(angle);
+    ctx.translate(base,0);
+    const kick=recoil*4;
+    ctx.strokeStyle=ink;
+    ctx.lineWidth=1.8;
+    let flashX = 32;
+    let flashDual = false;
+
+    if (wDef.type === 'DUAL') {
+      // 珊瑚双子手枪：左右双持粉白珊瑚小手枪！
+      flashDual = true;
+      flashX = 17;
+      [-9, 9].forEach(oy => {
+        ctx.fillStyle = '#fff1f5';
+        roundRect(ctx, 0, oy - 3, 14, 6, 2.5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#f472b6';
+        roundRect(ctx, 2, oy - 1.8, 8, 3.4, 1.5);
+        ctx.fill();
+      });
+    } else if (wDef.type === 'FROST') {
+      // 霜鲸极寒喷射器：冰蓝液氮圆罐 + 喇叭冰晶喷嘴
+
+      flashX = 24;
+      ctx.fillStyle = '#e0f2fe';
+      roundRect(ctx, 0, -5, 16, 10, 4.5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#38bdf8';
+      roundRect(ctx, 3, -3, 9, 6, 2.5);
+      ctx.fill();
+      // 喇叭冻雾喷口
+      ctx.fillStyle = '#bae6fd';
+      ctx.beginPath();
+      ctx.moveTo(15, -3.5); ctx.lineTo(22, -6.5); ctx.lineTo(22, 6.5); ctx.lineTo(15, 3.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (wDef.type === 'CHAIN') {
+      // 水母电弧脉冲枪：发光水母穹顶 + 电磁线圈枪管
+
+      flashX = 26;
+      ctx.fillStyle = '#1e1b4b';
+      roundRect(ctx, 0, -4, 22, 8, 3);
+      ctx.fill();
+      ctx.stroke();
+      // 透明发光水母能量球
+      ctx.fillStyle = '#2dd4bf';
+      ctx.beginPath();
+      ctx.arc(8, 0, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ccfbf1';
+      ctx.beginPath();
+      ctx.arc(7, -1.5, 2, 0, Math.PI * 2);
+      ctx.fill();
+      // 电弧双叉口
+      ctx.strokeStyle = '#5eead4';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(21, -3.5); ctx.lineTo(26, -5);
+      ctx.moveTo(21, 3.5); ctx.lineTo(26, 5);
+      ctx.stroke();
+    } else if (wDef.type === 'MG') {
+      // 鲨齿潮汐加特林：霸气蓝鲨机匣 + 多管高速旋转炮管
+
+      flashX = 30;
+      ctx.fillStyle = '#0284c7';
+      roundRect(ctx, -2, -6, 14, 12, 4);
+      ctx.fill();
+      ctx.stroke();
+      // 白色鲨齿装饰
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(2, 4); ctx.lineTo(5, 1); ctx.lineTo(8, 4); ctx.closePath();
+      ctx.fill();
+      // 三联旋转重炮管
+      const spin = p.muzzleFlash > 0 ? Math.sin(time * 60) * 1.4 : 0;
+      ctx.fillStyle = '#cbd5e1';
+      [-3.4, 0, 3.4].forEach(by => {
+        roundRect(ctx, 11, by - 1.4 + spin * 0.4, 17, 2.8, 1);
+        ctx.fill();
+        ctx.stroke();
+      });
+      ctx.fillStyle = '#fbbf24';
+      roundRect(ctx, 21, -4.5, 3, 9, 1);
+      ctx.fill();
+    } else if (wDef.type === 'BOOMERANG') {
+      // 星海回旋鲸弓：优雅蓝金月牙光弓 + 发光能量弓弦
+
+      flashX = 16;
+      ctx.strokeStyle = '#818cf8';
+      ctx.lineWidth = 4.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(-4, 0, 15, -Math.PI * 0.44, Math.PI * 0.44);
+      ctx.stroke();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(-4, 0, 15, -Math.PI * 0.36, Math.PI * 0.36);
+      ctx.stroke();
+      // 发光弓弦
+      ctx.strokeStyle = '#e0f2fe';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(0, -14);
+      ctx.lineTo(-4 - kick, 0);
+      ctx.lineTo(0, 14);
+      ctx.stroke();
+    } else if (wDef.type === 'TRIDENT') {
+      // 深渊鲸姬圣戟：蓝金海神三叉神戟（挥刺前冲动画！）
+
+
+      flashX = 35;
+      // 鎏金长柄
+      ctx.fillStyle = '#fbbf24';
+      roundRect(ctx, -10, -2.2, 30, 4.4, 2);
+      ctx.fill();
+      ctx.stroke();
+      // 蓝金三叉圣刃
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.moveTo(18, -3);
+      ctx.lineTo(24, -10); ctx.lineTo(31, -7.5); ctx.lineTo(24, -3.5);
+      ctx.lineTo(36, 0);
+      ctx.lineTo(24, 3.5); ctx.lineTo(31, 7.5); ctx.lineTo(24, 10);
+      ctx.lineTo(18, 3);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // 戟心星渊宝石
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(20, 0, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (wDef.type === 'BEAM') {
+      // 海晶棱镜光束枪：白粉棱镜晶体枪身 + 双棱镜导轨
+
+      flashX = 28;
+      ctx.fillStyle = '#fdf2f8';
+      roundRect(ctx, 0, -4.5, 22, 9, 3.5);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ec4899';
+      ctx.beginPath();
+      ctx.moveTo(6, 0); ctx.lineTo(12, -5.5); ctx.lineTo(18, 0); ctx.lineTo(12, 5.5);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f472b6';
+      roundRect(ctx, 19, -2.5, 7, 5, 2);
+      ctx.fill(); ctx.stroke();
+    } else if (wDef.type === 'NOVA') {
+      // 深海星核榴弹炮：厚重红金短炮筒 + 星核能量鼓
+
+      flashX = 27;
+      ctx.fillStyle = '#1e293b';
+      roundRect(ctx, 0, -6.5, 21, 13, 4);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fb7185';
+      ctx.beginPath(); ctx.arc(9, 0, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fde047';
+      roundRect(ctx, 18, -7.5, 5.5, 15, 2);
+      ctx.fill(); ctx.stroke();
+    } else if (wDef.type === 'OMEGA') {
+      // 苍穹鲸皇·终焉星炮：金翼白金圣炮 + 旋转苍穹星核！
+
+      flashX = 34;
+      // 侧翼黄金羽翼
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.moveTo(3, -5); ctx.lineTo(14, -12); ctx.lineTo(19, -5);
+      ctx.moveTo(3, 5); ctx.lineTo(14, 12); ctx.lineTo(19, 5);
+      ctx.fill(); ctx.stroke();
+      // 白金主炮身
+      ctx.fillStyle = '#ffffff';
+      roundRect(ctx, 0, -5.5, 28, 11, 4);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#38bdf8';
+      roundRect(ctx, 12, -3, 15, 6, 2);
+      ctx.fill();
+      // 核心皇冠光球
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath(); ctx.arc(7, 0, 4.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    } else {
+      // 经典枪械：SMG / AR / SG / SR / SPLASH
+
+      const gunLen = wDef.type === 'SR' ? 30 : wDef.type === 'SPLASH' ? 25 : wDef.type === 'SG' ? 23 : 21;
+      const gunH = wDef.type === 'SPLASH' ? 10.5 : wDef.type === 'SG' ? 8.5 : 7;
+      flashX = gunLen + 7;
+      ctx.fillStyle = '#f8fafc';
+      roundRect(ctx, 0, -gunH / 2, gunLen, gunH, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = wDef.color;
+      roundRect(ctx, 3, -gunH / 2 + 1.5, gunLen * 0.55, gunH - 3, 2);
+      ctx.fill();
+
+      if (wDef.type === 'SR') {
+        // 狙击瞄准镜
+        ctx.fillStyle = '#a855f7';
+        roundRect(ctx, 5, -gunH / 2 - 4, 11, 3.5, 1.5);
+        ctx.fill();
+        ctx.stroke();
+      } else if (wDef.type === 'SPLASH') {
+        // 星光炮大炮口
+        ctx.fillStyle = '#fbbf24';
+        roundRect(ctx, gunLen - 5, -gunH / 2 - 1.5, 6, gunH + 3, 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    for(const [gx,gy] of grip){
+      ctx.save();
+      ctx.translate(gx-base,gy);
+      ctx.strokeStyle=ink;
+      ctx.lineWidth=1.45;
+      ctx.fillStyle=s.id==='butler'||s.id==='royal'?'#fff':'#ffe7d5';
+      ctx.beginPath();ctx.ellipse(0,0,3.9,3.55,-.32,0,Math.PI*2);ctx.fill();ctx.stroke();
+      ctx.strokeStyle='#c98475';ctx.lineWidth=.85;
+      ctx.beginPath();ctx.moveTo(-2,-1);ctx.quadraticCurveTo(0,-2,1,-.6);ctx.stroke();
+      ctx.restore();
+    }
+    // 服装专属开火印记
+    if (p.muzzleFlash > 0) {
+      const drawFlash = (fx, fy, sc = 1) => {
+        drawMotif(ctx,s,fx,fy,14*sc,time*3);
+        ctx.fillStyle = '#fff';
+        sc*=0.52;
+        ctx.strokeStyle = s.skillColor;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const a = (i * Math.PI) / 4;
+          const r = (i % 2 === 0 ? 10.5 : 4.2) * sc;
+          const px = fx + Math.cos(a) * r;
+          const py = fy + Math.sin(a) * r;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      };
+      if (flashDual) {
+        drawFlash(flashX, -9, 0.72);
+        drawFlash(flashX, 9, 0.72);
+      } else {
+        drawFlash(flashX, 0, (wDef.type === 'TRIDENT' || wDef.type === 'SPLASH' || wDef.type === 'OMEGA' || wDef.type === 'NOVA') ? 1.25 : 1);
+      }
+    }
+    ctx.restore();
+
+  }
+
   // 主角：超萌二头身桌面宠物风 Q 版鲸鱼娘特工
   function drawChibiWhalePlayer(ctx, p, skinId, time) {
     const s = getSkin(skinId);
     const moving = Math.hypot(p.vx, p.vy) > 15;
-    const bob = moving ? Math.sin(time * 16) * 2.8 : Math.sin(time * 3.8) * 1.4;
-    const tailWag = Math.sin(time * (moving ? 15 : 5.5)) * 0.36;
-    const facingLeft = Math.cos(p.angle) < -0.15;
-    const ink = '#2b1e24';
+    const m=motion(s,time,moving,p.dashTimer>0);
+    const {bob,tail:tailWag}=m;
+    const facingLeft = Math.cos(p.angle) < 0;
+    const ink = '#30263a';
 
     ctx.save();
     ctx.translate(p.x, p.y);
@@ -555,13 +932,7 @@ const Art = (() => {
 
     const heroId = s.heroId || 'whale';
 
-    if(wardrobe?.naturalWidth){
-      const size=wardrobe.naturalWidth/4;
-      ctx.save();
-      if(facingLeft) ctx.scale(-1,1);
-      ctx.drawImage(wardrobe,s.frame%4*size,Math.floor(s.frame/4)*size,size,size,-29,-35+bob,58,58);
-      ctx.restore();
-    } else {
+    ctx.lineJoin=ctx.lineCap="round";
     // 背饰：汐鲸鲸尾 / 星龙龙翼+龙尾 / 星猫大猫尾 / 绯典飘带
     if (heroId === 'gpt') {
       // 淡紫半透明龙翼 + 毛绒龙尾
@@ -579,7 +950,7 @@ const Art = (() => {
       ctx.restore();
 
       ctx.save();
-      ctx.rotate(p.angle + Math.PI + tailWag * 0.8);
+      ctx.rotate((facingLeft?0:Math.PI) + tailWag * 0.8);
       ctx.fillStyle = s.tail;
       ctx.strokeStyle = ink;
       ctx.lineWidth = 2.4;
@@ -592,7 +963,7 @@ const Art = (() => {
     } else if (heroId === 'gemini') {
       // 紫粉毛茸茸大猫尾
       ctx.save();
-      ctx.rotate(p.angle + Math.PI + tailWag * 1.15);
+      ctx.rotate((facingLeft?0:Math.PI) + tailWag * 1.15);
       ctx.fillStyle = s.tail;
       ctx.strokeStyle = ink;
       ctx.lineWidth = 2.5;
@@ -603,7 +974,7 @@ const Art = (() => {
     } else if (heroId === 'claude') {
       // 橘黑宫廷双飘带
       ctx.save();
-      ctx.rotate(p.angle + Math.PI + tailWag * 0.55);
+      ctx.rotate((facingLeft?0:Math.PI) + tailWag * 0.55);
       ctx.fillStyle = s.tail;
       ctx.strokeStyle = ink;
       ctx.lineWidth = 2;
@@ -617,7 +988,7 @@ const Art = (() => {
     } else {
       // 汐鲸：胖乎乎摇摆鲸鱼大尾巴
       ctx.save();
-      const tailBaseAngle = p.angle + Math.PI + tailWag;
+      const tailBaseAngle = (facingLeft?0:Math.PI) + tailWag;
       ctx.rotate(tailBaseAngle);
       ctx.fillStyle = s.tail;
       ctx.strokeStyle = ink;
@@ -642,6 +1013,7 @@ const Art = (() => {
 
     ctx.save();
     ctx.translate(0, bob);
+    ctx.transform(1,0,-m.lean/25,1,m.lean*.5,0);
 
     // 蓬松向外卷翘的蓝青渐变波浪长发
     const hairGrad = ctx.createLinearGradient(0, -28, 0, 18);
@@ -649,7 +1021,7 @@ const Art = (() => {
     hairGrad.addColorStop(0.5, s.hairMain);
     hairGrad.addColorStop(1, s.hairLight);
 
-    const hairSway = moving ? Math.sin(time * 16) * 2.2 : Math.sin(time * 3.5) * 0.8;
+    const hairSway = moving ? m.stride*2.5 : tailWag*4;
     ctx.fillStyle = hairGrad;
     ctx.strokeStyle = ink;
     ctx.lineWidth = 2.7;
@@ -664,18 +1036,21 @@ const Art = (() => {
     ctx.fill();
     ctx.stroke();
 
+    ctx.strokeStyle=s.hairLight;ctx.lineWidth=1.3;
+    for(const side of [-1,1]){
+      ctx.beginPath();ctx.moveTo(20*side,-2);ctx.quadraticCurveTo((25+hairSway)*side,10,16*side,14);ctx.stroke();
+    }
     // 迷你二头身小脚丫（哒哒哒小碎步，鞋子随服装变化！）
-    const stepL = moving ? Math.sin(time * 16) * 3.4 : 0;
-    const stepR = moving ? -Math.sin(time * 16) * 3.4 : 0;
-    ctx.fillStyle = s.id === 'sakura' ? '#ec4899' : s.id === 'aurora' ? '#1e1b4b' : '#232734';
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.ellipse(-5.5, 16 + stepL * 0.45, 4.4, 3.6, 0, 0, Math.PI * 2);
-    ctx.ellipse(5.5, 16 + stepR * 0.45, 4.4, 3.6, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
+    for(const side of [-1,1]){
+      const step=m.stride*side;
+      const x=side*5.7+step*3.8, y=19-bob*.65-Math.max(0,step)*4;
+      ctx.strokeStyle=ink;ctx.lineWidth=1.65;
+      ctx.fillStyle=s.id==='butler'?s.coat:'#fffcf7';
+      roundRect(ctx,x-3,y-7,6,9,2);ctx.fill();ctx.stroke();
+      ctx.fillStyle=s.id==='sakura'?s.ribbon:s.hairDark;
+      ctx.beginPath();ctx.ellipse(x,y,4.4,3,step*.36,0,Math.PI*2);ctx.fill();ctx.stroke();
+      ctx.fillStyle=s.coatTrim;ctx.fillRect(x-1.6,y-2,3.2,1.3);
+    }
     // ==================== 4 位英雄 × 10 套专属局内服装 & 头饰渲染 ====================
     if (heroId === 'gpt') {
       // 星龙 GPT：国风仙裙 + 中国结
@@ -820,6 +1195,15 @@ const Art = (() => {
       ctx.beginPath();
       ctx.arc(0, 6.2, 1.5, 0, Math.PI * 2);
       ctx.fill();
+    } else if(s.id==='azure'){
+      ctx.fillStyle='#263b70';
+      ctx.beginPath();ctx.moveTo(-10,3);ctx.lineTo(10,3);ctx.lineTo(16,16);
+      ctx.quadraticCurveTo(0,22,-16,16);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.fillStyle='#fff';roundRect(ctx,-8,4,16,12,4);ctx.fill();
+      ctx.fillStyle='#263354';ctx.fillRect(-9,7,18,2);
+      ctx.fillStyle=s.hairMain;ctx.beginPath();ctx.ellipse(0,12,3,1.7,0,0,Math.PI*2);ctx.fill();
+      ctx.fillRect(2,10,2.5,1.6);
+      for(let i=-3;i<=3;i++){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(i*4,18-i*i*.19,1.3,0,Math.PI*2);ctx.fill();}
     } else {
       // 经典深海汐鲸：深蓝蕾丝领小西装 + 蓝领带
       ctx.fillStyle = s.coat;
@@ -844,6 +1228,7 @@ const Art = (() => {
       ctx.fill();
     }
 
+    ctx.translate(0,2);ctx.rotate(m.tiltRad);ctx.translate(0,-2);
     const finDir = facingLeft ? -1 : 1;
 
     if (heroId === 'gpt') {
@@ -955,6 +1340,7 @@ const Art = (() => {
     }
 
     // 超大软糯团子脸蛋（1.5头身超可爱大头！）
+    ctx.strokeStyle=ink;ctx.lineWidth=1.8;
     ctx.fillStyle = '#fff2eb';
     ctx.beginPath();
     ctx.ellipse(0, -10.5, 18.2, 16.2, 0, 0, Math.PI * 2);
@@ -962,8 +1348,8 @@ const Art = (() => {
     ctx.stroke();
 
     // 脸部随瞄准方向微偏
-    const lookX = Math.cos(p.angle) * 3.0;
-    const lookY = Math.sin(p.angle) * 1.5;
+    const lookX = Math.cos(p.angle) * 1.7 + (moving?0:Math.sin(m.phase)*.75);
+    const lookY = Math.sin(p.angle) * .85+.45;
 
     // 粉嫩腮红 + 小斜杠 //
     ctx.fillStyle = 'rgba(255, 132, 162, 0.58)';
@@ -1002,7 +1388,8 @@ const Art = (() => {
       eyeOffsets.forEach((ex, idx) => {
         const cx = ex + lookX;
         const cy = -8.6 + lookY;
-        if (expr === 'wink' && idx === 1) {
+        const blink=(time+1+s.frame*.31)%(m.period*.79+.8);
+        if (blink<.115 || (expr==='wink' && idx===1 && Math.sin(m.phase)>.42)) {
           // 樱潮 / 糖霜皮肤专属：右眼俏皮眨眼 Wink！
           ctx.strokeStyle = ink;
           ctx.lineWidth = 2.3;
@@ -1012,6 +1399,11 @@ const Art = (() => {
           ctx.stroke();
           return;
         }
+        ctx.save();
+        ctx.translate(cx,cy);
+        ctx.rotate((idx?1:-1)*m.slant*Math.PI/180);
+        ctx.scale(1,(isCool?1:m.openness)*(p.recoil>0 ? .92:1));
+        ctx.translate(-cx,-cy);
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
         ctx.ellipse(cx, cy, 4.3, isCool ? 3.2 : 4.7, 0, 0, Math.PI * 2);
@@ -1026,11 +1418,12 @@ const Art = (() => {
         ctx.fill();
         ctx.fillStyle = '#18223d';
         ctx.beginPath();
-        ctx.arc(cx, cy, 1.6, 0, Math.PI * 2);
+        ctx.ellipse(cx,cy,heroId==='gemini'?1.05:1.95,2.3,0,0,Math.PI*2);
         ctx.fill();
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
-        ctx.arc(cx - 1.5, cy - 1.5, 1.45, 0, Math.PI * 2);
+        ctx.arc(cx - 1.55, cy - 1.55, 1.28, 0, Math.PI * 2);
+        ctx.moveTo(cx+2.6,cy+1);ctx.arc(cx+2.1,cy+1,.57,0,Math.PI*2);
         ctx.fill();
         ctx.strokeStyle = ink;
         ctx.lineWidth = 2.0;
@@ -1041,6 +1434,9 @@ const Art = (() => {
           ctx.arc(cx, cy + 0.5, 4.5, Math.PI * 1.12, Math.PI * 1.88);
         }
         ctx.stroke();
+        ctx.translate(cx+.25,cy+.3);ctx.scale(.29,.29);ctx.fillStyle=s.eyeLight;
+        if(eyeMarks[m.key])ctx.fill(eyeMarks[m.key]);
+        ctx.restore();
       });
     }
 
@@ -1051,13 +1447,18 @@ const Art = (() => {
       ctx.beginPath();
       ctx.arc(lookX * 0.6, -2.6, 2.1, Math.PI * 1.1, Math.PI * 1.9);
       ctx.stroke();
-    } else if (expr === 'cat') {
+    } else if(s.id==='aurora'){
+      ctx.fillStyle='#a64661';ctx.beginPath();ctx.ellipse(lookX*.5,-2,1.3,1.7,0,0,Math.PI*2);ctx.fill();
+    } else if(s.id==='butler'||s.id==='claude_crimson'){
+      ctx.strokeStyle=ink;ctx.lineWidth=1.25;ctx.beginPath();ctx.moveTo(-2,-2.6);ctx.quadraticCurveTo(0,s.id==='butler'?-.5:-2.5,3,-3);ctx.stroke();
+    } else if (expr === 'cat'||s.id==='gem_candy') {
       // 星猫专属 :3 俏皮猫嘴
       ctx.strokeStyle = ink;
       ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.arc(lookX * 0.6 - 1.8, -4.4, 1.8, 0.1 * Math.PI, 0.95 * Math.PI);
-      ctx.arc(lookX * 0.6 + 1.8, -4.4, 1.8, 0.05 * Math.PI, 0.9 * Math.PI);
+      ctx.arc(lookX * 0.6 - 1.8, -3.4, 1.8, 0.1 * Math.PI, 0.95 * Math.PI);
+      ctx.moveTo(lookX*.6+3.6,-3.4);
+      ctx.arc(lookX * 0.6 + 1.8, -3.4, 1.8, 0.05 * Math.PI, 0.9 * Math.PI);
       ctx.stroke();
     } else if (expr === 'serene' || expr === 'gentle' || expr === 'cool' || expr === 'sharp') {
       ctx.strokeStyle = ink;
@@ -1086,15 +1487,15 @@ const Art = (() => {
     // 蓬松前刘海 + 可爱修饰鬓角
     ctx.fillStyle = hairGrad;
     ctx.strokeStyle = ink;
-    ctx.lineWidth = 2.4;
+    ctx.lineWidth = 1.7;
     ctx.beginPath();
     ctx.arc(0, -12.5, 18.2, Math.PI * 0.98, Math.PI * 2.02);
     ctx.lineTo(15.5, -8);
-    ctx.lineTo(11, -15);
-    ctx.lineTo(5.5, -10.5);
-    ctx.lineTo(0, -16);
-    ctx.lineTo(-5.5, -10.5);
-    ctx.lineTo(-11, -15);
+    ctx.quadraticCurveTo(15,-15,11,-16);
+    ctx.quadraticCurveTo(10,-12,4,-13);
+    ctx.quadraticCurveTo(2,-14,1,-17);
+    ctx.quadraticCurveTo(-1,-11,-5,-12);
+    ctx.quadraticCurveTo(-10,-12,-11,-15);
     ctx.lineTo(-15.5, -8);
     ctx.closePath();
     ctx.fill();
@@ -1108,6 +1509,11 @@ const Art = (() => {
     ctx.moveTo(-8, -22); ctx.quadraticCurveTo(-2, -24, 3, -22);
     ctx.stroke();
 
+    ctx.lineWidth=.85;ctx.strokeStyle=s.hairLight;
+    ctx.beginPath();ctx.moveTo(-13,-20);ctx.quadraticCurveTo(-14,-24,-6,-26);
+    ctx.moveTo(-3,-18);ctx.quadraticCurveTo(1,-22,-1,-27);
+    ctx.moveTo(9,-24);ctx.quadraticCurveTo(13,-22,13,-18);ctx.stroke();
+    ctx.fillStyle='#ffffffaa';ctx.beginPath();ctx.ellipse(7,-22,1.6,.9,.33,0,Math.PI*2);ctx.fill();
     // 大大弯弯呆毛
     ctx.beginPath();
     ctx.moveTo(0, -30);
@@ -1119,255 +1525,22 @@ const Art = (() => {
     ctx.fill();
     ctx.stroke();
 
+    if(s.id==='azure'||s.id==='sakura'){
+      ctx.translate(finDir*15,-20);
+      for(let i=0;i<5;i++){
+        ctx.rotate(Math.PI*2/5);ctx.beginPath();ctx.ellipse(0,-3,1.8,2.6,0,0,Math.PI*2);
+        ctx.fillStyle=s.id==='azure'?'#fff':'#ffc7df';ctx.strokeStyle=s.hairDark;ctx.lineWidth=.8;ctx.fill();ctx.stroke();
+      }
+      ctx.fillStyle='#ffcd56';ctx.beginPath();ctx.arc(0,0,1.65,0,Math.PI*2);ctx.fill();
+    }
+    else {
+      ctx.translate(finDir*15,-20);
+      ctx.fillStyle=s.ribbon;ctx.strokeStyle=s.hairDark;ctx.lineWidth=1.25;
+      ctx.beginPath();ctx.ellipse(0,0,5.2,4.6,.35,0,Math.PI*2);ctx.fill();ctx.stroke();
+      if(eyeMarks[m.key]){ctx.scale(.78,.78);ctx.fillStyle='#fff4b1';ctx.fill(eyeMarks[m.key]);}
+    }
     ctx.restore(); // end bob
-    }
-
-    // ==================== 11 款专属配套卡通手持武器渲染 ====================
-    const wDef = p.weapon;
-    ctx.save();
-    ctx.translate(0, 5 + bob * 0.45);
-    ctx.rotate(p.angle);
-    const kick = (p.recoil || 0) * 5;
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 2.1;
-
-    let flashX = 32;
-    let flashDual = false;
-
-    if (wDef.type === 'DUAL') {
-      // 珊瑚双子手枪：左右双持粉白珊瑚小手枪！
-      flashDual = true;
-      flashX = 27 - kick;
-      [-9, 9].forEach(oy => {
-        ctx.fillStyle = '#fff1f5';
-        roundRect(ctx, 10 - kick, oy - 3, 14, 6, 2.5);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#f472b6';
-        roundRect(ctx, 12 - kick, oy - 1.8, 8, 3.4, 1.5);
-        ctx.fill();
-      });
-    } else if (wDef.type === 'FROST') {
-      // 霜鲸极寒喷射器：冰蓝液氮圆罐 + 喇叭冰晶喷嘴
-      ctx.translate(10 - kick * 0.6, 0);
-      flashX = 24;
-      ctx.fillStyle = '#e0f2fe';
-      roundRect(ctx, 0, -5, 16, 10, 4.5);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#38bdf8';
-      roundRect(ctx, 3, -3, 9, 6, 2.5);
-      ctx.fill();
-      // 喇叭冻雾喷口
-      ctx.fillStyle = '#bae6fd';
-      ctx.beginPath();
-      ctx.moveTo(15, -3.5); ctx.lineTo(22, -6.5); ctx.lineTo(22, 6.5); ctx.lineTo(15, 3.5);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-    } else if (wDef.type === 'CHAIN') {
-      // 水母电弧脉冲枪：发光水母穹顶 + 电磁线圈枪管
-      ctx.translate(10 - kick, 0);
-      flashX = 26;
-      ctx.fillStyle = '#1e1b4b';
-      roundRect(ctx, 0, -4, 22, 8, 3);
-      ctx.fill();
-      ctx.stroke();
-      // 透明发光水母能量球
-      ctx.fillStyle = '#2dd4bf';
-      ctx.beginPath();
-      ctx.arc(8, 0, 5.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#ccfbf1';
-      ctx.beginPath();
-      ctx.arc(7, -1.5, 2, 0, Math.PI * 2);
-      ctx.fill();
-      // 电弧双叉口
-      ctx.strokeStyle = '#5eead4';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(21, -3.5); ctx.lineTo(26, -5);
-      ctx.moveTo(21, 3.5); ctx.lineTo(26, 5);
-      ctx.stroke();
-    } else if (wDef.type === 'MG') {
-      // 鲨齿潮汐加特林：霸气蓝鲨机匣 + 多管高速旋转炮管
-      ctx.translate(9 - kick * 0.7, 0);
-      flashX = 30;
-      ctx.fillStyle = '#0284c7';
-      roundRect(ctx, -2, -6, 14, 12, 4);
-      ctx.fill();
-      ctx.stroke();
-      // 白色鲨齿装饰
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.moveTo(2, 4); ctx.lineTo(5, 1); ctx.lineTo(8, 4); ctx.closePath();
-      ctx.fill();
-      // 三联旋转重炮管
-      const spin = p.muzzleFlash > 0 ? Math.sin(time * 60) * 1.4 : 0;
-      ctx.fillStyle = '#cbd5e1';
-      [-3.4, 0, 3.4].forEach(by => {
-        roundRect(ctx, 11, by - 1.4 + spin * 0.4, 17, 2.8, 1);
-        ctx.fill();
-        ctx.stroke();
-      });
-      ctx.fillStyle = '#fbbf24';
-      roundRect(ctx, 21, -4.5, 3, 9, 1);
-      ctx.fill();
-    } else if (wDef.type === 'BOOMERANG') {
-      // 星海回旋鲸弓：优雅蓝金月牙光弓 + 发光能量弓弦
-      ctx.translate(12 - kick * 0.8, 0);
-      flashX = 16;
-      ctx.strokeStyle = '#818cf8';
-      ctx.lineWidth = 4.2;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.arc(-4, 0, 15, -Math.PI * 0.44, Math.PI * 0.44);
-      ctx.stroke();
-      ctx.strokeStyle = '#fde047';
-      ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      ctx.arc(-4, 0, 15, -Math.PI * 0.36, Math.PI * 0.36);
-      ctx.stroke();
-      // 发光弓弦
-      ctx.strokeStyle = '#e0f2fe';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(0, -14);
-      ctx.lineTo(-4 - kick, 0);
-      ctx.lineTo(0, 14);
-      ctx.stroke();
-    } else if (wDef.type === 'TRIDENT') {
-      // 深渊鲸姬圣戟：蓝金海神三叉神戟（挥刺前冲动画！）
-      const thrust = (p.recoil || 0) * 9;
-      ctx.translate(6 + thrust, 0);
-      flashX = 35;
-      // 鎏金长柄
-      ctx.fillStyle = '#fbbf24';
-      roundRect(ctx, -10, -2.2, 30, 4.4, 2);
-      ctx.fill();
-      ctx.stroke();
-      // 蓝金三叉圣刃
-      ctx.fillStyle = '#38bdf8';
-      ctx.beginPath();
-      ctx.moveTo(18, -3);
-      ctx.lineTo(24, -10); ctx.lineTo(31, -7.5); ctx.lineTo(24, -3.5);
-      ctx.lineTo(36, 0);
-      ctx.lineTo(24, 3.5); ctx.lineTo(31, 7.5); ctx.lineTo(24, 10);
-      ctx.lineTo(18, 3);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      // 戟心星渊宝石
-      ctx.fillStyle = '#fef08a';
-      ctx.beginPath();
-      ctx.arc(20, 0, 3.2, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (wDef.type === 'BEAM') {
-      // 海晶棱镜光束枪：白粉棱镜晶体枪身 + 双棱镜导轨
-      ctx.translate(10 - kick * 0.7, 0);
-      flashX = 28;
-      ctx.fillStyle = '#fdf2f8';
-      roundRect(ctx, 0, -4.5, 22, 9, 3.5);
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#ec4899';
-      ctx.beginPath();
-      ctx.moveTo(6, 0); ctx.lineTo(12, -5.5); ctx.lineTo(18, 0); ctx.lineTo(12, 5.5);
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#f472b6';
-      roundRect(ctx, 19, -2.5, 7, 5, 2);
-      ctx.fill(); ctx.stroke();
-    } else if (wDef.type === 'NOVA') {
-      // 深海星核榴弹炮：厚重红金短炮筒 + 星核能量鼓
-      ctx.translate(9 - kick * 1.1, 0);
-      flashX = 27;
-      ctx.fillStyle = '#1e293b';
-      roundRect(ctx, 0, -6.5, 21, 13, 4);
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#fb7185';
-      ctx.beginPath(); ctx.arc(9, 0, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#fde047';
-      roundRect(ctx, 18, -7.5, 5.5, 15, 2);
-      ctx.fill(); ctx.stroke();
-    } else if (wDef.type === 'OMEGA') {
-      // 苍穹鲸皇·终焉星炮：金翼白金圣炮 + 旋转苍穹星核！
-      ctx.translate(8 - kick * 0.85, 0);
-      flashX = 34;
-      // 侧翼黄金羽翼
-      ctx.fillStyle = '#fbbf24';
-      ctx.beginPath();
-      ctx.moveTo(3, -5); ctx.lineTo(14, -12); ctx.lineTo(19, -5);
-      ctx.moveTo(3, 5); ctx.lineTo(14, 12); ctx.lineTo(19, 5);
-      ctx.fill(); ctx.stroke();
-      // 白金主炮身
-      ctx.fillStyle = '#ffffff';
-      roundRect(ctx, 0, -5.5, 28, 11, 4);
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#38bdf8';
-      roundRect(ctx, 12, -3, 15, 6, 2);
-      ctx.fill();
-      // 核心皇冠光球
-      ctx.fillStyle = '#fde047';
-      ctx.beginPath(); ctx.arc(7, 0, 4.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    } else {
-      // 经典枪械：SMG / AR / SG / SR / SPLASH
-      ctx.translate(11 - kick, 0);
-      const gunLen = wDef.type === 'SR' ? 30 : wDef.type === 'SPLASH' ? 25 : wDef.type === 'SG' ? 23 : 21;
-      const gunH = wDef.type === 'SPLASH' ? 10.5 : wDef.type === 'SG' ? 8.5 : 7;
-      flashX = gunLen + 7;
-      ctx.fillStyle = '#f8fafc';
-      roundRect(ctx, 0, -gunH / 2, gunLen, gunH, 3);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = wDef.color;
-      roundRect(ctx, 3, -gunH / 2 + 1.5, gunLen * 0.55, gunH - 3, 2);
-      ctx.fill();
-
-      if (wDef.type === 'SR') {
-        // 狙击瞄准镜
-        ctx.fillStyle = '#a855f7';
-        roundRect(ctx, 5, -gunH / 2 - 4, 11, 3.5, 1.5);
-        ctx.fill();
-        ctx.stroke();
-      } else if (wDef.type === 'SPLASH') {
-        // 星光炮大炮口
-        ctx.fillStyle = '#fbbf24';
-        roundRect(ctx, gunLen - 5, -gunH / 2 - 1.5, 6, gunH + 3, 2);
-        ctx.fill();
-        ctx.stroke();
-      }
-    }
-
-    // 服装专属开火印记
-    if (p.muzzleFlash > 0) {
-      const drawFlash = (fx, fy, sc = 1) => {
-        drawMotif(ctx,s,fx,fy,14*sc,time*3);
-        ctx.fillStyle = '#fff';
-        sc*=0.52;
-        ctx.strokeStyle = s.skillColor;
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        for (let i = 0; i < 8; i++) {
-          const a = (i * Math.PI) / 4;
-          const r = (i % 2 === 0 ? 10.5 : 4.2) * sc;
-          const px = fx + Math.cos(a) * r;
-          const py = fy + Math.sin(a) * r;
-          if (i === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-        }
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-      };
-      if (flashDual) {
-        drawFlash(flashX, -9, 0.72);
-        drawFlash(flashX, 9, 0.72);
-      } else {
-        drawFlash(flashX, 0, (wDef.type === 'TRIDENT' || wDef.type === 'SPLASH' || wDef.type === 'OMEGA' || wDef.type === 'NOVA') ? 1.25 : 1);
-      }
-    }
-    ctx.restore();
+    heldItem(ctx,p,s,time,m);
 
     if (p.hurtFlash > 0) {
       ctx.fillStyle = 'rgba(255, 80, 110, 0.32)';
@@ -2083,7 +2256,7 @@ const Art = (() => {
   }
 
   return {
-    getSkin,
+    getSkin,profile,
     renderWhalePortraitSVG,drawTrail,drawMotif,
     roundRect,
     drawChibiWhalePlayer,

@@ -571,29 +571,48 @@ const App = (() => {
     const weapon=WEAPONS.find(w=>w.id===save.equipped.weaponId)||WEAPONS[0];
     $('skinPoster').innerHTML=Art.renderWhalePortraitSVG(id);
     $('skinTitle').textContent=s.name;
-    $('skinCaption').textContent=s.fxName+' · '+weapon.name;
+    $('skinCaption').textContent=Art.profile(s).label+' · '+s.fxName;
     const ctx=$('previewShot').getContext('2d');
-    const start=performance.now();
+    const modes=$('poseModes');
+    let mode,start;
+    function select(next){
+      mode=next;
+      start=performance.now();
+      for(const button of modes.children)button.setAttribute('aria-pressed',String(button.dataset.mode===mode));
+    }
+    select('fire');
+    modes.onclick=e=>{if(e.target.dataset.mode)select(e.target.dataset.mode);};
     function frame(now){
       if(!dialog.open) return;
-      const time=(now-start)/1000, phase=time%1;
+      const time=Math.max(0,(now-start)/1000), phase=time%1;
+      const firing=mode==='fire', run=mode==='run';
       ctx.setTransform(2,0,0,2,0,0);
       ctx.clearRect(0,0,320,100);
-      Art.drawChibiWhalePlayer(ctx,{x:46,y:55,vx:0,vy:0,angle:0,weapon,
-        recoil:Math.max(0,1-phase*5),muzzleFlash:0.14-phase},id,time);
-      const b={costume:s,x:82+phase*280,y:60,vx:1,vy:0,motif:true};
-      if(phase<.76){
-        Art.drawTrail(ctx,b,time);
-        ctx.fillStyle=weapon.color;
-        ctx.beginPath();ctx.arc(b.x,b.y,5,0,Math.PI*2);ctx.fill();
-      } else {
-        ctx.globalAlpha=(1-phase)/.24;
-        Art.drawMotif(ctx,s,294,60,16-ctx.globalAlpha*9,(1-ctx.globalAlpha)*.55);
-        ctx.globalAlpha=1;
+      ctx.save();
+      if(run){
+        ctx.fillStyle='#99edff66';
+        for(let i=0;i<12;i++)ctx.fillRect(i*32-(time*115)%32,90,14,2);
+      }
+      ctx.translate(firing?57:160,61);
+      ctx.scale(1.44,1.44);
+      Art.drawChibiWhalePlayer(ctx,{x:0,y:0,vx:run?90:0,vy:0,angle:firing?0:Math.sin(time*1.8)*.18,weapon,
+        recoil:firing?Math.max(0,1-phase*6):0,muzzleFlash:firing ? .11-phase:0},id,time);
+      ctx.restore();
+      if(firing){
+        const b={costume:s,x:106+phase*247,y:75,vx:1,vy:0,motif:true};
+        if(phase<.76){
+          Art.drawTrail(ctx,b,time);
+          ctx.fillStyle=weapon.color;
+          ctx.beginPath();ctx.arc(b.x,b.y,5,0,Math.PI*2);ctx.fill();
+        } else {
+          ctx.globalAlpha=(1-phase)/.24;
+          Art.drawMotif(ctx,s,294,75,16-ctx.globalAlpha*9,(1-ctx.globalAlpha)*.55);
+          ctx.globalAlpha=1;
+        }
       }
       previewFrame=requestAnimationFrame(frame);
     }
-    dialog.onclose=()=>cancelAnimationFrame(previewFrame);
+    dialog.onclose=()=>{cancelAnimationFrame(previewFrame);modes.onclick=null;};
     dialog.showModal();
     frame(start);
   }
@@ -648,7 +667,7 @@ const App = (() => {
               <div style="display:flex;gap:10px;align-items:center;">
                 <button class="try-skin" onclick="App.previewSkin('${s.id}')" aria-label="预览${s.name}">
                   ${Art.renderWhalePortraitSVG(s.id, 'default')}
-                  <b>预览特效</b>
+                  <b>动作预览</b>
                 </button>
                 <div>
                   <strong style="font-size:14px;">${s.name}</strong>

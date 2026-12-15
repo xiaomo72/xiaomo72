@@ -1595,17 +1595,15 @@ button.loot-pic:focus-visible {outline:3px solid #0cd4cf;outline-offset:2px}
   .art-copy{padding-top:54px;align-self:stretch}
 }
 
-.costume {position:relative;background-image:var(--wardrobe);background-size:400% 300%;background-repeat:no-repeat;filter:drop-shadow(0 3px 3px #17305538)}
-.costume i {position:absolute;right:0;top:0;font-style:normal;font-size:21px}
 .try-skin {width:94px;flex:none;border:1px solid #a6cce5;border-radius:14px;background:linear-gradient(#e4f7ff,#fff);padding:3px;cursor:pointer}
-.try-skin .costume {height:auto;aspect-ratio:1}
+.try-skin .doll {height:auto;aspect-ratio:1}
 .try-skin b,.fx-label {font-size:12px;color:#075b84;font-weight:800}
 .fx-label {margin-top:5px}
 #skinDialog {padding:0;margin:auto;width:min(92vw,386px);max-height:94dvh;border:1px solid #abe5ff;border-radius:20px;background:#0b1c3b;color:#fff;text-align:center}
 #skinDialog::backdrop {background:#031329ca}
 #skinDialog article {position:relative;padding:18px 12px;background:radial-gradient(ellipse at 50% 25%,#437999,#162e59 48%,#08172f)}
 #skinPoster {width:min(100%,46dvh);aspect-ratio:1;margin:auto}
-#skinPoster .costume {filter:drop-shadow(0 0 9px var(--glow))}
+#skinPoster .doll {filter:drop-shadow(0 0 9px var(--glow))}
 #skinTitle {font-size:18px;margin:12px 0 6px}
 #skinCaption {color:#ffda93;font-weight:800;font-size:14px}
 #previewShot {width:100%;display:block;background:#031733a8;border-radius:16px;margin:12px 0}
@@ -1615,4 +1613,46 @@ button.loot-pic:focus-visible {outline:3px solid #0cd4cf;outline-offset:2px}
   #skinDialog article {display:grid;grid-template-columns:43% 57%;align-items:center}
   #skinPoster {width:min(100%,77dvh)}
   #skinTitle {margin-top:24px}
+}
+
+.doll-head {transform-origin:110px 153px;animation:nod var(--beat) ease-in-out infinite}
+.doll-body {transform-origin:110px 216px;animation:breathe var(--beat) ease-in-out infinite}
+.doll-arm {animation:sleeve var(--beat) ease-in-out infinite;--swing:var(--left)}
+.doll-arm.right {--swing:var(--right);animation-delay:-.42s}
+.doll-eyes {transform-origin:110px 115px;animation:blink var(--blink) linear infinite}
+.doll-prop {animation:floatBob var(--beat) ease-in-out infinite}
+.wave .right {animation:waveHand 2.9s ease-in-out infinite}
+.bow .doll-body {animation-name:courtesy}
+.petal .doll-body {animation-name:skip}
+.moon .doll-body {animation-name:floatBob}
+.crown .doll-body {animation-name:curtsy}
+.lotus .doll-arm {animation-direction:alternate-reverse}
+.flame .doll-body {animation-name:readyPose}
+.star .doll-body {animation-name:peek}
+.heart .doll-body {animation-name:hop}
+.page .doll-head {animation-name:study}
+.seal .left {animation-name:command}
+@keyframes blink {0%,89%,95%,100%{transform:scaleY(1)}92%{transform:scaleY(.08)}}
+@keyframes nod {0%,100%{transform:rotate(0)}50%{transform:rotate(var(--tilt))}}
+@keyframes breathe {50%{transform:translateY(-3px)}}
+@keyframes sleeve {0%,100%{transform:rotate(-6deg)}50%{transform:rotate(var(--swing))}}
+@keyframes waveHand {0%,100%{transform:rotate(-15deg)}25%,60%{transform:rotate(-72deg)}42%,77%{transform:rotate(-42deg)}}
+@keyframes courtesy {42%,65%{transform:translateY(7px) rotate(-6deg)}}
+@keyframes skip {25%{transform:translateY(-7px) rotate(4deg)}75%{transform:translateY(-7px) rotate(-4deg)}}
+@keyframes curtsy {50%{transform:translateY(5px) rotate(3deg)}}
+@keyframes readyPose {45%{transform:translateX(4px) rotate(4deg)}}
+@keyframes peek {28%{transform:translateX(6px) rotate(4deg)}72%{transform:translateX(-6px) rotate(-4deg)}}
+@keyframes hop {30%,65%{transform:translateY(-11px)}47%,80%{transform:translateY(1px)}}
+@keyframes study {30%,65%{transform:translateY(4px) rotate(7deg)}}
+@keyframes command {30%,55%{transform:rotate(-64deg)}}
+@media(prefers-reduced-motion:reduce){.doll g{animation:none}}
+#poseModes {display:flex;gap:7px;margin:0 0 9px}
+#poseModes button {flex:1;border:1px solid #6899bd;border-radius:10px;background:#123559;color:#d8ebff;font-size:14px;font-weight:700;padding:9px 0;cursor:pointer}
+#poseModes [aria-pressed=true] {background:#92ebff;color:#09284c}
+#skinPoster {width:min(100%,40dvh)}
+@media(max-height:500px) and (orientation:landscape){
+  #skinPoster{width:min(100%,72dvh)}
+  #previewShot{margin:6px 0}
+  #skinDialog article{padding-block:6px}
+  #skinTitle{font-size:16px;margin:12px 30px 5px 0}
 }

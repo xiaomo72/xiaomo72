@@ -1911,6 +1911,8 @@ const RaidEngine = (() => {
         rp.weapon = w;
         rp.lastSeen = performance.now();
       }
+      rp.dashTimer=msg.dash ? .12 : 0;
+      rp.reloadTimer=Number.isFinite(msg.reload)?clamp(msg.reload/100,0,w.reloadTime):0;
       return;
     }
 
@@ -2765,6 +2767,7 @@ const RaidEngine = (() => {
           hp: Math.ceil(p.hp),
           maxHp: p.maxHp,
           shield: Math.ceil(p.shield),
+          dash: p.dashTimer>0, reload: Math.max(0,Math.round(p.reloadTimer*100)),
           skinId: state.skinId,
           weaponId: p.weapon.id,
         });
@@ -2781,6 +2784,8 @@ const RaidEngine = (() => {
       const blend = Math.hypot(rp.tx-rp.x, rp.ty-rp.y) > 280 ? 1 : 1 - Math.exp(-18 * dt);
       rp.x += (rp.tx - rp.x) * blend;
       rp.y += (rp.ty - rp.y) * blend;
+      if (rp.dashTimer>0) rp.dashTimer-=dt;
+      if (rp.reloadTimer>0) rp.reloadTimer-=dt;
       if (rp.recoil > 0) rp.recoil = Math.max(0, rp.recoil - dt * 7);
       if (rp.muzzleFlash > 0) rp.muzzleFlash -= dt;
       if (rp.joyFlash > 0) rp.joyFlash -= dt;

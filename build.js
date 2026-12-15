@@ -11,7 +11,8 @@ const artCss = Array.from({length:5}, (_,sheet)=>{
 const css = fs.readFileSync(path.join(srcDir, 'styles.css'), 'utf8') + '\n' + artCss;
 
 const jsFiles = ['data.js', 'honors.js', 'audio.js', 'art.js', 'net.js', 'duo.js', 'arena.js', 'cloud.js', 'engine.js', 'ui.js'];
-const jsBundle = jsFiles
+const wardrobe=fs.readFileSync(path.join(srcDir,'wardrobe.webp')).toString('base64');
+const jsBundle = `const WARDROBE_URL='data:image/webp;base64,${wardrobe}';\n` + jsFiles
   .map(f => `\n// ----- ${f} -----\n` + fs.readFileSync(path.join(srcDir, f), 'utf8'))
   .join('\n');
 

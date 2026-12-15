@@ -177,6 +177,18 @@
     </div>
   </div>
 
+  <dialog id="skinDialog" aria-labelledby="skinTitle" onclick="if(event.target===this)this.close()">
+    <article>
+      <button class="art-close" aria-label="关闭预览" onclick="this.closest('dialog').close()">×</button>
+      <div id="skinPoster"></div>
+      <div>
+        <h3 id="skinTitle"></h3>
+        <div id="skinCaption"></div>
+        <canvas width="640" height="200" id="previewShot"></canvas>
+        <small>射击演示 · 服装不改变战斗属性</small>
+      </div>
+    </article>
+  </dialog>
   <dialog id="artDialog" aria-labelledby="artName" onclick="if(event.target===this)this.close()">
     <article>
       <button class="art-close" aria-label="关闭大图" onclick="this.closest('dialog').close()">×</button>

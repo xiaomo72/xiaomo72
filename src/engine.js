@@ -1319,17 +1319,28 @@ const RaidEngine = (() => {
     }
   }
 
+  function secretReady(p,hasBoss) {
+    return Number.isInteger(p.kills) && p.kills>=10 &&
+      Number.isInteger(p.safes) && p.safes>=3 &&
+      Number.isFinite(p.value) && p.value>=250000 &&
+      (hasBoss ? p.ownBoss===true : p.ownDoubao===true);
+  }
+
   // 暗藏隐藏 Boss 触发器（不对外明示条件，达成后震撼现身！）
   function checkSecretBossTrigger(remote=null) {
     if (!state || state.ended || state.secretBossSpawned) return;
-    const lootVal = state.bag.reduce((s, i) => s + i.value, 0) + state.safe.reduce((s, i) => s + i.value, 0);
-    const condA = state.searchedSafes >= 2 && state.kills >= 6;
-    const condB = state.doubaoKilled && lootVal >= 90000;
-    const condC = state.searchedBoxes >= 7 && state.kills >= 7;
-    if (!remote && !condA && !condB && !condC) return;
-    if (state.arena && !remote && !state.arena.owns()) {
-      Net.sendGame({t:'secret_request'});
-      return;
+    if (!remote || remote.request) {
+      if(remote && !remote.progress) return;
+      const progress=remote?.progress || {
+        kills:state.kills, safes:state.searchedSafes,
+        value:[...state.bag,...state.safe].reduce((sum,it)=>sum+it.value,0),
+        ownBoss:!!state.ownBoss, ownDoubao:!!state.ownDoubao
+      };
+      if (!secretReady(progress,state.mapDef.hasBoss)) return;
+      if (state.arena && !state.arena.owns()) {
+        Net.sendGame({t:'secret_request',progress});
+        return;
+      }
     }
 
     state.secretBossSpawned = true;
@@ -1646,6 +1657,7 @@ const RaidEngine = (() => {
         state.kills++;
         if(e.isSecretBoss) state.ownSecret=true;
         else if(e.typeId==='boss') state.ownBoss=true;
+        else if(e.typeId==='doubao') state.ownDoubao=true;
         state.killCombo = state.killComboTimer > 0 ? state.killCombo + 1 : 1;
         state.killComboTimer = 4.5;
       }
@@ -1747,7 +1759,8 @@ const RaidEngine = (() => {
     }
   }
 
-  function spawnWeaponBullets(ox, oy, baseAngle, w, fromRemote = false) {
+  function spawnWeaponBullets(ox, oy, baseAngle, w, fromRemote = false, skinId=state.skinId) {
+    const costume=Art.getSkin(skinId);
     const perpX = -Math.sin(baseAngle);
     const perpY = Math.cos(baseAngle);
     const radMap = {
@@ -1780,7 +1793,7 @@ const RaidEngine = (() => {
 
       state.bullets.push({
         fromPlayer: true,
-        fromRemote,
+        fromRemote, costume, motif:i===0,
         x: bx, y: by,
         vx: Math.cos(ang) * w.bulletSpeed,
         vy: Math.sin(ang) * w.bulletSpeed,
@@ -1843,7 +1856,7 @@ const RaidEngine = (() => {
     if (p.ammo === 0) triggerReload();
     if (typeof Net !== 'undefined') {
       Net.sendGame({
-        t: 'shoot',
+        t: 'shoot', skinId:state.skinId,
         x: Math.round(p.x),
         y: Math.round(p.y),
         angle: +p.angle.toFixed(3),
@@ -1858,7 +1871,7 @@ const RaidEngine = (() => {
 
     if (msg.raidSeed !== state.raidSeed) return;
     if (state.arena?.receive(msg)) return;
-    if (state.arena && msg.t==='secret_request' && state.arena.owns()) checkSecretBossTrigger({request:true});
+    if (state.arena && msg.t==='secret_request' && state.arena.owns()) checkSecretBossTrigger({request:true,progress:msg.progress});
     if (state.arena && msg.t==='secret_spawn' && state.arena.isLeader(msg.sid) &&
         Number.isFinite(msg.x) && Number.isFinite(msg.y)) checkSecretBossTrigger(msg);
     if (state.arena && msg.t==='slam' && state.arena.isLeader(msg.sid) &&
@@ -1913,7 +1926,7 @@ const RaidEngine = (() => {
       if (Math.hypot(msg.x - state.player.x, msg.y - state.player.y) < 680) {
         SFX.shoot(w.type);
       }
-      spawnWeaponBullets(msg.x, msg.y, msg.angle, w, true);
+      spawnWeaponBullets(msg.x, msg.y, msg.angle, w, true, msg.skinId || rp?.skinId || 'azure');
       return;
     }
 
@@ -2655,6 +2668,9 @@ const RaidEngine = (() => {
       }
 
       if (dead) {
+        if(b.motif && state.particles.length<200){
+          state.particles.push({x:b.x,y:b.y,vx:0,vy:-20,life:.24,maxLife:.24,costume:b.costume});
+        }
         if (b.splashRadius > 0) {
           SFX.explosion();
           state.camera.shake = Math.max(state.camera.shake, b.type === 'TRIDENT' ? 3 : 5);
@@ -3001,6 +3017,7 @@ const RaidEngine = (() => {
 
     // 14 款武器定制子弹渲染（星月回旋刃 / 三叉圣戟 / 苍穹皇星 / 棱镜光束 / 冰晶 / 电弧 / 极光射线）
     for (const b of state.bullets) {
+      if(b.costume) Art.drawTrail(ctx,b,state.time);
       ctx.save();
       if (b.type === 'BOOMERANG' || b.type === 'OMEGA') {
         ctx.translate(b.x, b.y);
@@ -3082,7 +3099,9 @@ const RaidEngine = (() => {
       ctx.save();
       ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
       ctx.fillStyle = pt.color;
-      if (pt.shape === 'bubble') {
+      if(pt.costume){
+        Art.drawMotif(ctx,pt.costume,pt.x,pt.y,16-ctx.globalAlpha*9,(1-ctx.globalAlpha)*.55);
+      } else if (pt.shape === 'bubble') {
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 1.4;
         ctx.beginPath();

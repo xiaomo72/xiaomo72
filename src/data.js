@@ -105,24 +105,36 @@ const HEROES = [
 const HERO_BY_ID = Object.fromEntries(HEROES.map(h => [h.id, h]));
 
 const SKINS = [
-  // ===== 汐鲸 (whale) 4套皮肤 =====
+  // ===== 汐鲸 (whale) 5套皮肤 =====
   {
-    id: 'azure',
+    id: 'azure', frame: 0, fxName: '潮泡涟漪',
     heroId: 'whale',
-    name: '深海汐鲸（经典执事）',
+    name: '初潮汐鲸（鲸语女仆）',
     price: 0,
     defaultExpr: 'happy',
-    desc: '经典海蓝渐变波浪长发与白蕾丝女仆发带，深蓝蕾丝领小西装，元气甜笑！',
+    desc: '海蓝卷发别着白花与珍珠，鲸尾轻摆，蕾丝围裙上绣着小蓝鲸。',
     hairMain: '#476cb8', hairLight: '#76c7ff', hairDark: '#263a6b',
     eyeMain: '#2d76d6', eyeLight: '#9be7ff',
     coat: '#27314a', coatTrim: '#7dd3fc', ribbon: '#60b6f7',
     tail: '#3b5998', tailBelly: '#d8f1ff', skillColor: '#38bdf8',
   },
   {
-    id: 'sakura',
+    id: 'butler', frame: 1, fxName: '怀表银针',
+    heroId: 'whale',
+    name: '深海汐鲸（经典执事）',
+    price: 790000,
+    defaultExpr: 'happy',
+    desc: '银边燕尾西装配冰蓝领结、白手套和鎏金怀表链。',
+    hairMain: '#476cb8', hairLight: '#76c7ff', hairDark: '#263a6b',
+    eyeMain: '#2d76d6', eyeLight: '#9be7ff',
+    coat: '#27314a', coatTrim: '#7dd3fc', ribbon: '#60b6f7',
+    tail: '#3b5998', tailBelly: '#d8f1ff', skillColor: '#38bdf8',
+  },
+  {
+    id: 'sakura', frame: 2, fxName: '樱花飞雨',
     heroId: 'whale',
     name: '樱潮粉鲸（偶像水手裙）',
-    price: 48000,
+    price: 790000,
     defaultExpr: 'wink',
     desc: '草莓樱花渐层长发配五瓣樱花发饰，奶白粉樱水手百褶裙，俏皮眨眼 Wink！',
     hairMain: '#f472b6', hairLight: '#fbcfe8', hairDark: '#9d174d',
@@ -131,10 +143,10 @@ const SKINS = [
     tail: '#e879a9', tailBelly: '#fff1f2', skillColor: '#f472b6',
   },
   {
-    id: 'aurora',
+    id: 'aurora', frame: 3, fxName: '弦月极光',
     heroId: 'whale',
     name: '极光星海（星穹歌姬斗篷）',
-    price: 120000,
+    price: 790000,
     defaultExpr: 'serene',
     desc: '极光薄荷×梦幻紫长发配新月星饰，身披星空魔法斗篷，空灵沉静浅笑。',
     hairMain: '#6366f1', hairLight: '#5eead4', hairDark: '#312e81',
@@ -143,10 +155,10 @@ const SKINS = [
     tail: '#4f46e5', tailBelly: '#ccfbf1', skillColor: '#2dd4bf',
   },
   {
-    id: 'royal',
+    id: 'royal', frame: 4, fxName: '王冠流金',
     heroId: 'whale',
     name: '鎏金皇家女仆（宫廷洛丽塔）',
-    price: 260000,
+    price: 790000,
     defaultExpr: 'smug',
     desc: '银白霜雪长发加冕迷你鎏金王冠，黑丝绒洛丽塔蓬蓬裙，得意小虎牙自信笑！',
     hairMain: '#94a3b8', hairLight: '#f8fafc', hairDark: '#334155',
@@ -157,7 +169,7 @@ const SKINS = [
 
   // ===== 星龙 · GPT (gpt) 2套皮肤 =====
   {
-    id: 'gpt_lotus',
+    id: 'gpt_lotus', frame: 5, fxName: '莲华绽放',
     heroId: 'gpt',
     name: '云梦白龙（国风仙裙）',
     price: 0,
@@ -169,10 +181,10 @@ const SKINS = [
     tail: '#e2defc', tailBelly: '#ffffff', skillColor: '#818cf8',
   },
   {
-    id: 'gpt_eclipse',
+    id: 'gpt_eclipse', frame: 6, fxName: '赤龙焰痕',
     heroId: 'gpt',
     name: '绯月墨龙（夜樱华服）',
-    price: 96000,
+    price: 790000,
     defaultExpr: 'cool',
     desc: '玄紫霜银长发配赤金龙角，深蓝暗金广袖龙袍，冷艳半眯凤眸！',
     hairMain: '#6d5bbd', hairLight: '#e9d5ff', hairDark: '#2e1065',
@@ -183,7 +195,7 @@ const SKINS = [
 
   // ===== 星猫 · Gemini (gemini) 2套皮肤 =====
   {
-    id: 'gem_star',
+    id: 'gem_star', frame: 7, fxName: '双子星轨',
     heroId: 'gemini',
     name: '星穹双子猫（星座纱裙）',
     price: 0,
@@ -195,10 +207,10 @@ const SKINS = [
     tail: '#9d8df7', tailBelly: '#f5d0fe', skillColor: '#c084fc',
   },
   {
-    id: 'gem_candy',
+    id: 'gem_candy', frame: 8, fxName: '甜心糖霜',
     heroId: 'gemini',
     name: '蜜桃糖霜猫（甜心偶像）',
-    price: 88000,
+    price: 790000,
     defaultExpr: 'wink',
     desc: '淡粉奶油波浪发配蝴蝶结猫耳，奶白粉星小礼裙，超级甜美星星眨眼！',
     hairMain: '#f472b6', hairLight: '#fef08a', hairDark: '#be185d',
@@ -209,7 +221,7 @@ const SKINS = [
 
   // ===== 绯典 · Claude (claude) 2套皮肤 =====
   {
-    id: 'claude_amber',
+    id: 'claude_amber', frame: 9, fxName: '琥珀书页',
     heroId: 'claude',
     name: '琥珀典籍（宫廷束腰裙）',
     price: 0,
@@ -221,10 +233,10 @@ const SKINS = [
     tail: '#c2410c', tailBelly: '#ffedd5', skillColor: '#f59e0b',
   },
   {
-    id: 'claude_crimson',
+    id: 'claude_crimson', frame: 10, fxName: '绯红圣印',
     heroId: 'claude',
     name: '绯红执政官（星辉礼装）',
-    price: 118000,
+    price: 790000,
     defaultExpr: 'sharp',
     desc: '深绯焰色长发配金十字勋章，黑金红绒学士礼服，锐利自信的智者眼神！',
     hairMain: '#b91c1c', hairLight: '#fb923c', hairDark: '#450a0a',

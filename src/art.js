@@ -4,9 +4,19 @@ const Art = (() => {
     return SKINS.find(s => s.id === skinId) || SKINS[0];
   }
 
-  // 生成高清二头身 Q 版动漫英雄全身立绘（支持 4 位英雄 × 10 套皮肤 + 皮肤专属差异化表情）
+  // One decoded atlas shared by the lobby, previews and every player.
+  const wardrobe=typeof WARDROBE_URL==='string' && typeof Image!=='undefined' ? new Image() : null;
+  if(wardrobe){
+    wardrobe.src=WARDROBE_URL;
+    document.documentElement.style.setProperty('--wardrobe','url("'+WARDROBE_URL+'")');
+  }
+
   function renderWhalePortraitSVG(skinId = 'azure', mood = 'default') {
     const s = getSkin(skinId);
+    if(wardrobe){
+      const mark=({cheer:'🎉',sparkle:'✨',worried:'💧',combat:'⚡',wink:'💕',smug:'👑',cool:'❄️',cat:'🐾'})[mood]||'';
+      return `<span class="whale-svg costume" role="img" aria-label="${s.name}" style="--glow:${s.skillColor};background-position:${s.frame%4*100/3}% ${Math.floor(s.frame/4)*50}%"><i>${mark}</i></span>`;
+    }
     const heroId = s.heroId || 'whale';
     const expr = (!mood || mood === 'default' || mood === 'happy') ? (s.defaultExpr || 'happy') : mood;
     const uid = 'w_' + s.id + '_' + expr + '_' + Math.floor(Math.random() * 9999);
@@ -465,6 +475,52 @@ const Art = (() => {
     ctx.closePath();
   }
 
+  // Paths in a common 20-unit square. Build once, including for automatic fire.
+  const motifs=typeof Path2D==='undefined'?{}:Object.fromEntries(Object.entries({
+    azure:'M9 0A9 9 0 1 1-9 0A9 9 0 1 1 9 0 M-4 -3Q-3 -6 1 -6',
+    butler:'M9 0A9 9 0 1 1-9 0A9 9 0 1 1 9 0 M0 -7V0L5 3 M-2 -10H2',
+    sakura:'M0 0Q-9 -12 0 -9Q9 -12 0 0Q10 -11 9 -3Q14 3 0 0Q14 6 6 8Q2 15 0 0Q-2 15 -6 8Q-14 6 0 0Q-14 3 -9 -3Q-10 -11 0 0',
+    aurora:'M5 -9A10 10 0 1 0 10 5Q-6 6 5 -9Z',
+    royal:'M-8 5L-10 -6L-4 -1L0 -9L4 -1L10 -6L8 5Z M-7 8H7',
+    gpt_lotus:'M0 8Q-9 0 0 -10Q9 0 0 8Q-10 7 -10 -5Q0 -2 0 8Q10 7 10 -5Q0 -2 0 8',
+    gpt_eclipse:'M0 10Q-12 6 -6 -6L-4 0Q2 -4 1 -11Q16 6 0 10Z',
+    gem_star:'M-3 -9L-1 -2L6 0L-1 2L-3 9L-5 2L-11 0L-5 -2Z M7 -9L8 -6L11 -5L8 -4L7 -1L6 -4L3 -5L6 -6Z',
+    gem_candy:'M0 9C-21 -5 -5 -13 0 -5C5 -13 21 -5 0 9Z',
+    claude_amber:'M0 7Q-5 3 -10 5V-7Q-5 -9 0 -5Q5 -9 10 -7V5Q5 3 0 7V-5',
+    claude_crimson:'M0 -10L8 0L0 10L-8 0Z M0 -6V6M-4 -1H4'
+  }).map(([id,d])=>[id,new Path2D(d)]));
+  function drawMotif(ctx,s,x,y,r,angle){
+    const path=motifs[s.id];
+    if(!path)return;
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.rotate(angle);
+    ctx.scale(r/10,r/10);
+    ctx.lineJoin=ctx.lineCap='round';
+    ctx.fillStyle=s.skillColor;
+    ctx.fill(path);
+    ctx.strokeStyle='#fff';
+    ctx.lineWidth=1.55;
+    ctx.stroke(path);
+    ctx.restore();
+  }
+  function drawTrail(ctx,b,time){
+    ctx.save();
+    ctx.translate(b.x,b.y);
+    const angle=Math.atan2(b.vy,b.vx);
+    ctx.rotate(angle);
+    const s=b.costume, wave=Math.sin(time*13+s.frame)*3;
+    ctx.globalAlpha=b.motif ? .82 : .45;
+    ctx.strokeStyle=s.skillColor;
+    ctx.lineWidth=b.motif?4:2;
+    ctx.beginPath();
+    ctx.moveTo(-3,0);
+    ctx.quadraticCurveTo(-14,wave,-28,0);
+    ctx.stroke();
+    if(b.motif) drawMotif(ctx,s,-24,wave,7.5,-angle+wave*.1);
+    ctx.restore();
+  }
+
   // 主角：超萌二头身桌面宠物风 Q 版鲸鱼娘特工
   function drawChibiWhalePlayer(ctx, p, skinId, time) {
     const s = getSkin(skinId);
@@ -499,6 +555,13 @@ const Art = (() => {
 
     const heroId = s.heroId || 'whale';
 
+    if(wardrobe?.naturalWidth){
+      const size=wardrobe.naturalWidth/4;
+      ctx.save();
+      if(facingLeft) ctx.scale(-1,1);
+      ctx.drawImage(wardrobe,s.frame%4*size,Math.floor(s.frame/4)*size,size,size,-29,-35+bob,58,58);
+      ctx.restore();
+    } else {
     // 背饰：汐鲸鲸尾 / 星龙龙翼+龙尾 / 星猫大猫尾 / 绯典飘带
     if (heroId === 'gpt') {
       // 淡紫半透明龙翼 + 毛绒龙尾
@@ -1057,6 +1120,7 @@ const Art = (() => {
     ctx.stroke();
 
     ctx.restore(); // end bob
+    }
 
     // ==================== 11 款专属配套卡通手持武器渲染 ====================
     const wDef = p.weapon;
@@ -1275,11 +1339,13 @@ const Art = (() => {
       }
     }
 
-    // 动漫星星枪口焰
+    // 服装专属开火印记
     if (p.muzzleFlash > 0) {
       const drawFlash = (fx, fy, sc = 1) => {
-        ctx.fillStyle = wDef.type === 'FROST' ? '#bae6fd' : wDef.type === 'CHAIN' ? '#5eead4' : '#fef08a';
-        ctx.strokeStyle = wDef.color;
+        drawMotif(ctx,s,fx,fy,14*sc,time*3);
+        ctx.fillStyle = '#fff';
+        sc*=0.52;
+        ctx.strokeStyle = s.skillColor;
         ctx.lineWidth = 1.5;
         ctx.beginPath();
         for (let i = 0; i < 8; i++) {
@@ -2018,7 +2084,7 @@ const Art = (() => {
 
   return {
     getSkin,
-    renderWhalePortraitSVG,
+    renderWhalePortraitSVG,drawTrail,drawMotif,
     roundRect,
     drawChibiWhalePlayer,
     drawEnemy,

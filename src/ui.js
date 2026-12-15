@@ -564,6 +564,40 @@ const App = (() => {
         s => `安全保护 ${s.slots} 格`));
   }
 
+  let previewFrame=0;
+  function previewSkin(id){
+    const s=SKIN_BY_ID[id], dialog=$('skinDialog');
+    if(!s || RaidEngine.isRunning() || dialog.open) return;
+    const weapon=WEAPONS.find(w=>w.id===save.equipped.weaponId)||WEAPONS[0];
+    $('skinPoster').innerHTML=Art.renderWhalePortraitSVG(id);
+    $('skinTitle').textContent=s.name;
+    $('skinCaption').textContent=s.fxName+' · '+weapon.name;
+    const ctx=$('previewShot').getContext('2d');
+    const start=performance.now();
+    function frame(now){
+      if(!dialog.open) return;
+      const time=(now-start)/1000, phase=time%1;
+      ctx.setTransform(2,0,0,2,0,0);
+      ctx.clearRect(0,0,320,100);
+      Art.drawChibiWhalePlayer(ctx,{x:46,y:55,vx:0,vy:0,angle:0,weapon,
+        recoil:Math.max(0,1-phase*5),muzzleFlash:0.14-phase},id,time);
+      const b={costume:s,x:82+phase*280,y:60,vx:1,vy:0,motif:true};
+      if(phase<.76){
+        Art.drawTrail(ctx,b,time);
+        ctx.fillStyle=weapon.color;
+        ctx.beginPath();ctx.arc(b.x,b.y,5,0,Math.PI*2);ctx.fill();
+      } else {
+        ctx.globalAlpha=(1-phase)/.24;
+        Art.drawMotif(ctx,s,294,60,16-ctx.globalAlpha*9,(1-ctx.globalAlpha)*.55);
+        ctx.globalAlpha=1;
+      }
+      previewFrame=requestAnimationFrame(frame);
+    }
+    dialog.onclose=()=>cancelAnimationFrame(previewFrame);
+    dialog.showModal();
+    frame(start);
+  }
+
   function renderSkinsTab(panel) {
     const viewHero = HERO_BY_ID[skinViewHeroId] || HEROES[0];
     const heroSkins = SKINS.filter(s => (s.heroId || 'whale') === viewHero.id);
@@ -612,12 +646,14 @@ const App = (() => {
           return `
             <div class="shop-card ${eq ? 'equipped' : ''}">
               <div style="display:flex;gap:10px;align-items:center;">
-                <div style="width:76px;height:78px;flex-shrink:0;">
+                <button class="try-skin" onclick="App.previewSkin('${s.id}')" aria-label="预览${s.name}">
                   ${Art.renderWhalePortraitSVG(s.id, 'default')}
-                </div>
+                  <b>预览特效</b>
+                </button>
                 <div>
                   <strong style="font-size:14px;">${s.name}</strong>
                   <div style="font-size:11.5px;color:#475569;margin-top:4px;line-height:1.4;">${s.desc}</div>
+                  <div class="fx-label">✦ ${s.fxName}</div>
                 </div>
               </div>
               <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">
@@ -1162,6 +1198,7 @@ const App = (() => {
     if (!mapCfg) return;
     const item = mapCfg.list.find(x => x.id === id);
     if (!item || save.money < item.price || save[mapCfg.owned].includes(id)) return;
+    if(kind==='skin' && !save.ownedHeroes.includes(item.heroId)) return;
     save.money -= item.price;
     if (!save[mapCfg.owned].includes(id)) save[mapCfg.owned].push(id);
     if (kind === 'weapon') save.weaponDurability[id] = item.maxDurability || 100;
@@ -1173,6 +1210,7 @@ const App = (() => {
       if (sk && sk.heroId) save.equipped.heroId = sk.heroId;
       mascotMood = 'default';
     }
+    if(kind==='skin' && typeof Net!=='undefined') Net.sendHello(true);
     SFX.lootReveal('epic');
     mascotMood = 'cheer';
     mascotLine = `太棒啦！已解锁并装备【${item.name}】，快去实战试试吧～🐳✨`;
@@ -1229,6 +1267,7 @@ const App = (() => {
   function equipItem(kind, id) {
     const eqKey = { weapon: 'weaponId', armor: 'armorId', backpack: 'backpackId', safebox: 'safeboxId', skin: 'skinId' }[kind];
     if (!eqKey) return;
+    if(kind==='skin' && (!save.ownedSkins.includes(id)||!save.ownedHeroes.includes(SKIN_BY_ID[id]?.heroId))) return;
     save.equipped[eqKey] = id;
     if (kind === 'skin') {
       const sk = SKIN_BY_ID[id];
@@ -2230,7 +2269,7 @@ const App = (() => {
     joinCoopRoom,
     leaveCoopRoom,
     copyRoomInvite,
-    inspectArt,exhibit,shareCabinet,visitRank(index){viewCabinet(lbRows?.[index]?.username);},
+    inspectArt,exhibit,previewSkin,shareCabinet,visitRank(index){viewCabinet(lbRows?.[index]?.username);},
     openRename, previewRename, changePlayerName,
     launchRaid,
     toggleBagModal,

@@ -245,7 +245,7 @@ const App = (() => {
           const sel = d.id === selectedDiff.id;
           return `
             <div class="diff-card ${sel ? 'selected' : ''}" style="--diff-color:${d.color};background:${sel ? d.bg : '#ffffff'};border-color:${sel ? d.color : 'var(--ink)'};" onclick="App.selectDifficulty('${d.id}')">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;">
                 <strong style="font-size:14px;">${d.icon} ${d.name}</strong>
                 <span class="map-tag" style="background:${d.color};font-size:10px;padding:2px 6px;">${d.enemyBadge}</span>
               </div>
@@ -586,7 +586,7 @@ const App = (() => {
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <strong style="font-size:15px;">☁️ 云端存档（Cloudflare Worker + D1）</strong>
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <input id="cloudApiInput" class="cloud-input" style="width:230px;font-size:11.5px;" value="${cs.apiUrl}" placeholder="https://你的worker.workers.dev" />
+            <input id="cloudApiInput" class="cloud-input" style="width:min(100%, 230px);flex:1;min-width:150px;font-size:11.5px;" value="${cs.apiUrl}" placeholder="https://你的worker.workers.dev" />
             <button class="btn btn-sm" onclick="App.testCloudApi()">🔍 测试连接</button>
           </div>
         </div>

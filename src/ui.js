@@ -1254,7 +1254,7 @@ const App = (() => {
             <div class="hero-pick-card ${isCur ? 'selected' : ''}" style="--hero-accent:${h.accent};" onclick="App.confirmInitialHero('${h.id}')">
               <div style="width:110px;height:114px;">${Art.renderWhalePortraitSVG(h.defaultSkin, 'default')}</div>
               <strong style="font-size:15px;">${h.badge} ${h.name}</strong>
-              <span class="map-tag" style="background:${h.accent};font-size:10px;">${h.codename}</span>
+              <span class="map-tag" style="background:${h.accent};font-size:10px;">${h.title}</span>
               <div style="font-size:11.5px;font-weight:900;color:#0369a1;">${h.skillIcon} ${h.skillName}</div>
               <div style="font-size:11px;color:#475569;line-height:1.35;">${h.skillDesc}${h.passiveDesc ? `<br><span style="color:#0369a1;">被动·${h.passiveName || ''}：${h.passiveDesc}</span>` : ''}</div>
               <button class="btn btn-sm btn-primary" style="width:100%;margin-top:4px;">选择 ${h.name}</button>

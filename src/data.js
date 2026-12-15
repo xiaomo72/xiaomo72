@@ -17,7 +17,7 @@ const HEROES = [
   {
     id: 'whale',
     name: '汐鲸',
-    codename: 'DeepSeek',
+    codename: '深海潮汐执事',
     badge: '🐳',
     title: '深海潮汐执事',
     defaultSkin: 'azure',
@@ -41,8 +41,8 @@ const HEROES = [
   },
   {
     id: 'gpt',
-    name: '星龙 · GPT',
-    codename: 'C20 / GPT',
+    name: '星龙',
+    codename: '霜雪白龙仙姬',
     badge: '🐉',
     title: '霜雪白龙仙姬',
     defaultSkin: 'gpt_lotus',
@@ -62,8 +62,8 @@ const HEROES = [
   },
   {
     id: 'gemini',
-    name: '星猫 · Gemini',
-    codename: 'C06 / Gemini',
+    name: '星猫',
+    codename: '双子星穹魅猫',
     badge: '🐱',
     title: '双子星穹魅猫',
     defaultSkin: 'gem_star',
@@ -83,8 +83,8 @@ const HEROES = [
   },
   {
     id: 'claude',
-    name: '绯典 · Claude',
-    codename: 'C01 / Claude',
+    name: '绯典',
+    codename: '星象古籍学者',
     badge: '📖',
     title: '星象古籍学者',
     defaultSkin: 'claude_amber',

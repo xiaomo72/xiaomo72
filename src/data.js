@@ -252,6 +252,12 @@ const SKINS = [
   },
 ];
 
+const DIVA_END=Date.parse('2026-12-18T16:00:00+08:00');
+const SONGFISH_RATE=.166;
+function divaActive(){return Date.now()<DIVA_END}
+function divaStatus(){return '活动已结束'}
+SKINS.push({...SKINS.find(s=>s.id==='gem_star'),id:'diva',frame:11,name:'潮频歌姬',fxName:'深海总谱',price:200000000,fish:500,
+ desc:'星猫限定 · 翠色音轨、金色声呐与四款专属装备。',skillColor:'#51ffca',hairDark:'#043e43',coatTrim:'#ffdf9f'});
 const SKIN_BY_ID = Object.fromEntries(SKINS.map(s => [s.id, s]));
 
 const WEAPONS = [
@@ -691,6 +697,17 @@ const LOOT_ITEMS = [
   { id: 'open_weights',  name: '算力圣碑·MoE核', rarity: 'mythic',   value: 1280000, icon: '⚡', desc: '【极秘大红】蕴含澎湃开源算力与极限重力的传奇核心，传闻只会在奇迹降临时现世！' },
 ];
 
+LOOT_ITEMS.push({id:'songfish',name:'歌姬鱼干',value:1000,rarity:'rare',icon:'🐟',desc:'星猫签名的蓝色藏品。活动期间每个宝箱物品格独立 16.6%。500 个兑换潮频歌姬，100 个兑换一款专属装备。展出中的鱼干不参与兑换。'});
+const DIVA_GEAR=[
+ ['掌心波讯','♪','小鱼音符追踪前方目标','FROST',36,.17,28,555,{bulletSpeed:590,homing:true}],
+ ['双握连音','♬','第 4 拍附着三重回声','SG',20,.28,20,415,{pellets:3,spread:.095,period:4}],
+ ['重型共鸣杖','✧','第 3 拍奏响范围和弦','SPLASH',95,.56,9,620,{period:3,bulletSpeed:620}],
+ ['近战潮牙','☾','第 3 斩往返双伤，每枚敌弹 90% 消除','BEAM',80,.29,30,96,{pierce:true,period:3,bulletSpeed:540}]
+].map(([name,icon,desc,type,damage,fireRate,magSize,range,extra],i)=>({
+ id:'aria'+i,solo:i,requires:'diva',name,icon,desc:'潮频歌姬专属 · '+desc,tag:'6阶 · 星猫限定',tier:6,price:2000000,fish:100,
+ type,damage,fireRate,magSize,range,maxDurability:210,bulletSpeed:i===3?540:810,reloadTime:1.32,spread:.018,pellets:1,color:['#51ffd7','#89dcff','#ffe195','#8fffe5'][i],...extra
+}));
+WEAPONS.push(...DIVA_GEAR);
 const LOOT_BY_ID = Object.fromEntries(LOOT_ITEMS.map(i => [i.id, i]));
 
 const MAPS = [
@@ -895,6 +912,12 @@ const ENEMY_TYPES = {
     bossMythicChance: 0.20,
     isBoss: true,
     score: 2500,
+  },
+  catgod: {
+    id:'catgod',name:'小猫之神',hp:3000,speed:147,radius:38,fireRate:.84,
+    damage:28,pellets:4,spread:.38,bulletSpeed:369,range:640,sight:850,
+    armorReduce:.23,isBoss:true,isSecretBoss:true,lootRolls:0,
+    color:'#b03928',accent:'#ffd387',score:6600
   },
   muscle_liang: {
     id: 'muscle_liang',

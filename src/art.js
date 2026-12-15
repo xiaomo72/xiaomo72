@@ -14,6 +14,7 @@ const Art = (() => {
     gpt_lotus:     ['舒袖凝神',5.0, 6, 28,-16,  6, .94,  3,'lotus'],
     gpt_eclipse:   ['侧目蓄势',3.6,-8,-22, 13,  9, .72,-12,'flame'],
     gem_star:      ['探头摆尾',2.9,11, 34, 10, 11,1.04,  8,'star'],
+    diva: ['拨弦听潮',3,0,0,0,1,1,0,'diva'],
     gem_candy:     ['猫爪蹦跳',2.2,-9, 32,-30, 12,1.08,  4,'heart'],
     claude_amber:  ['低头阅卷',4.8, 8,-10, 30,  7, .89,  6,'page'],
     claude_crimson:['挥袖号令',3.2,-4, 45,-10,  8, .76, -9,'seal']
@@ -65,6 +66,7 @@ const Art = (() => {
   }
   function renderWhalePortraitSVG(skinId = 'azure', mood = 'default') {
     const s = getSkin(skinId);
+    if(s.id==='diva')return Diva.portrait();
     const pose=profile(s);
     const heroId = s.heroId || 'whale';
     const expr = (!mood || mood === 'default' || mood === 'happy') ? (s.defaultExpr || 'happy') : mood;
@@ -454,7 +456,7 @@ const Art = (() => {
       outfitSVG+=`<path d="M80 158L96 164L91 172L105 192L79 169ZM140 158L124 164L129 172L115 192L141 169Z" fill="#eaf5ff" stroke="#658aba" stroke-width="2"/>
         <path d="M115 184Q140 202 141 174" fill="none" stroke="#ffdb84" stroke-width="2"/><circle cx="137" cy="190" r="5" fill="#ffecbc" stroke="#aa762c" stroke-width="2"/>`;
     }
-    const accent=['#fff','#bceaff','#ffbbd9','#67f9e4','#ffd36a','#f2efff','#ffba47','#ffefa3','#ffeff5','#fff5ba','#fcd873'][s.frame];
+    const accent=['#fff','#bceaff','#ffbbd9','#67f9e4','#ffd36a','#f2efff','#ffba47','#ffefa3','#ffeff5','#fff5ba','#fcd873','#60ffde'][s.frame];
     const ornament=`<g transform="translate(157 85) rotate(12)" stroke-linejoin="round">
       <path d="M0 2Q16 6 15 29L9 23L6 28L1 7" stroke="${s.hairDark}" stroke-width="1.8" fill="${s.ribbon}"/>
       <path d="M0 0Q-17 -17 -16 -2T0 1Q15 13 16 -2T0 0" fill="${s.ribbon}" stroke="${s.hairDark}" stroke-width="2.4"/>
@@ -575,6 +577,7 @@ const Art = (() => {
     gpt_lotus:'M0 8Q-9 0 0 -10Q9 0 0 8Q-10 7 -10 -5Q0 -2 0 8Q10 7 10 -5Q0 -2 0 8',
     gpt_eclipse:'M0 10Q-12 6 -6 -6L-4 0Q2 -4 1 -11Q16 6 0 10Z',
     gem_star:'M-3 -9L-1 -2L6 0L-1 2L-3 9L-5 2L-11 0L-5 -2Z M7 -9L8 -6L11 -5L8 -4L7 -1L6 -4L3 -5L6 -6Z',
+    diva:'M-6 3L-6 -8L7 -11L7 3A4 4 0 1 1 4 -1L4 -6L-3 -4L-3 6A4 4 0 1 1 -6 3Z',
     gem_candy:'M0 9C-21 -5 -5 -13 0 -5C5 -13 21 -5 0 9Z',
     claude_amber:'M0 7Q-5 3 -10 5V-7Q-5 -9 0 -5Q5 -9 10 -7V5Q5 3 0 7V-5',
     claude_crimson:'M0 -10L8 0L0 10L-8 0Z M0 -6V6M-4 -1H4'
@@ -599,6 +602,7 @@ const Art = (() => {
     ctx.translate(b.x,b.y);
     const angle=Math.atan2(b.vy,b.vx);
     ctx.rotate(angle);
+    if(b.costume.id==='diva'){Diva.trail(ctx,b.solo,time);ctx.restore();return}
     const s=b.costume, wave=Math.sin(time*13+s.frame)*3;
     ctx.globalAlpha=b.motif ? .82 : .45;
     ctx.strokeStyle=s.skillColor;
@@ -903,6 +907,7 @@ const Art = (() => {
   // 主角：超萌二头身桌面宠物风 Q 版鲸鱼娘特工
   function drawChibiWhalePlayer(ctx, p, skinId, time) {
     const s = getSkin(skinId);
+    if(s.id==='diva')return Diva.player(ctx,p,time);
     const moving = Math.hypot(p.vx, p.vy) > 15;
     const m=motion(s,time,moving,p.dashTimer>0);
     const {bob,tail:tailWag}=m;
@@ -1618,7 +1623,8 @@ const Art = (() => {
     ctx.strokeStyle = '#182442';
     ctx.lineWidth = e.isBoss ? 3.6 : 2.6;
 
-    if (['eel','jelly','ray'].includes(e.typeId)) {
+    if(e.typeId==='catgod')Diva.catGod(ctx,e,time);
+    else if (['eel','jelly','ray'].includes(e.typeId)) {
       const def=ENEMY_TYPES[e.typeId], flash=e.hitFlash>0;
       const fill=flash?'#fff':def.color;
       const oval=(x,y,w,h,color,outline=false)=>{

@@ -2119,3 +2119,96 @@ body.compact-landscape .hud-edit-tip{display:none}
 }
 
 
+
+#diva{padding:0;background:#041c25;color:#effff9;border:1px solid #477067;border-radius:24px;width:min(934px,96vw);max-width:none;max-height:96dvh;margin:auto;overflow:auto;font-family:system-ui,sans-serif;box-shadow:0 26px 120px #0009}
+#diva::backdrop{background:#011620e8;backdrop-filter:blur(9px)}
+#diva *{box-sizing:border-box}
+.dvShell{display:grid;grid-template-columns:1.12fr 1fr;align-items:center;background:linear-gradient(135deg,#062d35,#061f29 76%)}
+.dvScene{text-align:center;isolation:isolate;position:relative;overflow:hidden;padding:18px;background:radial-gradient(ellipse at 50% 46%,#178e7c 0%,#09575a 38%,transparent 71%),repeating-conic-gradient(from 164deg at 52% -40%,#64ffcd09 0 4deg,transparent 4deg 10deg),linear-gradient(#06222c,#05343f 67%,#031822)}
+#diva button,.divaLink{cursor:pointer;font:600 13px system-ui;border:1px solid #8feeda44;border-radius:12px;background:#0a3b42;color:#cdfff1;min-height:40px;padding:6px 12px;transition:background .2s}
+#diva button:active{transform:scale(.97)}
+#diva button:disabled{opacity:.65}
+.dvHead,.dvAssets,.dvItem,.dvPlay,.dvActions,.dvHelp{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dvHead{font-size:12px;letter-spacing:3px;color:#ffdf9b}
+#diva .dvHead button{background:#001d2455;font-size:12px;min-height:32px;border-radius:30px}
+.dvTitle{font:bold 38px serif;color:#fff2cc;letter-spacing:8px;text-indent:8px;margin:0;text-shadow:0 2px 20px #fff89a44}
+.dvSub{font-size:10px;color:#91edd1;letter-spacing:3px;margin:5px 0}
+#dvStage{display:block;width:100%;height:min(46dvh,399px);object-fit:contain;cursor:pointer}
+#dvQuote{font:italic 14px serif;letter-spacing:1px;color:#fff5d9;margin:0 0 16px}
+.dvPlay{justify-content:center}
+#diva .dvPlay button{border-radius:40px;padding:6px 20px;background:#051f28a6}
+#diva .dvPlay button+button{color:#ffe2a2;border-color:#dfbf7b85}
+.dvShop{padding:26px;min-width:0}
+.dvAssets{color:#fae0a1;font-size:13px}
+.dvAssets b{color:#93d4c6;font-size:12px;font-weight:500}
+#dvFish{color:#8ffbe1}
+.dvTabs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:22px 0 24px}
+#diva .dvTabs button{font-size:12px;background:#06242c;padding:8px 0;color:#abd5cd}
+.dvTabs span{display:block;font:26px Georgia;margin-bottom:4px;color:#71eed1}
+#diva .dvTabs button[aria-pressed=true]{background:linear-gradient(#1c514c,#0f403f);color:#ffe6b2;border-color:#f1d28b}
+.dvTabs [aria-pressed=true] span{color:#ffe6b2}
+.dvItem strong{font-size:22px;letter-spacing:2px}
+.dvItem span{font-size:12px;color:#fde1aa}
+.dvDesc{font-size:13px;color:#aed5d3;margin:8px 0 20px;line-height:1.6}
+#diva .dvActions button{flex:1;padding:10px 2px;font-size:13px;min-height:48px;background:#f7dba0;color:#302007}
+#diva .dvActions button+button{background:#79ecd0;color:#042d29}
+.dvHelp{border-top:1px solid #acd6d52e;margin-top:24px;padding-top:16px;font-size:12px;line-height:1.7;color:#9fbec1;justify-content:flex-start}
+.dvHelp b{color:#93c7ff}
+.dvHelp .loot-pic{width:42px;height:42px;flex-shrink:0}
+.divaLink{width:100%;background:linear-gradient(110deg,#004344,#12716c,#003338);color:#ffe8b0;margin:4px 0 9px}
+.divaPortrait{overflow:hidden;width:100%;height:100%;animation:divaBeat 3s ease-in-out infinite}
+@keyframes divaBeat{50%{transform:translateY(-3px) rotate(-1deg)}}
+@media(max-width:740px) and (orientation:portrait){
+ #diva{width:100vw;height:100dvh;max-height:100dvh;border:0;border-radius:0}
+ .dvShell{display:block;min-height:100%}
+ .dvScene{padding:10px 12px 11px}
+ .dvShop{padding:12px 16px 20px}
+ .dvTitle{font-size:29px;margin:-4px 0 0}
+ #dvStage{height:clamp(218px,39dvh,420px)}
+ #dvQuote{margin-bottom:10px;font-size:13px}
+ .dvTabs{margin:12px 0;gap:5px}
+ .dvTabs span{font-size:20px}
+ .dvItem strong{font-size:19px}
+ .dvDesc{margin:4px 0 10px;font-size:12px}
+ .dvHelp{margin-top:14px;padding-top:10px;font-size:11px}
+ #diva .dvActions button{font-size:12px;min-height:43px}
+}
+
+
+@media(max-width:740px) and (orientation:portrait) and (max-height:795px){
+ .dvTitle{font-size:25px}
+ .dvScene{padding:6px 10px}
+ .dvTabs{margin:8px 0}
+ .dvHelp{padding-top:7px;margin-top:9px}
+ .dvShop{padding:8px 12px}
+ #dvStage{height:clamp(180px,calc(100dvh - 490px),297px)}
+ #dvQuote{font-size:12px;margin-bottom:6px}
+ .dvDesc{font-size:11px}
+}
+@media(max-width:740px) and (orientation:portrait) and (max-height:690px){
+ .dvHelp{font-size:10px}
+ .dvShop .dvTabs span{font-size:17px;margin:0}
+ .dvSub{display:none}
+ .dvScene .dvTitle{margin-top:-6px}
+}
+
+#diva .dvPlay button{padding:6px clamp(8px,3vw,17px);white-space:nowrap} #diva .dvPlay [aria-pressed=true]{color:#062c33;background:#75ffda}
+
+#doseStrip button,#healBtn,#dashBtn,#skillBtn,#reloadBtn,#quickArmor {touch-action:none;-webkit-touch-callout:none;user-select:none}
+
+.mascot-card.singerHome{background:radial-gradient(ellipse at 25% 70%,#1c807a,#0c444d 55%,#082735);overflow:hidden;padding:0 12px 12px;isolation:isolate;flex-shrink:0}
+.singerHome #mascotStage{width:240px;height:240px;animation:none;touch-action:manipulation;position:relative}
+.singerHome #mascotStage canvas{object-fit:contain}
+.singerHome #mascotSpeech{background:#042e38ab;color:#fff7da;border:1px solid #9df5e272;margin:0;text-align:left;font-weight:500;line-height:1.55;padding:10px;position:relative}
+.singerHome #mascotSpeech:before{content:'潮频歌姬　♪';display:block;color:#a2ffe5;letter-spacing:2px;font-size:13px;font-weight:800;margin-bottom:5px}
+.singerHome #mascotSpeech:after{content:'轻触星猫互动';display:block;color:#94cdcb;font-size:10px;margin-top:8px;letter-spacing:1px}
+body.compact-landscape .singerHome #mascotStage{width:144px;height:144px}
+@media(max-width:780px){
+body:not(.compact-landscape) .mascot-card.singerHome{padding:0 9px 0 0;gap:1px;align-items:center}
+body:not(.compact-landscape) .singerHome #mascotStage{width:min(46vw,196px);height:min(46vw,196px);align-self:flex-end}
+body:not(.compact-landscape) .singerHome #mascotSpeech{margin:8px 0;font-size:12px;flex:1;padding:9px}
+}
+
+#diva .dvHead [data-act=zoom]{color:#ffebbd;border:1px solid #ebcb8688;margin-left:auto;margin-right:6px;padding:4px 10px}
+#diva .dvHead button[hidden]{display:none}
+@media(max-width:380px){#diva .dvHead{letter-spacing:1px;font-size:11px;gap:3px}#diva .dvHead button{font-size:11px;padding:4px 8px}}

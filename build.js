@@ -10,10 +10,10 @@ const artCss = Array.from({length:5}, (_,sheet)=>{
 }).join('\n');
 const css = fs.readFileSync(path.join(srcDir, 'styles.css'), 'utf8') + '\n' + artCss;
 
-const jsFiles = ['data.js', 'honors.js', 'audio.js', 'music.js', 'art.js', 'net.js', 'duo.js', 'arena.js', 'cloud.js', 'engine.js', 'ui.js'];
+const jsFiles = ['data.js', 'honors.js', 'audio.js', 'music.js', 'diva.js', 'art.js', 'net.js', 'duo.js', 'arena.js', 'cloud.js', 'engine.js', 'ui.js'];
 const jsBundle = jsFiles
   .map(f => `\n// ----- ${f} -----\n` + fs.readFileSync(path.join(srcDir, f), 'utf8'))
-  .join('\n');
+  .join('\n').replace(/SPRITE_(0|1)/g,(_,n)=>'data:image/webp;base64,'+fs.readFileSync(path.join(srcDir,'sprite'+n+'.webp')).toString('base64'));
 
 const outHtml = tpl
   .replace('/*__INLINE_CSS__*/', () => css)

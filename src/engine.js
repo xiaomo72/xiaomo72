@@ -90,12 +90,21 @@ const RaidEngine = (() => {
       r -= w;
       if (r <= 0) { chosenRarity = rid; break; }
     }
-    const pool = LOOT_ITEMS.filter(i => i.rarity === chosenRarity && !i.relic && i.id !== 'open_weights');
+    const pool = LOOT_ITEMS.filter(i => i.rarity === chosenRarity && i.id!=='songfish' && !i.relic && i.id !== 'open_weights');
     const itemDef = pool[randInt(0, pool.length - 1)] || LOOT_ITEMS[0];
     return makeLootInstance(itemDef, totalMult);
   }
 
   // 独立种子，不改变地形、普通战利品、敌人或原有物品编号。
+  // One independent draw per base slot. Do not reroll separately appended relics.
+  function songfishSlots(items,seed){
+    if(!divaActive())return;
+    items.forEach((it,j)=>{
+      setSeed(seed+'|songfish|'+j);
+      if(rnd()<SONGFISH_RATE)Object.assign(it,LOOT_BY_ID.songfish);
+    });
+    clearSeed();
+  }
   function addRelics(items,seed) {
     for(const def of WHALE_RELICS) {
       setSeed(seed+'|relic|'+def.id);
@@ -128,7 +137,7 @@ const RaidEngine = (() => {
       rarity: def.rarity,
       icon: def.icon,
       desc: def.desc,
-      value: Math.round((def.value * mult * variance) / 100) * 100,
+      value: def.id==='songfish'?1000:Math.round((def.value * mult * variance) / 100) * 100,
       revealed: false,
       revealProgress: 0,
     };
@@ -696,7 +705,7 @@ const RaidEngine = (() => {
 
     const mapDef = raidMap(MAPS.find(m => m.id === config.mapId) || MAPS[0], config.online || config.roster);
     const diffDef = DIFFICULTIES.find(d => d.id === config.difficultyId) || DIFFICULTIES[1];
-    const weapon = WEAPONS.find(w => w.id === config.weaponId) || WEAPONS[0];
+    const weapon = WEAPONS.find(w => w.id === config.weaponId && (!w.requires||w.requires===config.skinId)) || WEAPONS[0];
     const armor = ARMORS.find(a => a.id === config.armorId) || ARMORS[0];
     const backpack = BACKPACKS.find(b => b.id === config.backpackId) || BACKPACKS[0];
     const safebox = SAFEBOXES.find(s => s.id === config.safeboxId) || SAFEBOXES[0];
@@ -838,6 +847,7 @@ const RaidEngine = (() => {
     clearSeed();
     const warnings=config.warnings===true;
     for(const c of map.containers){
+      songfishSlots(c.items,raidSeed+'|'+c.id);
       addRelics(c.items,raidSeed+'|'+c.id);
       applyWarningDrops(c,raidSeed,warnings);
     }
@@ -853,10 +863,10 @@ const RaidEngine = (() => {
     const initMaxShield = aDur <= 0 ? 0 : Math.round((aDur / aMaxDur <= 0.30 ? armor.maxShield * 0.65 : armor.maxShield) * heroShieldMult);
 
     state = {
-      raidSeed, warnings,
+      raidSeed, warnings, makeEnemyObj,
       mapDef,
       diffDef,
-      heroDef,
+      heroDef:activeSkin.id==='diva'?{...heroDef,skillName:'深海总谱',skillIcon:'♫'}:heroDef,
       map,
       skinId: activeSkin.id,
       time: 0,
@@ -1267,16 +1277,19 @@ const RaidEngine = (() => {
       spawnFloatText(p.x, p.y - 42, cleared > 0 ? `🐉 龙息星爆 · 破弹x${cleared}!` : '🐉 龙息星核脉冲!', s.skillColor, true);
     } else if (heroId === 'gemini') {
       // 星猫 Gemini：双子星陨齐射（6 枚追踪星辰光刃 + 3 秒疾风加速 + 近身清弹）
+      if(s.id==='diva')p.soloAt=state.time;
       const waveRadius = 155;
       state.shockwaves.push({ x: p.x, y: p.y, r: 16, maxR: waveRadius, life: 0.36, maxLife: 0.36, color: s.skillColor });
       state.bullets = state.bullets.filter(b => b.fromPlayer || Math.hypot(b.x - p.x, b.y - p.y) > waveRadius);
       p.speedBoostTimer = Math.max(3.2,p.speedBoostTimer);
+      const sing=()=>{
       for (let k = 0; k < 6; k++) {
         const ba = p.angle + (k * Math.PI * 2) / 6;
         state.bullets.push({
           fromPlayer: true,
-          x: p.x + Math.cos(ba) * 20,
-          y: p.y + Math.sin(ba) * 20,
+          x: p.x + (s.id==='diva'?(Math.cos(p.angle)<0?-23:23):Math.cos(ba)*20),
+          y: p.y + (s.id==='diva'?-30:Math.sin(ba)*20),
+          ...(s.id==='diva'?{costume:s,solo:4,motif:true}:{}),
           vx: Math.cos(ba) * 580,
           vy: Math.sin(ba) * 580,
           damage: 38,
@@ -1289,7 +1302,10 @@ const RaidEngine = (() => {
           spin: 0,
         });
       }
-      spawnFloatText(p.x, p.y - 42, '✨ 双子星陨 · 疾风加速!', s.skillColor, true);
+      };
+      if(s.id==='diva'){p.scoreAt=state.time+.51;p.releaseScore=sing}
+      else sing();
+      spawnFloatText(p.x, p.y - 42, s.id==='diva'?'深海总谱 · 六音齐奏':'✨ 双子星陨 · 疾风加速!', s.skillColor, true);
     } else if (heroId === 'claude') {
       // 绯典 Claude：圣典星阵结界（立刻回复 32 生命 + 24 护盾 + 金色圣阵清弹落雷惩戒）
       const waveRadius = 260;
@@ -1479,6 +1495,29 @@ const RaidEngine = (() => {
   }
 
   // ==================== 背包 & 安全箱操作 ====================
+  // Shared loot IDs give each chest one independent roll on all clients.
+  function catEncounter(c,it){
+    if(it?.id!=='songfish'||c.catChecked||state.ended||!divaActive())return;
+    c.catChecked=true;
+    setSeed(state.raidSeed+'|catgod|'+c.id);
+    try {
+      if(rnd()>=.02)return;
+      const map=state.map, angle=rand(0,Math.PI*2);
+      for(let i=0;i<128;i++){
+        const a=angle+i*2.39996,r=300+(i%8)*30;
+        const x=c.x+r*Math.cos(a),y=c.y+r*Math.sin(a);
+        if(x<60||y<60||x>map.W-60||y>map.H-60||circleHitsWalls(x,y,41,map.walls))continue;
+        if(i<64&&!hasLineOfSight(x,y,c.x,c.y,map.walls))continue;
+        const e=state.makeEnemyObj('catgod',x,y,'cat_'+c.id);
+        Object.assign(e,{state:'chase',alertMem:12,fireCd:2,sayText:'鱼干归我，福气归你！',sayTimer:2.4});
+        state.enemies.push(e);
+        SFX.secretBossSpawn();
+        callbacks.onToast?.('隐藏 BOSS · 小猫之神现身！击败可得 66 个歌姬鱼干','mythic',3900);
+        return;
+      }
+    }finally{clearSeed()}
+  }
+
   function lootItemFromContainer(containerId, itemUid, toSafe = false) {
     if (!state) return false;
     const c = state.map.containers.find(x => x.id === containerId);
@@ -1504,6 +1543,7 @@ const RaidEngine = (() => {
       state.bag.push(item);
     }
 
+    catEncounter(c,item);
     SFX.pickup();
     checkSecretBossTrigger();
     if (typeof Net !== 'undefined') {
@@ -1540,6 +1580,7 @@ const RaidEngine = (() => {
       }
     }
     if (takenSet.size > 0) {
+      for(const idx of takenSet)catEncounter(c,c.items[idx]);
       c.items = c.items.filter((_, idx) => !takenSet.has(idx));
     }
     if (moved > 0) {
@@ -1644,7 +1685,12 @@ const RaidEngine = (() => {
       e.speed *= 1.24;
       e.fireRate *= 0.72;
       state.camera.shake = Math.max(state.camera.shake, 11);
-      if (e.isSecretBoss) {
+      if(e.typeId==='catgod'){
+        e.summoned=true;
+        e.sayText='全押！猫运翻倍！';e.sayTimer=2.5;
+        SFX.heavySlam();
+        callbacks.onToast?.('小猫之神 · 第二阶段「四喜临门」','mythic');
+      }else if (e.isSecretBoss) {
         SFX.heavySlam();
         e.sayText = 'MoE 算力超频 · 全力开源重拳！';
         e.sayTimer = 3.5;
@@ -1693,15 +1739,15 @@ const RaidEngine = (() => {
     if (e.hp <= 0) {
       if (!fromRemote) {
         state.kills++;
-        if(e.isSecretBoss) state.ownSecret=true;
+        if(e.typeId==='muscle_liang') state.ownSecret=true;
         else if(e.typeId==='boss') state.ownBoss=true;
         else if(e.typeId==='doubao') state.ownDoubao=true;
         state.killCombo = state.killComboTimer > 0 ? state.killCombo + 1 : 1;
         state.killComboTimer = 4.5;
       }
       SFX.enemyKill(state.killCombo || 1);
-      if (e.isBoss) state.bossKilled = true;
-      if (e.isSecretBoss) state.secretBossKilled = true;
+      if (e.isBoss&&e.typeId!=='catgod') state.bossKilled = true;
+      if (e.typeId==='muscle_liang') state.secretBossKilled = true;
       if (e.typeId === 'doubao') state.doubaoKilled = true;
       state.camera.shake = Math.max(state.camera.shake, e.isBoss ? 12 : 4.5);
 
@@ -1710,6 +1756,14 @@ const RaidEngine = (() => {
       }
 
       // 掉落可搜刮战利品盒（使用确定性种子保证联机队友看到完全一致的掉落物！）
+      if(e.typeId==='catgod'){
+        if(!fromRemote){
+          callbacks.onCatReward?.(e.id);
+          callbacks.onToast?.('击败小猫之神！66 个歌姬鱼干已存入仓库','mythic',4800);
+        }
+        checkSecretBossTrigger();
+        return;
+      }
       const deathId = 'death_' + e.id;
       if (!state.map.containers.some(c => c.id === deathId)) {
         setSeed((state.raidSeed || 'solo') + '_' + deathId);
@@ -1730,6 +1784,7 @@ const RaidEngine = (() => {
           items.push(rollLootItem(state.mapDef, e.isBoss ? 1.15 : e.isElite ? 0.85 : e.typeId === 'crab' ? 0.65 : 0.30, false, d, null, true));
         }
         // 各端击杀顺序可能不同。战利品编号只依赖敌人和格位。
+        songfishSlots(items,state.raidSeed+'|'+deathId);
         if (e.isSecretBoss || e.isBoss || e.isElite) addRelics(items,state.raidSeed+'|'+deathId);
         items.forEach((it, i) => { it.uid = deathId + '_' + i; });
         clearSeed();
@@ -1810,7 +1865,7 @@ const RaidEngine = (() => {
       SPLASH: 7.5, NOVA: 9.2, OMEGA: 7.8, TRIDENT: 7.2,
       BOOMERANG: 8.5, SR: 5.5, BEAM: 5.8, CHAIN: 6.0, FROST: 6.2
     };
-    const radius = radMap[w.type] || 4.5;
+    const radius = w.noteRadius || radMap[w.type] || 4.5;
 
     for (let i = 0; i < w.pellets; i++) {
       let ang = baseAngle;
@@ -1823,7 +1878,7 @@ const RaidEngine = (() => {
         bx += perpX * side;
         by += perpY * side;
         ang = baseAngle + (fromRemote ? 0 : rand(-w.spread * 0.5, w.spread * 0.5));
-      } else if ((w.type === 'TRIDENT' || w.type === 'OMEGA') && w.pellets > 1) {
+      } else if ((w.type === 'TRIDENT' || w.type === 'OMEGA' || w.solo===1) && w.pellets > 1) {
         // 圣戟 / 苍穹终焉星炮：整齐三道扇形齐射！
         const frac = (i / (w.pellets - 1)) * 2 - 1;
         ang = baseAngle + frac * w.spread;
@@ -1836,7 +1891,8 @@ const RaidEngine = (() => {
 
       state.bullets.push({
         fromPlayer: true,
-        fromRemote, costume, motif:i===0,
+        fromRemote, costume, solo:w.solo, motif:i===0, homing:!!w.homing, accent:w.accent,
+        ...(w.requires==='diva'?{path:[],lane:i,limit:w.limit||1}:{}),
         x: bx, y: by,
         vx: Math.cos(ang) * w.bulletSpeed,
         vy: Math.sin(ang) * w.bulletSpeed,
@@ -1862,7 +1918,7 @@ const RaidEngine = (() => {
   function firePlayerWeapon() {
     const p = state.player;
     const w = p.weapon;
-    if (p.reloadTimer > 0 || p.fireCd > 0) return;
+    if (p.releaseScore || p.reloadTimer > 0 || p.fireCd > 0) return;
     if (p.ammo <= 0) {
       triggerReload();
       return;
@@ -1874,6 +1930,7 @@ const RaidEngine = (() => {
 
     p.ammo--;
     p.fireCd = w.fireRate * rateMult;
+    p.noteAt=state.time;
     p.recoil = 1;
     p.muzzleFlash = 0.06;
 
@@ -1894,7 +1951,18 @@ const RaidEngine = (() => {
     // 开枪枪声会吸引周围 480px 内的警戒敌人！
     alertNearbyEnemies(p.x, p.y, 480);
 
-    spawnWeaponBullets(p.x, p.y, p.angle, { ...w, dmgMultOverride: dmgMult }, false);
+    const voice={...w,dmgMultOverride:dmgMult};
+    if(w.requires==='diva'){
+      p.beat=w.period?(p.beat||0)%w.period+1:1;
+      voice.accent=p.beat===w.period;
+      if(w.solo===3)Object.assign(voice,{noteRadius:12,limit:2});
+      if(voice.accent){
+        if(w.solo===1)Object.assign(voice,{pellets:1,damage:30,range:465,spread:0,pierce:false,limit:1,noteRadius:9});
+        if(w.solo===2)Object.assign(voice,{damage:112,splashRadius:119,noteRadius:9});
+        if(w.solo===3)Object.assign(voice,{damage:48,range:440,limit:3,bulletSpeed:620});
+      }
+    }
+    spawnWeaponBullets(p.x, p.y, p.angle,voice,false);
 
     if (p.ammo === 0) triggerReload();
     if (typeof Net !== 'undefined') {
@@ -1928,7 +1996,7 @@ const RaidEngine = (() => {
         Number.isFinite(msg.x) && Number.isFinite(msg.y)) checkSecretBossTrigger(msg);
     if (state.arena && msg.t==='slam' && state.arena.isLeader(msg.sid) &&
         Math.hypot(state.player.x-msg.x,state.player.y-msg.y)<=150) {
-      const boss=state.enemies.find(e=>e.isSecretBoss);
+      const boss=state.enemies.find(e=>e.typeId==='muscle_liang');
       if (boss && hasLineOfSight(msg.x,msg.y,state.player.x,state.player.y,state.map.walls)) damagePlayer(boss.damage+5);
     }
     if (msg.t === 'pos') {
@@ -2020,6 +2088,7 @@ const RaidEngine = (() => {
       if (c) {
         const idx = c.items.findIndex(it => it.uid === msg.uid);
         if (idx !== -1) {
+          catEncounter(c,c.items[idx]);
           c.items.splice(idx, 1);
           if (state.openContainerId === c.id) {
             if (c.items.length === 0) closeOpenContainer();
@@ -2105,9 +2174,11 @@ const RaidEngine = (() => {
     diver:['bubble','shot'],octo:['ink','sweep'],crab:['claw','shot','crush'],
     eel:['arc','arc','shot'],jelly:['bloom','halo'],ray:['frost','fork'],
     doubao:['echo','beat','shot'],boss:['tide','rift','vortex','shot'],
+    catgod:['cards','paw','shot','fortune'],
     muscle_liang:['quake','cross','fist','shot']
   };
   const moves={
+    cards:['飞牌',.89,'#ffbd52'],paw:['招财猫爪',1.05,'#ff8066'],fortune:['四喜临门',1.12,'#ffd56e'],
     bubble:['泡爆',.88,'#ffa45c'],ink:['墨池',.95,'#cb79ff'],sweep:['触腕',.79,'#dd79ff'],
     pincer:['夹击',.97,'#ff9655'],claw:['钳击',.83,'#ff9856'],crush:['碎甲震',.94,'#ff9655'],arc:['闪电',.66,'#ffdd65'],
     bloom:['星灯',1.05,'#fe83ce'],halo:['光环',1.02,'#ff87e3'],frost:['冰痕',.87,'#78dcff'],
@@ -2133,6 +2204,9 @@ const RaidEngine = (() => {
     }
     const side=(d,r)=>circle(tx-Math.sin(ang)*d,ty+Math.cos(ang)*d,r);
     switch(key){
+      case 'cards':for(let i=hard?-2:-1;i<=(hard?2:1);i++)line(ang+i*.23,655,15);break;
+      case 'paw':circle(tx,ty,hard?78:62);for(let i=-1;i<=1;i++)circle(tx+Math.cos(ang+i*.72)*99,ty+Math.sin(ang+i*.72)*99,31);break;
+      case 'fortune':for(let i=0;i<4;i++)line(ang+i*Math.PI/2,330,hard?40:30,tx,ty);break;
       case 'bubble':circle(tx,ty,46);break;
       case 'ink':circle(tx,ty,64);break;
       case 'sweep':fan(153,1.04);break;
@@ -2256,9 +2330,57 @@ const RaidEngine = (() => {
     rafId = requestAnimationFrame(loop);
   }
 
+  // Resolve the returning arc before either side advances. Each enemy shot gets
+  // one roll per crescent, even if they overlap for several frames or meet again.
+  function cutShots(dt,p,walls){
+    for (const b of state.bullets){
+      if(!b.fromPlayer || b.fromRemote || b.solo!==3 || !b.accent)continue;
+        if(b.solo===3&&b.accent&&b.distLeft<=280){
+          if(!b.returning){
+            b.returning=true;
+            b.hitIds.clear();
+            b.color='#ffd993';
+          }
+          const dx=p.x-b.x,dy=p.y-b.y,d=Math.hypot(dx,dy);
+          if(d<16)b.distLeft=0;
+          else{b.vx=dx*660/d;b.vy=dy*660/d}
+        }
+      if(b.distLeft<=0)continue;
+      const checked=b.cutChecked??=new WeakSet();
+      for(const shot of state.bullets){
+        if(shot.fromPlayer || shot.cut || checked.has(shot) || (shot.botId && state.arena?.friendlyBot?.(shot.botId)))continue;
+        const x=shot.x-b.x,y=shot.y-b.y,vx=shot.vx-b.vx,vy=shot.vy-b.vy;
+        const end=Math.min(dt,b.distLeft/(Math.hypot(b.vx,b.vy)||1),shot.distLeft/(Math.hypot(shot.vx,shot.vy)||1));
+        const t=clamp(-(x*vx+y*vy)/(vx*vx+vy*vy||1),0,end);
+        if(Math.hypot(x+vx*t,y+vy*t)>b.radius+shot.radius)continue;
+        const sx=shot.x+shot.vx*t,sy=shot.y+shot.vy*t,ax=b.x+b.vx*t,ay=b.y+b.vy*t;
+        if(!hasLineOfSight(b.x,b.y,ax,ay,walls)||!hasLineOfSight(shot.x,shot.y,sx,sy,walls)||!hasLineOfSight(ax,ay,sx,sy,walls))continue;
+        checked.add(shot);
+        if(Math.random()>=.90)continue;
+        shot.cut=true;
+        const a=Math.atan2(b.vy,b.vx);
+        for(let j=0;j<6;j++){
+          const angle=a+j*Math.PI/3;
+          spawnParticle(sx,sy,Math.cos(angle)*110,Math.sin(angle)*110,4,j%2?'#fffbe7':b.color,.21,'star');
+        }
+        state.shockwaves.push({x:sx,y:sy,r:3,maxR:21,life:.14,maxLife:.14,color:b.color});
+      }
+    }
+  }
+
   function update(dt) {
     if (state.ended) return;
     state.time += dt;
+    for(let j=(state.echoes?.length||0)-1;j>=0;j--){
+      const v=state.echoes[j],e=v.target;
+      if(e.hp<=0){state.echoes.splice(j,1);continue}
+      if(state.time>=v.at){
+        damageEnemy(e,v.damage);
+        for(let k=0;k<5;k++)spawnParticle(e.x,e.y,Math.cos(k*1.257)*90,Math.sin(k*1.257)*90,4,v.left===2?'#b6a4ff':'#77eedf',.24,'star');
+        v.at+=.16;
+        if(--v.left===0)state.echoes.splice(j,1)
+      }
+    }
     soundscape(dt);
     for(let i=state.impacts.length-1;i>=0;i--){
       if((state.impacts[i].remaining-=dt)<=0) state.impacts.splice(i,1);
@@ -2278,6 +2400,7 @@ const RaidEngine = (() => {
     const walls = state.map.walls;
 
     // 冷却更新
+    if(p.releaseScore && state.time>=p.scoreAt){p.releaseScore();p.releaseScore=null}
     if (p.fireCd > 0) p.fireCd -= dt;
     if (p.dashCd > 0) p.dashCd -= dt;
     if (p.skillCd > 0) p.skillCd -= dt;
@@ -2531,7 +2654,7 @@ const RaidEngine = (() => {
           e.sayCd = (e.sayCd || 4) - dt;
           if (e.sayCd <= 0) {
             e.sayCd = rand(4.2, 6.8);
-            const lines = ['接招！开源重拳！', '算力就是肌肉！', 'MoE 全功率输出！', '低成本高爆发！'];
+            const lines = e.typeId==='catgod'?['看清我的底牌了吗？','喵！好运加倍！','这把我坐庄。']:['接招！开源重拳！', '算力就是肌肉！', 'MoE 全功率输出！', '低成本高爆发！'];
             e.sayText = lines[randInt(0, lines.length - 1)];
             e.sayTimer = 2.6;
           }
@@ -2774,14 +2897,23 @@ const RaidEngine = (() => {
       }
     }
 
+    if(p.weapon.solo===3)cutShots(dt,p,walls);
     // 子弹更新与碰撞（支持星猫追踪、反弹、冰霜减速、连锁闪电、吸血回盾、范围爆炸）
     for (let i = state.bullets.length - 1; i >= 0; i--) {
       const b = state.bullets[i];
+      if(b.cut){state.bullets.splice(i,1);continue}
+      if(b.path){
+        b.path.push([b.x,b.y]);
+        if(b.path.length>8)b.path.shift();
+
+      }
       if (b.homing && b.fromPlayer) {
         let bestE = null, bestD = 360;
         for (const e of (arena ? state.enemies.concat(arena.targets()) : state.enemies)) {
           if (e.hp <= 0) continue;
           const d = Math.hypot(e.x - b.x, e.y - b.y);
+          if(b.solo===0 && (d>265 || (e.x-b.x)*b.vx+(e.y-b.y)*b.vy < d*330 ||
+             !hasLineOfSight(b.x,b.y,e.x,e.y,walls)))continue;
           if (d < bestD) { bestD = d; bestE = e; }
         }
         if (bestE) {
@@ -2829,11 +2961,16 @@ const RaidEngine = (() => {
       if (!dead && arena?.collide(b)) dead=true;
       if (!dead && b.fromPlayer) {
         for (const e of state.enemies) {
+          if(b.solo===3 && b.accent && b.hitIds.size>=b.limit)break;
+          if(b.path && (e.hp<=0||!hasLineOfSight(b.x,b.y,e.x,e.y,walls)))continue;
           if (b.hitIds && b.hitIds.has(e.id)) continue;
           if (Math.hypot(e.x - b.x, e.y - b.y) <= e.radius + b.radius) {
             if (b.hitIds) b.hitIds.add(e.id);
             if (!b.fromRemote) {
               damageEnemy(e, b.damage);
+              if(b.solo===1&&b.accent&&e.hp>0){
+                (state.echoes??=[]).push({target:e,damage:Math.round(b.damage*.8),at:state.time+.16,left:2});
+              }
               // 霜鲸极寒喷射器：冰冻减速
               if (b.slowDur > 0) {
                 e.slowTimer = Math.max(e.slowTimer || 0, b.slowDur);
@@ -2870,7 +3007,7 @@ const RaidEngine = (() => {
               e.hitFlash = 0.10;
               if (b.slowDur > 0) e.slowTimer = Math.max(e.slowTimer || 0, b.slowDur);
             }
-            if (!b.pierce) { dead = true; break; }
+            if (!b.pierce || (b.limit && b.hitIds.size>=b.limit && !(b.accent&&b.solo===3))) { dead = true; break; }
           }
         }
       } else if (!dead && !b.fromPlayer && !b.botId) {
@@ -2886,13 +3023,14 @@ const RaidEngine = (() => {
         }
         if (b.splashRadius > 0) {
           SFX.explosion();
-          state.camera.shake = Math.max(state.camera.shake, b.type === 'TRIDENT' ? 3 : 5);
-          state.shockwaves.push({ x: b.x, y: b.y, r: 10, maxR: b.splashRadius, life: 0.28, maxLife: 0.28, color: b.color });
+          state.camera.shake = Math.max(state.camera.shake,b.solo===2?1:b.type === 'TRIDENT' ? 3 : 5);
+          state.shockwaves.push({ chord:b.solo===2, x: b.x, y: b.y, r: 10, maxR: b.splashRadius, life: 0.28, maxLife: 0.28, color: b.color });
           if (!b.fromRemote) {
             arena?.hitArea(b,b.splashRadius,b.damage*.72,b.hitIds);
             state.enemies.forEach(e => {
               if (Math.hypot(e.x - b.x, e.y - b.y) <= b.splashRadius + e.radius) {
-                if (!b.hitIds || !b.hitIds.has(e.id)) damageEnemy(e, b.damage * 0.72);
+                if(b.solo===2&&!hasLineOfSight(prevX,prevY,e.x,e.y,walls))return;
+                if (!b.hitIds || !b.hitIds.has(e.id)) damageEnemy(e, b.damage * (b.solo===2?.56:.72));
                 if (b.slowDur > 0) e.slowTimer = Math.max(e.slowTimer || 0, b.slowDur);
               }
             });
@@ -3133,6 +3271,7 @@ const RaidEngine = (() => {
 
     // 鲸歌冲击波 & 爆炸波纹
     for (const sw of state.shockwaves) {
+      if(sw.chord){Diva.chord(ctx,sw.x,sw.y,sw.r,sw.life/sw.maxLife);continue}
       ctx.save();
       ctx.globalAlpha = Math.max(0, sw.life / sw.maxLife);
       ctx.strokeStyle = sw.color;
@@ -3331,8 +3470,12 @@ const RaidEngine = (() => {
       ctx.restore();
     }
 
+    for(const v of state.echoes||[]){
+      if(v.target.hp>0)Diva.echo(ctx,v.target.x,v.target.y,v.target.radius+14,state.time,v.left,(v.at-state.time)/.16)
+    }
     // 14 款武器定制子弹渲染（星月回旋刃 / 三叉圣戟 / 苍穹皇星 / 棱镜光束 / 冰晶 / 电弧 / 极光射线）
     for (const b of state.bullets) {
+      if(b.path || b.solo===4){Diva.note(ctx,b,state.time);continue}
       if(b.costume) Art.drawTrail(ctx,b,state.time);
       ctx.save();
       if (b.type === 'BOOMERANG' || b.type === 'OMEGA') {

@@ -97,13 +97,14 @@ const App = (() => {
 
   function getCurrentHero() {
     const sk = Art.getSkin(save.equipped.skinId);
-    return HERO_BY_ID[sk.heroId] || HEROES[0];
+    return sk.id==='diva'?{...HERO_BY_ID.gemini,skillName:'深海总谱',skillIcon:'♫'}:HERO_BY_ID[sk.heroId] || HEROES[0];
   }
 
   function normalizeStashRelics(stash) {
     if (!Array.isArray(stash)) return [];
     return stash.map(it => {
       const def = it && LOOT_BY_ID[it.id];
+      if(it?.id==='songfish')return {...it,value:1000};
       if (!def || !def.relic) return it;
       const nextVal = it.value === 18880000 ? def.value : it.value;
       return (it.rarity === def.rarity && it.value === nextVal) ? it : { ...it, rarity: def.rarity, value: nextVal };
@@ -133,7 +134,7 @@ const App = (() => {
     if (!merged.ownedHeroes.includes(merged.equipped.heroId)) {
       merged.ownedHeroes.push(merged.equipped.heroId);
     }
-    return merged;
+    guardGear(merged);return merged;
   }
 
   function loadSave() {
@@ -182,6 +183,7 @@ const App = (() => {
     const id=save.selectedDifficultyId;
     let best;
     for (const wid of save.ownedWeapons) for (const aid of save.ownedArmors) {
+      if(!canUse(save,wid))continue;
       const w=getItemDurability('weapon',wid),a=getItemDurability('armor',aid);
       const total=w.tier+a.tier;
       if (!w.cur || !a.cur || gearIssue(id,total,total)) continue;
@@ -228,7 +230,36 @@ const App = (() => {
   let lbLoading = false;
   let lbError = '';
 
+  function canUse(s,id){
+    const w=WEAPONS.find(w=>w.id===id);
+    return !!w && s.ownedWeapons.includes(id) && (!w.requires || (s.equipped.heroId==='gemini'&&s.equipped.skinId==='diva'&&s.ownedSkins.includes('diva')&&s.ownedHeroes.includes('gemini')));
+  }
+  function guardGear(s){if(!canUse(s,s.equipped.weaponId))s.equipped.weaponId=WEAPONS[0].id}
+  function showDiva(n=0){
+    Diva.open(n,save,(i,method)=>{
+      if(method==='hero'){document.getElementById('diva').close();skinViewHeroId='gemini';setTab('skins');return}
+      const item=[SKIN_BY_ID.diva,...DIVA_GEAR][i],owned=i?save.ownedWeapons:save.ownedSkins;
+      if(!item||!save.ownedHeroes.includes('gemini')||RaidEngine.isRunning())return;
+      if(i && save.equipped.skinId!=='diva')return;
+      if(!owned.includes(item.id)){
+        if(!divaActive())return showToast(divaStatus(),'info');
+        if(method==='fish'){
+          const take=save.stash.filter(it=>!it.exhibited&&it.id==='songfish').slice(0,item.fish);
+          if(take.length!==item.fish)return;
+          const spent=new Set(take);save.stash=save.stash.filter(it=>!spent.has(it));
+        }else if(method==='cash' && save.money>=item.price)save.money-=item.price;
+        else return;
+        owned.push(item.id);
+        if(i)save.weaponDurability[item.id]=item.maxDurability;
+      }
+      if(i)save.equipped.weaponId=item.id;
+      else {save.equipped.heroId=skinViewHeroId='gemini';save.equipped.skinId='diva'}
+      mascotLine='耳返调好了。第一首，唱给你听。';
+      persist();renderLobby();SFX.uiClick();
+    });
+  }
   function persist(skipCloud = false) {
+    guardGear(save);
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch { return false; }
     if (!skipCloud && typeof Cloud !== 'undefined' && Cloud.getSession().loggedIn) {
       clearTimeout(cloudSyncTimer);
@@ -259,6 +290,7 @@ const App = (() => {
 
   // ==================== 大厅渲染 ====================
   function renderLobby() {
+    guardGear(save);
     $('lobbyView').classList.remove('hidden');
     $('raidView').classList.add('hidden');
     $('resultModal').classList.add('hidden');
@@ -273,6 +305,8 @@ const App = (() => {
     // 当前英雄立绘与整备概要
     const curHero = getCurrentHero();
     const stage=$('mascotStage'), portraitKey=save.equipped.skinId+'/'+mascotMood;
+    stage.parentElement?.classList.toggle('singerHome',save.equipped.skinId==='diva');
+    stage.title='点一点和'+curHero.name+'互动';
     if (stage.dataset.portrait!==portraitKey) {
       stage.innerHTML=Art.renderWhalePortraitSVG(save.equipped.skinId,mascotMood);
       stage.dataset.portrait=portraitKey;
@@ -409,6 +443,8 @@ const App = (() => {
     const netSt = typeof Net !== 'undefined' ? Net.getStatus() : { inRoom: false, peers: [] };
     panel.innerHTML = `
       ${renderCoopBannerHTML()}
+      <button class="divaLink" onclick="App.showDiva()">♫　星猫限定 · 潮频歌姬　　试装与兑换 ›</button>
+
       <div class="section-h">
         <span>⚔️ 选择难度</span>
       </div>
@@ -485,6 +521,7 @@ const App = (() => {
     artCells.set(id,{sheet,x:100*(n%cols)/(cols-1),y:n>=cols?100:0});
   }));
   function lootPicture(item,mode='thumb') {
+    if(item.id==='songfish')return Diva.fish(mode);
     const cell=artCells.get(item.id);
     if(!cell) return '<span>◇</span>';
     const def=LOOT_BY_ID[item.id], locked=mode==='locked';
@@ -504,7 +541,7 @@ const App = (() => {
   }
 
   function inspectArt(id,value) {
-    if(!artCells.has(id) || RaidEngine.isRunning()) return;
+    if((id!=='songfish'&&!artCells.has(id)) || RaidEngine.isRunning()) return;
     const def=LOOT_BY_ID[id], rar=itemRarity(def), r=lootStyle(def);
     const dlg=$('artDialog');
     dlg.dataset.rarity=rar;
@@ -530,14 +567,14 @@ const App = (() => {
           <button class="btn btn-sm btn-gold" onclick="App.sellAllStash()" ${sorted.length ? '' : 'disabled'}>💰 出售未展出物品</button>
         </div>
       </div>
-      <p class="supply-info">展柜中有 ${Cabinet.placed(save).length} 件，仅展示中的实物受保护。<button class="btn btn-sm" onclick="App.setTab('museum')">查看展柜</button></p>
+      <p class="supply-info">展柜中有 ${Cabinet.placed(save).length} 件，批量出售会保留歌姬鱼干，鱼干可逐个出售。<button class="btn btn-sm" onclick="App.setTab('museum')">查看展柜</button></p>
       ${sorted.length === 0 ? `
         <div style="text-align:center;padding:42px 16px;color:#64748b;font-weight:800;">
           暂无可出售物品
         </div>
       ` : `
         <div class="item-grid">
-          ${sorted.map(it => {
+          ${sorted.filter(it=>it.id!=='songfish'||it===sorted.find(x=>x.id==='songfish')).map(it => {
             const rar = itemRarity(it), r = lootStyle(it);
             return `
               <div class="loot-tile ${rar}" style="background:${r.bg};border-color:${r.border || r.color};">
@@ -545,7 +582,7 @@ const App = (() => {
                   ${lootPicture(it,'inspect')}
                   <span class="loot-badge ${rar}" style="background:${r.color}">${r.name}</span>
                 </div>
-                <strong class="loot-name" style="font-size:13px;">${it.name}</strong>
+                <strong class="loot-name" style="font-size:13px;">${it.name}${it.id==='songfish'?' ×'+sorted.filter(x=>x.id==='songfish').length:''}</strong>
                 <div class="loot-val" style="font-size:12px;font-weight:900;">${formatMoney(it.value)}</div>
                 <button class="btn btn-sm btn-primary" onclick="App.exhibit('${it.uid}',true)">放入展柜</button>
                 <button class="btn btn-sm" style="margin-top:4px;" onclick="App.sellItem('${it.uid}')">出售</button>
@@ -655,7 +692,7 @@ const App = (() => {
                 <strong style="font-size:13px;color:#b45309;">${owned ? '已拥有' : formatMoney(item.price)}</strong>
                 <div style="display:flex;gap:5px;">
                   ${repairBtn}
-                  ${owned
+                  ${item.requires?`<button class="btn btn-sm btn-primary" onclick="App.showDiva(${item.solo+1})">限定专柜</button>`:owned
                     ? `<button class="btn btn-sm ${eq ? '' : 'btn-primary'}" ${eq ? 'disabled' : ''} onclick="App.equipItem('${kind}','${item.id}')">${eq ? '已装备' : '装备'}</button>`
                     : `<button class="btn btn-sm btn-gold" ${save.money < item.price ? 'disabled' : ''} onclick="App.buyItem('${kind}','${item.id}')">购买</button>`
                   }
@@ -689,6 +726,7 @@ const App = (() => {
 
   let previewFrame=0;
   function previewSkin(id){
+    if(id==='diva')return showDiva();
     const s=SKIN_BY_ID[id], dialog=$('skinDialog');
     if(!s || RaidEngine.isRunning() || dialog.open) return;
     const weapon=WEAPONS.find(w=>w.id===save.equipped.weaponId)||WEAPONS[0];
@@ -800,7 +838,7 @@ const App = (() => {
               </div>
               <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">
                 <strong style="font-size:13px;color:#b45309;">${owned ? '已解锁' : formatMoney(s.price)}</strong>
-                ${!isHeroOwned
+                ${s.id==='diva'?'<button class="btn btn-sm btn-primary" onclick="App.showDiva()">限定专柜</button>':!isHeroOwned
                   ? `<button class="btn btn-sm" disabled>需先解锁英雄</button>`
                   : owned
                     ? `<button class="btn btn-sm ${eq ? '' : 'btn-primary'}" ${eq ? 'disabled' : ''} onclick="App.equipItem('skin','${s.id}')">${eq ? '穿戴中' : '换上'}</button>`
@@ -1191,10 +1229,13 @@ const App = (() => {
 
   function pokeMascot() {
     SFX.uiClick();
+    if(save.equipped.skinId==='diva'){
+      mascotLine=Diva.react();$('mascotSpeech').textContent=mascotLine;return
+    }
     const curHero = getCurrentHero();
     const moods = ['default', 'cheer', 'sparkle'];
     mascotMood = moods[Math.floor(Math.random() * moods.length)];
-    const pool = curHero.lines || WHALE_LINES.lobby;
+    const pool = save.equipped.skinId==='diva'?['嘘，海底也有回声。','下一拍，跟紧我。','这一首，只给你留了前排。']:curHero.lines || WHALE_LINES.lobby;
     mascotLine = pool[Math.floor(Math.random() * pool.length)];
     renderLobby();
   }
@@ -1311,7 +1352,7 @@ const App = (() => {
     const trash = ['common', 'uncommon', 'rare'];
     let earned = 0, count = 0;
     save.stash = save.stash.filter(it => {
-      if (!it.exhibited && trash.includes(it.rarity)) { earned += it.value; count++; return false; }
+      if (!it.exhibited && it.id!=='songfish' && trash.includes(it.rarity)) { earned += it.value; count++; return false; }
       return true;
     });
     if (count === 0) { showToast('仓库里已经没有白/绿/蓝杂物啦～', 'info'); return; }
@@ -1323,11 +1364,11 @@ const App = (() => {
   }
 
   function sellAllStash() {
-    const sale=save.stash.filter(i=>!i.exhibited);
+    const sale=save.stash.filter(i=>!i.exhibited&&i.id!=='songfish');
     if (!sale.length) return;
     const earned=sale.reduce((s,i)=>s+i.value,0);
     const count=sale.length;
-    save.stash=Cabinet.placed(save);
+    save.stash=save.stash.filter(it=>it.exhibited||it.id==='songfish');
     save.money += earned;
     SFX.lootReveal('legend');
     persist();
@@ -1345,6 +1386,7 @@ const App = (() => {
     }[kind];
     if (!mapCfg) return;
     const item = mapCfg.list.find(x => x.id === id);
+    if(item?.requires||id==='diva')return showDiva(item?.requires?item.solo+1:0);
     if (!item || save.money < item.price || save[mapCfg.owned].includes(id)) return;
     if(kind==='skin' && !save.ownedHeroes.includes(item.heroId)) return;
     save.money -= item.price;
@@ -1415,6 +1457,7 @@ const App = (() => {
   function equipItem(kind, id) {
     const eqKey = { weapon: 'weaponId', armor: 'armorId', backpack: 'backpackId', safebox: 'safeboxId', skin: 'skinId' }[kind];
     if (!eqKey) return;
+    if(kind==='weapon'&&!canUse(save,id))return showToast('请先穿戴潮频歌姬并解锁专属装备','warn');
     if(kind==='skin' && (!save.ownedSkins.includes(id)||!save.ownedHeroes.includes(SKIN_BY_ID[id]?.heroId))) return;
     save.equipped[eqKey] = id;
     if (kind === 'skin') {
@@ -1566,6 +1609,7 @@ const App = (() => {
 
   // ==================== 启动局内搜打撤 ====================
   function launchRaid(remoteRaidCfg = null) {
+    guardGear(save);
     if (DuoQueue.busy() || RaidEngine.isRunning() || RaidEngine.isSettling() || (!remoteRaidCfg && waitingForHost())) return;
     if (!checkEntry(remoteRaidCfg?.difficultyId || save.selectedDifficultyId,!remoteRaidCfg)) {
       if (remoteRaidCfg?.roster) DuoQueue.finish();
@@ -1652,6 +1696,12 @@ const App = (() => {
       onToast: showToast,
       onToggleBag: toggleBagModal,
       onRepairArmor: quickArmor,
+      onCatReward(id){
+        const prefix='cat_'+Date.now()+'_'+id+'_';
+        for(let j=0;j<66;j++) save.stash.push({...LOOT_BY_ID.songfish,uid:prefix+j});
+        if(!save.discovered.includes('songfish'))save.discovered.push('songfish');
+        persist();
+      },
       onRaidEnd: handleRaidEnd,
     });
   }
@@ -2550,6 +2600,16 @@ const App = (() => {
     const account=Cloud.getSession();
     const initialName=displayNickname(save.nickname,account.loggedIn?account.username:Net.myName);
     if (initialName!==Net.myName) Net.setName(initialName);
+    // A secondary touch during a joystick drag usually has no synthetic click.
+    // Cancel only this button's native tap and reuse its keyboard/mouse handler.
+    for(const id of ['dose0','dose1','dose2','healBtn','dashBtn','skillBtn','reloadBtn','quickArmor']){
+      const btn=$(id);
+      btn?.addEventListener('touchstart',e=>{
+        if(hudEditing || !RaidEngine.isRunning() || btn.disabled)return;
+        e.preventDefault();
+        if(e.targetTouches.length===1)btn.click();
+      },{passive:false});
+    }
     // 绑定手机开火按钮按住/松开事件
     const fireBtn = $('fireBtn');
     if (fireBtn) {
@@ -2614,12 +2674,6 @@ const App = (() => {
       } catch {}
     }
 
-    readNews();
-    setInterval(readNews,25000);
-    document.addEventListener('visibilitychange',readNews);
-    announceEntry();
-    window.addEventListener('hashchange',visitLink);
-    visitLink();
     window.addEventListener('resize', syncViewportLayout);
     window.addEventListener('orientationchange', () => setTimeout(syncViewportLayout, 160));
     document.addEventListener('fullscreenchange', () => setTimeout(syncViewportLayout, 120));
@@ -2629,6 +2683,12 @@ const App = (() => {
     const curH = getCurrentHero();
     mascotLine = (curH.lines && curH.lines[0]) || WHALE_LINES.lobby[0];
     renderLobby();
+    readNews();
+    setInterval(readNews,25000);
+    document.addEventListener('visibilitychange',readNews);
+    announceEntry();
+    window.addEventListener('hashchange',visitLink);
+    visitLink();
     // 首次进入尚未挑选初始特工时弹出 4 选 1 英雄选择框
     if (!save.heroPicked && (!Cloud || !Cloud.getSession().loggedIn)) {
       openHeroPicker(false);
@@ -2817,7 +2877,7 @@ const App = (() => {
     sellItem,
     sellTrash,
     sellAllStash,
-    buyItem,
+    showDiva,buyItem,
     fitGear,
     buyMedicine,
     toggleOwned() { ownedOnly=!ownedOnly; renderLobby(); },

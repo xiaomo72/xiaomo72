@@ -328,6 +328,8 @@ const RaidEngine = (() => {
       });
     }
 
+    // 按关卡种子选两处，保证同局队伍看到的撤离点一致。
+    extractZones.splice(randInt(0,extractZones.length-1),1);
     return { W, H, walls, rooms, decors, containers, extractZones, spawn, doubaoSpots };
   }
 
@@ -732,7 +734,7 @@ const RaidEngine = (() => {
       enemies.push(makeEnemyObj(typeId, x, y, String(enemies.length)));
     }
 
-    if (mapDef.hasBoss) {
+    if (mapDef.hasBoss || config.online || config.roster) {
       spawnEnemy('boss', map.W / 2, map.H / 2);
       spawnEnemy('crab', map.W / 2 - 120, map.H / 2 + 70);
       if (diffDef.id !== 'easy') spawnEnemy('octo', map.W / 2 + 120, map.H / 2 - 70);
@@ -774,7 +776,11 @@ const RaidEngine = (() => {
       for (let tries = 0; tries < 30; tries++) {
         const ex = rand(140, map.W - 140);
         const ey = rand(140, map.H - 140);
-        if (Math.hypot(ex - map.spawn.x, ey - map.spawn.y) < 420) continue;
+        if (config.roster) {
+          const dx=Math.min(ex,map.W-ex)-92;
+          const dy=Math.abs(Math.min(ey,map.H-ey)-map.H*.30);
+          if (Math.hypot(dx,dy)<420) continue;
+        } else if (Math.hypot(ex - map.spawn.x, ey - map.spawn.y) < 420) continue;
         if (circleHitsWalls(ex, ey, 32, map.walls)) continue;
         spawnEnemy(pool[randInt(0, pool.length - 1)], ex, ey);
         break;
@@ -883,6 +889,10 @@ const RaidEngine = (() => {
       navVersion: 0,
     };
 
+    if (config.roster) {
+      state.arena = createArena(state, config.roster, {damagePlayer,damageEnemy,moveWithSlide,
+        getFlowStep,computeFlowField,hasLineOfSight,spawnFloatText,onToast:callbacks.onToast});
+    }
     // 绑定窗口尺寸与输入
     resizeCanvas();
     bindInputs();
@@ -891,7 +901,8 @@ const RaidEngine = (() => {
     SFX.unlock();
 
     if (callbacks.onToast) {
-      callbacks.onToast(`🐳 已空降【${mapDef.name} · ${diffDef.icon}${diffDef.name}】！${diffDef.lootBadge}`, 'info');
+      if (state.arena) callbacks.onToast(`第 ${state.player.team+1} 队 · ${config.roster.filter(x=>x.startsWith('wh_')).length} 真人 · ${config.roster.filter(x=>x.startsWith('bot_')).length} 人机 · 青色队友免伤 · 前5秒免怪伤`, 'good',3200);
+      else callbacks.onToast(`🐳 已空降【${mapDef.name} · ${diffDef.icon}${diffDef.name}】！${diffDef.lootBadge}`, 'info');
     }
     if (callbacks.onHUDUpdate) callbacks.onHUDUpdate(getHUDState());
 
@@ -943,7 +954,8 @@ const RaidEngine = (() => {
     input.keys[k] = true;
     if (k === ' ') { e.preventDefault(); triggerDash(); }
     if (k === 'r') triggerReload();
-    if (k === 'q') triggerHeal();
+    if (k === 'q' && !e.repeat) triggerHeal();
+    if (k === 't' && !e.repeat) callbacks.onRepairArmor?.();
     if (k === 'e') triggerWhaleSkill();
     if (k === 'f' && !e.repeat) triggerInteract('key');
     if (k === 'tab' || k === 'b') {
@@ -1131,7 +1143,7 @@ const RaidEngine = (() => {
       if (callbacks.onToast) callbacks.onToast('曲奇医疗包用完啦！可以搜刮粉色医疗箱补充～', 'warn');
       return;
     }
-    if (p.hp >= p.maxHp && p.shield >= p.maxShield) return;
+    if (p.hp >= p.maxHp && p.shield >= p.maxShield) return callbacks.onToast?.('生命和护盾已满','info',900);
     p.medkits--;
     p.hp = Math.min(p.maxHp, p.hp + 58);
     p.shield = Math.min(p.maxShield, p.shield + 42);
@@ -1245,19 +1257,26 @@ const RaidEngine = (() => {
       spawnFloatText(p.x, p.y - 40, cleared > 0 ? `🐳 鲸歌冲击波 · 破弹x${cleared}!` : '🐳 鲸歌冲击波!', s.skillColor);
     }
 
+    if (state.arena && heroId !== 'gemini') {
+      state.arena.hitArea(p,heroId==='gpt'?285:heroId==='claude'?260:290,heroId==='whale'?55:45);
+    }
     if (typeof Net !== 'undefined') {
       Net.sendGame({ t: 'skill', x: Math.round(p.x), y: Math.round(p.y), skinId: state.skinId });
     }
   }
 
   // 暗藏隐藏 Boss 触发器（不对外明示条件，达成后震撼现身！）
-  function checkSecretBossTrigger() {
+  function checkSecretBossTrigger(remote=null) {
     if (!state || state.ended || state.secretBossSpawned) return;
     const lootVal = state.bag.reduce((s, i) => s + i.value, 0) + state.safe.reduce((s, i) => s + i.value, 0);
     const condA = state.searchedSafes >= 2 && state.kills >= 6;
     const condB = state.doubaoKilled && lootVal >= 90000;
     const condC = state.searchedBoxes >= 7 && state.kills >= 7;
-    if (!condA && !condB && !condC) return;
+    if (!remote && !condA && !condB && !condC) return;
+    if (state.arena && !remote && !state.arena.owns()) {
+      Net.sendGame({t:'secret_request'});
+      return;
+    }
 
     state.secretBossSpawned = true;
     const p = state.player;
@@ -1273,6 +1292,8 @@ const RaidEngine = (() => {
       if (!circleHitsWalls(cx, cy, 44, state.map.walls)) { sx = cx; sy = cy; break; }
     }
 
+    if (remote && !remote.request) {sx=remote.x;sy=remote.y;}
+    else if (state.arena) Net.sendGame({t:'secret_spawn',x:sx,y:sy});
     const sHp = Math.round(def.hp * d.hpMult);
     state.enemies.push({
       id: 'en_secret_liang',
@@ -1545,7 +1566,7 @@ const RaidEngine = (() => {
           if (!circleHitsWalls(sx, sy, 26, state.map.walls)) {
             const sHp = Math.round(def.hp * d.hpMult);
             state.enemies.push({
-              id: 'en_reinforce_' + idx,
+              id: 'en_reinforce_' + e.id + '_' + idx,
               typeId: 'octo', name: def.name, isBoss: false,
               x: sx, y: sy, vx: 0, vy: 0, radius: def.radius,
               hp: sHp, maxHp: sHp, speed: Math.round(def.speed * d.speedMult),
@@ -1627,9 +1648,9 @@ const RaidEngine = (() => {
     }
   }
 
-  function damagePlayer(rawDmg) {
+  function damagePlayer(rawDmg, source) {
     const p = state.player;
-    if (p.dashTimer > 0 || state.ended) return;
+    if (p.dashTimer > 0 || state.ended || (state.arena && !source && state.time < 5)) return;
 
     // 防具耐久折算减伤与盾限
     const aRatio = p.armorMaxDurability > 0 ? p.armorDurability / p.armorMaxDurability : 1;
@@ -1665,7 +1686,7 @@ const RaidEngine = (() => {
     spawnFloatText(p.x, p.y - 30, `-${Math.round(rawDmg)}`, '#fb7185');
 
     if (p.hp <= 0) {
-      finishRaid(false, '生命值归零，触发紧急鲸泡逃生！');
+      finishRaid(false, source ? '被对手击败，仅保留安全箱物品。' : '生命值归零，触发紧急鲸泡逃生！',source);
     }
   }
 
@@ -1779,6 +1800,15 @@ const RaidEngine = (() => {
     if (!running || !state || state.ended || !msg) return;
 
     if (msg.raidSeed !== state.raidSeed) return;
+    if (state.arena?.receive(msg)) return;
+    if (state.arena && msg.t==='secret_request' && state.arena.owns()) checkSecretBossTrigger({request:true});
+    if (state.arena && msg.t==='secret_spawn' && state.arena.isLeader(msg.sid) &&
+        Number.isFinite(msg.x) && Number.isFinite(msg.y)) checkSecretBossTrigger(msg);
+    if (state.arena && msg.t==='slam' && state.arena.isLeader(msg.sid) &&
+        Math.hypot(state.player.x-msg.x,state.player.y-msg.y)<=150) {
+      const boss=state.enemies.find(e=>e.isSecretBoss);
+      if (boss) damagePlayer(boss.damage+5);
+    }
     if (msg.t === 'pos') {
       const w = WEAPONS.find(x => x.id === msg.weaponId) || WEAPONS[0];
       let rp = state.remotePlayers.get(msg.sid);
@@ -1898,9 +1928,10 @@ const RaidEngine = (() => {
     }
   }
 
-  function finishRaid(success, reason) {
+  function finishRaid(success, reason, source) {
     if (state.ended) return;
     state.ended = true;
+    state.arena?.exit(source);
     closeOpenContainer();
 
     const keptItems = success ? [...state.safe, ...state.bag] : [...state.safe];
@@ -1928,6 +1959,7 @@ const RaidEngine = (() => {
           totalValue,
           lostValue,
           kills: state.kills,
+          duo: state.arena?.result(),
           bossKilled: state.bossKilled,
           timeUsed: Math.round(state.time),
           weaponId: finalWeaponId,
@@ -1954,7 +1986,11 @@ const RaidEngine = (() => {
   function update(dt) {
     if (state.ended) return;
     state.time += dt;
-    state.timeLeft -= dt;
+    if (state.arena) {
+      const now=performance.now();
+      state.timeLeft -= Math.max(0,(now-(state.clock ?? now))/1000);
+      state.clock=now;
+    } else state.timeLeft -= dt;
     if (state.timeLeft <= 0) {
       state.timeLeft = 0;
       finishRaid(false, '潮汐封锁时间耗尽，未能及时登上撤离潜艇！');
@@ -2031,7 +2067,7 @@ const RaidEngine = (() => {
       } else if (input.autoAim) {
         // 智能辅助锁定视野内最近敌人
         let best = null, bestD = p.weapon.range + 60;
-        for (const e of state.enemies) {
+        for (const e of (state.arena ? state.enemies.concat(state.arena.targets()) : state.enemies)) {
           const d = Math.hypot(e.x - p.x, e.y - p.y);
           if (d < bestD && hasLineOfSight(p.x, p.y, e.x, e.y, walls)) {
             bestD = d; best = e;
@@ -2118,13 +2154,19 @@ const RaidEngine = (() => {
       }
     }
 
-    // 敌人 AI 更新
-    updateNavFields(dt, p);
+    // 只由当前世界模拟者运行怪物和人机。其余端显示坐标并模拟弹道。
+    const arena=state.arena;
+    const firstShot=state.bullets.length;
+    if (!arena || arena.owns()) updateNavFields(dt, p);
+    arena?.step(dt);
+    const simulate = !arena || arena.owns();
 
     for (let i = state.enemies.length - 1; i >= 0; i--) {
       const e = state.enemies[i];
       if (e.hp <= 0) { state.enemies.splice(i, 1); continue; }
       if (e.hitFlash > 0) e.hitFlash -= dt;
+      if (!simulate) continue;
+      const p=arena ? arena.nearest(e) : state.player;
       if (e.alertBubble > 0) e.alertBubble -= dt;
       if (e.slowTimer > 0) e.slowTimer -= dt;
       if (e.sayTimer > 0) e.sayTimer -= dt;
@@ -2190,7 +2232,7 @@ const RaidEngine = (() => {
 
         // 计算移动意图：视线 + 流场双保险，直线被墙/门框挡住就沿 BFS 流场绕门包抄
         let mvx = 0, mvy = 0;
-        const navField = getNavFieldFor(e);
+        const navField = arena ? arena.fieldFor(getNavFieldFor(e),p) : getNavFieldFor(e);
         const flowC = clamp(Math.floor(e.x / NAV_CELL), 0, navField.cols - 1);
         const flowR = clamp(Math.floor(e.y / NAV_CELL), 0, navField.rows - 1);
         const flowCell = flowR * navField.cols + flowC;
@@ -2222,7 +2264,8 @@ const RaidEngine = (() => {
             SFX.heavySlam();
             state.camera.shake = Math.max(state.camera.shake, 9);
             state.shockwaves.push({ x: e.x, y: e.y, r: 16, maxR: 160, life: 0.4, maxLife: 0.4, color: '#fbbf24' });
-            if (Math.hypot(p.x - e.x, p.y - e.y) <= 150) damagePlayer(e.damage + 5);
+            if (arena) Net.sendGame({t:'slam',x:e.x,y:e.y});
+            if (Math.hypot(state.player.x-e.x,state.player.y-e.y)<=150) damagePlayer(e.damage + 5);
           }
         } else {
           const idealDist = e.typeId === 'octo' ? 115 : e.isBoss ? 225 : e.typeId === 'crab' ? 185 : 200;
@@ -2422,8 +2465,9 @@ const RaidEngine = (() => {
       }
     }
 
+    arena?.publishShots(firstShot);
     // 轻量怪物间碰撞分离，避免全都叠成一团显得呆板
-    for (let i = 0; i < state.enemies.length; i++) {
+    for (let i = 0; simulate && i < state.enemies.length; i++) {
       const a = state.enemies[i];
       if (a.hp <= 0) continue;
       for (let j = i + 1; j < state.enemies.length; j++) {
@@ -2449,7 +2493,7 @@ const RaidEngine = (() => {
       const b = state.bullets[i];
       if (b.homing && b.fromPlayer) {
         let bestE = null, bestD = 360;
-        for (const e of state.enemies) {
+        for (const e of (arena ? state.enemies.concat(arena.targets()) : state.enemies)) {
           if (e.hp <= 0) continue;
           const d = Math.hypot(e.x - b.x, e.y - b.y);
           if (d < bestD) { bestD = d; bestE = e; }
@@ -2496,6 +2540,7 @@ const RaidEngine = (() => {
         }
       }
 
+      if (!dead && arena?.collide(b)) dead=true;
       if (!dead && b.fromPlayer) {
         for (const e of state.enemies) {
           if (b.hitIds && b.hitIds.has(e.id)) continue;
@@ -2542,7 +2587,7 @@ const RaidEngine = (() => {
             if (!b.pierce) { dead = true; break; }
           }
         }
-      } else if (!dead && !b.fromPlayer) {
+      } else if (!dead && !b.fromPlayer && !b.botId) {
         if (Math.hypot(p.x - b.x, p.y - b.y) <= p.radius + b.radius - 2) {
           damagePlayer(b.damage);
           dead = true;
@@ -2555,6 +2600,7 @@ const RaidEngine = (() => {
           state.camera.shake = Math.max(state.camera.shake, b.type === 'TRIDENT' ? 3 : 5);
           state.shockwaves.push({ x: b.x, y: b.y, r: 10, maxR: b.splashRadius, life: 0.28, maxLife: 0.28, color: b.color });
           if (!b.fromRemote) {
+            arena?.hitArea(b,b.splashRadius,b.damage*.72,b.hitIds);
             state.enemies.forEach(e => {
               if (Math.hypot(e.x - b.x, e.y - b.y) <= b.splashRadius + e.radius) {
                 if (!b.hitIds || !b.hitIds.has(e.id)) damageEnemy(e, b.damage * 0.72);
@@ -2652,7 +2698,7 @@ const RaidEngine = (() => {
     // 远程队友平滑插值移动
     const nowPerf = performance.now();
     for (const [sid, rp] of state.remotePlayers.entries()) {
-      if (nowPerf - rp.lastSeen > 10000) {
+      if (!arena && nowPerf - rp.lastSeen > 10000) {
         state.remotePlayers.delete(sid);
         continue;
       }
@@ -2814,16 +2860,17 @@ const RaidEngine = (() => {
       ctx.save();
       ctx.translate(rp.x, rp.y);
       // 队友头顶名字牌 + 迷你血条
-      const tag = `🐳 ${rp.name}`;
+      const hostile = state.arena?.other(rp);
+      const tag = state.arena ? `${rp.team+1}队 · ${rp.name}` : `🐳 ${rp.name}`;
       ctx.font = 'bold 11.5px "PingFang SC", "Microsoft YaHei", sans-serif';
       const tw = Math.max(46, ctx.measureText(tag).width + 14);
       ctx.fillStyle = 'rgba(15, 23, 42, 0.84)';
       Art.roundRect(ctx, -tw / 2, -56, tw, 17, 8);
       ctx.fill();
-      ctx.strokeStyle = '#34d399';
+      ctx.strokeStyle = hostile ? '#fb7185' : '#34d399';
       ctx.lineWidth = 1.5;
       ctx.stroke();
-      ctx.fillStyle = '#a7f3d0';
+      ctx.fillStyle = hostile ? '#fecdd3' : '#a7f3d0';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(tag, 0, -47.5);
@@ -2832,7 +2879,7 @@ const RaidEngine = (() => {
       ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
       Art.roundRect(ctx, -18, -37, 36, 4.5, 2);
       ctx.fill();
-      ctx.fillStyle = '#34d399';
+      ctx.fillStyle = hostile ? '#fb7185' : '#34d399';
       Art.roundRect(ctx, -17, -36, Math.max(2, 34 * clamp((rp.hp || 100) / (rp.maxHp || 100), 0, 1)), 2.5, 1.5);
       ctx.fill();
 
@@ -3144,6 +3191,7 @@ const RaidEngine = (() => {
 
     // 联机队友小地图标记（翠青色双环点）
     for (const rp of state.remotePlayers.values()) {
+      if (state.arena?.other(rp)) continue;
       miniCtx.fillStyle = '#34d399';
       miniCtx.strokeStyle = '#ffffff';
       miniCtx.lineWidth = 1.6;
@@ -3212,6 +3260,7 @@ const RaidEngine = (() => {
       autoAim: input.autoAim,
       diffDef: state.diffDef,
       heroDef: state.heroDef,
+      duo: state.arena?.status(),
       peerCount: state.remotePlayers.size,
     };
   }

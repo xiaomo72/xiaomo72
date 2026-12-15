@@ -5,7 +5,7 @@ const srcDir = path.join(__dirname, 'src');
 const tpl = fs.readFileSync(path.join(srcDir, 'template.html'), 'utf8');
 const css = fs.readFileSync(path.join(srcDir, 'styles.css'), 'utf8');
 
-const jsFiles = ['data.js', 'audio.js', 'art.js', 'net.js', 'cloud.js', 'engine.js', 'ui.js'];
+const jsFiles = ['data.js', 'audio.js', 'art.js', 'net.js', 'duo.js', 'arena.js', 'cloud.js', 'engine.js', 'ui.js'];
 const jsBundle = jsFiles
   .map(f => `\n// ----- ${f} -----\n` + fs.readFileSync(path.join(srcDir, f), 'utf8'))
   .join('\n');

@@ -99,26 +99,41 @@ const Net = (() => {
     if (listeners.onRoomChange) listeners.onRoomChange(getStatus());
   }
 
-  function sendRawJson(obj) {
+  // 保留好友房的心跳，匹配大厅与每场对局使用独立主题。
+  let extra = '', arenaSeed = '';
+  function switchChannel(code = '', seed = '') {
+    if (ws && connected && extra && extra !== code) {
+      const body = concatBytes(new Uint8Array(u16(2)), encodeStr(roomTopic(extra)));
+      try { ws.send(concatBytes(new Uint8Array([0xa2]), encodeVarLen(body.length), body)); } catch {}
+    }
+    extra = code;
+    arenaSeed = seed;
+    if (ws && connected && extra) {
+      try { ws.send(pktSubscribe(roomTopic(extra))); } catch {}
+    }
+  }
+
+  function sendRawJson(obj, channel = roomCode) {
     if (!roomCode) return;
     const msg = { ...obj, seq: ++sequence, sid: myId, sname: myName, ts: Date.now() };
     const json = JSON.stringify(msg);
     if (ws && ws.readyState === 1 && connected) {
       // 拥塞时只省略过期的位置帧，仍通过同机通道发送。
       if (msg.t !== 'pos' || ws.bufferedAmount < 32768) {
-        try { ws.send(pktPublish(roomTopic(roomCode), json)); } catch {}
+        try { ws.send(pktPublish(roomTopic(channel), json)); } catch {}
       }
     }
     if (bc) {
-      try { bc.postMessage({ room: roomCode, json }); } catch {}
+      try { bc.postMessage({ room: channel, json }); } catch {}
     }
   }
 
-  function handleIncomingJson(json) {
+  function handleIncomingJson(json, channel) {
     let msg;
     try { msg = JSON.parse(json); } catch { return; }
     if (!msg || !msg.sid || msg.sid === myId) return;
 
+    if (channel !== roomCode && (!extra || channel !== extra)) return;
     // 同机广播与 MQTT 可能投递同一个包。
     if (Number.isSafeInteger(msg.seq)) {
       const key = msg.sid + ':' + msg.seq;
@@ -129,6 +144,15 @@ const Net = (() => {
         if (msg.seq <= (lastPos.get(msg.sid) || 0)) return;
         lastPos.set(msg.sid, msg.seq);
       }
+    }
+    if (channel === extra) {
+      if (!arenaSeed) listeners.onPool?.(msg);
+      else if (msg.raidSeed === arenaSeed && msg.t !== 'raid_start') listeners.onArena?.(msg);
+      return;
+    }
+    if (msg.t === 'duo_party') {
+      if (msg.sid === hostId || (isHost && peers.has(msg.sid))) listeners.onParty?.(msg);
+      return;
     }
     if ((msg.t === 'raid_start' || msg.t === 'cfg') && msg.sid !== hostId) return;
     // 房间成员心跳与房主协调
@@ -232,6 +256,7 @@ const Net = (() => {
           connected = true;
           connecting = false;
           try { ws.send(pktSubscribe(roomTopic(roomCode))); } catch {}
+          if (extra) switchChannel(extra, arenaSeed);
           sendHello(true);
           emitRoomChange();
           if (listeners.onToast) {
@@ -247,7 +272,9 @@ const Net = (() => {
           if (qos > 0) pStart += 2;
           if (pStart <= body.length) {
             const text = dec.decode(body.slice(pStart));
-            handleIncomingJson(text);
+            const topic = dec.decode(body.subarray(2, 2 + tLen));
+            if (topic === roomTopic(roomCode)) handleIncomingJson(text, roomCode);
+            else if (extra && topic === roomTopic(extra)) handleIncomingJson(text, extra);
           }
         }
       }
@@ -352,8 +379,8 @@ const Net = (() => {
       if (typeof BroadcastChannel !== 'undefined') {
         bc = new BroadcastChannel('whale_extract_coop');
         bc.onmessage = (e) => {
-          if (e.data && e.data.room === roomCode && e.data.json) {
-            handleIncomingJson(e.data.json);
+          if (e.data && (e.data.room === roomCode || e.data.room === extra) && e.data.json) {
+            handleIncomingJson(e.data.json, e.data.room);
           }
         };
       }
@@ -411,6 +438,7 @@ const Net = (() => {
     if (roomCode) {
       sendRawJson({ t: 'bye' });
     }
+    extra = arenaSeed = '';
     manualClose = true;
     roomCode = '';
     isHost = false;
@@ -484,7 +512,11 @@ const Net = (() => {
     leaveRoom,
     setConfig,
     sendHello,
+    switchChannel,
+    sendParty(data) { sendRawJson({ ...data, t: 'duo_party' }); },
+    sendPool(data, channel = extra) { if (channel) sendRawJson(data, channel); },
     sendGame(msg) {
+      if (arenaSeed) return sendRawJson({ ...msg, raidSeed: arenaSeed }, extra);
       if (roomCode) sendRawJson({ ...msg, raidSeed: msg.raidSeed || localProfileGetter().raidSeed });
     },
     sendChat(text) { sendRawJson({ t: 'chat', text: String(text || '').slice(0, 60) }); },

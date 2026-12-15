@@ -179,7 +179,7 @@ const App = (() => {
     if (coopBtn) {
       coopBtn.textContent = netSt.inRoom
         ? `🌐 联机(${netSt.peers.length + 1}人)`
-        : '🌐 好友联机';
+        : '🌐 联机 / 双排';
     }
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.tab === activeTab);
@@ -270,7 +270,7 @@ const App = (() => {
             <div class="map-meta">
               <span>⏱️ ${Math.floor(m.duration/60)}分${m.duration%60 ? (m.duration%60)+'秒' : ''}</span>
               <span>💰 倍率 x${m.lootMult}</span>
-              <span>${m.hasBoss ? '👑 利维坦Boss' : '👾 巡逻小队'}</span>
+              <span>${m.hasBoss || netSt.inRoom ? '👑 利维坦Boss' : '👾 巡逻小队'} · 2 处撤离</span>
             </div>
           </div>
         `).join('')}
@@ -515,6 +515,12 @@ const App = (() => {
         </div>
       </div>
 
+      <section class="duo-card">
+        <div class="duo-title">八人双排 <small>4 队 × 2 人</small></div>
+        <div>${mapObj.name} · ${diffObj.name} · ${mapObj.duration/60} 分钟 · 2 个撤离点</div>
+        <p>先在下方组队，也可单人匹配。等待 15 秒后随机难度人机补位。小怪、豆包和利维坦同时出没，带回战利品仍需撤离。</p>
+        <button class="btn btn-gold" onclick="App.matchDuo()" ${st.inRoom && (!st.isHost || st.peers.length > 1) ? 'disabled' : ''}>${st.peers.length > 1 ? '双排最多两人' : st.inRoom && !st.isHost ? '等待房主匹配' : st.peers.length ? '双人组队匹配' : '单人匹配队友'}</button>
+      </section>
       ${!st.inRoom ? `
         <div style="padding:16px;border-radius:16px;border:2.5px solid var(--ink);background:linear-gradient(135deg,#f0f9ff,#ecfdf5);display:flex;flex-direction:column;gap:12px;">
           <div style="font-size:14px;font-weight:900;">🐳 创建或加入 4 位联机房间</div>
@@ -1059,7 +1065,7 @@ const App = (() => {
 
   // ==================== 启动局内搜打撤 ====================
   function launchRaid(remoteRaidCfg = null) {
-    if (RaidEngine.isRunning() || RaidEngine.isSettling() || (!remoteRaidCfg && waitingForHost())) return;
+    if (DuoQueue.busy() || RaidEngine.isRunning() || RaidEngine.isSettling() || (!remoteRaidCfg && waitingForHost())) return;
     SFX.unlock();
     SFX.uiClick();
     $('lobbyView').classList.add('hidden');
@@ -1100,6 +1106,8 @@ const App = (() => {
       mapId: save.selectedMapId,
       difficultyId: save.selectedDifficultyId || 'normal',
       raidSeed,
+      roster: remoteRaidCfg?.roster,
+      online: netSt.inRoom,
       weaponId: save.equipped.weaponId,
       armorId: save.equipped.armorId,
       weaponDurability: wDurInfo.cur,
@@ -1121,6 +1129,7 @@ const App = (() => {
       },
       onToast: showToast,
       onToggleBag: toggleBagModal,
+      onRepairArmor: quickArmor,
       onRaidEnd: handleRaidEnd,
     });
   }
@@ -1160,7 +1169,11 @@ const App = (() => {
       aDurEl.textContent = `🛡️ 甲耐 ${h.armorDurability}/${h.armorMaxDurability}`;
       aDurEl.style.color = ap <= 0 ? '#ef4444' : ap <= 30 ? '#fbbf24' : '#cbd5e1';
     }
-    $('medBadge').textContent = `x${h.medkits}`;
+    $('medBadge').textContent = `吃药×${h.medkits}`;
+    const kit = findUsableRepairKit(h.armorTier);
+    $('quickArmor').textContent = '修甲' + (kit ? '×' + save.repairKits[kit.id] : '×0');
+    $('squadHud').classList.toggle('hidden', !h.duo);
+    if (h.duo) $('squadHud').textContent = h.duo;
     if (h.heroDef) {
       const si = $('skillBtnIcon');
       const sl = $('skillBtnLabel');
@@ -1286,6 +1299,16 @@ const App = (() => {
     }
   }
 
+  function quickArmor() {
+    if (!RaidEngine.isRunning()) return;
+    const h = RaidEngine.getHUDState();
+    if (h.armorDurability >= h.armorMaxDurability) return showToast('护甲耐久已满', 'info', 1000);
+    const kit = findUsableRepairKit(h.armorTier);
+    if (!kit) return showToast('没有适用的修理包，请在商店补充', 'warn', 1400);
+    repairInRaid('armor', kit.id);
+    showToast('已修甲 · 消耗' + kit.name, 'good', 1200);
+  }
+
   function repairInRaid(kind, kitId) {
     const kit = REPAIR_KITS.find(x => x.id === kitId);
     if (!kit || (save.repairKits[kitId] || 0) <= 0) return;
@@ -1299,7 +1322,7 @@ const App = (() => {
     save.repairKits[kitId]--;
     RaidEngine.applyFieldRepair(kind, kit.repairAmount);
     persist();
-    renderBagModal(RaidEngine.getHUDState());
+    if (bagModalOpen) renderBagModal(RaidEngine.getHUDState());
   }
 
   let equipmentKey, inventoryKey;
@@ -1386,6 +1409,7 @@ const App = (() => {
   function handleRaidEnd(res) {
     bagModalOpen = false;
     $('bagModal').classList.add('hidden');
+    if (res.duo) DuoQueue.finish();
     save.stats.raids++;
     save.stats.kills += res.kills;
     if (res.success) save.stats.extracts++;
@@ -1442,7 +1466,8 @@ const App = (() => {
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
         <span class="pill">🗺️ ${res.mapDef.name}</span>
         ${res.diffDef ? `<span class="pill" style="background:${res.diffDef.bg};color:${res.diffDef.color};border-color:${res.diffDef.color};">${res.diffDef.icon} ${res.diffDef.name}难度</span>` : ''}
-        <span class="pill">🎯 击败敌人：${res.kills}</span>
+        <span class="pill">🎯 击败怪物：${res.kills}</span>
+        ${res.duo ? `<span class="pill">${res.duo}</span>` : ''}
         <span class="pill">⏱️ 用时：${res.timeUsed}秒</span>
         ${res.bossKilled ? '<span class="pill" style="background:#fef2f2;color:#b91c1c;">👑 击破利维坦</span>' : ''}
         ${reliefBonus ? `<span class="pill" style="background:#ecfdf5;color:#047857;">🐳 汐鲸低保 +${formatMoney(reliefBonus)}</span>` : ''}
@@ -1473,7 +1498,7 @@ const App = (() => {
 
       <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap;">
         <button class="btn" onclick="App.returnLobby()">🏠 返回基地整理仓库</button>
-        <button class="btn btn-primary" onclick="App.launchRaid()">🐳 再来一局！</button>
+        <button class="btn btn-primary" onclick="${res.duo ? "App.setTab('coop')" : "App.launchRaid()"}">${res.duo ? "返回双排大厅" : "🐳 再来一局！"}</button>
       </div>
     `;
     $('resultModal').classList.remove('hidden');
@@ -1579,12 +1604,15 @@ const App = (() => {
       }));
       Net.setListeners({
         onToast: showToast,
+        onPool: DuoQueue.receive,
+        onParty: DuoQueue.party,
+        onArena: RaidEngine.onNetMessage,
         onRoomChange(st) {
           if (!st.isHost && st.roomConfig) {
             if (st.roomConfig.mapId) save.selectedMapId = st.roomConfig.mapId;
             if (st.roomConfig.difficultyId) save.selectedDifficultyId = st.roomConfig.difficultyId;
           }
-          if (!RaidEngine.isRunning()) {
+          if (!RaidEngine.isRunning() && !RaidEngine.isSettling() && $('resultModal').classList.contains('hidden')) {
             const activeEl = document.activeElement;
             if (!activeEl || activeEl.tagName !== 'INPUT') {
               renderLobby();
@@ -1592,7 +1620,7 @@ const App = (() => {
           }
         },
         onGameMsg(msg) {
-          if (msg.t === 'raid_start') {
+          if (msg.t === 'raid_start' && !msg.roster) {
             if (!msg.raidSeed || currentCoopSeed === msg.raidSeed || RaidEngine.isRunning()) return;
             if (!RaidEngine.isSettling()) {
               showToast(`🐳 房主【${msg.sname || '队友'}】发起了小队空降，正在同步进入海域！`, 'good', 2600);
@@ -1820,8 +1848,13 @@ const App = (() => {
     buyRepairKit,
     repairEquipment,
     buyAndRepair,
+    quickArmor,
     repairInRaid,
     equipItem,
+    matchDuo() {
+      SFX.unlock();
+      DuoQueue.start(save.selectedMapId, save.selectedDifficultyId || 'normal', showToast);
+    },
     createCoopRoom,
     joinCoopRoom,
     leaveCoopRoom,

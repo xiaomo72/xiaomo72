@@ -88,6 +88,7 @@
 
       <div class="hud-center">
         <div id="raidTimer" class="hud-box timer-pill">⏱️ 03:30</div>
+        <div id="squadHud" class="hidden"></div>
         <div id="extractBanner" class="extract-banner hidden">
           <div id="extractBannerText">🐳 正在撤离...</div>
           <div class="extract-bar-track"><div id="extractBarFill" class="extract-bar-fill" style="width:0%"></div></div>
@@ -120,7 +121,10 @@
             <span id="weaponDurHud" style="font-size:10.5px;font-weight:800;color:#93c5fd;">🔧 100/100</span>
           </div>
         </div>
-        <button class="btn btn-sm btn-gold" onclick="App.toggleBagModal()">🎒 背包/修理</button>
+        <div class="quick-tools">
+          <button class="btn btn-sm btn-gold" onclick="App.toggleBagModal()">🎒背包</button>
+          <button id="quickArmor" class="btn btn-sm" onclick="App.quickArmor()" title="修甲 T">修甲</button>
+        </div>
       </div>
 
       <div class="action-pad">
@@ -128,9 +132,9 @@
           <span style="font-size:16px;">📦</span>
           <span id="interactBtnLabel">搜刮</span>
         </button>
-        <button class="act-btn" onclick="RaidEngine.triggerHeal()">
+        <button class="act-btn" title="吃药 Q" onclick="RaidEngine.triggerHeal()">
           <span style="font-size:15px;">🍪</span>
-          <span id="medBadge">x2</span>
+          <span id="medBadge">吃药×2</span>
         </button>
         <button class="act-btn" onclick="RaidEngine.triggerReload()">
           <span style="font-size:15px;">🔄</span>
@@ -167,6 +171,14 @@
     </div>
   </div>
 
+  <div id="matchModal" class="modal-backdrop hidden">
+    <section class="modal-card match-card">
+      <strong>双排匹配中</strong>
+      <h2 id="queueTime"></h2>
+      <div id="queueNote"></div>
+      <button class="btn" onclick="DuoQueue.cancel()">取消匹配</button>
+    </section>
+  </div>
   <!-- 局内背包 / 安全箱管理弹窗 -->
   <div id="bagModal" class="modal-backdrop hidden" onclick="if(event.target===this) App.toggleBagModal()">
     <div class="modal-card">
@@ -198,11 +210,11 @@
           ① 靠近箱子点搜刮或按 F。蓝鲸保险柜需长按 3 秒，松手或离开会中断。紫色菱形是精英箱，金冠与赤冠标记首领箱；<br/>
           ② 摸到大金/大红第一时间点 <code>🔒</code> 放进<strong>安全箱</strong>，就算撤离失败也绝对不会掉落；<br/>
           ③ 每次出击免费配发 <strong>2 个鲸鱼曲奇医疗包</strong>（开启粉色医疗箱还可额外补充）；<br/>
-          ④ 跟随屏幕绿色箭头前往<strong>鲸鱼潜艇撤离点</strong>坚持 5 秒即可满载撤离、解锁大红图鉴！
+          ④ 每局两个撤离点，跟随屏幕绿色箭头前往<strong>鲸鱼潜艇撤离点</strong>坚持 5 秒即可满载撤离、解锁大红图鉴！
         </div>
         <div style="padding:10px 12px;border-radius:14px;background:#fefce8;border:1.8px solid #fde68a;">
           <div style="font-weight:900;color:#a16207;margin-bottom:4px;">🎮 操作方式</div>
-          <strong>电脑键鼠：</strong><code>WASD</code> 移动 · 鼠标瞄准左键开火 · <code>Space</code> 鲸尾闪避 · <code>E</code> 鲸歌冲击波（震飞敌方弹幕并晕眩周围敌人） · <code>F</code> 搜刮 · <code>Q</code> 打药 · <code>R</code> 换弹 · <code>Tab</code> 背包<br/>
+          <strong>电脑键鼠：</strong><code>WASD</code> 移动 · 鼠标瞄准左键开火 · <code>Space</code> 鲸尾闪避 · <code>E</code> 鲸歌冲击波（震飞敌方弹幕并晕眩周围敌人） · <code>F</code> 搜刮 · <code>Q</code> 打药 · <code>T</code> 修甲（优先消耗符合品阶的最低档修理包） · <code>R</code> 换弹 · <code>Tab</code> 背包<br/>
           <strong>手机触屏：</strong>左半屏虚拟摇杆移动 · 右半屏瞄准摇杆或直接点开火（默认开启智能锁敌） · 顶部可一键切换<strong>横屏模式</strong>
         </div>
         <div style="padding:10px 12px;border-radius:14px;background:#fff1f2;border:1.8px solid #fecdd3;">
@@ -211,7 +223,7 @@
         </div>
         <div style="padding:10px 12px;border-radius:14px;background:#ecfdf5;border:1.8px solid #a7f3d0;">
           <div style="font-weight:900;color:#047857;margin-bottom:4px;">🌐 好友实时联机说明</div>
-          无需自己搭建后端服务器！无论通过 Cloudflare Pages 网址还是直接发 HTML 单文件给朋友，只要在「🌐 好友联机」里输入相同的 <strong>4 位房间号</strong>，即可同步空降同一片海域：实时看到队友走位/换装/射击、协同击杀利维坦 Boss、手快抢蓝鲸保险柜大红！
+          <strong>八人双排</strong>：好友联机中可单排或两人组队。相同海域和难度进入同一匹配池，四队各两人。青色为队友，红色为对手，队友免伤。击败对手后仍须撤离。<br/>无论通过 Cloudflare Pages 网址还是直接发 HTML 单文件给朋友，只要在「🌐 好友联机」里输入相同的 <strong>4 位房间号</strong>，即可同步空降同一片海域：实时看到队友走位/换装/射击、协同击杀利维坦 Boss、手快抢蓝鲸保险柜大红！
         </div>
       </div>
     </div>

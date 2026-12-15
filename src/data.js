@@ -631,7 +631,7 @@ const MAPS = [
     name: '浅湾科研站',
     tag: '简单 · 萌新推荐',
     tagColor: '#10b981',
-    duration: 210, // 3分30秒
+    duration: 300, // 5分钟
     lootMult: 1.0,
     rarityBias: { common: 58, uncommon: 28.5, rare: 9.8, epic: 3.1, legend: 0.50, mythic: 0.08 },
     enemyCount: 15,
@@ -655,7 +655,7 @@ const MAPS = [
     name: '霜鲸港船坞',
     tag: '进阶 · 精英火力',
     tagColor: '#3b82f6',
-    duration: 240, // 4分钟
+    duration: 360, // 6分钟
     lootMult: 1.38,
     rarityBias: { common: 46, uncommon: 31, rare: 15.5, epic: 5.9, legend: 1.35, mythic: 0.25 },
     enemyCount: 22,
@@ -679,7 +679,7 @@ const MAPS = [
     name: '深渊潮汐遗迹',
     tag: '极危 · 狂暴利维坦',
     tagColor: '#ef4444',
-    duration: 270, // 4分30秒
+    duration: 420, // 7分钟
     lootMult: 1.9,
     rarityBias: { common: 34, uncommon: 30, rare: 22, epic: 10.6, legend: 2.8, mythic: 0.6 },
     enemyCount: 24,

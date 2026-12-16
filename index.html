@@ -9759,8 +9759,11 @@ const RaidEngine = (() => {
       const r = Math.round(rand(46, 64));
       const bx = Math.round(rand(110, W - 110));
       const by = Math.round(rand(110, H - 110));
-      if (circleHitsWalls(bx, by, r + 6, walls)) continue;
+      if (circleHitsWalls(bx, by, r + 8, walls)) continue;
       if (Math.hypot(bx - spawn.x, by - spawn.y) < r + 95) continue;
+      if (Math.hypot(bx - cx, by - cy) < r + 135) continue;
+      if (doubaoSpots.some(sp => Math.hypot(bx - sp.x, by - sp.y) < r + 85)) continue;
+      if (containers.some(c => Math.hypot(bx - c.x, by - c.y) < r + 42)) continue;
       if (extractZones.some(z => Math.hypot(bx - z.x, by - z.y) < z.radius + r + 24)) continue;
       if (bushes.some(b => Math.hypot(bx - b.x, by - b.y) < b.r + r + 32)) continue;
       // 尽量放在室外通道/建筑外围（前 70% 尝试避开室内，保留 30% 可在开阔庭院/大房间角落）
@@ -9883,13 +9886,14 @@ const RaidEngine = (() => {
     for (let i = 0; i < list.length; i++) {
       const b = list[i];
       const dx = x - b.x, dy = y - b.y;
-      const rr = b.r + 2;
+      const rr = b.r + 6;
       if (dx * dx + dy * dy <= rr * rr) return b;
     }
     return null;
   }
 
-  // 怪物和角色进入草丛后处于隐匿状态；开火/放技能/受击/蓄力会短暂暴露；贴脸或同处一片草丛近距离会破隐。
+  // 怪物和角色进入草丛后处于隐匿状态；开火/放技能/蓄力会短暂暴露；
+  // 玩家/人机同草近距离可互相发现，AI 怪物则只有在玩家暴露或物理撞脸重叠时才会察觉。
   function isConcealedFrom(observer, target, bushes) {
     if (!target) return false;
     const list = bushes || state?.map?.bushes;
@@ -9900,6 +9904,10 @@ const RaidEngine = (() => {
     if (!tBush) return false;
     if (!observer) return true;
     const d = Math.hypot(observer.x - target.x, observer.y - target.y);
+    if (observer.typeId) {
+      // AI 怪物：只要玩家静默躲在草丛里未开火/放技能，怪物完全看不到也不会索敌
+      return true;
+    }
     const touchDist = (observer.radius || 20) + (target.radius || 20) + 10;
     if (d < touchDist) return false;
     const oBush = getBushAt(observer.x, observer.y, list);
@@ -10284,6 +10292,7 @@ const RaidEngine = (() => {
           if (Math.hypot(dx,dy)<420) continue;
         } else if (Math.hypot(ex - map.spawn.x, ey - map.spawn.y) < 420) continue;
         if (circleHitsWalls(ex, ey, 32, map.walls)) continue;
+        if (map.bushes?.some(b => Math.hypot(ex - b.x, ey - b.y) < b.r + 45)) continue;
         spawnEnemy(newcomers[i] || pool[randInt(0,pool.length-1)], ex, ey);
         break;
       }
@@ -11109,6 +11118,7 @@ const RaidEngine = (() => {
   // ==================== 战斗结算 ====================
   function alertNearbyEnemies(x, y, radius) {
     for (const other of state.enemies) {
+      if (!state.arena && isConcealedFrom(other, state.player, state.map.bushes)) continue;
       if (Math.hypot(other.x - x, other.y - y) <= radius) {
         other.alertMem = 5.0;
         if (other.state !== 'chase') {
@@ -11303,7 +11313,6 @@ const RaidEngine = (() => {
   function damagePlayer(rawDmg, source, cornLanding=false) {
     const p = state.player;
     if (p.dashTimer > 0 || state.ended || (state.arena && !source && state.time < 5)) return;
-    p.bushRevealTimer = Math.max(p.bushRevealTimer || 0, 0.75);
 
     // 防具耐久折算减伤与盾限
     const aRatio = p.armorMaxDurability > 0 ? p.armorDurability / p.armorMaxDurability : 1;
@@ -12215,11 +12224,23 @@ const RaidEngine = (() => {
           e.alertBubble = 1.2;
         }
       } else if (e.alertMem > 0) {
-        if (concealed) e.alertMem = Math.min(e.alertMem, 0.85);
+        if (concealed) e.alertMem = Math.min(e.alertMem, 0.55);
         e.alertMem -= dt;
       }
 
       if (e.state === 'chase') {
+        if (concealed && !canSee) {
+          // 玩家躲入草丛后怪物失去追踪目标，原地疑惑张望并很快退回巡逻，不再顺着坐标走脸
+          e.vx = 0;
+          e.vy = 0;
+          e.lungeTimer = 0;
+          e.burstLeft = 0;
+          if ((e.alertMem || 0) <= 0) {
+            e.state = 'patrol';
+            e.patrolWait = 0;
+          }
+          continue;
+        }
         // 智能预判走位瞄准（高级怪与 Boss 会提前预判玩家跑位！）
         const leadFactor = e.isBoss ? 0.34 : e.typeId === 'crab' ? 0.26 : e.typeId === 'octo' ? 0.22 : 0.12;
         const flightTime = clamp(distToP / Math.max(200, e.bulletSpeed), 0, 0.7);

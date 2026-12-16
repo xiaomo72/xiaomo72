@@ -10,10 +10,11 @@ function createEngine() {
     window: { addEventListener() {}, innerWidth: 800, innerHeight: 600 },
     document: {
       body: { classList: { contains: () => false } },
-      getElementById: () => ({ width: 132, height: 100, getContext: () => ({}), classList: { contains: () => true } }),
+      getElementById: () => ({ width: 132, height: 100, style: {}, getContext: () => new Proxy({}, { get: () => () => {} }), classList: { contains: () => true, add() {}, remove() {}, toggle() {} }, addEventListener() {}, removeEventListener() {} }),
       addEventListener() {},
     },
     performance: { now: () => 1000 },
+    setTimeout, clearTimeout,
     requestAnimationFrame: () => 1,
     cancelAnimationFrame() {},
     SFX: {
@@ -29,7 +30,7 @@ function createEngine() {
   };
   const patchedEngine = read('engine').replace(
     '    startRaid,',
-    '    _bind:(s,cb)=>{state=s;callbacks=cb||{};running=true;}, _get:()=>state, buildMap, buildNavField, update, firePlayerWeapon, damageEnemy, startRaid,'
+    '    _bind:(s,cb)=>{state=s;callbacks=cb||{};running=true;}, _get:()=>state, _damagePlayer:damagePlayer, buildMap, buildNavField, update, firePlayerWeapon, damageEnemy, startRaid,'
   );
   return vm.runInNewContext(
     read('data') + '\n' + read('arena') + '\n' + patchedEngine + '\n;({RaidEngine, MAPS, DIFFICULTIES, createArena})',
@@ -113,12 +114,26 @@ assert.equal(RaidEngine.getHUDState().concealed, false);
 RaidEngine.update(0.05);
 assert.equal(outerMob.state, 'chase', '暴露开火后附近怪物应开始追击');
 
-// 停火并等待暴露时间衰减完毕、怪物走回草外失去视线 -> 快速丢失仇恨回巡逻
+// 停火并等待暴露时间衰减完毕 -> 怪物不会盲目追进草内，待当前动作结束后很快丢失仇恨回巡逻
 st.player.bushRevealTimer = 0;
-outerMob.x = 560;
+outerMob.x = 520;
 outerMob.y = 400;
-for (let k = 0; k < 55; k++) RaidEngine.update(0.05);
-assert.equal(outerMob.state, 'patrol', '玩家静默躲在草中约2秒后怪物应脱战回巡逻');
+for (let k = 0; k < 35; k++) RaidEngine.update(0.05);
+assert.equal(outerMob.state, 'patrol', '玩家静默躲在草中后怪物应脱战回巡逻');
+
+// 4b. 玩家在草丛内即便意外受到流弹伤害，也不会暴露位置引来全图索敌
+st.player.bushRevealTimer = 0;
+const farMob = makeEnemy('m_far', 640, 400, { patrolTarget: { x: 640, y: 460 }, patrolWait: 99 });
+st.enemies.push(farMob);
+RaidEngine.update(0.05);
+st.player.hp = 100;
+// 触发一次受击
+const prevHp = st.player.hp;
+RaidEngine._damagePlayer(10);
+assert(st.player.hp < prevHp || st.player.shield < 35);
+assert.equal(st.player.bushRevealTimer, 0, '草丛内受击不应触发暴露计时');
+RaidEngine.update(0.05);
+assert.equal(farMob.state, 'patrol', '草内受击不应让草外怪物看到并索敌');
 
 // 5. 怪物进入同一片草丛（且近身 120px 内）会相互破隐可见
 const bushMob = makeEnemy('m2', 410, 410);
@@ -147,5 +162,28 @@ enemyBot.x = 520; enemyBot.y = 400;
 botState.arena = arena;
 for (let k = 0; k < 10; k++) arena.step(0.05);
 assert.notEqual(enemyBot.goal, botState.player, '草外敌方人机不应锁定草丛隐匿玩家');
+
+// 8. 全真实地图 + 高难 startRaid 实测：玩家进草静默躲避，所有怪物（含 Boss/豆包/糯玉米）0 索敌、0 开火、0 受伤
+for (const m of MAPS) {
+  RaidEngine.startRaid({
+    mapId: m.id, difficultyId: 'extreme', raidSeed: 'full_verify_' + m.id,
+    weaponId: 'bubble_smg', armorId: 'cloth', backpackId: 'pouch', safeboxId: 'safe2', skinId: 'azure',
+  }, {});
+  const full = RaidEngine._get();
+  const tb = full.map.bushes[0];
+  full.player.x = tb.x; full.player.y = tb.y;
+  const mobs = full.enemies.slice(0, 3);
+  mobs[0].x = tb.x + tb.r + 45; mobs[0].y = tb.y;
+  mobs[1].x = tb.x - tb.r - 55; mobs[1].y = tb.y;
+  mobs[2].x = tb.x; mobs[2].y = tb.y + tb.r + 65;
+  const hp0 = full.player.hp, sh0 = full.player.shield;
+  for (let step = 0; step < 200; step++) {
+    RaidEngine.update(0.05);
+    assert.equal(full.bullets.length, 0, `${m.id} 草外怪物不应朝隐匿玩家开火`);
+    assert(full.enemies.every(e => e.state !== 'chase'), `${m.id} 怪物不应追击草内静默玩家`);
+  }
+  assert.equal(full.player.hp, hp0);
+  assert.equal(full.player.shield, sh0);
+}
 
 console.log('Bush stealth, aggro suppression, break-stealth & arena bot tests passed');

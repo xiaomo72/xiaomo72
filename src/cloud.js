@@ -89,23 +89,23 @@ const Cloud = (() => {
 
   // 串行写入，防止快速上架再取回时旧快照覆盖新快照。
   let writing=Promise.resolve();
-  function pushSave(saveData) {
+  function pushSave(saveData,requireRevision=false) {
     const account=cfg.username, api=cfg.apiUrl;
     const task=writing.then(()=>{
       if(!cfg.token || account!==cfg.username || api!==cfg.apiUrl) throw Error('云档账户已切换');
-      return writeSave(saveData);
+      return writeSave(saveData,requireRevision);
     });
     writing=task.catch(()=>{});
     return task;
   }
 
-  async function writeSave(saveData) {
+  async function writeSave(saveData,requireRevision) {
     if (!cfg.token) return null;
     syncing = true;
     try {
       const res = await req('/api/save', {
         method: 'POST',
-        body: { saveData },
+        body: { saveData,expectedUpdatedAt:cfg.lastSyncAt,requireRevision:requireRevision===true },
       });
       cfg.lastSyncAt = res.updatedAt || Date.now();
       persistCfg();
@@ -118,6 +118,17 @@ const Cloud = (() => {
     }
   }
 
+  function redeemCornCash(){
+    const account=cfg.username, api=cfg.apiUrl, token=cfg.token;
+    const task=writing.then(async()=>{
+      if(!token||cfg.token!==token||cfg.username!==account||cfg.apiUrl!==api)throw Error('云档账户已切换');
+      const receipt=await req('/api/corn/redeem',{method:'POST'});
+      if(cfg.token!==token||cfg.username!==account||cfg.apiUrl!==api)throw Error('云档账户已切换，请重新拉取原账号确认');
+      cfg.lastSyncAt=receipt.updatedAt;persistCfg();return receipt;
+    });
+    writing=task.catch(()=>{});
+    return task;
+  }
   async function pullSave() {
     if (!cfg.token) throw new Error('请先登录云端账号');
     const res = await req('/api/load');
@@ -199,6 +210,7 @@ const Cloud = (() => {
     checkHealth,
     auth,
     pushSave,
+    redeemCornCash,
     pullSave,
     fetchLeaderboard,
     pingPresence,

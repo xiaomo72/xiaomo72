@@ -17,7 +17,7 @@ for(const base of maps) for(const d of diffs) for(const online of [false,true]) 
     assert.equal(map.extractZones.length,2);
     assert.equal(map.W,Math.round(base.worldW*(online?1.3:1)));
     assert.equal(map.H,Math.round(base.worldH*(online?1.3:1)));
-    if (online) assert.equal(map.rooms.length,engine.buildMap(base,d).rooms.length+4);
+    if (online) assert.equal(map.rooms.length,engine.buildMap(base,d).rooms.length+(base.cornOnly?0:4));
     const f=engine.buildNavField(map.W,map.H,map.walls,22);
     engine.computeFlowField(f,map.spawn.x,map.spawn.y,map.walls);
     const goals=[...map.extractZones,...map.containers,...map.rooms.map(r=>({x:r.x+r.w/2,y:r.y+r.h/2}))];

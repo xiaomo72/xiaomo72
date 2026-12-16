@@ -167,6 +167,7 @@ const Net = (() => {
         skinId: msg.skinId || 'azure',
         weaponId: msg.weaponId || 'bubble_smg',
         gearTotal: Number.isInteger(msg.gearTotal) ? msg.gearTotal : null,
+        cornCharm: msg.cornCharm === true,
         readiness: Number.isInteger(msg.readiness) ? msg.readiness : null,
         isHost: !!msg.isHost,
         inRaid: !!msg.inRaid,
@@ -189,7 +190,7 @@ const Net = (() => {
       const next = peers.get(msg.sid);
       if (beforeHost !== hostId || beforeConfig.mapId !== roomConfig.mapId ||
           beforeConfig.difficultyId !== roomConfig.difficultyId || !prev ||
-          ['name','skinId','weaponId','isHost','inRaid','readiness','gearTotal'].some(k => prev[k] !== next[k])) {
+          ['name','skinId','weaponId','isHost','inRaid','readiness','gearTotal','cornCharm'].some(k => prev[k] !== next[k])) {
         emitRoomChange();
       }
       return;
@@ -359,6 +360,7 @@ const Net = (() => {
       skinId: prof.skinId,
       weaponId: prof.weaponId,
       readiness: prof.readiness, gearTotal: prof.gearTotal,
+      cornCharm:prof.cornCharm===true,
       inRaid: !!prof.inRaid,
       isHost,
       cfg: isHost ? roomConfig : undefined,
@@ -497,6 +499,7 @@ const Net = (() => {
       inRoom: !!roomCode,
       roomCode,
       isHost,
+      hostId,
       connected,
       connecting,
       brokerName: BROKERS[brokerIdx % BROKERS.length].name,

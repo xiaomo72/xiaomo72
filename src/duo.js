@@ -24,8 +24,10 @@ const DuoQueue = (() => {
     const humans = [...group].sort((a,b) => b.ids.length-a.ids.length).flatMap(t => t.ids);
     return Array.from({length:8}, (_,i) => humans[i] || 'bot_' + i + '_' + Math.floor(Math.random()*3));
   }
-  function start(mapId, difficultyId, toast) {
+  function start(mapId, difficultyId, toast, cornWorn=false) {
     if (q || RaidEngine.isRunning() || RaidEngine.isSettling()) return;
+    const cornMap=typeof CornValley!=='undefined'&&mapId===CornValley.id;
+    if(cornMap&&(!cornWorn||Net.getStatus().peers.some(p=>p.cornCharm!==true)))return toast('所有真人队员都需要佩戴玉米棒饰品','warn');
     soloRoom = !Net.getStatus().inRoom;
     if (soloRoom) Net.createRoom({mapId,difficultyId});
     const st = Net.getStatus();
@@ -33,7 +35,7 @@ const DuoQueue = (() => {
       toast('请由房主发起，队伍限 1～2 名在大厅的玩家','warn');
       return;
     }
-    const ticket = {sid:Net.myId, at:Date.now(), ids:[Net.myId,...st.peers.map(p=>p.id)]};
+    const ticket = {sid:Net.myId, at:Date.now(), ids:[Net.myId,...st.peers.map(p=>p.id)],cornWorn:cornMap&&cornWorn};
     begin(ticket,mapId,difficultyId);
   }
   function begin(ticket,mapId,difficultyId) {
@@ -51,16 +53,17 @@ const DuoQueue = (() => {
     const st = Net.getStatus();
     if (!st.inRoom || st.isHost !== host || elapsed > 32 ||
         (host && ticket.ids.slice(1).some(id=>!st.peers.some(p=>p.id===id)))) return cancel();
+    if(host&&typeof CornValley!=="undefined"&&q.mapId===CornValley.id&&ticket.ids.slice(1).some(id=>!st.peers.some(p=>p.id===id&&p.cornCharm===true)))return cancel();
     if (host) {
       for (const [id,t] of tickets) if (performance.now()-t.seen>2600) tickets.delete(id);
       tickets.set(ticket.sid,{...ticket,seen:performance.now()});
-      Net.sendPool({t:'queue',at:ticket.at,ids:ticket.ids});
+      Net.sendPool({t:'queue',at:ticket.at,ids:ticket.ids,cornWorn:ticket.cornWorn});
       const group = lineup();
       q.count = group.reduce((n,t)=>n+t.ids.length,0);
       if (ticket.ids.length===2) Net.sendParty({op:'wait',ticket,mapId:q.mapId,difficultyId:q.difficultyId,count:q.count});
       if (group[0]?.sid===Net.myId && (elapsed>=15 || (q.count===8 && elapsed>=2))) {
         const msg = {t:'match',leader:Net.myId,roster:makeRoster(group),
-          stamps:group.map(t=>t.at),raidSeed:'duo_'+Net.myId+'_'+Date.now()};
+          stamps:group.map(t=>t.at),raidSeed:'duo_'+Net.myId+'_'+Math.trunc(typeof CornValley==='undefined'?Date.now():CornValley.now())};
         const pool=q.channel;
         Net.sendPool(msg);
         for (const delay of [250,650]) setTimeout(()=>Net.sendPool(msg,pool),delay);
@@ -73,7 +76,7 @@ const DuoQueue = (() => {
   }
   function receive(m) {
     if (!q?.host) return;
-    if (m.t==='queue' && validTicket(m)) tickets.set(m.sid,{...m,seen:performance.now()});
+    if (m.t==='queue' && validTicket(m) && (typeof CornValley==='undefined'||q.mapId!==CornValley.id||m.cornWorn===true)) tickets.set(m.sid,{...m,seen:performance.now()});
     if (m.t==='withdraw' && tickets.get(m.sid)?.at===m.at) tickets.delete(m.sid);
     if (m.t==='match' && m.leader===m.sid && Array.isArray(m.stamps) && Array.isArray(m.roster)) {
       if (m.stamps.includes(q.ticket.at) && m.roster.includes(Net.myId)) accept(m);
@@ -83,7 +86,7 @@ const DuoQueue = (() => {
   let lastTicket = 0;
   function party(m) {
     if (m.op==='wait' && !RaidEngine.isRunning() && !RaidEngine.isSettling() &&
-        validTicket(m.ticket) && m.ticket.sid===m.sid && m.ticket.ids[1]===Net.myId &&
+        validTicket(m.ticket) && (typeof CornValley==='undefined'||m.mapId!==CornValley.id||m.ticket.cornWorn===true) && m.ticket.sid===m.sid && m.ticket.ids[1]===Net.myId &&
         MAPS.some(x=>x.id===m.mapId) && DIFFICULTIES.some(d=>d.id===m.difficultyId)) {
       if (!q && m.ticket.at>lastTicket) begin(m.ticket,m.mapId,m.difficultyId);
       if (q && q.ticket.at===m.ticket.at) q.count=m.count;

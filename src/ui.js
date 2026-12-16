@@ -66,6 +66,7 @@ const App = (() => {
       heroPicked: false,
       warnings:false,
       cornCharmOwned:false,
+      cornCashClaimedAt:0,
       hudLayout: defaultHudLayout(),
       equipped: {
         heroId: 'whale',
@@ -226,7 +227,7 @@ const App = (() => {
     return REPAIR_KITS.find(k => k.maxTier >= tier) || REPAIR_KITS[REPAIR_KITS.length - 1];
   }
 
-  let cloudSyncTimer = null;
+  let cloudSyncTimer = null, cornRedeeming=false;
   let lbSortBy = 'wealth';
   let lbRows = null, lbRequest = 0;
   let lbLoading = false;
@@ -263,7 +264,7 @@ const App = (() => {
   function persist(skipCloud = false) {
     guardGear(save);
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch { return false; }
-    if (!skipCloud && typeof Cloud !== 'undefined' && Cloud.getSession().loggedIn) {
+    if (!skipCloud && !cornRedeeming && typeof Cloud !== 'undefined' && Cloud.getSession().loggedIn) {
       clearTimeout(cloudSyncTimer);
       cloudSyncTimer = setTimeout(() => {
         Cloud.pushSave(save).catch(() => {
@@ -438,13 +439,49 @@ const App = (() => {
     return parts.join(' · ');
   }
 
+  const normalMap=()=>MAPS.find(m=>m.id===save.selectedMapId&&!m.cornOnly)||MAPS[0];
+  function cornGateMarkup(){
+    const open=CornValley.at().open;
+    return '<div class="corn-daily" role="status"><strong data-corn-status="'+(open?'open':'closed')+'">'+
+      (open?'开放中':'未开放')+'</strong><span data-corn-window-label>'+CornValley.windowLabel+'</span></div>';
+  }
+  function updateCornGate(){
+    const open=CornValley.at().open, text=open?'开放中':'未开放';
+    for(const el of document.querySelectorAll('[data-corn-status]')){
+      if(el.textContent!==text){el.textContent=text;el.dataset.cornStatus=open?'open':'closed';}
+    }
+    for(const el of document.querySelectorAll('[data-corn-window-label]'))setText(el,CornValley.windowLabel);
+    for(const el of document.querySelectorAll('[data-corn-enter]')){
+      const locked=!open||!cornEquipped();if(el.disabled!==locked)el.disabled=locked;
+    }
+    const close=$('cornCashDialog')?.querySelector('.corn-cash-title button');if(close)close.disabled=cornRedeeming;
+    const b=$('cornCashButton'),status=$('cornCashAvailability');
+    if(b||status){
+      const claimed=CornValley.claimedThisWeek(save.cornCashClaimedAt),count=CornValley.cobIndices(save.stash).length,account=canCashIn();
+      if(b)b.disabled=!open||cornRedeeming||claimed||!account||count<CORN_COST;
+      if(status)setText(status,claimed?'本周已兑换 · 下周一重置':!account?'请登录云档账号后兑换':'本周未兑换 · 可用：'+count+' / 100 根');
+    }
+  }
+
+  function cornEntrySection(duo=false){
+    const st=Net.getStatus(),open=CornValley.at().open;
+    const lock=st.inRoom&&!st.isHost;
+    return '<section class="corn-event-card"><div><b>🌽 糯玉米空降谷</b><small>限时副本 · '+CornValley.patrolCount+' 只常驻 · 首踏空降坪额外空降 '+CornValley.waveCount+' 只</small></div>'+
+      cornGateMarkup()+'<p>'+(cornEquipped()?'已佩戴玉米棒饰品。':'须先去仓库佩戴玉米棒饰品，仅拥有不能进入。')+' 其余副本掉落减半，玉米棒不变。</p>'+
+      '<div class="corn-event-actions"><button type="button" class="btn btn-gold" '+
+      (lock?'disabled':'data-corn-enter ')+(!open||!cornEquipped()?' disabled':'')+' onclick="App.enterCornValley('+duo+')">'+
+      (lock?'等房主发起':duo?'匹配糯玉米副本':'进入糯玉米副本')+'</button>'+
+      '<button type="button" class="btn btn-sm" onclick="App.setTab(\'stash\')">前往仓库</button></div></section>';
+  }
   function renderDeployTab(panel) {
-    const selectedMap = MAPS.find(m => m.id === save.selectedMapId) || MAPS[0];
+    const selectedMap = normalMap();
     const selectedDiff = DIFFICULTIES.find(d => d.id === save.selectedDifficultyId) || DIFFICULTIES[1];
     const combinedLootMult = +(selectedMap.lootMult * selectedDiff.valueMult).toFixed(2);
     const netSt = typeof Net !== 'undefined' ? Net.getStatus() : { inRoom: false, peers: [] };
     panel.innerHTML = `
       ${renderCoopBannerHTML()}
+      ${cornEntrySection()}
+      <button class="corn-cash-link" onclick="App.showCornCash()">🪙 限时金币兑换 · 玉米棒 ×100 → 1,000,000 金币 ›</button>
       <button class="corn-link" onclick="App.setTab('stash')">🌽 玉米棒饰品 · ${save.cornCharmOwned?(cornEquipped()?'已佩戴':'去佩戴'):save.stash.filter(i=>!i.exhibited&&i.id==='corn_cob').length+' / 100　去兑换'} ›</button>
       <button class="divaLink" onclick="App.showDiva()">♫　星猫限定 · 潮频歌姬　　试装与兑换 ›</button>
 
@@ -481,8 +518,8 @@ const App = (() => {
         <span style="font-size:12px;color:#475569;">最高单局：${formatMoney(save.stats.bestRun)}</span>
       </div>
       <div class="map-grid">
-        ${MAPS.map(m => `
-          <div class="map-card ${m.id === save.selectedMapId ? 'selected' : ''}" onclick="App.selectMap('${m.id}')">
+        ${MAPS.filter(m=>!m.cornOnly).map(m => `
+          <div class="map-card ${m.cornOnly?'corn-valley ':''}${m.id === selectedMap.id ? 'selected' : ''}" onclick="App.selectMap('${m.id}')">
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <strong style="font-size:16px;">${m.name}</strong>
               <span class="map-tag" style="background:${m.tagColor}">${m.tag}</span>
@@ -490,8 +527,9 @@ const App = (() => {
             <div class="map-meta">
               <span>⏱️ ${Math.floor(m.duration/60)}分${m.duration%60 ? (m.duration%60)+'秒' : ''}</span>
               <span>💰 倍率 x${m.lootMult}</span>
-              <span>${m.hasBoss || netSt.inRoom ? '👑 利维坦Boss' : '👾 巡逻小队'} · 2 处撤离</span>
+              <span>${m.cornOnly?'🌽 只有糯玉米':m.hasBoss || netSt.inRoom ? '👑 利维坦Boss' : '👾 巡逻小队'} · 2 处撤离</span>
             </div>
+            ${m.cornOnly?cornGateMarkup()+('<small class="corn-route">'+m.desc+'</small>'):''}
           </div>
         `).join('')}
       </div>
@@ -570,9 +608,11 @@ const App = (() => {
   }
 
   const isMaterial=it=>it.id==='songfish'||it.id==='corn_cob';
-  const cornEquipped=()=>save.cornCharmOwned===true&&save.equipped.cornCharm===true;
+  const cornEquipped=()=>CornValley.charmEquipped(save);
+  const canCashIn=()=>Cloud.getSession().loggedIn===true;
   function cornAction(action){
-    if(RaidEngine.isRunning()||RaidEngine.isSettling())return;
+    if(cornRedeeming||RaidEngine.isRunning()||RaidEngine.isSettling())return;
+    if(DuoQueue.busy())return showToast("先退出匹配，再调整玉米棒饰品。","info");
     const old=save;
     if(action==='redeem'){
       if(save.cornCharmOwned)return;
@@ -583,8 +623,40 @@ const App = (() => {
       save={...save,equipped:{...save.equipped,cornCharm:!cornEquipped()}};
     }else return;
     if(!persist()){save=old;return showToast('保存失败，未扣除材料','warn')}
-    SFX.pickup();renderLobby();
+    Net.sendHello(true);SFX.pickup();renderLobby();
     showToast(action==='redeem'?'已兑换并佩戴玉米棒饰品':cornEquipped()?'已佩戴玉米棒饰品':'已摘下玉米棒饰品','good');
+  }
+
+  function showCornCash(){
+    if(RaidEngine.isRunning()||RaidEngine.isSettling())return;
+    const dlg=$('cornCashDialog');
+    dlg.innerHTML='<form method="dialog" class="corn-event-card"><div class="corn-cash-title"><b>🪙 限时金币兑换</b>'+
+      '<button class="btn btn-sm" aria-label="关闭" value="close">关闭</button></div>'+
+      cornGateMarkup()+'<div class="corn-cash-price">100 根玉米棒 <span>→</span> 1,000,000 金币</div>'+
+      '<p>只扣未展出的玉米棒，不扣饰品。每个账号每个自然周可兑一次，周一 00:00（UTC+8）重置。</p>'+
+      '<div id="cornCashAvailability" role="status"></div>'+
+      '<button type="button" class="btn btn-gold" id="cornCashButton" onclick="App.redeemCornCash()">确认兑换</button></form>';
+    dlg.oncancel=ev=>{if(cornRedeeming)ev.preventDefault();};
+    if(!dlg.open)dlg.showModal();
+    updateCornGate();
+  }
+
+  async function redeemCornCash(){
+    if(cornRedeeming||RaidEngine.isRunning()||RaidEngine.isSettling())return;
+    if(CornValley.claimedThisWeek(save.cornCashClaimedAt))return showToast('这个账号本周已兑换，下周一重置。','info');
+    if(!CornValley.at().open)return showToast('兑换时段：'+CornValley.windowLabel,'info');
+    if(!canCashIn())return showToast('请先登录云档账号','info');
+    if(CornValley.cobIndices(save.stash).length<CORN_COST)return showToast('未展出的玉米棒不足 100 根','warn');
+    cornRedeeming=true;updateCornGate();clearTimeout(cloudSyncTimer);
+    try {
+      await Cloud.pushSave(save,true);
+      const receipt=await Cloud.redeemCornCash();
+      save=hydrateSave(receipt.saveData,save.hudLayout);
+      if(!persist(true))showToast('云端已确认，本地记录没保存；可重新拉取云档','warn');
+      else showToast(receipt.alreadyClaimed?'该账号本周已兑换，本次未再次发放':'兑换成功 · +1,000,000 金币','good');
+      SFX.pickup();renderLobby();
+    }catch(err){showToast(err?.message||'兑换未确认，请拉取云档核对后重试','warn',4500);}
+    finally {cornRedeeming=false;if($('cornCashDialog')?.open)showCornCash();}
   }
 
   function renderStashTab(panel) {
@@ -894,7 +966,7 @@ const App = (() => {
 
   function renderCoopTab(panel) {
     const st = typeof Net !== 'undefined' ? Net.getStatus() : { inRoom: false, peers: [], myName: '汐鲸特工' };
-    const mapObj = MAPS.find(m => m.id === save.selectedMapId) || MAPS[0];
+    const mapObj = normalMap();
     const diffObj = DIFFICULTIES.find(d => d.id === save.selectedDifficultyId) || DIFFICULTIES[1];
     const myW = WEAPONS.find(w => w.id === save.equipped.weaponId) || WEAPONS[0];
     const myS = SKINS.find(s => s.id === save.equipped.skinId) || SKINS[0];
@@ -913,12 +985,14 @@ const App = (() => {
         </div>
       </div>
 
+      ${cornEntrySection(true)}
       ${warningOptions()}
       ${readinessPanel(diffObj)}
       <section class="duo-card">
         <div class="duo-title">八人双排 <small>4 队 × 2 人</small></div>
         <div>${mapObj.name} · ${diffObj.name} · 扩展海域 · ${mapObj.duration/60} 分钟 · 2 个撤离点</div>
-        <p>先在下方组队，也可单人匹配。等待 15 秒后随机难度人机补位。小怪、豆包和利维坦同时出没，带回战利品仍需撤离。</p>
+        ${mapObj.cornOnly?cornGateMarkup():''}
+        <p>先在下方组队，也可单人匹配。等待 15 秒后随机难度人机补位。${mapObj.cornOnly?'敌方怪物只有糯玉米。':'小怪、豆包和利维坦同时出没，'}带回战利品仍需撤离。</p>
         <button class="btn btn-gold" onclick="App.matchDuo()" ${st.inRoom && (!st.isHost || st.peers.length > 1) ? 'disabled' : ''}>${st.peers.length > 1 ? '双排最多两人' : st.inRoom && !st.isHost ? '等待房主匹配' : st.peers.length ? '双人组队匹配' : '单人匹配队友'}</button>
       </section>
       ${!st.inRoom ? `
@@ -1665,9 +1739,30 @@ const App = (() => {
   }
 
   // ==================== 启动局内搜打撤 ====================
-  function launchRaid(remoteRaidCfg = null) {
+  function cornAdmission(mapId,checkPeers=false){
+    if(mapId!==CornValley.id)return true;
+    if(!cornEquipped()){showToast('要佩戴玉米棒饰品才能进入糯玉米空降谷。','warn');return false;}
+    const missing=checkPeers&&Net.getStatus().peers.find(p=>p.cornCharm!==true);
+    if(missing){showToast(missing.name+' 还没有佩戴玉米棒饰品。','warn');return false;}
+    return true;
+  }
+
+  function enterCornValley(duo=false){
+    if(!CornValley.at().open)return showToast(CornValley.closedMessage,'info');
+    if(!cornAdmission(CornValley.id,true)||waitingForHost())return;
+    if(duo){SFX.unlock();if(checkEntry(save.selectedDifficultyId))DuoQueue.start(CornValley.id,save.selectedDifficultyId||'normal',showToast,cornEquipped());}
+    else launchRaid(null,CornValley.id);
+  }
+  function launchRaid(remoteRaidCfg = null,specialMapId=null) {
+    if(cornRedeeming)return;
     guardGear(save);
     if (DuoQueue.busy() || RaidEngine.isRunning() || RaidEngine.isSettling() || (!remoteRaidCfg && waitingForHost())) return;
+    const entryMap=remoteRaidCfg?.mapId||specialMapId||normalMap().id;
+    if(!cornAdmission(entryMap,!remoteRaidCfg)){if(remoteRaidCfg?.roster)DuoQueue.finish();return;}
+    const startedAt=Math.trunc(entryMap===CornValley.id?CornValley.matchStart(remoteRaidCfg?.raidSeed):Date.now());
+    if(entryMap===CornValley.id&&!CornValley.at(startedAt).open){
+      showToast(CornValley.closedMessage,'info');if(remoteRaidCfg?.roster)DuoQueue.finish();return;
+    }
     if (!checkEntry(remoteRaidCfg?.difficultyId || save.selectedDifficultyId,!remoteRaidCfg)) {
       if (remoteRaidCfg?.roster) DuoQueue.finish();
       return;
@@ -1684,23 +1779,23 @@ const App = (() => {
     $('bagModal').classList.add('hidden');
     currentContainer = null;
 
-    let raidSeed = 'solo_' + Date.now();
+    let raidSeed = 'solo_' + startedAt;
     const netSt = typeof Net !== 'undefined' ? Net.getStatus() : { inRoom: false };
     const calloutBar = $('coopCalloutBar');
     if (calloutBar) calloutBar.classList.toggle('hidden', !netSt.inRoom);
 
     if (remoteRaidCfg && remoteRaidCfg.raidSeed) {
-      save.selectedMapId = remoteRaidCfg.mapId || save.selectedMapId;
+      if(entryMap!==CornValley.id)save.selectedMapId = remoteRaidCfg.mapId || save.selectedMapId;
       save.selectedDifficultyId = remoteRaidCfg.difficultyId || save.selectedDifficultyId;
       raidSeed = remoteRaidCfg.raidSeed;
       currentCoopSeed = raidSeed;
     } else if (netSt.inRoom) {
-      raidSeed = 'coop_' + netSt.roomCode + '_' + Date.now() + '_' + netSt.myId;
+      raidSeed = 'coop_' + netSt.roomCode + '_' + startedAt + '_' + netSt.myId;
       currentCoopSeed = raidSeed;
       Net.sendHello(true);
       Net.sendGame({
         t: 'raid_start',
-        mapId: save.selectedMapId,
+        mapId: entryMap,
         difficultyId: save.selectedDifficultyId || 'normal',
         raidSeed,
       });
@@ -1716,7 +1811,7 @@ const App = (() => {
     applyHudLayout();
     announceEntry();
     RaidEngine.startRaid({
-      mapId: save.selectedMapId,
+      mapId: entryMap,
       difficultyId: save.selectedDifficultyId || 'normal',
       raidSeed,
       roster: remoteRaidCfg?.roster,
@@ -1846,6 +1941,12 @@ const App = (() => {
       } else {
         ulEl.classList.add('hidden');
       }
+    }
+
+    const waveEl=$('cornWaveHud');
+    if(waveEl){
+      waveEl.classList.toggle('hidden',!h.corn);
+      if(h.corn)setText(waveEl,'糯玉米 '+h.corn.patrols+'/'+CornValley.patrolCount+(h.corn.triggered?' · 增援 '+h.corn.reinforcements:' · 空降坪待触发'));
     }
 
     // 草丛隐匿状态提示胶囊
@@ -2701,7 +2802,7 @@ const App = (() => {
         skinId: save.equipped.skinId,
         weaponId: save.equipped.weaponId,
         inRaid: RaidEngine.isRunning(),
-        readiness: currentReadiness(), gearTotal:gearTotal(),
+        readiness: currentReadiness(), gearTotal:gearTotal(), cornCharm:cornEquipped(),
         raidSeed: currentCoopSeed,
       }));
       Net.setListeners({
@@ -2769,6 +2870,8 @@ const App = (() => {
     }
     readNews();
     setInterval(readNews,25000);
+    setInterval(updateCornGate,1000);
+    document.addEventListener('visibilitychange',updateCornGate);
     document.addEventListener('visibilitychange',readNews);
     announceEntry();
     window.addEventListener('hashchange',visitLink);
@@ -3113,7 +3216,9 @@ const App = (() => {
       if (!parsed || typeof parsed !== 'object' || typeof parsed.money !== 'number') {
         throw new Error('无效存档格式');
       }
+      const used=save.cornCashClaimedAt;
       save = hydrateSave(parsed, save.hudLayout);
+      save.cornCashClaimedAt=Math.max(Number.isSafeInteger(used)?used:0,Number.isSafeInteger(save.cornCashClaimedAt)?save.cornCashClaimedAt:0);
       persist();
       applyHudLayout();
       Net.setName(displayNickname(save.nickname,Cloud.getSession().username || Net.myName));
@@ -3140,7 +3245,7 @@ const App = (() => {
     sellItem,
     sellTrash,
     sellAllStash,
-    cornAction,showDiva,buyItem,
+    cornAction,showCornCash,redeemCornCash,enterCornValley,showDiva,buyItem,
     fitGear,
     buyMedicine,
     toggleOwned() { ownedOnly=!ownedOnly; renderLobby(); },
@@ -3154,7 +3259,7 @@ const App = (() => {
     matchDuo() {
       SFX.unlock();
       if (!checkEntry(save.selectedDifficultyId)) return;
-      DuoQueue.start(save.selectedMapId, save.selectedDifficultyId || 'normal', showToast);
+      DuoQueue.start(normalMap().id, save.selectedDifficultyId || 'normal', showToast);
     },
     createCoopRoom,
     joinCoopRoom,

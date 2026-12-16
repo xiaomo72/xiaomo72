@@ -3,12 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="whale-build" content="corn-valley-20261216-launch" />
   <title>🐳 鲸渊搜打撤</title>
   <style>
 /*__INLINE_CSS__*/
   </style>
 </head>
-<body><dialog id="diva"></dialog>
+<body><dialog id="diva"></dialog><dialog id="cornCashDialog" aria-label="限时金币兑换"></dialog>
   <div id="appRoot">
   <!-- 顶部浮动提示区 -->
   <div id="toastWrap"></div>
@@ -90,6 +91,7 @@
 
       <div class="hud-center">
         <div id="raidTimer" class="hud-box timer-pill">⏱️ 05:00</div>
+        <div id="cornWaveHud" class="corn-wave-hud hidden"></div>
         <div id="stealthPill" class="stealth-pill hidden">🌿 草丛隐匿中</div>
         <div id="squadHud" class="hidden"></div>
         <div id="extractBanner" class="extract-banner hidden">

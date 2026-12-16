@@ -464,7 +464,7 @@ async function handleSelfGrants(request,env,ensureBaseSchema,extractStats) {
   }
 }
 
-return {isSelfGrantRoute,handleSelfGrants};
+return {isSelfGrantRoute,handleSelfGrants,verifyAccess,readShortJSON};
 })();
 
 // 云档外挂检测 v1：只分析成功保存的快照；不判定作弊、不影响同步。
@@ -637,10 +637,155 @@ async function redeemCornCash(request,db){
   return jsonRes({ok:true,alreadyClaimed:false,saveData:next,updatedAt:changed.updated_at});
 }
 
+// Admin authority is never derived from game data or a client-supplied name.
+const OWNER='222';
+const basePrices=Object.freeze({"whale_tiara":28320000,"whale_song":28320000,"dried_fish":1600,"shell_btn":2100,"sea_bolt":2400,"bubble_soda":2800,"tape_blue":3200,"drift_bottle":2600,"whale_cookie":5800,"coral_shard":7200,"compass_mini":8400,"battery_pack":9200,"maid_ribbon":7800,"sonar_chip":10500,"pearl_orb":19500,"whale_plush":24000,"crystal_lens":27500,"dive_watch":31000,"starfish_brooch":22500,"data_disk":34000,"aurora_prism":62000,"whale_musicbox":74000,"spade_charm":82000,"abyss_core":95000,"pearl_tiara":88000,"gold_whale":185000,"whale_figure":230000,"leviathan_eye":268000,"gold_compass":215000,"heart_of_whale":580000,"star_crown":660000,"eternal_pocket":790000,"azure_teardrop":980000,"open_weights":1280000,"corn_cob":1000,"songfish":1000});
+const boardCache=new Map();
+const guardActive=env=>env.GAME_GUARD==='true';
+const blocked=()=>jsonRes({ok:false,error:'账号云端写入已冻结，请联系管理员。'},423);
+const hiddenScope="NOT EXISTS (SELECT 1 FROM guard_state g WHERE g.username=players.username AND (g.hidden=1 OR g.frozen=1 OR g.review=1))";
+function scope(env){
+  const conditions=[];
+  if(env.SELF_GRANTS_SCHEMA_READY==='true')conditions.push('NOT EXISTS (SELECT 1 FROM self_grant_log a WHERE a.username = players.username)');
+  if(guardActive(env))conditions.push(hiddenScope);
+  return conditions.length?'WHERE '+conditions.join(' AND '):'';
+}
+async function frozen(db,user){
+  return !!(await db.prepare('SELECT frozen FROM guard_state WHERE username=?').bind(user).first())?.frozen;
+}
+async function throttle(request,env,path){
+  const ip=request.headers.get('CF-Connecting-IP')||'unknown';
+  const bucket=path==='/api/auth'?'AUTH_LIMIT':path==='/api/save'||path==='/api/corn/redeem'?'WRITE_LIMIT':'READ_LIMIT';
+  const limit=env[bucket];
+  if(!limit)return jsonRes({ok:false,error:'请求保护尚未就绪'},503);
+  const check=await limit.limit({key:ip});
+  if(!check.success){
+    console.warn('guard.rate',bucket);
+    const res=jsonRes({ok:false,error:'请求频繁，请稍后再试。'},429);
+    res.headers.set('Retry-After','60');
+    return res;
+  }
+}
+function validSave(save,previous){
+  const count=x=>Number.isSafeInteger(x)&&x>=0&&x<=1e12;
+  if(typeof save?.stats!=='object'||Array.isArray(save.stats)||!save.stats)return false;
+  if(!save||save.offlineOnly||!count(save.money)||!Array.isArray(save.stash))return false;
+  const stats=save.stats||{};
+  for(const k of ['kills','raids','extracts','bestRun']){
+    if(!count(stats[k]??0)||(stats[k]??0)<(previous?.stats?.[k]??0))return false;
+  }
+  if((stats.extracts||0)>(stats.raids||0))return false;
+  if(!Array.isArray(save.discovered||[]) || new Set(save.discovered||[]).size!==(save.discovered||[]).length ||
+     (save.discovered||[]).some(id=>typeof id!=='string'||!Object.hasOwn(basePrices,id)))return false;
+  const seen=new Set();
+  for(const it of save.stash){
+    if(!it||typeof it.uid!=='string'||!it.uid||seen.has(it.uid)||typeof it.id!=='string'||!Object.hasOwn(basePrices,it.id)||!count(it.value))return false;
+    seen.add(it.uid);
+    const base=basePrices[it.id];
+    if(['corn_cob','songfish','whale_song','whale_tiara'].includes(it.id)?it.value!==base:it.value>Math.round(base*1.90*1.65*1.08/100)*100)return false;
+  }
+  if(!previous)return false;
+  const raids=(stats.raids||0)-(previous.stats?.raids||0);
+  const wealth=extractStats(save).totalWealth,old=extractStats(previous);
+  const before=new Map((previous.stash||[]).map(it=>[it.uid,it]));
+  let fish=0;
+  for(const it of save.stash){
+    const prior=before.get(it.uid);
+    if(prior){
+      if(it.id!==prior.id||it.value!==prior.value)return false;
+    }else if(!raids){
+      if(it.id!=='songfish'||!it.uid.startsWith('cat_'))return false;
+      fish++;
+    }
+  }
+  if(fish!==0&&fish!==66)return false;
+  if(!count(wealth)||wealth-old.totalWealth>raids*200000000+fish*1000)return false;
+  if((stats.extracts||0)-old.extracts>raids || (!raids&&((stats.kills||0)>old.kills||(stats.bestRun||0)>old.bestRun)))return false;
+  // Sales and emergency relief are the only client-side sources of cash.
+  const removed=(previous.stash||[]).reduce((sum,it)=>sum+(seen.has(it.uid)?0:it.value),0);
+  return save.money<=old.money+removed+raids*6000;
+}
+const adminFields='p.username,p.money,p.stash_value,p.total_wealth,p.best_run,p.kills,p.extracts,p.updated_at,COALESCE(g.version,0) AS version,COALESCE(g.frozen,0) AS frozen,COALESCE(g.hidden,0) AS hidden,COALESCE(g.review,0) AS review';
+const adminFrom=' FROM players p LEFT JOIN guard_state g ON g.username=p.username ';
+async function admin(request,env,url){
+  const out=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
+  const deny=()=>out({error:'管理入口未启用或身份未获授权'},403);
+  if(!guardActive(env)||url.origin!==env.ADMIN_ORIGIN||url.protocol!=='https:'||
+     !/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/.test(env.ADMIN_ISSUER||'')||
+     !/^[a-f0-9]{64}$/.test(env.ADMIN_AUD||'')||!env.ADMIN_SUB||env.ADMIN_USERNAME!==OWNER)return deny();
+  const subject=await SelfGrants.verifyAccess(request,{iss:env.ADMIN_ISSUER,aud:env.ADMIN_AUD});
+  if(!subject||subject!==env.ADMIN_SUB)return deny();
+  const db=env.DB;
+  if(!await db.prepare('SELECT 1 FROM players WHERE username=?').bind(OWNER).first())return deny();
+  if(request.method==='GET'&&url.pathname==='/admin/ops')return new Response(ADMIN_HTML,{headers:{
+    'Content-Type':'text/html;charset=UTF-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer',
+    'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}});
+  if(url.pathname!=='/admin/ops/data')return deny();
+  if(request.method==='GET'){
+    const username=normalizeUsername(url.searchParams.get('user'));
+    if(!username)return out({list:(await db.prepare('SELECT '+adminFields+adminFrom+'ORDER BY review DESC,p.total_wealth DESC LIMIT 100').all()).results});
+    const row=await db.prepare('SELECT '+adminFields+adminFrom+'WHERE p.username=?').bind(username).first();
+    if(!row)return out({error:'账号不存在'},404);
+    const history=(await db.prepare('SELECT revision,cash,warehouse,delta,raids,kills FROM guard_history WHERE username=? ORDER BY revision DESC LIMIT 30').bind(username).all()).results;
+    const ops=(await db.prepare('SELECT actor,kind,reason,amount,at FROM guard_ops WHERE username=? ORDER BY at DESC LIMIT 30').bind(username).all()).results;
+    return out({row,history,ops});
+  }
+  if(request.method!=='POST'||request.headers.get('Origin')!==url.origin)return deny();
+  const b=await SelfGrants.readShortJSON(request);
+  const user=normalizeUsername(b?.username),reason=typeof b?.reason==='string'?b.reason.trim():'';
+  if(!user||user===OWNER||!reason||reason.length>100||!['freeze','unfreeze','hide','show','credit','clear'].includes(b.kind)||
+     !Number.isSafeInteger(b.version)||!Number.isSafeInteger(b.updated_at)||!/^[-a-f0-9]{36}$/.test(b.id||'')||
+     (b.kind==='credit'&&(!Number.isSafeInteger(b.amount)||b.amount<1||b.amount>10000000)))return out({error:'请核对操作、账号、金额和原因，不能操作自己'},400);
+  const amount=b.kind==='credit'?b.amount:0;
+  // D1 triggers apply the action, version increment and audit in one statement.
+  const res=await db.prepare('INSERT INTO guard_ops(id,actor,username,kind,amount,reason,at) SELECT ?,?,p.username,?,?,?,?'+adminFrom+
+    'WHERE p.username=? AND p.updated_at=? AND COALESCE(g.version,0)=? AND (?=0 OR (COALESCE(g.frozen,0)=0 AND p.money+?<=1000000000000 AND length(p.save_json)<299980)) ON CONFLICT(id) DO NOTHING RETURNING id')
+    .bind(b.id,OWNER,b.kind,amount,reason,Date.now(),user,b.updated_at,b.version,amount,amount).first();
+  if(!res)return out({error:'操作重复、账号冻结或存档已更新，请刷新核对'},409);
+  boardCache.clear();
+  return out({ok:true});
+}
+function newPlayer(input){
+  const heroes={whale:'azure',gpt:'gpt_lotus',gemini:'gem_star',claude:'claude_amber'};
+  const chosen=input?.equipped?.heroId;
+  const heroId=typeof chosen==='string'&&Object.hasOwn(heroes,chosen)?chosen:'whale';
+  const skinId=heroes[heroId];
+  return {money:15000,stash:[],discovered:[],stats:{raids:0,extracts:0,kills:0,bestRun:0},
+    ownedHeroes:[...new Set(['whale',heroId])],ownedSkins:[...new Set(['azure',skinId])],
+    heroPicked:true,equipped:{heroId,skinId},cornCashClaimedAt:0};
+}
+
+const ADMIN_HTML="<!doctype html><html lang=\"zh-CN\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>鲸渊 · 运营台</title>\n<style>\n*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 90% 0,#12434c,transparent 42%),#081723;color:#edf8fa;font:15px/1.55 system-ui;min-height:100vh}main{max-width:980px;margin:auto;padding:22px 16px}header,.line,nav{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}\nh1{font-size:24px;letter-spacing:2px;margin:0}h2{font-size:18px;margin:0 0 12px}small,label{color:#9bbbc8;font-size:13px}strong{font-size:21px;display:block;font-variant-numeric:tabular-nums}\nsection,aside,dialog{padding:17px;border:1px solid #284453;border-radius:18px;background:#102736;color:inherit}section,aside{margin-top:14px}\n.grid{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px}\ninput,button{font:inherit;border:1px solid #385865;border-radius:10px;padding:10px 12px;background:#0b202f;color:inherit;min-width:0}\nbutton{cursor:pointer}button:hover,button.active{border-color:#6de2d2;background:#19434a}\n.primary{background:#75e4cb;color:#08272b;font-weight:700}.primary:hover{background:#a3f2dd}\n.warn{color:#ffca7b}#users button{width:100%;text-align:left;margin-top:6px}#users{overflow:auto;max-height:65vh}\n.row{padding:10px 0;border-bottom:1px solid #284152;overflow-wrap:anywhere}\n#hint{color:#ffce87}#find{flex:1;width:110px}#status{color:#84e9d1;font-size:13px}p{margin:10px 0}\nnav{justify-content:flex-start;margin-top:15px}dialog{width:min(400px,94%);color:#eefbff}dialog::backdrop{background:#020b14bd}dialog input{display:block;margin:6px 0 14px;width:100%}\n@media(max-width:680px){.grid{grid-template-columns:minmax(0,1fr);gap:0}#users{max-height:145px}main{padding:16px 12px}section,aside{padding:13px}strong{font-size:18px}}\n</style><main>\n<header><h1>鲸渊 <span style=\"color:#6de2d2\">/</span> 运营台</h1><small>管理员　222</small></header>\n<p id=\"status\"></p><div id=\"hint\" role=\"status\"></div>\n<div class=\"grid\"><aside><h2>玩家管理</h2><div class=\"line\"><input id=\"find\" placeholder=\"完整登录账号\" aria-label=\"登录账号\"><button id=\"search\" class=\"primary\">查询</button><button id=\"refresh\">刷新</button></div><p><small>待复核优先 · 最多展示 100 人</small></p><div id=\"users\"></div></aside>\n<div><section id=\"profile\">选择玩家查看详情</section><section><h2>资产变动</h2><small>仅记录启用保护后的云档变化 · 最近 30 条</small><div id=\"flow\"></div></section>\n<section><h2>操作记录</h2><div id=\"audit\"></div></section></div></div>\n<dialog id=\"modal\"><h2 id=\"title\"></h2><label id=\"cashLabel\">补偿金币（1 至 1000 万）<input type=\"number\" id=\"amount\" inputmode=\"numeric\"></label><label>操作原因<input maxlength=\"100\" id=\"reason\" placeholder=\"必填，将记入操作记录\"></label><p class=\"warn\" id=\"msg\"></p><div class=\"line\"><button id=\"cancel\">取消</button><button id=\"yes\" class=\"primary\">确认操作</button></div></dialog>\n</main><script>\nconst $=id=>document.getElementById(id),fmt=n=>Number(n).toLocaleString('zh-CN'),date=n=>new Date(n).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false});\nconst labels={credit:'发放补偿',freeze:'冻结云档',unfreeze:'解除冻结',hide:'移出榜单',show:'恢复上榜',clear:'通过复核'};\nconst tag=r=>[r.frozen?'已冻结':'',r.review?'待复核':'',r.hidden?'已隐藏':''].filter(Boolean).join(' · ')||'正常';\nconst add=(el,type,text,cls='')=>{const n=document.createElement(type);n.textContent=text;n.className=cls;el.append(n);return n};\nlet chosen='',serial=0,current,pending;\nasync function api(user='',op){\n const r=await fetch('/admin/ops/data'+(user?'?user='+encodeURIComponent(user):''),op?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(op)}:{cache:'no-store'});\n const data=await r.json();if(!r.ok)throw Error(data.error||'请求未完成');return data\n}\n$('status').textContent='受保护的管理入口　·　北京时间';\n/*DEMO*/\nasync function load(user=''){\n const seq=++serial;$('hint').textContent='';current=null;\n try{\n const {list}=await api();if(seq!==serial)return;\n $('users').replaceChildren();\n chosen=user||list[0]?.username;\n for(const r of list){const b=add($('users'),'button',r.username+'　'+tag(r),chosen===r.username?'active':'');add(b,'small','　¥'+fmt(r.total_wealth));b.onclick=()=>load(r.username)}\n for(const id of ['profile','flow','audit'])$(id).replaceChildren();\n if(!chosen)return;\n const {row:r,history,ops}=await api(chosen);if(seq!==serial)return;current=r;\n const p=$('profile');add(p,'h2',r.username+'　·　'+tag(r),tag(r)==='正常'?'':'warn');\n const metrics=add(p,'div','','line');\n for(const [k,v] of [['总资产',r.total_wealth],['金币',r.money],['仓库',r.stash_value]])add(add(metrics,'div',k),'strong',fmt(v));\n add(p,'p','撤离 '+r.extracts+' 次　击杀 '+r.kills+'　单局最高 '+fmt(r.best_run));\n add(p,'small','云档更新于 '+date(r.updated_at));\n if(r.username!=='222'){\n const bar=add(p,'nav','');\n for(const k of [r.frozen?'unfreeze':'freeze',r.hidden?'show':'hide',...(r.review?['clear']:[]),...(r.frozen?[]:['credit'])]){\n const b=add(bar,'button',labels[k],k==='credit'?'primary':k==='freeze'?'warn':'');b.onclick=()=>edit(k,r)}\n }else add(p,'p','管理员账号仅供查看');\n if(r.review)add(p,'p','待复核期间暂停排名。请先核对记录，异常提示不等于作弊。','warn');\n for(const h of history){let n=add($('flow'),'div',(h.delta>0?'+':'')+fmt(h.delta)+'　余额 '+fmt(h.cash)+'　仓库 '+fmt(h.warehouse),'row');add(n,'div',date(h.revision)+'　累计对局 '+(h.raids||0)+'　击杀 '+h.kills)}\n for(const o of ops)add($('audit'),'div',date(o.at)+'　'+o.actor+' · '+labels[o.kind]+(o.amount?' '+fmt(o.amount):'')+'　'+o.reason,'row');\n if(!history.length)add($('flow'),'p','暂无资产记录');if(!ops.length)add($('audit'),'p','暂无操作记录')\n }catch(e){$('hint').textContent=e.message}\n}\nfunction edit(kind,r){\n if(current!==r)return;\n pending={username:r.username,kind,version:r.version,updated_at:r.updated_at,id:crypto.randomUUID()};\n $('title').textContent=labels[kind]+' · '+r.username;$('cashLabel').hidden=kind!=='credit';\n $('amount').value=$('reason').value=$('msg').textContent='';$('modal').showModal()\n}\n$('cancel').onclick=()=>$('modal').close();\n$('yes').onclick=async()=>{\n const op={...pending,reason:$('reason').value.trim(),amount:pending.kind==='credit'?Number($('amount').value):0};\n if(!op.reason||op.kind==='credit'&&(!Number.isSafeInteger(op.amount)||op.amount<1||op.amount>10000000)){$('msg').textContent='请填写原因并核对金额';return}\n $('yes').disabled=true;\n try{await api('',op);$('modal').close();await load(op.username)}\n catch(e){$('msg').textContent=e.message+'。如结果不明，请先刷新记录。'}\n finally{$('yes').disabled=false}\n};\n$('search').onclick=()=>load($('find').value.trim());$('refresh').onclick=()=>load(chosen);$('find').onkeydown=e=>{if(e.key==='Enter')$('search').click()};load();\n</script></html>\n";
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const path = url.pathname;
+    const guarded=guardActive(env);
+    if(request.method!=='OPTIONS'&&guarded){
+      try{
+        const limited=await throttle(request,env,path);
+        if(limited)return limited;
+        if(path.startsWith('/admin/ops'))return await admin(request,env,url);
+        if(request.method==='POST'&&request.body){
+          const cap=path==='/api/auth'||path==='/api/save'?1250000:16384;
+          const reader=request.body.getReader(),parts=[];
+          let n=0;
+          for(;;){
+            const {done,value}=await reader.read();
+            if(done)break;
+            if((n+=value.byteLength)>cap){await reader.cancel();return jsonRes({ok:false,error:'内容过大'},413)}
+            parts.push(value);
+          }
+          const buf=new Uint8Array(n);let pos=0;
+          for(const part of parts){buf.set(part,pos);pos+=part.byteLength}
+          request=new Request(request.url,{method:'POST',headers:request.headers,body:buf});
+        }
+      }catch{return jsonRes({ok:false,error:'保护服务暂时不可用'},503)}
+    }
+    if(path.startsWith('/admin/ops'))return jsonRes({ok:false},404);
+    if(path==='/api/registration'&&request.method==='GET'){
+      return jsonRes({ok:true,sitekey:guarded?env.TURNSTILE_SITE_KEY||'':''});
+    }
     if (SelfGrants.isSelfGrantRoute(path)) return SelfGrants.handleSelfGrants(request, env, ensureSchema, extractStats);
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
@@ -756,9 +901,7 @@ export default {
 
         if (request.method === 'GET') {
           const snap = await queryOnlineSnapshot(env.DB, now);
-          const publicScope = env.SELF_GRANTS_SCHEMA_READY === 'true'
-            ? 'WHERE NOT EXISTS (SELECT 1 FROM self_grant_log a WHERE a.username = players.username)'
-            : '';
+          const publicScope=scope(env);
           const recentRes = await env.DB.prepare(
             `SELECT username, skin_id, updated_at, COALESCE(last_seen_at, 0) AS last_seen_at,
                     CASE WHEN json_valid(save_json) THEN json_extract(save_json, '$.nickname') END AS nickname
@@ -823,13 +966,23 @@ export default {
         ).bind(username).first();
 
         if (mode === 'register') {
+          if(guarded&&(env.TURNSTILE_SECRET||env.TURNSTILE_SITE_KEY||env.TURNSTILE_HOST)){
+            if(!env.TURNSTILE_SECRET||!env.TURNSTILE_SITE_KEY||!env.TURNSTILE_HOST)return jsonRes({ok:false,error:'注册验证配置未完成'},503);
+            if(typeof body.proof!=='string'||!body.proof||body.proof.length>2048)return jsonRes({ok:false,error:'请先完成人机验证'},403);
+            const check=await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify',{
+              method:'POST',body:new URLSearchParams({secret:env.TURNSTILE_SECRET,response:body.proof}),
+              redirect:'error',signal:AbortSignal.timeout(5000)});
+            const proof=check.ok?await check.json():null;
+            if(!proof?.success||proof.hostname!==env.TURNSTILE_HOST||proof.action!=='register')return jsonRes({ok:false,error:'验证未通过，请重新注册'},403);
+          }
+          if (guarded && username===OWNER) return jsonRes({ok:false,error:'此账号不可注册'},409);
           if (existing) {
             return jsonRes({ ok: false, error: '该特工账号已存在，请直接登录或更换账号名' }, 409);
           }
           const salt = randomHex(12);
           const passHash = await hashPassword(password, salt);
           const token = randomHex(24);
-          const saveObj = body.saveData && typeof body.saveData === 'object' ? {...body.saveData,cornCashClaimedAt:0} : { money: 15000 };
+          const saveObj = guarded ? newPlayer(body.saveData) : body.saveData && typeof body.saveData === 'object' ? {...body.saveData,cornCashClaimedAt:0} : { money: 15000 };
           const saveJson = JSON.stringify(saveObj);
           if (saveJson.length > 300000) {
             return jsonRes({ ok: false, error: '存档体积过大' }, 413);
@@ -859,6 +1012,7 @@ export default {
           return jsonRes({ ok: false, error: '密码错误，请重试' }, 401);
         }
 
+        if(guarded && await frozen(env.DB,existing.username))return blocked();
         const now = Date.now();
         await env.DB.prepare(`UPDATE players SET last_seen_at = ? WHERE username = ?`).bind(now, existing.username).run();
 
@@ -887,13 +1041,18 @@ export default {
         const token = bearerToken || String(body.token || '').trim();
         if (!token) return jsonRes({ ok: false, error: '未登录或登录凭证缺失' }, 401);
 
-        const player = await env.DB.prepare(`SELECT username, corn_cash_claimed_at FROM players WHERE token = ?`).bind(token).first();
+        const player = await env.DB.prepare(`SELECT username, corn_cash_claimed_at,save_json,updated_at FROM players WHERE token = ?`).bind(token).first();
         if (!player) return jsonRes({ ok: false, error: '登录凭证无效或已过期，请重新登录' }, 401);
 
         if (!body.saveData || typeof body.saveData !== 'object') {
           return jsonRes({ ok: false, error: '缺少存档数据' }, 400);
         }
         const incoming={...body.saveData,cornCashClaimedAt:player.corn_cash_claimed_at||0};
+        if(guarded){
+          if(await frozen(env.DB,player.username))return blocked();
+          if(body.expectedUpdatedAt!==player.updated_at)return jsonRes({ok:false,error:'云档已更新，请先拉取'},409);
+          if(!validSave(incoming,JSON.parse(player.save_json))){console.warn('guard.save.rejected');return jsonRes({ok:false,error:'资产或战绩未通过核对，云档未覆盖。请保留本地备份。'},422);}
+        }
         const saveJson = JSON.stringify(incoming);
         if (saveJson.length > 300000) {
           return jsonRes({ ok: false, error: '存档体积超出限制' }, 413);
@@ -903,7 +1062,7 @@ export default {
         const now = Date.now();
         const revision = Number.isSafeInteger(body.expectedUpdatedAt) && body.expectedUpdatedAt >= 0
           ? body.expectedUpdatedAt : -1;
-        const strictRevision=body.requireRevision===true?1:0;
+        const strictRevision=guarded||body.requireRevision===true?1:0;
         // After an operator grant, a pre-grant client snapshot cannot overwrite it.
         let saved;
         if (env.SELF_GRANTS_SCHEMA_READY === 'true') {
@@ -936,6 +1095,7 @@ export default {
           ).first();
           if(!saved)return jsonRes({ok:false,error:'已有新的云档。请先拉取云档，再继续游戏。'},409);
         }
+        if(guarded && st.totalWealth-extractStats(JSON.parse(player.save_json)).totalWealth>50000000)boardCache.clear();
         await scheduleCloudSaveObservation(ctx, env, player.username, body.saveData, saveJson, now);
         return jsonRes({ok:true,username:player.username,updatedAt:saved.updated_at,lastSeenAt:now,stats:st});
       }
@@ -963,9 +1123,12 @@ export default {
       if (request.method === 'GET' && path === '/api/leaderboard') {
         const now = Date.now();
         const LB_LIMIT = 20;
-        const by = url.searchParams.get('by') || 'wealth';
-        const publicScope=env.SELF_GRANTS_SCHEMA_READY === 'true' ?
-          'WHERE NOT EXISTS (SELECT 1 FROM self_grant_log a WHERE a.username = players.username)' : '';
+        const requested=url.searchParams.get('by');
+        const by=['bestRun','discovered','active'].includes(requested)?requested:'wealth';
+        const cacheable=guarded&&!request.headers.has('Authorization');
+        const cached=cacheable&&boardCache.get(by);
+        if(cached&&cached.expires>now)return jsonRes(cached.data);
+        const publicScope=scope(env);
         const orderCol = by === 'bestRun'
           ? 'best_run DESC, total_wealth DESC, username ASC'
           : by === 'discovered'
@@ -1047,12 +1210,15 @@ export default {
           }
         }
 
-        return jsonRes({ ok: true, by, limit: LB_LIMIT, totalCount, serverNow: now, onlineCount: snap.onlineCount, list, me });
+        const data={ok:true,by,limit:LB_LIMIT,totalCount,serverNow:now,onlineCount:snap.onlineCount,list,me};
+        if(cacheable)boardCache.set(by,{data,expires:now+10000});
+        return jsonRes(data);
       }
 
       return jsonRes({ ok: false, error: 'Not Found' }, 404);
     } catch (err) {
-      return jsonRes({ ok: false, error: '服务器异常: ' + String(err?.message || err) }, 500);
+      if(String(err?.message).includes('GUARD_FROZEN'))return blocked();
+      return jsonRes({ok:false,error:'服务暂时不可用'},500);
     }
   },
 };

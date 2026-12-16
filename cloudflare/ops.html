@@ -1,0 +1,77 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>鲸渊 · 运营台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 90% 0,#12434c,transparent 42%),#081723;color:#edf8fa;font:15px/1.55 system-ui;min-height:100vh}main{max-width:980px;margin:auto;padding:22px 16px}header,.line,nav{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+h1{font-size:24px;letter-spacing:2px;margin:0}h2{font-size:18px;margin:0 0 12px}small,label{color:#9bbbc8;font-size:13px}strong{font-size:21px;display:block;font-variant-numeric:tabular-nums}
+section,aside,dialog{padding:17px;border:1px solid #284453;border-radius:18px;background:#102736;color:inherit}section,aside{margin-top:14px}
+.grid{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px}
+input,button{font:inherit;border:1px solid #385865;border-radius:10px;padding:10px 12px;background:#0b202f;color:inherit;min-width:0}
+button{cursor:pointer}button:hover,button.active{border-color:#6de2d2;background:#19434a}
+.primary{background:#75e4cb;color:#08272b;font-weight:700}.primary:hover{background:#a3f2dd}
+.warn{color:#ffca7b}#users button{width:100%;text-align:left;margin-top:6px}#users{overflow:auto;max-height:65vh}
+.row{padding:10px 0;border-bottom:1px solid #284152;overflow-wrap:anywhere}
+#hint{color:#ffce87}#find{flex:1;width:110px}#status{color:#84e9d1;font-size:13px}p{margin:10px 0}
+nav{justify-content:flex-start;margin-top:15px}dialog{width:min(400px,94%);color:#eefbff}dialog::backdrop{background:#020b14bd}dialog input{display:block;margin:6px 0 14px;width:100%}
+@media(max-width:680px){.grid{grid-template-columns:minmax(0,1fr);gap:0}#users{max-height:145px}main{padding:16px 12px}section,aside{padding:13px}strong{font-size:18px}}
+</style><main>
+<header><h1>鲸渊 <span style="color:#6de2d2">/</span> 运营台</h1><small>管理员　222</small></header>
+<p id="status"></p><div id="hint" role="status"></div>
+<div class="grid"><aside><h2>玩家管理</h2><div class="line"><input id="find" placeholder="完整登录账号" aria-label="登录账号"><button id="search" class="primary">查询</button><button id="refresh">刷新</button></div><p><small>待复核优先 · 最多展示 100 人</small></p><div id="users"></div></aside>
+<div><section id="profile">选择玩家查看详情</section><section><h2>资产变动</h2><small>仅记录启用保护后的云档变化 · 最近 30 条</small><div id="flow"></div></section>
+<section><h2>操作记录</h2><div id="audit"></div></section></div></div>
+<dialog id="modal"><h2 id="title"></h2><label id="cashLabel">补偿金币（1 至 1000 万）<input type="number" id="amount" inputmode="numeric"></label><label>操作原因<input maxlength="100" id="reason" placeholder="必填，将记入操作记录"></label><p class="warn" id="msg"></p><div class="line"><button id="cancel">取消</button><button id="yes" class="primary">确认操作</button></div></dialog>
+</main><script>
+const $=id=>document.getElementById(id),fmt=n=>Number(n).toLocaleString('zh-CN'),date=n=>new Date(n).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false});
+const labels={credit:'发放补偿',freeze:'冻结云档',unfreeze:'解除冻结',hide:'移出榜单',show:'恢复上榜',clear:'通过复核'};
+const tag=r=>[r.frozen?'已冻结':'',r.review?'待复核':'',r.hidden?'已隐藏':''].filter(Boolean).join(' · ')||'正常';
+const add=(el,type,text,cls='')=>{const n=document.createElement(type);n.textContent=text;n.className=cls;el.append(n);return n};
+let chosen='',serial=0,current,pending;
+async function api(user='',op){
+ const r=await fetch('/admin/ops/data'+(user?'?user='+encodeURIComponent(user):''),op?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(op)}:{cache:'no-store'});
+ const data=await r.json();if(!r.ok)throw Error(data.error||'请求未完成');return data
+}
+$('status').textContent='受保护的管理入口　·　北京时间';
+/*DEMO*/
+async function load(user=''){
+ const seq=++serial;$('hint').textContent='';current=null;
+ try{
+ const {list}=await api();if(seq!==serial)return;
+ $('users').replaceChildren();
+ chosen=user||list[0]?.username;
+ for(const r of list){const b=add($('users'),'button',r.username+'　'+tag(r),chosen===r.username?'active':'');add(b,'small','　¥'+fmt(r.total_wealth));b.onclick=()=>load(r.username)}
+ for(const id of ['profile','flow','audit'])$(id).replaceChildren();
+ if(!chosen)return;
+ const {row:r,history,ops}=await api(chosen);if(seq!==serial)return;current=r;
+ const p=$('profile');add(p,'h2',r.username+'　·　'+tag(r),tag(r)==='正常'?'':'warn');
+ const metrics=add(p,'div','','line');
+ for(const [k,v] of [['总资产',r.total_wealth],['金币',r.money],['仓库',r.stash_value]])add(add(metrics,'div',k),'strong',fmt(v));
+ add(p,'p','撤离 '+r.extracts+' 次　击杀 '+r.kills+'　单局最高 '+fmt(r.best_run));
+ add(p,'small','云档更新于 '+date(r.updated_at));
+ if(r.username!=='222'){
+ const bar=add(p,'nav','');
+ for(const k of [r.frozen?'unfreeze':'freeze',r.hidden?'show':'hide',...(r.review?['clear']:[]),...(r.frozen?[]:['credit'])]){
+ const b=add(bar,'button',labels[k],k==='credit'?'primary':k==='freeze'?'warn':'');b.onclick=()=>edit(k,r)}
+ }else add(p,'p','管理员账号仅供查看');
+ if(r.review)add(p,'p','待复核期间暂停排名。请先核对记录，异常提示不等于作弊。','warn');
+ for(const h of history){let n=add($('flow'),'div',(h.delta>0?'+':'')+fmt(h.delta)+'　余额 '+fmt(h.cash)+'　仓库 '+fmt(h.warehouse),'row');add(n,'div',date(h.revision)+'　累计对局 '+(h.raids||0)+'　击杀 '+h.kills)}
+ for(const o of ops)add($('audit'),'div',date(o.at)+'　'+o.actor+' · '+labels[o.kind]+(o.amount?' '+fmt(o.amount):'')+'　'+o.reason,'row');
+ if(!history.length)add($('flow'),'p','暂无资产记录');if(!ops.length)add($('audit'),'p','暂无操作记录')
+ }catch(e){$('hint').textContent=e.message}
+}
+function edit(kind,r){
+ if(current!==r)return;
+ pending={username:r.username,kind,version:r.version,updated_at:r.updated_at,id:crypto.randomUUID()};
+ $('title').textContent=labels[kind]+' · '+r.username;$('cashLabel').hidden=kind!=='credit';
+ $('amount').value=$('reason').value=$('msg').textContent='';$('modal').showModal()
+}
+$('cancel').onclick=()=>$('modal').close();
+$('yes').onclick=async()=>{
+ const op={...pending,reason:$('reason').value.trim(),amount:pending.kind==='credit'?Number($('amount').value):0};
+ if(!op.reason||op.kind==='credit'&&(!Number.isSafeInteger(op.amount)||op.amount<1||op.amount>10000000)){$('msg').textContent='请填写原因并核对金额';return}
+ $('yes').disabled=true;
+ try{await api('',op);$('modal').close();await load(op.username)}
+ catch(e){$('msg').textContent=e.message+'。如结果不明，请先刷新记录。'}
+ finally{$('yes').disabled=false}
+};
+$('search').onclick=()=>load($('find').value.trim());$('refresh').onclick=()=>load(chosen);$('find').onkeydown=e=>{if(e.key==='Enter')$('search').click()};load();
+</script></html>

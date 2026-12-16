@@ -1,0 +1,18 @@
+# Merge with a staging Worker's config only after guard.sql and D1 binding checks.
+[[ratelimits]]
+name = "AUTH_LIMIT"
+namespace_id = "7201"
+simple = {limit = 12, period = 60}
+[[ratelimits]]
+name = "WRITE_LIMIT"
+namespace_id = "7202"
+simple = {limit = 60, period = 60}
+[[ratelimits]]
+name = "READ_LIMIT"
+namespace_id = "7203"
+simple = {limit = 180, period = 60}
+[vars]
+GAME_GUARD = "false"
+ADMIN_USERNAME = "222"
+# Configure ADMIN_SUB, ADMIN_ORIGIN, ADMIN_AUD, ADMIN_ISSUER separately.
+# Configure TURNSTILE_SITE_KEY, TURNSTILE_HOST and secret TURNSTILE_SECRET separately.

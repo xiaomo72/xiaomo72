@@ -75,10 +75,40 @@ const Cloud = (() => {
     return await req('/api/health');
   }
 
+  async function registrationProof() {
+    const {sitekey}=await req('/api/registration',{public:true});
+    if(!sitekey)return '';
+    return new Promise((resolve,reject)=>{
+      const dialog=document.createElement('dialog'),slot=document.createElement('div'),close=document.createElement('button');
+      dialog.style.cssText='padding:12px;border:none;border-radius:16px;max-width:96vw';
+      dialog.append('请先完成人机验证',slot,close);close.textContent='取消';
+      document.body.append(dialog);dialog.showModal();
+      let id,finished=false;
+      function finish(value){
+        if(finished)return;
+        finished=true;clearTimeout(timeout);
+        if(id!=null)window.turnstile?.remove(id);
+        dialog.remove();
+        if(value)resolve(value);else reject(Error('验证未完成，注册已取消'));
+      }
+      const timeout=setTimeout(()=>finish(),120000);
+      close.onclick=dialog.oncancel=()=>finish();
+      function render(){
+        if(finished)return;
+        try{id=window.turnstile.render(slot,{sitekey,action:'register',size:'compact',callback:finish,
+          'error-callback':()=>finish(),'expired-callback':()=>finish()})}catch{finish()}
+      }
+      if(window.turnstile)return render();
+      const script=document.createElement('script');
+      script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      script.onload=render;script.onerror=()=>finish();document.head.append(script);
+    });
+  }
   async function auth(mode, username, password, localSaveData) {
+    const proof=mode==='register'?await registrationProof():undefined;
     const res = await req('/api/auth', {
       method: 'POST',
-      body: { mode, username, password, saveData: localSaveData },
+      body: { mode, username, password, proof, saveData: mode==='register'?{equipped:{heroId:localSaveData?.equipped?.heroId}}:undefined },
     });
     cfg.username = res.username;
     cfg.token = res.token;

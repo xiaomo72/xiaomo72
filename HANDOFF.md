@@ -1,3 +1,7 @@
+## 2026-12-17 恢复云档跨域预检
+
+第一阶段保护的 Worker 已恢复 OPTIONS 204。tests/guard.cjs 覆盖 9 个路由开关两种状态。管理端保持关闭。
+
 ## 2026-12-17 云档保护第一阶段（基于 911a54b）
 
 - Worker 绑定 AUTH_LIMIT、WRITE_LIMIT、READ_LIMIT，每分钟每来源分别 12、60、180。保留 DB 及原环境变量，GAME_GUARD=true。管理员入口关闭，无需 Access 或 Turnstile。

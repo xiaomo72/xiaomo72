@@ -19,6 +19,20 @@ const call=(path,body,token)=>cx.worker.fetch(new Request(origin+path,{method:bo
 const path='/admin/ops/data';
 async function ok(response){const r=await response,data=await r.json();assert.equal(r.status,200,JSON.stringify(data));return data}
 (async()=>{
+ for(const enabled of ['true','false']){
+  for(const route of ['leaderboard?by=wealth','auth','save','load','presence','corn/redeem','gallery','arrivals','health']){
+   const method=['auth','save','presence','corn/redeem'].includes(route)?'POST':'GET';
+   const res=await cx.worker.fetch(new Request(origin+'/api/'+route,{method:'OPTIONS',headers:{
+     Origin:'https://xiaomo72.cc.cd','Access-Control-Request-Method':method,
+     'Access-Control-Request-Headers':'authorization,content-type'
+   }}),{GAME_GUARD:enabled});
+   assert.equal(res.status,204,route);
+   assert.equal(await res.text(),'');
+   assert.equal(res.headers.get('access-control-allow-origin'),'*');
+   assert(res.headers.get('access-control-allow-methods').includes(method));
+   assert.match(res.headers.get('access-control-allow-headers'),/Content-Type, Authorization/i);
+  }
+ }
  assert.equal((await call('/admin/ops')).status,404);
  const register=username=>call('/api/auth',{mode:'register',username,password:'local-fixture',saveData:{money:99}});
  assert.equal((await register('222')).status,409);

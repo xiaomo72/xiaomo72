@@ -730,7 +730,11 @@ export default {
     const path = url.pathname;
     const guarded=guardActive(env);
     if(path.startsWith('/admin/'))return jsonRes({ok:false},404);
-    if(request.method!=='OPTIONS'&&guarded){
+    // Browser preflights must succeed before the actual request reaches rate limits or D1.
+    if(request.method==='OPTIONS'){
+      return new Response(null,{status:204,headers:CORS_HEADERS});
+    }
+    if(guarded){
       try{
         const limited=await throttle(request,env,path);
         if(limited)return limited;

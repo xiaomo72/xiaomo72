@@ -385,7 +385,56 @@ const RaidEngine = (() => {
 
     // 按关卡种子选两处，保证同局队伍看到的撤离点一致。
     extractZones.splice(randInt(0,extractZones.length-1),1);
-    return { W, H, walls, rooms, decors, containers, extractZones, spawn, doubaoSpots };
+
+    // 战术隐匿草丛（按关卡种子确定性分布，联机双方草丛位置完全一致）
+    const bushes = [];
+    const targetBushes = mapDef.online ? 24 : 16;
+    const isInsideRoom = (x, y, pad = 26) => rooms.some(rm =>
+      x > rm.x - pad && x < rm.x + rm.w + pad && y > rm.y - pad && y < rm.y + rm.h + pad
+    );
+    for (let attempt = 0; attempt < targetBushes * 18 && bushes.length < targetBushes; attempt++) {
+      const r = Math.round(rand(46, 64));
+      const bx = Math.round(rand(110, W - 110));
+      const by = Math.round(rand(110, H - 110));
+      if (circleHitsWalls(bx, by, r + 6, walls)) continue;
+      if (Math.hypot(bx - spawn.x, by - spawn.y) < r + 95) continue;
+      if (extractZones.some(z => Math.hypot(bx - z.x, by - z.y) < z.radius + r + 24)) continue;
+      if (bushes.some(b => Math.hypot(bx - b.x, by - b.y) < b.r + r + 32)) continue;
+      // 尽量放在室外通道/建筑外围（前 70% 尝试避开室内，保留 30% 可在开阔庭院/大房间角落）
+      if (attempt < targetBushes * 12 && isInsideRoom(bx, by, 18)) continue;
+
+      const clumpCount = randInt(3, 5);
+      const clumps = [{ ox: 0, oy: 0, r: Math.round(r * 0.66) }];
+      for (let k = 1; k < clumpCount; k++) {
+        const ang = ((k - 1) / (clumpCount - 1)) * Math.PI * 2 + rand(-0.45, 0.45);
+        const dist = rand(r * 0.28, r * 0.46);
+        clumps.push({
+          ox: Math.round(Math.cos(ang) * dist),
+          oy: Math.round(Math.sin(ang) * dist),
+          r: Math.round(rand(r * 0.42, r * 0.58)),
+        });
+      }
+      const blades = [];
+      for (let k = 0; k < 6; k++) {
+        const ang = rand(0, Math.PI * 2);
+        const dist = rand(4, r * 0.56);
+        blades.push({
+          ox: Math.round(Math.cos(ang) * dist),
+          oy: Math.round(Math.sin(ang) * dist),
+          len: Math.round(rand(12, 20)),
+          ang: rand(-Math.PI * 0.85, -Math.PI * 0.15),
+        });
+      }
+      bushes.push({
+        id: 'bush_' + bushes.length,
+        x: bx, y: by, r,
+        phase: rand(0, Math.PI * 2),
+        rustle: 0,
+        clumps, blades,
+      });
+    }
+
+    return { W, H, walls, rooms, decors, containers, extractZones, spawn, doubaoSpots, bushes };
   }
 
   // ==================== 碰撞 & 视线检测 ====================
@@ -461,6 +510,37 @@ const RaidEngine = (() => {
     for (let i = 0; i < walls.length; i++) {
       if (segmentHitsRect(x1, y1, x2, y2, walls[i])) return false;
     }
+    return true;
+  }
+
+  // ==================== 草丛隐匿与探草破隐判定 ====================
+  function getBushAt(x, y, bushes) {
+    const list = bushes || state?.map?.bushes;
+    if (!list || !list.length) return null;
+    for (let i = 0; i < list.length; i++) {
+      const b = list[i];
+      const dx = x - b.x, dy = y - b.y;
+      const rr = b.r + 2;
+      if (dx * dx + dy * dy <= rr * rr) return b;
+    }
+    return null;
+  }
+
+  // 怪物和角色进入草丛后处于隐匿状态；开火/放技能/受击/蓄力会短暂暴露；贴脸或同处一片草丛近距离会破隐。
+  function isConcealedFrom(observer, target, bushes) {
+    if (!target) return false;
+    const list = bushes || state?.map?.bushes;
+    if (!list || !list.length) return false;
+    if ((target.bushRevealTimer || 0) > 0) return false;
+    if (target.cast) return false;
+    const tBush = getBushAt(target.x, target.y, list);
+    if (!tBush) return false;
+    if (!observer) return true;
+    const d = Math.hypot(observer.x - target.x, observer.y - target.y);
+    const touchDist = (observer.radius || 20) + (target.radius || 20) + 10;
+    if (d < touchDist) return false;
+    const oBush = getBushAt(observer.x, observer.y, list);
+    if (oBush && oBush === tBush && d < 120) return false;
     return true;
   }
 
@@ -762,6 +842,7 @@ const RaidEngine = (() => {
         sayCd: rand(2.5, 5.0),
         angle: rand(0, Math.PI * 2),
         fireCd: rand(0.3, 0.85),
+        bushRevealTimer: 0,
         state: 'patrol', // patrol | chase
         patrolTarget: { x, y },
         patrolWait: rand(0.5, 1.8),
@@ -932,6 +1013,9 @@ const RaidEngine = (() => {
         dashDx: 0,
         dashDy: 0,
         speedBoostTimer: 0,
+        inBush: false,
+        bushId: null,
+        bushRevealTimer: 0,
         skillCd: 0,
         skillMaxCd: heroDef.skillCd || 11,
         medkits: config.medkits ?? 2,
@@ -973,7 +1057,7 @@ const RaidEngine = (() => {
 
     if (config.roster) {
       state.arena = createArena(state, config.roster, {damagePlayer,damageEnemy,moveWithSlide,
-        getFlowStep,computeFlowField,hasLineOfSight,spawnFloatText,onToast:callbacks.onToast});
+        getFlowStep,computeFlowField,hasLineOfSight,isConcealedFrom,spawnFloatText,onToast:callbacks.onToast});
     }
     // 绑定窗口尺寸与输入
     resizeCanvas();
@@ -1265,6 +1349,7 @@ const RaidEngine = (() => {
     const p = state.player;
     if (p.skillCd > 0) return;
     p.skillCd = p.skillMaxCd;
+    p.bushRevealTimer = Math.max(p.bushRevealTimer || 0, 1.35);
     const s = Art.getSkin(state.skinId);
     const heroId = s.heroId || 'whale';
     SFX.heroSkill(heroId);
@@ -1687,6 +1772,7 @@ const RaidEngine = (() => {
     }
     e.hp -= finalDmg;
     e.hitFlash = 0.12;
+    e.bushRevealTimer = Math.max(e.bushRevealTimer || 0, 1.45);
     e.state = 'chase';
     e.alertMem = 5.0;
     // 呼叫附近队友协同包抄！
@@ -1854,6 +1940,7 @@ const RaidEngine = (() => {
   function damagePlayer(rawDmg, source, cornLanding=false) {
     const p = state.player;
     if (p.dashTimer > 0 || state.ended || (state.arena && !source && state.time < 5)) return;
+    p.bushRevealTimer = Math.max(p.bushRevealTimer || 0, 0.75);
 
     // 防具耐久折算减伤与盾限
     const aRatio = p.armorMaxDurability > 0 ? p.armorDurability / p.armorMaxDurability : 1;
@@ -1977,6 +2064,7 @@ const RaidEngine = (() => {
     p.noteAt=state.time;
     p.recoil = 1;
     p.muzzleFlash = 0.06;
+    p.bushRevealTimer = Math.max(p.bushRevealTimer || 0, 1.35);
 
     // 消耗武器耐久度
     if (p.weaponDurability > 0) {
@@ -2077,6 +2165,7 @@ const RaidEngine = (() => {
       }
       rp.dashTimer=msg.dash ? .12 : 0;
       rp.reloadTimer=Number.isFinite(msg.reload)?clamp(msg.reload/100,0,w.reloadTime):0;
+      if (msg.br) rp.bushRevealTimer = Math.max(rp.bushRevealTimer || 0, 0.35);
       rp.unlockCid = typeof msg.uc === 'string' ? msg.uc : '';
       rp.unlockRatio = Number.isFinite(msg.up) ? clamp(msg.up / 100, 0, 1) : 0;
       return;
@@ -2089,6 +2178,7 @@ const RaidEngine = (() => {
         rp.recoil = 1;
         rp.muzzleFlash = 0.06;
         rp.angle = msg.angle;
+        rp.bushRevealTimer = Math.max(rp.bushRevealTimer || 0, 1.35);
       }
       // 距离较近时播放队友枪声
       if (Math.hypot(msg.x - state.player.x, msg.y - state.player.y) < 680) {
@@ -2099,6 +2189,8 @@ const RaidEngine = (() => {
     }
 
     if (msg.t === 'skill') {
+      const rp = state.remotePlayers.get(msg.sid);
+      if (rp) rp.bushRevealTimer = Math.max(rp.bushRevealTimer || 0, 1.35);
       const s = Art.getSkin(msg.skinId || 'azure');
       if (Math.hypot(msg.x - state.player.x, msg.y - state.player.y) < 750) {
         SFX.whaleSong();
@@ -2401,7 +2493,7 @@ const RaidEngine = (() => {
     for(const e of state.enemies){
       if(e.hp<=0||(!e.isBoss&&!e.isElite))continue;
       const dist=Math.hypot(e.x-p.x,e.y-p.y);
-      if(dist<e.sight&&hasLineOfSight(e.x,e.y,p.x,p.y,state.map.walls))
+      if(dist<e.sight&&!isConcealedFrom(e,p,state.map.bushes)&&hasLineOfSight(e.x,e.y,p.x,p.y,state.map.walls))
         priority=Math.max(priority,e.isSecretBoss?3:e.isBoss?2:1);
     }
     if(priority>=state.threat||state.time>=state.musicUntil){
@@ -2507,6 +2599,12 @@ const RaidEngine = (() => {
     if (p.muzzleFlash > 0) p.muzzleFlash -= dt;
     if (p.hurtFlash > 0) p.hurtFlash -= dt;
     if (p.joyFlash > 0) p.joyFlash -= dt;
+    if (p.bushRevealTimer > 0) p.bushRevealTimer = Math.max(0, p.bushRevealTimer - dt);
+    if (state.map.bushes) {
+      for (const b of state.map.bushes) {
+        if (b.rustle > 0) b.rustle = Math.max(0, b.rustle - dt * 1.9);
+      }
+    }
 
     // 高阶护甲自动回盾（受当前护甲耐久影响）
     if (p.armor.tier >= 4 && p.armorDurability > 0 && p.shield < p.maxShield && p.hurtFlash <= 0) {
@@ -2554,6 +2652,26 @@ const RaidEngine = (() => {
 
     moveWithSlide(p, p.vx * dt, p.vy * dt, walls);
 
+    // 玩家进出草丛隐匿检测
+    const curBush = getBushAt(p.x, p.y, state.map.bushes);
+    if (curBush) {
+      if (!p.inBush || p.bushId !== curBush.id) {
+        curBush.rustle = 1;
+        SFX.bushRustle?.();
+      } else if (Math.hypot(p.vx, p.vy) > 45) {
+        curBush.rustle = Math.max(curBush.rustle, 0.35);
+      }
+      p.inBush = true;
+      p.bushId = curBush.id;
+    } else {
+      if (p.inBush && p.bushId) {
+        const leftBush = state.map.bushes?.find(b => b.id === p.bushId);
+        if (leftBush) leftBush.rustle = Math.max(leftBush.rustle, 0.7);
+      }
+      p.inBush = false;
+      p.bushId = null;
+    }
+
     // 瞄准与射击
     let wantFire = input.mouseDown || input.touchFireBtn;
     if (input.aimMode === 'touch') {
@@ -2566,6 +2684,7 @@ const RaidEngine = (() => {
         let best = null, bestD = p.weapon.range + 60;
         for (const e of (state.arena ? state.enemies.concat(state.arena.targets()) : state.enemies)) {
           if(e.cast?.air)continue;
+          if (isConcealedFrom(p, e, state.map.bushes)) continue;
           const d = Math.hypot(e.x - p.x, e.y - p.y);
           if (d < bestD && hasLineOfSight(p.x, p.y, e.x, e.y, walls)) {
             bestD = d; best = e;
@@ -2713,15 +2832,17 @@ const RaidEngine = (() => {
       const p=arena ? arena.nearest(e) : state.player;
       if (e.alertBubble > 0) e.alertBubble -= dt;
       if (e.slowTimer > 0) e.slowTimer -= dt;
+      if (e.bushRevealTimer > 0) e.bushRevealTimer = Math.max(0, e.bushRevealTimer - dt);
       if (e.typeId!=='corn' && e.sayTimer > 0) e.sayTimer -= dt;
       if (e.stunTimer > 0) { e.stunTimer -= dt; e.stuckTimer = 0; e.vx = 0; e.vy = 0; continue; }
       const slowMult = e.slowTimer > 0 ? 0.55 : 1;
       const prevEX = e.x, prevEY = e.y;
 
       const distToP = Math.hypot(p.x - e.x, p.y - e.y);
-      const canSee = distToP < e.sight && hasLineOfSight(e.x, e.y, p.x, p.y, walls);
-      // 近身感知：就算被墙角挡住视线，贴脸也会被惊动并绕过来查看
-      const nearSense = distToP < Math.min(e.sight, e.isBoss ? 260 : 150);
+      const concealed = isConcealedFrom(e, p, state.map.bushes);
+      const canSee = !concealed && distToP < e.sight && hasLineOfSight(e.x, e.y, p.x, p.y, walls);
+      // 近身感知：就算被墙角挡住视线，贴脸也会被惊动并绕过来查看（玩家躲在草丛隐匿时不会触发索敌）
+      const nearSense = !concealed && distToP < Math.min(e.sight, e.isBoss ? 260 : 150);
 
       if(e.typeId==='corn'&&cornAttack(e,p,distToP,canSee))continue;
       if (canSee || nearSense) {
@@ -2731,6 +2852,7 @@ const RaidEngine = (() => {
           e.alertBubble = 1.2;
         }
       } else if (e.alertMem > 0) {
+        if (concealed) e.alertMem = Math.min(e.alertMem, 0.85);
         e.alertMem -= dt;
       }
 
@@ -2846,7 +2968,8 @@ const RaidEngine = (() => {
         }
 
         const mvLen = Math.hypot(mvx, mvy);
-        const moveSpeed = e.speed * slowMult * (e.typeId==='eel' && e.lungeTimer>0 ? 1.8 : 1);
+        const searchSlow = (concealed && !canSee) ? 0.42 : 1;
+        const moveSpeed = e.speed * slowMult * searchSlow * (e.typeId==='eel' && e.lungeTimer>0 ? 1.8 : 1);
         if (mvLen > 0.01) {
           const nx = mvx / mvLen;
           const ny = mvy / mvLen;
@@ -2877,6 +3000,7 @@ const RaidEngine = (() => {
 
         // 敌人发射函数
         const shootVolley = () => {
+          e.bushRevealTimer = Math.max(e.bushRevealTimer || 0, 1.35);
           for (let k = 0; k < e.pellets; k++) {
             const offset = e.pellets > 1
               ? -e.spread + (2 * e.spread * k) / (e.pellets - 1) + rand(-0.03, 0.03)
@@ -2934,8 +3058,8 @@ const RaidEngine = (() => {
           }
         }
 
-        // 丢失视野一段时间后才会回巡逻，期间会沿流场绕墙追击
-        if (!canSee && (e.alertMem || 0) <= 0 && distToP > 220) {
+        // 丢失视野一段时间后才会回巡逻；玩家进草丛隐匿时更快丢失仇恨并停止追击
+        if (!canSee && (e.alertMem || 0) <= 0 && (concealed || distToP > 220)) {
           e.state = 'patrol';
           e.patrolWait = 0;
           e.vx = 0;
@@ -2974,6 +3098,10 @@ const RaidEngine = (() => {
             e.patrolWait = 0;
           }
         }
+      }
+      if (state.map.bushes && Math.hypot(e.x - prevEX, e.y - prevEY) > 0.35) {
+        const eb = getBushAt(e.x, e.y, state.map.bushes);
+        if (eb) eb.rustle = Math.max(eb.rustle, 0.35);
       }
     }
 
@@ -3222,6 +3350,7 @@ const RaidEngine = (() => {
           maxHp: p.maxHp,
           shield: Math.ceil(p.shield),
           dash: p.dashTimer>0, reload: Math.max(0,Math.round(p.reloadTimer*100)),
+          br: p.bushRevealTimer > 0 ? 1 : 0,
           uc: state.unlock ? state.unlock.c.id : '',
           up: state.unlock ? Math.min(100, Math.round((state.unlock.elapsed / 3) * 100)) : 0,
           skinId: state.skinId,
@@ -3242,6 +3371,7 @@ const RaidEngine = (() => {
       rp.y += (rp.ty - rp.y) * blend;
       if (rp.dashTimer>0) rp.dashTimer-=dt;
       if (rp.reloadTimer>0) rp.reloadTimer-=dt;
+      if (rp.bushRevealTimer>0) rp.bushRevealTimer=Math.max(0,rp.bushRevealTimer-dt);
       if (rp.recoil > 0) rp.recoil = Math.max(0, rp.recoil - dt * 7);
       if (rp.muzzleFlash > 0) rp.muzzleFlash -= dt;
       if (rp.joyFlash > 0) rp.joyFlash -= dt;
@@ -3374,6 +3504,13 @@ const RaidEngine = (() => {
       Art.drawContainer(ctx, c, state.time, isNear && !state.openContainerId);
     }
 
+    // 草丛底影（位于角色下方，先画阴影再画角色与草冠）
+    const bushes = state.map.bushes || [];
+    for (const b of bushes) {
+      if (Math.abs(b.x - state.camera.x) > vw/2 + b.r + 40 || Math.abs(b.y - state.camera.y) > vh/2 + b.r + 40) continue;
+      Art.drawBushBase(ctx, b, state.mapDef.id);
+    }
+
     // 鲸歌冲击波 & 爆炸波纹
     for (const sw of state.shockwaves) {
       if(sw.chord){Diva.chord(ctx,sw.x,sw.y,sw.r,sw.life/sw.maxLife);continue}
@@ -3390,9 +3527,18 @@ const RaidEngine = (() => {
       ctx.restore();
     }
 
-    // 敌人
+    // 敌人（躲进草丛中的怪物对草外玩家完全隐匿，直到被探出/开火/受击）
     for (const e of state.enemies) {
-      Art.drawEnemy(ctx, e, state.time);
+      if (isConcealedFrom(state.player, e, bushes)) continue;
+      const inBush = !!getBushAt(e.x, e.y, bushes);
+      if (inBush) {
+        ctx.save();
+        ctx.globalAlpha = 0.72;
+        Art.drawEnemy(ctx, e, state.time);
+        ctx.restore();
+      } else {
+        Art.drawEnemy(ctx, e, state.time);
+      }
       if(state.warnings&&e.cast&&(e.isElite||e.isBoss||e.cast.air)){
         ctx.save();ctx.font='bold 14px sans-serif';ctx.textAlign='center';
         ctx.strokeStyle='#081633';ctx.lineWidth=4;ctx.fillStyle='#fff';
@@ -3401,13 +3547,18 @@ const RaidEngine = (() => {
       }
     }
 
-    // 远程联机队友鲸鱼娘渲染
+    // 远程联机队友/对手鲸鱼娘渲染（敌对玩家躲草丛同样隐匿；友方半透明可见）
     for (const rp of state.remotePlayers.values()) {
+      const hostile = state.arena?.other(rp);
+      if (hostile && isConcealedFrom(state.player, rp, bushes)) continue;
+      const rpInBush = !!getBushAt(rp.x, rp.y, bushes);
+      ctx.save();
+      if (rpInBush) ctx.globalAlpha = isConcealedFrom(null, rp, bushes) ? 0.52 : 0.78;
       Art.drawChibiWhalePlayer(ctx, rp, rp.skinId || 'azure', state.time);
+      ctx.restore();
       ctx.save();
       ctx.translate(rp.x, rp.y);
       // 队友头顶名字牌 + 迷你血条
-      const hostile = state.arena?.other(rp);
       const tag = state.arena ? `${rp.team+1}队 · ${rp.name}` : `🐳 ${rp.name}`;
       ctx.font = 'bold 11.5px "PingFang SC", "Microsoft YaHei", sans-serif';
       const tw = Math.max(46, ctx.measureText(tag).width + 14);
@@ -3446,9 +3597,20 @@ const RaidEngine = (() => {
       ctx.restore();
     }
 
-    // 主角鲸鱼娘
+    // 主角鲸鱼娘（进草后半透明表示已隐匿，开火暴露时微微提高透明度提示）
+    ctx.save();
+    if (state.player.inBush) {
+      ctx.globalAlpha = (state.player.bushRevealTimer || 0) > 0 ? 0.78 : 0.48;
+    }
     Art.drawChibiWhalePlayer(ctx, state.player, state.skinId, state.time);
     if(state.cornCharm)CornArt.charm(ctx,state.player,state.time);
+    ctx.restore();
+
+    // 草丛叶冠（盖在角色上方营造藏身感；玩家所在的草丛自动半透明透视）
+    for (const b of bushes) {
+      if (Math.abs(b.x - state.camera.x) > vw/2 + b.r + 40 || Math.abs(b.y - state.camera.y) > vh/2 + b.r + 40) continue;
+      Art.drawBushCanopy(ctx, b, state.time, state.mapDef.id, state.player.bushId === b.id);
+    }
     let danger=null;
     if(state.warnings)for(const e of state.enemies){
       if(e.hp>0&&e.cast&&(!danger||e.cast.remaining<danger.remaining)&&castHits(e.cast,state.player))danger=e.cast;
@@ -3796,6 +3958,16 @@ const RaidEngine = (() => {
       miniCtx.fillRect(w.x * sx, w.y * sy, Math.max(1.5, w.w * sx), Math.max(1.5, w.h * sy));
     }
 
+    // 隐匿草丛
+    if (state.map.bushes) {
+      miniCtx.fillStyle = 'rgba(52, 211, 153, 0.48)';
+      for (const b of state.map.bushes) {
+        miniCtx.beginPath();
+        miniCtx.arc(b.x * sx, b.y * sy, Math.max(2.2, b.r * sx * 0.85), 0, Math.PI * 2);
+        miniCtx.fill();
+      }
+    }
+
     // 未开启的高级蓝鲸保险柜
     for (const c of state.map.containers) {
       const accent = CONTAINER_TYPES[c.type]?.accent;
@@ -3815,9 +3987,9 @@ const RaidEngine = (() => {
       }
     }
 
-    // Boss 位置警告
+    // Boss 位置警告（躲进草丛中时暂隐去红点）
     for (const e of state.enemies) {
-      if (e.isBoss) {
+      if (e.isBoss && !isConcealedFrom(state.player, e, state.map.bushes)) {
         miniCtx.fillStyle = '#ef4444';
         miniCtx.beginPath();
         miniCtx.arc(e.x * sx, e.y * sy, 4.5, 0, Math.PI * 2);
@@ -3906,6 +4078,9 @@ const RaidEngine = (() => {
       bag: state.bag,
       safe: state.safe,
       autoAim: input.autoAim,
+      inBush: !!p.inBush,
+      concealed: !!p.inBush && (p.bushRevealTimer || 0) <= 0,
+      bushRevealLeft: Math.max(0, p.bushRevealTimer || 0),
       diffDef: state.diffDef,
       heroDef: state.heroDef,
       duo: state.arena?.status(),
@@ -3952,6 +4127,8 @@ const RaidEngine = (() => {
       return true;
     },
     getHUDState,
+    getBushAt,
+    isConcealedFrom,
     setTouchFire(v) { input.touchFireBtn = !!v; if (v) input.aimMode = 'touch'; },
     setSwapStick(v) { input.swapStick = !!v; },
     getSwapStick() { return input.swapStick; },

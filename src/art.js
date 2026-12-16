@@ -2264,6 +2264,112 @@ const Art = (() => {
     ctx.restore();
   }
 
+  // ==================== 战术隐匿草丛（底影 + 摇曳叶冠双层渲染） ====================
+  function bushPalette(mapId) {
+    if (mapId === 'abyss_ruins') {
+      return { base: '#0f3c42', mid: '#0d9488', top: '#2dd4bf', hi: '#99f6e4', dot: '#c084fc', stroke: '#091f2e' };
+    }
+    if (mapId === 'frost_dock') {
+      return { base: '#11535c', mid: '#14b8a6', top: '#5eead4', hi: '#ccfbf1', dot: '#e0f2fe', stroke: '#102d42' };
+    }
+    return { base: '#156046', mid: '#16a34a', top: '#4ade80', hi: '#bbf7d0', dot: '#fde047', stroke: '#12382b' };
+  }
+
+  function drawBushBase(ctx, b, mapId) {
+    const pal = bushPalette(mapId);
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
+    for (const c of b.clumps) {
+      ctx.beginPath();
+      ctx.ellipse(c.ox + 2, c.oy + 7, c.r * 1.04, c.r * 0.86, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = pal.base;
+    ctx.globalAlpha = 0.65;
+    for (const c of b.clumps) {
+      ctx.beginPath();
+      ctx.arc(c.ox, c.oy + 2, c.r * 0.96, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawBushCanopy(ctx, b, time, mapId, playerInside) {
+    const pal = bushPalette(mapId);
+    const rustle = b.rustle > 0 ? Math.sin(time * 38) * 3.2 * Math.min(1, b.rustle) : 0;
+    const sway = Math.sin(time * 2.2 + b.phase) * 2.2 + rustle;
+
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.globalAlpha = playerInside ? 0.42 : 0.92;
+
+    // 底层深色叶团 + 卡通粗描边
+    ctx.fillStyle = pal.base;
+    ctx.strokeStyle = pal.stroke;
+    ctx.lineWidth = 2.4;
+    for (const c of b.clumps) {
+      ctx.beginPath();
+      ctx.arc(c.ox + sway * 0.35, c.oy, c.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // 中层饱满绿叶团
+    ctx.fillStyle = pal.mid;
+    for (const c of b.clumps) {
+      ctx.beginPath();
+      ctx.arc(c.ox + sway * 0.6, c.oy - 3, c.r * 0.82, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 顶层高光叶簇与摇曳草尖
+    ctx.fillStyle = pal.top;
+    for (let i = 0; i < b.clumps.length; i++) {
+      const c = b.clumps[i];
+      ctx.beginPath();
+      ctx.arc(c.ox - c.r * 0.16 + sway * 0.9, c.oy - c.r * 0.24, c.r * 0.48, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 几束卡通尖草叶
+    ctx.strokeStyle = pal.hi;
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < b.blades.length; i++) {
+      const bl = b.blades[i];
+      const tipX = bl.ox + Math.cos(bl.ang) * bl.len + sway * 1.15;
+      const tipY = bl.oy + Math.sin(bl.ang) * bl.len - 4;
+      ctx.beginPath();
+      ctx.moveTo(bl.ox, bl.oy);
+      ctx.quadraticCurveTo(bl.ox + sway * 0.5, bl.oy - bl.len * 0.55, tipX, tipY);
+      ctx.stroke();
+    }
+
+    // 荧光点/海花小点缀
+    ctx.fillStyle = pal.dot;
+    for (let i = 0; i < b.clumps.length; i += 2) {
+      const c = b.clumps[i];
+      ctx.beginPath();
+      ctx.arc(c.ox + c.r * 0.28 + sway * 0.85, c.oy - c.r * 0.12, 3.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 玩家藏身当前草丛时，在边缘绘一圈柔和的翠绿战术隐匿边界
+    if (playerInside) {
+      ctx.globalAlpha = 0.72;
+      ctx.strokeStyle = '#6ee7b7';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.arc(0, 0, b.r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    ctx.restore();
+  }
+
   return {
     getSkin,profile,
     renderWhalePortraitSVG,drawTrail,drawMotif,
@@ -2272,5 +2378,7 @@ const Art = (() => {
     drawEnemy,
     drawContainer,
     drawExtractZone,
+    drawBushBase,
+    drawBushCanopy,
   };
 })();

@@ -1,12 +1,13 @@
 // 一局一个实例。真人各自负责移动与自身结算，存活名单中首位真人负责世界模拟。
-function createArena(s, roster, {damagePlayer,damageEnemy,moveWithSlide,getFlowStep,computeFlowField,hasLineOfSight,spawnFloatText,onToast}) {
+function createArena(s, roster, {damagePlayer,damageEnemy,moveWithSlide,getFlowStep,computeFlowField,hasLineOfSight,isConcealedFrom,spawnFloatText,onToast}) {
   const me=Net.myId, actors=s.remotePlayers, out=new Set(), fields=new Map();
   const team=id=>Math.floor(roster.indexOf(id)/2);
   const mine=team(me);
   const bot=id=>id.startsWith('bot_');
   const walls=s.map.walls, W=s.map.W, H=s.map.H;
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-  const sees=(a,b)=>hasLineOfSight(a.x,a.y,b.x,b.y,walls);
+  const hiddenFrom=(a,b)=>!!(isConcealedFrom && isConcealedFrom(a,b,s.map.bushes));
+  const sees=(a,b)=>!hiddenFrom(a,b) && hasLineOfSight(a.x,a.y,b.x,b.y,walls);
   const leader=()=>roster.find(id=>!bot(id) && !out.has(id));
   const owns=()=>leader()===me;
   const p=s.player;
@@ -46,6 +47,7 @@ function createArena(s, roster, {damagePlayer,damageEnemy,moveWithSlide,getFlowS
     if (!owns() || !a?.bot || a.hp<=0) return;
     a.hp=Math.max(0,a.hp-amount);
     a.hurtFlash=.15;
+    a.bushRevealTimer=Math.max(a.bushRevealTimer||0,0.85);
     if (!a.hp) {
       Net.sendGame({t:'bot_down',target:a.id,source});
       retire(a.id,source);
@@ -62,12 +64,15 @@ function createArena(s, roster, {damagePlayer,damageEnemy,moveWithSlide,getFlowS
     for (const a of targets()) if (!excluded?.has(a.id) && distance(center,a)<range && sees(center,a)) strike(a,amount);
   }
   function nearest(e) {
-    let best=p,d=distance(e,p);
+    let best=null,d=Infinity,fallback=p,fd=distance(e,p);
+    if (!hiddenFrom(e,p)) { best=p; d=fd; }
     for (const a of actors.values()) {
+      if (a.hp<=0) continue;
       const next=distance(e,a);
-      if (next<d && a.hp>0) { best=a;d=next; }
+      if (next<fd) { fallback=a; fd=next; }
+      if (!hiddenFrom(e,a) && next<d) { best=a; d=next; }
     }
-    return best;
+    return best || fallback;
   }
   function fieldFor(base,goal) {
     if (goal===p) return base;
@@ -100,7 +105,8 @@ function createArena(s, roster, {damagePlayer,damageEnemy,moveWithSlide,getFlowS
   }
   function stepBot(a,dt) {
     a.think-=dt; a.fireCd-=dt;
-    if (a.think<=0 || a.goal?.hp<=0) aimBot(a);
+    if (a.bushRevealTimer>0) a.bushRevealTimer=Math.max(0,a.bushRevealTimer-dt);
+    if (a.think<=0 || a.goal?.hp<=0 || (a.goal && hiddenFrom(a,a.goal))) aimBot(a);
     const buddy=roster[roster.indexOf(a.id)^1];
     const ally=buddy===me?p:actors.get(buddy);
     const follow=ally && !ally.bot;
@@ -133,6 +139,7 @@ function createArena(s, roster, {damagePlayer,damageEnemy,moveWithSlide,getFlowS
       const ang=a.angle+(Math.random()-.5)*[.42,.24,.11][a.level];
       a.fireCd=[.85,.6,.43][a.level];
       a.muzzleFlash=.09; a.recoil=.65;
+      a.bushRevealTimer=Math.max(a.bushRevealTimer||0,1.35);
       s.bullets.push({botId:a.id,x:a.x,y:a.y,vx:Math.cos(ang)*430,vy:Math.sin(ang)*430,
         fromPlayer:false,damage:12+4*a.level,radius:5,color:a.team===mine?'#22d3ee':'#ff627d',distLeft:490});
     }

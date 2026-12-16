@@ -1848,6 +1848,18 @@ const App = (() => {
       }
     }
 
+    // 草丛隐匿状态提示胶囊
+    const stEl = $('stealthPill');
+    if (stEl) {
+      if (h.inBush) {
+        stEl.classList.remove('hidden');
+        stEl.classList.toggle('exposed', !h.concealed);
+        setText(stEl, h.concealed ? '🌿 草丛隐匿 · 怪物不可见' : `👁️ 动作暴露 · ${h.bushRevealLeft.toFixed(1)}s`);
+      } else {
+        stEl.classList.add('hidden');
+      }
+    }
+
     // 技能冷却遮罩
     const dashCdEl = $('dashCdOverlay');
     if (h.dashCd > 0) { dashCdEl.classList.remove('hidden'); setText(dashCdEl, h.dashCd.toFixed(1)); }

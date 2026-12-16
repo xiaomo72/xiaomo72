@@ -9970,7 +9970,7 @@ const Cloud = (() => {
   async function auth(mode, username, password, localSaveData) {
     const res = await req('/api/auth', {
       method: 'POST',
-      body: { mode, username, password, saveData: localSaveData },
+      body: { mode, username, password, saveData: mode==='register'?{equipped:{heroId:localSaveData?.equipped?.heroId}}:undefined },
     });
     cfg.username = res.username;
     cfg.token = res.token;
@@ -16776,6 +16776,7 @@ const App = (() => {
           <span style="font-size:12px;font-weight:800;color:#475569;">📋 离线存档码备份：</span>
           <button class="btn btn-sm" onclick="App.exportSaveCode()">导出存档码</button>
           <button class="btn btn-sm" onclick="App.importSaveCode()">导入存档码</button>
+          <button class="btn btn-sm" onclick="App.restoreLocalBackup()">恢复注册前备份</button>
         </div>
       </div>
 
@@ -19011,10 +19012,14 @@ const App = (() => {
     const u = ($('cloudUserInput')?.value || '').trim();
     const p = $('cloudPassInput')?.value || '';
     if (!u || !p) { showToast('请输入账号和密码～', 'warn'); return; }
-    // 应用注册界面选中的初始特工英雄！
-    applyStarterHero(registerHeroId || save.equipped.heroId || 'whale');
+    if(Cloud.getSession().loggedIn)return showToast('请先退出当前账号。','warn');
+    if(!confirm('新账号使用初始资产。当前进度将备份到本机，是否继续？'))return;
+    try{localStorage.setItem(SAVE_KEY+'_before_register',JSON.stringify(save))}
+    catch{return showToast('本地备份失败，注册已取消','warn')}
+    const chosenHero=registerHeroId || save.equipped.heroId || 'whale';
     try {
-      const res = await Cloud.auth('register', u, p, save);
+      const res = await Cloud.auth('register', u, p, {equipped:{heroId:chosenHero}});
+      if(res.saveData){save=hydrateSave(res.saveData,save.hudLayout);persist(true)}
       if (typeof Net !== 'undefined') Net.setName(displayNickname(save.nickname,res.username));
       const h = getCurrentHero();
       announceEntry();
@@ -19145,7 +19150,21 @@ const App = (() => {
     }
   }
 
+  function restoreLocalBackup(){
+    if(Cloud.getSession().loggedIn)return showToast('退出云档后可恢复离线备份。','warn');
+    const old=save;
+    try{
+      const raw=localStorage.getItem(SAVE_KEY+'_before_register');
+      if(!raw)return showToast('没有找到注册前备份。','info');
+      if(!confirm('恢复最近一次注册前的离线进度？会替换当前本地进度。'))return;
+      save=hydrateSave(JSON.parse(raw),save.hudLayout);
+      save.offlineOnly=true;
+      if(!persist(true))throw Error();
+      applyHudLayout();renderLobby();
+    }catch{save=old;showToast('备份恢复失败。','warn')}
+  }
   function importSaveCode() {
+    if(Cloud.getSession().loggedIn)return showToast('存档码仅供离线使用，请先退出云档。','warn');
     SFX.uiClick();
     const code = prompt('请粘贴之前导出的存档码：');
     if (!code) return;
@@ -19157,6 +19176,7 @@ const App = (() => {
       }
       const used=save.cornCashClaimedAt;
       save = hydrateSave(parsed, save.hudLayout);
+      save.offlineOnly=true;
       save.cornCashClaimedAt=Math.max(Number.isSafeInteger(used)?used:0,Number.isSafeInteger(save.cornCashClaimedAt)?save.cornCashClaimedAt:0);
       persist();
       applyHudLayout();
@@ -19245,7 +19265,7 @@ const App = (() => {
     cloudLogout,
     loadLeaderboard,
     exportSaveCode,
-    importSaveCode,
+    restoreLocalBackup,importSaveCode,
     returnLobby,
     toggleMute,
     toggleLandscape,

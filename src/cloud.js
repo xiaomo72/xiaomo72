@@ -78,7 +78,7 @@ const Cloud = (() => {
   async function auth(mode, username, password, localSaveData) {
     const res = await req('/api/auth', {
       method: 'POST',
-      body: { mode, username, password, saveData: localSaveData },
+      body: { mode, username, password, saveData: mode==='register'?{equipped:{heroId:localSaveData?.equipped?.heroId}}:undefined },
     });
     cfg.username = res.username;
     cfg.token = res.token;

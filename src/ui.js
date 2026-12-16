@@ -140,6 +140,36 @@ const App = (() => {
     guardGear(merged);return merged;
   }
 
+  function isFreshLocalSave(s) {
+    if (!s || typeof s !== 'object') return true;
+    const money = Math.max(0, Math.floor(Number(s.money) || 0));
+    const stashLen = Array.isArray(s.stash) ? s.stash.length : 0;
+    const raids = Number(s.stats?.raids) || 0;
+    const extracts = Number(s.stats?.extracts) || 0;
+    const kills = Number(s.stats?.kills) || 0;
+    const bestRun = Number(s.stats?.bestRun) || 0;
+    const discLen = Array.isArray(s.discovered) ? s.discovered.length : 0;
+    const extraWeapons = Array.isArray(s.ownedWeapons) && s.ownedWeapons.some(id => id !== 'bubble_smg');
+    const extraArmors = Array.isArray(s.ownedArmors) && s.ownedArmors.some(id => id !== 'cloth');
+    const extraSkins = Array.isArray(s.ownedSkins) && s.ownedSkins.length > 1;
+    const extraHeroes = Array.isArray(s.ownedHeroes) && s.ownedHeroes.length > 1;
+    return money <= 15000 && stashLen === 0 && raids === 0 && extracts === 0 && kills === 0 && bestRun === 0 &&
+      discLen === 0 && !s.nickname && !s.cornCharmOwned && !extraWeapons && !extraArmors && !extraSkins && !extraHeroes;
+  }
+
+  function localSaveSummary(s) {
+    const cur = s || defaultSave();
+    const stashVal = Array.isArray(cur.stash)
+      ? cur.stash.reduce((sum, it) => sum + Math.max(0, Math.floor(Number(it?.value) || 0)), 0)
+      : 0;
+    const money = Math.max(0, Math.floor(Number(cur.money) || 0));
+    return {
+      totalWealth: money + stashVal,
+      extracts: Math.max(0, Math.floor(Number(cur.stats?.extracts) || 0)),
+      discovered: Array.isArray(cur.discovered) ? cur.discovered.length : 0,
+    };
+  }
+
   function loadSave() {
     try {
       const raw = localStorage.getItem(SAVE_KEY);
@@ -1372,6 +1402,11 @@ const App = (() => {
     const syncTimeText = cs.lastSyncAt
       ? new Date(cs.lastSyncAt).toLocaleString('zh-CN', { hour12: false })
       : '尚未同步';
+    const localFresh = isFreshLocalSave(save);
+    const localSum = localSaveSummary(save);
+    const guardNotice = !localFresh
+      ? `<div class="cloud-guard-note">🛡️ 云档防作弊保护：新注册账号将从 <strong>¥15,000</strong> 初始档开始，<strong>不会继承</strong>当前本地游客进度（总资产 ${formatMoney(localSum.totalWealth)} · 撤离 ${localSum.extracts} 次 · 图鉴 ${localSum.discovered} 件）。注册或登录前会自动把本机进度备份到本地，退出云档后点下方「恢复注册前备份」可随时找回离线游玩。</div>`
+      : `<div class="cloud-guard-note is-info">🛡️ 云档防作弊保护已开启：注册正式账号后将从 ¥15,000 初始档开始并在云端自动同步与上榜。</div>`;
 
     panel.innerHTML = `
       <div class="cloud-box">
@@ -1384,6 +1419,7 @@ const App = (() => {
         </div>
 
         ${!cs.loggedIn ? `
+          ${guardNotice}
           <div style="font-size:12px;font-weight:900;color:#0369a1;">🌟 注册新账号时选择你的初始特工英雄：</div>
           <div class="hero-mini-row">
             ${HEROES.map(h => `
@@ -3646,22 +3682,41 @@ const App = (() => {
     }
   }
 
+  let cloudAuthBusy = false;
+
   async function cloudRegister() {
     SFX.uiClick();
+    if (cloudAuthBusy) return;
     syncApiUrlFromInput();
     const u = ($('cloudUserInput')?.value || '').trim();
     const p = $('cloudPassInput')?.value || '';
     if (!u || !p) { showToast('请输入账号和密码～', 'warn'); return; }
     if(Cloud.getSession().loggedIn)return showToast('请先退出当前账号。','warn');
-    if(!confirm('新账号使用初始资产。当前进度将备份到本机，是否继续？'))return;
+    const localSum = localSaveSummary(save);
+    const confirmMsg = isFreshLocalSave(save)
+      ? `确认注册新账号【${u}】？新账号将从 ¥15,000 初始档开始。`
+      : `🛡️ 云档防作弊提示：\n新注册账号【${u}】将从 ¥15,000 初始档开始，不会继承当前本地游客进度（总资产 ${formatMoney(localSum.totalWealth)} · 撤离 ${localSum.extracts} 次）。\n\n系统会先将当前本地进度自动备份到本机，退出云档后点「恢复注册前备份」即可找回离线游玩。是否继续注册？`;
+    if(!confirm(confirmMsg))return;
     try{localStorage.setItem(SAVE_KEY+'_before_register',JSON.stringify(save))}
     catch{return showToast('本地备份失败，注册已取消','warn')}
     const chosenHero=registerHeroId || save.equipped.heroId || 'whale';
+    cloudAuthBusy = true;
     try {
       const res = await Cloud.auth('register', u, p, {equipped:{heroId:chosenHero}});
-      if(res.saveData){save=hydrateSave(res.saveData,save.hudLayout);persist(true)}
-      if (typeof Net !== 'undefined') Net.setName(displayNickname(save.nickname,res.username));
+      if(res.saveData){
+        save=hydrateSave(res.saveData,save.hudLayout);
+        skinViewHeroId = save.equipped.heroId || 'whale';
+        registerHeroId = skinViewHeroId;
+        persist(true);
+        applyHudLayout();
+      }
+      if (typeof Net !== 'undefined') {
+        Net.setName(displayNickname(save.nickname,res.username));
+        Net.sendHello(true);
+      }
       const h = getCurrentHero();
+      mascotMood = 'default';
+      mascotLine = (h.lines && h.lines[0]) || WHALE_LINES.lobby[0];
       announceEntry();
       if (typeof Presence !== 'undefined' && Presence.pulse) Presence.pulse(false);
       showToast(`🎉 注册成功！特工【${Net.myName}】携手【${h.name}】开启征程！`, 'good', 3000);
@@ -3669,23 +3724,41 @@ const App = (() => {
       loadLeaderboard(lbSortBy, true);
     } catch (err) {
       showToast('❌ 注册失败：' + err.message, 'warn', 3000);
+    } finally {
+      cloudAuthBusy = false;
     }
   }
 
   async function cloudLogin() {
     SFX.uiClick();
+    if (cloudAuthBusy) return;
     syncApiUrlFromInput();
     const u = ($('cloudUserInput')?.value || '').trim();
     const p = $('cloudPassInput')?.value || '';
     if (!u || !p) { showToast('请输入账号和密码～', 'warn'); return; }
+    const hasLocalProgress = !isFreshLocalSave(save);
+    if (hasLocalProgress) {
+      const localSum = localSaveSummary(save);
+      const ok = confirm(
+        `当前本机有本地进度（总资产 ${formatMoney(localSum.totalWealth)} · 撤离 ${localSum.extracts} 次）。\n\n登录账号【${u}】将读取云端存档覆盖当前显示，系统会先自动将当前本地进度保存到本机备份（退出云档后可点「恢复注册前备份」找回）。是否继续登录？`
+      );
+      if (!ok) return;
+      try { localStorage.setItem(SAVE_KEY + '_before_register', JSON.stringify(save)); } catch {}
+    }
+    cloudAuthBusy = true;
     try {
       const res = await Cloud.auth('login', u, p);
       if (res.saveData && typeof res.saveData === 'object') {
         save = hydrateSave(res.saveData, save.hudLayout);
+        skinViewHeroId = save.equipped.heroId || 'whale';
+        registerHeroId = skinViewHeroId;
         persist(true);
         applyHudLayout();
       }
-      if (typeof Net !== 'undefined') Net.setName(displayNickname(save.nickname,res.username));
+      if (typeof Net !== 'undefined') {
+        Net.setName(displayNickname(save.nickname,res.username));
+        Net.sendHello(true);
+      }
       announceEntry();
       if (typeof Presence !== 'undefined' && Presence.pulse) Presence.pulse(false);
       showToast(`☁️ 登录成功！已恢复【${Net.myName}】的云端存档`, 'good', 2800);
@@ -3693,6 +3766,8 @@ const App = (() => {
       loadLeaderboard(lbSortBy, true);
     } catch (err) {
       showToast('❌ 登录失败：' + err.message, 'warn', 3000);
+    } finally {
+      cloudAuthBusy = false;
     }
   }
 

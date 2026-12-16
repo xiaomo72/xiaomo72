@@ -1,3 +1,10 @@
+## 2026-12-17 云档注册/登录提示与防覆盖备份完善（基于 d2e8356）
+
+- 完整保留 `48f0e33` 第一阶段云档保护（注册强制服务端从 ¥15,000 初始化、不继承离线游客资产、离线存档不可上传防作弊）的前提下，优化前端引导与保护：
+  - `src/ui.js`、`src/styles.css`：云档页未登录区新增 `.cloud-guard-note` 醒目横幅，明确展示本地当前资产/撤离/图鉴，并说明新号从 ¥15,000 起步、不继承游客进度但会自动保存本机备份（退号后可点「恢复注册前备份」离线游玩）。
+  - `cloudLogin()` 补齐非空本地进度二次确认与覆盖前自动备份到 `SAVE_KEY+'_before_register'`；`cloudRegister()` / `cloudLogin()` 增加 `cloudAuthBusy` 防连点，并在成功后同步更新 `skinViewHeroId`、`registerHeroId` 与联机角色外观。
+- 验证：`node build.js`、`node --check .bundle-check.js` 及全量 24 项 `tests/*.cjs`（含 `tests/guard.cjs`）全部通过。
+
 ## 2026-12-17 恢复云档跨域预检
 
 第一阶段保护的 Worker 已恢复 OPTIONS 204。tests/guard.cjs 覆盖 9 个路由开关两种状态。管理端保持关闭。

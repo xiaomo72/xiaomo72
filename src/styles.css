@@ -454,6 +454,21 @@ body.compact-landscape .diff-card {
   outline: none;
   user-select: text;
 }
+.cloud-guard-note {
+  padding: 8px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.5;
+  border: 1.8px solid #fcd34d;
+  background: #fffbeb;
+  color: #92400e;
+}
+.cloud-guard-note.is-info {
+  border-color: #93c5fd;
+  background: #eff6ff;
+  color: #1e40af;
+}
 .lb-list {
   display: flex;
   flex-direction: column;

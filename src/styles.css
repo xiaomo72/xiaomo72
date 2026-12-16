@@ -2555,3 +2555,301 @@ body.perf-low .act-btn {
   box-shadow: none !important;
 }
 
+/* ==================== 联机厅（Room Hall）与密码房弹窗 ==================== */
+.hall-box {
+  padding: 14px;
+  border-radius: 16px;
+  border: 2.5px solid var(--ink);
+  background: linear-gradient(135deg, #f0f9ff 0%, #ecfdf5 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  margin-bottom: 12px;
+}
+.hall-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.hall-filters {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.hall-chip {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+  background: #ffffff;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.hall-chip.active {
+  background: #0284c7;
+  color: #ffffff;
+  border-color: #0369a1;
+}
+.hall-room-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
+  gap: 10px;
+}
+.hall-room-card {
+  padding: 11px 12px;
+  border-radius: 14px;
+  border: 2.2px solid var(--ink);
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  contain: layout style;
+}
+.hall-room-card.is-locked {
+  background: linear-gradient(135deg, #fffbeb 0%, #ffffff 100%);
+  border-color: #d97706;
+}
+.hall-room-card.is-raid {
+  opacity: 0.92;
+  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+}
+.hall-room-avatar {
+  width: 52px;
+  height: 54px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #e0f2fe, #bae6fd);
+  border: 1.8px solid #7dd3fc;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.hall-room-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.hall-room-top {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.hall-room-name {
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.hall-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 900;
+  white-space: nowrap;
+  border: 1.5px solid transparent;
+}
+.hall-badge.open {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #86efac;
+}
+.hall-badge.locked {
+  background: #fef3c7;
+  color: #b45309;
+  border-color: #fcd34d;
+}
+.hall-badge.raid {
+  background: #fee2e2;
+  color: #b91c1c;
+  border-color: #fca5a5;
+}
+.hall-badge.wait {
+  background: #e0f2fe;
+  color: #0369a1;
+  border-color: #7dd3fc;
+}
+.hall-room-meta {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #475569;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.hall-room-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 2px;
+}
+.hall-slots {
+  font-size: 12px;
+  font-weight: 900;
+  color: #0369a1;
+}
+.hall-slots.full {
+  color: #b91c1c;
+}
+.hall-empty {
+  padding: 22px 14px;
+  border-radius: 14px;
+  border: 2px dashed #7dd3fc;
+  background: rgba(255, 255, 255, 0.78);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+/* 房内快捷海域/难度选择栏 */
+.room-quick-cfg {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1.8px solid #bae6fd;
+}
+.room-cfg-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.room-cfg-label {
+  font-size: 11.5px;
+  font-weight: 900;
+  color: #0369a1;
+  min-width: 44px;
+}
+.room-cfg-chip {
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1.8px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.room-cfg-chip.active {
+  background: #0284c7;
+  color: #ffffff;
+  border-color: #0369a1;
+}
+.room-cfg-chip:disabled {
+  opacity: 0.72;
+  cursor: default;
+}
+
+/* 创建/密码弹窗 */
+.room-dialog {
+  width: min(94vw, 430px);
+  padding: 16px;
+  border-radius: 18px;
+}
+.room-dialog::backdrop {
+  background: rgba(6, 26, 62, 0.68);
+}
+.room-form {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+.room-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--ink);
+}
+.room-field small {
+  font-weight: 700;
+  color: #64748b;
+}
+.room-field input {
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: 12px;
+  border: 2.2px solid var(--ink);
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink);
+  background: #ffffff;
+  outline: none;
+  user-select: text;
+}
+.room-field input:focus {
+  border-color: #0284c7;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.16);
+}
+.room-mode-hint {
+  padding: 8px 11px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 800;
+  border: 1.8px solid;
+}
+.room-mode-hint.is-open {
+  background: #ecfdf5;
+  color: #065f46;
+  border-color: #6ee7b7;
+}
+.room-mode-hint.is-locked {
+  background: #fffbeb;
+  color: #92400e;
+  border-color: #fcd34d;
+}
+.room-cap-group {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.room-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+.room-target-info {
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: #fffbeb;
+  border: 1.8px solid #fcd34d;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #78350f;
+  margin-bottom: 10px;
+  line-height: 1.5;
+}
+.room-pass-error {
+  min-height: 18px;
+  font-size: 12px;
+  font-weight: 900;
+  color: #dc2626;
+}
+
+

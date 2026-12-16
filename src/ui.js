@@ -346,13 +346,13 @@ const App = (() => {
       cloudTop.classList.toggle('btn-green', cloudSt.loggedIn);
     }
 
-    // 页签按钮状态 & 联机人数角标
-    const netSt = typeof Net !== 'undefined' ? Net.getStatus() : { inRoom: false, peers: [] };
+    // 页签按钮状态 & 联机人数/房间数角标
+    const netSt = typeof Net !== 'undefined' ? Net.getStatus() : { inRoom: false, peers: [], hallCount: 0 };
     const coopBtn = $('coopTabBtn');
     if (coopBtn) {
       coopBtn.textContent = netSt.inRoom
-        ? `🌐 联机(${netSt.peers.length + 1}人)`
-        : '🌐 联机 / 双排';
+        ? `🏛️ 联机(${netSt.peers.length + 1}人)`
+        : (netSt.hallCount > 0 ? `🏛️ 联机厅(${netSt.hallCount})` : '🏛️ 联机厅');
     }
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.tab === activeTab);
@@ -369,36 +369,55 @@ const App = (() => {
     else if (activeTab === 'cloud') renderCloudTab(panel);
   }
 
+  let hallFilter = 'all';
+  let roomFormMode = 'create';
+  let roomFormCap = 4;
+  let hostPlainPassword = '';
+  let pendingPassRoomId = '';
+  let pendingUrlJoinRoom = '';
+
+  function formatHallSummary(rooms) {
+    const list = Array.isArray(rooms) ? rooms : [];
+    const openCnt = list.filter(r => !r.hasPassword && r.memberCount < r.maxMembers).length;
+    if (!list.length) return '暂无开放房间，快来创建第一个！';
+    return `当前 ${list.length} 个房间${openCnt ? `（${openCnt} 个公开可进）` : ''}`;
+  }
+
   function renderCoopBannerHTML() {
     if (typeof Net === 'undefined') return '';
     const st = Net.getStatus();
     if (!st.inRoom) {
+      const rooms = Net.getHallRooms ? Net.getHallRooms() : [];
+      const dot = st.connected ? '<span class="status-dot"></span>' : '<span class="status-dot wait"></span>';
       return `
         <div class="coop-banner">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <strong style="font-size:13px;">🌐 好友联机</strong>
+          <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0;">
+            ${dot}
+            <strong style="font-size:13px;">🏛️ 联机厅</strong>
+            <span id="deployHallCount" style="font-size:12px;font-weight:800;color:#0369a1;">${formatHallSummary(rooms)}</span>
           </div>
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <button class="btn btn-sm btn-green" onclick="App.createCoopRoom()">➕ 创建房间</button>
-            <input id="quickRoomInput" class="coop-input" placeholder="输入房间号" maxlength="8" />
-            <button class="btn btn-sm btn-primary" onclick="App.joinCoopRoom(document.getElementById('quickRoomInput').value)">🔑 加入</button>
+            <button class="btn btn-sm btn-primary" onclick="App.setTab('coop')">🏛️ 进入联机厅</button>
+            <button class="btn btn-sm btn-green" onclick="App.openCreateRoomModal(false)">➕ 创建房间</button>
           </div>
         </div>
       `;
     }
     const statusDot = st.connected ? '<span class="status-dot"></span>' : '<span class="status-dot wait"></span>';
+    const lockTag = st.hasPassword ? '🔒' : '🔓';
+    const roomTitle = nameText(st.roomName || (st.myName + '的小队'));
     const peerNames = [st.myName + (st.isHost ? '(房主)' : ''), ...st.peers.map(p => p.name + (p.isHost ? '(房主)' : ''))].join('、');
     return `
       <div class="coop-banner" style="background:linear-gradient(90deg,#ecfdf5,#e0f2fe);border-color:#0ea5e9;">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0;">
           ${statusDot}
-          <strong style="font-size:13.5px;color:#0369a1;">房间号：【${st.roomCode}】</strong>
-          <span style="font-size:12px;font-weight:800;color:#047857;">👥 小队(${st.peers.length + 1}人)：${nameText(peerNames)}</span>
+          <strong style="font-size:13.5px;color:#0369a1;">${lockTag} ${roomTitle}</strong>
+          <span style="font-size:12px;font-weight:800;color:#047857;">👥 (${st.peers.length + 1}/${st.maxMembers}人)：${nameText(peerNames)}</span>
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-          <button class="btn btn-sm btn-gold" onclick="App.copyRoomInvite()">📋 复制邀请</button>
-          <button class="btn btn-sm" onclick="App.setTab('coop')">⚙️ 房间详情</button>
-          <button class="btn btn-sm btn-pink" onclick="App.leaveCoopRoom()">🚪 退出房间</button>
+          <button class="btn btn-sm btn-gold" onclick="App.copyRoomInvite()">🔗 邀请好友</button>
+          <button class="btn btn-sm" onclick="App.setTab('coop')">⚙️ 进入房间</button>
+          <button class="btn btn-sm btn-pink" onclick="App.leaveCoopRoom()">🚪 退出</button>
         </div>
       </div>
     `;
@@ -1037,64 +1056,175 @@ const App = (() => {
     `;
   }
 
+  function renderHallListInnerHTML(rooms, st) {
+    const allRooms = Array.isArray(rooms) ? rooms : [];
+    const openCount = allRooms.filter(r => !r.hasPassword).length;
+    const waitCount = allRooms.filter(r => !r.inRaid && r.memberCount < r.maxMembers).length;
+    const filtered = allRooms.filter(r => {
+      if (hallFilter === 'open') return !r.hasPassword;
+      if (hallFilter === 'waiting') return !r.inRaid && r.memberCount < r.maxMembers;
+      return true;
+    });
+
+    const filterHtml = `
+      <div class="hall-toolbar">
+        <div class="hall-filters">
+          <button type="button" class="hall-chip ${hallFilter === 'all' ? 'active' : ''}" onclick="App.setHallFilter('all')">全部 (${allRooms.length})</button>
+          <button type="button" class="hall-chip ${hallFilter === 'open' ? 'active' : ''}" onclick="App.setHallFilter('open')">🔓 公开 (${openCount})</button>
+          <button type="button" class="hall-chip ${hallFilter === 'waiting' ? 'active' : ''}" onclick="App.setHallFilter('waiting')">⏳ 可加入 (${waitCount})</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span class="pill" style="background:#ffffff;font-size:11px;">${st.connected ? `🟢 ${st.brokerName}` : '🟡 同步联机厅...'}</span>
+          <button type="button" class="btn btn-sm" onclick="App.refreshHallRooms()">🔄 刷新</button>
+        </div>
+      </div>
+    `;
+
+    if (!filtered.length) {
+      const emptyTip = allRooms.length
+        ? '当前筛选条件下暂无符合的房间，可切换到「全部」或自己开一个房间！'
+        : '🌊 联机厅暂时还没有开放中的房间，快来当房主创建第一个房间吧！（可选设密码或公开）';
+      return `
+        ${filterHtml}
+        <div class="hall-empty">
+          <div>${emptyTip}</div>
+          <button type="button" class="btn btn-green" onclick="App.openCreateRoomModal(false)">➕ 创建房间</button>
+        </div>
+      `;
+    }
+
+    const cardsHtml = filtered.map(r => {
+      const m = MAPS.find(x => x.id === r.mapId) || MAPS[0];
+      const d = DIFFICULTIES.find(x => x.id === r.difficultyId) || DIFFICULTIES[1];
+      const s = SKINS.find(x => x.id === r.hostSkinId) || SKINS[0];
+      const full = r.memberCount >= r.maxMembers;
+      const btnText = full
+        ? '已满员'
+        : r.hasPassword
+          ? (r.inRaid ? '🔒 输密候场' : '🔒 输密加入')
+          : (r.inRaid ? '🚀 加入候场' : '🚀 直接加入');
+      const btnCls = full ? 'btn btn-sm' : (r.hasPassword ? 'btn btn-sm btn-gold' : 'btn btn-sm btn-primary');
+      return `
+        <div class="hall-room-card ${r.hasPassword ? 'is-locked' : ''} ${r.inRaid ? 'is-raid' : ''}">
+          <div class="hall-room-avatar">${Art.renderWhalePortraitSVG(s.id, 'happy')}</div>
+          <div class="hall-room-body">
+            <div class="hall-room-top">
+              <span class="hall-badge ${r.hasPassword ? 'locked' : 'open'}">${r.hasPassword ? '🔒 加密' : '🔓 公开'}</span>
+              <span class="hall-badge ${r.inRaid ? 'raid' : 'wait'}">${r.inRaid ? '⚔️ 战斗中' : '⏳ 等待中'}</span>
+              <strong class="hall-room-name" title="${nameText(r.name)}">${nameText(r.name)}</strong>
+            </div>
+            <div class="hall-room-meta">
+              <span>👑 ${nameText(r.hostName)}</span>
+              <span>🗺️ ${m.name}</span>
+              <span>${d.icon}${d.name}</span>
+            </div>
+            <div class="hall-room-foot">
+              <span class="hall-slots ${full ? 'full' : ''}">👥 ${r.memberCount} / ${r.maxMembers} 人</span>
+              <button type="button" class="${btnCls}" ${full ? 'disabled' : ''} onclick="App.tryJoinHallRoom('${r.roomId}')">${btnText}</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    return `${filterHtml}<div class="hall-room-grid">${cardsHtml}</div>`;
+  }
+
+  function refreshHallListDOM(rooms) {
+    if (typeof Net === 'undefined') return;
+    const st = Net.getStatus();
+    const list = Array.isArray(rooms) ? rooms : (Net.getHallRooms ? Net.getHallRooms() : []);
+    const coopBtn = $('coopTabBtn');
+    if (coopBtn) {
+      coopBtn.textContent = st.inRoom
+        ? `🏛️ 联机(${st.peers.length + 1}人)`
+        : (list.length > 0 ? `🏛️ 联机厅(${list.length})` : '🏛️ 联机厅');
+    }
+    const deployCnt = $('deployHallCount');
+    if (deployCnt && !st.inRoom) {
+      deployCnt.textContent = formatHallSummary(list);
+    }
+    const box = $('hallListContainer');
+    if (box && !st.inRoom && activeTab === 'coop') {
+      box.innerHTML = renderHallListInnerHTML(list, st);
+    }
+    if (pendingUrlJoinRoom && !st.inRoom) {
+      const target = list.find(r => r.roomId === pendingUrlJoinRoom);
+      if (target) {
+        const rid = pendingUrlJoinRoom;
+        pendingUrlJoinRoom = '';
+        tryJoinHallRoom(rid);
+      }
+    }
+  }
+
   function renderCoopTab(panel) {
-    const st = typeof Net !== 'undefined' ? Net.getStatus() : { inRoom: false, peers: [], myName: '汐鲸特工' };
+    const st = typeof Net !== 'undefined' ? Net.getStatus() : { inRoom: false, peers: [], myName: '汐鲸特工', maxMembers: 4 };
     const mapObj = normalMap();
     const diffObj = DIFFICULTIES.find(d => d.id === save.selectedDifficultyId) || DIFFICULTIES[1];
     const myW = WEAPONS.find(w => w.id === save.equipped.weaponId) || WEAPONS[0];
     const myS = SKINS.find(s => s.id === save.equipped.skinId) || SKINS[0];
+    const rooms = typeof Net !== 'undefined' && Net.getHallRooms ? Net.getHallRooms() : [];
+    const regularMaps = MAPS.filter(m => !m.cornOnly);
 
     const allMembers = [
-      { id: st.myId, name: st.myName + ' (我)', readiness:currentReadiness(), gearTotal:gearTotal(), skinId: save.equipped.skinId, weaponId: save.equipped.weaponId, isHost: st.isHost, inRaid: RaidEngine.isRunning() },
+      { id: st.myId, name: st.myName + ' (我)', isSelf: true, readiness: currentReadiness(), gearTotal: gearTotal(), skinId: save.equipped.skinId, weaponId: save.equipped.weaponId, isHost: st.isHost, inRaid: RaidEngine.isRunning() },
       ...st.peers,
     ];
 
     panel.innerHTML = `
       <div class="section-h" style="flex-wrap:wrap;">
-        <span>🌐 好友联机房间</span>
+        <span>🏛️ 联机厅与好友组队</span>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
           <span id="coopOnlineBadge" class="pill pill-online" role="button" tabindex="0" onclick="App.openOnlineModal()"><span class="online-dot"></span>全服在线 ${presenceSnap().onlineCount} 人</span>
           <button class="btn btn-sm" onclick="App.openRename()">改名 · ${formatMoney(RENAME_FEE)}</button>
         </div>
       </div>
 
-      ${cornEntrySection(true)}
-      ${warningOptions()}
-      ${readinessPanel(diffObj)}
-      <section class="duo-card">
-        <div class="duo-title">八人双排 <small>4 队 × 2 人</small></div>
-        <div>${mapObj.name} · ${diffObj.name} · 扩展海域 · ${mapObj.duration/60} 分钟 · 2 个撤离点</div>
-        ${mapObj.cornOnly?cornGateMarkup():''}
-        <p>先在下方组队，也可单人匹配。等待 15 秒后随机难度人机补位。${mapObj.cornOnly?'敌方怪物只有糯玉米。':'小怪、豆包和利维坦同时出没，'}带回战利品仍需撤离。</p>
-        <button class="btn btn-gold" onclick="App.matchDuo()" ${st.inRoom && (!st.isHost || st.peers.length > 1) ? 'disabled' : ''}>${st.peers.length > 1 ? '双排最多两人' : st.inRoom && !st.isHost ? '等待房主匹配' : st.peers.length ? '双人组队匹配' : '单人匹配队友'}</button>
-      </section>
       ${!st.inRoom ? `
-        <div style="padding:16px;border-radius:16px;border:2.5px solid var(--ink);background:linear-gradient(135deg,#f0f9ff,#ecfdf5);display:flex;flex-direction:column;gap:12px;">
-          <div style="font-size:14px;font-weight:900;">🐳 创建或加入 4 位联机房间</div>
-          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-            <button class="btn btn-green" onclick="App.createCoopRoom()">➕ 一键创建新房间</button>
-            <span style="font-weight:900;color:#64748b;">或</span>
-            <input id="coopRoomInput" class="coop-input" style="width:140px;font-size:15px;" placeholder="输入好友房间号" maxlength="8" />
-            <button class="btn btn-primary" onclick="App.joinCoopRoom(document.getElementById('coopRoomInput').value)">🔑 加入房间</button>
+        <section class="hall-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div>
+              <strong style="font-size:15px;">🐳 实时联机房间列表</strong>
+              <div style="font-size:11.5px;color:#475569;font-weight:700;margin-top:2px;">无需房间号！公开房一键直接进，加密房输入房主密码即可加入</div>
+            </div>
+            <button type="button" class="btn btn-green" onclick="App.openCreateRoomModal(false)">➕ 创建房间</button>
           </div>
-        </div>
+          <div id="hallListContainer">${renderHallListInnerHTML(rooms, st)}</div>
+        </section>
       ` : `
-        <div style="padding:14px;border-radius:16px;border:2.5px solid #0284c7;background:linear-gradient(135deg,#e0f2fe,#ecfdf5);display:flex;flex-direction:column;gap:10px;">
+        <div style="padding:14px;border-radius:16px;border:2.5px solid #0284c7;background:linear-gradient(135deg,#e0f2fe,#ecfdf5);display:flex;flex-direction:column;gap:10px;margin-bottom:12px;">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0;">
               ${st.connected ? '<span class="status-dot"></span>' : '<span class="status-dot wait"></span>'}
-              <strong style="font-size:17px;color:#0369a1;">房间号：${st.roomCode}</strong>
-              <span class="pill" style="background:#ffffff;">${st.connected ? `🟢 已连通 (${st.brokerName})` : '🟡 正在连接云端信令...'}</span>
-              <span class="pill">🗺️ ${mapObj.name} · ${diffObj.icon}${diffObj.name}</span>
+              <strong style="font-size:16.5px;color:#0369a1;">${nameText(st.roomName || (st.myName + '的小队'))}</strong>
+              <span class="hall-badge ${st.hasPassword ? 'locked' : 'open'}">${st.hasPassword ? '🔒 密码房' : '🔓 公开房 · 谁都可进'}</span>
+              <span class="pill" style="background:#ffffff;">${st.connected ? `🟢 已连通 (${st.brokerName})` : '🟡 正在连接信令...'}</span>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button class="btn btn-sm btn-gold" onclick="App.copyRoomInvite()">📋 复制房间号/邀请链接</button>
-              <button class="btn btn-sm btn-pink" onclick="App.leaveCoopRoom()">🚪 退出房间</button>
+              ${st.isHost ? `<button type="button" class="btn btn-sm btn-primary" onclick="App.openCreateRoomModal(true)">⚙️ 房间设置</button>` : ''}
+              <button type="button" class="btn btn-sm btn-gold" onclick="App.copyRoomInvite()">🔗 邀请好友</button>
+              <button type="button" class="btn btn-sm btn-pink" onclick="App.leaveCoopRoom()">🚪 退出房间</button>
             </div>
           </div>
 
-          <div class="section-h" style="margin-top:4px;">
-            <span>👥 房间内鲸鱼娘小队（${allMembers.length} 人在线）</span>
+          <div class="room-quick-cfg">
+            <div class="room-cfg-row">
+              <span class="room-cfg-label">🗺️ 海域</span>
+              ${regularMaps.map(m => `
+                <button type="button" class="room-cfg-chip ${m.id === mapObj.id ? 'active' : ''}" ${!st.isHost ? 'disabled' : ''} onclick="App.selectMap('${m.id}')">${m.name}</button>
+              `).join('')}
+            </div>
+            <div class="room-cfg-row">
+              <span class="room-cfg-label">⚔️ 难度</span>
+              ${DIFFICULTIES.map(d => `
+                <button type="button" class="room-cfg-chip ${d.id === diffObj.id ? 'active' : ''}" ${!st.isHost ? 'disabled' : ''} onclick="App.selectDifficulty('${d.id}')">${d.icon}${d.name}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="section-h" style="margin-top:2px;">
+            <span>👥 房间内鲸鱼娘小队（${allMembers.length} / ${st.maxMembers} 人）</span>
           </div>
           <div class="peer-grid">
             ${allMembers.map(m => {
@@ -1107,17 +1237,18 @@ const App = (() => {
                   </div>
                   <div style="flex:1;min-width:0;">
                     <div style="font-size:13.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-                      ${m.isHost ? '👑 ' : '🐳 '}${nameText(m.name)} · 战备${m.readiness ?? '待同步'}${m.gearTotal!=null && m.gearTotal!==m.readiness?'（原阶 '+m.gearTotal+'）':''}
+                      ${m.isHost ? '👑 ' : '🐳 '}${nameText(m.name)}
                     </div>
-                    <div style="font-size:11.5px;color:#475569;margin-top:2px;">🎀 ${s.name.split('（')[0]}</div>
-                    <div style="font-size:11.5px;color:#0369a1;font-weight:800;margin-top:2px;">${w.icon} ${w.name}</div>
+                    <div style="font-size:11.5px;color:#475569;margin-top:2px;">战备 ${m.readiness ?? '待同步'}${m.gearTotal!=null && m.gearTotal!==m.readiness?'（原阶 '+m.gearTotal+'）':''} · ${m.inRaid ? '⚔️ 战斗中' : '⏳ 备战中'}</div>
+                    <div style="font-size:11.5px;color:#0369a1;font-weight:800;margin-top:2px;">${w.icon} ${w.name} · 🎀 ${s.name.split('（')[0]}</div>
+                    ${st.isHost && !m.isSelf ? `<div style="margin-top:5px;"><button type="button" class="btn btn-sm btn-pink" style="padding:2px 8px;font-size:11px;" onclick="App.kickCoopPeer('${m.id}')">请离</button></div>` : ''}
                   </div>
                 </div>
               `;
             }).join('')}
           </div>
 
-          <div class="deploy-bar" style="margin-top:6px;">
+          <div class="deploy-bar" style="margin-top:4px;">
             <div style="font-size:14px;font-weight:900;">
               ${st.isHost ? '👑 房主发起全队同步空降' : '🐳 等待房主选择海域并出击'}
             </div>
@@ -1125,6 +1256,17 @@ const App = (() => {
           </div>
         </div>
       `}
+
+      <section class="duo-card">
+        <div class="duo-title">八人双排 <small>4 队 × 2 人</small></div>
+        <div>${mapObj.name} · ${diffObj.name} · 扩展海域 · ${mapObj.duration/60} 分钟 · 2 个撤离点</div>
+        ${mapObj.cornOnly?cornGateMarkup():''}
+        <p>可先在联机厅 2 人组队，也可单人直接匹配。等待 15 秒后随机难度人机补位。${mapObj.cornOnly?'敌方怪物只有糯玉米。':'小怪、豆包和利维坦同时出没，'}带回战利品仍需撤离。</p>
+        <button class="btn btn-gold" onclick="App.matchDuo()" ${st.inRoom && (!st.isHost || st.peers.length > 1) ? 'disabled' : ''}>${st.peers.length > 1 ? '双排最多两人' : st.inRoom && !st.isHost ? '等待房主匹配' : st.peers.length ? '双人组队匹配' : '单人匹配队友'}</button>
+      </section>
+      ${cornEntrySection(true)}
+      ${warningOptions()}
+      ${readinessPanel(diffObj)}
     `;
   }
 
@@ -1388,6 +1530,9 @@ const App = (() => {
     const bar=document.querySelector('.nav-tabs');
     if (bar && getComputedStyle(bar).position==='sticky' && bar.getBoundingClientRect().top<=1)
       bar.parentElement.scrollIntoView({block:'start'});
+    if (t === 'coop' && typeof Net !== 'undefined' && Net.refreshHall) {
+      Net.refreshHall();
+    }
     if (t === 'cloud' && !lbLoading) {
       loadLeaderboard(lbSortBy, true);
     }
@@ -1674,42 +1819,252 @@ const App = (() => {
     renderLobby();
   }
 
-  function createCoopRoom() {
+  function setHallFilter(filter) {
+    SFX.uiClick();
+    hallFilter = ['all', 'open', 'waiting'].includes(filter) ? filter : 'all';
+    refreshHallListDOM();
+  }
+
+  function refreshHallRooms() {
+    SFX.uiClick();
+    if (typeof Net !== 'undefined' && Net.refreshHall) {
+      Net.refreshHall();
+      showToast('🔄 正在刷新联机厅房间列表...', 'info', 1200);
+    }
+  }
+
+  function pickRoomCap(cap) {
+    SFX.uiClick();
+    const st = typeof Net !== 'undefined' ? Net.getStatus() : { peers: [] };
+    const minCap = roomFormMode === 'edit' ? Math.max(2, (st.peers?.length || 0) + 1) : 2;
+    roomFormCap = Math.max(minCap, Math.min(4, Number(cap) || 4));
+    const group = $('roomCapGroup');
+    if (group) {
+      group.querySelectorAll('button[data-cap]').forEach(btn => {
+        const v = Number(btn.dataset.cap);
+        btn.classList.toggle('btn-primary', v === roomFormCap);
+        btn.disabled = v < minCap;
+      });
+    }
+  }
+
+  function previewRoomForm() {
+    const passEl = $('roomPassInput');
+    const hintEl = $('roomPassModeHint');
+    if (!passEl || !hintEl) return;
+    const hasPass = passEl.value.trim().length > 0;
+    hintEl.className = 'room-mode-hint ' + (hasPass ? 'is-locked' : 'is-open');
+    hintEl.textContent = hasPass
+      ? '🔒 加密房间：其他玩家在联机厅加入时必须输入此密码'
+      : '🔓 公开房间：任何玩家都能在联机厅一键直接进入';
+  }
+
+  function openCreateRoomModal(editMode = false) {
     SFX.uiClick();
     if (typeof Net === 'undefined') return;
-    const code = Net.createRoom({
+    if (RaidEngine.isRunning() || DuoQueue.busy()) {
+      showToast('请先结束当前对局或取消匹配', 'warn');
+      return;
+    }
+    const dlg = $('createRoomDialog');
+    if (!dlg) return;
+    const st = Net.getStatus();
+    roomFormMode = (editMode && st.inRoom && st.isHost) ? 'edit' : 'create';
+    const titleEl = $('createRoomTitle');
+    const submitEl = $('createRoomSubmitBtn');
+    const nameEl = $('roomNameInput');
+    const passEl = $('roomPassInput');
+
+    if (roomFormMode === 'edit') {
+      if (titleEl) titleEl.textContent = '⚙️ 修改房间设置';
+      if (submitEl) submitEl.textContent = '💾 保存设置';
+      if (nameEl) nameEl.value = st.roomName || '';
+      if (passEl) {
+        passEl.value = st.hasPassword ? hostPlainPassword : '';
+        passEl.placeholder = st.hasPassword ? '清空可改为公开房，或输入新密码' : '不填 = 公开房（谁都可以直接进）';
+      }
+      roomFormCap = st.maxMembers || 4;
+    } else {
+      if (titleEl) titleEl.textContent = '➕ 创建联机房间';
+      if (submitEl) submitEl.textContent = '🚀 创建并进入';
+      if (nameEl) nameEl.value = '';
+      if (passEl) {
+        passEl.value = '';
+        passEl.placeholder = '不填 = 公开房（谁都可以直接进）';
+      }
+      roomFormCap = 4;
+    }
+    pickRoomCap(roomFormCap);
+    previewRoomForm();
+    if (!dlg.open) dlg.showModal();
+    if (nameEl) nameEl.focus();
+  }
+
+  function submitRoomForm() {
+    SFX.uiClick();
+    if (typeof Net === 'undefined') return;
+    const nameRaw = ($('roomNameInput')?.value || '').trim();
+    const passRaw = ($('roomPassInput')?.value || '').trim();
+    const dlg = $('createRoomDialog');
+
+    if (roomFormMode === 'edit') {
+      const st = Net.getStatus();
+      if (!st.inRoom || !st.isHost) {
+        if (dlg?.open) dlg.close();
+        return;
+      }
+      const keepOldPass = st.hasPassword && !hostPlainPassword && !passRaw;
+      const patch = {
+        name: nameRaw || st.roomName,
+        maxMembers: roomFormCap,
+      };
+      if (!keepOldPass) {
+        patch.password = passRaw;
+        hostPlainPassword = passRaw;
+      }
+      Net.updateRoomMeta(patch);
+      if (dlg?.open) dlg.close();
+      showToast(passRaw ? '🔒 房间设置已更新（密码房）' : '🔓 房间设置已更新（公开房）', 'good', 2200);
+      renderLobby();
+      return;
+    }
+
+    hostPlainPassword = passRaw;
+    Net.createRoom({
       mapId: save.selectedMapId,
       difficultyId: save.selectedDifficultyId || 'normal',
+      name: nameRaw,
+      password: passRaw,
+      maxMembers: roomFormCap,
     });
+    if (dlg?.open) dlg.close();
+    const st = Net.getStatus();
+    activeTab = 'coop';
     mascotMood = 'cheer';
-    mascotLine = `联机房间【${code}】已创建！把房间号发给朋友就能一起搜打撤啦～🐳✨`;
-    showToast(`🌐 已创建联机房间【${code}】！等待好友加入...`, 'good', 2800);
+    mascotLine = st.hasPassword
+      ? `私密房间「${st.roomName}」已创建！把密码告诉好友就能一起搜打撤啦～🔒🐳`
+      : `公开房间「${st.roomName}」已挂上联机厅！谁都可以直接进来并肩作战啦～🔓✨`;
+    showToast(
+      st.hasPassword
+        ? `🔒 已创建密码房间「${st.roomName}」，已展示在联机厅！`
+        : `🔓 已创建公开房间「${st.roomName}」，所有玩家均可一键加入！`,
+      'good',
+      2800
+    );
     renderLobby();
   }
 
-  function joinCoopRoom(code) {
+  function tryJoinHallRoom(roomId) {
     SFX.uiClick();
     if (typeof Net === 'undefined') return;
-    const clean = String(code || '').trim();
-    if (!clean) {
-      showToast('请先输入 4~8 位房间号哦～', 'warn');
+    const clean = String(roomId || '').trim().toUpperCase();
+    if (!clean) return;
+    const rooms = Net.getHallRooms ? Net.getHallRooms() : [];
+    const room = rooms.find(r => r.roomId === clean);
+    if (!room) {
+      showToast('该房间已关闭或离线，已为你刷新联机厅', 'warn', 2200);
+      if (Net.refreshHall) Net.refreshHall();
       return;
     }
-    Net.joinRoom(clean, false, {
-      mapId: save.selectedMapId,
-      difficultyId: save.selectedDifficultyId || 'normal',
+    if (room.memberCount >= room.maxMembers) {
+      showToast('该房间人数已满，换个房间试试吧～', 'warn', 2200);
+      return;
+    }
+    if (room.hasPassword) {
+      pendingPassRoomId = room.roomId;
+      const m = MAPS.find(x => x.id === room.mapId) || MAPS[0];
+      const d = DIFFICULTIES.find(x => x.id === room.difficultyId) || DIFFICULTIES[1];
+      const infoEl = $('roomPassTargetInfo');
+      if (infoEl) {
+        infoEl.innerHTML = `
+          <div><strong>🔒 ${nameText(room.name)}</strong></div>
+          <div>👑 房主：${nameText(room.hostName)} · 🗺️ ${m.name} · ${d.icon}${d.name} · 👥 ${room.memberCount}/${room.maxMembers}人</div>
+        `;
+      }
+      const errEl = $('joinPassError');
+      if (errEl) errEl.textContent = '';
+      const passEl = $('joinPassInput');
+      if (passEl) passEl.value = '';
+      const dlg = $('roomPassDialog');
+      if (dlg && !dlg.open) dlg.showModal();
+      if (passEl) passEl.focus();
+      return;
+    }
+
+    hostPlainPassword = '';
+    Net.joinRoom(room.roomId, false, {
+      mapId: room.mapId || save.selectedMapId,
+      difficultyId: room.difficultyId || save.selectedDifficultyId || 'normal',
+    }, {
+      name: room.name,
+      hasPassword: false,
+      maxMembers: room.maxMembers,
     });
+    activeTab = 'coop';
     mascotMood = 'sparkle';
-    mascotLine = `已加入联机房间【${clean.toUpperCase()}】！正在和队友建立深海声呐连接～🐳`;
-    showToast(`🔑 正在加入房间【${clean.toUpperCase()}】...`, 'info', 2200);
+    mascotLine = `已加入公开房间「${room.name}」！正在和队友建立深海声呐连接～🐳`;
+    showToast(`🚀 正在进入「${room.name}」...`, 'good', 2000);
     renderLobby();
+  }
+
+  function submitJoinPassword() {
+    SFX.uiClick();
+    if (typeof Net === 'undefined' || !pendingPassRoomId) return;
+    const passEl = $('joinPassInput');
+    const errEl = $('joinPassError');
+    const pass = (passEl?.value || '').trim();
+    if (!pass) {
+      if (errEl) errEl.textContent = '请先输入房间密码';
+      if (passEl) passEl.focus();
+      return;
+    }
+    const rooms = Net.getHallRooms ? Net.getHallRooms() : [];
+    const room = rooms.find(r => r.roomId === pendingPassRoomId);
+    if (room && Net.verifyRoomPassword && !Net.verifyRoomPassword(pendingPassRoomId, pass)) {
+      if (errEl) errEl.textContent = '❌ 密码错误，请核对后重新输入';
+      if (passEl) { passEl.select(); passEl.focus(); }
+      return;
+    }
+    const dlg = $('roomPassDialog');
+    if (dlg?.open) dlg.close();
+    hostPlainPassword = '';
+    const targetId = pendingPassRoomId;
+    pendingPassRoomId = '';
+    Net.joinRoom(targetId, false, {
+      mapId: room?.mapId || save.selectedMapId,
+      difficultyId: room?.difficultyId || save.selectedDifficultyId || 'normal',
+    }, {
+      password: pass,
+      name: room?.name,
+      hasPassword: true,
+      maxMembers: room?.maxMembers || 4,
+    });
+    activeTab = 'coop';
+    mascotMood = 'sparkle';
+    mascotLine = `密码验证通过，已加入房间「${room?.name || '好友小队'}」！🐳✨`;
+    showToast(`🔓 验证通过，正在进入「${room?.name || '好友房间'}」...`, 'good', 2200);
+    renderLobby();
+  }
+
+  function kickCoopPeer(peerId) {
+    SFX.uiClick();
+    if (typeof Net === 'undefined' || !Net.kickPeer) return;
+    if (Net.kickPeer(peerId)) {
+      showToast('已将该队员请出房间', 'info', 1800);
+      renderLobby();
+    }
+  }
+
+  function createCoopRoom() {
+    openCreateRoomModal(false);
   }
 
   function leaveCoopRoom() {
     SFX.uiClick();
     if (typeof Net === 'undefined') return;
+    hostPlainPassword = '';
     Net.leaveRoom(false);
-    showToast('🚪 已退出联机房间，切回单人模式', 'info', 1800);
+    showToast('🚪 已退出联机房间，返回联机厅', 'info', 1800);
     renderLobby();
   }
 
@@ -1718,22 +2073,24 @@ const App = (() => {
     if (typeof Net === 'undefined') return;
     const st = Net.getStatus();
     if (!st.inRoom) return;
-    let inviteText = `🐳 来《鲸渊搜打撤》和我组队摸大红！联机房间号：${st.roomCode}`;
+    const modeLabel = st.hasPassword ? '🔒 密码房（需向房主获取密码）' : '🔓 公开房（点链接直接进）';
+    let inviteText = `🐳 来《鲸渊搜打撤》和我组队摸大红！联机厅房间「${st.roomName || (st.myName + '的小队')}」· ${modeLabel}`;
     try {
       if (location.protocol.startsWith('http')) {
         const u = new URL(location.href);
-        u.searchParams.set('room', st.roomCode);
-        inviteText += `  点链接直接进房：${u.toString()}`;
+        u.searchParams.delete('room');
+        u.searchParams.set('join', st.roomCode);
+        inviteText += `  直达链接：${u.toString()}`;
       }
     } catch {}
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(inviteText).then(() => {
-        showToast(`📋 已复制邀请口令（房间号 ${st.roomCode}），快发给朋友吧！`, 'good', 2600);
+        showToast(`🔗 已复制房间「${st.roomName || '小队'}」邀请链接，快发给朋友吧！`, 'good', 2600);
       }).catch(() => {
-        showToast(`房间号：${st.roomCode}（直接告诉朋友输入即可）`, 'good', 2600);
+        showToast(`请让朋友在「联机厅」找到「${st.roomName || '你的小队'}」直接进入！`, 'good', 2600);
       });
     } else {
-      showToast(`房间号：${st.roomCode}（直接告诉朋友输入即可）`, 'good', 2600);
+      showToast(`请让朋友在「联机厅」找到「${st.roomName || '你的小队'}」直接进入！`, 'good', 2600);
     }
   }
 
@@ -1880,6 +2237,9 @@ const App = (() => {
     if($('artDialog').open) $('artDialog').close();
     if($('galleryDialog').open) $('galleryDialog').close();
     if($('onlineDialog')?.open) $('onlineDialog').close();
+    if($('createRoomDialog')?.open) $('createRoomDialog').close();
+    if($('roomPassDialog')?.open) $('roomPassDialog').close();
+    if (!netSt.inRoom && typeof Net !== 'undefined' && Net.stopHall) Net.stopHall();
     if (hudEditing) closeHudCustomizer(false);
     applyHudLayout();
     announceEntry();
@@ -1932,6 +2292,7 @@ const App = (() => {
       onRaidEnd: handleRaidEnd,
     });
     if (typeof Presence !== 'undefined' && Presence.pulse) Presence.pulse(false);
+    if (netSt.inRoom && typeof Net !== 'undefined' && Net.announceHall) Net.announceHall();
   }
 
   function setText(el, val) {
@@ -2381,6 +2742,13 @@ const App = (() => {
     Music.play("harbor");
     SFX.uiClick();
     if (typeof Presence !== 'undefined' && Presence.pulse) Presence.pulse(false);
+    if (typeof Net !== 'undefined') {
+      if (Net.startHall) Net.startHall();
+      if (Net.getStatus().inRoom) {
+        Net.sendHello(true);
+        if (Net.announceHall) Net.announceHall();
+      }
+    }
     renderLobby();
   }
 
@@ -2897,6 +3265,18 @@ const App = (() => {
         onPool: DuoQueue.receive,
         onParty: DuoQueue.party,
         onArena: RaidEngine.onNetMessage,
+        onHallChange(rooms) {
+          if (!RaidEngine.isRunning() && !RaidEngine.isSettling() && $('resultModal').classList.contains('hidden')) {
+            refreshHallListDOM(rooms);
+          }
+        },
+        onJoinDenied(reason) {
+          hostPlainPassword = '';
+          showToast('🔒 ' + (reason || '无法加入该房间'), 'warn', 2800);
+          if (!RaidEngine.isRunning() && !RaidEngine.isSettling()) {
+            renderLobby();
+          }
+        },
         onRoomChange(st) {
           if (!st.isHost && st.roomConfig) {
             if (st.roomConfig.mapId) save.selectedMapId = st.roomConfig.mapId;
@@ -2904,7 +3284,8 @@ const App = (() => {
           }
           if (!RaidEngine.isRunning() && !RaidEngine.isSettling() && $('resultModal').classList.contains('hidden')) {
             const activeEl = document.activeElement;
-            if (!activeEl || activeEl.tagName !== 'INPUT') {
+            const modalOpen = $('createRoomDialog')?.open || $('roomPassDialog')?.open || $('renameDialog')?.open;
+            if (!modalOpen && (!activeEl || activeEl.tagName !== 'INPUT')) {
               renderLobby();
             }
           }
@@ -2922,15 +3303,17 @@ const App = (() => {
         },
       });
 
-      // 检测 URL ?room=XXXX 参数自动加入房间
+      // 启动联机厅实时房间发现
+      if (Net.startHall) Net.startHall();
+
+      // 检测邀请链接 ?join=...（兼容旧 ?room=...）
       try {
         const params = new URLSearchParams(location.search);
-        const autoRoom = params.get('room');
-        if (autoRoom) {
-          Net.joinRoom(autoRoom, false, {
-            mapId: save.selectedMapId,
-            difficultyId: save.selectedDifficultyId || 'normal',
-          });
+        const inviteId = (params.get('join') || params.get('room') || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16);
+        if (inviteId) {
+          pendingUrlJoinRoom = inviteId;
+          activeTab = 'coop';
+          showToast('🏛️ 正在联机厅定位受邀房间...', 'info', 2200);
         }
       } catch {}
     }
@@ -3350,7 +3733,15 @@ const App = (() => {
       DuoQueue.start(normalMap().id, save.selectedDifficultyId || 'normal', showToast);
     },
     createCoopRoom,
-    joinCoopRoom,
+    openCreateRoomModal,
+    previewRoomForm,
+    pickRoomCap,
+    submitRoomForm,
+    setHallFilter,
+    refreshHallRooms,
+    tryJoinHallRoom,
+    submitJoinPassword,
+    kickCoopPeer,
     leaveCoopRoom,
     copyRoomInvite,
     inspectArt,exhibit,previewSkin,shareCabinet,

@@ -50,7 +50,7 @@
       <section class="main-col">
         <nav class="nav-tabs">
           <button class="tab-btn active" data-tab="deploy" onclick="App.setTab('deploy')">🗺️ 海域出击</button>
-          <button class="tab-btn" data-tab="coop" id="coopTabBtn" onclick="App.setTab('coop')">🌐 好友联机</button>
+          <button class="tab-btn" data-tab="coop" id="coopTabBtn" onclick="App.setTab('coop')">🏛️ 联机厅</button>
           <button class="tab-btn" data-tab="stash" onclick="App.setTab('stash')">📦 仓库变现</button>
           <button class="tab-btn" data-tab="shop" onclick="App.setTab('shop')">🛒 装备补给</button>
           <button class="tab-btn" data-tab="skins" onclick="App.setTab('skins')">🎀 英雄换装</button>
@@ -292,6 +292,58 @@
     <div id="onlineDialogBody"></div>
   </dialog>
 
+  <dialog class="modal-card room-dialog" id="createRoomDialog" aria-labelledby="createRoomTitle">
+    <div class="section-h" style="margin-bottom:8px;">
+      <strong id="createRoomTitle" style="font-size:17px;">➕ 创建联机房间</strong>
+      <button type="button" class="btn btn-sm" onclick="document.getElementById('createRoomDialog').close()">关闭</button>
+    </div>
+    <div class="room-form">
+      <label class="room-field">
+        <span>房间名称 <small>（选填，最多 16 字）</small></span>
+        <input id="roomNameInput" type="text" maxlength="16" autocomplete="off" spellcheck="false"
+               placeholder="留空默认使用「你的昵称的小队」" />
+      </label>
+      <label class="room-field">
+        <span>房间密码 <small>（选填，最多 12 位）</small></span>
+        <input id="roomPassInput" type="text" maxlength="12" autocomplete="off" spellcheck="false"
+               placeholder="不填 = 公开房（谁都可以直接进）" oninput="App.previewRoomForm()" />
+      </label>
+      <div id="roomPassModeHint" class="room-mode-hint is-open">🔓 公开房间：任何玩家都能在联机厅一键直接进入</div>
+      <div class="room-field">
+        <span>房间人数上限</span>
+        <div class="room-cap-group" id="roomCapGroup" role="group" aria-label="人数上限">
+          <button type="button" class="btn btn-sm" data-cap="2" onclick="App.pickRoomCap(2)">2 人 · 双排</button>
+          <button type="button" class="btn btn-sm" data-cap="3" onclick="App.pickRoomCap(3)">3 人小队</button>
+          <button type="button" class="btn btn-sm btn-primary" data-cap="4" onclick="App.pickRoomCap(4)">4 人满编</button>
+        </div>
+      </div>
+      <div class="room-form-actions">
+        <button type="button" class="btn" onclick="document.getElementById('createRoomDialog').close()">取消</button>
+        <button type="button" class="btn btn-green" id="createRoomSubmitBtn" onclick="App.submitRoomForm()">🚀 创建并进入</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="modal-card room-dialog" id="roomPassDialog" aria-labelledby="roomPassTitle">
+    <div class="section-h" style="margin-bottom:8px;">
+      <strong id="roomPassTitle" style="font-size:17px;">🔒 输入房间密码</strong>
+      <button type="button" class="btn btn-sm" onclick="document.getElementById('roomPassDialog').close()">关闭</button>
+    </div>
+    <div id="roomPassTargetInfo" class="room-target-info"></div>
+    <div class="room-form">
+      <label class="room-field">
+        <span>请输入房主设置的密码</span>
+        <input id="joinPassInput" type="password" maxlength="12" autocomplete="off" spellcheck="false"
+               placeholder="输入房间密码" onkeydown="if(event.key==='Enter') App.submitJoinPassword()" />
+      </label>
+      <div id="joinPassError" class="room-pass-error" role="status"></div>
+      <div class="room-form-actions">
+        <button type="button" class="btn" onclick="document.getElementById('roomPassDialog').close()">取消</button>
+        <button type="button" class="btn btn-primary" onclick="App.submitJoinPassword()">🔑 验证并加入</button>
+      </div>
+    </div>
+  </dialog>
+
   <dialog class="modal-card" id="renameDialog" aria-labelledby="renameTitle">
     <h2 id="renameTitle">更改特工昵称</h2>
     <p>大厅、联机和排行榜共用昵称。云端同步后其他玩家可见，登录仍用原账号。</p>
@@ -391,8 +443,8 @@
           难度越高，怪物的血量、伤害、射速与数量越强，但<strong>大金/大红爆率</strong>、<strong>宝物综合估值</strong>以及中心金库额外刷新的<strong>蓝鲸保险柜数量</strong>都会大幅提升！换装皮肤会在大厅立绘与局内小人同步变身。
         </div>
         <div style="padding:10px 12px;border-radius:14px;background:#ecfdf5;border:1.8px solid #a7f3d0;">
-          <div style="font-weight:900;color:#047857;margin-bottom:4px;">🌐 好友实时联机说明</div>
-          <strong>八人双排</strong>：好友联机中可单排或两人组队。相同海域和难度进入同一匹配池，四队各两人。青色为队友，红色为对手，队友免伤。击败对手后仍须撤离。<br/>无论通过 Cloudflare Pages 网址还是直接发 HTML 单文件给朋友，只要在「🌐 好友联机」里输入相同的 <strong>4 位房间号</strong>，即可同步空降同一片海域：实时看到队友走位/换装/射击、协同击杀利维坦 Boss、手快抢蓝鲸保险柜大红！
+          <div style="font-weight:900;color:#047857;margin-bottom:4px;">🏛️ 联机厅与好友组队说明</div>
+          <strong>八人双排</strong>：在「🏛️ 联机厅」可单排或两人组队。相同海域和难度进入同一匹配池，四队各两人。青色为队友，红色为对手，队友免伤。击败对手后仍须撤离。<br/>打开「🏛️ 联机厅」即可实时浏览全服开放房间，无需记忆房间号！创建房间时可自由设置<strong>房间名称</strong>与<strong>房间密码</strong>——不设密码为<strong>🔓 公开房</strong>，谁都可以一键进入；设置密码为<strong>🔒 私密房</strong>，仅输入正确密码的好友可进入。房主可在房内直接切换海域与难度，同步空降并肩搜打撤！
         </div>
       </div>
     </div>

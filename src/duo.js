@@ -29,7 +29,7 @@ const DuoQueue = (() => {
     const cornMap=typeof CornValley!=='undefined'&&mapId===CornValley.id;
     if(cornMap&&(!cornWorn||Net.getStatus().peers.some(p=>p.cornCharm!==true)))return toast('所有真人队员都需要佩戴玉米棒饰品','warn');
     soloRoom = !Net.getStatus().inRoom;
-    if (soloRoom) Net.createRoom({mapId,difficultyId});
+    if (soloRoom) Net.createRoom({mapId,difficultyId,hidden:true});
     const st = Net.getStatus();
     if (!st.isHost || st.peers.length > 1 || st.peers.some(p => p.inRaid)) {
       toast('请由房主发起，队伍限 1～2 名在大厅的玩家','warn');

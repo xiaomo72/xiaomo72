@@ -23,6 +23,7 @@
         </div>
       </div>
       <div class="top-stats">
+        <span id="onlinePill" class="pill pill-online" role="button" tabindex="0" title="查看全服实时在线人数与最后在线时间" onclick="App.openOnlineModal()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();App.openOnlineModal()}"><span class="online-dot"></span><span id="topOnlineText">在线 1人</span></span>
         <span class="pill pill-money">🪙 <span id="topMoney">¥0</span></span>
         <span class="pill">📦 仓库 <span id="topStashVal">¥0</span></span>
         <span class="pill">🏆 撤离 <span id="topExtracts">0/0</span></span>
@@ -273,6 +274,16 @@
   <dialog class="modal-card gallery-dialog" id="galleryDialog">
     <div class="section-h"><strong id="galleryOwner">公开收藏柜</strong><button class="btn btn-sm" onclick="this.closest('dialog').close()">关闭</button></div>
     <div id="galleryBody"></div>
+  </dialog>
+  <dialog class="modal-card online-dialog" id="onlineDialog" aria-labelledby="onlineDialogTitle" onclick="if(event.target===this)this.close()">
+    <div class="section-h" style="margin-bottom:8px;">
+      <strong id="onlineDialogTitle">🌐 服务器实时在线与最后在线</strong>
+      <div style="display:flex;gap:6px;">
+        <button class="btn btn-sm btn-primary" onclick="App.refreshOnlineModal()">🔄 刷新</button>
+        <button class="btn btn-sm" onclick="this.closest('dialog').close()">关闭</button>
+      </div>
+    </div>
+    <div id="onlineDialogBody"></div>
   </dialog>
 
   <dialog class="modal-card" id="renameDialog" aria-labelledby="renameTitle">

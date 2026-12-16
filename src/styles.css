@@ -2212,3 +2212,147 @@ body:not(.compact-landscape) .singerHome #mascotSpeech{margin:8px 0;font-size:12
 #diva .dvHead [data-act=zoom]{color:#ffebbd;border:1px solid #ebcb8688;margin-left:auto;margin-right:6px;padding:4px 10px}
 #diva .dvHead button[hidden]{display:none}
 @media(max-width:380px){#diva .dvHead{letter-spacing:1px;font-size:11px;gap:3px}#diva .dvHead button{font-size:11px;padding:4px 8px}}
+
+/* ==================== 服务器实时在线人数 & 最后在线状态 ==================== */
+.pill-online {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: linear-gradient(135deg, #ecfdf5, #d1fae5);
+  color: #065f46 !important;
+  border-color: #10b981;
+  cursor: pointer;
+  transition: transform 0.1s ease, box-shadow 0.15s ease;
+}
+.pill-online:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.35);
+}
+.pill-online:active { transform: translateY(1px); }
+.online-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.28), 0 0 8px #10b981;
+  flex-shrink: 0;
+  animation: onlinePulse 2s ease-in-out infinite;
+}
+@keyframes onlinePulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.6; transform: scale(1.22); }
+}
+
+.presence-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #475569;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  padding: 1.5px 7px;
+  margin-top: 3px;
+  white-space: nowrap;
+}
+.presence-tag.is-online {
+  color: #047857;
+  background: #ecfdf5;
+  border-color: #6ee7b7;
+}
+.presence-tag.is-raid {
+  color: #b45309;
+  background: #fffbeb;
+  border-color: #fcd34d;
+}
+
+.online-dialog {
+  width: min(94vw, 520px);
+  margin: auto;
+  color: var(--ink);
+  background: linear-gradient(170deg, #f0f9ff 0%, #ffffff 42%);
+}
+.online-dialog::backdrop { background: rgba(6, 26, 62, 0.68); }
+.online-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: 15px;
+  background: linear-gradient(120deg, #0c2c52, #0f5675 72%, #0d7477);
+  color: #f0fdfa;
+  border: 2px solid #55dfda;
+  margin-bottom: 12px;
+}
+.online-hero-num {
+  font-size: 26px;
+  font-weight: 900;
+  color: #8dfff0;
+  line-height: 1.1;
+}
+.online-hero-meta {
+  font-size: 12px;
+  color: #cffafe;
+  font-weight: 700;
+}
+.online-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 12px;
+}
+.online-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 10px;
+  border-radius: 13px;
+  border: 1.8px solid #cbd5e1;
+  background: #ffffff;
+}
+.online-item.is-me {
+  background: linear-gradient(90deg, #eff6ff, #ecfdf5);
+  border-color: #38bdf8;
+}
+.online-avatar {
+  width: 38px;
+  height: 40px;
+  flex-shrink: 0;
+}
+.online-info {
+  flex: 1;
+  min-width: 0;
+}
+.online-name {
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.online-sub {
+  font-size: 11px;
+  color: #64748b;
+  font-weight: 700;
+}
+.server-live-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 11px;
+  border-radius: 13px;
+  background: linear-gradient(90deg, #ecfdf5, #f0f9ff);
+  border: 1.8px solid #6ee7b7;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #065f46;
+}
+

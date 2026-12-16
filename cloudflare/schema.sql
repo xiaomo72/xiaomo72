@@ -15,9 +15,22 @@ CREATE TABLE IF NOT EXISTS players (
   extracts INTEGER DEFAULT 0,
   kills INTEGER DEFAULT 0,
   discovered_count INTEGER DEFAULT 0,
-  updated_at INTEGER NOT NULL
+  updated_at INTEGER NOT NULL,
+  last_seen_at INTEGER DEFAULT 0
 );
 
 CREATE INDEX IF NOT EXISTS idx_players_wealth ON players(total_wealth DESC);
 CREATE INDEX IF NOT EXISTS idx_players_best_run ON players(best_run DESC);
 CREATE INDEX IF NOT EXISTS idx_players_discovered ON players(discovered_count DESC);
+CREATE INDEX IF NOT EXISTS idx_players_last_seen ON players(last_seen_at DESC);
+
+CREATE TABLE IF NOT EXISTS presence (
+  client_id TEXT PRIMARY KEY,
+  username TEXT DEFAULT '',
+  nickname TEXT DEFAULT '',
+  skin_id TEXT DEFAULT 'azure',
+  status TEXT DEFAULT 'lobby',
+  last_seen INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_presence_last_seen ON presence(last_seen DESC);

@@ -867,7 +867,10 @@ const App = (() => {
     panel.innerHTML = `
       <div class="section-h" style="flex-wrap:wrap;">
         <span>🌐 好友联机房间</span>
-        <button class="btn btn-sm" onclick="App.openRename()">改名 · ${formatMoney(RENAME_FEE)}</button>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          <span id="coopOnlineBadge" class="pill pill-online" role="button" tabindex="0" onclick="App.openOnlineModal()"><span class="online-dot"></span>全服在线 ${presenceSnap().onlineCount} 人</span>
+          <button class="btn btn-sm" onclick="App.openRename()">改名 · ${formatMoney(RENAME_FEE)}</button>
+        </div>
       </div>
 
       ${warningOptions()}
@@ -990,12 +993,21 @@ const App = (() => {
         </div>
       </div>
 
+      <div class="server-live-bar" style="margin-top:10px;">
+        <span id="cloudOnlineBadge" style="display:inline-flex;align-items:center;gap:6px;">
+          <span class="online-dot"></span>
+          <span>服务器实时在线：<strong>${presenceSnap().onlineCount}</strong> 人（大厅 ${presenceSnap().lobbyCount} · 战斗 ${presenceSnap().raidCount}）</span>
+        </span>
+        <button class="btn btn-sm btn-green" onclick="App.openOnlineModal()">👥 查看在线名单</button>
+      </div>
+
       <div class="section-h" style="margin-top:12px;flex-wrap:wrap;">
         <span>🏆 全服特工排行榜</span>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button class="btn btn-sm ${lbSortBy === 'wealth' ? 'btn-gold' : ''}" onclick="App.loadLeaderboard('wealth')">💰 总资产榜</button>
           <button class="btn btn-sm ${lbSortBy === 'bestRun' ? 'btn-gold' : ''}" onclick="App.loadLeaderboard('bestRun')">🔥 最高撤离</button>
           <button class="btn btn-sm ${lbSortBy === 'discovered' ? 'btn-gold' : ''}" onclick="App.loadLeaderboard('discovered')">📖 图鉴榜</button>
+          <button class="btn btn-sm ${lbSortBy === 'active' ? 'btn-gold' : ''}" onclick="App.loadLeaderboard('active')">🕒 最近在线</button>
           <button class="btn btn-sm btn-primary" onclick="App.loadLeaderboard('${lbSortBy}')">🔄 刷新</button>
         </div>
       </div>
@@ -1022,7 +1034,10 @@ const App = (() => {
                   </div>
                   <div style="flex:1;min-width:0;">
                     <div class="lb-name">${nameText(displayName)}${isMe ? ' (我)' : ''}</div>
-                    <button class="visit-btn" onclick="App.visitRank(${index})">看展柜 ›</button>
+                    <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:2px 0;">
+                      ${renderPresenceBadge(r.username, r.lastSeenAt || r.updatedAt || 0, !!r.online, r.status)}
+                      <button class="visit-btn" onclick="App.visitRank(${index})">看展柜 ›</button>
+                    </div>
                     <div style="font-size:11px;color:#64748b;">撤离 ${r.extracts} 次 · 击杀 ${r.kills}</div>
                   </div>
                   <div style="text-align:right;">
@@ -1467,6 +1482,7 @@ const App = (() => {
     }
     SFX.uiClick();
     if (typeof Net !== 'undefined') Net.sendHello(true);
+    if (kind === 'skin' && typeof Presence !== 'undefined' && Presence.pulse) Presence.pulse(false);
     persist();
     renderLobby();
   }
@@ -1596,6 +1612,7 @@ const App = (() => {
       }).catch(()=>showToast('昵称已在本地保存，排行榜同步失败，请到云档页上传','warn'));
     }
     SFX.uiClick();
+    if (typeof Presence !== 'undefined' && Presence.pulse) Presence.pulse(false);
     showToast('已改名为【'+name+'】 · 扣除 ' + formatMoney(RENAME_FEE) + ' 游戏币','good',2000);
   }
 
@@ -1654,6 +1671,7 @@ const App = (() => {
 
     if($('artDialog').open) $('artDialog').close();
     if($('galleryDialog').open) $('galleryDialog').close();
+    if($('onlineDialog')?.open) $('onlineDialog').close();
     if (hudEditing) closeHudCustomizer(false);
     applyHudLayout();
     announceEntry();
@@ -1704,6 +1722,7 @@ const App = (() => {
       },
       onRaidEnd: handleRaidEnd,
     });
+    if (typeof Presence !== 'undefined' && Presence.pulse) Presence.pulse(false);
   }
 
   function setText(el, val) {
@@ -2120,6 +2139,7 @@ const App = (() => {
   function returnLobby() {
     Music.play("harbor");
     SFX.uiClick();
+    if (typeof Presence !== 'undefined' && Presence.pulse) Presence.pulse(false);
     renderLobby();
   }
 
@@ -2683,6 +2703,17 @@ const App = (() => {
     const curH = getCurrentHero();
     mascotLine = (curH.lines && curH.lines[0]) || WHALE_LINES.lobby[0];
     renderLobby();
+    if (typeof Presence !== 'undefined' && Presence.start) {
+      Presence.start(() => {
+        const cs = typeof Cloud !== 'undefined' ? Cloud.getSession() : { loggedIn: false, username: '' };
+        return {
+          username: cs.loggedIn ? cs.username : '',
+          nickname: Net.myName,
+          skinId: save.equipped.skinId,
+          status: RaidEngine.isRunning() ? 'raid' : 'lobby',
+        };
+      }, syncOnlineUI);
+    }
     readNews();
     setInterval(readNews,25000);
     document.addEventListener('visibilitychange',readNews);
@@ -2693,6 +2724,171 @@ const App = (() => {
     if (!save.heroPicked && (!Cloud || !Cloud.getSession().loggedIn)) {
       openHeroPicker(false);
     }
+  }
+
+  function presenceSnap() {
+    if (typeof Presence !== 'undefined' && Presence.getSnapshot) {
+      return Presence.getSnapshot();
+    }
+    return { onlineCount: 1, raidCount: 0, lobbyCount: 1, list: [], recent: [], mode: 'pending', cloudSupported: false, serverNow: Date.now() };
+  }
+
+  function renderPresenceBadge(username, fallbackTs, serverOnline = false, serverStatus = 'offline') {
+    const info = typeof Presence !== 'undefined' && Presence.getUserPresence
+      ? Presence.getUserPresence(username, fallbackTs, serverOnline, serverStatus)
+      : { online: !!serverOnline, status: serverStatus, lastSeenAt: Number(fallbackTs) || 0 };
+    const text = typeof Presence !== 'undefined' && Presence.formatLastSeen
+      ? Presence.formatLastSeen(info.lastSeenAt, info.online, info.status)
+      : (info.online ? '当前在线' : '离线');
+    const exact = typeof Presence !== 'undefined' && Presence.formatExactTime
+      ? Presence.formatExactTime(info.lastSeenAt)
+      : '';
+    if (info.online) {
+      const cls = info.status === 'raid' ? 'presence-tag is-raid' : 'presence-tag is-online';
+      const dot = info.status === 'raid' ? '⚔️' : '🟢';
+      return `<span class="${cls}" title="${exact ? '活跃时间：' + exact : '当前在线'}">${dot} ${text}</span>`;
+    }
+    return `<span class="presence-tag" title="${exact ? '最后在线：' + exact : '暂无记录'}">🕒 最后在线：${text}</span>`;
+  }
+
+  function syncOnlineUI(snap = presenceSnap()) {
+    const topEl = $('topOnlineText');
+    if (topEl) topEl.textContent = `在线 ${snap.onlineCount}人`;
+    const coopBadge = $('coopOnlineBadge');
+    if (coopBadge) {
+      coopBadge.innerHTML = `<span class="online-dot"></span>全服在线 ${snap.onlineCount} 人`;
+    }
+    const cloudBadge = $('cloudOnlineBadge');
+    if (cloudBadge) {
+      cloudBadge.innerHTML = `<span class="online-dot"></span><span>服务器实时在线：<strong>${snap.onlineCount}</strong> 人（大厅 ${snap.lobbyCount} · 战斗 ${snap.raidCount}）</span>`;
+    }
+    const dlg = $('onlineDialog');
+    if (dlg && dlg.open) renderOnlineModal(snap);
+  }
+
+  function renderOnlineModal(snap = presenceSnap()) {
+    const body = $('onlineDialogBody');
+    if (!body) return;
+    const cs = typeof Cloud !== 'undefined' ? Cloud.getSession() : { loggedIn: false, username: '' };
+    const liveList = Array.isArray(snap.list) ? snap.list : [];
+    const recentMap = new Map();
+    const pushRecent = (row) => {
+      if (!row || !row.username) return;
+      const info = typeof Presence !== 'undefined' && Presence.getUserPresence
+        ? Presence.getUserPresence(row.username, row.lastSeenAt || row.updatedAt || 0, !!row.online, row.status)
+        : { online: !!row.online, status: row.status || 'offline', lastSeenAt: Number(row.lastSeenAt || row.updatedAt) || 0 };
+      const prev = recentMap.get(row.username);
+      if (!prev || info.lastSeenAt > prev.lastSeenAt || (info.online && !prev.online)) {
+        recentMap.set(row.username, {
+          username: row.username,
+          nickname: displayNickname(row.nickname, row.username),
+          skinId: row.skinId || 'azure',
+          lastSeenAt: info.lastSeenAt,
+          online: info.online,
+          status: info.status,
+        });
+      }
+    };
+    (snap.recent || []).forEach(pushRecent);
+    (lbRows || []).forEach(pushRecent);
+    liveList.forEach(item => {
+      if (item.username) pushRecent({ ...item, lastSeenAt: item.lastSeen, online: true });
+    });
+    const recentList = [...recentMap.values()]
+      .sort((a, b) => (b.online ? 1 : 0) - (a.online ? 1 : 0) || (b.lastSeenAt - a.lastSeenAt))
+      .slice(0, 25);
+
+    const modeTip = snap.mode === 'cloud'
+      ? '云端服务器实时统计 · 每 20 秒自动刷新'
+      : '实时频道在线统计 · 离线时间来自云端活跃记录';
+
+    body.innerHTML = `
+      <div class="online-hero">
+        <div>
+          <div class="online-hero-meta">当前服务器实时在线</div>
+          <div class="online-hero-num">${snap.onlineCount} <span style="font-size:14px;color:#e0f2fe;">人</span></div>
+        </div>
+        <div style="text-align:right;">
+          <div class="online-hero-meta">🏠 大厅中 ${snap.lobbyCount} 人 · ⚔️ 战斗中 ${snap.raidCount} 人</div>
+          <div style="font-size:11px;color:#a5f3fc;margin-top:3px;">${modeTip}</div>
+        </div>
+      </div>
+
+      <div class="section-h"><span>🟢 当前在线特工（${liveList.length}）</span></div>
+      ${liveList.length === 0 ? `<div style="font-size:12px;color:#64748b;padding:8px 0;">正在同步在线名单…</div>` : `
+        <div class="online-list">
+          ${liveList.map(u => {
+            const isMe = u.isSelf || (cs.loggedIn && u.username && cs.username === u.username);
+            const showName = isMe ? Net.myName : displayNickname(u.nickname, u.username || '游客特工');
+            const badge = u.status === 'raid'
+              ? '<span class="presence-tag is-raid">⚔️ 战斗中</span>'
+              : '<span class="presence-tag is-online">🟢 大厅中</span>';
+            return `
+              <div class="online-item ${isMe ? 'is-me' : ''}">
+                <div class="online-avatar">${Art.renderWhalePortraitSVG(u.skinId || 'azure', 'happy')}</div>
+                <div class="online-info">
+                  <div class="online-name">${nameText(showName)}${isMe ? ' (我)' : ''}${!u.username ? ' <small style="color:#64748b;font-weight:700;">游客</small>' : ''}</div>
+                  ${badge}
+                </div>
+                ${u.username ? `<button class="visit-btn" onclick="App.visitUser('${nameText(u.username)}')">看展柜 ›</button>` : ''}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `}
+
+      <div class="section-h"><span>🕒 玩家最后在线记录（${recentList.length}）</span></div>
+      ${recentList.length === 0 ? `<div style="font-size:12px;color:#64748b;padding:8px 0;">暂无历史记录，点「🔄 刷新」或去「☁️ 云档排行」拉取全服特工名单。</div>` : `
+        <div class="online-list">
+          ${recentList.map(u => {
+            const isMe = cs.loggedIn && cs.username === u.username;
+            const showName = isMe ? Net.myName : u.nickname;
+            const exact = typeof Presence !== 'undefined' && Presence.formatExactTime ? Presence.formatExactTime(u.lastSeenAt) : '';
+            return `
+              <div class="online-item ${isMe ? 'is-me' : ''}">
+                <div class="online-avatar">${Art.renderWhalePortraitSVG(u.skinId || 'azure', 'default')}</div>
+                <div class="online-info">
+                  <div class="online-name">${nameText(showName)}${isMe ? ' (我)' : ''}</div>
+                  <div>${renderPresenceBadge(u.username, u.lastSeenAt, u.online, u.status)}</div>
+                  ${!u.online && u.lastSeenAt ? `<div class="online-sub">${exact}</div>` : ''}
+                </div>
+                <button class="visit-btn" onclick="App.visitUser('${nameText(u.username)}')">看展柜 ›</button>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `}
+    `;
+  }
+
+  function openOnlineModal() {
+    if (RaidEngine.isRunning()) return;
+    SFX.uiClick();
+    const dlg = $('onlineDialog');
+    if (!dlg) return;
+    renderOnlineModal();
+    if (!dlg.open) dlg.showModal();
+    refreshOnlineModal(true);
+  }
+
+  async function refreshOnlineModal(silent = false) {
+    if (!silent) SFX.uiClick();
+    if (typeof Presence !== 'undefined' && Presence.refreshRecent) {
+      await Presence.refreshRecent();
+    }
+    const snap = presenceSnap();
+    if ((!snap.recent || snap.recent.length === 0) && typeof Cloud !== 'undefined') {
+      try {
+        const rows = await Cloud.fetchLeaderboard('active');
+        if (Array.isArray(rows) && rows.length) {
+          if (!lbRows) lbRows = rows;
+          else if (lbSortBy === 'active') lbRows = rows;
+          renderOnlineModal(presenceSnap());
+          return;
+        }
+      } catch {}
+    }
+    renderOnlineModal(presenceSnap());
   }
 
   function toggleHelpModal() {
@@ -2736,6 +2932,7 @@ const App = (() => {
       if (typeof Net !== 'undefined') Net.setName(displayNickname(save.nickname,res.username));
       const h = getCurrentHero();
       announceEntry();
+      if (typeof Presence !== 'undefined' && Presence.pulse) Presence.pulse(false);
       showToast(`🎉 注册成功！特工【${Net.myName}】携手【${h.name}】开启征程！`, 'good', 3000);
       renderLobby();
       loadLeaderboard(lbSortBy, true);
@@ -2759,6 +2956,7 @@ const App = (() => {
       }
       if (typeof Net !== 'undefined') Net.setName(displayNickname(save.nickname,res.username));
       announceEntry();
+      if (typeof Presence !== 'undefined' && Presence.pulse) Presence.pulse(false);
       showToast(`☁️ 登录成功！已恢复【${Net.myName}】的云端存档`, 'good', 2800);
       renderLobby();
       loadLeaderboard(lbSortBy, true);
@@ -2802,6 +3000,7 @@ const App = (() => {
     SFX.uiClick();
     Cloud.logout();
     lbRows=null;
+    if (typeof Presence !== 'undefined' && Presence.pulse) Presence.pulse(false);
     showToast('已退出云端账号（本地进度仍保留）', 'info', 2000);
     renderLobby();
   }
@@ -2814,7 +3013,18 @@ const App = (() => {
     if (activeTab === 'cloud') renderLobby();
     try {
       const rows = await Cloud.fetchLeaderboard(by);
-      if (request===lbRequest) lbRows=rows;
+      if (request===lbRequest) {
+        if (by === 'active' && Array.isArray(rows)) {
+          // 兼容尚未更新的旧版 Worker：前端再次按在线状态与最后活跃时间排序
+          lbRows = [...rows].sort((a, b) => {
+            const pa = typeof Presence !== 'undefined' ? Presence.getUserPresence(a.username, a.lastSeenAt || a.updatedAt || 0, !!a.online, a.status) : { online: !!a.online, lastSeenAt: a.lastSeenAt || a.updatedAt || 0 };
+            const pb = typeof Presence !== 'undefined' ? Presence.getUserPresence(b.username, b.lastSeenAt || b.updatedAt || 0, !!b.online, b.status) : { online: !!b.online, lastSeenAt: b.lastSeenAt || b.updatedAt || 0 };
+            return (pb.online ? 1 : 0) - (pa.online ? 1 : 0) || (pb.lastSeenAt - pa.lastSeenAt);
+          }).map((r, i) => ({ ...r, rank: i + 1 }));
+        } else {
+          lbRows = rows;
+        }
+      }
     } catch (err) {
       if (request!==lbRequest) return;
       lbError = err.message || '拉取排行榜失败';
@@ -2897,7 +3107,11 @@ const App = (() => {
     joinCoopRoom,
     leaveCoopRoom,
     copyRoomInvite,
-    inspectArt,exhibit,previewSkin,shareCabinet,visitRank(index){viewCabinet(lbRows?.[index]?.username);},
+    inspectArt,exhibit,previewSkin,shareCabinet,
+    visitRank(index){viewCabinet(lbRows?.[index]?.username);},
+    visitUser(username){if($('onlineDialog')?.open)$('onlineDialog').close();viewCabinet(username);},
+    openOnlineModal,
+    refreshOnlineModal,
     openRename, previewRename, changePlayerName,
     launchRaid,
     toggleBagModal,

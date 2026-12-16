@@ -9,6 +9,8 @@ const CORS_HEADERS = {
 };
 
 let schemaInitialized = false;
+const ONLINE_WINDOW_MS = 75000;
+const PRESENCE_TTL_MS = 300000;
 
 function jsonRes(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -37,15 +39,93 @@ async function ensureSchema(db) {
       extracts INTEGER DEFAULT 0,
       kills INTEGER DEFAULT 0,
       discovered_count INTEGER DEFAULT 0,
-      updated_at INTEGER NOT NULL
+      updated_at INTEGER NOT NULL,
+      last_seen_at INTEGER DEFAULT 0
     )`
   ).run();
+  try {
+    const cols = await db.prepare(`PRAGMA table_info(players)`).all();
+    const hasLastSeen = (cols.results || []).some(c => c && c.name === 'last_seen_at');
+    if (!hasLastSeen) {
+      await db.prepare(`ALTER TABLE players ADD COLUMN last_seen_at INTEGER DEFAULT 0`).run();
+    }
+  } catch {}
   await db.prepare(`CREATE INDEX IF NOT EXISTS idx_players_wealth ON players(total_wealth DESC)`).run();
   await db.prepare(`CREATE INDEX IF NOT EXISTS idx_players_best_run ON players(best_run DESC)`).run();
   await db.prepare(`CREATE INDEX IF NOT EXISTS idx_players_discovered ON players(discovered_count DESC)`).run();
+  try {
+    await db.prepare(`CREATE INDEX IF NOT EXISTS idx_players_last_seen ON players(last_seen_at DESC)`).run();
+  } catch {}
   await db.prepare('CREATE TABLE IF NOT EXISTS arrivals(username TEXT PRIMARY KEY,nickname TEXT,title TEXT,at INTEGER)').run();
   await db.prepare('CREATE INDEX IF NOT EXISTS idx_arrival_time ON arrivals(at)').run();
+  await db.prepare(
+    `CREATE TABLE IF NOT EXISTS presence (
+      client_id TEXT PRIMARY KEY,
+      username TEXT DEFAULT '',
+      nickname TEXT DEFAULT '',
+      skin_id TEXT DEFAULT 'azure',
+      status TEXT DEFAULT 'lobby',
+      last_seen INTEGER NOT NULL
+    )`
+  ).run();
+  await db.prepare('CREATE INDEX IF NOT EXISTS idx_presence_last_seen ON presence(last_seen DESC)').run();
   schemaInitialized = true;
+}
+
+function cleanClientId(raw) {
+  const s = String(raw || '').trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 48);
+  return s.length >= 4 ? s : '';
+}
+
+function cleanStatus(raw) {
+  return raw === 'raid' ? 'raid' : 'lobby';
+}
+
+function dedupePresenceRows(rows, now) {
+  const byKey = new Map();
+  for (const r of rows || []) {
+    const lastSeen = Number(r.last_seen) || 0;
+    if (now - lastSeen > ONLINE_WINDOW_MS) continue;
+    const username = String(r.username || '');
+    const key = username ? 'u:' + username : 'c:' + String(r.client_id || '');
+    const prev = byKey.get(key);
+    const status = cleanStatus(r.status);
+    if (!prev) {
+      byKey.set(key, {
+        clientId: username ? '' : String(r.client_id || ''),
+        username,
+        nickname: displayNickname(r.nickname, username || '游客特工'),
+        skinId: String(r.skin_id || 'azure').slice(0, 24),
+        status,
+        lastSeen,
+      });
+    } else {
+      if (status === 'raid') prev.status = 'raid';
+      if (lastSeen > prev.lastSeen) {
+        prev.lastSeen = lastSeen;
+        prev.nickname = displayNickname(r.nickname, username || prev.nickname);
+        prev.skinId = String(r.skin_id || prev.skinId).slice(0, 24);
+      }
+    }
+  }
+  return [...byKey.values()].sort((a, b) => (b.lastSeen - a.lastSeen));
+}
+
+async function queryOnlineSnapshot(db, now) {
+  const cutoff = Math.floor(now - ONLINE_WINDOW_MS);
+  const res = await db.prepare(
+    `SELECT client_id, username, nickname, skin_id, status, last_seen
+     FROM presence
+     WHERE last_seen >= ${cutoff}
+     ORDER BY last_seen DESC
+     LIMIT 200`
+  ).all();
+  const list = dedupePresenceRows(res.results || [], now);
+  const byUser = new Map();
+  for (const item of list) {
+    if (item.username) byUser.set(item.username, item);
+  }
+  return { list, byUser, onlineCount: list.length };
 }
 
 function toHex(buf) {
@@ -171,6 +251,94 @@ export default {
         }
       }
 
+      // 0. 服务器实时在线人数 & 玩家最后在线心跳接口
+      if (path === '/api/presence') {
+        const now = Date.now();
+        if (request.method === 'POST') {
+          const body = await request.json().catch(() => null);
+          const clientId = cleanClientId(body?.clientId);
+          if (!clientId) return jsonRes({ ok: false, error: '无效会话标识' }, 400);
+
+          let username = '';
+          let nickname = displayNickname(body?.nickname, '游客特工');
+          const skinId = String(body?.skinId || 'azure').slice(0, 24);
+          const status = cleanStatus(body?.status);
+
+          const authHeader = request.headers.get('Authorization') || '';
+          const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+          if (token) {
+            const row = await env.DB.prepare(`SELECT username, save_json FROM players WHERE token = ?`).bind(token).first();
+            if (row) {
+              username = row.username;
+              let savedNick = '';
+              try { savedNick = JSON.parse(row.save_json)?.nickname || ''; } catch {}
+              nickname = displayNickname(body?.nickname || savedNick, row.username);
+              await env.DB.prepare(`UPDATE players SET last_seen_at = ? WHERE username = ?`).bind(now, row.username).run();
+            }
+          }
+
+          await env.DB.prepare(
+            `INSERT INTO presence(client_id, username, nickname, skin_id, status, last_seen)
+             VALUES(?, ?, ?, ?, ?, ?)
+             ON CONFLICT(client_id) DO UPDATE SET
+               username = excluded.username,
+               nickname = excluded.nickname,
+               skin_id = excluded.skin_id,
+               status = excluded.status,
+               last_seen = excluded.last_seen`
+          ).bind(clientId, username, nickname, skinId, status, now).run();
+
+          const expireBefore = Math.floor(now - PRESENCE_TTL_MS);
+          await env.DB.prepare(`DELETE FROM presence WHERE last_seen < ${expireBefore}`).run();
+
+          const snap = await queryOnlineSnapshot(env.DB, now);
+          return jsonRes({ ok: true, serverNow: now, onlineCount: snap.onlineCount, list: snap.list });
+        }
+
+        if (request.method === 'GET') {
+          const snap = await queryOnlineSnapshot(env.DB, now);
+          const recentRes = await env.DB.prepare(
+            `SELECT username, skin_id, updated_at, COALESCE(last_seen_at, 0) AS last_seen_at,
+                    CASE WHEN json_valid(save_json) THEN json_extract(save_json, '$.nickname') END AS nickname
+             FROM players
+             ORDER BY MAX(COALESCE(updated_at, 0), COALESCE(last_seen_at, 0)) DESC
+             LIMIT 30`
+          ).all();
+          const recent = (recentRes.results || []).map(row => {
+            const live = snap.byUser.get(row.username);
+            const lastSeenAt = Math.max(Number(row.updated_at) || 0, Number(row.last_seen_at) || 0, live ? live.lastSeen : 0);
+            const online = !!live;
+            return {
+              username: row.username,
+              nickname: displayNickname(live?.nickname || row.nickname, row.username),
+              skinId: live?.skinId || row.skin_id || 'azure',
+              lastSeenAt,
+              online,
+              status: live ? live.status : 'offline',
+            };
+          });
+          return jsonRes({ ok: true, serverNow: now, onlineCount: snap.onlineCount, list: snap.list, recent });
+        }
+      }
+
+      if (request.method === 'POST' && path === '/api/presence/leave') {
+        const now = Date.now();
+        let body = null;
+        try {
+          const raw = await request.text();
+          if (raw) body = JSON.parse(raw);
+        } catch {}
+        const clientId = cleanClientId(body?.clientId);
+        if (clientId) {
+          const existingP = await env.DB.prepare(`SELECT username FROM presence WHERE client_id = ?`).bind(clientId).first();
+          if (existingP && existingP.username) {
+            await env.DB.prepare(`UPDATE players SET last_seen_at = ? WHERE username = ?`).bind(now, existingP.username).run();
+          }
+          await env.DB.prepare(`DELETE FROM presence WHERE client_id = ?`).bind(clientId).run();
+        }
+        return jsonRes({ ok: true, serverNow: now });
+      }
+
       // 1. 注册 / 登录接口
       if (request.method === 'POST' && path === '/api/auth') {
         const body = await request.json().catch(() => null);
@@ -209,14 +377,14 @@ export default {
           await env.DB.prepare(
             `INSERT INTO players (
               username, pass_salt, pass_hash, token, save_json,
-              skin_id, money, stash_value, total_wealth, best_run, extracts, kills, discovered_count, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+              skin_id, money, stash_value, total_wealth, best_run, extracts, kills, discovered_count, updated_at, last_seen_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
           ).bind(
             username, salt, passHash, token, saveJson,
-            st.skinId, st.money, st.stashValue, st.totalWealth, st.bestRun, st.extracts, st.kills, st.discoveredCount, now
+            st.skinId, st.money, st.stashValue, st.totalWealth, st.bestRun, st.extracts, st.kills, st.discoveredCount, now, now
           ).run();
 
-          return jsonRes({ ok: true, mode: 'register', username, token, saveData: saveObj, updatedAt: now });
+          return jsonRes({ ok: true, mode: 'register', username, token, saveData: saveObj, updatedAt: now, lastSeenAt: now });
         }
 
         // mode === 'login'
@@ -228,6 +396,9 @@ export default {
           return jsonRes({ ok: false, error: '密码错误，请重试' }, 401);
         }
 
+        const now = Date.now();
+        await env.DB.prepare(`UPDATE players SET last_seen_at = ? WHERE username = ?`).bind(now, existing.username).run();
+
         let parsedSave = null;
         try { parsedSave = JSON.parse(existing.save_json); } catch {}
         return jsonRes({
@@ -237,6 +408,7 @@ export default {
           token: existing.token,
           saveData: parsedSave,
           updatedAt: existing.updated_at,
+          lastSeenAt: now,
         });
       }
 
@@ -267,15 +439,15 @@ export default {
           `UPDATE players SET
             save_json = ?, skin_id = ?, money = ?, stash_value = ?,
             total_wealth = ?, best_run = ?, extracts = ?, kills = ?,
-            discovered_count = ?, updated_at = ?
+            discovered_count = ?, updated_at = ?, last_seen_at = ?
           WHERE username = ?`
         ).bind(
           saveJson, st.skinId, st.money, st.stashValue,
           st.totalWealth, st.bestRun, st.extracts, st.kills,
-          st.discoveredCount, now, player.username
+          st.discoveredCount, now, now, player.username
         ).run();
 
-        return jsonRes({ ok: true, username: player.username, updatedAt: now, stats: st });
+        return jsonRes({ ok: true, username: player.username, updatedAt: now, lastSeenAt: now, stats: st });
       }
 
       // 3. 拉取当前云端最新存档接口
@@ -289,44 +461,60 @@ export default {
         ).bind(token).first();
         if (!player) return jsonRes({ ok: false, error: '登录凭证无效' }, 401);
 
+        const now = Date.now();
+        await env.DB.prepare(`UPDATE players SET last_seen_at = ? WHERE username = ?`).bind(now, player.username).run();
+
         let parsedSave = null;
         try { parsedSave = JSON.parse(player.save_json); } catch {}
-        return jsonRes({ ok: true, username: player.username, saveData: parsedSave, updatedAt: player.updated_at });
+        return jsonRes({ ok: true, username: player.username, saveData: parsedSave, updatedAt: player.updated_at, lastSeenAt: now });
       }
 
-      // 4. 全服排行榜接口（支持 wealth / bestRun / discovered）
+      // 4. 全服排行榜接口（支持 wealth / bestRun / discovered / active）
       if (request.method === 'GET' && path === '/api/leaderboard') {
+        const now = Date.now();
         const by = url.searchParams.get('by') || 'wealth';
         const orderCol = by === 'bestRun'
           ? 'best_run DESC, total_wealth DESC'
           : by === 'discovered'
             ? 'discovered_count DESC, total_wealth DESC'
-            : 'total_wealth DESC, best_run DESC';
+            : by === 'active'
+              ? 'MAX(COALESCE(updated_at, 0), COALESCE(last_seen_at, 0)) DESC, total_wealth DESC'
+              : 'total_wealth DESC, best_run DESC';
 
+        const snap = await queryOnlineSnapshot(env.DB, now);
         const res = await env.DB.prepare(
-          `SELECT username, skin_id, money, stash_value, total_wealth, best_run, extracts, kills, discovered_count, updated_at,
+          `SELECT username, skin_id, money, stash_value, total_wealth, best_run, extracts, kills, discovered_count,
+                  updated_at, COALESCE(last_seen_at, 0) AS last_seen_at,
                   CASE WHEN json_valid(save_json) THEN json_extract(save_json, '$.nickname') END AS nickname
            FROM players
            ORDER BY ${orderCol}
            LIMIT 25`
         ).all();
 
-        const list = (res.results || []).map((row, idx) => ({
-          rank: idx + 1,
-          username: row.username,
-          nickname: displayNickname(row.nickname,row.username),
-          skinId: row.skin_id || 'azure',
-          money: row.money || 0,
-          stashValue: row.stash_value || 0,
-          totalWealth: row.total_wealth || 0,
-          bestRun: row.best_run || 0,
-          extracts: row.extracts || 0,
-          kills: row.kills || 0,
-          discoveredCount: row.discovered_count || 0,
-          updatedAt: row.updated_at || 0,
-        }));
+        const list = (res.results || []).map((row, idx) => {
+          const live = snap.byUser.get(row.username);
+          const lastSeenAt = Math.max(Number(row.updated_at) || 0, Number(row.last_seen_at) || 0, live ? live.lastSeen : 0);
+          const online = !!live;
+          return {
+            rank: idx + 1,
+            username: row.username,
+            nickname: displayNickname(live?.nickname || row.nickname, row.username),
+            skinId: live?.skinId || row.skin_id || 'azure',
+            money: row.money || 0,
+            stashValue: row.stash_value || 0,
+            totalWealth: row.total_wealth || 0,
+            bestRun: row.best_run || 0,
+            extracts: row.extracts || 0,
+            kills: row.kills || 0,
+            discoveredCount: row.discovered_count || 0,
+            updatedAt: row.updated_at || 0,
+            lastSeenAt,
+            online,
+            status: live ? live.status : 'offline',
+          };
+        });
 
-        return jsonRes({ ok: true, by, list });
+        return jsonRes({ ok: true, by, serverNow: now, onlineCount: snap.onlineCount, list });
       }
 
       return jsonRes({ ok: false, error: 'Not Found' }, 404);

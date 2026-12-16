@@ -53,7 +53,9 @@ const Cloud = (() => {
       });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data || data.ok === false) {
-        throw new Error((data && data.error) || `请求失败 (${res.status})`);
+        const err = new Error((data && data.error) || `请求失败 (${res.status})`);
+        err.status = res.status;
+        throw err;
       }
       lastError = '';
       return data;
@@ -124,9 +126,46 @@ const Cloud = (() => {
     return res;
   }
 
+  let lastServerNow = 0;
+  let lastOnlineCount = null;
+
   async function fetchLeaderboard(by = 'wealth') {
     const res = await req('/api/leaderboard?by=' + encodeURIComponent(by));
+    if (Number.isFinite(res.serverNow)) lastServerNow = res.serverNow;
+    if (Number.isFinite(res.onlineCount)) lastOnlineCount = res.onlineCount;
     return res.list || [];
+  }
+
+  async function pingPresence(payload) {
+    const res = await req('/api/presence', {
+      method: 'POST',
+      body: payload,
+    });
+    if (Number.isFinite(res.serverNow)) lastServerNow = res.serverNow;
+    if (Number.isFinite(res.onlineCount)) lastOnlineCount = res.onlineCount;
+    return res;
+  }
+
+  async function fetchPresence() {
+    const res = await req('/api/presence', { public: true });
+    if (Number.isFinite(res.serverNow)) lastServerNow = res.serverNow;
+    if (Number.isFinite(res.onlineCount)) lastOnlineCount = res.onlineCount;
+    return res;
+  }
+
+  function leavePresence(clientId) {
+    const base = cleanUrl(cfg.apiUrl || DEFAULT_API_URL);
+    if (!base || !clientId) return;
+    const body = JSON.stringify({ clientId });
+    try {
+      if (typeof navigator !== 'undefined' && navigator.sendBeacon) {
+        navigator.sendBeacon(base + '/api/presence/leave', body);
+        return;
+      }
+    } catch {}
+    try {
+      fetch(base + '/api/presence/leave', { method: 'POST', body, keepalive: true }).catch(() => {});
+    } catch {}
   }
 
   function setApiUrl(u) {
@@ -162,6 +201,10 @@ const Cloud = (() => {
     pushSave,
     pullSave,
     fetchLeaderboard,
+    pingPresence,
+    fetchPresence,
+    leavePresence,
+    getLastMeta: () => ({ serverNow: lastServerNow, onlineCount: lastOnlineCount }),
     gallery:user=>req('/api/gallery?user='+encodeURIComponent(user),{public:true}),
     arrivals:()=>req('/api/arrivals',{public:true}),
     announce:()=>req('/api/arrivals',{method:'POST'}),

@@ -1,3 +1,12 @@
+## 2026-12-16 实时在线人数与玩家最后在线时间（基于 8dfff13）
+
+- **实时服务器在线人数**：大厅顶栏新增带呼吸绿点的可点击胶囊（`#onlinePill`），联机页与云档排行页同步显示全服实时在线人数（区分「大厅中 / 战斗中」）；点击弹出「🌐 服务器实时在线与最后在线」弹窗（`#onlineDialog`），实时查看在线特工列表与最近活跃记录。
+- **玩家最后在线时间**：排行榜每行展示该特工的实时在线状态（`🟢 在线 · 大厅中` / `⚔️ 在线 · 战斗中`）或相对离线时间（`🕒 最后在线：刚刚离线 / X 分钟前 / 昨天 HH:mm / 日期`，悬停可看精确到秒的时间），并新增「🕒 最近在线」榜单排序。
+- **双轨实时架构（前端即刻可用 + Worker 服务端升级）**：
+  - 后端 `cloudflare/worker.js`（及 `schema.sql`）新增 `presence` 心跳表、`players.last_seen_at` 自动平滑迁移列，新增 `POST/GET /api/presence` 与 `POST /api/presence/leave`（支持 `sendBeacon` 秒级下线），`/api/leaderboard` 支持 `by=active` 并返回 `lastSeenAt/online/status/onlineCount/serverNow`。
+  - 前端新增 `src/presence.js`（经 `build.js` 打包）：优先接入 Worker `/api/presence` 权威统计；若线上 Worker 尚未部署新版（返回 404），自动无感降级到 MQTT WSS 全局在线频道 + `BroadcastChannel` 实时统计在线人数，并结合排行榜 `updatedAt` 与本地缓存展示最后在线时间。
+- 验证：`node build.js`、`node --check .bundle-check.js`、新增 `tests/presence.cjs` 以及现有联机/排行/展柜/按键/经济等测试全部通过。
+
 ## 2026-12-16 大金/大红视觉区分与幻彩至宝升级（基于 c7e8b85）
 
 - **新增「🌈 幻彩」品质（`prismatic`）**：两件限定鲸鱼娘至宝（鲸鱼娘的初潮星冠、鲸鱼娘的心音海螺）升级为彩色全息品质 `prismatic`，基础估值上调 50%（`¥18,880,000 → ¥28,320,000`），鉴定耗时 2.05 秒；老存档中已持有的至宝自动升级为幻彩品质与新估值。

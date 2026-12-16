@@ -1041,6 +1041,7 @@ const RaidEngine = (() => {
       doubaoKilled: false,
       searchedBoxes: 0,
       searchedSafes: 0,
+      searchedSafeRooms: new Set(),
       warnedLowWepDur: wDur / wMaxDur <= 0.30,
       warnedLowArmDur: aDur / aMaxDur <= 0.30,
       ended: false,
@@ -1528,28 +1529,27 @@ const RaidEngine = (() => {
     }
   }
 
+  // 同一名玩家、同一局；不合并队友进度。不在玩家界面公开触发条件。
   function secretReady(p,hasBoss) {
-    return Number.isInteger(p.kills) && p.kills>=10 &&
-      Number.isInteger(p.safes) && p.safes>=3 &&
-      Number.isFinite(p.value) && p.value>=250000 &&
-      (hasBoss ? p.ownBoss===true : p.ownDoubao===true);
+    return !!p && Number.isInteger(p.kills) && p.kills>=12 &&
+      Number.isInteger(p.safes) && p.safes>=4 &&
+      Number.isInteger(p.safeRooms) && p.safeRooms>=3 && p.safeRooms<=p.safes &&
+      Number.isFinite(p.value) && p.value>=500000 &&
+      p.ownDoubao===true && (!hasBoss || p.ownBoss===true);
   }
 
-  // 暗藏隐藏 Boss 触发器（不对外明示条件，达成后震撼现身！）
   function checkSecretBossTrigger(remote=null) {
     if (!state || state.ended || state.secretBossSpawned || state.mapDef.cornOnly) return;
-    if (!remote || remote.request) {
-      if(remote && !remote.progress) return;
-      const progress=remote?.progress || {
-        kills:state.kills, safes:state.searchedSafes,
-        value:[...state.bag,...state.safe].reduce((sum,it)=>sum+it.value,0),
-        ownBoss:!!state.ownBoss, ownDoubao:!!state.ownDoubao
-      };
-      if (!secretReady(progress,state.mapDef.hasBoss)) return;
-      if (state.arena && !state.arena.owns()) {
-        Net.sendGame({t:'secret_request',progress});
-        return;
-      }
+    // 双排请求和首领广播都沿用达标者的同一份进度；不接受缺少房间数的旧版包。
+    const progress=remote ? remote.progress : {
+      kills:state.kills, safes:state.searchedSafes, safeRooms:state.searchedSafeRooms?.size || 0,
+      value:[...state.bag,...state.safe].reduce((sum,it)=>sum+it.value,0),
+      ownBoss:!!state.ownBoss, ownDoubao:!!state.ownDoubao
+    };
+    if (!secretReady(progress,state.mapDef.hasBoss)) return;
+    if (!remote && state.arena && !state.arena.owns()) {
+      Net.sendGame({t:'secret_request',progress});
+      return;
     }
 
     state.secretBossSpawned = true;
@@ -1567,7 +1567,7 @@ const RaidEngine = (() => {
     }
 
     if (remote && !remote.request) {sx=remote.x;sy=remote.y;}
-    else if (state.arena) Net.sendGame({t:'secret_spawn',x:sx,y:sy});
+    else if (state.arena) Net.sendGame({t:'secret_spawn',x:sx,y:sy,progress});
     const sHp = Math.round(def.hp * d.hpMult);
     state.enemies.push({
       id: 'en_secret_liang',
@@ -1634,7 +1634,13 @@ const RaidEngine = (() => {
   function openContainer(c) {
     if (!c.searched) {
       state.searchedBoxes++;
-      if (c.type === 'safe') state.searchedSafes++;
+      if (c.type === 'safe') {
+        state.searchedSafes++;
+        // 按保险柜所在房间去重，与玩家开柜时站在门内还是门外无关。
+        const room = state.map.rooms.findIndex(r =>
+          c.x >= r.x && c.x < r.x + r.w && c.y >= r.y && c.y < r.y + r.h);
+        if (room >= 0) state.searchedSafeRooms.add(room);
+      }
       if (c.medBonus) {
         c.medBonus = false;
         state.player.medkits++;
@@ -1754,6 +1760,7 @@ const RaidEngine = (() => {
     }
     if (moved > 0) {
       SFX.pickup();
+      checkSecretBossTrigger();
       if (typeof Net !== 'undefined') {
         takenUids.forEach(uid => Net.sendGame({ t: 'loot_take', cid: containerId, uid }));
       }

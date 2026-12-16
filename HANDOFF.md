@@ -1,3 +1,12 @@
+## 2026-12-17 预警爆率回调 ×0.5 与高阶武器数值削弱（基于 72c60be）
+
+- **开启攻击预警爆率回调**：`WARNING_DROP_RATE` 从 `0.3` 改回 `0.5`（[src/data.js](src/data.js)、[src/template.html](src/template.html)、[tests/warnings.cjs](tests/warnings.cjs)），图鉴与结算文案自动同步为 ×0.5（至宝 0.00005%）。
+- **高阶武器（5–7 阶）削弱约两成**（1–4 阶保持不变）：
+  - 7 阶：`celestial_rail` 苍穹鲸皇伤害 `62→50`、吸盾 `5→4`、吸血 `2→1`；`polar_rose` 极昼蔷薇伤害 `67→54`、吸盾 `3→2`。
+  - 6 阶：`abyss_trident` 深渊鲸姬圣戟伤害 `48→38`、吸盾 `4→3`；`moon_echo` 月环回声 `84→67`；`nova_launcher` 深海星核榴弹炮 `112→90`、爆破半径 `128→112`；`prism_beam` 海晶棱镜光束枪 `42→34`。
+  - 5 阶（平滑防倒挂，约 -15%）：`whale_cannon` `82→70`、`star_bow` `66→56`、`storm_lantern` `56→48`。
+- 验证：`node build.js`、`node --check .bundle-check.js` 及全量 23 项 `tests/*.cjs` 全部通过。
+
 ## 2026-12-16 联机厅上线（去掉房间号，支持公开房与密码房，基于 4cead9d）
 
 - **移除旧版 4 位房间号流程，全面升级为「🏛️ 联机厅」**：

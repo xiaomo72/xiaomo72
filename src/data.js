@@ -449,7 +449,7 @@ const WEAPONS = [
     maxDurability: 180,
     icon: '🌟',
     price: 1020000,
-    damage: 82,
+    damage: 70,
     fireRate: 0.50,
     magSize: 10,
     reloadTime: 1.85,
@@ -470,7 +470,7 @@ const WEAPONS = [
     maxDurability: 190,
     icon: '🏹',
     price: 1360000,
-    damage: 66,
+    damage: 56,
     fireRate: 0.35,
     magSize: 14,
     reloadTime: 1.4,
@@ -493,7 +493,7 @@ const WEAPONS = [
     maxDurability: 210,
     icon: '💎',
     price: 1850000,
-    damage: 42,
+    damage: 34,
     fireRate: 0.125,
     magSize: 36,
     reloadTime: 1.5,
@@ -514,18 +514,18 @@ const WEAPONS = [
     maxDurability: 210,
     icon: '💥',
     price: 2380000,
-    damage: 112,
+    damage: 90,
     fireRate: 0.56,
     magSize: 10,
     reloadTime: 1.9,
     spread: 0.05,
     pellets: 1,
-    splashRadius: 128,
+    splashRadius: 112,
     slowDur: 1.6,
     bulletSpeed: 540,
     range: 620,
     color: '#fb7185',
-    tag: '6阶 · 128px超大核爆减速',
+    tag: '6阶 · 112px超大核爆减速',
     desc: '【高阶神武】发射压缩深海星核重弹，引发超广域星云震荡爆破并冻结减速群敌！',
   },
   {
@@ -536,14 +536,14 @@ const WEAPONS = [
     maxDurability: 220,
     icon: '🔱',
     price: 3280000,
-    damage: 48,
+    damage: 38,
     fireRate: 0.32,
     magSize: 18,
     reloadTime: 1.6,
     spread: 0.14,
     pellets: 3,
     splashRadius: 62,
-    shieldLeech: 4,
+    shieldLeech: 3,
     bulletSpeed: 760,
     range: 640,
     color: '#fbbf24',
@@ -558,7 +558,7 @@ const WEAPONS = [
     maxDurability: 260,
     icon: '👑',
     price: 5280000,
-    damage: 62,
+    damage: 50,
     fireRate: 0.27,
     magSize: 24,
     reloadTime: 1.5,
@@ -568,8 +568,8 @@ const WEAPONS = [
     splashRadius: 72,
     chainCount: 2,
     chainRange: 200,
-    shieldLeech: 5,
-    lifeLeech: 2,
+    shieldLeech: 4,
+    lifeLeech: 1,
     speedMod: 1.06,
     bulletSpeed: 920,
     range: 780,
@@ -591,14 +591,14 @@ WEAPONS.push(
    damage:20,fireRate:.49,magSize:10,reloadTime:1.6,spread:.24,pellets:6,shieldLeech:1,
    bulletSpeed:640,range:350,color:'#fb7185',tag:'4阶 · 吸盾散射',desc:'射出六片花瓣，每片命中怪物回复 1 点护盾。'},
   {id:'storm_lantern',name:'雷雨引灯',type:'CHAIN',tier:5,icon:'🏮',price:1220000,maxDurability:190,
-   damage:56,fireRate:.245,magSize:22,reloadTime:1.6,spread:.04,pellets:1,chainCount:3,chainRange:188,
+   damage:48,fireRate:.245,magSize:22,reloadTime:1.6,spread:.04,pellets:1,chainCount:3,chainRange:188,
    bulletSpeed:765,range:580,color:'#a78bfa',tag:'5阶 · 连锁电弧',desc:'命中后电弧最多波及三个附近的怪物。'},
   {id:'moon_echo',name:'月环回声',type:'BOOMERANG',tier:6,icon:'🌙',price:2580000,maxDurability:220,
-   damage:84,fireRate:.29,magSize:16,reloadTime:1.4,spread:.035,pellets:1,bounces:3,lifeLeech:2,
+   damage:67,fireRate:.29,magSize:16,reloadTime:1.4,spread:.035,pellets:1,bounces:3,lifeLeech:2,
    bulletSpeed:860,range:880,color:'#f9a8d4',tag:'6阶 · 弹射汲取',desc:'月环遇墙最多反弹三次，命中怪物回复 2 点生命。'},
   {id:'polar_rose',name:'极昼蔷薇',type:'BEAM',tier:7,icon:'🌹',price:4880000,maxDurability:260,
-   damage:67,fireRate:.125,magSize:34,reloadTime:1.65,spread:.023,pellets:1,pierce:true,slowDur:.6,shieldLeech:3,speedMod:1.09,
-   bulletSpeed:960,range:790,color:'#f472b6',tag:'7阶 · 贯穿冰束',desc:'移速 +9%，冰束贯穿并减速怪物，命中怪物回复 3 点护盾。'}
+   damage:54,fireRate:.125,magSize:34,reloadTime:1.65,spread:.023,pellets:1,pierce:true,slowDur:.6,shieldLeech:2,speedMod:1.09,
+   bulletSpeed:960,range:790,color:'#f472b6',tag:'7阶 · 贯穿冰束',desc:'移速 +9%，冰束贯穿并减速怪物，命中怪物回复 2 点护盾。'}
 );
 
 const ARMORS = [
@@ -1015,7 +1015,7 @@ for(const enemy of Object.values(ENEMY_TYPES)){
   enemy.fireRate=+(enemy.fireRate*.94).toFixed(3);
 }
 
-const WARNING_DROP_RATE=.3;
+const WARNING_DROP_RATE=.5;
 function searchable(c){
   return !!(c && (c.items.length || (!c.searched && (c.medBonus || c.emptySafe))));
 }

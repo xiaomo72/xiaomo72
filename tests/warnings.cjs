@@ -2,7 +2,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const read=name=>fs.readFileSync(__dirname+'/../src/'+name+'.js','utf8');
 const {r,searchable,types,dropRate}=vm.runInNewContext(read('data')+read('engine').replace('    startRaid,',
   '    applyWarningDrops,startRaid,')+'\n;({r:RaidEngine,searchable,types:ENEMY_TYPES,dropRate:WARNING_DROP_RATE})');
-assert.equal(dropRate,0.3);
+assert.equal(dropRate,0.5);
 assert.equal(types.diver.hp,127);
 assert.equal(types.boss.damage,22);
 assert.equal(types.muscle_liang.hp,2322);
@@ -28,7 +28,7 @@ for(let i=0;i<40000;i++){
   if(chest.medBonus)counts[5]++;
 }
 const rates=counts.map(n=>n/40000);
-for(const rate of rates)assert(Math.abs(rate-.3)<.012);
+for(const rate of rates)assert(Math.abs(rate-.5)<.012);
 let empty;
 for(let i=0;i<100;i++){
   const c={type:'safe',items:[items[0]],id:'cnt_0'};

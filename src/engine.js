@@ -1475,7 +1475,7 @@ const RaidEngine = (() => {
       else sing();
       spawnFloatText(p.x, p.y - 42, s.id==='diva'?'深海总谱 · 六音齐奏':'✨ 双子星陨 · 疾风加速!', s.skillColor, true);
     } else if (heroId === 'claude') {
-      // 绯典 Claude：圣典星阵结界（立刻回复 32 生命 + 24 护盾 + 金色圣阵清弹落雷惩戒）
+      // 绯语 Claude：圣典星阵结界（立刻回复 32 生命 + 24 护盾 + 金色圣阵清弹落雷惩戒）
       const waveRadius = 260;
       state.shockwaves.push({ x: p.x, y: p.y, r: 24, maxR: waveRadius, life: 0.56, maxLife: 0.56, color: '#fbbf24' });
       state.bullets = state.bullets.filter(b => b.fromPlayer || Math.hypot(b.x - p.x, b.y - p.y) > waveRadius);
@@ -1492,7 +1492,7 @@ const RaidEngine = (() => {
       for (let i = 0; i < 16; i++) {
         spawnParticle(p.x + rand(-24, 24), p.y + rand(-24, 24), rand(-40, 40), rand(-80, -20), 6, '#fde047', 0.65, 'star');
       }
-      spawnFloatText(p.x, p.y - 42, '📖 圣典结界 +32HP!', '#fbbf24', true);
+      spawnFloatText(p.x, p.y - 42, '📖 星阵 · 生命 +32 · 护盾 +24', '#fbbf24', true);
     } else {
       // 汐鲸 DeepSeek：鲸歌震爆（大范围清弹 + 击退晕眩 2.6s + 回 36 护盾与 10 生命）
       const waveRadius = 290;

@@ -919,16 +919,16 @@ const App = (() => {
       </div>
 
       <div class="section-h" style="flex-wrap:wrap;">
-        <span>🎀 ${viewHero.badge} ${viewHero.name} · 专属换装（${viewHero.skillIcon} ${viewHero.skillName}）</span>
+        <span>${viewHero.badge} ${viewHero.name} · ${viewHero.title}</span>
         ${!isHeroOwned
           ? `<button class="btn btn-sm btn-gold" ${save.money < heroPrice ? 'disabled' : ''} onclick="App.unlockHero('${viewHero.id}')">🔓 解锁 ${viewHero.name} (${formatMoney(heroPrice)})</button>`
           : (save.equipped.heroId !== viewHero.id
-              ? `<button class="btn btn-sm btn-green" onclick="App.switchHero('${viewHero.id}')">✅ 切换出战</button>`
-              : `<span class="loot-badge" style="background:#10b981;">当前出战英雄</span>`)
+              ? `<button class="btn btn-sm btn-green" onclick="App.switchHero('${viewHero.id}')">切换出战</button>`
+              : `<span class="loot-badge" style="background:#10b981;">出战中</span>`)
         }
       </div>
       <div style="font-size:12px;color:#475569;margin-bottom:10px;">
-        <strong>技能：</strong>${viewHero.skillDesc}${viewHero.passiveDesc ? `<br><strong>被动：</strong>${viewHero.passiveName || ''}${viewHero.passiveDesc}` : ''}
+        <strong>${viewHero.skillIcon} ${viewHero.skillName} · 冷却 ${viewHero.skillCd} 秒</strong><br>${viewHero.skillDesc}${viewHero.passiveDesc ? `<br><strong>被动 · ${viewHero.passiveName}</strong>　${viewHero.passiveDesc}` : ''}
       </div>
 
       <div class="shop-grid">
@@ -951,7 +951,7 @@ const App = (() => {
               <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">
                 <strong style="font-size:13px;color:#b45309;">${owned ? '已解锁' : formatMoney(s.price)}</strong>
                 ${s.id==='diva'?'<button class="btn btn-sm btn-primary" onclick="App.showDiva()">限定专柜</button>':!isHeroOwned
-                  ? `<button class="btn btn-sm" disabled>需先解锁英雄</button>`
+                  ? `<button class="btn btn-sm" disabled>先解锁特工</button>`
                   : owned
                     ? `<button class="btn btn-sm ${eq ? '' : 'btn-primary'}" ${eq ? 'disabled' : ''} onclick="App.equipItem('skin','${s.id}')">${eq ? '穿戴中' : '换上'}</button>`
                     : `<button class="btn btn-sm btn-gold" ${save.money < s.price ? 'disabled' : ''} onclick="App.buyItem('skin','${s.id}')">解锁皮肤</button>`
@@ -1408,7 +1408,7 @@ const App = (() => {
     mascotLine = (h.lines && h.lines[0]) || WHALE_LINES.lobby[0];
     if (typeof Net !== 'undefined') Net.sendHello(true);
     persist();
-    showToast(`✨ 已切换出战特工：【${h.name}】`, 'good', 1800);
+    showToast(`✨ ${h.name} 已出战`, 'good', 1800);
     renderLobby();
   }
 
@@ -1419,7 +1419,7 @@ const App = (() => {
     save.money -= price;
     applyStarterHero(heroId);
     SFX.lootReveal('epic');
-    showToast(`🎉 解锁并出战新英雄【${h.name}】！`, 'good', 2400);
+    showToast(`🎉 已解锁 ${h.name}，现已出战！`, 'good', 2400);
     renderLobby();
   }
 
@@ -1436,7 +1436,7 @@ const App = (() => {
               <div style="width:110px;height:114px;">${Art.renderWhalePortraitSVG(h.defaultSkin, 'default')}</div>
               <strong style="font-size:15px;">${h.badge} ${h.name}</strong>
               <span class="map-tag" style="background:${h.accent};font-size:10px;">${h.title}</span>
-              <div style="font-size:11.5px;font-weight:900;color:#0369a1;">${h.skillIcon} ${h.skillName}</div>
+              <div style="font-size:11.5px;font-weight:900;color:#0369a1;">${h.skillIcon} ${h.skillName} · ${h.skillCd} 秒冷却</div>
               <div style="font-size:11px;color:#475569;line-height:1.35;">${h.skillDesc}${h.passiveDesc ? `<br><span style="color:#0369a1;">被动·${h.passiveName || ''}：${h.passiveDesc}</span>` : ''}</div>
               <button class="btn btn-sm btn-primary" style="width:100%;margin-top:4px;">选择 ${h.name}</button>
             </div>
@@ -2449,7 +2449,7 @@ const App = (() => {
     const selName = $('hudSelName');
     const selCtrl = $('hudSelControls');
     if (!hudSelectedKey || !HUD_BTNS[hudSelectedKey]) {
-      if (selName) selName.textContent = '拖动或轻点任意按键进行独立大小与摆位微调';
+      if (selName) selName.textContent = '拖动按键改位置，轻点按键调大小';
       if (selCtrl) selCtrl.classList.add('hidden');
       return;
     }

@@ -9,7 +9,7 @@ const Art = (() => {
     azure:         ['提裙招手',3.4, 5,-26,  9,  8,1.02,  0,'wave'],
     butler:        ['抚胸行礼',4.5,-7, 18, 27,  4, .82, -7,'bow'],
     sakura:        ['侧身比心',2.6, 9, 26,-38, 10,1.00,  6,'petal'],
-    aurora:        ['踏月轻浮',4.1,-5, 14,-24,  6, .86,  0,'moon'],
+    aurora:        ['踏月浮游',4.1,-5, 14,-24,  6, .86,  0,'moon'],
     royal:         ['昂首屈膝',3.8, 4,-13, 19,  7, .92, -4,'crown'],
     gpt_lotus:     ['舒袖凝神',5.0, 6, 28,-16,  6, .94,  3,'lotus'],
     gpt_eclipse:   ['侧目蓄势',3.6,-8,-22, 13,  9, .72,-12,'flame'],
@@ -64,13 +64,14 @@ const Art = (() => {
       case 'seal':return 'M-1 -5H1V-1H4V1H1V5H-1V1H-4V-1H-1Z';
     }
   }
+  let portraitSeq = 0;
   function renderWhalePortraitSVG(skinId = 'azure', mood = 'default') {
     const s = getSkin(skinId);
     if(s.id==='diva')return Diva.portrait();
     const pose=profile(s);
     const heroId = s.heroId || 'whale';
     const expr = (!mood || mood === 'default' || mood === 'happy') ? (s.defaultExpr || 'happy') : mood;
-    const uid = 'w_' + s.id + '_' + expr + '_' + Math.floor(Math.random() * 9999);
+    const uid = 'w_' + s.id + '_' + expr + '_' + ++portraitSeq;
 
     let eyesMarkup = '';
     let mouthMarkup = '';
@@ -284,7 +285,7 @@ const Art = (() => {
         <path d="M26 92 L29 99 L36 102 L29 105 L26 112 L23 105 L16 102 L23 99 Z" fill="#c4b5fd" stroke="#2b1e24" stroke-width="1.8"/>
       `;
     } else if (heroId === 'claude') {
-      // ===== 绯典 · Claude（C01/Claude 设定：暖橘红卷发、黑金十字缎带、米白蕾丝宫廷裙+深棕束腰、手捧星象古书） =====
+      // ===== 绯语 · Claude（C01/Claude 设定：暖橘红卷发、黑金十字缎带、米白蕾丝宫廷裙+深棕束腰、手捧星象古书） =====
       backDecorSVG = `
         <!-- 优雅双橘黑宫廷飘带 -->
         <g class="svg-tail-wag">
@@ -467,8 +468,8 @@ const Art = (() => {
       <path d="M1 29L5 34L1 40L-3 34Z" fill="${accent}" stroke="${s.hairDark}" stroke-width="1.3"/>
     </g>`;
     const locks=[-1,1].map(side=>`<g transform="translate(110 0) scale(${side} 1)">
-      <path d="M52 94Q72 115 62 132T70 160Q56 162 53 146Q47 165 63 170Q41 175 43 153C43 136 60 131 52 94Z" fill="url(#${uid}_hair)" stroke="${s.hairDark}" stroke-width="2.2"/>
-      <path d="M56 109Q61 124 54 136T50 161M65 105Q79 127 70 138T81 153" fill="none" stroke="${s.hairLight}" stroke-width="2.7" stroke-linecap="round"/>
+      <path d="M48 81 C57 87 65 100 63 113 S47 141 63 153 Q69 157 73 152 C71 165 54 166 49 153 C41 135 62 121 52 106" fill="url(#${uid}_hair)" stroke="${s.hairDark}" stroke-width="2.3" stroke-linecap="round"/>
+      <path d="M55 93 C75 123 41 135 58 155" fill="none" stroke="${s.hairLight}" opacity=".7" stroke-width="2.6" stroke-linecap="round"/>
       <path d="M42 69Q31 56 14 57M47 85Q38 76 30 77" fill="none" stroke="#fff" opacity=".35" stroke-width="2" stroke-linecap="round"/>
       <path d="M41 131l-2 4m6 -5l-2 4" stroke="#ff819f" stroke-width="1.5" stroke-linecap="round"/>
     </g>`).join('');
@@ -493,7 +494,7 @@ const Art = (() => {
     const style=`--beat:${pose.period}s;--tilt:${pose.tilt}deg;--left:${-pose.left}deg;--right:${pose.right}deg;--glow:${s.skillColor};--blink:${pose.period*.79+.8}s`;
     return `<svg viewBox="0 0 220 228" xmlns="http://www.w3.org/2000/svg" class="whale-svg doll ${pose.key}" role="img" aria-label="${s.name}" style="${style}">
       <defs>
-        <linearGradient id="${uid}_hair" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id="${uid}_hair" gradientUnits="userSpaceOnUse" x1="0" y1="42" x2="0" y2="183">
           <stop offset="0%" stop-color="${s.hairDark}"/>
           <stop offset="48%" stop-color="${s.hairMain}"/>
           <stop offset="100%" stop-color="${s.hairLight}"/>
@@ -513,12 +514,16 @@ const Art = (() => {
       <g class="doll-body">
       ${backDecorSVG}
 
-      <!-- 蓬松海浪卷后发 -->
-      <path d="M46 96 C24 128, 14 166, 22 182 C28 192, 42 186, 48 176 C44 190, 52 200, 66 196 C78 192, 82 182, 88 184 L132 184 C138 182, 146 194, 160 194 C174 194, 180 180, 174 170 C184 176, 198 174, 198 158 C198 140, 186 116, 172 96 Z"
-            fill="url(#${uid}_hair)" stroke="#2b1e24" stroke-width="3.8" stroke-linejoin="round"/>
-
-      <!-- 专属主题头饰 -->
-
+      <!-- 后发与前发共用头部动画和转轴，衣服仍夹在两层之间。 -->
+      <g class="doll-head hair-back">
+        <path d="M110 55 C72 55 56 65 44 94 C36 115 17 132 19 157 C20 172 31 178 43 170 Q34 187 21 174 C28 197 54 197 64 180 Q61 193 52 195 Q71 203 88 181 L132 181 Q149 203 168 195 Q159 193 156 180 C166 197 192 197 199 174 Q186 187 177 170 C189 178 200 172 201 157 C203 132 184 115 176 94 C164 65 148 55 110 55Z"
+          fill="url(#${uid}_hair)" stroke="#2b1e24" stroke-width="3.6" stroke-linejoin="round"/>
+        ${[-1,1].map(side=>`<g transform="translate(110 0) scale(${side} 1)" fill="none" stroke-linecap="round">
+          <path d="M61 91 C70 116 99 138 77 159 Q72 164 67 161" stroke="${s.hairDark}" opacity=".58" stroke-width="2.3"/>
+          <path d="M66 110 C74 125 87 138 81 150 M69 149 Q66 144 70 135" stroke="${s.hairLight}" stroke-width="3.2"/>
+          <path d="M77 130 Q80 135 80 139" stroke="#fff" opacity=".65" stroke-width="2.6"/>
+        </g>`).join('')}
+      </g>
 
       <!-- 专属主题服装 -->
       ${outfitSVG}
@@ -535,7 +540,7 @@ const Art = (() => {
       ${mouthMarkup}
 
       <!-- 蓬松前刘海与鬓角 -->
-      <path d="M51 112 C48 64, 76 48, 110 48 C144 48, 172 64, 169 112 C164 128, 158 140, 151 144 C156 124, 156 104, 150 96 C144 106, 138 112, 133 102 C127 92, 121 90, 116 106 C112 96, 108 96, 104 108 C98 90, 91 92, 85 104 C80 112, 74 106, 69 96 C64 104, 64 124, 69 144 C62 140, 56 128, 51 112 Z"
+      <path d="M51 107 C47 69 73 48 110 48 C147 48 173 69 169 107 Q166 134 151 144 C156 124, 156 104, 150 96 C144 106, 138 112, 133 102 C127 92, 121 90, 116 106 C112 96, 108 96, 104 108 C98 90, 91 92, 85 104 C80 112, 74 106, 69 96 C64 104, 64 124, 69 144 Q54 134 51 107 Z"
             fill="url(#${uid}_hair)" stroke="#2b1e24" stroke-width="3.5" stroke-linejoin="round"/>
       <path d="M78 72 Q94 63 106 70" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" opacity="0.58"/>
       <path d="M116 69 Q128 65 140 73" fill="none" stroke="#ffffff" stroke-width="3.6" stroke-linecap="round" opacity="0.52"/>
@@ -940,7 +945,7 @@ const Art = (() => {
     const heroId = s.heroId || 'whale';
 
     ctx.lineJoin=ctx.lineCap="round";
-    // 背饰：汐鲸鲸尾 / 星龙龙翼+龙尾 / 星猫大猫尾 / 绯典飘带
+    // 背饰：汐鲸鲸尾 / 星龙龙翼+龙尾 / 星猫大猫尾 / 绯语飘带
     if (heroId === 'gpt') {
       // 淡紫半透明龙翼 + 毛绒龙尾
       ctx.save();
@@ -1022,7 +1027,12 @@ const Art = (() => {
     ctx.translate(0, bob);
     ctx.transform(1,0,-m.lean/25,1,m.lean*.5,0);
 
-    // 蓬松向外卷翘的蓝青渐变波浪长发
+    // Both layers pivot at the neck. Only the loose ends lag behind.
+    function tiltHead(){
+      ctx.translate(0,2);ctx.rotate(m.tiltRad);ctx.translate(0,-2);
+    }
+    ctx.save();
+    tiltHead();
     const hairGrad = ctx.createLinearGradient(0, -28, 0, 18);
     hairGrad.addColorStop(0, s.hairDark);
     hairGrad.addColorStop(0.5, s.hairMain);
@@ -1033,20 +1043,21 @@ const Art = (() => {
     ctx.strokeStyle = ink;
     ctx.lineWidth = 2.7;
     ctx.beginPath();
-    ctx.moveTo(-18, -8);
-    ctx.bezierCurveTo(-28 - hairSway, 4, -26 - hairSway, 17, -15, 18);
-    ctx.quadraticCurveTo(-8, 15, -6, 17);
-    ctx.lineTo(6, 17);
-    ctx.quadraticCurveTo(8, 15, 15, 18);
-    ctx.bezierCurveTo(26 + hairSway, 17, 28 + hairSway, 4, 18, -8);
+    ctx.moveTo(-13,-22);
+    ctx.bezierCurveTo(-22,-16,-18,-7,-23-hairSway,3);
+    ctx.bezierCurveTo(-28-hairSway,14,-22,21,-12,17);
+    ctx.quadraticCurveTo(0,14,12,17);
+    ctx.bezierCurveTo(22,21,28+hairSway,14,23+hairSway,3);
+    ctx.bezierCurveTo(18,-7,22,-16,13,-22);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-
-    ctx.strokeStyle=s.hairLight;ctx.lineWidth=1.3;
+    ctx.strokeStyle=s.hairLight;ctx.lineWidth=1.2;
     for(const side of [-1,1]){
-      ctx.beginPath();ctx.moveTo(20*side,-2);ctx.quadraticCurveTo((25+hairSway)*side,10,16*side,14);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(18*side,-7);
+      ctx.bezierCurveTo(18*side,0,(27+hairSway)*side,10,16*side,14);ctx.stroke();
     }
+    ctx.restore();
     // 迷你二头身小脚丫（哒哒哒小碎步，鞋子随服装变化！）
     for(const side of [-1,1]){
       const step=m.stride*side;
@@ -1080,7 +1091,7 @@ const Art = (() => {
       ctx.fillStyle = '#fef08a';
       ctx.beginPath(); ctx.arc(0, 7.5, 2.8, 0, Math.PI * 2); ctx.fill();
     } else if (heroId === 'claude') {
-      // 绯典 Claude：米白宫廷长裙 + 深棕束腰 + 金扣
+      // 绯语 Claude：米白宫廷长裙 + 深棕束腰 + 金扣
       ctx.fillStyle = s.coat;
       ctx.beginPath();
       ctx.moveTo(-11, 3); ctx.lineTo(11, 3); ctx.lineTo(15.5, 17); ctx.quadraticCurveTo(0, 20, -15.5, 17);
@@ -1235,7 +1246,7 @@ const Art = (() => {
       ctx.fill();
     }
 
-    ctx.translate(0,2);ctx.rotate(m.tiltRad);ctx.translate(0,-2);
+    tiltHead();
     const finDir = facingLeft ? -1 : 1;
 
     if (heroId === 'gpt') {
@@ -1497,13 +1508,14 @@ const Art = (() => {
     ctx.lineWidth = 1.7;
     ctx.beginPath();
     ctx.arc(0, -12.5, 18.2, Math.PI * 0.98, Math.PI * 2.02);
-    ctx.lineTo(15.5, -8);
+    ctx.quadraticCurveTo(18.6,-6,15.3,-3.6);
     ctx.quadraticCurveTo(15,-15,11,-16);
     ctx.quadraticCurveTo(10,-12,4,-13);
     ctx.quadraticCurveTo(2,-14,1,-17);
     ctx.quadraticCurveTo(-1,-11,-5,-12);
     ctx.quadraticCurveTo(-10,-12,-11,-15);
-    ctx.lineTo(-15.5, -8);
+    ctx.quadraticCurveTo(-15,-13,-15.3,-3.6);
+    ctx.quadraticCurveTo(-18.6,-6,-18.16,-11.36);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();

@@ -181,14 +181,403 @@ function extractStats(saveObj) {
   };
 }
 
+const SelfGrants=(()=>{
+// Cloudflare Access + out-of-band D1 role. No public game session can grant this role.
+const PAGE = '/admin/self-grants';
+const WRITE = PAGE + '/apply';
+const MAX_COINS = 100000000;
+const MAX_BALANCE = 1000000000000;
+const MAX_SAVE = 300000;
+const ALPHABET = /^[A-Za-z0-9_-]+$/;
+const UUID4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const SUBJECT = /^[A-Za-z0-9_-]{8,128}$/;
+
+const CATALOG = Object.freeze([
+  {id:'songfish',name:'歌姬鱼干',value:1000,rarity:'rare',icon:'🐟',desc:'星猫签名的蓝色藏品。',limit:1000},
+  {id:'whale_musicbox',name:'鲸歌八音盒',value:74000,rarity:'epic',icon:'🎵',desc:'上紧发条后会奏响空灵治愈的深海摇篮曲。',limit:50},
+  {id:'heart_of_whale',name:'传说·鲸渊之心',value:580000,rarity:'mythic',icon:'❤️‍🔥',desc:'跳动着蔚蓝星海光辉的奇迹结晶。',limit:25},
+  {id:'azure_teardrop',name:'神泪·沧海明珠',value:980000,rarity:'mythic',icon:'🔮',desc:'万中无一的深海神迹。',limit:25},
+  {id:'open_weights',name:'算力圣碑·MoE核',value:1280000,rarity:'mythic',icon:'⚡',desc:'蕴含澎湃开源算力与极限重力的传奇核心。',limit:25},
+].map(Object.freeze));
+const BY_ID = new Map(CATALOG.map(item=>[item.id,item]));
+const noStore = {
+  'Cache-Control':'private, no-store',
+  'Referrer-Policy':'no-referrer',
+  'X-Content-Type-Options':'nosniff',
+  'X-Frame-Options':'DENY',
+  'Cross-Origin-Resource-Policy':'same-origin',
+};
+
+function isSelfGrantRoute(pathname) {
+  return pathname === PAGE || pathname.startsWith(PAGE + '/');
+}
+
+function json(data,status=200) {
+  return new Response(JSON.stringify(data),{status,headers:{
+    ...noStore,'Content-Type':'application/json; charset=utf-8',
+    'Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'",
+  }});
+}
+const error = (status,message) => json({ok:false,error:message},status);
+const view = (text) => String(text).replace(/[&<>"']/g,c=>({
+  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;',
+}[c]));
+function config(env) {
+  if (env.SELF_GRANTS_ENABLED !== 'true' || env.SELF_GRANTS_SCHEMA_READY !== 'true') return null;
+  const iss = env.SELF_GRANTS_ACCESS_ISSUER;
+  const aud = env.SELF_GRANTS_ACCESS_AUD;
+  const origin = env.SELF_GRANTS_ORIGIN;
+  if (!/^https:\/\/[a-z0-9][a-z0-9-]*\.cloudflareaccess\.com$/.test(iss || '') ||
+      !/^[a-f0-9]{64}$/.test(aud || '') || typeof origin !== 'string') return null;
+  const u = new URL(origin);
+  if (u.protocol !== 'https:' || u.origin !== origin) return null;
+  return {iss,aud,origin};
+}
+
+function decode(part) {
+  if (!ALPHABET.test(part)) throw Error('invalid base64url');
+  return Uint8Array.from(atob(part.replace(/-/g,'+').replace(/_/g,'/')), char=>char.charCodeAt(0));
+}
+function parse(part) { return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(decode(part))); }
+
+let jwkCache;
+async function getKeys(issuer) {
+  const now=Date.now();
+  if (jwkCache?.issuer === issuer && now < jwkCache.expires) return jwkCache.promise;
+  const promise = fetch(issuer + '/cdn-cgi/access/certs',{
+    redirect:'error',headers:{Accept:'application/json'},signal:AbortSignal.timeout(4000),
+  }).then(async r=>{
+    if (!r.ok) throw Error('Access key request failed');
+    const body=await r.json();
+    if (!Array.isArray(body.keys) || body.keys.length < 1 || body.keys.length > 20) {
+      throw Error('invalid JWK set');
+    }
+    return body.keys;
+  });
+  // Failed requests have a brief backoff; successful sets expire to pick up rotation.
+  const entry={issuer,expires:now+60000,promise};
+  jwkCache=entry;
+  promise.catch(()=>{ if (jwkCache===entry) entry.expires=Date.now()+5000; });
+  return promise;
+}
+
+async function verifyAccess(request,cfg) {
+  const token = request.headers.get('Cf-Access-Jwt-Assertion');
+  if (!token || token.length > 8192) return null;
+  try {
+    const parts=token.split('.');
+    if (parts.length!==3) return null;
+    const h=parse(parts[0]); const p=parse(parts[1]);
+    const now=Math.floor(Date.now()/1000);
+    if (h.alg !== 'RS256' || typeof h.kid !== 'string' || !ALPHABET.test(h.kid) ||
+        typeof p.sub !== 'string' || !SUBJECT.test(p.sub) ||
+        typeof p.email !== 'string' || !p.email.includes('@') ||
+        p.iss !== cfg.iss || p.type !== 'app' || !Array.isArray(p.aud) || !p.aud.includes(cfg.aud) ||
+        !Number.isSafeInteger(p.exp) || p.exp<=now ||
+        !Number.isSafeInteger(p.iat) || p.iat>now+30 || p.iat>=p.exp ||
+        (p.nbf!==undefined && (!Number.isSafeInteger(p.nbf) || p.nbf>now))) return null;
+    const keys=await getKeys(cfg.iss);
+    const jwk=keys.find(key=>key.kid===h.kid && key.kty==='RSA' &&
+      (!key.alg || key.alg==='RS256') && (!key.use || key.use==='sig'));
+    if (!jwk) return null;
+    const key=await crypto.subtle.importKey('jwk',jwk,{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
+    const good=await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,decode(parts[2]),
+      new TextEncoder().encode(parts[0]+'.'+parts[1]));
+    return good ? p.sub : null;
+  } catch {
+    return null;
+  }
+}
+
+async function readShortJSON(request) {
+  if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||'') ||
+      Number(request.headers.get('content-length')||0)>1024 || !request.body) return null;
+  const reader=request.body.getReader();
+  const chunks=[];
+  let size=0;
+  try {
+    for (;;) {
+      const r=await reader.read();
+      if (r.done) break;
+      size+=r.value.length;
+      if (size>1024) { await reader.cancel(); return null; }
+      chunks.push(r.value);
+    }
+    const bytes=new Uint8Array(size);
+    let off=0;
+    for (const c of chunks) { bytes.set(c,off); off+=c.length; }
+    return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+  } catch { return null; } finally { reader.releaseLock(); }
+}
+
+function validate(body) {
+  if (!body || typeof body!=='object' || Array.isArray(body) ||
+      Object.keys(body).some(key=>!['requestId','kind','amount','itemId'].includes(key)) ||
+      typeof body.requestId!=='string' || !UUID4.test(body.requestId) ||
+      !Number.isSafeInteger(body.amount) || body.amount<1) return null;
+  if (body.kind==='coins' && body.itemId===undefined && body.amount<=MAX_COINS) {
+    return {requestId:body.requestId,kind:'coins',amount:body.amount,itemId:''};
+  }
+  const entry=body.kind==='item' && typeof body.itemId==='string' && BY_ID.get(body.itemId);
+  if (entry && body.amount<=entry.limit) {
+    return {requestId:body.requestId,kind:'item',amount:body.amount,itemId:entry.id};
+  }
+  return null;
+}
+
+function replay(log,op,subject) {
+  if (!log) return null;
+  if (log.access_sub!==subject || log.kind!==op.kind || log.item_id!==op.itemId || log.amount!==op.amount) {
+    return error(409,'这笔编号已用于其他操作。请不要重复发放。');
+  }
+  return json({ok:true,replayed:true,requestId:op.requestId,balance:log.balance_after,revision:log.new_revision});
+}
+
+const AUDIT_QUERY = 'SELECT access_sub,kind,item_id,amount,balance_after,new_revision FROM self_grant_log WHERE username=? AND request_id=?';
+
+async function runGrant(db,subject,username,op,extractStats) {
+  const old=await db.prepare(AUDIT_QUERY).bind(username,op.requestId).first();
+  if (old) return replay(old,op,subject);
+  const row=await db.prepare('SELECT save_json,updated_at FROM players WHERE username=?').bind(username).first();
+  if (!row) return error(409,'未找到绑定的存档，没有发放。');
+  let save;
+  try { save=JSON.parse(row.save_json); } catch { return error(409,'存档格式异常，没有发放。'); }
+  if (!save || typeof save!=='object' || Array.isArray(save) ||
+      !Number.isSafeInteger(save.money) || save.money<0 ||
+      (save.stash!==undefined && !Array.isArray(save.stash))) {
+    return error(409,'存档格式异常，没有发放。');
+  }
+  if (op.kind==='coins') {
+    if (save.money+op.amount>MAX_BALANCE) return error(400,'将超过余额上限，没有发放。');
+    save.money+=op.amount;
+  } else {
+    const {limit:_,...item}=BY_ID.get(op.itemId);
+    if (!save.stash) save.stash=[];
+    for (let i=0;i<op.amount;i+=1) {
+      save.stash.push({...item,uid:'admin_'+crypto.randomUUID()});
+    }
+  }
+  const next=JSON.stringify(save);
+  if (next.length>MAX_SAVE || new TextEncoder().encode(next).length>1000000) {
+    return error(413,'仓库存档太大，没有发放。');
+  }
+  const stats=extractStats(save);
+  if (![stats.money,stats.stashValue,stats.totalWealth].every(Number.isSafeInteger) ||
+      !Number.isSafeInteger(row.updated_at) || row.updated_at>=Number.MAX_SAFE_INTEGER) {
+    return error(409,'存档数值异常，没有发放。');
+  }
+  const now=Date.now();
+  const revision=Math.max(now,row.updated_at+1);
+  const attempt=crypto.randomUUID();
+
+  // D1 batches are single transactions. Insertion rechecks the current role
+  // and exact save snapshot; only this invocation's insertion admits the update.
+  const inserted=db.prepare('INSERT INTO self_grant_log '+
+    '(username,request_id,access_sub,kind,item_id,amount,applied_at,new_revision,balance_after,attempt_id) '+
+    'SELECT p.username,?,?,?,?,?,?,?,?,? FROM players p JOIN self_grant_role r ON r.username=p.username '+
+    'WHERE r.access_sub=? AND r.revoked_at IS NULL AND r.granted_at<=? AND r.expires_at>? '+
+    'AND p.username=? AND p.updated_at=? AND p.save_json=? '+
+    'ON CONFLICT(username,request_id) DO NOTHING')
+    .bind(op.requestId,subject,op.kind,op.itemId,op.amount,now,revision,stats.money,attempt,
+      subject,now,now,username,row.updated_at,row.save_json);
+  const applied=db.prepare('UPDATE players SET save_json=?,money=?,stash_value=?,total_wealth=?,updated_at=? '+
+    'WHERE username=? AND updated_at=? AND save_json=? AND EXISTS ('+
+    'SELECT 1 FROM self_grant_log al WHERE al.username=players.username AND al.request_id=? AND al.attempt_id=?)')
+    .bind(next,stats.money,stats.stashValue,stats.totalWealth,revision,username,row.updated_at,row.save_json,
+      op.requestId,attempt);
+  const results=await db.batch([inserted,applied]);
+  if (results[0]?.meta?.changes===1 && results[1]?.meta?.changes===1) {
+    return json({ok:true,replayed:false,requestId:op.requestId,balance:stats.money,revision});
+  }
+  if (results[0]?.meta?.changes===0 && results[1]?.meta?.changes===0) {
+    const duplicate=await db.prepare(AUDIT_QUERY).bind(username,op.requestId).first();
+    if (duplicate) return replay(duplicate,op,subject);
+    return error(409,'存档刚同步或权限有变化，没有发放。请刷新后台再试。');
+  }
+  // Do not instruct a new operation number if the outcome is uncertain.
+  return error(503,'发放结果未确认。请保留并用同一笔编号重试。');
+}
+
+function page(username) {
+  const nonce=crypto.randomUUID().replace(/-/g,'');
+  const options=CATALOG.map(item=>'<option value="'+view(item.id)+'" data-limit="'+item.limit+'">'+view(item.name)+'</option>').join('');
+  const markup=[
+    '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>特工测试发放</title>',
+    '<style nonce="'+nonce+'">:root{color-scheme:dark;font:16px system-ui;background:#0b1827;color:#e9fff8}main{box-sizing:border-box;max-width:34rem;margin:8vh auto;padding:1.4rem 1.2rem;background:#102737;border:1px solid #395966;border-radius:1.2rem}h1{font-size:1.55rem}p{line-height:1.55}small{color:#b7d5d8}label{display:grid;gap:.25rem;margin:.8rem 0}select,input,button{font:inherit;padding:.6rem .8rem;min-height:2.65rem;border:1px solid #60818b;border-radius:.55rem;margin:0}button{background:#adefd7;color:#142d2b;font-weight:700;min-width:9rem}button:disabled{opacity:.6}output{display:block;margin-top:.8rem;white-space:pre-wrap}</style>',
+    '<main><h1>自己的存档 · 测试发放</h1><p>已绑定账号：<strong>'+view(username)+'</strong></p>',
+    '<p><small>发放后该账号不再进入公开排行榜，撤销权限也不会自动恢复上榜。发放后请在游戏内先拉取云档。</small></p>',
+    '<form id="grant"><label>发放内容<select id="kind"><option value="coins" data-limit="'+MAX_COINS+'">金币</option>'+options+'</select></label>',
+    '<label>数量<input id="amount" type="number" min="1" max="'+MAX_COINS+'" step="1" required inputmode="numeric"></label>',
+    '<label><span><input type="checkbox" id="consent" required> 我确认只发放到自己的测试存档，并接受退出公开排行榜</span></label>',
+    '<button id="send" type="submit">发放</button><output id="result" role="status"></output></form></main>',
+    '<script nonce="'+nonce+'">',
+    "(function(){'use strict';const f=document.getElementById('grant'),k=document.getElementById('kind'),q=document.getElementById('amount'),a=document.getElementById('send'),out=document.getElementById('result'),c=document.getElementById('consent');",
+    'const storageKey="whale_self_grant_pending_"+'+JSON.stringify(username).replace(/</g,'\\u003c')+';',
+    'let pending=null;try{pending=JSON.parse(sessionStorage.getItem(storageKey)||"null");}catch{}',
+    'function refresh(){q.max=k.options[k.selectedIndex].dataset.limit;k.disabled=q.disabled=!!pending;a.textContent=pending?"重试这一笔":"发放";}',
+    'if(pending){k.value=pending.kind==="coins"?"coins":pending.itemId;q.value=pending.amount;out.textContent="有一笔发放结果待确认，请用同一编号重试。";}refresh();k.addEventListener("change",refresh);',
+    'f.addEventListener("submit",async function(event){event.preventDefault();if(a.disabled||!c.checked)return;',
+    'if(!pending){const amount=q.valueAsNumber;const coins=k.value==="coins";pending={requestId:crypto.randomUUID(),kind:coins?"coins":"item",amount:amount};if(!coins)pending.itemId=k.value;try{sessionStorage.setItem(storageKey,JSON.stringify(pending));}catch{out.textContent="浏览器未能保存重试编号，没有发放。";pending=null;return;}}',
+    'refresh();a.disabled=true;out.textContent="正在确认发放结果…";try{const r=await fetch('+JSON.stringify(WRITE)+',{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify(pending)});',
+    'const j=await r.json();if(j.ok&&j.requestId===pending.requestId){out.textContent=(j.replayed?"已核实，这笔发放没有重复。":"发放成功。")+" 请到游戏云档页先拉取。";pending=null;sessionStorage.removeItem(storageKey);q.value="";c.checked=false;}',
+    'else if([400,413].includes(r.status)&&typeof j.error==="string"){out.textContent=j.error;pending=null;sessionStorage.removeItem(storageKey);}else{out.textContent=(j.error||"结果未确认。")+" 请使用同一编号，不要另开一笔。";}}',
+    'catch{out.textContent="网络或登录中断，结果未确认。可登录后重试同一笔。";}finally{a.disabled=false;refresh();}});})();',
+    '</script></html>',
+  ].join('\n');
+  return new Response(markup,{headers:{
+    ...noStore,'Content-Type':'text/html; charset=utf-8',
+    'Content-Security-Policy':"default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; connect-src 'self'; style-src 'nonce-"+nonce+"'; script-src 'nonce-"+nonce+"'",
+  }});
+}
+
+async function handleSelfGrants(request,env,ensureBaseSchema,extractStats) {
+  try {
+    const cfg=config(env);
+    const url=new URL(request.url);
+    const isRead=request.method==='GET' && url.pathname===PAGE;
+    const isWrite=request.method==='POST' && url.pathname===WRITE;
+    if (!cfg || url.origin!==cfg.origin || (!isRead && !isWrite)) return error(404,'未找到此页。');
+    if (isWrite && request.headers.get('Origin')!==cfg.origin) return error(403,'请在已授权的发放页面操作。');
+    const subject=await verifyAccess(request,cfg);
+    if (!subject) return error(401,'请使用已授权的 Cloudflare Access 账号登录。');
+    if (!env.DB) return error(503,'测试存档后台未配置。');
+    await ensureBaseSchema(env.DB);
+    const at=Date.now();
+    const role=await env.DB.prepare('SELECT username FROM self_grant_role WHERE access_sub=? '+
+      'AND revoked_at IS NULL AND granted_at<=? AND expires_at>?').bind(subject,at,at).first();
+    if (!role) return error(403,'此身份没有有效的自助发放角色。');
+    if (isRead) return page(role.username);
+    const op=validate(await readShortJSON(request));
+    if (!op) return error(400,'数量、物品或发放编号无效，没有发放。');
+    return await runGrant(env.DB,subject,role.username,op,extractStats);
+  } catch {
+    return error(503,'发放结果未确认。请保留同一笔编号。');
+  }
+}
+
+return {isSelfGrantRoute,handleSelfGrants};
+})();
+
+// 云档外挂检测 v1：只分析成功保存的快照；不判定作弊、不影响同步。
+const SAVE_WATCH = Object.freeze({ windowMs: 60_000, changedLimit: 60, maxAccounts: 256 });
+const saveWatchAccounts = new Map();
+const saveWatchEncoder = new TextEncoder();
+
+function saveWatchRecord(v) {
+  return v !== null && typeof v === 'object' && !Array.isArray(v);
+}
+
+function saveWatchCount(v) {
+  // 老存档可能用十进制字符串。比较的是类型与可表示性，不比较金额大小或增幅。
+  if (typeof v === 'string' && /^\d+$/.test(v.trim())) v = Number(v);
+  return Number.isSafeInteger(v) && v >= 0;
+}
+
+function cloudSaveShapeSignals(save) {
+  if (!saveWatchRecord(save)) return ['save_shape'];
+  const signals = new Set();
+  if (save.money !== undefined && !saveWatchCount(save.money)) signals.add('money_format');
+  if (save.stats !== undefined) {
+    if (!saveWatchRecord(save.stats)) signals.add('stats_shape');
+    else if (['kills', 'extracts', 'bestRun'].some(k => save.stats[k] !== undefined && !saveWatchCount(save.stats[k]))) {
+      signals.add('stats_count_format');
+    }
+  }
+  if (save.discovered !== undefined && !Array.isArray(save.discovered)) signals.add('discovery_shape');
+  if (save.stash !== undefined) {
+    if (!Array.isArray(save.stash)) signals.add('stash_shape');
+    else {
+      const uids = new Set();
+      for (const item of save.stash) {
+        if (!saveWatchRecord(item)) { signals.add('stash_entry_shape'); continue; }
+        if (item.value !== undefined && !saveWatchCount(item.value)) signals.add('stash_value_format');
+        // 同款藏品可有多个；只检查同一仓库内明确重复的非空实例 ID。
+        if (typeof item.uid === 'string' && item.uid.trim()) {
+          if (uids.has(item.uid)) signals.add('duplicate_stash_instance');
+          uids.add(item.uid);
+        }
+      }
+    }
+  }
+  return [...signals];
+}
+
+function cloudSaveWatchWindow(username, now) {
+  const window = Math.floor(now / SAVE_WATCH.windowMs);
+  let entry = saveWatchAccounts.get(username);
+  if (entry && entry.window > window) return null;
+  if (!entry || entry.window !== window) {
+    entry = { window, digests: new Set(), shaped: false, burst: false };
+  }
+  saveWatchAccounts.delete(username);
+  saveWatchAccounts.set(username, entry);
+  if (saveWatchAccounts.size > SAVE_WATCH.maxAccounts) {
+    saveWatchAccounts.delete(saveWatchAccounts.keys().next().value);
+  }
+  return entry;
+}
+
+async function cloudSaveReviewTag(key, username, now) {
+  if (typeof key !== 'string' || key.length < 32) return null;
+  try {
+    const cryptoKey = await crypto.subtle.importKey(
+      'raw', saveWatchEncoder.encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
+    );
+    const utcDay = new Date(now).toISOString().slice(0, 10);
+    const signed = await crypto.subtle.sign('HMAC', cryptoKey, saveWatchEncoder.encode('save-watch:v1:' + utcDay + ':' + username));
+    return toHex(signed).slice(0, 24);
+  } catch {
+    return null;
+  }
+}
+
+async function observeSuccessfulCloudSave(env, username, save, saveJson, now) {
+  const entry = cloudSaveWatchWindow(username, now);
+  if (!entry) return;
+
+  const signals = entry.shaped ? [] : cloudSaveShapeSignals(save);
+  if (signals.length) entry.shaped = true;
+
+  if (!entry.burst) {
+    try {
+      const digest = await crypto.subtle.digest('SHA-256', saveWatchEncoder.encode(saveJson));
+      // 最多保留到阈值，重复快照（包括非连续的重试）只算一次。
+      if (!entry.burst) {
+        entry.digests.add(toHex(digest));
+        if (entry.digests.size > SAVE_WATCH.changedLimit) {
+          entry.burst = true;
+          entry.digests.clear();
+          signals.push('save_burst_single_isolate');
+        }
+      }
+    } catch { /* 频率统计不可用时，仍可记录已观察到的结构信号。 */ }
+  }
+  if (!signals.length) return;
+
+  const reviewTag = await cloudSaveReviewTag(env.ANTI_CHEAT_LOG_KEY, username, now);
+  const event = { event: 'cloud_save_observation_v1', disposition: 'review_only', signals };
+  if (reviewTag) event.review_tag = reviewTag;
+  // 只输出枚举，不输出玩家名、令牌、地址、金额、物品明细、快照或其摘要。
+  console.warn(event);
+}
+
+async function scheduleCloudSaveObservation(ctx, env, username, save, saveJson, now) {
+  if (env.ANTI_CHEAT_MODE !== 'observe') return;
+  const task = Promise.resolve().then(() => observeSuccessfulCloudSave(env, username, save, saveJson, now)).catch(() => {});
+  if (ctx && typeof ctx.waitUntil === 'function') {
+    try { ctx.waitUntil(task); return; } catch { /* 不影响已完成的同步。 */ }
+  }
+  await task;
+}
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    const path = url.pathname;
+    if (SelfGrants.isSelfGrantRoute(path)) return SelfGrants.handleSelfGrants(request, env, ensureSchema, extractStats);
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
-
-    const url = new URL(request.url);
-    const path = url.pathname;
 
     // 根路径健康检查（方便在手机浏览器直接打开测试 Worker 与 D1 是否绑定成功）
     if (request.method === 'GET' && (path === '/' || path === '/api/health')) {
@@ -205,6 +594,7 @@ export default {
       return jsonRes({
         ok: true,
         service: '鲸渊搜打撤 Cloud API',
+        release: 'cloud-save-r20261216-2-presence',
         dbBound: !!env.DB,
         dbReady: dbOk,
         dbError,
@@ -297,10 +687,14 @@ export default {
 
         if (request.method === 'GET') {
           const snap = await queryOnlineSnapshot(env.DB, now);
+          const publicScope = env.SELF_GRANTS_SCHEMA_READY === 'true'
+            ? 'WHERE NOT EXISTS (SELECT 1 FROM self_grant_log a WHERE a.username = players.username)'
+            : '';
           const recentRes = await env.DB.prepare(
             `SELECT username, skin_id, updated_at, COALESCE(last_seen_at, 0) AS last_seen_at,
                     CASE WHEN json_valid(save_json) THEN json_extract(save_json, '$.nickname') END AS nickname
              FROM players
+             ${publicScope}
              ORDER BY MAX(COALESCE(updated_at, 0), COALESCE(last_seen_at, 0)) DESC
              LIMIT 30`
           ).all();
@@ -435,19 +829,41 @@ export default {
 
         const st = extractStats(body.saveData);
         const now = Date.now();
-        await env.DB.prepare(
-          `UPDATE players SET
-            save_json = ?, skin_id = ?, money = ?, stash_value = ?,
-            total_wealth = ?, best_run = ?, extracts = ?, kills = ?,
-            discovered_count = ?, updated_at = ?, last_seen_at = ?
-          WHERE username = ?`
-        ).bind(
-          saveJson, st.skinId, st.money, st.stashValue,
-          st.totalWealth, st.bestRun, st.extracts, st.kills,
-          st.discoveredCount, now, now, player.username
-        ).run();
-
-        return jsonRes({ ok: true, username: player.username, updatedAt: now, lastSeenAt: now, stats: st });
+        const revision = Number.isSafeInteger(body.expectedUpdatedAt) && body.expectedUpdatedAt >= 0
+          ? body.expectedUpdatedAt : -1;
+        // After an operator grant, a pre-grant client snapshot cannot overwrite it.
+        let saved;
+        if (env.SELF_GRANTS_SCHEMA_READY === 'true') {
+          saved = await env.DB.prepare(
+            `UPDATE players SET
+              save_json = ?, skin_id = ?, money = ?, stash_value = ?,
+              total_wealth = ?, best_run = ?, extracts = ?, kills = ?,
+              discovered_count = ?, updated_at = MAX(?, updated_at + 1), last_seen_at = ?
+            WHERE username = ? AND (updated_at = ? OR NOT EXISTS (
+              SELECT 1 FROM self_grant_log a WHERE a.username = players.username
+            ))
+            RETURNING updated_at`
+          ).bind(
+            saveJson, st.skinId, st.money, st.stashValue,
+            st.totalWealth, st.bestRun, st.extracts, st.kills, st.discoveredCount, now, now, player.username, revision
+          ).first();
+          if (!saved) return jsonRes({ok:false,error:'已有新的云档。请先拉取云档，再继续游戏。'},409);
+        } else {
+          await env.DB.prepare(
+            `UPDATE players SET
+              save_json = ?, skin_id = ?, money = ?, stash_value = ?,
+              total_wealth = ?, best_run = ?, extracts = ?, kills = ?,
+              discovered_count = ?, updated_at = ?, last_seen_at = ?
+            WHERE username = ?`
+          ).bind(
+            saveJson, st.skinId, st.money, st.stashValue,
+            st.totalWealth, st.bestRun, st.extracts, st.kills,
+            st.discoveredCount, now, now, player.username
+          ).run();
+          saved={updated_at:now};
+        }
+        await scheduleCloudSaveObservation(ctx, env, player.username, body.saveData, saveJson, now);
+        return jsonRes({ok:true,username:player.username,updatedAt:saved.updated_at,lastSeenAt:now,stats:st});
       }
 
       // 3. 拉取当前云端最新存档接口
@@ -473,6 +889,8 @@ export default {
       if (request.method === 'GET' && path === '/api/leaderboard') {
         const now = Date.now();
         const by = url.searchParams.get('by') || 'wealth';
+        const publicScope=env.SELF_GRANTS_SCHEMA_READY === 'true' ?
+          'WHERE NOT EXISTS (SELECT 1 FROM self_grant_log a WHERE a.username = players.username)' : '';
         const orderCol = by === 'bestRun'
           ? 'best_run DESC, total_wealth DESC'
           : by === 'discovered'
@@ -487,6 +905,7 @@ export default {
                   updated_at, COALESCE(last_seen_at, 0) AS last_seen_at,
                   CASE WHEN json_valid(save_json) THEN json_extract(save_json, '$.nickname') END AS nickname
            FROM players
+           ${publicScope}
            ORDER BY ${orderCol}
            LIMIT 25`
         ).all();

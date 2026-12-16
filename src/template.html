@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="whale-build" content="feiyu-20261216" />
+  <meta name="whale-build" content="guest-trial-20261217" />
   <title>🐳 鲸渊搜打撤</title>
   <style>
 /*__INLINE_CSS__*/
@@ -59,6 +59,11 @@
           <button class="tab-btn" data-tab="cloud" id="cloudTabBtn" onclick="App.setTab('cloud')">☁️ 云档排行</button>
         </nav>
 
+        <aside id="trialStrip" class="trial-strip hidden" aria-label="游客试玩">
+          <div class="trial-copy"><strong id="trialTitle">游客试玩</strong><span id="trialHint">仅对局计时，注册后不限时</span></div>
+          <button class="trial-primary" onclick="App.openAccount('register')">去注册</button>
+          <button class="trial-secondary" onclick="App.openAccount('login')">登录</button>
+        </aside>
         <div id="tabPanel" class="anime-card tab-panel"></div>
       </section>
     </main>
@@ -94,6 +99,7 @@
           <div id="raidTimer" class="hud-box timer-pill">⏱️ 05:00</div>
           <div id="fpsPill" class="fps-pill hidden">60 FPS</div>
         </div>
+        <div id="trialClock" class="trial-clock hidden" role="timer" aria-label="游客试玩剩余时间"></div>
         <div id="cornWaveHud" class="corn-wave-hud hidden"></div>
         <div id="stealthPill" class="stealth-pill hidden">🌿 草丛隐匿中</div>
         <div id="squadHud" class="hidden"></div>
@@ -459,6 +465,25 @@
       <div id="heroPickBody"></div>
     </div>
   </div>
+  <dialog id="trialGate" aria-labelledby="trialGateTitle" aria-describedby="trialGateNote">
+    <div class="trial-art" aria-hidden="true">
+      <svg viewBox="0 0 56 56" width="56" height="56" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M19 7h18M28 8v6M41 16l4-4"/><circle cx="28" cy="32" r="18" fill="#fff"/>
+        <path d="M28 22v10l7 4"/><path d="M16 39q6-3 12 0t12 0" stroke="#14b8a6"/>
+      </svg>
+      <span>鲸渊搜打撤 · 游客试玩</span>
+    </div>
+    <div class="trial-detail">
+      <h2 id="trialGateTitle">20 分钟试玩已结束</h2>
+      <p id="trialGateNote"></p>
+      <p class="trial-rule">新账号从 ¥15,000 起步，不继承游客资产。注册前会在本机保留备份。</p>
+      <div class="trial-actions">
+        <button class="trial-primary" onclick="App.openAccount('register')" autofocus>注册新账号</button>
+        <button class="trial-secondary" onclick="App.openAccount('login')">已有账号登录</button>
+      </div>
+      <button id="trialClose" onclick="document.getElementById('trialGate').close()">稍后再说</button>
+    </div>
+  </dialog>
   </div><!-- /#appRoot -->
 
   <script>

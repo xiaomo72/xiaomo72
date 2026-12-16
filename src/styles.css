@@ -2893,3 +2893,76 @@ body.perf-low .act-btn {
 }
 
 
+
+/* 游客试玩：入口、对局倒计时与到期引导 */
+.trial-strip, .trial-intro {
+  display:flex;align-items:center;gap:7px;flex:none;
+  padding:9px 11px;border:1.5px solid #8dd7ee;border-radius:15px;
+  background:linear-gradient(112deg,#f6fdff 12%,#e0f7ff 66%,#d1f9ef);
+  color:#10537b;font-size:12px;font-weight:700;
+}
+.trial-copy {flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
+.trial-copy strong {font-size:14px;color:#123c64;font-variant-numeric:tabular-nums;line-height:1.3;}
+.trial-copy span {font-size:11px;line-height:1.35;}
+.trial-strip.urgent {background:linear-gradient(115deg,#fff8e5,#fff1d2);border-color:#e9bc78;color:#94420c;}
+.trial-strip.urgent strong {color:#863409;}
+.trial-primary,.trial-secondary {
+  cursor:pointer;font:inherit;font-weight:850;white-space:nowrap;
+  padding:0 14px;border-radius:11px;min-height:37px;
+  border:1.5px solid #135b8c;color:#124d74;background:#fff;
+}
+.trial-primary {background:linear-gradient(118deg,#12538d,#007987);color:white;border-color:#0b517e;}
+.trial-primary:active,.trial-secondary:active {transform:translateY(1px);}
+.trial-intro {margin-bottom:10px;justify-content:space-between;flex-wrap:wrap;}
+.trial-intro button {min-height:32px;}
+.trial-clock {
+  color:#b4ffec;background:#073444ed;border:1px solid #7fe3d799;
+  font-weight:800;font-size:11px;letter-spacing:.25px;white-space:nowrap;
+  border-radius:20px;line-height:1;padding:5px 8px;font-variant-numeric:tabular-nums;pointer-events:none;
+}
+.trial-clock.urgent {color:#fff0c5;border-color:#f6bb4d;background:#66340af0;}
+#trialGate {
+  width:min(92vw,380px);max-height:90dvh;overflow:auto;padding:0;margin:auto;
+  border:2.5px solid var(--ink);border-radius:22px;color:var(--ink);
+  background:#fff;box-shadow:0 8px 0 #13294944,0 20px 60px #061d3844;
+}
+#trialGate::backdrop {background:#051c3cb0;}
+.trial-art {
+  display:flex;align-items:center;gap:12px;color:#0b477d;
+  font-weight:900;font-size:14px;letter-spacing:1px;padding:12px 20px;
+  background:radial-gradient(circle at 94% 95%,#ffffff7a 0 37px,transparent 38px),
+    radial-gradient(circle at 81% 5%,#ffffff96 0 15px,transparent 16px),linear-gradient(112deg,#cdf1ff,#b2f5ed);
+}
+.trial-detail {padding:19px 20px 10px;}
+.trial-detail h2 {margin:0 0 8px;font-size:22px;line-height:1.3;}
+.trial-detail p {font-size:14px;color:#304764;line-height:1.65;margin:0 0 14px;}
+.trial-detail .trial-rule {font-size:12px;color:#4d6179;background:#f1f6fc;border-radius:10px;padding:8px 11px;}
+.trial-actions {display:flex;gap:9px;}
+.trial-actions button {flex:1;padding:0 4px;min-height:44px;font-size:14px;}
+#trialClose {display:block;cursor:pointer;margin:4px auto 0;background:none;border:0;font-weight:750;font-size:13px;padding:11px 18px;color:#466582;}
+.trial-auth {display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.trial-auth .cloud-input {width:138px;max-width:100%;}
+.trial-auth .cloud-input:focus {outline:2px solid #0ea5e9;outline-offset:1px;}
+.trial-mode {scroll-margin-top:94px;color:#075985;font-size:14px;font-weight:900;}
+.cloud-box:not([data-intent=""]) > div:first-child,
+.cloud-box[data-intent="login"] .for-register {display:none;}
+.cloud-box[data-intent="login"] #cloudRegisterBtn,.cloud-box[data-intent="register"] #cloudLoginBtn {display:none;}
+@media (max-width:540px) {
+  .trial-strip {padding:8px;gap:6px;}
+  .trial-strip button {padding:0 11px;}
+  .trial-intro {gap:5px;padding:7px 8px;}
+  .trial-intro button {padding:0 9px;}
+  .trial-auth {display:grid;grid-template-columns:1fr 1fr;}
+  .trial-auth .cloud-input {grid-column:1/-1;width:100%;font-size:16px;min-height:40px;}
+  .trial-auth button {min-height:40px;padding:0 4px;}
+  .cloud-box:not([data-intent='']) .trial-auth button {grid-column:1/-1;}
+}
+@media (max-height:450px) {
+  .trial-strip {padding:5px 9px;}
+  .trial-strip button {min-height:32px;}
+  .trial-copy {flex-direction:row;align-items:center;gap:10px;flex-wrap:wrap;}
+  .trial-art {padding:5px 16px;}
+  .trial-art svg {width:36px;height:36px;}
+  .trial-detail {padding:12px 16px 4px;}
+  .trial-detail p {margin-bottom:8px;}
+}

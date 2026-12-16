@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const tpl = fs.readFileSync(__dirname + '/../src/template.html', 'utf8');
 const dataSrc = fs.readFileSync(__dirname + '/../src/data.js', 'utf8');
 const engineSrc = fs.readFileSync(__dirname + '/../src/engine.js', 'utf8');
-const uiSrc = fs.readFileSync(__dirname + '/../src/ui.js', 'utf8');
+const uiSrc = fs.readFileSync(__dirname + '/../src/trial.js', 'utf8') + '\n' + fs.readFileSync(__dirname + '/../src/ui.js', 'utf8');
 
 // 1) 模板完整性检查：所有 9 个自定义按键和编辑浮层控件都在 template.html 中存在
 const expectedButtons = [

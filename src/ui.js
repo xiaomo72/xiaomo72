@@ -322,6 +322,103 @@ const App = (() => {
     }, duration);
   }
 
+  // 游客试玩只绑定本机浏览器，不放进可恢复的存档或云端快照。
+  let trial;
+  let trialSecond=1201, trialWithdrawal=false, accountIntent='';
+  function refreshTrialStrip(status) {
+    const strip=$('trialStrip');
+    const visible=!Cloud.getSession().loggedIn && ['deploy','coop'].includes(activeTab);
+    strip.classList.toggle('hidden',!visible);
+    if (!visible) return;
+    const t=status || trial.read();
+    strip.classList.toggle('urgent',t.expired || t.failed || t.seconds<=300);
+    setText($('trialTitle'),t.failed?'无法保存试玩时间':t.expired?'20 分钟试玩已结束':'游客试玩 · 剩 '+t.text);
+    setText($('trialHint'),t.failed?'请允许本地存储或登录':t.expired?'注册或登录后继续出击':t.seconds<=300?'到时自动撤退，仅保留安全箱':'仅计对局时间，注册后不限时');
+  }
+
+  function showTrialGate(t,settled=false) {
+    const gate=$('trialGate');
+    if (gate.open || Cloud.getSession().loggedIn) return;
+    for(const id of ['createRoomDialog','roomPassDialog']) if($(id)?.open) $(id).close();
+    if (DuoQueue.busy()) DuoQueue.cancel();
+    if (!RaidEngine.isRunning() && Net.getStatus().inRoom) Net.leaveRoom();
+    const recap=!$('resultModal').classList.contains('hidden');
+    setText($('trialGateTitle'),t.failed?'无法保存试玩时间':'20 分钟试玩已结束');
+    setText($('trialGateNote'), (settled?'已紧急撤退，安全箱物品已保留。':'') +
+      (t.failed?'请允许浏览器使用本地存储后再试，或登录已有账号。':'注册或登录后即可继续出击，游玩不限时。'));
+    setText($('trialClose'),recap?'先看本局结算':'返回大厅');
+    gate.showModal();
+  }
+
+  function allowGuestEntry() {
+    if (cloudAuthBusy) {showToast('正在登录或注册，请稍候。','info');return false;}
+    if (Cloud.getSession().loggedIn) return true;
+    const t=trial.check();
+    if (!t.failed && !t.expired) return true;
+    refreshTrialStrip(t);
+    showTrialGate(t);
+    return false;
+  }
+
+  function openAccount(mode) {
+    if (RaidEngine.isRunning() || RaidEngine.isSettling() || cloudAuthBusy) return;
+    if ($('trialGate').open) $('trialGate').close();
+    $('heroPickModal').classList.add('hidden');
+    if (!$('resultModal').classList.contains('hidden')) returnLobby();
+    accountIntent=mode==='login'?'login':'register';
+    setTab('cloud');
+    const anchor=$('trialMode') || $('cloudUserInput');
+    anchor?.scrollIntoView?.({block:'start'});
+  }
+
+  function checkTrialFrame(t=trial.tick()) {
+    if (!t.running) return true;
+    if (t.expired || t.failed) {
+      trialWithdrawal=true;
+      RaidEngine.endTrial(t.failed?'无法保存试玩时间：紧急撤退，保留安全箱物品。':'游客试玩到时：紧急撤退，保留安全箱物品。');
+      return false;
+    }
+    if (document.hidden) return false;
+    if (trialSecond!==t.seconds) {
+      const clock=$('trialClock');
+      setText(clock,'试玩 '+t.text);
+      clock.classList.toggle('urgent',t.seconds<=300);
+      if (t.seconds<=15 && trialSecond>15) showToast('试玩只剩 '+t.seconds+' 秒！到时紧急撤退，请先收好安全箱。','warn',4200);
+      else if (t.seconds<=60 && trialSecond>60) showToast('试玩还剩 '+t.text+'，到时紧急撤退，仅保留安全箱。','warn',4000);
+      else if (t.seconds<=300 && trialSecond>300) showToast('试玩还剩 '+t.text+'，回大厅注册或登录后不限时。','info',4000);
+      trialSecond=t.seconds;
+    }
+    return true;
+  }
+
+  function bindTrial() {
+    // visibilitychange 在手机浏览器通常早于页面卸载；pagehide 兼容返回缓存。
+    function visible(v) {
+      if(trial.status().running) checkTrialFrame(trial.visibility(v));
+      else if(v) refreshTrialStrip();
+    }
+    document.addEventListener('visibilitychange',()=>visible(!document.hidden));
+    window.addEventListener('pagehide',()=>visible(false));
+    window.addEventListener('pageshow',()=>visible(!document.hidden));
+    window.addEventListener('storage',event=>{
+      if (event.key!==trial.key || Cloud.getSession().loggedIn) return;
+      const t=trial.read();
+      if (t.running) checkTrialFrame(t);
+      else {
+        refreshTrialStrip(t);
+        if (t.expired && DuoQueue.busy()) showTrialGate(t);
+      }
+    });
+    // 帧间点击也须过期检查，不能借背包、快捷键继续操作。
+    const guard=e=>{
+      if(trial.status().running && !checkTrialFrame()) {
+        e.preventDefault();e.stopImmediatePropagation();
+      }
+    };
+    for (const name of ['click','keydown','pointerdown','touchstart'])
+      window.addEventListener(name,guard,{capture:true,passive:false});
+  }
+
   // ==================== 大厅渲染 ====================
   function renderLobby() {
     guardGear(save);
@@ -371,9 +468,11 @@ const App = (() => {
     `;
 
     const cloudSt = typeof Cloud !== 'undefined' ? Cloud.getSession() : { loggedIn: false };
+    refreshTrialStrip();
+    if (cloudSt.loggedIn || activeTab!=='cloud') accountIntent='';
     const cloudTop = $('cloudTopBtn');
     if (cloudTop) {
-      cloudTop.textContent = cloudSt.loggedIn ? `☁️ ${Net.myName}` : '☁️ 未登录';
+      cloudTop.textContent = cloudSt.loggedIn ? `☁️ ${Net.myName}` : '☁️ 注册 / 登录';
       cloudTop.classList.toggle('btn-green', cloudSt.loggedIn);
     }
 
@@ -1404,12 +1503,15 @@ const App = (() => {
       : '尚未同步';
     const localFresh = isFreshLocalSave(save);
     const localSum = localSaveSummary(save);
+    // 异步榜单刷新和选英雄时保留同一表单节点，避免用户输入被重绘吞掉。
+    const retained=!cs.loggedIn && $('trialAuth');
+    const focused=document.activeElement;
     const guardNotice = !localFresh
-      ? `<div class="cloud-guard-note">🛡️ 云档防作弊保护：新注册账号将从 <strong>¥15,000</strong> 初始档开始，<strong>不会继承</strong>当前本地游客进度（总资产 ${formatMoney(localSum.totalWealth)} · 撤离 ${localSum.extracts} 次 · 图鉴 ${localSum.discovered} 件）。注册或登录前会自动把本机进度备份到本地，退出云档后点下方「恢复注册前备份」可随时找回离线游玩。</div>`
+      ? `<div class="cloud-guard-note">🛡️ 云档防作弊保护：新注册账号将从 <strong>¥15,000</strong> 初始档开始，<strong>不会继承</strong>当前本地游客进度（总资产 ${formatMoney(localSum.totalWealth)} · 撤离 ${localSum.extracts} 次 · 图鉴 ${localSum.discovered} 件）。注册或登录前会自动把本机进度备份到本地，退出云档后点下方「恢复注册前备份」可恢复本地进度，但不会重置试玩时间。</div>`
       : `<div class="cloud-guard-note is-info">🛡️ 云档防作弊保护已开启：注册正式账号后将从 ¥15,000 初始档开始并在云端自动同步与上榜。</div>`;
 
     panel.innerHTML = `
-      <div class="cloud-box">
+      <div class="cloud-box" data-intent="${accountIntent}">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <strong style="font-size:15px;">☁️ 云端存档（Cloudflare Worker + D1）</strong>
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
@@ -1419,9 +1521,11 @@ const App = (() => {
         </div>
 
         ${!cs.loggedIn ? `
+          ${accountIntent ? `<div class="trial-mode" id="trialMode">${accountIntent==='login'?'登录已有账号':'注册新账号'} · 登录后不限时
+            <button class="btn btn-sm" onclick="App.openAccount('${accountIntent==='login'?'register':'login'}')">${accountIntent==='login'?'去注册':'去登录'}</button></div>` : ''}
           ${guardNotice}
-          <div style="font-size:12px;font-weight:900;color:#0369a1;">🌟 注册新账号时选择你的初始特工英雄：</div>
-          <div class="hero-mini-row">
+          <div class="for-register" style="font-size:12px;font-weight:900;color:#0369a1;">🌟 注册新账号时选择你的初始特工英雄：</div>
+          <div class="hero-mini-row for-register">
             ${HEROES.map(h => `
               <div class="hero-pick-card ${registerHeroId === h.id ? 'selected' : ''}" style="--hero-accent:${h.accent};padding:6px;" onclick="App.pickRegisterHero('${h.id}')">
                 <div style="width:52px;height:54px;">${Art.renderWhalePortraitSVG(h.defaultSkin, 'default')}</div>
@@ -1429,11 +1533,11 @@ const App = (() => {
               </div>
             `).join('')}
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-            <input id="cloudUserInput" class="cloud-input" style="width:138px;" placeholder="特工账号 (2~16位)" maxlength="16" />
-            <input id="cloudPassInput" type="password" class="cloud-input" style="width:138px;" placeholder="密码 (4~32位)" maxlength="32" />
-            <button class="btn btn-sm btn-primary" onclick="App.cloudLogin()">🚀 登录并读档</button>
-            <button class="btn btn-sm btn-green" onclick="App.cloudRegister()">✨ 注册账号</button>
+          <div id="trialAuth" class="trial-auth">
+            <input id="cloudUserInput" class="cloud-input" aria-label="特工账号" autocomplete="username" placeholder="特工账号 (2~16位)" maxlength="16" />
+            <input id="cloudPassInput" type="password" class="cloud-input" aria-label="密码" placeholder="密码 (4~32位)" maxlength="32" />
+            <button id="cloudLoginBtn" class="btn btn-sm btn-primary" onclick="App.cloudLogin()">🚀 登录并读档</button>
+            <button id="cloudRegisterBtn" class="btn btn-sm btn-green" onclick="App.cloudRegister()">✨ 注册账号</button>
           </div>
         ` : `
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 10px;border-radius:12px;background:#ecfdf5;border:1.8px solid #6ee7b7;">
@@ -1515,6 +1619,11 @@ const App = (() => {
             </div>`}`
       }
     `;
+    if (retained) {
+      $('trialAuth').replaceWith(retained);
+      if (retained.contains(focused)) focused.focus({preventScroll:true});
+    }
+    if (!cs.loggedIn) $('cloudPassInput').autocomplete=accountIntent==='register'?'new-password':'current-password';
   }
 
   function renderHonors(panel) {
@@ -1782,6 +1891,9 @@ const App = (() => {
     const body = $('heroPickBody');
     if (!modal || !body) return;
     body.innerHTML = `
+      ${!allowClose && !Cloud.getSession().loggedIn ? `<div class="trial-intro">
+        <span>选好特工即可试玩 20 分钟，仅对局计时。</span>
+        <button class="trial-secondary" onclick="App.openAccount('register')">注册 / 登录</button></div>` : ''}
       <div class="hero-pick-grid">
         ${HEROES.map(h => {
           const isCur = save.equipped.heroId === h.id;
@@ -1996,6 +2108,7 @@ const App = (() => {
   }
 
   function openCreateRoomModal(editMode = false) {
+    if (!editMode && !allowGuestEntry()) return;
     SFX.uiClick();
     if (typeof Net === 'undefined') return;
     if (RaidEngine.isRunning() || DuoQueue.busy()) {
@@ -2037,6 +2150,7 @@ const App = (() => {
   }
 
   function submitRoomForm() {
+    if (roomFormMode!=='edit' && !allowGuestEntry()) return;
     SFX.uiClick();
     if (typeof Net === 'undefined') return;
     const nameRaw = ($('roomNameInput')?.value || '').trim();
@@ -2091,6 +2205,7 @@ const App = (() => {
   }
 
   function tryJoinHallRoom(roomId) {
+    if (!allowGuestEntry()) return;
     SFX.uiClick();
     if (typeof Net === 'undefined') return;
     const clean = String(roomId || '').trim().toUpperCase();
@@ -2144,6 +2259,7 @@ const App = (() => {
   }
 
   function submitJoinPassword() {
+    if (!allowGuestEntry()) return;
     SFX.uiClick();
     if (typeof Net === 'undefined' || !pendingPassRoomId) return;
     const passEl = $('joinPassInput');
@@ -2314,6 +2430,7 @@ const App = (() => {
   }
 
   function enterCornValley(duo=false){
+    if(!allowGuestEntry())return;
     if(!CornValley.at().open)return showToast(CornValley.closedMessage,'info');
     if(!cornAdmission(CornValley.id,true)||waitingForHost())return;
     if(duo){SFX.unlock();if(checkEntry(save.selectedDifficultyId))DuoQueue.start(CornValley.id,save.selectedDifficultyId||'normal',showToast,cornEquipped());}
@@ -2323,6 +2440,7 @@ const App = (() => {
     if(cornRedeeming)return;
     guardGear(save);
     if (DuoQueue.busy() || RaidEngine.isRunning() || RaidEngine.isSettling() || (!remoteRaidCfg && waitingForHost())) return;
+    if (!allowGuestEntry()) {if(remoteRaidCfg?.roster) DuoQueue.finish();return;}
     const entryMap=remoteRaidCfg?.mapId||specialMapId||normalMap().id;
     if(!cornAdmission(entryMap,!remoteRaidCfg)){if(remoteRaidCfg?.roster)DuoQueue.finish();return;}
     const startedAt=Math.trunc(entryMap===CornValley.id?CornValley.matchStart(remoteRaidCfg?.raidSeed):Date.now());
@@ -2379,7 +2497,9 @@ const App = (() => {
     if (hudEditing) closeHudCustomizer(false);
     applyHudLayout();
     announceEntry();
-    RaidEngine.startRaid({
+    const guest=!Cloud.getSession().loggedIn;
+    trialWithdrawal=false;
+    const started=RaidEngine.startRaid({
       mapId: entryMap,
       difficultyId: save.selectedDifficultyId || 'normal',
       raidSeed,
@@ -2397,6 +2517,8 @@ const App = (() => {
       medkits: 2,
       medicines:Object.fromEntries(MEDICINES.map(m=>[m.id,Math.min(2,save.medicines[m.id]||0)])),
     }, {
+      beforeRaidFrame: guest ? checkTrialFrame : undefined,
+      onRaidStop: guest ? ()=>{trial.stop();$('trialClock').classList.add('hidden');} : undefined,
       onHUDUpdate: updateHUD,
       consumeMedicine(id) {
         if (!(save.medicines[id]>0)) return false;
@@ -2427,6 +2549,16 @@ const App = (() => {
       },
       onRaidEnd: handleRaidEnd,
     });
+    if (!started) {
+      if (remoteRaidCfg?.roster) DuoQueue.finish();
+      returnLobby();
+      return;
+    }
+    $('trialClock').classList.toggle('hidden',!guest);
+    if (guest) {
+      trialSecond=1201;
+      checkTrialFrame(trial.start(!document.hidden));
+    }
     if (typeof Presence !== 'undefined' && Presence.pulse) Presence.pulse(false);
     if (netSt.inRoom && typeof Net !== 'undefined' && Net.announceHall) Net.announceHall();
   }
@@ -2872,6 +3004,10 @@ const App = (() => {
       </div>
     `;
     $('resultModal').classList.remove('hidden');
+    if (!Cloud.getSession().loggedIn) {
+      const t=trial.read();
+      if (trialWithdrawal || t.expired || t.failed) showTrialGate(t,trialWithdrawal);
+    }
   }
 
   function returnLobby() {
@@ -3361,6 +3497,8 @@ const App = (() => {
 
   function init() {
     Music.init();
+    trial=createGuestTrial();
+    bindTrial();
     $('muteRaidBtn').textContent=SFX.isMuted()?'🔇':'🔊';
     const account=Cloud.getSession();
     const initialName=displayNickname(save.nickname,account.loggedIn?account.username:Net.myName);
@@ -3399,7 +3537,10 @@ const App = (() => {
       Net.setListeners({
         onToast: showToast,
         onPool: DuoQueue.receive,
-        onParty: DuoQueue.party,
+        onParty(m) {
+          if (m.op==='wait' && !DuoQueue.busy() && !RaidEngine.isRunning() && !RaidEngine.isSettling() && !allowGuestEntry()) return;
+          DuoQueue.party(m);
+        },
         onArena: RaidEngine.onNetMessage,
         onHallChange(rooms) {
           if (!RaidEngine.isRunning() && !RaidEngine.isSettling() && $('resultModal').classList.contains('hidden')) {
@@ -3485,7 +3626,9 @@ const App = (() => {
     visitLink();
     // 首次进入尚未挑选初始特工时弹出 4 选 1 英雄选择框
     if (!save.heroPicked && (!Cloud || !Cloud.getSession().loggedIn)) {
-      openHeroPicker(false);
+      const t=trial.read();
+      if (t.expired || t.failed) showTrialGate(t);
+      else openHeroPicker(false);
     }
   }
 
@@ -3686,7 +3829,7 @@ const App = (() => {
 
   async function cloudRegister() {
     SFX.uiClick();
-    if (cloudAuthBusy) return;
+    if (cloudAuthBusy || RaidEngine.isRunning() || RaidEngine.isSettling() || DuoQueue.busy()) return;
     syncApiUrlFromInput();
     const u = ($('cloudUserInput')?.value || '').trim();
     const p = $('cloudPassInput')?.value || '';
@@ -3695,7 +3838,7 @@ const App = (() => {
     const localSum = localSaveSummary(save);
     const confirmMsg = isFreshLocalSave(save)
       ? `确认注册新账号【${u}】？新账号将从 ¥15,000 初始档开始。`
-      : `🛡️ 云档防作弊提示：\n新注册账号【${u}】将从 ¥15,000 初始档开始，不会继承当前本地游客进度（总资产 ${formatMoney(localSum.totalWealth)} · 撤离 ${localSum.extracts} 次）。\n\n系统会先将当前本地进度自动备份到本机，退出云档后点「恢复注册前备份」即可找回离线游玩。是否继续注册？`;
+      : `🛡️ 云档防作弊提示：\n新注册账号【${u}】将从 ¥15,000 初始档开始，不会继承当前本地游客进度（总资产 ${formatMoney(localSum.totalWealth)} · 撤离 ${localSum.extracts} 次）。\n\n系统会先将当前本地进度自动备份到本机，退出云档后点「恢复注册前备份」可恢复本地进度，不重置试玩时间。是否继续注册？`;
     if(!confirm(confirmMsg))return;
     try{localStorage.setItem(SAVE_KEY+'_before_register',JSON.stringify(save))}
     catch{return showToast('本地备份失败，注册已取消','warn')}
@@ -3731,7 +3874,7 @@ const App = (() => {
 
   async function cloudLogin() {
     SFX.uiClick();
-    if (cloudAuthBusy) return;
+    if (cloudAuthBusy || RaidEngine.isRunning() || RaidEngine.isSettling() || DuoQueue.busy()) return;
     syncApiUrlFromInput();
     const u = ($('cloudUserInput')?.value || '').trim();
     const p = $('cloudPassInput')?.value || '';
@@ -3743,7 +3886,8 @@ const App = (() => {
         `当前本机有本地进度（总资产 ${formatMoney(localSum.totalWealth)} · 撤离 ${localSum.extracts} 次）。\n\n登录账号【${u}】将读取云端存档覆盖当前显示，系统会先自动将当前本地进度保存到本机备份（退出云档后可点「恢复注册前备份」找回）。是否继续登录？`
       );
       if (!ok) return;
-      try { localStorage.setItem(SAVE_KEY + '_before_register', JSON.stringify(save)); } catch {}
+      try { localStorage.setItem(SAVE_KEY + '_before_register', JSON.stringify(save)); }
+      catch {return showToast('本地备份失败，登录已取消','warn');}
     }
     cloudAuthBusy = true;
     try {
@@ -3931,6 +4075,7 @@ const App = (() => {
     repairInRaid,
     equipItem,
     matchDuo() {
+      if (!allowGuestEntry()) return;
       SFX.unlock();
       if (!checkEntry(save.selectedDifficultyId)) return;
       DuoQueue.start(normalMap().id, save.selectedDifficultyId || 'normal', showToast);
@@ -3973,6 +4118,7 @@ const App = (() => {
     resetSelectedHudBtn,
     normalizeHudLayout,
     testCloudApi,
+    openAccount,
     cloudRegister,
     cloudLogin,
     cloudPushNow,

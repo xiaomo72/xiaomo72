@@ -697,6 +697,8 @@ const LOOT_ITEMS = [
   { id: 'open_weights',  name: '算力圣碑·MoE核', rarity: 'mythic',   value: 1280000, icon: '⚡', desc: '【极秘大红】蕴含澎湃开源算力与极限重力的传奇核心，传闻只会在奇迹降临时现世！' },
 ];
 
+const CORN_COST=100;
+LOOT_ITEMS.push({id:'corn_cob',name:'玉米棒',value:1000,rarity:'common',icon:'🌽',desc:'糯玉米掉落的白色藏品。在仓库用 100 根兑换玉米棒饰品。'});
 LOOT_ITEMS.push({id:'songfish',name:'歌姬鱼干',value:1000,rarity:'rare',icon:'🐟',desc:'星猫签名的蓝色藏品。活动期间每个宝箱物品格独立 16.6%。500 个兑换潮频歌姬，100 个兑换一款专属装备。展出中的鱼干不参与兑换。'});
 const DIVA_GEAR=[
  ['掌心波讯','♪','小鱼音符追踪前方目标','FROST',36,.17,28,555,{bulletSpeed:590,homing:true}],
@@ -804,6 +806,8 @@ function gearScore(weaponTier, armorTier, weaponDur, armorDur) {
 }
 
 const ENEMY_TYPES = {
+  corn:{id:'corn',name:'糯玉米',hp:100,speed:122,radius:21,fireRate:.84,damage:16,
+    bulletSpeed:0,range:71,idealDist:61,sight:415,color:'#ffce45',accent:'#94ce64',lootRolls:2,score:240},
   eel: {
     id:'eel', name:'闪潮电鳗', hp:108, speed:205, radius:19,
     fireRate:1.15, damage:10, burstCount:2, bulletSpeed:330, range:235, sight:465,

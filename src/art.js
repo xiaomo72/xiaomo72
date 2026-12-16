@@ -1623,7 +1623,8 @@ const Art = (() => {
     ctx.strokeStyle = '#182442';
     ctx.lineWidth = e.isBoss ? 3.6 : 2.6;
 
-    if(e.typeId==='catgod')Diva.catGod(ctx,e,time);
+    if(e.typeId==='corn')CornArt.render(ctx,e,time);
+    else if(e.typeId==='catgod')Diva.catGod(ctx,e,time);
     else if (['eel','jelly','ray'].includes(e.typeId)) {
       const def=ENEMY_TYPES[e.typeId], flash=e.hitFlash>0;
       const fill=flash?'#fff':def.color;
@@ -2003,10 +2004,10 @@ const Art = (() => {
     }
 
     // 血条（受伤或 Boss/精英 时显示）
-    if (e.hp < e.maxHp || e.isBoss || e.isElite) {
+    if (!e.cast?.air && (e.hp < e.maxHp || e.isBoss || e.isElite)) {
       const bw = e.isBoss ? 84 : e.isElite ? 56 : 38;
       const bh = e.isBoss ? 8 : 5.5;
-      const by = -e.radius - 16;
+      const by = e.typeId==='corn'?-46:-e.radius-16;
       ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
       roundRect(ctx, -bw / 2 - 1.5, by - 1.5, bw + 3, bh + 3, 4);
       ctx.fill();

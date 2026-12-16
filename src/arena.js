@@ -178,7 +178,7 @@ function createArena(s, roster, {damagePlayer,damageEnemy,moveWithSlide,getFlowS
       return true;
     }
     if (b.botId) {
-      for (const e of s.enemies) if (e.hp>0 && distance(e,b)<e.radius+b.radius) {
+      for (const e of s.enemies) if (e.hp>0 && !e.cast?.air && distance(e,b)<e.radius+b.radius) {
         if (owns()) {
           const dmg=b.damage*2;
           damageEnemy(e,dmg,false,true);

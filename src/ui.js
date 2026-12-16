@@ -65,6 +65,7 @@ const App = (() => {
       repairKits: { rk_t2: 1 },
       heroPicked: false,
       warnings:false,
+      cornCharmOwned:false,
       hudLayout: defaultHudLayout(),
       equipped: {
         heroId: 'whale',
@@ -73,6 +74,7 @@ const App = (() => {
         backpackId: 'pouch',
         safeboxId: 'safe2',
         skinId: 'azure',
+        cornCharm:false,
       },
       selectedMapId: 'shallow_station',
       selectedDifficultyId: 'normal',
@@ -443,6 +445,7 @@ const App = (() => {
     const netSt = typeof Net !== 'undefined' ? Net.getStatus() : { inRoom: false, peers: [] };
     panel.innerHTML = `
       ${renderCoopBannerHTML()}
+      <button class="corn-link" onclick="App.setTab('stash')">🌽 玉米棒饰品 · ${save.cornCharmOwned?(cornEquipped()?'已佩戴':'去佩戴'):save.stash.filter(i=>!i.exhibited&&i.id==='corn_cob').length+' / 100　去兑换'} ›</button>
       <button class="divaLink" onclick="App.showDiva()">♫　星猫限定 · 潮频歌姬　　试装与兑换 ›</button>
 
       <div class="section-h">
@@ -522,6 +525,17 @@ const App = (() => {
   }));
   function lootPicture(item,mode='thumb') {
     if(item.id==='songfish')return Diva.fish(mode);
+    if(item.id==='corn_cob'){
+      const inspect=['inspect','showcase'].includes(mode);
+      return `<span class="loot-pic pic-${mode}" role="img" aria-label="玉米棒" ${inspect?`onclick="App.inspectArt('corn_cob',1000)"`:''}>
+        <svg viewBox="0 0 80 80" width="100%" height="100%"><rect x="2" y="2" width="76" height="76" rx="18" fill="#fffae8" stroke="#dec688" stroke-width="3"/>
+        <g transform="rotate(29 40 40)" stroke-width="2.5" stroke-linejoin="round">
+        <path d="M26 49Q21 10 40 9Q58 10 54 49L40 70Z" fill="#ffcf4e" stroke="#945822"/>
+        <path d="M34 13L34 51M45 13V51M27 24H53M26 33H54M26 42H54" stroke="#e49524"/>
+        <path d="M40 71Q13 62 17 34Q41 45 40 71Z" fill="#69b454" stroke="#295845"/>
+        <path d="M38 71Q38 43 62 32Q67 58 38 71Z" fill="#abda65" stroke="#295845"/>
+        <path d="M30 21L34 16M29 28V33" stroke="#fff9df" stroke-linecap="round" stroke-width="4"/></g></svg></span>`
+    }
     const cell=artCells.get(item.id);
     if(!cell) return '<span>◇</span>';
     const def=LOOT_BY_ID[item.id], locked=mode==='locked';
@@ -541,7 +555,7 @@ const App = (() => {
   }
 
   function inspectArt(id,value) {
-    if((id!=='songfish'&&!artCells.has(id)) || RaidEngine.isRunning()) return;
+    if((id!=='songfish'&&id!=='corn_cob'&&!artCells.has(id)) || RaidEngine.isRunning()) return;
     const def=LOOT_BY_ID[id], rar=itemRarity(def), r=lootStyle(def);
     const dlg=$('artDialog');
     dlg.dataset.rarity=rar;
@@ -555,11 +569,37 @@ const App = (() => {
     dlg.showModal();
   }
 
+  const isMaterial=it=>it.id==='songfish'||it.id==='corn_cob';
+  const cornEquipped=()=>save.cornCharmOwned===true&&save.equipped.cornCharm===true;
+  function cornAction(action){
+    if(RaidEngine.isRunning()||RaidEngine.isSettling())return;
+    const old=save;
+    if(action==='redeem'){
+      if(save.cornCharmOwned)return;
+      const take=new Set(save.stash.filter(i=>i.id==='corn_cob'&&!i.exhibited).slice(0,CORN_COST));
+      if(take.size!==CORN_COST)return showToast('未展出的玉米棒不足 100 根','warn');
+      save={...save,stash:save.stash.filter(i=>!take.has(i)),cornCharmOwned:true,equipped:{...save.equipped,cornCharm:true}};
+    }else if(save.cornCharmOwned && action==='toggle'){
+      save={...save,equipped:{...save.equipped,cornCharm:!cornEquipped()}};
+    }else return;
+    if(!persist()){save=old;return showToast('保存失败，未扣除材料','warn')}
+    SFX.pickup();renderLobby();
+    showToast(action==='redeem'?'已兑换并佩戴玉米棒饰品':cornEquipped()?'已佩戴玉米棒饰品':'已摘下玉米棒饰品','good');
+  }
+
   function renderStashTab(panel) {
     const sorted = save.stash.filter(it=>!it.exhibited).sort((a, b) => ((RARITY_ORDER[itemRarity(b)] || 0) - (RARITY_ORDER[itemRarity(a)] || 0)) || (b.value - a.value));
     const total = sorted.reduce((s, i) => s + i.value, 0);
+    const cobs=sorted.filter(it=>it.id==='corn_cob').length;
+    const owned=save.cornCharmOwned===true;
 
     panel.innerHTML = `
+      <section class="corn-shop">
+        ${lootPicture(LOOT_BY_ID.corn_cob,'thumb')}
+        <div><strong>饰品兑换 · 玉米棒</strong><div>${owned?(cornEquipped()?'已佩戴':'已拥有'):'可用 '+cobs+' / '+CORN_COST+' 根'}</div></div>
+        <button class="btn btn-sm btn-gold" onclick="App.cornAction('${owned?'toggle':'redeem'}')" ${!owned&&cobs<CORN_COST?'disabled':''}>${owned?(cornEquipped()?'摘下':'佩戴'):'兑换并佩戴'}</button>
+        <p>佩戴时，糯玉米空降或坠机命中有 50% 概率免伤并等量回血。挥拍不触发。展柜中的玉米棒不计入兑换。</p>
+      </section>
       <div class="section-h" style="flex-wrap:wrap;">
         <span>📦 可出售仓库（${sorted.length} 件 · 总估值 ${formatMoney(total)}）</span>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -567,14 +607,14 @@ const App = (() => {
           <button class="btn btn-sm btn-gold" onclick="App.sellAllStash()" ${sorted.length ? '' : 'disabled'}>💰 出售未展出物品</button>
         </div>
       </div>
-      <p class="supply-info">展柜中有 ${Cabinet.placed(save).length} 件，批量出售会保留歌姬鱼干，鱼干可逐个出售。<button class="btn btn-sm" onclick="App.setTab('museum')">查看展柜</button></p>
+      <p class="supply-info">展柜中有 ${Cabinet.placed(save).length} 件，批量出售保留玉米棒与歌姬鱼干，可逐个出售。<button class="btn btn-sm" onclick="App.setTab('museum')">查看展柜</button></p>
       ${sorted.length === 0 ? `
         <div style="text-align:center;padding:42px 16px;color:#64748b;font-weight:800;">
           暂无可出售物品
         </div>
       ` : `
         <div class="item-grid">
-          ${sorted.filter(it=>it.id!=='songfish'||it===sorted.find(x=>x.id==='songfish')).map(it => {
+          ${sorted.filter(it=>!isMaterial(it)||it===sorted.find(x=>x.id===it.id)).map(it => {
             const rar = itemRarity(it), r = lootStyle(it);
             return `
               <div class="loot-tile ${rar}" style="background:${r.bg};border-color:${r.border || r.color};">
@@ -582,7 +622,7 @@ const App = (() => {
                   ${lootPicture(it,'inspect')}
                   <span class="loot-badge ${rar}" style="background:${r.color}">${r.name}</span>
                 </div>
-                <strong class="loot-name" style="font-size:13px;">${it.name}${it.id==='songfish'?' ×'+sorted.filter(x=>x.id==='songfish').length:''}</strong>
+                <strong class="loot-name" style="font-size:13px;">${it.name}${isMaterial(it)?' ×'+sorted.filter(x=>x.id===it.id).length:''}</strong>
                 <div class="loot-val" style="font-size:12px;font-weight:900;">${formatMoney(it.value)}</div>
                 <button class="btn btn-sm btn-primary" onclick="App.exhibit('${it.uid}',true)">放入展柜</button>
                 <button class="btn btn-sm" style="margin-top:4px;" onclick="App.sellItem('${it.uid}')">出售</button>
@@ -1367,7 +1407,7 @@ const App = (() => {
     const trash = ['common', 'uncommon', 'rare'];
     let earned = 0, count = 0;
     save.stash = save.stash.filter(it => {
-      if (!it.exhibited && it.id!=='songfish' && trash.includes(it.rarity)) { earned += it.value; count++; return false; }
+      if (!it.exhibited && !isMaterial(it) && trash.includes(it.rarity)) { earned += it.value; count++; return false; }
       return true;
     });
     if (count === 0) { showToast('仓库里已经没有白/绿/蓝杂物啦～', 'info'); return; }
@@ -1379,11 +1419,11 @@ const App = (() => {
   }
 
   function sellAllStash() {
-    const sale=save.stash.filter(i=>!i.exhibited&&i.id!=='songfish');
+    const sale=save.stash.filter(i=>!i.exhibited&&!isMaterial(i));
     if (!sale.length) return;
     const earned=sale.reduce((s,i)=>s+i.value,0);
     const count=sale.length;
-    save.stash=save.stash.filter(it=>it.exhibited||it.id==='songfish');
+    save.stash=save.stash.filter(it=>it.exhibited||isMaterial(it));
     save.money += earned;
     SFX.lootReveal('legend');
     persist();
@@ -1682,6 +1722,7 @@ const App = (() => {
       roster: remoteRaidCfg?.roster,
       online: netSt.inRoom,
       warnings:save.warnings===true,
+      cornCharm:cornEquipped(),
       weaponId: save.equipped.weaponId,
       armorId: save.equipped.armorId,
       weaponDurability: wDurInfo.cur,
@@ -3087,7 +3128,7 @@ const App = (() => {
     sellItem,
     sellTrash,
     sellAllStash,
-    showDiva,buyItem,
+    cornAction,showDiva,buyItem,
     fitGear,
     buyMedicine,
     toggleOwned() { ownedOnly=!ownedOnly; renderLobby(); },

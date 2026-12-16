@@ -2356,3 +2356,10 @@ body:not(.compact-landscape) .singerHome #mascotSpeech{margin:8px 0;font-size:12
   color: #065f46;
 }
 
+
+.corn-link,.corn-shop{background:linear-gradient(110deg,#fff5ce,#f4ffe9);color:#344c24;border:1px solid #d7c278;border-radius:14px;margin:4px 0 10px;padding:10px 12px}
+.corn-link{width:100%;cursor:pointer;font-size:14px;font-weight:800}
+.corn-shop{display:grid;grid-template-columns:42px 1fr auto;gap:8px;align-items:center;font-size:13px;line-height:1.55}
+.corn-shop p{grid-column:1/-1;margin:0}
+.corn-shop .loot-pic{width:42px;height:42px}
+.corn-shop button{padding:8px;font-size:13px}

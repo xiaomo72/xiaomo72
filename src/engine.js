@@ -90,7 +90,7 @@ const RaidEngine = (() => {
       r -= w;
       if (r <= 0) { chosenRarity = rid; break; }
     }
-    const pool = LOOT_ITEMS.filter(i => i.rarity === chosenRarity && i.id!=='songfish' && !i.relic && i.id !== 'open_weights');
+    const pool = LOOT_ITEMS.filter(i => i.rarity === chosenRarity && i.id!=='songfish' && i.id!=='corn_cob' && !i.relic && i.id !== 'open_weights');
     const itemDef = pool[randInt(0, pool.length - 1)] || LOOT_ITEMS[0];
     return makeLootInstance(itemDef, totalMult);
   }
@@ -820,6 +820,7 @@ const RaidEngine = (() => {
       }
     }
 
+    const patrolStart=enemies.length;
     const pool = mapDef.id === 'shallow_station'
       ? ['diver', 'diver', 'octo', 'octo', 'crab']
       : mapDef.id === 'frost_dock'
@@ -844,6 +845,23 @@ const RaidEngine = (() => {
       }
     }
 
+    // Use existing patrol slots, so no extra rolls alter map or chest generation.
+    const slots=enemies.slice(patrolStart).filter(e=>['diver','octo','crab'].includes(e.typeId) && !e.isElite &&
+      Math.hypot(e.x-map.spawn.x,e.y-map.spawn.y)>420);
+    const origin=config.roster?{x:92,y:map.H*.30}:map.spawn;
+    slots.sort((a,b)=>Math.hypot(a.x-origin.x,a.y-origin.y)-Math.hypot(b.x-origin.x,b.y-origin.y));
+    // Spread the five patrols out. Keep elite and boss slots intact.
+    const chosen=[];
+    const reserve=enemies.slice(patrolStart).filter(e=>!slots.includes(e)&&!e.isBoss&&!e.isElite);
+    for(let i=0;i<5;i++){
+      const pool=slots.length?slots:reserve;
+      if(!pool.length)break;
+      const gap=e=>Math.min(...chosen.map(v=>Math.hypot(v.x-e.x,v.y-e.y)));
+      if(i)pool.sort((a,b)=>gap(b)-gap(a));
+      const e=pool.shift(),home={x:e.x,y:e.y,slot:i};
+      Object.assign(e,makeEnemyObj('corn',e.x,e.y,e.id.slice(3)),{home,lifeNo:0});
+      chosen.push(e);
+    }
     clearSeed();
     const warnings=config.warnings===true;
     for(const c of map.containers){
@@ -863,7 +881,7 @@ const RaidEngine = (() => {
     const initMaxShield = aDur <= 0 ? 0 : Math.round((aDur / aMaxDur <= 0.30 ? armor.maxShield * 0.65 : armor.maxShield) * heroShieldMult);
 
     state = {
-      raidSeed, warnings, makeEnemyObj,
+      raidSeed, warnings, makeEnemyObj, cornRespawns:[], cornCharm:config.cornCharm===true,
       mapDef,
       diffDef,
       heroDef:activeSkin.id==='diva'?{...heroDef,skillName:'深海总谱',skillIcon:'♫'}:heroDef,
@@ -1266,6 +1284,7 @@ const RaidEngine = (() => {
         return true;
       });
       state.enemies.forEach(e => {
+        if(e.cast?.air)return;
         const dist = Math.hypot(e.x - p.x, e.y - p.y);
         if (dist <= waveRadius) {
           e.slowTimer = Math.max(e.slowTimer || 0, 3.6);
@@ -1314,6 +1333,7 @@ const RaidEngine = (() => {
       p.hp = Math.min(p.maxHp, p.hp + 32);
       p.shield = Math.min(p.maxShield, p.shield + 24);
       state.enemies.forEach(e => {
+        if(e.cast?.air)return;
         if (Math.hypot(e.x - p.x, e.y - p.y) <= waveRadius) {
           state.lightningArcs.push({ x1: e.x, y1: e.y - 110, x2: e.x, y2: e.y, life: 0.30, maxLife: 0.30 });
           e.stunTimer = Math.max(e.stunTimer, e.isBoss ? 0.5 : 1.4);
@@ -1338,6 +1358,7 @@ const RaidEngine = (() => {
         return true;
       });
       state.enemies.forEach(e => {
+        if(e.cast?.air)return;
         const dist = Math.hypot(e.x - p.x, e.y - p.y);
         if (dist <= waveRadius) {
           const ang = Math.atan2(e.y - p.y, e.x - p.x);
@@ -1651,7 +1672,7 @@ const RaidEngine = (() => {
   }
 
   function damageEnemy(e, dmg, isSkill = false, fromRemote = false) {
-    if (e.hp <= 0) return;
+    if (e.hp <= 0 || e.cast?.air) return;
     let finalDmg;
     let crit = false;
     if (fromRemote) {
@@ -1764,6 +1785,9 @@ const RaidEngine = (() => {
         checkSecretBossTrigger();
         return;
       }
+      if(e.typeId==='corn'&&e.home){
+        state.cornRespawns.push({home:e.home,lifeNo:e.lifeNo+1,at:state.time+30});
+      }
       const deathId = 'death_' + e.id;
       if (!state.map.containers.some(c => c.id === deathId)) {
         setSeed((state.raidSeed || 'solo') + '_' + deathId);
@@ -1796,6 +1820,8 @@ const RaidEngine = (() => {
           items, searched:false,
         };
         applyWarningDrops(chest,state.raidSeed,state.warnings);
+        // A guaranteed quest material, separate from randomized loot and warning rolls.
+        if(e.typeId==='corn')chest.items.unshift({...LOOT_BY_ID.corn_cob,uid:deathId+'_cob',revealed:false,revealProgress:0});
         chest.items=chest.items.filter(it=>!state.pendingLoot.has(it.uid));
         for(const it of items)state.pendingLoot.delete(it.uid);
         state.map.containers.push(chest);
@@ -1815,13 +1841,33 @@ const RaidEngine = (() => {
     }
   }
 
-  function damagePlayer(rawDmg, source) {
+  function respawnCorn(){
+    for(let i=state.cornRespawns.length-1;i>=0;i--){
+      const {home,lifeNo,at}=state.cornRespawns[i];
+      if(state.time<at)continue;
+      const e=state.makeEnemyObj('corn',home.x,home.y,'corn_'+home.slot+'_'+lifeNo);
+      state.enemies.push(Object.assign(e,{home,lifeNo}));
+      state.cornRespawns.splice(i,1);
+    }
+  }
+
+  function damagePlayer(rawDmg, source, cornLanding=false) {
     const p = state.player;
     if (p.dashTimer > 0 || state.ended || (state.arena && !source && state.time < 5)) return;
 
     // 防具耐久折算减伤与盾限
     const aRatio = p.armorMaxDurability > 0 ? p.armorDurability / p.armorMaxDurability : 1;
     const effReduce = aRatio <= 0 ? 0 : (aRatio <= 0.30 ? p.armor.dmgReduce * 0.55 : p.armor.dmgReduce);
+    const heroDmgMult = (state.heroDef && state.heroDef.dmgTakenMult) || 1;
+    let dmg = Math.max(2, Math.round(rawDmg * (1 - effReduce) * heroDmgMult));
+    if(cornLanding && state.cornCharm && Math.random()<.5){
+      const heal=Math.min(dmg,p.maxHp-p.hp);
+      p.hp+=heal;
+      spawnFloatText(p.x,p.y-42,heal?'玉米庇护 +'+heal:'玉米庇护 · 免疫','#72ffd0',true);
+      state.shockwaves.push({x:p.x,y:p.y,r:6,maxR:66,life:.34,maxLife:.34,color:'#73edab'});
+      SFX.heal();
+      return;
+    }
     if (p.armorDurability > 0) {
       p.armorDurability = Math.max(0, +(p.armorDurability - Math.max(0.35, rawDmg * 0.08)).toFixed(1));
       const newRatio = p.armorDurability / p.armorMaxDurability;
@@ -1839,8 +1885,6 @@ const RaidEngine = (() => {
       }
     }
 
-    const heroDmgMult = (state.heroDef && state.heroDef.dmgTakenMult) || 1;
-    let dmg = Math.max(2, Math.round(rawDmg * (1 - effReduce) * heroDmgMult));
     if (p.shield > 0) {
       const absorb = Math.min(p.shield, dmg);
       p.shield -= absorb;
@@ -2179,6 +2223,8 @@ const RaidEngine = (() => {
   };
   const moves={
     cards:['飞牌',.89,'#ffbd52'],paw:['招财猫爪',1.05,'#ff8066'],fortune:['四喜临门',1.12,'#ffd56e'],
+    cornLand:['叶伞空降',2.11,'#ffe777'],cornCrash:['断伞坠机',1.67,'#ff915c'],
+    cornFast:['快拍',.38,'#ffac43'],cornSlap:['玉米拍',.64,'#ffe579'],
     bubble:['泡爆',.88,'#ffa45c'],ink:['墨池',.95,'#cb79ff'],sweep:['触腕',.79,'#dd79ff'],
     pincer:['夹击',.97,'#ff9655'],claw:['钳击',.83,'#ff9856'],crush:['碎甲震',.94,'#ff9655'],arc:['闪电',.66,'#ffdd65'],
     bloom:['星灯',1.05,'#fe83ce'],halo:['光环',1.02,'#ff87e3'],frost:['冰痕',.87,'#78dcff'],
@@ -2207,6 +2253,8 @@ const RaidEngine = (() => {
       case 'cards':for(let i=hard?-2:-1;i<=(hard?2:1);i++)line(ang+i*.23,655,15);break;
       case 'paw':circle(tx,ty,hard?78:62);for(let i=-1;i<=1;i++)circle(tx+Math.cos(ang+i*.72)*99,ty+Math.sin(ang+i*.72)*99,31);break;
       case 'fortune':for(let i=0;i<4;i++)line(ang+i*Math.PI/2,330,hard?40:30,tx,ty);break;
+      case 'cornLand':case 'cornCrash':circle(x,y,64);break;
+      case 'cornSlap':case 'cornFast':fan(94,Math.acos(.49));circle(x,y,23);break;
       case 'bubble':circle(tx,ty,46);break;
       case 'ink':circle(tx,ty,64);break;
       case 'sweep':fan(153,1.04);break;
@@ -2241,9 +2289,15 @@ const RaidEngine = (() => {
     const origin=remote||e;
     const ang=Math.atan2(ty-origin.y,tx-origin.x);
     const [label,delay,color]=moves[key];
-    const duration=delay-(hard ? .10:0);
+    const duration=delay-(hard && !key.startsWith("corn") ? .10:0);
     e.cast={label,color,key,remaining:duration,duration,ox:origin.x,oy:origin.y,
       zones:makeZones(key,origin.x,origin.y,tx,ty,ang,hard)};
+    if(e.typeId==='corn'){
+      e.cast.air=key==='cornCrash'||key==='cornLand';e.cast.crash=key==='cornCrash';
+      e.cast.entryHP=e.hp;
+      e.x=origin.x;e.y=origin.y;e.cornRest=0;e.cornAnim=0;e.sayTimer=0;
+      if(!e.cast.air){e.sayText=key==='cornFast'?'嘿咻！':'糯！';e.sayTimer=duration}
+    }
     e.vx=e.vy=0;e.angle=ang;
     if(state.arena&&!remote) Net.sendGame({t:'telegraph',eid:e.id,key,x:e.x,y:e.y,tx,ty,hard});
   }
@@ -2251,6 +2305,41 @@ const RaidEngine = (() => {
     const walls=state.map.walls;
     return c.zones.some(z=>insideZone(z,a)&&hasLineOfSight(z.x,z.y,a.x,a.y,walls))&&
       hasLineOfSight(c.ox,c.oy,a.x,a.y,walls);
+  }
+  // One shared cast per landing or swing. Never fire a projectile for corn.
+  function cornAttack(e,p,d,visible){
+    if(!visible)return false;
+    if(!e.hasLanded || e.swings>=3){
+      if(d>380)return false;
+      const a=Math.atan2(e.y-p.y,e.x-p.x);
+      for(let i=0;i<16;i++){
+        const angle=a+i*Math.PI/8,x=p.x+Math.cos(angle)*46,y=p.y+Math.sin(angle)*46;
+        if(x<24||y<24||x>state.map.W-24||y>state.map.H-24||
+           circleHitsWalls(x,y,e.radius+1,state.map.walls)||!hasLineOfSight(x,y,p.x,p.y,state.map.walls))continue;
+        e.x=x;e.y=y;
+        cast(e,Math.random()<.30?'cornCrash':'cornLand',p.x,p.y);
+        return true;
+      }
+    }
+    if(d<=71){cast(e,Math.random()<.4?'cornFast':'cornSlap',p.x,p.y);return true}
+    return false;
+  }
+  function finishCorn(e,c){
+    const air=c.air,crash=c.crash;
+    e.cornFrame=air?'land':'hit';e.crashed=crash;
+    e.cornAnim=e.cornLen=air?(crash?.58:.36):(c.key==='cornFast'?.13:.22);
+    e.cornRest=e.cornLen+(air?.52:.84);
+    e.swings=air?0:(e.swings||0)+1;
+    if(air){
+      e.hasLanded=true;
+      if(crash)e.hp=Math.min(e.hp,Math.max(1,c.entryHP-Math.round(e.maxHp*.90)));
+      state.shockwaves.push({x:e.x,y:e.y,r:6,maxR:64,life:.25,maxLife:.25,color:c.color});
+      for(let i=0;i<14;i++)spawnParticle(e.x,e.y,rand(-112,112),rand(-110,85),4,c.color,.32,'star');
+      if(Math.hypot(e.x-state.player.x,e.y-state.player.y)<460){
+        SFX.heavySlam();state.camera.shake=Math.max(state.camera.shake,crash?8:3)
+      }
+      if(crash)spawnFloatText(e.x,e.y-69,'哎哟！断伞了！','#ffae59');
+    }
   }
   function advanceCast(e,dt){
     const c=e.cast;
@@ -2262,11 +2351,17 @@ const RaidEngine = (() => {
     c.remaining-=dt;
     if(c.remaining>0)return true;
     e.cast=null;
+    if(e.typeId==='corn')finishCorn(e,c);
     const hits=a=>castHits(c,a);
-    const damage=Math.max(1,Math.round(e.damage*(e.isBoss?1.2:1)));
+    const damage=Math.max(1,Math.round(e.damage*(c.crash?2:e.isBoss?1.2:1)));
     if((e.isBoss||e.isElite)&&Math.hypot(state.player.x-c.ox,state.player.y-c.oy)<730)
       SFX.resonance(e.isBoss);
-    if(hits(state.player))damagePlayer(damage);
+    if(hits(state.player)){
+      const p=state.player;
+      damagePlayer(damage,undefined,e.typeId==='corn'&&c.air===true);
+      if(e.typeId==='corn'&&!c.air&&p.dashTimer<=0&&(!state.arena||state.time>=5))
+        moveWithSlide(p,29*Math.cos(e.angle),29*Math.sin(e.angle),state.map.walls);
+    }
     state.arena?.hazard(hits,damage);
     state.impacts.push({...c,remaining:.22});
     return true;
@@ -2371,6 +2466,7 @@ const RaidEngine = (() => {
   function update(dt) {
     if (state.ended) return;
     state.time += dt;
+    respawnCorn();
     for(let j=(state.echoes?.length||0)-1;j>=0;j--){
       const v=state.echoes[j],e=v.target;
       if(e.hp<=0){state.echoes.splice(j,1);continue}
@@ -2469,6 +2565,7 @@ const RaidEngine = (() => {
         // 智能辅助锁定视野内最近敌人
         let best = null, bestD = p.weapon.range + 60;
         for (const e of (state.arena ? state.enemies.concat(state.arena.targets()) : state.enemies)) {
+          if(e.cast?.air)continue;
           const d = Math.hypot(e.x - p.x, e.y - p.y);
           if (d < bestD && hasLineOfSight(p.x, p.y, e.x, e.y, walls)) {
             bestD = d; best = e;
@@ -2606,12 +2703,17 @@ const RaidEngine = (() => {
       const e = state.enemies[i];
       if (e.hp <= 0) { state.enemies.splice(i, 1); continue; }
       if (e.hitFlash > 0) e.hitFlash -= dt;
+      if(e.typeId==='corn'){
+        if(e.sayTimer>0)e.sayTimer-=dt;
+        if(e.cornAnim>0)e.cornAnim-=dt;
+        if(e.cornRest>0){e.cornRest-=dt;continue}
+      }
       if(advanceCast(e,dt))continue;
       if (!simulate) continue;
       const p=arena ? arena.nearest(e) : state.player;
       if (e.alertBubble > 0) e.alertBubble -= dt;
       if (e.slowTimer > 0) e.slowTimer -= dt;
-      if (e.sayTimer > 0) e.sayTimer -= dt;
+      if (e.typeId!=='corn' && e.sayTimer > 0) e.sayTimer -= dt;
       if (e.stunTimer > 0) { e.stunTimer -= dt; e.stuckTimer = 0; e.vx = 0; e.vy = 0; continue; }
       const slowMult = e.slowTimer > 0 ? 0.55 : 1;
       const prevEX = e.x, prevEY = e.y;
@@ -2621,6 +2723,7 @@ const RaidEngine = (() => {
       // 近身感知：就算被墙角挡住视线，贴脸也会被惊动并绕过来查看
       const nearSense = distToP < Math.min(e.sight, e.isBoss ? 260 : 150);
 
+      if(e.typeId==='corn'&&cornAttack(e,p,distToP,canSee))continue;
       if (canSee || nearSense) {
         e.alertMem = 5.0;
         if (e.state !== 'chase') {
@@ -2808,7 +2911,7 @@ const RaidEngine = (() => {
         }
 
         // Replace a normal attack slot. No overlapping burst during a tell.
-        if(e.fireCd<=0 && canSee && distToP<e.range && !(e.lungeTimer>0) && !e.burstLeft){
+        if(e.typeId!=='corn' && e.fireCd<=0 && canSee && distToP<e.range && !(e.lungeTimer>0) && !e.burstLeft){
           const cycle=patterns[e.typeId]||['shot'];
           const index=e.moveIndex||0;
           let key=cycle[index%cycle.length];
@@ -2878,10 +2981,10 @@ const RaidEngine = (() => {
     // 轻量怪物间碰撞分离，避免全都叠成一团显得呆板
     for (let i = 0; simulate && i < state.enemies.length; i++) {
       const a = state.enemies[i];
-      if (a.hp <= 0) continue;
+      if (a.hp <= 0 || a.cast?.air) continue;
       for (let j = i + 1; j < state.enemies.length; j++) {
         const b = state.enemies[j];
-        if (b.hp <= 0) continue;
+        if (b.hp <= 0 || b.cast?.air) continue;
         const dx = b.x - a.x;
         const dy = b.y - a.y;
         const minD = a.radius + b.radius + 4;
@@ -2910,7 +3013,7 @@ const RaidEngine = (() => {
       if (b.homing && b.fromPlayer) {
         let bestE = null, bestD = 360;
         for (const e of (arena ? state.enemies.concat(arena.targets()) : state.enemies)) {
-          if (e.hp <= 0) continue;
+          if (e.hp <= 0 || e.cast?.air) continue;
           const d = Math.hypot(e.x - b.x, e.y - b.y);
           if(b.solo===0 && (d>265 || (e.x-b.x)*b.vx+(e.y-b.y)*b.vy < d*330 ||
              !hasLineOfSight(b.x,b.y,e.x,e.y,walls)))continue;
@@ -2961,6 +3064,7 @@ const RaidEngine = (() => {
       if (!dead && arena?.collide(b)) dead=true;
       if (!dead && b.fromPlayer) {
         for (const e of state.enemies) {
+          if(e.cast?.air)continue;
           if(b.solo===3 && b.accent && b.hitIds.size>=b.limit)break;
           if(b.path && (e.hp<=0||!hasLineOfSight(b.x,b.y,e.x,e.y,walls)))continue;
           if (b.hitIds && b.hitIds.has(e.id)) continue;
@@ -2991,7 +3095,7 @@ const RaidEngine = (() => {
                   let nextE = null;
                   let bestD = b.chainRange || 175;
                   for (const cand of state.enemies) {
-                    if (cand.hp <= 0 || visited.has(cand.id)) continue;
+                    if (cand.hp <= 0 || cand.cast?.air || visited.has(cand.id)) continue;
                     const d = Math.hypot(cand.x - curr.x, cand.y - curr.y);
                     if (d < bestD) { bestD = d; nextE = cand; }
                   }
@@ -3028,6 +3132,7 @@ const RaidEngine = (() => {
           if (!b.fromRemote) {
             arena?.hitArea(b,b.splashRadius,b.damage*.72,b.hitIds);
             state.enemies.forEach(e => {
+              if(e.cast?.air)return;
               if (Math.hypot(e.x - b.x, e.y - b.y) <= b.splashRadius + e.radius) {
                 if(b.solo===2&&!hasLineOfSight(prevX,prevY,e.x,e.y,walls))return;
                 if (!b.hitIds || !b.hitIds.has(e.id)) damageEnemy(e, b.damage * (b.solo===2?.56:.72));
@@ -3288,7 +3393,7 @@ const RaidEngine = (() => {
     // 敌人
     for (const e of state.enemies) {
       Art.drawEnemy(ctx, e, state.time);
-      if(state.warnings&&e.cast&&(e.isElite||e.isBoss)){
+      if(state.warnings&&e.cast&&(e.isElite||e.isBoss||e.cast.air)){
         ctx.save();ctx.font='bold 14px sans-serif';ctx.textAlign='center';
         ctx.strokeStyle='#081633';ctx.lineWidth=4;ctx.fillStyle='#fff';
         const y=e.y+e.radius+23;
@@ -3343,6 +3448,7 @@ const RaidEngine = (() => {
 
     // 主角鲸鱼娘
     Art.drawChibiWhalePlayer(ctx, state.player, state.skinId, state.time);
+    if(state.cornCharm)CornArt.charm(ctx,state.player,state.time);
     let danger=null;
     if(state.warnings)for(const e of state.enemies){
       if(e.hp>0&&e.cast&&(!danger||e.cast.remaining<danger.remaining)&&castHits(e.cast,state.player))danger=e.cast;

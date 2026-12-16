@@ -697,7 +697,7 @@ const LOOT_ITEMS = [
   { id: 'open_weights',  name: '算力圣碑·MoE核', rarity: 'mythic',   value: 1280000, icon: '⚡', desc: '【极秘大红】蕴含澎湃开源算力与极限重力的传奇核心，传闻只会在奇迹降临时现世！' },
 ];
 
-const CORN_COST=100;
+const CORN_COST=100, CORN_CASH_AMOUNT=1000000;
 LOOT_ITEMS.push({id:'corn_cob',name:'玉米棒',value:1000,rarity:'common',icon:'🌽',desc:'糯玉米掉落的白色藏品。在仓库用 100 根兑换玉米棒饰品。'});
 LOOT_ITEMS.push({id:'songfish',name:'歌姬鱼干',value:1000,rarity:'rare',icon:'🐟',desc:'星猫签名的蓝色藏品。活动期间每个宝箱物品格独立 16.6%。500 个兑换潮频歌姬，100 个兑换一款专属装备。展出中的鱼干不参与兑换。'});
 const DIVA_GEAR=[
@@ -712,6 +712,43 @@ const DIVA_GEAR=[
 WEAPONS.push(...DIVA_GEAR);
 const LOOT_BY_ID = Object.fromEntries(LOOT_ITEMS.map(i => [i.id, i]));
 
+// Corn Valley uses one UTC+8 admission clock, not the device's local timezone.
+const CornValley=(()=>{
+  const id='corn_valley', windowLabel='每天 22:00–23:00（UTC+8）', patrolCount=20, waveCount=8, otherDropKeep=.50;
+  const HOUR=3600000, DAY=24*HOUR, OFFSET=8*HOUR;
+  const FIRST_DAY=Date.UTC(2026,11,15,16); // 2026-12-16 00:00 UTC+8; code becomes effective at rollout.
+  function now(){return typeof Presence!=='undefined'&&Presence.nowSynced?Presence.nowSynced():Date.now()}
+  function at(ms=now()){
+    const day=Math.floor((ms+OFFSET)/DAY)*DAY-OFFSET, firstDay=day===FIRST_DAY;
+    const start=firstDay?day:day+22*HOUR,end=day+23*HOUR;
+    return {open:ms>=start&&ms<end,start,end,firstDay};
+  }
+  // The time in a raid seed belongs to the room host or match coordinator.
+  function matchStart(seed,fallback=now()){
+    const match=/^(?:solo_|coop_[A-Z0-9]{1,8}_|duo_wh_[a-z0-9]+_)([0-9]{13})(?:_wh_[a-z0-9]+)?$/.exec(seed||'');
+    return match?Number(match[1]):fallback;
+  }
+  function weekStart(ms=now()){
+    const day=Math.floor((ms+OFFSET)/DAY);
+    const dow=((day+3)%7+7)%7; // 1970-01-01 was Thursday (Monday = 0).
+    return (day-dow)*DAY-OFFSET;
+  }
+  function claimedThisWeek(last,ms=now()){
+    return Number.isSafeInteger(last)&&last>0&&last>=weekStart(ms);
+  }
+  function charmEquipped(save){return save?.cornCharmOwned===true&&save?.equipped?.cornCharm===true;}
+  function cobIndices(stash){
+    if(!Array.isArray(stash))return [];
+    const counts=new Map();
+    for(const i of stash)if(typeof i?.uid==='string'&&i.uid)counts.set(i.uid,(counts.get(i.uid)||0)+1);
+    return stash.flatMap((i,k)=>i?.id==='corn_cob'&&!i.exhibited&&counts.get(i.uid)===1?[k]:[]);
+  }
+  function hoursLabel(ms=now()){
+    const w=at(ms);
+    return w.firstDay&&w.open?'今日上线开放至 23:00（UTC+8），之后每天 22:00–23:00':windowLabel;
+  }
+  return {id,get windowLabel(){return hoursLabel()},hoursLabel,now,at,matchStart,weekStart,claimedThisWeek,charmEquipped,cobIndices,patrolCount,waveCount,otherDropKeep,closedMessage:'糯玉米空降谷 '+windowLabel+' 开放。'};
+})();
 const MAPS = [
   {
     id: 'shallow_station',
@@ -785,13 +822,20 @@ const MAPS = [
     },
     desc: '发光水母照亮的古老星海圣殿！深处盘踞着二阶段狂暴 Boss「机械利维坦」，有机会掉落传说大红！',
   },
+  {
+    id:CornValley.id, name:'糯玉米空降谷', tag:'🌽 每日限时', tagColor:'#795536', cornOnly:true,
+    duration:300, lootMult:1.0, enemyCount:CornValley.patrolCount, hasBoss:false, worldW:2000, worldH:1500,
+    rarityBias:{common:58, uncommon:28.5, rare:9.8, epic:3.1, legend:0.50, mythic:0.08},
+    palette:{floor:'#495850', floorGrid:'#506456', roomFloor:'#425959', wall:'#846047', wallTop:'#bc8d57', wallStroke:'#342b33', accent:'#ffe487', water:'#1c2845'},
+    desc:'只有糯玉米出没。绕种植田和谷仓走位，穿过月照空降坪后选一处撤离。',
+  },
 ];
 
 // 只为联机生成扩展地图，不改写单机的共享定义。
 function raidMap(base, online) {
   if (!online) return base;
   return { ...base, online:true, worldW:Math.round(base.worldW*1.3),
-    worldH:Math.round(base.worldH*1.3), enemyCount:base.enemyCount+6, hasBoss:true };
+    worldH:Math.round(base.worldH*1.3), enemyCount:base.enemyCount+(base.cornOnly?0:6), hasBoss:!base.cornOnly };
 }
 
 const READINESS = {easy:0, normal:0, hard:6, extreme:10};

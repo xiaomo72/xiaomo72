@@ -1,7 +1,7 @@
 // CC0 tracks, source credits and processing notes in public/music/CREDITS.md.
 const Music=(()=>{
   const scenes={
-    harbor:['harbor',1],shallow_station:['bay',1],frost_dock:['frost',1],abyss_ruins:['ruins',1],
+    harbor:['harbor',1],shallow_station:['bay',1],frost_dock:['frost',1],abyss_ruins:['ruins',1],corn_valley:['bay',.90],
     elite:['elite',1],boss:['boss',.93],secret:['secret',1],extract:['elite',1.05]
   };
   let volume=30;

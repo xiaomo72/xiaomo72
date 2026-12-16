@@ -552,6 +552,7 @@ const Presence = (() => {
     pulse,
     refreshRecent,
     getSnapshot,
+    nowSynced,
     getUserPresence,
     formatLastSeen,
     formatExactTime,

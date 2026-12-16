@@ -128,6 +128,20 @@ const RaidEngine = (() => {
     clearSeed();
   }
 
+  // Independent per-item thinning: 50% real retention, not normalized rarity weights.
+  // Uses a distinct stream so layout, other maps, and the guaranteed cob do not change.
+  function applyCornValleyDrops(c,mapDef,raidSeed){
+    if(!mapDef.cornOnly)return;
+    const keep=slot=>{
+      setSeed(raidSeed+'|corn-valley-loot|'+c.id+'|'+slot);
+      return rnd()<CornValley.otherDropKeep;
+    };
+    c.items=c.items.filter((it,i)=>it.id==='corn_cob'||keep(it.uid||i));
+    if(c.medBonus)c.medBonus=keep('med');
+    if(c.type==='safe'&&!c.items.length)c.emptySafe=true;
+    clearSeed();
+  }
+
   function makeLootInstance(def, mult = 1) {
     const variance = rand(0.94, 1.08);
     return {
@@ -239,9 +253,35 @@ const RaidEngine = (() => {
     const safeBonus = diffDef ? (diffDef.safeBonus || 0) : 0;
     let spawn = { x: 260, y: H - 140 };
     let extractZones = [];
-    let doubaoSpots = [];
-
-    if (mapDef.id === 'shallow_station') {
+    let doubaoSpots = [], cornHomes, cornPlaza;
+    if (mapDef.cornOnly) {
+      // Hand-authored 2000×1500 farm plan, scaled to expanded co-op.
+      const sx=W/2000,sy=H/1500,xy=(x,y)=>({x:x*sx,y:y*sy});
+      const room=(x,y,w,h,label,doors,safes,boxes)=>addRoom(x*sx,y*sy,w*sx,h*sy,label,doors,safes,boxes);
+      room(226,210,386,284,'西边烘干仓',['bottom','right','top'],0,4);
+      room(793,161,414,235,'月照信号棚',['top','bottom','right','left'],1+safeBonus,4);
+      room(1460,225,334,280,'东侧包装房',['bottom','left','right'],0,4);
+      room(250,1020,350,260,'苞叶医疗棚',['top','right','bottom'],0,3);
+      room(1442,1048,312,246,'货运接驳仓',['top','left','bottom'],0,3);
+      const cover=[[385,618,133,40],[495,756,46,113],[678,580,42,135],[626,913,148,36],
+        [849,1052,116,42],[1055,1052,116,42],[879,1227,122,39],[1316,886,38,115],
+        [1487,710,126,41],[1686,620,39,118],[1597,912,89,40],[1128,528,131,41],[753,518,109,41]];
+      if(did==='hard'||did==='extreme')cover.push([652,1055,42,120],[1302,1118,42,122]);
+      if(did==='extreme')cover.push([560,635,96,35],[1334,605,96,35]);
+      for(const [x,y,w,h] of cover)walls.push({...xy(x,y),w:w*sx,h:h*sy,isCrateWall:true});
+      spawn=xy(1000,1374);
+      extractZones=[
+        {id:'ex1',name:'西堤玉米渡船',...xy(144,779),radius:86},
+        {id:'ex2',name:'东田风车栈桥',...xy(1848,790),radius:86},
+        {id:'ex3',name:'北门月光货梯',...xy(1273,126),radius:80},
+      ];
+      cornHomes=[[1012,785],[579,598],[1398,634],[712,1012],[1263,1154],[420,903],[1631,975],[1022,456],
+        [1104,903],[1197,700],[807,735],[802,943],[344,735],[1672,841],[751,432],[1268,348],[1414,541],[613,546],[1316,1290],[731,1294]]
+        .map(([x,y],slot)=>({...xy(x,y),slot}));
+      cornPlaza={...xy(1000,746),rx:230*sx,ry:216*sy,landings:
+        [[842,676],[956,616],[1094,616],[1160,710],[1134,850],[1029,899],[902,870],[833,794]]
+        .map(([x,y])=>xy(x,y))};
+    } else if (mapDef.id === 'shallow_station') {
       // ===== 地图 1：浅湾科研站（环形生态科考浮岛 + 东西双翼实验舱 + 南岸沙滩） =====
       addRoom(cx - 220, cy - 155, 440, 310, '蓝鲸中央科研金库', ['top', 'bottom', 'left', 'right'], 2 + safeBonus, 3);
       addRoom(150, 140, 420, 290, '珊瑚医疗培育室', ['right', 'bottom'], 1, 3);
@@ -332,7 +372,7 @@ const RaidEngine = (() => {
 
     // 南侧碉堡占用原掩体区域，清出内部和出入口。
     // ===== 按难度动态改造地图结构（困难增设防线碉堡；高难新增戒严迷宫 + 秘密禁区金库！） =====
-    if (did === 'hard' || did === 'extreme') {
+    if (!mapDef.cornOnly && (did === 'hard' || did === 'extreme')) {
       for (let i = walls.length - 1; i >= 0; i--) {
         const w = walls[i];
         if (w.isCrateWall && w.y >= H - 455 && w.x < cx + 250 && w.x + w.w > cx - 250) walls.splice(i,1);
@@ -342,7 +382,7 @@ const RaidEngine = (() => {
       walls.push({ x: cx + 200, y: H - 310, w: 120, h: 36, isCrateWall: true });
       addRoom(cx - 180, H - 455, 360, 210, did === 'extreme' ? '戒严秘密禁区金库' : '前线警戒碉堡', ['top', 'left', 'right', 'bottom'], did === 'extreme' ? 2 : 1, 3);
     }
-    if (did === 'extreme') {
+    if (!mapDef.cornOnly && did === 'extreme') {
       // 高难专属：东西通道增设封锁集装箱迷宫掩体
       walls.push({ x: cx - 540, y: cy - 110, w: 38, h: 220, isCrateWall: true });
       walls.push({ x: cx + 502, y: cy - 110, w: 38, h: 220, isCrateWall: true });
@@ -350,7 +390,7 @@ const RaidEngine = (() => {
     }
 
     // 联机专属侧翼与中继站，避开四队出生线、撤离点和中央通道。
-    if (mapDef.online) {
+    if (mapDef.online && !mapDef.cornOnly) {
       const names = mapDef.id === 'shallow_station'
         ? ['海草温室','潮间带样本库','浮标观测站','珊瑚育苗舱']
         : mapDef.id === 'frost_dock'
@@ -400,6 +440,7 @@ const RaidEngine = (() => {
       if (Math.hypot(bx - spawn.x, by - spawn.y) < r + 95) continue;
       if (Math.hypot(bx - cx, by - cy) < r + 135) continue;
       if (doubaoSpots.some(sp => Math.hypot(bx - sp.x, by - sp.y) < r + 85)) continue;
+      if (cornHomes?.some(sp => Math.hypot(bx - sp.x, by - sp.y) < r + 60)) continue;
       if (containers.some(c => Math.hypot(bx - c.x, by - c.y) < r + 42)) continue;
       if (extractZones.some(z => Math.hypot(bx - z.x, by - z.y) < z.radius + r + 24)) continue;
       if (bushes.some(b => Math.hypot(bx - b.x, by - b.y) < b.r + r + 32)) continue;
@@ -437,7 +478,7 @@ const RaidEngine = (() => {
       });
     }
 
-    return { W, H, walls, rooms, decors, containers, extractZones, spawn, doubaoSpots, bushes };
+    return { W, H, walls, rooms, decors, containers, extractZones, spawn, doubaoSpots, bushes, cornHomes, cornPlaza };
   }
 
   // ==================== 碰撞 & 视线检测 ====================
@@ -785,20 +826,24 @@ const RaidEngine = (() => {
 
   // ==================== 启动一局搜打撤 ====================
   function startRaid(config, cbs) {
+    const baseMap=MAPS.find(m=>m.id===config.mapId)||MAPS[0];
+    const raidSeed=config.raidSeed||('solo_'+Math.trunc(CornValley.now()));
+    const cornWindow=baseMap.cornOnly?CornValley.at(CornValley.matchStart(raidSeed)):null;
+    if(cornWindow&&!cornWindow.open){cbs?.onToast?.(CornValley.closedMessage,'info');return false;}
+    if(baseMap.cornOnly&&config.cornCharm!==true){cbs?.onToast?.('要佩戴玉米棒饰品才能进入糯玉米空降谷。','info');return false;}
     callbacks = cbs || {};
     canvas = document.getElementById('gameCanvas');
     ctx = canvas.getContext('2d');
     miniCanvas = document.getElementById('minimapCanvas');
     miniCtx = miniCanvas.getContext('2d');
 
-    const mapDef = raidMap(MAPS.find(m => m.id === config.mapId) || MAPS[0], config.online || config.roster);
+    const mapDef = raidMap(baseMap, config.online || config.roster);
     const diffDef = DIFFICULTIES.find(d => d.id === config.difficultyId) || DIFFICULTIES[1];
     const weapon = WEAPONS.find(w => w.id === config.weaponId && (!w.requires||w.requires===config.skinId)) || WEAPONS[0];
     const armor = ARMORS.find(a => a.id === config.armorId) || ARMORS[0];
     const backpack = BACKPACKS.find(b => b.id === config.backpackId) || BACKPACKS[0];
     const safebox = SAFEBOXES.find(s => s.id === config.safeboxId) || SAFEBOXES[0];
 
-    const raidSeed = config.raidSeed || ('solo_' + Date.now());
     itemSeq = 0;
     setSeed(raidSeed + '_' + mapDef.id + '_' + diffDef.id);
 
@@ -878,79 +923,86 @@ const RaidEngine = (() => {
       enemies.push(makeEnemyObj(typeId, x, y, String(enemies.length)));
     }
 
-    if (mapDef.hasBoss || config.online || config.roster) {
-      spawnEnemy('boss', map.W / 2, map.H / 2);
-      spawnEnemy('crab', map.W / 2 - 120, map.H / 2 + 70);
-      if (diffDef.id !== 'easy') spawnEnemy('octo', map.W / 2 + 120, map.H / 2 - 70);
-      if (diffDef.id === 'extreme') spawnEnemy('crab', map.W / 2 + 110, map.H / 2 + 80);
-    } else if (mapDef.id === 'frost_dock') {
-      spawnEnemy('crab', map.W / 2 - 80, map.H / 2);
-      if (diffDef.id !== 'easy') spawnEnemy('crab', map.W / 2 + 80, map.H / 2);
-      if (diffDef.id === 'extreme') spawnEnemy('octo', map.W / 2, map.H / 2 - 75);
+    if (mapDef.cornOnly) {
+      for (const home of map.cornHomes) {
+        const e=makeEnemyObj('corn',home.x,home.y,'corn_'+home.slot+'_0');
+        enemies.push(Object.assign(e,{home,lifeNo:0}));
+      }
     } else {
-      spawnEnemy(diffDef.id === 'easy' ? 'octo' : 'crab', map.W / 2, map.H / 2);
-      if (diffDef.id === 'extreme') spawnEnemy('crab', map.W / 2 + 75, map.H / 2);
-    }
-
-    // 在关键高价值房间刷新精英怪「豆包 · 语音精英」（带墙体碰撞安全寻位）
-    const doubaoSpots = map.doubaoSpots || [{ x: map.W - 360, y: 290 }, { x: 355, y: 290 }];
-    const doubaoCount = mapDef.id === 'shallow_station' ? 1 : 2;
-    for (let i = 0; i < doubaoCount; i++) {
-      const sp = doubaoSpots[i];
-      if (!sp) continue;
-      if (!circleHitsWalls(sp.x, sp.y, 28, map.walls)) {
-        spawnEnemy('doubao', sp.x, sp.y);
+      if (mapDef.hasBoss || config.online || config.roster) {
+        spawnEnemy('boss', map.W / 2, map.H / 2);
+        spawnEnemy('crab', map.W / 2 - 120, map.H / 2 + 70);
+        if (diffDef.id !== 'easy') spawnEnemy('octo', map.W / 2 + 120, map.H / 2 - 70);
+        if (diffDef.id === 'extreme') spawnEnemy('crab', map.W / 2 + 110, map.H / 2 + 80);
+      } else if (mapDef.id === 'frost_dock') {
+        spawnEnemy('crab', map.W / 2 - 80, map.H / 2);
+        if (diffDef.id !== 'easy') spawnEnemy('crab', map.W / 2 + 80, map.H / 2);
+        if (diffDef.id === 'extreme') spawnEnemy('octo', map.W / 2, map.H / 2 - 75);
       } else {
-        for (let tries = 0; tries < 15; tries++) {
-          const sx = clamp(sp.x + rand(-90, 90), 120, map.W - 120);
-          const sy = clamp(sp.y + rand(-90, 90), 120, map.H - 120);
-          if (!circleHitsWalls(sx, sy, 28, map.walls)) { spawnEnemy('doubao', sx, sy); break; }
+        spawnEnemy(diffDef.id === 'easy' ? 'octo' : 'crab', map.W / 2, map.H / 2);
+        if (diffDef.id === 'extreme') spawnEnemy('crab', map.W / 2 + 75, map.H / 2);
+      }
+
+      // 在关键高价值房间刷新精英怪「豆包 · 语音精英」（带墙体碰撞安全寻位）
+      const doubaoSpots = map.doubaoSpots || [{ x: map.W - 360, y: 290 }, { x: 355, y: 290 }];
+      const doubaoCount = mapDef.id === 'shallow_station' ? 1 : 2;
+      for (let i = 0; i < doubaoCount; i++) {
+        const sp = doubaoSpots[i];
+        if (!sp) continue;
+        if (!circleHitsWalls(sp.x, sp.y, 28, map.walls)) {
+          spawnEnemy('doubao', sp.x, sp.y);
+        } else {
+          for (let tries = 0; tries < 15; tries++) {
+            const sx = clamp(sp.x + rand(-90, 90), 120, map.W - 120);
+            const sy = clamp(sp.y + rand(-90, 90), 120, map.H - 120);
+            if (!circleHitsWalls(sx, sy, 28, map.walls)) { spawnEnemy('doubao', sx, sy); break; }
+          }
         }
       }
-    }
 
-    const patrolStart=enemies.length;
-    const pool = mapDef.id === 'shallow_station'
-      ? ['diver', 'diver', 'octo', 'octo', 'crab']
-      : mapDef.id === 'frost_dock'
-        ? ['diver', 'octo', 'octo', 'crab', 'crab']
-        : ['octo', 'octo', 'crab', 'crab', 'diver'];
+      const patrolStart=enemies.length;
+      const pool = mapDef.id === 'shallow_station'
+        ? ['diver', 'diver', 'octo', 'octo', 'crab']
+        : mapDef.id === 'frost_dock'
+          ? ['diver', 'octo', 'octo', 'crab', 'crab']
+          : ['octo', 'octo', 'crab', 'crab', 'diver'];
 
-    const newcomers = ['eel','jelly','ray'];
-    pool.push(...newcomers);
-    const scaledEnemyCount = Math.max(6, Math.round(mapDef.enemyCount * diffDef.countMult));
-    for (let i = 0; i < scaledEnemyCount; i++) {
-      for (let tries = 0; tries < 30; tries++) {
-        const ex = rand(140, map.W - 140);
-        const ey = rand(140, map.H - 140);
-        if (config.roster) {
-          const dx=Math.min(ex,map.W-ex)-92;
-          const dy=Math.abs(Math.min(ey,map.H-ey)-map.H*.30);
-          if (Math.hypot(dx,dy)<420) continue;
-        } else if (Math.hypot(ex - map.spawn.x, ey - map.spawn.y) < 420) continue;
-        if (circleHitsWalls(ex, ey, 32, map.walls)) continue;
-        if (map.bushes?.some(b => Math.hypot(ex - b.x, ey - b.y) < b.r + 45)) continue;
-        spawnEnemy(newcomers[i] || pool[randInt(0,pool.length-1)], ex, ey);
-        break;
+      const newcomers = ['eel','jelly','ray'];
+      pool.push(...newcomers);
+      const scaledEnemyCount = Math.max(6, Math.round(mapDef.enemyCount * diffDef.countMult));
+      for (let i = 0; i < scaledEnemyCount; i++) {
+        for (let tries = 0; tries < 30; tries++) {
+          const ex = rand(140, map.W - 140);
+          const ey = rand(140, map.H - 140);
+          if (config.roster) {
+            const dx=Math.min(ex,map.W-ex)-92;
+            const dy=Math.abs(Math.min(ey,map.H-ey)-map.H*.30);
+            if (Math.hypot(dx,dy)<420) continue;
+          } else if (Math.hypot(ex - map.spawn.x, ey - map.spawn.y) < 420) continue;
+          if (circleHitsWalls(ex, ey, 32, map.walls)) continue;
+          if (map.bushes?.some(b => Math.hypot(ex - b.x, ey - b.y) < b.r + 45)) continue;
+          spawnEnemy(newcomers[i] || pool[randInt(0,pool.length-1)], ex, ey);
+          break;
+        }
       }
-    }
 
-    // Use existing patrol slots, so no extra rolls alter map or chest generation.
-    const slots=enemies.slice(patrolStart).filter(e=>['diver','octo','crab'].includes(e.typeId) && !e.isElite &&
-      Math.hypot(e.x-map.spawn.x,e.y-map.spawn.y)>420);
-    const origin=config.roster?{x:92,y:map.H*.30}:map.spawn;
-    slots.sort((a,b)=>Math.hypot(a.x-origin.x,a.y-origin.y)-Math.hypot(b.x-origin.x,b.y-origin.y));
-    // Spread the five patrols out. Keep elite and boss slots intact.
-    const chosen=[];
-    const reserve=enemies.slice(patrolStart).filter(e=>!slots.includes(e)&&!e.isBoss&&!e.isElite);
-    for(let i=0;i<5;i++){
-      const pool=slots.length?slots:reserve;
-      if(!pool.length)break;
-      const gap=e=>Math.min(...chosen.map(v=>Math.hypot(v.x-e.x,v.y-e.y)));
-      if(i)pool.sort((a,b)=>gap(b)-gap(a));
-      const e=pool.shift(),home={x:e.x,y:e.y,slot:i};
-      Object.assign(e,makeEnemyObj('corn',e.x,e.y,e.id.slice(3)),{home,lifeNo:0});
-      chosen.push(e);
+      // Use existing patrol slots, so no extra rolls alter map or chest generation.
+      const slots=enemies.slice(patrolStart).filter(e=>['diver','octo','crab'].includes(e.typeId) && !e.isElite &&
+        Math.hypot(e.x-map.spawn.x,e.y-map.spawn.y)>420);
+      const origin=config.roster?{x:92,y:map.H*.30}:map.spawn;
+      slots.sort((a,b)=>Math.hypot(a.x-origin.x,a.y-origin.y)-Math.hypot(b.x-origin.x,b.y-origin.y));
+      // Spread the five patrols out. Keep elite and boss slots intact.
+      const chosen=[];
+      const reserve=enemies.slice(patrolStart).filter(e=>!slots.includes(e)&&!e.isBoss&&!e.isElite);
+      for(let i=0;i<5;i++){
+        const pool=slots.length?slots:reserve;
+        if(!pool.length)break;
+        const gap=e=>Math.min(...chosen.map(v=>Math.hypot(v.x-e.x,v.y-e.y)));
+        if(i)pool.sort((a,b)=>gap(b)-gap(a));
+        const e=pool.shift(),home={x:e.x,y:e.y,slot:i};
+        Object.assign(e,makeEnemyObj('corn',e.x,e.y,e.id.slice(3)),{home,lifeNo:0});
+        chosen.push(e);
+      }
     }
     clearSeed();
     const warnings=config.warnings===true;
@@ -958,6 +1010,7 @@ const RaidEngine = (() => {
       songfishSlots(c.items,raidSeed+'|'+c.id);
       addRelics(c.items,raidSeed+'|'+c.id);
       applyWarningDrops(c,raidSeed,warnings);
+      applyCornValleyDrops(c,mapDef,raidSeed);
     }
 
     const activeSkin = Art.getSkin(config.skinId || 'azure');
@@ -971,7 +1024,7 @@ const RaidEngine = (() => {
     const initMaxShield = aDur <= 0 ? 0 : Math.round((aDur / aMaxDur <= 0.30 ? armor.maxShield * 0.65 : armor.maxShield) * heroShieldMult);
 
     state = {
-      raidSeed, warnings, makeEnemyObj, cornRespawns:[], cornCharm:config.cornCharm===true,
+      raidSeed, warnings, makeEnemyObj, cornRespawns:[], cornCharm:config.cornCharm===true, cornClosesAt:cornWindow?.end, cornPlazaAt:null,
       mapDef,
       diffDef,
       heroDef:activeSkin.id==='diva'?{...heroDef,skillName:'深海总谱',skillIcon:'♫'}:heroDef,
@@ -1085,6 +1138,7 @@ const RaidEngine = (() => {
 
     cancelAnimationFrame(rafId);
     rafId = requestAnimationFrame(loop);
+    return true;
   }
 
   function stopRaid() {
@@ -1483,7 +1537,7 @@ const RaidEngine = (() => {
 
   // 暗藏隐藏 Boss 触发器（不对外明示条件，达成后震撼现身！）
   function checkSecretBossTrigger(remote=null) {
-    if (!state || state.ended || state.secretBossSpawned) return;
+    if (!state || state.ended || state.secretBossSpawned || state.mapDef.cornOnly) return;
     if (!remote || remote.request) {
       if(remote && !remote.progress) return;
       const progress=remote?.progress || {
@@ -1612,7 +1666,7 @@ const RaidEngine = (() => {
   // ==================== 背包 & 安全箱操作 ====================
   // Shared loot IDs give each chest one independent roll on all clients.
   function catEncounter(c,it){
-    if(it?.id!=='songfish'||c.catChecked||state.ended||!divaActive())return;
+    if(state.mapDef.cornOnly||it?.id!=='songfish'||c.catChecked||state.ended||!divaActive())return;
     c.catChecked=true;
     setSeed(state.raidSeed+'|catgod|'+c.id);
     try {
@@ -1881,7 +1935,7 @@ const RaidEngine = (() => {
         checkSecretBossTrigger();
         return;
       }
-      if(e.typeId==='corn'&&e.home){
+      if(e.typeId==='corn'&&e.home&&cornRespawnAllowed()){
         state.cornRespawns.push({home:e.home,lifeNo:e.lifeNo+1,at:state.time+30});
       }
       const deathId = 'death_' + e.id;
@@ -1916,6 +1970,7 @@ const RaidEngine = (() => {
           items, searched:false,
         };
         applyWarningDrops(chest,state.raidSeed,state.warnings);
+        applyCornValleyDrops(chest,state.mapDef,state.raidSeed);
         // A guaranteed quest material, separate from randomized loot and warning rolls.
         if(e.typeId==='corn')chest.items.unshift({...LOOT_BY_ID.corn_cob,uid:deathId+'_cob',revealed:false,revealProgress:0});
         chest.items=chest.items.filter(it=>!state.pendingLoot.has(it.uid));
@@ -1937,14 +1992,57 @@ const RaidEngine = (() => {
     }
   }
 
+  function cornRespawnAllowed(){return !state.mapDef.cornOnly||CornValley.now()<state.cornClosesAt;}
   function respawnCorn(){
+    if(!state.cornRespawns.length)return;
+    if(!cornRespawnAllowed()){state.cornRespawns.length=0;return;}
+    const slots=state.mapDef.cornOnly?new Set(state.enemies.filter(e=>e.typeId==='corn'&&e.hp>0&&e.home).map(e=>e.home.slot)):null;
     for(let i=state.cornRespawns.length-1;i>=0;i--){
       const {home,lifeNo,at}=state.cornRespawns[i];
       if(state.time<at)continue;
+      if(slots?.has(home.slot)){state.cornRespawns.splice(i,1);continue;}
+      if(slots&&slots.size>=CornValley.patrolCount)continue;
       const e=state.makeEnemyObj('corn',home.x,home.y,'corn_'+home.slot+'_'+lifeNo);
       state.enemies.push(Object.assign(e,{home,lifeNo}));
+      slots?.add(home.slot);
       state.cornRespawns.splice(i,1);
     }
+  }
+
+  function startCornPlazaWave(age=0){
+    const plaza=state.map.cornPlaza;
+    if(!plaza||state.cornPlazaAt!=null||!Number.isFinite(age)||age<0||age>state.mapDef.duration+1)return false;
+    state.cornPlazaAt=state.time-age;
+    for(const [i,point] of plaza.landings.entries()){
+      // Fixed IDs and seeded kinds reproduce the host's one-time wave on other clients.
+      const e=state.makeEnemyObj('corn',point.x,point.y,'corn_plaza_'+i);
+      e.plazaReinforcement=true; // no home slot, never enters the respawn queue
+      setSeed(state.raidSeed+'|corn-plaza|'+i);
+      const key=rnd()<.30?'cornCrash':'cornLand';
+      clearSeed();
+      state.enemies.push(e);
+      cast(e,key,plaza.x,plaza.y,false,point); // one wave packet replaces eight independent messages
+      e.cast.remaining-=.56+age; // jump straight to the falling animation, not to the impact
+      if(e.cast.remaining<=0){
+        // A late peer sees already-landed enemies, never suffers a retrospective hit.
+        if(e.cast.crash)e.hp=Math.min(e.hp,Math.max(1,e.maxHp-Math.round(e.maxHp*.90)));
+        e.cast=null;e.hasLanded=true;
+      }
+    }
+    if(age<.8)callbacks.onToast?.('🌽 踏入空降坪！8 只糯玉米正在空降，快躲落点！','warn',2600);
+    return true;
+  }
+
+  function checkCornPlazaWave(){
+    const z=state.map.cornPlaza;
+    if(!z||state.cornPlazaAt!=null||!cornRespawnAllowed())return;
+    const net=typeof Net!=='undefined'?Net.getStatus():null;
+    if(state.arena?!state.arena.owns():net?.inRoom&&!net.isHost)return;
+    const inside=(p,x=p.x,y=p.y)=>p.hp>0&&!p.bot&&
+      ((x-z.x)/z.rx)**2+((y-z.y)/z.ry)**2<=1;
+    if(!inside(state.player)&&![...state.remotePlayers.values()].some(p=>
+      performance.now()-(p.lastSeen||0)<3000&&inside(p,p.tx??p.x,p.ty??p.y)))return;
+    if(startCornPlazaWave()&&net?.inRoom)Net.sendGame({t:'corn_plaza_wave',cornWaveAge:0});
   }
 
   function damagePlayer(rawDmg, source, cornLanding=false) {
@@ -2122,6 +2220,11 @@ const RaidEngine = (() => {
     if (!running || !state || state.ended || !msg) return;
 
     if (msg.raidSeed !== state.raidSeed) return;
+    if(state.map.cornPlaza&&['corn_plaza_wave','world','pos'].includes(msg.t)&&Number.isFinite(msg.cornWaveAge)){
+      const host=state.arena?state.arena.isLeader(msg.sid):Net.getStatus().hostId===msg.sid;
+      if(host)startCornPlazaWave(msg.cornWaveAge);
+    }
+    if(msg.t==='corn_plaza_wave')return;
     if (state.arena?.receive(msg)) return;
     if(msg.t==='telegraph'){
       if(!state.arena?.isLeader(msg.sid))return;
@@ -2680,6 +2783,8 @@ const RaidEngine = (() => {
       p.inBush = false;
       p.bushId = null;
     }
+
+    checkCornPlazaWave();
 
     // 瞄准与射击
     let wantFire = input.mouseDown || input.touchFireBtn;
@@ -3362,6 +3467,7 @@ const RaidEngine = (() => {
       if (typeof Net !== 'undefined' && Net.getStatus().inRoom) {
         Net.sendGame({
           t: 'pos',
+          ...(!state.arena&&state.cornPlazaAt!=null&&Net.getStatus().isHost?{cornWaveAge:state.time-state.cornPlazaAt}:{}),
           x: Math.round(p.x),
           y: Math.round(p.y),
           vx: Math.round(p.vx),
@@ -3433,6 +3539,8 @@ const RaidEngine = (() => {
     for (let y = 0; y <= state.map.H; y += step) { ctx.moveTo(0, y); ctx.lineTo(state.map.W, y); }
     ctx.stroke();
 
+    if(state.mapDef.cornOnly)Art.drawCornValleyFloor(ctx,state.map.W,state.map.H,state.time,state.cornPlazaAt!=null);
+
     // 房间地板与动漫风房间地标文字
     for (const r of state.map.rooms) {
       ctx.fillStyle = pal.roomFloor;
@@ -3458,7 +3566,7 @@ const RaidEngine = (() => {
         ctx.stroke();
         ctx.restore();
       }
-      ctx.fillStyle = state.mapDef.id === 'abyss_ruins' ? 'rgba(94, 234, 212, 0.33)' : 'rgba(30, 58, 95, 0.25)';
+      ctx.fillStyle = state.mapDef.cornOnly ? '#fbdf99b8' : state.mapDef.id === 'abyss_ruins' ? 'rgba(94, 234, 212, 0.33)' : 'rgba(30, 58, 95, 0.25)';
       ctx.font = '900 22px "PingFang SC", "Microsoft YaHei", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -3498,7 +3606,7 @@ const RaidEngine = (() => {
       Art.drawExtractZone(ctx, z, state.time, ratio);
     }
 
-    if(state.warnings)for(const e of state.enemies)if(e.cast&&e.hp>0)paintCast(e.cast);
+    for(const e of state.enemies)if(e.cast&&e.hp>0&&(state.warnings||(state.mapDef.cornOnly&&e.cast.air)))paintCast(e.cast);
     for(const impact of state.impacts)paintCast(impact,true);
 
     // 建筑墙体与卡通集装箱掩体（带立体顶面 + 粗描边）
@@ -3507,14 +3615,14 @@ const RaidEngine = (() => {
       ctx.fillStyle = 'rgba(15, 23, 42, 0.18)';
       ctx.fillRect(w.x + 6, w.y + 8, w.w, w.h);
 
-      ctx.fillStyle = w.isCrateWall ? '#0284c7' : pal.wall;
+      ctx.fillStyle = w.isCrateWall ? (state.mapDef.cornOnly?'#ad814c':'#0284c7') : pal.wall;
       ctx.strokeStyle = pal.wallStroke;
       ctx.lineWidth = 2.6;
       ctx.fillRect(w.x, w.y, w.w, w.h);
       ctx.strokeRect(w.x, w.y, w.w, w.h);
 
       // 立体高光顶边
-      ctx.fillStyle = w.isCrateWall ? '#38bdf8' : pal.wallTop;
+      ctx.fillStyle = w.isCrateWall ? (state.mapDef.cornOnly?'#dbc076':'#38bdf8') : pal.wallTop;
       ctx.fillRect(w.x + 3, w.y + 3, Math.max(0, w.w - 6), Math.max(4, Math.min(12, w.h - 6)));
     }
 
@@ -4053,7 +4161,10 @@ const RaidEngine = (() => {
     const p = state.player;
     const bagValue = state.bag.reduce((s, i) => s + i.value, 0);
     const safeValue = state.safe.reduce((s, i) => s + i.value, 0);
+    const corn=state.mapDef.cornOnly?{patrols:0,reinforcements:0,triggered:state.cornPlazaAt!=null}:null;
+    if(corn)for(const e of state.enemies)if(e.hp>0){if(e.home)corn.patrols++;if(e.plazaReinforcement)corn.reinforcements++;}
     return {
+      corn,
       hp: Math.ceil(p.hp),
       maxHp: p.maxHp,
       shield: Math.ceil(p.shield),

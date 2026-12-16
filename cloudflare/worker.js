@@ -40,7 +40,8 @@ async function ensureSchema(db) {
       kills INTEGER DEFAULT 0,
       discovered_count INTEGER DEFAULT 0,
       updated_at INTEGER NOT NULL,
-      last_seen_at INTEGER DEFAULT 0
+      last_seen_at INTEGER DEFAULT 0,
+      corn_cash_claimed_at INTEGER NOT NULL DEFAULT 0
     )`
   ).run();
   try {
@@ -50,6 +51,14 @@ async function ensureSchema(db) {
       await db.prepare(`ALTER TABLE players ADD COLUMN last_seen_at INTEGER DEFAULT 0`).run();
     }
   } catch {}
+  const currentCols=await db.prepare(`PRAGMA table_info(players)`).all();
+  if(!(currentCols.results||[]).some(c=>c?.name==='corn_cash_claimed_at')){
+    try {await db.prepare(`ALTER TABLE players ADD COLUMN corn_cash_claimed_at INTEGER NOT NULL DEFAULT 0`).run();}
+    catch(err){
+      const latest=await db.prepare(`PRAGMA table_info(players)`).all();
+      if(!(latest.results||[]).some(c=>c?.name==='corn_cash_claimed_at'))throw err;
+    }
+  }
   await db.prepare(`CREATE INDEX IF NOT EXISTS idx_players_wealth ON players(total_wealth DESC)`).run();
   await db.prepare(`CREATE INDEX IF NOT EXISTS idx_players_best_run ON players(best_run DESC)`).run();
   await db.prepare(`CREATE INDEX IF NOT EXISTS idx_players_discovered ON players(discovered_count DESC)`).run();
@@ -570,6 +579,64 @@ async function scheduleCloudSaveObservation(ctx, env, username, save, saveJson, 
   await task;
 }
 
+// QR/leaderboard and other saves remain unchanged; this is an authenticated
+// exchange of the cost from the stored snapshot, not a client-side grant.
+const CORN_COST=100, CORN_CASH=1000000;
+const CORN_FIRST_DAY=Date.UTC(2026,11,15,16); // 2026-12-16 UTC+8; first deployment day only
+function cornExchangeWindow(ms) {
+  const hour=3600000, day=Math.floor((ms+8*hour)/(24*hour))*24*hour-8*hour;
+  const firstDay=day===CORN_FIRST_DAY,start=firstDay?day:day+22*hour,end=day+23*hour;
+  return {open:ms>=start&&ms<end,start,end,firstDay};
+}
+function cornExchangeOpen(ms){return cornExchangeWindow(ms).open;}
+function cornExchangeWeekStart(ms){
+  const dayMs=86400000, utc8=28800000, day=Math.floor((ms+utc8)/dayMs);
+  const dow=((day+3)%7+7)%7;
+  return (day-dow)*dayMs-utc8;
+}
+function cornExchangeItems(stash){
+  if(!Array.isArray(stash))return [];
+  const counts=new Map();
+  for(const i of stash)if(typeof i?.uid==='string'&&i.uid)counts.set(i.uid,(counts.get(i.uid)||0)+1);
+  return stash.flatMap((i,k)=>i?.id==='corn_cob'&&!i.exhibited&&counts.get(i.uid)===1?[k]:[]);
+}
+async function redeemCornCash(request,db){
+  const auth=request.headers.get('Authorization')||'';
+  const token=auth.startsWith('Bearer ')?auth.slice(7).trim():'';
+  if(!token)return jsonRes({ok:false,error:'请先登录云档账号。'},401);
+  const query=db.prepare('SELECT username,save_json,updated_at,corn_cash_claimed_at FROM players WHERE token=?').bind(token);
+  const row=await query.first();
+  if(!row)return jsonRes({ok:false,error:'登录凭证无效，请重新登录。'},401);
+  let save;
+  try{save=JSON.parse(row.save_json)}catch{return jsonRes({ok:false,error:'云档格式异常，未扣费。'},409)}
+  if(!save||Array.isArray(save)||!Number.isSafeInteger(save.money)||save.money<0||!Array.isArray(save.stash)||
+      !Number.isSafeInteger(row.updated_at)||row.updated_at>=Number.MAX_SAFE_INTEGER){
+    return jsonRes({ok:false,error:'云档格式异常，未扣费。'},409);
+  }
+  const replay=r=>jsonRes({ok:true,alreadyClaimed:true,saveData:{...JSON.parse(r.save_json),cornCashClaimedAt:r.corn_cash_claimed_at},updatedAt:r.updated_at});
+  const at=Date.now(),weekStart=cornExchangeWeekStart(at);
+  if(row.corn_cash_claimed_at>=weekStart)return replay(row);
+  if(!cornExchangeOpen(at))return jsonRes({ok:false,error:'兑换在每天 22:00–23:00（UTC+8）开放。'},403);
+  const selected=new Set(cornExchangeItems(save.stash).slice(0,CORN_COST));
+  if(selected.size<CORN_COST)return jsonRes({ok:false,error:'仓库未展出的玉米棒不足 100 根。'},409);
+  if(save.money+CORN_CASH>1000000000000)return jsonRes({ok:false,error:'金币将超过上限，未扣费。'},409);
+  const next={...save,money:save.money+CORN_CASH,stash:save.stash.filter((_,i)=>!selected.has(i)),cornCashClaimedAt:at};
+  const payload=JSON.stringify(next), stats=extractStats(next), rev=Math.max(at,row.updated_at+1);
+  if(payload.length>300000||!Number.isSafeInteger(stats.totalWealth))return jsonRes({ok:false,error:'云档超过容量或数值范围，未扣费。'},409);
+  // One conditional SQL write: spend inventory, credit money, record the account
+  // marker, and advance the save revision together. Concurrent claims can only win once.
+  const changed=await db.prepare(
+    'UPDATE players SET save_json=?,money=?,stash_value=?,total_wealth=?,corn_cash_claimed_at=?,updated_at=? '+
+    'WHERE username=? AND token=? AND corn_cash_claimed_at<? AND updated_at=? AND save_json=? RETURNING updated_at'
+  ).bind(payload,stats.money,stats.stashValue,stats.totalWealth,at,rev,row.username,token,weekStart,row.updated_at,row.save_json).first();
+  if(!changed){
+    const latest=await db.prepare('SELECT save_json,updated_at,corn_cash_claimed_at FROM players WHERE token=?').bind(token).first();
+    if(latest?.corn_cash_claimed_at>=weekStart)return replay(latest);
+    return jsonRes({ok:false,error:'云档刚刚同步，没有扣费。请先拉取云档再试。'},409);
+  }
+  return jsonRes({ok:true,alreadyClaimed:false,saveData:next,updatedAt:changed.updated_at});
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -594,7 +661,9 @@ export default {
       return jsonRes({
         ok: true,
         service: '鲸渊搜打撤 Cloud API',
-        release: 'cloud-save-r20261216-2-presence',
+        release: 'cloud-save-r20261216-3-corn-weekly',
+        serverNow: Date.now(),
+        cornEvent: cornExchangeWindow(Date.now()),
         dbBound: !!env.DB,
         dbReady: dbOk,
         dbError,
@@ -760,7 +829,7 @@ export default {
           const salt = randomHex(12);
           const passHash = await hashPassword(password, salt);
           const token = randomHex(24);
-          const saveObj = body.saveData && typeof body.saveData === 'object' ? body.saveData : { money: 15000 };
+          const saveObj = body.saveData && typeof body.saveData === 'object' ? {...body.saveData,cornCashClaimedAt:0} : { money: 15000 };
           const saveJson = JSON.stringify(saveObj);
           if (saveJson.length > 300000) {
             return jsonRes({ ok: false, error: '存档体积过大' }, 413);
@@ -806,6 +875,8 @@ export default {
         });
       }
 
+      if(request.method==='POST'&&path==='/api/corn/redeem')return await redeemCornCash(request,env.DB);
+
       // 2. 上传同步云端存档接口
       if (request.method === 'POST' && path === '/api/save') {
         const authHeader = request.headers.get('Authorization') || '';
@@ -816,51 +887,54 @@ export default {
         const token = bearerToken || String(body.token || '').trim();
         if (!token) return jsonRes({ ok: false, error: '未登录或登录凭证缺失' }, 401);
 
-        const player = await env.DB.prepare(`SELECT username FROM players WHERE token = ?`).bind(token).first();
+        const player = await env.DB.prepare(`SELECT username, corn_cash_claimed_at FROM players WHERE token = ?`).bind(token).first();
         if (!player) return jsonRes({ ok: false, error: '登录凭证无效或已过期，请重新登录' }, 401);
 
         if (!body.saveData || typeof body.saveData !== 'object') {
           return jsonRes({ ok: false, error: '缺少存档数据' }, 400);
         }
-        const saveJson = JSON.stringify(body.saveData);
+        const incoming={...body.saveData,cornCashClaimedAt:player.corn_cash_claimed_at||0};
+        const saveJson = JSON.stringify(incoming);
         if (saveJson.length > 300000) {
           return jsonRes({ ok: false, error: '存档体积超出限制' }, 413);
         }
 
-        const st = extractStats(body.saveData);
+        const st = extractStats(incoming);
         const now = Date.now();
         const revision = Number.isSafeInteger(body.expectedUpdatedAt) && body.expectedUpdatedAt >= 0
           ? body.expectedUpdatedAt : -1;
+        const strictRevision=body.requireRevision===true?1:0;
         // After an operator grant, a pre-grant client snapshot cannot overwrite it.
         let saved;
         if (env.SELF_GRANTS_SCHEMA_READY === 'true') {
           saved = await env.DB.prepare(
             `UPDATE players SET
-              save_json = ?, skin_id = ?, money = ?, stash_value = ?,
+              save_json = json_set(?, '$.cornCashClaimedAt', corn_cash_claimed_at), skin_id = ?, money = ?, stash_value = ?,
               total_wealth = ?, best_run = ?, extracts = ?, kills = ?,
               discovered_count = ?, updated_at = MAX(?, updated_at + 1), last_seen_at = ?
-            WHERE username = ? AND (updated_at = ? OR NOT EXISTS (
+            WHERE username = ? AND (updated_at = ? OR (corn_cash_claimed_at=0 AND ?=0))
+              AND (updated_at = ? OR NOT EXISTS (
               SELECT 1 FROM self_grant_log a WHERE a.username = players.username
             ))
             RETURNING updated_at`
           ).bind(
             saveJson, st.skinId, st.money, st.stashValue,
-            st.totalWealth, st.bestRun, st.extracts, st.kills, st.discoveredCount, now, now, player.username, revision
+            st.totalWealth, st.bestRun, st.extracts, st.kills, st.discoveredCount, now, now, player.username, revision, strictRevision, revision
           ).first();
           if (!saved) return jsonRes({ok:false,error:'已有新的云档。请先拉取云档，再继续游戏。'},409);
         } else {
-          await env.DB.prepare(
+          saved=await env.DB.prepare(
             `UPDATE players SET
-              save_json = ?, skin_id = ?, money = ?, stash_value = ?,
+              save_json = json_set(?, '$.cornCashClaimedAt', corn_cash_claimed_at), skin_id = ?, money = ?, stash_value = ?,
               total_wealth = ?, best_run = ?, extracts = ?, kills = ?,
-              discovered_count = ?, updated_at = ?, last_seen_at = ?
-            WHERE username = ?`
+              discovered_count = ?, updated_at = MAX(?, updated_at + 1), last_seen_at = ?
+            WHERE username = ? AND (updated_at = ? OR (corn_cash_claimed_at=0 AND ?=0))
+            RETURNING updated_at`
           ).bind(
             saveJson, st.skinId, st.money, st.stashValue,
-            st.totalWealth, st.bestRun, st.extracts, st.kills,
-            st.discoveredCount, now, now, player.username
-          ).run();
-          saved={updated_at:now};
+            st.totalWealth, st.bestRun, st.extracts, st.kills, st.discoveredCount, now, now, player.username, revision, strictRevision
+          ).first();
+          if(!saved)return jsonRes({ok:false,error:'已有新的云档。请先拉取云档，再继续游戏。'},409);
         }
         await scheduleCloudSaveObservation(ctx, env, player.username, body.saveData, saveJson, now);
         return jsonRes({ok:true,username:player.username,updatedAt:saved.updated_at,lastSeenAt:now,stats:st});

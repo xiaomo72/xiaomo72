@@ -156,6 +156,7 @@ function createArena(s, roster, {damagePlayer,damageEnemy,moveWithSlide,getFlowS
     if (!roster.some(id=>!bot(id)&&id!==me&&!out.has(id))) return;
     const pack=a=>[a.id,Math.round(a.x),Math.round(a.y),Math.round(a.angle*100),a.hp];
     Net.sendGame({t:'world',bots:[...actors.values()].filter(a=>a.bot).map(pack),
+      ...(s.cornPlazaAt!=null?{cornWaveAge:s.time-s.cornPlazaAt}:{}),
       mobs:s.enemies.filter(e=>e.hp>0).map(pack),left:s.timeLeft,
       drops:s.map.containers.filter(c=>c.id.startsWith('death_')).map(c=>[c.id,Math.round(c.x),Math.round(c.y)])});
   }

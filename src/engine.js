@@ -2499,6 +2499,7 @@ const RaidEngine = (() => {
   function finishRaid(success, reason, source) {
     if (state.ended) return;
     state.ended = true;
+    callbacks.onRaidStop?.();
     state.arena?.exit(source);
     closeOpenContainer();
 
@@ -2758,6 +2759,11 @@ const RaidEngine = (() => {
       }
     }
 
+    // 先检查试玩截止，再推进世界；限时结束仍走原有的紧急撤退和安全箱结算。
+    if (!state.ended && callbacks.beforeRaidFrame?.()===false) {
+      rafId=requestAnimationFrame(loop);
+      return;
+    }
     update(dt);
     render();
 
@@ -4653,6 +4659,9 @@ const RaidEngine = (() => {
     getSwapStick() { return input.swapStick; },
     onTouchStart,
     toggleAutoAim() { input.autoAim = !input.autoAim; return input.autoAim; },
+    endTrial(reason) {
+      if (running && state && !state.ended) finishRaid(false,reason);
+    },
     abortToLobby() {
       if (state && !state.ended) {
         finishRaid(false, '主动撤退：已启动紧急鲸泡返回基地（保留安全箱物品）');

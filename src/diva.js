@@ -596,7 +596,7 @@ const Diva=(()=>{
    </section><section class="dvShop"><div class="dvAssets"><b>限定活动</b><span id="dvMoney"></span><span id="dvFish"></span></div>
    <div class="dvTabs">${items.map((o,i)=>`<button data-n="${i}"><span>${['♛','♪','♫','✧','☾'][i]}</span>${['限定装','波讯','连音','共鸣杖','潮牙'][i]}</button>`).join('')}</div>
    <div id="dvDetails"></div>
-   <div class="dvHelp">${fish('thumb')}<span><b>歌姬鱼干</b>　蓝色藏品 · ¥1,000<br>每格 ${s.warnings?'4.98%（已开预警）':'16.6%'} · 展出中的鱼干不参与兑换。<br>每箱首次拾取鱼干有 2% 概率唤醒小猫之神，击败得 66 个。<br><b id="dvEnd"></b></span></div>
+   <div class="dvHelp">${fish('thumb')}<span><b>歌姬鱼干</b>　蓝色藏品 · ¥1,000<br>随机格 ${s.warnings?'4.98%（已开预警）':'16.6%'} · 展出中的鱼干不参与兑换。<br>每箱首次拾取鱼干有 2% 概率唤醒小猫之神，击败得 66 个。<br><b id="dvEnd"></b></span></div>
    </section></div>`;
   const q=id=>d.querySelector('#dv'+id),c=q('Stage').getContext('2d');
   let hit=-10,cast=-10,running=false,motion=0,zoom=n===0;

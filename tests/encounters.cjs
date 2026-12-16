@@ -8,11 +8,13 @@ const r=vm.runInNewContext(source('data')+source('engine').replace('    startRai
 const p={x:240,y:100,hp:200,armorDurability:0,armorMaxDurability:100},e={id:'a',typeId:'boss',x:100,y:100,hp:100,sight:500,damage:10,isBoss:true};
 const s={time:10,raidSeed:'test',timeLeft:80,player:p,enemies:[e],mapDef:{id:'frost_dock'},map:{walls:[]},camera:{shake:0},floatTexts:[],impacts:[],threat:0,musicUntil:0};
 r.set(s);
-assert.equal(Object.keys(r.patterns).length,9);
+assert.equal(Object.keys(r.patterns).length,10);
+assert.deepEqual(Array.from(r.patterns.catgod),['cards','paw','shot','fortune']);
 for(const key of Object.keys(r.moves)){
   for(const hard of [true,false]){
     r.cast(e,key,p.x,p.y,hard);
-    assert(e.cast.duration>.54);
+    if(key==='cornFast')assert.equal(e.cast.duration,.38);
+    else assert(e.cast.duration>.54,key);
     assert(e.cast.zones.length);
     for(const z of e.cast.zones)for(const v of Object.values(z))if(typeof v==='number')assert(Number.isFinite(v));
   }

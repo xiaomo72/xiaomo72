@@ -48,5 +48,7 @@ function sample(monster){
 }
 const ref=sample(false),lower=sample(true);
 assert(lower.red<ref.red*.65 && lower.gold<ref.gold*.8);
-assert.equal(types.boss.bossMythicChance,.20);
+assert.equal(types.boss.bossMythicChance,.04);
+assert.equal(types.muscle_liang.bossMythicChance,.08);
+for(const boss of [types.boss,types.muscle_liang])assert.equal(boss.guaranteedGold,true);
 console.log({checked,ref,lower});

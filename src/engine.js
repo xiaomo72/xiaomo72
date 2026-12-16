@@ -88,6 +88,9 @@ const RaidEngine = (() => {
       legend:   Math.max(0.22, (base.legend + boost * 0.72) * rMult),
       mythic:   Math.max(0.03, (base.mythic + boost * 0.16) * rMult),
     };
+    // 只调整随机品质，保留箱子格数和各难度之间的差异。
+    weights.legend *= .65;
+    weights.mythic *= .45;
     if (monster) {
       weights.legend *= .60;
       weights.mythic *= .45;
@@ -107,9 +110,10 @@ const RaidEngine = (() => {
 
   // 独立种子，不改变地形、普通战利品、敌人或原有物品编号。
   // One independent draw per base slot. Do not reroll separately appended relics.
-  function songfishSlots(items,seed){
+  function songfishSlots(items,seed,protectedSlots=0){
     if(!divaActive())return;
     items.forEach((it,j)=>{
+      if(j<protectedSlots)return;
       setSeed(seed+'|songfish|'+j);
       if(rnd()<SONGFISH_RATE)Object.assign(it,LOOT_BY_ID.songfish);
     });
@@ -125,13 +129,13 @@ const RaidEngine = (() => {
 
   // Roll once per original slot, independently of the world RNG and pickup order.
   // Multiplying all rarity weights would cancel out when the weights normalize.
-  function applyWarningDrops(c,raidSeed,enabled){
+  function applyWarningDrops(c,raidSeed,enabled,protectedSlots=0){
     if(!enabled)return;
     const keep=slot=>{
       setSeed(raidSeed+'|assist|'+c.id+'|'+slot);
       return rnd()<WARNING_DROP_RATE;
     };
-    c.items=c.items.filter((it,i)=>keep(LOOT_BY_ID[it.id]?.relic?it.id:i));
+    c.items=c.items.filter((it,i)=>i<protectedSlots||keep(LOOT_BY_ID[it.id]?.relic?it.id:i));
     if(c.medBonus)c.medBonus=keep('med');
     // An empty safe still counts toward the secret boss after the full unlock.
     if(c.type==='safe'&&!c.items.length)c.emptySafe=true;
@@ -2034,21 +2038,24 @@ const RaidEngine = (() => {
         const def = ENEMY_TYPES[e.typeId];
         const d = state.diffDef || DIFFICULTIES[1];
         const items = [];
-        if (def.secretRewardId) {
-          items.push(rollLootItem(state.mapDef, 3, 'mythic', d, def.secretRewardId));
-          // 隐藏首领保留专属收藏品，取消额外保底金。
-        } else if (def.bossMythicChance) {
-          const mChance = def.bossMythicChance * (d.id === 'extreme' ? 1.55 : d.id === 'hard' ? 1.25 : d.id === 'easy' ? 0.55 : 1.0);
-          items.push(rollLootItem(state.mapDef, 2.0, rnd() < mChance ? 'mythic' : 'legend', d));
-        } else if (def.guaranteedMythic) {
-          items.push(rollLootItem(state.mapDef, 2.2, 'mythic', d));
+        // 首格固定大金。沿用原格位编号，联机拾取仍按同一 UID 去重。
+        const protectedSlots = def.guaranteedGold ? 1 : 0;
+        if (protectedSlots) {
+          const gold = rollLootItem(state.mapDef, 0, 'legend', d);
+          gold.value = LOOT_BY_ID[gold.id].value; // 固定基础价，不叠加地图和难度倍率。
+          items.push(gold);
         }
         const extraRoll = rnd() < (d.id === 'extreme' ? .5 : d.id === 'hard' ? .2 : 0) ? 1 : 0;
         for (let k = 0; k < Math.max(1,def.lootRolls-1) + extraRoll; k++) {
+          // 第一随机格有机会变成大红，照常参与鱼干替换和预警判定。
+          if (k === 0 && def.bossMythicChance && rnd() < def.bossMythicChance) {
+            items.push(rollLootItem(state.mapDef, 0, 'mythic', d, def.secretRewardId));
+            continue;
+          }
           items.push(rollLootItem(state.mapDef, e.isBoss ? 1.15 : e.isElite ? 0.85 : e.typeId === 'crab' ? 0.65 : 0.30, false, d, null, true));
         }
         // 各端击杀顺序可能不同。战利品编号只依赖敌人和格位。
-        songfishSlots(items,state.raidSeed+'|'+deathId);
+        songfishSlots(items,state.raidSeed+'|'+deathId,protectedSlots);
         if (e.isSecretBoss || e.isBoss || e.isElite) addRelics(items,state.raidSeed+'|'+deathId);
         items.forEach((it, i) => { it.uid = deathId + '_' + i; });
         clearSeed();
@@ -2059,7 +2066,7 @@ const RaidEngine = (() => {
           y: e.y,
           items, searched:false,
         };
-        applyWarningDrops(chest,state.raidSeed,state.warnings);
+        applyWarningDrops(chest,state.raidSeed,state.warnings,protectedSlots);
         applyCornValleyDrops(chest,state.mapDef,state.raidSeed);
         // A guaranteed quest material, separate from randomized loot and warning rolls.
         if(e.typeId==='corn')chest.items.unshift({...LOOT_BY_ID.corn_cob,uid:deathId+'_cob',revealed:false,revealProgress:0});

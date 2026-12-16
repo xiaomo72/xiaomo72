@@ -413,7 +413,7 @@ const App = (() => {
         <button aria-pressed="${!on}" onclick="App.setWarnings(false)">关闭 · 正常爆率</button>
         <button aria-pressed="${on}" onclick="App.setWarnings(true)">开启 · 爆率 ×${WARNING_DROP_RATE}</button>
       </div>
-      <p>${on?`显示攻击范围和倒计时。所有掉落含保底、至宝各保留 ${pct}%，可能空箱。`:'不显示攻击范围和倒计时，保留当前难度的全部掉落。'}</p>
+      <p>${on?`显示攻击范围和倒计时。随机掉落含至宝各保留 ${pct}%，普通箱可能为空。`:'不显示攻击范围和倒计时，保留当前难度的全部掉落。'}利维坦和开源肌肉战神各保底一件基础价大金。</p>
     </section>`;
   }
   function setWarnings(on){

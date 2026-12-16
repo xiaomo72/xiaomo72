@@ -1,8 +1,8 @@
 // Test actual wrist and palm coordinates after rotation, mirroring and recoil.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const src=name=>fs.readFileSync(__dirname+'/../src/'+name+'.js','utf8');
-const {art,skins,weapons}=vm.runInNewContext(src('data')+src('art').replace('    getSkin,profile,','    getSkin,profile,heldItem,motion,')+
-  '\n;({art:Art,skins:SKINS,weapons:WEAPONS})');
+const {art,skins,weapons}=vm.runInNewContext(src('data')+src('diva')+src('art').replace('    getSkin,profile,','    getSkin,profile,heldItem,motion,')+
+  '\n;({art:Art,skins:SKINS,weapons:WEAPONS})',{Image:class {},requestAnimationFrame:()=>1});
 const styles=new Set(),eyes=new Set();
 let count=0;
 for(const skin of skins) {
@@ -10,6 +10,7 @@ for(const skin of skins) {
   styles.add(profile.label);
   eyes.add(profile.key);
   const svg=art.renderWhalePortraitSVG(skin.id);
+  if(skin.id==='diva'){assert.match(svg,/canvas.*data-singer/);continue}
   assert.match(svg,/class="doll-eyes"/);
   assert.equal((svg.match(/class="doll-arm /g)||[]).length,2);
   assert.doesNotMatch(svg,/NaN|undefined|<image/);
@@ -36,6 +37,6 @@ for(const skin of skins) {
     count++;
   }
 }
-assert.equal(styles.size,11);
-assert.equal(eyes.size,11);
+assert.equal(styles.size,12);
+assert.equal(eyes.size,12);
 console.log(count,'hand animation checks passed');

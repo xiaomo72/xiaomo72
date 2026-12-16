@@ -712,7 +712,7 @@ const LOOT_ITEMS = [
 
 const CORN_COST=100, CORN_CASH_AMOUNT=1000000;
 LOOT_ITEMS.push({id:'corn_cob',name:'玉米棒',value:1000,rarity:'common',icon:'🌽',desc:'糯玉米掉落的白色藏品。在仓库用 100 根兑换玉米棒饰品。'});
-LOOT_ITEMS.push({id:'songfish',name:'歌姬鱼干',value:1000,rarity:'rare',icon:'🐟',desc:'星猫签名的蓝色藏品。活动期间每个宝箱物品格独立 16.6%。500 个兑换潮频歌姬，100 个兑换一款专属装备。展出中的鱼干不参与兑换。'});
+LOOT_ITEMS.push({id:'songfish',name:'歌姬鱼干',value:1000,rarity:'rare',icon:'🐟',desc:'星猫签名的蓝色藏品。活动期间随机物品格基础概率 16.6%，不替换保底金。500 个兑换潮频歌姬，100 个兑换一款专属装备。展出中的鱼干不参与兑换。'});
 const DIVA_GEAR=[
  ['掌心波讯','♪','小鱼音符追踪前方目标','FROST',36,.17,28,555,{bulletSpeed:590,homing:true}],
  ['双握连音','♬','第 4 拍附着三重回声','SG',20,.28,20,415,{pellets:3,spread:.095,period:4}],
@@ -970,7 +970,8 @@ const ENEMY_TYPES = {
     sight: 720,
     armorReduce: 0.15,
     lootRolls: 5,
-    bossMythicChance: 0.20,
+    guaranteedGold: true,
+    bossMythicChance: 0.04,
     isBoss: true,
     score: 2500,
   },
@@ -996,7 +997,8 @@ const ENEMY_TYPES = {
     armorReduce: 0.22,
     canLunge: true,
     lootRolls: 5,
-    guaranteedMythic: true,
+    guaranteedGold: true,
+    bossMythicChance: 0.08,
     secretRewardId: 'open_weights',
     isBoss: true,
     isSecretBoss: true,

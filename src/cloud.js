@@ -140,11 +140,22 @@ const Cloud = (() => {
   let lastServerNow = 0;
   let lastOnlineCount = null;
 
-  async function fetchLeaderboard(by = 'wealth') {
+  async function fetchLeaderboardPage(by = 'wealth') {
     const res = await req('/api/leaderboard?by=' + encodeURIComponent(by));
     if (Number.isFinite(res.serverNow)) lastServerNow = res.serverNow;
     if (Number.isFinite(res.onlineCount)) lastOnlineCount = res.onlineCount;
-    return res.list || [];
+    return {
+      list: Array.isArray(res.list) ? res.list : [],
+      me: res.me || null,
+      totalCount: Number.isFinite(res.totalCount) ? res.totalCount : null,
+      limit: Number.isFinite(res.limit) ? res.limit : 20,
+      by: res.by || by,
+    };
+  }
+
+  async function fetchLeaderboard(by = 'wealth') {
+    const page = await fetchLeaderboardPage(by);
+    return page.list.slice(0, 20);
   }
 
   async function pingPresence(payload) {
@@ -213,6 +224,7 @@ const Cloud = (() => {
     redeemCornCash,
     pullSave,
     fetchLeaderboard,
+    fetchLeaderboardPage,
     pingPresence,
     fetchPresence,
     leavePresence,

@@ -228,8 +228,9 @@ const App = (() => {
   }
 
   let cloudSyncTimer = null, cornRedeeming=false;
+  const LB_TOP_LIMIT = 20;
   let lbSortBy = 'wealth';
-  let lbRows = null, lbRequest = 0;
+  let lbRows = null, lbMe = null, lbTotalCount = null, lbRequest = 0;
   let lbLoading = false;
   let lbError = '';
 
@@ -1270,6 +1271,102 @@ const App = (() => {
     `;
   }
 
+  function renderMyRankCard(cs) {
+    const stashVal = (save.stash || []).reduce((sum, it) => sum + Math.max(0, Math.floor(Number(it?.value) || 0)), 0);
+    const localTotalWealth = Math.max(0, Math.floor(Number(save.money) || 0)) + stashVal;
+    const localBestRun = Math.max(0, Math.floor(Number(save.stats?.bestRun) || 0));
+    const localExtracts = Math.max(0, Math.floor(Number(save.stats?.extracts) || 0));
+    const localKills = Math.max(0, Math.floor(Number(save.stats?.kills) || 0));
+    const localDiscovered = Array.isArray(save.discovered) ? save.discovered.length : 0;
+
+    if (!cs.loggedIn) {
+      const mainStat = lbSortBy === 'bestRun'
+        ? `单局最高 ${formatMoney(localBestRun)}`
+        : lbSortBy === 'discovered'
+          ? `图鉴 ${localDiscovered} / ${LOOT_ITEMS.length}`
+          : `总资产 ${formatMoney(localTotalWealth)}`;
+      return `
+        <div class="lb-my-card">
+          <div class="lb-my-head">
+            <span>📍 我的当前排名</span>
+            <span style="color:#64748b;">登录并同步云档后即可参与全服排名</span>
+          </div>
+          <div class="lb-row me">
+            <div class="lb-rank" style="font-size:12px;color:#64748b;">未上榜</div>
+            <div style="width:44px;height:46px;flex-shrink:0;">${Art.renderWhalePortraitSVG(save.equipped.skinId || 'azure', 'happy')}</div>
+            <div style="flex:1;min-width:0;">
+              <div class="lb-name">${nameText(Net.myName)} (我 · 本地)</div>
+              <div style="font-size:11px;color:#64748b;margin-top:2px;">撤离 ${localExtracts} 次 · 击杀 ${localKills}</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:13.5px;font-weight:900;color:#b45309;">${mainStat}</div>
+              <div style="font-size:11px;color:#64748b;">最高 ${formatMoney(localBestRun)}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    const row = lbMe || (lbRows || []).find(r => r.username === cs.username) || {
+      rank: null,
+      username: cs.username,
+      nickname: Net.myName,
+      skinId: save.equipped.skinId || 'azure',
+      totalWealth: localTotalWealth,
+      bestRun: localBestRun,
+      extracts: localExtracts,
+      kills: localKills,
+      discoveredCount: localDiscovered,
+      lastSeenAt: Date.now(),
+      online: true,
+      status: 'lobby',
+    };
+
+    const hasExactRank = Number.isInteger(row.rank) && row.rank > 0;
+    const rankBadge = row.unranked
+      ? '未入榜'
+      : hasExactRank
+        ? (row.rank === 1 ? '🥇' : row.rank === 2 ? '🥈' : row.rank === 3 ? '🥉' : `#${row.rank}`)
+        : `${LB_TOP_LIMIT}+`;
+    const statusNote = row.unranked
+      ? '当前账号不计入公开榜'
+      : hasExactRank
+        ? (row.rank <= LB_TOP_LIMIT
+          ? `✨ 已上榜第 ${row.rank} 名${lbTotalCount ? ` / 共 ${lbTotalCount} 人` : ''}`
+          : `🎯 全服第 ${row.rank} 名${lbTotalCount ? ` / 共 ${lbTotalCount} 人` : ''}（榜单仅展前 ${LB_TOP_LIMIT}）`)
+        : `暂列前 ${LB_TOP_LIMIT} 名以外`;
+    const mainStat = lbSortBy === 'bestRun'
+      ? `单局最高 ${formatMoney(row.bestRun)}`
+      : lbSortBy === 'discovered'
+        ? `图鉴 ${row.discoveredCount} / ${LOOT_ITEMS.length}`
+        : `总资产 ${formatMoney(row.totalWealth)}`;
+
+    return `
+      <div class="lb-my-card">
+        <div class="lb-my-head">
+          <span>📍 我的当前排名</span>
+          <span>${statusNote}</span>
+        </div>
+        <div class="lb-row me">
+          <div class="lb-rank">${rankBadge}</div>
+          <div style="width:44px;height:46px;flex-shrink:0;">${Art.renderWhalePortraitSVG(row.skinId || save.equipped.skinId || 'azure', 'happy')}</div>
+          <div style="flex:1;min-width:0;">
+            <div class="lb-name">${nameText(Net.myName)} (我)</div>
+            <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:2px 0;">
+              ${renderPresenceBadge(cs.username, row.lastSeenAt || row.updatedAt || Date.now(), true, RaidEngine.isRunning() ? 'raid' : 'lobby')}
+              <button class="visit-btn" onclick="App.setTab('museum')">我的展柜 ›</button>
+            </div>
+            <div style="font-size:11px;color:#64748b;">撤离 ${row.extracts} 次 · 击杀 ${row.kills}</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:13.5px;font-weight:900;color:#b45309;">${mainStat}</div>
+            <div style="font-size:11px;color:#64748b;">最高 ${formatMoney(row.bestRun)}</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   function renderCloudTab(panel) {
     const cs = typeof Cloud !== 'undefined' ? Cloud.getSession() : { apiUrl: '', loggedIn: false };
     const syncTimeText = cs.lastSyncAt
@@ -1331,7 +1428,7 @@ const App = (() => {
       </div>
 
       <div class="section-h" style="margin-top:12px;flex-wrap:wrap;">
-        <span>🏆 全服特工排行榜</span>
+        <span>🏆 全服特工排行榜 <small style="font-size:11.5px;font-weight:800;color:#64748b;">仅展示前 ${LB_TOP_LIMIT} 名${lbTotalCount ? ` · 共 ${lbTotalCount} 人` : ''}</small></span>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button class="btn btn-sm ${lbSortBy === 'wealth' ? 'btn-gold' : ''}" onclick="App.loadLeaderboard('wealth')">💰 总资产榜</button>
           <button class="btn btn-sm ${lbSortBy === 'bestRun' ? 'btn-gold' : ''}" onclick="App.loadLeaderboard('bestRun')">🔥 最高撤离</button>
@@ -1343,40 +1440,42 @@ const App = (() => {
 
       ${lbLoading ? `<div style="text-align:center;padding:24px;color:#0284c7;font-weight:800;">🌐 正在拉取全服排行榜...</div>`
         : lbError ? `<div style="padding:14px;border-radius:14px;background:#fff1f2;border:1.8px solid #fecdd3;color:#be123c;font-size:12.5px;font-weight:800;">⚠️ ${lbError}</div>`
-        : !lbRows ? `<div style="text-align:center;padding:20px;color:#64748b;font-size:12.5px;font-weight:800;">点击上方「🔄 刷新」或任一榜单按钮查看全服高手排名～</div>`
-        : lbRows.length === 0 ? `<div style="text-align:center;padding:20px;color:#64748b;font-weight:800;">排行榜还没有人上榜，注册个账号抢占榜一吧！🐳</div>`
-        : `<div class="lb-list">
-            ${lbRows.map((r,index) => {
-              const medal = r.rank === 1 ? '🥇' : r.rank === 2 ? '🥈' : r.rank === 3 ? '🥉' : `#${r.rank}`;
-              const isMe = cs.loggedIn && cs.username === r.username;
-              const displayName = isMe ? Net.myName : displayNickname(r.nickname,r.username);
-              const mainStat = lbSortBy === 'bestRun'
-                ? `单局最高 ${formatMoney(r.bestRun)}`
-                : lbSortBy === 'discovered'
-                  ? `图鉴 ${r.discoveredCount} / ${LOOT_ITEMS.length}`
-                  : `总资产 ${formatMoney(r.totalWealth)}`;
-              return `
-                <div class="lb-row ${isMe ? 'me' : ''}">
-                  <div class="lb-rank">${medal}</div>
-                  <div style="width:44px;height:46px;flex-shrink:0;">
-                    ${Art.renderWhalePortraitSVG(r.skinId || 'azure', 'happy')}
-                  </div>
-                  <div style="flex:1;min-width:0;">
-                    <div class="lb-name">${nameText(displayName)}${isMe ? ' (我)' : ''}</div>
-                    <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:2px 0;">
-                      ${renderPresenceBadge(r.username, r.lastSeenAt || r.updatedAt || 0, !!r.online, r.status)}
-                      <button class="visit-btn" onclick="App.visitRank(${index})">看展柜 ›</button>
+        : !lbRows ? `<div style="text-align:center;padding:20px;color:#64748b;font-size:12.5px;font-weight:800;">点击上方「🔄 刷新」或任一榜单按钮查看全服前 ${LB_TOP_LIMIT} 名与我的排名～</div>`
+        : `${renderMyRankCard(cs)}
+          ${lbRows.length === 0 ? `<div style="text-align:center;padding:20px;color:#64748b;font-weight:800;">排行榜还没有人上榜，注册个账号抢占榜一吧！🐳</div>`
+          : `<div class="lb-list">
+              ${lbRows.slice(0, LB_TOP_LIMIT).map((r,index) => {
+                const rankNum = Number.isFinite(r.rank) ? r.rank : (index + 1);
+                const medal = rankNum === 1 ? '🥇' : rankNum === 2 ? '🥈' : rankNum === 3 ? '🥉' : `#${rankNum}`;
+                const isMe = cs.loggedIn && cs.username === r.username;
+                const displayName = isMe ? Net.myName : displayNickname(r.nickname,r.username);
+                const mainStat = lbSortBy === 'bestRun'
+                  ? `单局最高 ${formatMoney(r.bestRun)}`
+                  : lbSortBy === 'discovered'
+                    ? `图鉴 ${r.discoveredCount} / ${LOOT_ITEMS.length}`
+                    : `总资产 ${formatMoney(r.totalWealth)}`;
+                return `
+                  <div class="lb-row ${isMe ? 'me' : ''}">
+                    <div class="lb-rank">${medal}</div>
+                    <div style="width:44px;height:46px;flex-shrink:0;">
+                      ${Art.renderWhalePortraitSVG(r.skinId || 'azure', 'happy')}
                     </div>
-                    <div style="font-size:11px;color:#64748b;">撤离 ${r.extracts} 次 · 击杀 ${r.kills}</div>
+                    <div style="flex:1;min-width:0;">
+                      <div class="lb-name">${nameText(displayName)}${isMe ? ' (我)' : ''}</div>
+                      <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:2px 0;">
+                        ${renderPresenceBadge(r.username, r.lastSeenAt || r.updatedAt || 0, !!r.online, r.status)}
+                        <button class="visit-btn" onclick="App.visitRank(${index})">看展柜 ›</button>
+                      </div>
+                      <div style="font-size:11px;color:#64748b;">撤离 ${r.extracts} 次 · 击杀 ${r.kills}</div>
+                    </div>
+                    <div style="text-align:right;">
+                      <div style="font-size:13.5px;font-weight:900;color:#b45309;">${mainStat}</div>
+                      <div style="font-size:11px;color:#64748b;">最高 ${formatMoney(r.bestRun)}</div>
+                    </div>
                   </div>
-                  <div style="text-align:right;">
-                    <div style="font-size:13.5px;font-weight:900;color:#b45309;">${mainStat}</div>
-                    <div style="font-size:11px;color:#64748b;">最高 ${formatMoney(r.bestRun)}</div>
-                  </div>
-                </div>
-              `;
-            }).join('')}
-          </div>`
+                `;
+              }).join('')}
+            </div>`}`
       }
     `;
   }
@@ -3626,7 +3725,9 @@ const App = (() => {
   function cloudLogout() {
     SFX.uiClick();
     Cloud.logout();
-    lbRows=null;
+    lbRows = null;
+    lbMe = null;
+    lbTotalCount = null;
     if (typeof Presence !== 'undefined' && Presence.pulse) Presence.pulse(false);
     showToast('已退出云端账号（本地进度仍保留）', 'info', 2000);
     renderLobby();
@@ -3639,18 +3740,25 @@ const App = (() => {
     lbError = '';
     if (activeTab === 'cloud') renderLobby();
     try {
-      const rows = await Cloud.fetchLeaderboard(by);
+      const page = Cloud.fetchLeaderboardPage
+        ? await Cloud.fetchLeaderboardPage(by)
+        : { list: await Cloud.fetchLeaderboard(by), me: null, totalCount: null };
       if (request===lbRequest) {
-        if (by === 'active' && Array.isArray(rows)) {
+        const rawList = Array.isArray(page.list) ? page.list : [];
+        const cs = typeof Cloud !== 'undefined' ? Cloud.getSession() : { loggedIn: false, username: '' };
+        let sortedList = rawList;
+        if (by === 'active' && rawList.length) {
           // 兼容尚未更新的旧版 Worker：前端再次按在线状态与最后活跃时间排序
-          lbRows = [...rows].sort((a, b) => {
+          sortedList = [...rawList].sort((a, b) => {
             const pa = typeof Presence !== 'undefined' ? Presence.getUserPresence(a.username, a.lastSeenAt || a.updatedAt || 0, !!a.online, a.status) : { online: !!a.online, lastSeenAt: a.lastSeenAt || a.updatedAt || 0 };
             const pb = typeof Presence !== 'undefined' ? Presence.getUserPresence(b.username, b.lastSeenAt || b.updatedAt || 0, !!b.online, b.status) : { online: !!b.online, lastSeenAt: b.lastSeenAt || b.updatedAt || 0 };
             return (pb.online ? 1 : 0) - (pa.online ? 1 : 0) || (pb.lastSeenAt - pa.lastSeenAt);
           }).map((r, i) => ({ ...r, rank: i + 1 }));
-        } else {
-          lbRows = rows;
         }
+        const matchedInList = cs.loggedIn ? sortedList.find(r => r.username === cs.username) : null;
+        lbMe = cs.loggedIn ? (matchedInList || page.me || null) : null;
+        lbTotalCount = Number.isFinite(page.totalCount) ? page.totalCount : null;
+        lbRows = sortedList.slice(0, LB_TOP_LIMIT);
       }
     } catch (err) {
       if (request!==lbRequest) return;

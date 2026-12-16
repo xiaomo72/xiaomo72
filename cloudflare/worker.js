@@ -959,37 +959,28 @@ export default {
         return jsonRes({ ok: true, username: player.username, saveData: parsedSave, updatedAt: player.updated_at, lastSeenAt: now });
       }
 
-      // 4. 全服排行榜接口（支持 wealth / bestRun / discovered / active）
+      // 4. 全服排行榜接口（支持 wealth / bestRun / discovered / active，限前 20 名 + 返回本人排名）
       if (request.method === 'GET' && path === '/api/leaderboard') {
         const now = Date.now();
+        const LB_LIMIT = 20;
         const by = url.searchParams.get('by') || 'wealth';
         const publicScope=env.SELF_GRANTS_SCHEMA_READY === 'true' ?
           'WHERE NOT EXISTS (SELECT 1 FROM self_grant_log a WHERE a.username = players.username)' : '';
         const orderCol = by === 'bestRun'
-          ? 'best_run DESC, total_wealth DESC'
+          ? 'best_run DESC, total_wealth DESC, username ASC'
           : by === 'discovered'
-            ? 'discovered_count DESC, total_wealth DESC'
+            ? 'discovered_count DESC, total_wealth DESC, username ASC'
             : by === 'active'
-              ? 'MAX(COALESCE(updated_at, 0), COALESCE(last_seen_at, 0)) DESC, total_wealth DESC'
-              : 'total_wealth DESC, best_run DESC';
+              ? 'MAX(COALESCE(updated_at, 0), COALESCE(last_seen_at, 0)) DESC, total_wealth DESC, username ASC'
+              : 'total_wealth DESC, best_run DESC, username ASC';
 
         const snap = await queryOnlineSnapshot(env.DB, now);
-        const res = await env.DB.prepare(
-          `SELECT username, skin_id, money, stash_value, total_wealth, best_run, extracts, kills, discovered_count,
-                  updated_at, COALESCE(last_seen_at, 0) AS last_seen_at,
-                  CASE WHEN json_valid(save_json) THEN json_extract(save_json, '$.nickname') END AS nickname
-           FROM players
-           ${publicScope}
-           ORDER BY ${orderCol}
-           LIMIT 25`
-        ).all();
-
-        const list = (res.results || []).map((row, idx) => {
+        const formatRow = (row, rank) => {
           const live = snap.byUser.get(row.username);
           const lastSeenAt = Math.max(Number(row.updated_at) || 0, Number(row.last_seen_at) || 0, live ? live.lastSeen : 0);
           const online = !!live;
           return {
-            rank: idx + 1,
+            rank,
             username: row.username,
             nickname: displayNickname(live?.nickname || row.nickname, row.username),
             skinId: live?.skinId || row.skin_id || 'azure',
@@ -1005,9 +996,58 @@ export default {
             online,
             status: live ? live.status : 'offline',
           };
-        });
+        };
 
-        return jsonRes({ ok: true, by, serverNow: now, onlineCount: snap.onlineCount, list });
+        const res = await env.DB.prepare(
+          `SELECT username, skin_id, money, stash_value, total_wealth, best_run, extracts, kills, discovered_count,
+                  updated_at, COALESCE(last_seen_at, 0) AS last_seen_at,
+                  CASE WHEN json_valid(save_json) THEN json_extract(save_json, '$.nickname') END AS nickname
+           FROM players
+           ${publicScope}
+           ORDER BY ${orderCol}
+           LIMIT ${LB_LIMIT}`
+        ).all();
+
+        const list = (res.results || []).map((row, idx) => formatRow(row, idx + 1));
+        const countRes = await env.DB.prepare(`SELECT COUNT(*) AS cnt FROM players ${publicScope}`).all();
+        const totalCount = Number(countRes.results?.[0]?.cnt) || list.length;
+
+        let me = null;
+        const authHeader = request.headers.get('Authorization') || '';
+        const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+        if (token) {
+          const selfAccount = await env.DB.prepare(
+            `SELECT username, skin_id, money, stash_value, total_wealth, best_run, extracts, kills, discovered_count,
+                    updated_at, COALESCE(last_seen_at, 0) AS last_seen_at,
+                    CASE WHEN json_valid(save_json) THEN json_extract(save_json, '$.nickname') END AS nickname
+             FROM players WHERE token = ?`
+          ).bind(token).first();
+          if (selfAccount) {
+            const inTop = list.find(r => r.username === selfAccount.username);
+            if (inTop) {
+              me = inTop;
+            } else {
+              const rankedRow = await env.DB.prepare(
+                `SELECT * FROM (
+                   SELECT ROW_NUMBER() OVER (ORDER BY ${orderCol}) AS rank,
+                          username, skin_id, money, stash_value, total_wealth, best_run, extracts, kills, discovered_count,
+                          updated_at, COALESCE(last_seen_at, 0) AS last_seen_at,
+                          CASE WHEN json_valid(save_json) THEN json_extract(save_json, '$.nickname') END AS nickname
+                   FROM players
+                   ${publicScope}
+                 ) ranked
+                 WHERE username = ?`
+              ).bind(selfAccount.username).first();
+              if (rankedRow) {
+                me = formatRow(rankedRow, Number(rankedRow.rank) || null);
+              } else {
+                me = { ...formatRow(selfAccount, null), unranked: true };
+              }
+            }
+          }
+        }
+
+        return jsonRes({ ok: true, by, limit: LB_LIMIT, totalCount, serverNow: now, onlineCount: snap.onlineCount, list, me });
       }
 
       return jsonRes({ ok: false, error: 'Not Found' }, 404);

@@ -1,3 +1,10 @@
+## 2026-12-17 全服排行榜限制前 20 名与本人排名卡片（基于 0b3f5fe）
+
+- **全榜单统一限制前 20 名 + 展示本人排名**：
+  - `cloudflare/worker.js`：`/api/leaderboard`（总资产 `wealth`、最高撤离 `bestRun`、图鉴榜 `discovered`、最近在线 `active`）统一限制 `LIMIT 20` 并加确定性 `username ASC` 排序兜底，返回 `limit: 20`、`totalCount` 以及已登录玩家在当前榜单的精确排名 `me`（前 20 内直接复用，前 20 外用 `ROW_NUMBER()` 窗口函数精确计算）。
+  - `src/cloud.js`、`src/ui.js`、`src/styles.css`：新增 `Cloud.fetchLeaderboardPage()`；前端主榜单严格截取前 20 名（兼容旧版 Worker 尚未重新部署的情况），在列表上方新增专属「📍 我的当前排名」卡片（`.lb-my-card`），已登录显示精确名次与总人数（若旧 Worker 未返回 `me` 则标注「前 20 名以外」并展示本地数值），未登录引导同步云档。
+- 验证：`node build.js`、`node --check .bundle-check.js`、`tests/leaderboard.cjs`（26 人实测四大榜均截断前 20、前 20 内与第 25/26 名本人精确排名）、`tests/presence.cjs`、`tests/gallery.cjs`、`tests/corn_cash.cjs` 全部通过。
+
 ## 2026-12-17 预警爆率回调 ×0.5 与高阶武器数值削弱（基于 72c60be）
 
 - **开启攻击预警爆率回调**：`WARNING_DROP_RATE` 从 `0.3` 改回 `0.5`（[src/data.js](src/data.js)、[src/template.html](src/template.html)、[tests/warnings.cjs](tests/warnings.cjs)），图鉴与结算文案自动同步为 ×0.5（至宝 0.00005%）。

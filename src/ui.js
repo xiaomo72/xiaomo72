@@ -445,7 +445,67 @@ const App = (() => {
     return '<div class="corn-daily" role="status"><strong data-corn-status="'+(open?'open':'closed')+'">'+
       (open?'开放中':'未开放')+'</strong><span data-corn-window-label>'+CornValley.windowLabel+'</span></div>';
   }
+  const PERF_KEY = 'whale.perf.v1';
+  const FPS_KEY = 'whale.fps.v1';
+  let perfMode = 'balanced';
+  let showFps = false;
+  try {
+    const pm = localStorage.getItem(PERF_KEY);
+    if (pm && ['low', 'balanced', 'high'].includes(pm)) perfMode = pm;
+    showFps = localStorage.getItem(FPS_KEY) === '1';
+  } catch {}
+
+  function applyPerfUI() {
+    if (typeof document !== 'undefined' && document.body) {
+      document.body.classList.toggle('perf-low', perfMode === 'low');
+    }
+    if (typeof RaidEngine !== 'undefined' && RaidEngine.setPerfMode) {
+      RaidEngine.setPerfMode(perfMode);
+    }
+    if (typeof document !== 'undefined' && document.querySelectorAll) {
+      for (const btn of document.querySelectorAll('[data-perf]')) {
+        btn.setAttribute('aria-pressed', String(btn.dataset.perf === perfMode));
+      }
+    }
+    const hb = $('helpFpsBtn');
+    if (hb) {
+      hb.textContent = showFps ? '📊 FPS：开' : '📊 FPS：关';
+      hb.classList.toggle('btn-primary', showFps);
+    }
+    const fp = $('fpsPill');
+    if (fp && !showFps) fp.classList.add('hidden');
+  }
+
+  function setPerfMode(mode) {
+    if (!['low', 'balanced', 'high'].includes(mode)) return;
+    SFX.uiClick();
+    perfMode = mode;
+    try { localStorage.setItem(PERF_KEY, perfMode); } catch {}
+    applyPerfUI();
+    const label = mode === 'low' ? '🚀 流畅模式（省电防卡）' : mode === 'high' ? '💎 高清模式' : '✨ 均衡模式';
+    showToast('⚡ 已切换为 ' + label, 'good', 1600);
+    if (!RaidEngine.isRunning() && activeTab === 'deploy') {
+      const panel = $('tabPanel'), sc = panel ? panel.scrollTop : 0;
+      renderLobby();
+      if (panel) panel.scrollTop = sc;
+    }
+  }
+
+  function toggleShowFps() {
+    SFX.uiClick();
+    showFps = !showFps;
+    try { localStorage.setItem(FPS_KEY, showFps ? '1' : '0'); } catch {}
+    applyPerfUI();
+    showToast(showFps ? '📊 局内实时 FPS 显示已开启' : '📊 已关闭 FPS 显示', 'info', 1400);
+    if (!RaidEngine.isRunning() && activeTab === 'deploy') {
+      const panel = $('tabPanel'), sc = panel ? panel.scrollTop : 0;
+      renderLobby();
+      if (panel) panel.scrollTop = sc;
+    }
+  }
+
   function updateCornGate(){
+    if(RaidEngine.isRunning()||document.hidden)return;
     const open=CornValley.at().open, text=open?'开放中':'未开放';
     for(const el of document.querySelectorAll('[data-corn-status]')){
       if(el.textContent!==text){el.textContent=text;el.dataset.cornStatus=open?'open':'closed';}
@@ -478,12 +538,15 @@ const App = (() => {
     const selectedDiff = DIFFICULTIES.find(d => d.id === save.selectedDifficultyId) || DIFFICULTIES[1];
     const combinedLootMult = +(selectedMap.lootMult * selectedDiff.valueMult).toFixed(2);
     const netSt = typeof Net !== 'undefined' ? Net.getStatus() : { inRoom: false, peers: [] };
+    const cobCount = save.stash.filter(i=>!i.exhibited&&i.id==='corn_cob').length;
     panel.innerHTML = `
       ${renderCoopBannerHTML()}
       ${cornEntrySection()}
-      <button class="corn-cash-link" onclick="App.showCornCash()">🪙 限时金币兑换 · 玉米棒 ×100 → 1,000,000 金币 ›</button>
-      <button class="corn-link" onclick="App.setTab('stash')">🌽 玉米棒饰品 · ${save.cornCharmOwned?(cornEquipped()?'已佩戴':'去佩戴'):save.stash.filter(i=>!i.exhibited&&i.id==='corn_cob').length+' / 100　去兑换'} ›</button>
-      <button class="divaLink" onclick="App.showDiva()">♫　星猫限定 · 潮频歌姬　　试装与兑换 ›</button>
+      <div class="event-shortcuts">
+        <button class="corn-cash-link" onclick="App.showCornCash()"><span>🪙 限时金币兑换</span><small>玉米棒×100 → 100万 ›</small></button>
+        <button class="corn-link" onclick="App.setTab('stash')"><span>🌽 玉米棒饰品</span><small>${save.cornCharmOwned?(cornEquipped()?'已佩戴 · 50%免伤':'已拥有 · 去佩戴'):cobCount+' / 100 去兑换'} ›</small></button>
+        <button class="divaLink" onclick="App.showDiva()"><span>♫ 星猫 · 潮频歌姬</span><small>限定试装与兑换 ›</small></button>
+      </div>
 
       <div class="section-h">
         <span>⚔️ 选择难度</span>
@@ -505,12 +568,22 @@ const App = (() => {
       </div>
 
       ${warningOptions()}
-      <section class="hud-layout-card">
-        <div>
-          <strong>🎛️ 局内战斗按键布局</strong>
-          <small>${hudLayoutSummary()}</small>
+      <section class="perf-control-card">
+        <div class="perf-card-head">
+          <div>
+            <strong>⚙️ 画面流畅度与战斗按键</strong>
+            <small>${hudLayoutSummary()}</small>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm ${showFps ? 'btn-primary' : ''}" onclick="App.toggleShowFps()">📊 FPS:${showFps ? '开' : '关'}</button>
+            <button type="button" class="btn btn-sm btn-primary" onclick="App.openHudCustomizer()">🎛️ 自定义按键</button>
+          </div>
         </div>
-        <button type="button" class="btn btn-sm btn-primary" onclick="App.openHudCustomizer()">自定义按键</button>
+        <div class="perf-seg" role="group" aria-label="画面流畅度">
+          <button type="button" data-perf="low" aria-pressed="${perfMode==='low'}" onclick="App.setPerfMode('low')">🚀 流畅（防卡）</button>
+          <button type="button" data-perf="balanced" aria-pressed="${perfMode==='balanced'}" onclick="App.setPerfMode('balanced')">✨ 均衡</button>
+          <button type="button" data-perf="high" aria-pressed="${perfMode==='high'}" onclick="App.setPerfMode('high')">💎 高清</button>
+        </div>
       </section>
       ${readinessPanel(selectedDiff)}
       <div class="section-h" style="margin-top:12px;">
@@ -1961,6 +2034,20 @@ const App = (() => {
       }
     }
 
+    // 实时 FPS 监控胶囊（仅开启时更新）
+    const fpEl = $('fpsPill');
+    if (fpEl) {
+      if (showFps) {
+        fpEl.classList.remove('hidden');
+        const fps = Number.isFinite(h.fps) ? h.fps : 60;
+        setText(fpEl, fps + ' FPS');
+        fpEl.classList.toggle('warn', fps >= 30 && fps < 50);
+        fpEl.classList.toggle('bad', fps < 30);
+      } else {
+        fpEl.classList.add('hidden');
+      }
+    }
+
     // 技能冷却遮罩
     const dashCdEl = $('dashCdOverlay');
     if (h.dashCd > 0) { dashCdEl.classList.remove('hidden'); setText(dashCdEl, h.dashCd.toFixed(1)); }
@@ -2854,6 +2941,7 @@ const App = (() => {
     bindHudEditorDrag();
     syncViewportLayout();
     applyHudLayout();
+    applyPerfUI();
     const curH = getCurrentHero();
     mascotLine = (curH.lines && curH.lines[0]) || WHALE_LINES.lobby[0];
     renderLobby();
@@ -3274,6 +3362,8 @@ const App = (() => {
     launchRaid,
     toggleBagModal,
     toggleHelpModal,
+    setPerfMode,
+    toggleShowFps,
     openHudCustomizer,
     closeHudCustomizer,
     toggleHudPanelCollapse,

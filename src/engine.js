@@ -10,6 +10,16 @@ const RaidEngine = (() => {
   let lastTs = 0;
   let state = null;
   let callbacks = {};
+  let perfMode = 'balanced'; // 'low' | 'balanced' | 'high'
+  let fpsCount = 0, fpsElapsed = 0, currentFps = 60;
+  let miniBgCanvas = null, miniBgKey = '', miniNextAt = 0;
+
+  function getPerfLimits() {
+    const mobile = typeof window !== 'undefined' && Math.min(window.innerWidth || 999, window.innerHeight || 999) <= 780;
+    if (perfMode === 'low') return { dprCap: 1.15, maxParticles: 85, miniInterval: 115, navInterval: 0.36 };
+    if (perfMode === 'high') return { dprCap: 2, maxParticles: 220, miniInterval: 65, navInterval: 0.24 };
+    return { dprCap: mobile ? 1.5 : 1.75, maxParticles: 145, miniInterval: 85, navInterval: 0.28 };
+  }
 
   // 输入状态（同时支持 PC 键鼠 + 手机双摇杆 + 自动瞄准）
   const input = {
@@ -806,15 +816,35 @@ const RaidEngine = (() => {
   function updateNavFields(dt, p) {
     if (!state || !state.navSmall || !state.navMid || !state.navBig) return;
     state.navTimer -= dt;
-    // 固定节奏刷新（玩家每跨一格就重算太费）；追踪时仍有直线视线/直接瞄准兜底
-    if (state.navTimer <= 0) {
-      state.navTimer = 0.28;
-      const walls = state.map.walls;
-      computeFlowField(state.navSmall, p.x, p.y, walls);
-      computeFlowField(state.navMid, p.x, p.y, walls);
-      computeFlowField(state.navBig, p.x, p.y, walls);
-      state.navVersion = (state.navVersion || 0) + 1;
+    if (state.navTimer > 0) return;
+    state.navTimer = getPerfLimits().navInterval;
+    // 按需计算流场：仅对存在追击中（或双排人机）的体型重算，且玩家未换格时直接复用
+    let needSmall = !!state.arena, needMid = false, needBig = false;
+    for (let i = 0; i < state.enemies.length; i++) {
+      const e = state.enemies[i];
+      if (e.hp <= 0 || e.state !== 'chase') continue;
+      if (e.radius >= 38) needBig = true;
+      else if (e.radius >= 25) needMid = true;
+      else needSmall = true;
     }
+    if (!needSmall && !needMid && !needBig) return;
+    const walls = state.map.walls;
+    const pc = clamp(Math.floor(p.x / NAV_CELL), 0, state.navSmall.cols - 1);
+    const pr = clamp(Math.floor(p.y / NAV_CELL), 0, state.navSmall.rows - 1);
+    let updated = false;
+    if (needSmall && (state.navSmall.targetC !== pc || state.navSmall.targetR !== pr)) {
+      computeFlowField(state.navSmall, p.x, p.y, walls);
+      updated = true;
+    }
+    if (needMid && (state.navMid.targetC !== pc || state.navMid.targetR !== pr)) {
+      computeFlowField(state.navMid, p.x, p.y, walls);
+      updated = true;
+    }
+    if (needBig && (state.navBig.targetC !== pc || state.navBig.targetR !== pr)) {
+      computeFlowField(state.navBig, p.x, p.y, walls);
+      updated = true;
+    }
+    if (updated) state.navVersion = (state.navVersion || 0) + 1;
   }
 
   // 按怪物体型选导航网格：小怪 22 / 精英与蟹卫 28 / Boss 44，避免大体型穿不过门或卡门框
@@ -1125,6 +1155,9 @@ const RaidEngine = (() => {
     // 绑定窗口尺寸与输入
     resizeCanvas();
     bindInputs();
+    miniBgKey = '';
+    miniNextAt = 0;
+    fpsCount = 0; fpsElapsed = 0; currentFps = 60;
     running = true;
     lastTs = performance.now();
     SFX.unlock();
@@ -1169,10 +1202,10 @@ const RaidEngine = (() => {
 
   function resizeCanvas() {
     if (!canvas) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, getPerfLimits().dprCap);
     const { vw, vh } = getViewportSize();
-    canvas.width = Math.floor(vw * dpr);
-    canvas.height = Math.floor(vh * dpr);
+    canvas.width = Math.round(vw * dpr);
+    canvas.height = Math.round(vh * dpr);
     canvas.style.width = vw + 'px';
     canvas.style.height = vh + 'px';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1805,7 +1838,7 @@ const RaidEngine = (() => {
 
   // ==================== 粒子与飘字 ====================
   function spawnParticle(x, y, vx, vy, size, color, life, shape = 'circle') {
-    if (state.particles.length > 220) return;
+    if (state.particles.length >= getPerfLimits().maxParticles) return;
     state.particles.push({ x, y, vx, vy, size, color, life, maxLife: life, shape });
   }
 
@@ -2627,8 +2660,18 @@ const RaidEngine = (() => {
   // ==================== 主循环 Update ====================
   function loop(ts) {
     if (!running || !state) return;
-    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    const rawDt = (ts - lastTs) / 1000;
+    const dt = Math.min(0.05, Math.max(0, rawDt));
     lastTs = ts;
+    if (rawDt > 0 && rawDt < 1) {
+      fpsCount++;
+      fpsElapsed += rawDt;
+      if (fpsElapsed >= 0.5) {
+        currentFps = Math.max(1, Math.min(240, Math.round(fpsCount / fpsElapsed)));
+        fpsCount = 0;
+        fpsElapsed = 0;
+      }
+    }
 
     update(dt);
     render();
@@ -3531,25 +3574,38 @@ const RaidEngine = (() => {
     const shakeY = state.camera.shake > 0 ? rand(-state.camera.shake, state.camera.shake) : 0;
 
     ctx.save();
-    ctx.translate(vw / 2 - state.camera.x + shakeX, vh / 2 - state.camera.y + shakeY);
+    const camX = state.camera.x, camY = state.camera.y;
+    const halfW = vw / 2, halfH = vh / 2;
+    const vLeft = camX - halfW, vRight = camX + halfW;
+    const vTop = camY - halfH, vBottom = camY + halfH;
+    ctx.translate(halfW - camX + shakeX, halfH - camY + shakeY);
 
-    // 地图地板
+    // 地图地板（只填充视野交集）
     ctx.fillStyle = pal.floor;
-    ctx.fillRect(0, 0, state.map.W, state.map.H);
+    const fL = Math.max(0, vLeft - 16), fT = Math.max(0, vTop - 16);
+    const fR = Math.min(state.map.W, vRight + 16), fB = Math.min(state.map.H, vBottom + 16);
+    if (fR > fL && fB > fT) ctx.fillRect(fL, fT, fR - fL, fB - fT);
 
-    // 清新网格砖纹
-    ctx.strokeStyle = pal.floorGrid;
-    ctx.lineWidth = 1.5;
-    const step = 64;
-    ctx.beginPath();
-    for (let x = 0; x <= state.map.W; x += step) { ctx.moveTo(x, 0); ctx.lineTo(x, state.map.H); }
-    for (let y = 0; y <= state.map.H; y += step) { ctx.moveTo(0, y); ctx.lineTo(state.map.W, y); }
-    ctx.stroke();
+    // 清新网格砖纹（仅绘制视野内线段）
+    if (perfMode !== 'low' || !state.mapDef.cornOnly) {
+      ctx.strokeStyle = pal.floorGrid;
+      ctx.lineWidth = 1.5;
+      const step = 64;
+      const gx0 = Math.max(0, Math.floor(vLeft / step) * step);
+      const gx1 = Math.min(state.map.W, Math.ceil(vRight / step) * step);
+      const gy0 = Math.max(0, Math.floor(vTop / step) * step);
+      const gy1 = Math.min(state.map.H, Math.ceil(vBottom / step) * step);
+      ctx.beginPath();
+      for (let x = gx0; x <= gx1; x += step) { ctx.moveTo(x, gy0); ctx.lineTo(x, gy1); }
+      for (let y = gy0; y <= gy1; y += step) { ctx.moveTo(gx0, y); ctx.lineTo(gx1, y); }
+      ctx.stroke();
+    }
 
     if(state.mapDef.cornOnly)Art.drawCornValleyFloor(ctx,state.map.W,state.map.H,state.time,state.cornPlazaAt!=null);
 
-    // 房间地板与动漫风房间地标文字
+    // 房间地板与动漫风房间地标文字（视口剔除）
     for (const r of state.map.rooms) {
+      if (r.x + r.w < vLeft - 24 || r.x > vRight + 24 || r.y + r.h < vTop - 24 || r.y > vBottom + 24) continue;
       ctx.fillStyle = pal.roomFloor;
       ctx.fillRect(r.x, r.y, r.w, r.h);
       // 双箭头沿门洞中线指向室内。
@@ -3580,34 +3636,39 @@ const RaidEngine = (() => {
       ctx.fillText(r.label, r.x + r.w / 2, r.y + r.h / 2);
     }
 
-    // 地表卡通海洋装饰
-    for (const d of state.map.decors) {
-      ctx.save();
-      ctx.translate(d.x, d.y);
-      if (d.kind === 'bubbleSpot') {
-        ctx.strokeStyle = pal.accent;
-        ctx.globalAlpha = 0.25 + Math.sin(state.time * 2 + d.phase) * 0.1;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(0, 0, d.size, 0, Math.PI * 2);
-        ctx.stroke();
-      } else if (d.kind === 'coral') {
-        ctx.fillStyle = 'rgba(244, 114, 182, 0.25)';
-        ctx.beginPath();
-        ctx.arc(-4, 0, d.size * 0.45, 0, Math.PI * 2);
-        ctx.arc(5, -3, d.size * 0.35, 0, Math.PI * 2);
-        ctx.fill();
-      } else {
-        ctx.fillStyle = 'rgba(250, 204, 21, 0.28)';
-        ctx.beginPath();
-        ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
-        ctx.fill();
+    // 地表卡通海洋装饰（流畅模式跳过零碎装饰，其余模式做视口剔除）
+    if (perfMode !== 'low') {
+      for (const d of state.map.decors) {
+        if (d.x < vLeft - 32 || d.x > vRight + 32 || d.y < vTop - 32 || d.y > vBottom + 32) continue;
+        ctx.save();
+        ctx.translate(d.x, d.y);
+        if (d.kind === 'bubbleSpot') {
+          ctx.strokeStyle = pal.accent;
+          ctx.globalAlpha = 0.25 + Math.sin(state.time * 2 + d.phase) * 0.1;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, d.size, 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (d.kind === 'coral') {
+          ctx.fillStyle = 'rgba(244, 114, 182, 0.25)';
+          ctx.beginPath();
+          ctx.arc(-4, 0, d.size * 0.45, 0, Math.PI * 2);
+          ctx.arc(5, -3, d.size * 0.35, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = 'rgba(250, 204, 21, 0.28)';
+          ctx.beginPath();
+          ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
       }
-      ctx.restore();
     }
 
-    // 撤离点
+    // 撤离点（视口剔除）
     for (const z of state.map.extractZones) {
+      const zr = z.radius + 45;
+      if (z.x + zr < vLeft || z.x - zr > vRight || z.y + zr < vTop || z.y - zr > vBottom) continue;
       const ratio = state.activeExtractZone && state.activeExtractZone.id === z.id
         ? state.extractTimer / state.extractDuration : 0;
       Art.drawExtractZone(ctx, z, state.time, ratio);
@@ -3616,8 +3677,9 @@ const RaidEngine = (() => {
     for(const e of state.enemies)if(e.cast&&e.hp>0&&(state.warnings||(state.mapDef.cornOnly&&e.cast.air)))paintCast(e.cast);
     for(const impact of state.impacts)paintCast(impact,true);
 
-    // 建筑墙体与卡通集装箱掩体（带立体顶面 + 粗描边）
+    // 建筑墙体与卡通集装箱掩体（带立体顶面 + 粗描边，视口剔除）
     for (const w of state.map.walls) {
+      if (w.x + w.w + 10 < vLeft || w.x - 10 > vRight || w.y + w.h + 12 < vTop || w.y - 10 > vBottom) continue;
       // 投影
       ctx.fillStyle = 'rgba(15, 23, 42, 0.18)';
       ctx.fillRect(w.x + 6, w.y + 8, w.w, w.h);
@@ -3647,8 +3709,10 @@ const RaidEngine = (() => {
       Art.drawBushBase(ctx, b, state.mapDef.id);
     }
 
-    // 鲸歌冲击波 & 爆炸波纹
+    // 鲸歌冲击波 & 爆炸波纹（视口剔除）
     for (const sw of state.shockwaves) {
+      const sr = sw.r + 16;
+      if (sw.x + sr < vLeft || sw.x - sr > vRight || sw.y + sr < vTop || sw.y - sr > vBottom) continue;
       if(sw.chord){Diva.chord(ctx,sw.x,sw.y,sw.r,sw.life/sw.maxLife);continue}
       ctx.save();
       ctx.globalAlpha = Math.max(0, sw.life / sw.maxLife);
@@ -3663,8 +3727,10 @@ const RaidEngine = (() => {
       ctx.restore();
     }
 
-    // 敌人（躲进草丛中的怪物对草外玩家完全隐匿，直到被探出/开火/受击）
+    // 敌人（视口剔除 + 躲进草丛中的怪物对草外玩家完全隐匿，直到被探出/开火/受击）
     for (const e of state.enemies) {
+      const pad = e.cast?.air ? 320 : e.radius + 95;
+      if (e.x + pad < vLeft || e.x - pad > vRight || e.y + pad < vTop || e.y - pad > vBottom) continue;
       if (isConcealedFrom(state.player, e, bushes)) continue;
       const inBush = !!getBushAt(e.x, e.y, bushes);
       if (inBush) {
@@ -3683,8 +3749,9 @@ const RaidEngine = (() => {
       }
     }
 
-    // 远程联机队友/对手鲸鱼娘渲染（敌对玩家躲草丛同样隐匿；友方半透明可见）
+    // 远程联机队友/对手鲸鱼娘渲染（视口剔除 + 敌对玩家躲草丛同样隐匿；友方半透明可见）
     for (const rp of state.remotePlayers.values()) {
+      if (rp.x + 110 < vLeft || rp.x - 110 > vRight || rp.y + 110 < vTop || rp.y - 110 > vBottom) continue;
       const hostile = state.arena?.other(rp);
       if (hostile && isConcealedFrom(state.player, rp, bushes)) continue;
       const rpInBush = !!getBushAt(rp.x, rp.y, bushes);
@@ -3877,8 +3944,9 @@ const RaidEngine = (() => {
     for(const v of state.echoes||[]){
       if(v.target.hp>0)Diva.echo(ctx,v.target.x,v.target.y,v.target.radius+14,state.time,v.left,(v.at-state.time)/.16)
     }
-    // 14 款武器定制子弹渲染（星月回旋刃 / 三叉圣戟 / 苍穹皇星 / 棱镜光束 / 冰晶 / 电弧 / 极光射线）
+    // 14 款武器定制子弹渲染（视口剔除）
     for (const b of state.bullets) {
+      if (b.x + 80 < vLeft || b.x - 80 > vRight || b.y + 80 < vTop || b.y - 80 > vBottom) continue;
       if(b.path || b.solo===4){Diva.note(ctx,b,state.time);continue}
       if(b.costume) Art.drawTrail(ctx,b,state.time);
       ctx.save();
@@ -3957,8 +4025,9 @@ const RaidEngine = (() => {
       ctx.restore();
     }
 
-    // 动漫粒子
+    // 动漫粒子（视口剔除）
     for (const pt of state.particles) {
+      if (pt.x + 28 < vLeft || pt.x - 28 > vRight || pt.y + 28 < vTop || pt.y - 28 > vBottom) continue;
       ctx.save();
       ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
       ctx.fillStyle = pt.color;
@@ -3979,8 +4048,9 @@ const RaidEngine = (() => {
       ctx.restore();
     }
 
-    // 伤害与提示飘字
+    // 伤害与提示飘字（视口剔除）
     for (const ft of state.floatTexts) {
+      if (ft.x + 120 < vLeft || ft.x - 120 > vRight || ft.y + 40 < vTop || ft.y - 40 > vBottom) continue;
       ctx.save();
       ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
       ctx.font = (ft.big ? '900 18px' : '800 14px') + ' "PingFang SC", "Microsoft YaHei", sans-serif';
@@ -4072,36 +4142,55 @@ const RaidEngine = (() => {
     });
   }
 
+  function ensureMinimapBg(mw, mh, sx, sy) {
+    const key = `${state.raidSeed}|${mw}x${mh}`;
+    if (miniBgCanvas && miniBgKey === key) return miniBgCanvas;
+    if (typeof document === 'undefined' || !document.createElement) return null;
+    const off = document.createElement('canvas');
+    off.width = mw; off.height = mh;
+    const g = off.getContext('2d');
+    if (!g) return null;
+    g.fillStyle = 'rgba(15, 23, 42, 0.88)';
+    g.fillRect(0, 0, mw, mh);
+    g.fillStyle = 'rgba(56, 189, 248, 0.16)';
+    for (const r of state.map.rooms) g.fillRect(r.x * sx, r.y * sy, r.w * sx, r.h * sy);
+    g.fillStyle = 'rgba(148, 163, 184, 0.55)';
+    for (const w of state.map.walls) g.fillRect(w.x * sx, w.y * sy, Math.max(1.5, w.w * sx), Math.max(1.5, w.h * sy));
+    if (state.map.bushes) {
+      g.fillStyle = 'rgba(52, 211, 153, 0.48)';
+      for (const b of state.map.bushes) {
+        g.beginPath();
+        g.arc(b.x * sx, b.y * sy, Math.max(2.2, b.r * sx * 0.85), 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+    miniBgCanvas = off;
+    miniBgKey = key;
+    return off;
+  }
+
   function renderMinimap() {
     if (!miniCtx || !state) return;
+    const now = performance.now();
+    if (now < miniNextAt) return;
+    miniNextAt = now + getPerfLimits().miniInterval;
+
     const mw = miniCanvas.width;
     const mh = miniCanvas.height;
     const sx = mw / state.map.W;
     const sy = mh / state.map.H;
 
-    miniCtx.fillStyle = 'rgba(15, 23, 42, 0.88)';
-    miniCtx.fillRect(0, 0, mw, mh);
-
-    // 房间底色
-    miniCtx.fillStyle = 'rgba(56, 189, 248, 0.16)';
-    for (const r of state.map.rooms) {
-      miniCtx.fillRect(r.x * sx, r.y * sy, r.w * sx, r.h * sy);
-    }
-
-    // 墙体
-    miniCtx.fillStyle = 'rgba(148, 163, 184, 0.55)';
-    for (const w of state.map.walls) {
-      miniCtx.fillRect(w.x * sx, w.y * sy, Math.max(1.5, w.w * sx), Math.max(1.5, w.h * sy));
-    }
-
-    // 隐匿草丛
-    if (state.map.bushes) {
-      miniCtx.fillStyle = 'rgba(52, 211, 153, 0.48)';
-      for (const b of state.map.bushes) {
-        miniCtx.beginPath();
-        miniCtx.arc(b.x * sx, b.y * sy, Math.max(2.2, b.r * sx * 0.85), 0, Math.PI * 2);
-        miniCtx.fill();
-      }
+    const bg = ensureMinimapBg(mw, mh, sx, sy);
+    if (bg) {
+      miniCtx.clearRect(0, 0, mw, mh);
+      miniCtx.drawImage(bg, 0, 0);
+    } else {
+      miniCtx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+      miniCtx.fillRect(0, 0, mw, mh);
+      miniCtx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+      for (const r of state.map.rooms) miniCtx.fillRect(r.x * sx, r.y * sy, r.w * sx, r.h * sy);
+      miniCtx.fillStyle = 'rgba(148, 163, 184, 0.55)';
+      for (const w of state.map.walls) miniCtx.fillRect(w.x * sx, w.y * sy, Math.max(1.5, w.w * sx), Math.max(1.5, w.h * sy));
     }
 
     // 未开启的高级蓝鲸保险柜
@@ -4224,6 +4313,7 @@ const RaidEngine = (() => {
       heroDef: state.heroDef,
       duo: state.arena?.status(),
       peerCount: state.remotePlayers.size,
+      fps: currentFps,
     };
   }
 
@@ -4268,6 +4358,13 @@ const RaidEngine = (() => {
     getHUDState,
     getBushAt,
     isConcealedFrom,
+    setPerfMode(mode) {
+      perfMode = ['low', 'balanced', 'high'].includes(mode) ? mode : 'balanced';
+      if (canvas) resizeCanvas();
+      miniNextAt = 0;
+      return perfMode;
+    },
+    getPerfMode() { return perfMode; },
     setTouchFire(v) { input.touchFireBtn = !!v; if (v) input.aimMode = 'touch'; },
     setSwapStick(v) { input.swapStick = !!v; },
     getSwapStick() { return input.swapStick; },

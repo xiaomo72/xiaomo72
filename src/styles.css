@@ -886,8 +886,7 @@ body.compact-landscape .diff-card {
 .modal-backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(15, 23, 42, 0.62);
-  backdrop-filter: blur(4px);
+  background: rgba(9, 20, 42, 0.72);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2121,7 +2120,7 @@ body.compact-landscape .hud-edit-tip{display:none}
 
 
 #diva{padding:0;background:#041c25;color:#effff9;border:1px solid #477067;border-radius:24px;width:min(934px,96vw);max-width:none;max-height:96dvh;margin:auto;overflow:auto;font-family:system-ui,sans-serif;box-shadow:0 26px 120px #0009}
-#diva::backdrop{background:#011620e8;backdrop-filter:blur(9px)}
+#diva::backdrop{background:#011620eb}
 #diva *{box-sizing:border-box}
 .dvShell{display:grid;grid-template-columns:1.12fr 1fr;align-items:center;background:linear-gradient(135deg,#062d35,#061f29 76%)}
 .dvScene{text-align:center;isolation:isolate;position:relative;overflow:hidden;padding:18px;background:radial-gradient(ellipse at 50% 46%,#178e7c 0%,#09575a 38%,transparent 71%),repeating-conic-gradient(from 164deg at 52% -40%,#64ffcd09 0 4deg,transparent 4deg 10deg),linear-gradient(#06222c,#05343f 67%,#031822)}
@@ -2399,3 +2398,160 @@ body:not(.compact-landscape) .singerHome #mascotSpeech{margin:8px 0;font-size:12
 .corn-shop p{grid-column:1/-1;margin:0}
 .corn-shop .loot-pic{width:42px;height:42px}
 .corn-shop button{padding:8px;font-size:13px}
+
+/* ==================== 性能优化 & 界面层次打磨 ==================== */
+.loot-tile, .shop-card, .lb-row, .medal-card, .display-case {
+  contain: layout style;
+}
+.tab-panel {
+  -webkit-overflow-scrolling: touch;
+}
+
+/* 活动快捷三联栏：紧凑清爽，大幅减少大厅首屏纵向滚动 */
+.event-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin: 0 0 10px;
+}
+.event-shortcuts > button {
+  margin: 0 !important;
+  width: 100%;
+  min-height: 44px;
+  padding: 7px 9px !important;
+  font-size: 12px !important;
+  line-height: 1.3;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  border-radius: 13px !important;
+  box-shadow: 0 2px 0 rgba(24, 36, 66, 0.14);
+}
+.event-shortcuts > button small {
+  font-size: 10.5px;
+  opacity: 0.86;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 680px) {
+  body:not(.compact-landscape) .event-shortcuts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  body:not(.compact-landscape) .event-shortcuts > button:last-child {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 38px;
+  }
+}
+
+/* 画面流畅度 + 按键综合设置卡片 */
+.perf-control-card {
+  margin: 10px 0;
+  padding: 11px 12px;
+  background: linear-gradient(135deg, #f0f9ff, #f8fafc);
+  border: 1.6px solid #94c7df;
+  border-radius: 15px;
+  color: #163453;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.perf-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.perf-card-head small {
+  display: block;
+  color: #486078;
+  font-size: 11.5px;
+  margin-top: 2px;
+  font-weight: 700;
+}
+.perf-seg {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.perf-seg button {
+  min-height: 36px;
+  padding: 5px 6px;
+  border-radius: 10px;
+  border: 1.5px solid #93c5fd;
+  background: #ffffff;
+  color: #1e3a5f;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+}
+.perf-seg button[aria-pressed="true"] {
+  background: linear-gradient(120deg, #0284c7, #0d9488);
+  color: #ffffff;
+  border-color: #075985;
+  box-shadow: 0 2px 0 #075985;
+}
+
+/* 局内计时器与 FPS 监控胶囊 */
+.timer-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.fps-pill {
+  pointer-events: none;
+  background: rgba(15, 23, 42, 0.84);
+  color: #4ade80;
+  border: 1.5px solid rgba(74, 222, 128, 0.7);
+  border-radius: 999px;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.fps-pill.warn { color: #fde047; border-color: rgba(250, 204, 21, 0.75); }
+.fps-pill.bad  { color: #fca5a5; border-color: rgba(248, 113, 113, 0.8); }
+
+/* 流畅模式（body.perf-low）：关闭耗性能的装饰动画、滤镜与多层阴影 */
+body.perf-low .loot-tile.legend::after,
+body.perf-low .loot-slot-card.legend::after,
+body.perf-low .loot-tile.mythic,
+body.perf-low .loot-slot-card.mythic,
+body.perf-low .loot-tile.mythic::before,
+body.perf-low .loot-tile.mythic::after,
+body.perf-low .loot-slot-card.mythic::before,
+body.perf-low .loot-slot-card.mythic::after,
+body.perf-low .loot-tile.prismatic,
+body.perf-low .loot-slot-card.prismatic,
+body.perf-low .display-case.prismatic,
+body.perf-low .loot-tile.prismatic::after,
+body.perf-low .loot-slot-card.prismatic::after,
+body.perf-low .display-case.prismatic::after,
+body.perf-low .loot-badge.prismatic,
+body.perf-low .loot-tile.prismatic .loot-val,
+body.perf-low .display-case.prismatic .loot-val,
+body.perf-low .online-dot,
+body.perf-low .doll g,
+body.perf-low .doll .doll-arm,
+body.perf-low .doll .heart-sign {
+  animation: none !important;
+}
+body.perf-low .display-case span,
+body.perf-low #skinPoster .doll {
+  filter: none !important;
+}
+body.perf-low .anime-card,
+body.perf-low .hud-box,
+body.perf-low .act-btn {
+  box-shadow: none !important;
+}
+

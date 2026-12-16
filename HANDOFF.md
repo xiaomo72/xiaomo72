@@ -1,3 +1,15 @@
+## 2026-12-16 渲染性能大优化与大厅/画质设置打磨（基于 948f2c5）
+
+- **核心渲染性能优化（解决手机端玩着卡顿发烫）**：
+  - `src/corn.js`：所有糯玉米固定路径接入 `Path2D` 缓存表，伞绳改为直接 `moveTo/lineTo`，消除每只糯玉米每帧几十次 `new Path2D` 引发的 GC 抖动。
+  - `src/art.js`：`drawCornValleyFloor` 将整张空降谷静态底图（7 块玉米田 250+ 路径与多次 `clip`）预渲染至离屏 Canvas，每帧仅 1 次 `drawImage` + 8 盏微光灯。
+  - `src/engine.js`：主画布全要素（地板网格、房间、装饰、撤离点、墙体、敌人、远程玩家、冲击波、子弹、粒子、飘字）接入视口剔除；`updateNavFields` 改为按需 BFS（仅存在追击对应体型且玩家换格时重算）；小地图房间/墙体/草丛离屏缓存并降频刷新；`updateCornGate` 在局内/切后台时早退不扫 DOM。
+  - `src/diva.js` & `src/styles.css`：大厅潮频歌姬看板限频至 30fps（流畅模式 15fps 并跳过 `shadowBlur`）；移除 `.modal-backdrop`、`#diva::backdrop` 昂贵的实时 `backdrop-filter: blur`；卡片/列表补 `contain: layout style`。
+- **画质流畅度三档切换 + FPS 显示 + 大厅界面整理**：
+  - 新增本机独立保存的「⚡ 画面流畅度」（`🚀 流畅` DPR≤1.15/停装饰动画/降粒子、`✨ 均衡` 手机默认 DPR≤1.5、`💎 高清` DPR≤2.0）与「📊 FPS 显示」开关（大厅出击页 & `❓` 帮助弹窗均可即时切换）。
+  - 大厅「海域出击」页将三条活动入口整理为紧凑三联快捷栏（`.event-shortcuts`），把画质与自定义按键合并为综合设置卡片，大幅减少手机竖屏滚动距离。
+- 验证：`node build.js`、`node --check .bundle-check.js`、新增 `tests/perf.cjs` 及核心测试全部通过。
+
 ## 2026-12-16 绯语与常驻发型（基于 eeb9475，发布版）
 
 - Claude 显示名改为「绯语」，称号为「Claude · 星海译码师」。保留 claude 和两套皮肤 ID，旧存档无需迁移。

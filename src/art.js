@@ -2288,62 +2288,90 @@ const Art = (() => {
   }
 
   // Painted ground plan: moonlit irrigation channels, rows, cover paths and the landing ring.
-  function drawCornValleyFloor(ctx,W,H,time,waveDone=false){
-    ctx.save();
-    ctx.scale(W/2000,H/1500);
-    const path=(d,fill,stroke,width)=>{
-      const p=new Path2D(d);
-      if(fill){ctx.fillStyle=fill;ctx.fill(p);}
-      if(stroke){ctx.lineWidth=width;ctx.strokeStyle=stroke;ctx.stroke(p);}
+  // 静态地形预渲染至离屏 Canvas，避免每帧创建数百个 Path2D 与多次 clip 导致掉帧。
+  let cornFloorCache = null;
+  function getCornFloorCanvas(waveDone) {
+    if (typeof document === 'undefined' || !document.createElement) return null;
+    const key = waveDone ? 1 : 0;
+    if (cornFloorCache && cornFloorCache.key === key) return cornFloorCache.canvas;
+    const cw = 1200, ch = 900;
+    const off = document.createElement('canvas');
+    off.width = cw; off.height = ch;
+    const c = off.getContext('2d');
+    if (!c) return null;
+    c.save();
+    c.scale(cw / 2000, ch / 1500);
+    const path = (d, fill, stroke, width) => {
+      const p = new Path2D(d);
+      if (fill) { c.fillStyle = fill; c.fill(p); }
+      if (stroke) { c.lineWidth = width; c.strokeStyle = stroke; c.stroke(p); }
     };
-    const oval=(x,y,rx,ry,fill,stroke,width)=>{
-      ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);
-      if(fill){ctx.fillStyle=fill;ctx.fill();}
-      if(stroke){ctx.lineWidth=width;ctx.strokeStyle=stroke;ctx.stroke();}
+    const oval = (x, y, rx, ry, fill, stroke, width) => {
+      c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+      if (fill) { c.fillStyle = fill; c.fill(); }
+      if (stroke) { c.lineWidth = width; c.strokeStyle = stroke; c.stroke(); }
     };
-    const violet=ctx.createLinearGradient(0,0,1650,1500);
-    violet.addColorStop(0,'#263448');violet.addColorStop(.47,'#485a48');violet.addColorStop(1,'#344452');
-    ctx.fillStyle=violet;ctx.fillRect(40,38,1920,1424);
-    path('M 42 433 Q 229 484 153 602 T 153 726 M 1957 950 Q 1779 887 1843 1030 T 1920 1209',null,'#212f44',60);
-    path('M 42 433 Q 229 484 153 602 T 153 726 M 1957 950 Q 1779 887 1843 1030 T 1920 1209',null,'#6f8ca2',3);
-    const roads='M 1000 1458 Q 1006 1292 948 1159 Q 885 1031 970 887 Q 1010 805 1000 715 Q 982 558 1056 451 Q 1089 402 1099 360 M 152 779 Q 334 777 421 826 T 670 815 Q 837 742 974 777 Q 1296 856 1459 810 T 1857 791';
-    ctx.lineCap='round';ctx.lineJoin='round';
-    path(roads,null,'#292c3c91',111);path(roads,null,'#9c855a',98);path(roads,null,'#dac28d56',85);
-    ctx.setLineDash([7,24]);path(roads,null,'#d4b77a9c',2);ctx.setLineDash([]);
-    const fillField=(x,y,w,h)=>{
-      ctx.save();ctx.translate(x,y);
-      const p=new Path2D();p.roundRect(0,0,w,h,28);
-      ctx.fillStyle='#586744';ctx.fill(p);ctx.clip(p);
-      ctx.strokeStyle='#87854d';ctx.lineWidth=2;ctx.stroke(p);
-      for(let j=19;j<h;j+=30){
-        path('M 10 '+j+' C '+w*.39+' '+(j-9)+' '+w*.58+' '+(j+18)+' '+(w-9)+' '+j,null,'#384e47',12);
-        path('M 10 '+(j-3)+' C '+w*.39+' '+(j-12)+' '+w*.58+' '+(j+13)+' '+(w-9)+' '+(j-3),null,'#9c9b55',3);
-        for(let i=19;i<w-13;i+=44){
-          const yy=j+5*Math.sin(i*.029);
-          path('M '+i+' '+yy+' q-12 -2 -15 -10 q11 -5 15 9 q6 -12 14 -7 q-3 10 -14 8Z','#e1b9678e');
+    const violet = c.createLinearGradient(0, 0, 1650, 1500);
+    violet.addColorStop(0, '#263448'); violet.addColorStop(.47, '#485a48'); violet.addColorStop(1, '#344452');
+    c.fillStyle = violet; c.fillRect(40, 38, 1920, 1424);
+    path('M 42 433 Q 229 484 153 602 T 153 726 M 1957 950 Q 1779 887 1843 1030 T 1920 1209', null, '#212f44', 60);
+    path('M 42 433 Q 229 484 153 602 T 153 726 M 1957 950 Q 1779 887 1843 1030 T 1920 1209', null, '#6f8ca2', 3);
+    const roads = 'M 1000 1458 Q 1006 1292 948 1159 Q 885 1031 970 887 Q 1010 805 1000 715 Q 982 558 1056 451 Q 1089 402 1099 360 M 152 779 Q 334 777 421 826 T 670 815 Q 837 742 974 777 Q 1296 856 1459 810 T 1857 791';
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    path(roads, null, '#292c3c91', 111); path(roads, null, '#9c855a', 98); path(roads, null, '#dac28d56', 85);
+    c.setLineDash([7, 24]); path(roads, null, '#d4b77a9c', 2); c.setLineDash([]);
+    const fillField = (x, y, w, h) => {
+      c.save(); c.translate(x, y);
+      const p = new Path2D(); p.roundRect(0, 0, w, h, 28);
+      c.fillStyle = '#586744'; c.fill(p); c.clip(p);
+      c.strokeStyle = '#87854d'; c.lineWidth = 2; c.stroke(p);
+      for (let j = 19; j < h; j += 30) {
+        path('M 10 ' + j + ' C ' + w * .39 + ' ' + (j - 9) + ' ' + w * .58 + ' ' + (j + 18) + ' ' + (w - 9) + ' ' + j, null, '#384e47', 12);
+        path('M 10 ' + (j - 3) + ' C ' + w * .39 + ' ' + (j - 12) + ' ' + w * .58 + ' ' + (j + 13) + ' ' + (w - 9) + ' ' + (j - 3), null, '#9c9b55', 3);
+        for (let i = 19; i < w - 13; i += 44) {
+          const yy = j + 5 * Math.sin(i * .029);
+          path('M ' + i + ' ' + yy + ' q-12 -2 -15 -10 q11 -5 15 9 q6 -12 14 -7 q-3 10 -14 8Z', '#e1b9678e');
         }
-      }ctx.restore();
+      }
+      c.restore();
     };
-    for(const a of [[228,536,154,194],[539,609,123,147],[1272,454,198,135],[1611,760,145,133],[649,1108,170,176],[1191,1180,214,168],[437,1330,236,92]])fillField(...a);
-    const x=1000,y=746;
-    oval(x,y,230,216,'#9d8c5c4c','#dab46a',3);
-    ctx.setLineDash([8,13]);oval(x,y,193,181,null,'#f5d177',3);ctx.setLineDash([]);
-    oval(x,y,132,127,'#4c5646a6','#ad9e67',2);
-    oval(x,y,70,66,null,'#f8d88aaa',3.3);
-    path('M968 733 Q974 699 1004 691 Q1038 697 1033 738 Q1028 776 992 799 Q959 777 968 733Z','#caab59','#e9c979',3);
-    path('M991 795 Q945 774 952 740 Q982 749 990 781 Q1014 744 1048 738 Q1042 786 991 795Z','#a2b274','#c5c984',2.5);
-    for(let j=0;j<3;j++)for(let i=0;i<3;i++)oval(982+i*14,717+j*13,5,5,'#fad984');
-    for(const [px,py] of [[807,665],[1198,665],[817,850],[1188,850],[1000,1179],[1261,465],[291,786],[1676,799]]){
-      const a=Math.sin(time*2+px)*.08+.4;
-      oval(px,py,25,18,'rgba(248,207,113,'+a*.22+')');
-      oval(px,py,7,7,'#5a433b','#dca55f',2);
-      oval(px,py-2,3.5,3.5,'#fff0a4');
+    for (const a of [[228, 536, 154, 194], [539, 609, 123, 147], [1272, 454, 198, 135], [1611, 760, 145, 133], [649, 1108, 170, 176], [1191, 1180, 214, 168], [437, 1330, 236, 92]]) fillField(...a);
+    const x = 1000, y = 746;
+    oval(x, y, 230, 216, '#9d8c5c4c', '#dab46a', 3);
+    c.setLineDash([8, 13]); oval(x, y, 193, 181, null, '#f5d177', 3); c.setLineDash([]);
+    oval(x, y, 132, 127, '#4c5646a6', '#ad9e67', 2);
+    oval(x, y, 70, 66, null, '#f8d88aaa', 3.3);
+    path('M968 733 Q974 699 1004 691 Q1038 697 1033 738 Q1028 776 992 799 Q959 777 968 733Z', '#caab59', '#e9c979', 3);
+    path('M991 795 Q945 774 952 740 Q982 749 990 781 Q1014 744 1048 738 Q1042 786 991 795Z', '#a2b274', '#c5c984', 2.5);
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) oval(982 + i * 14, 717 + j * 13, 5, 5, '#fad984');
+    c.font = '800 24px "PingFang SC","Microsoft YaHei",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillStyle = '#f8dc99ba'; c.fillText('月照空降坪', x, y - 145);
+    c.font = '800 17px "PingFang SC","Microsoft YaHei",sans-serif'; c.fillStyle = '#f6ddab99';
+    c.fillText(waveDone ? '空降已触发 · 每局一次' : '踏入空降坪 · 8 只糯玉米突袭', 1000, 918);
+    c.fillText('南侧农道｜出击入口', 1000, 1443);
+    c.restore();
+    cornFloorCache = { key, canvas: off };
+    return off;
+  }
+
+  function drawCornValleyFloor(ctx, W, H, time, waveDone = false) {
+    const cached = getCornFloorCanvas(waveDone);
+    if (cached) {
+      ctx.drawImage(cached, 0, 0, W, H);
     }
-    ctx.font='800 24px "PingFang SC","Microsoft YaHei",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillStyle='#f8dc99ba';ctx.fillText('月照空降坪',x,y-145);
-    ctx.font='800 17px "PingFang SC","Microsoft YaHei",sans-serif';ctx.fillStyle='#f6ddab99';
-    ctx.fillText(waveDone?'空降已触发 · 每局一次':'踏入空降坪 · 8 只糯玉米突袭',1000,918);
-    ctx.fillText('南侧农道｜出击入口',1000,1443);
+    ctx.save();
+    ctx.scale(W / 2000, H / 1500);
+    const oval = (x, y, rx, ry, fill, stroke, width) => {
+      ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.lineWidth = width; ctx.strokeStyle = stroke; ctx.stroke(); }
+    };
+    for (const [px, py] of [[807, 665], [1198, 665], [817, 850], [1188, 850], [1000, 1179], [1261, 465], [291, 786], [1676, 799]]) {
+      const a = Math.sin(time * 2 + px) * .08 + .4;
+      oval(px, py, 25, 18, 'rgba(248,207,113,' + a * .22 + ')');
+      oval(px, py, 7, 7, '#5a433b', '#dca55f', 2);
+      oval(px, py - 2, 3.5, 3.5, '#fff0a4');
+    }
     ctx.restore();
   }
   function drawBushBase(ctx, b, mapId) {

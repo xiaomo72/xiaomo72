@@ -11,7 +11,7 @@ const Diva=(()=>{
  }
  function trail(c,i=0,t){
   c.save();c.lineCap='round';const col=colors[i];
-  c.shadowBlur=6;c.shadowColor=col;
+  if(!(typeof document!=='undefined'&&document.body?.classList.contains('perf-low'))){c.shadowBlur=6;c.shadowColor=col;}
   if(i===3){ring(c,-21,0,26,col,5,-1,1);ring(c,-21,0,30,'#fff',1,-.87,.87)}
   else if(i===2){ring(c,0,0,12,gold,2);star(c,0,0,16,'#fff');ring(c,-7,0,16,mint,2,-1,1)}
   else if(i===1){for(let j=0;j<3;j++)ring(c,-j*6,0,6+j*2,col,2,-1.1,1.1)}
@@ -464,12 +464,15 @@ const Diva=(()=>{
  }
 
  function portrait(){animate();return '<canvas width="400" height="400" class="whale-svg" style="width:100%;height:100%" data-singer></canvas>'}
- let next=0;
+ let next=0,lastLobby=0;
  function lobby(t){
   const canvases=document.querySelectorAll('canvas[data-singer]');
   if(!canvases.length){next=0;return}
   next=requestAnimationFrame(lobby);
   if(document.hidden||document.getElementById('diva')?.open||!document.getElementById('raidView')?.classList.contains('hidden'))return;
+  const low=document.body?.classList.contains('perf-low');
+  if(t-lastLobby<(low?64:32))return;
+  lastLobby=t;
   for(const el of canvases){
    if(!el.offsetWidth)continue;
    const c=el.getContext('2d');c.clearRect(0,0,400,400);

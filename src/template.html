@@ -90,7 +90,10 @@
       </div>
 
       <div class="hud-center">
-        <div id="raidTimer" class="hud-box timer-pill">⏱️ 05:00</div>
+        <div class="timer-row">
+          <div id="raidTimer" class="hud-box timer-pill">⏱️ 05:00</div>
+          <div id="fpsPill" class="fps-pill hidden">60 FPS</div>
+        </div>
         <div id="cornWaveHud" class="corn-wave-hud hidden"></div>
         <div id="stealthPill" class="stealth-pill hidden">🌿 草丛隐匿中</div>
         <div id="squadHud" class="hidden"></div>
@@ -342,6 +345,18 @@
         <button class="btn btn-sm" onclick="App.toggleHelpModal()">知道了</button>
       </div>
       <div style="display:flex;flex-direction:column;gap:10px;font-size:12.5px;line-height:1.65;color:#334155;">
+        <div style="padding:10px 12px;border-radius:14px;background:#f0f9ff;border:1.8px solid #bae6fd;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+            <strong style="color:#0369a1;">⚡ 画面流畅度（本机独立保存）</strong>
+            <button type="button" id="helpFpsBtn" class="btn btn-sm" onclick="App.toggleShowFps()">📊 FPS：关</button>
+          </div>
+          <div class="perf-seg" role="group" aria-label="画面流畅度">
+            <button type="button" data-perf="low" onclick="App.setPerfMode('low')">🚀 流畅（省电防卡）</button>
+            <button type="button" data-perf="balanced" onclick="App.setPerfMode('balanced')">✨ 均衡</button>
+            <button type="button" data-perf="high" onclick="App.setPerfMode('high')">💎 高清</button>
+          </div>
+          <div style="font-size:11.5px;color:#475569;margin-top:5px;">手机发烫或卡顿时推荐切到「🚀 流畅」，立即降低渲染负荷且不影响玩法。</div>
+        </div>
         <div style="padding:10px 12px;border-radius:14px;background:#f0f9ff;border:1.8px solid #bae6fd;">
           <label for="bgmLevel" style="display:flex;align-items:center;gap:10px;font-weight:bold">🎵 配乐
             <input type="range" id="bgmLevel" min="0" max="100" step="5" style="min-width:0;flex:1;accent-color:#067c9c">

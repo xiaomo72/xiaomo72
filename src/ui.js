@@ -512,7 +512,7 @@ const App = (() => {
     else if (activeTab === 'museum') renderMuseumTab(panel);
     else if (activeTab === 'cloud') renderCloudTab(panel);
     if(activeTab==='deploy'){
-      const banner=`<button type="button" class="eclipse-banner" id="eclipseBanner" onclick="App.openEclipse()" hidden><img alt=""><span><small>限时武器外观</small><strong>深海日蚀</strong><em>开池即送 30 抽</em></span></button>`;
+      const banner=`<button type="button" class="eclipse-banner" id="eclipseBanner" onclick="App.openEclipse()" hidden><picture><source media="(min-width: 900px) and (min-height: 560px) and (hover: hover) and (pointer: fine)"><img alt=""></picture><span><small>限时武器外观</small><strong>深海日蚀</strong><em>开池即送 30 抽</em></span></button>`;
       const action=panel.querySelector?.('.tide-launch');
       if(action)action.insertAdjacentHTML('afterend',banner);
       else panel.insertAdjacentHTML?.('afterbegin',banner);
@@ -675,7 +675,10 @@ const App = (() => {
     const banner=$('eclipseBanner');
     if(banner){
       banner.hidden=!opened;
-      if(opened&&!banner.querySelector('img').hasAttribute('src'))banner.querySelector('img').src='/eclipse-poster.webp';
+      if(opened&&!banner.querySelector('img').hasAttribute('src')){
+        banner.querySelector('source').srcset='/eclipse-poster-wide.webp';
+        banner.querySelector('img').src='/eclipse-poster.webp';
+      }
     }
     eclipsePost({type:'official-eclipse-state',state:{...state,open:opened}});
     eclipsePost({type:'eclipse-wear-state',owned:state.copies||0,equipped:state.equipped===true});

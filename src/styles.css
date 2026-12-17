@@ -3579,3 +3579,13 @@ body.compact-landscape #seaToggle span{display:none}
 #eventRail[data-event=eclipse] .event-emblem{background:radial-gradient(circle,#0a1428 46%,#fedc91 52%,#f4b86270 55%,transparent 65%)}
 #raidEclipseFlare{min-height:33px;padding:3px 8px;border:1px solid #8be5d5;border-radius:8px;background:#133c51ed;color:#d6fff1;font-size:11px;font-weight:800;white-space:nowrap}
 #raidEclipseFlare[hidden]{display:none!important}
+
+/* Wide game lobbies use a separately composed panorama, not a crop of the phone art. */
+@media (min-width:900px) and (min-height:560px) and (hover:hover) and (pointer:fine){
+  .eclipse-banner{aspect-ratio:2167/725;min-height:0;padding:clamp(22px,3.4vw,52px);background:#05162f}
+  .eclipse-banner img{inset:0;width:100%;height:100%;object-fit:contain;object-position:center}
+  .eclipse-banner:before{background:linear-gradient(90deg,#040b1866 0%,#040b182a 18%,transparent 31%)}
+  .eclipse-banner small{font-weight:800;letter-spacing:.13em;color:#bacde7}
+  .eclipse-banner strong{font-family:"Noto Serif CJK SC","Songti SC",SimSun,serif;font-size:clamp(33px,4vw,57px);line-height:1.2;margin:.13em 0 .25em;color:#ffe5b0;text-shadow:0 3px 13px #020716}
+  .eclipse-banner em{display:inline-block;border:1px solid #cda566;padding:.34em .7em;border-radius:6px;background:#091426b8;color:#ffefcc;font-size:clamp(14px,1.4vw,18px)}
+}

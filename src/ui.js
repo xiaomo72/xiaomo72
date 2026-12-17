@@ -1887,7 +1887,7 @@ const App = (() => {
   }
 
   function displaySlots(items,mine) {
-    return `<div class="display-grid">${Array.from({length:6},(_,i)=>{
+    return `<div class="display-grid">${Array.from({length:Math.min(16,Math.max(6,items?.length||0))},(_,i)=>{
       const it=items[i],def=it && LOOT_BY_ID[it.id];
       if(!def) return '<div class="display-case empty">◇<small>空展位</small></div>';
       const rar=itemRarity(def), r=lootStyle(def);
@@ -1899,18 +1899,12 @@ const App = (() => {
   }
 
   function exhibit(uid,on) {
-    const issue=Cabinet.move(save,uid,on);
+    const slots=RoomSlots.resolve(save),item=RoomSlots.known(save).find(it=>it.uid===uid);
+    if(!item||!!item.exhibited===on)return false;
+    const n=on?slots.findIndex((x,i)=>!x&&RoomSlots.fits(item,i,save)):slots.indexOf(item);
+    if(n<0){showToast('对应展区没有空位，请进收藏室选择展位。','warn');return false;}
+    const issue=editMuseumSlot(n,on?uid:null);
     if(issue){showToast(issue,'warn');return false;}
-    if(!persist(true)){
-      Cabinet.move(save,uid,!on);
-      showToast('保存失败，展柜未改变','warn');return false;
-    }
-    renderLobby();
-    showToast(on?'已上架，出售时自动跳过':'已取回仓库','good',1200);
-    if(Cloud.getSession().loggedIn) {
-      clearTimeout(cloudSyncTimer);
-      Cloud.pushSave(save).catch(()=>showToast('展柜已在本地更新，请重试上传云档','warn'));
-    }
     return true;
   }
   async function shareCabinet() {
@@ -1936,7 +1930,7 @@ const App = (() => {
       const profile=await Cloud.gallery(user);
       if(seq!==galleryRequest) return;
       $('galleryOwner').textContent=profile.nickname+' 的展柜';
-      $('galleryBody').innerHTML=displaySlots(profile.items,false);
+      $('galleryBody').innerHTML=displaySlots(profile.slots||profile.items,false);
     } catch {
       if(seq===galleryRequest) $('galleryBody').textContent='暂时无法打开这个展柜，请稍后重试。';
     }
@@ -1972,9 +1966,72 @@ const App = (() => {
       Cloud.announce().then(readNews).catch(()=>{});
   }
 
+  function editMuseumSlot(slot,uid){
+    const plan=RoomSlots.move(save,slot,uid);
+    if(plan.issue)return plan.issue;
+    const previous=save.roomLayout,before=save.stash.map(it=>it.exhibited);
+    const ids=new Set(plan.slots.filter(Boolean).map(it=>it.uid));
+    save.roomLayout=plan.slots.map(x=>x?.uid??null);
+    for(const it of save.stash){if(ids.has(it.uid))it.exhibited=true;else delete it.exhibited;}
+    if(!persist(true)){
+      save.roomLayout=previous;
+      save.stash.forEach((it,i)=>{if(before[i]===undefined)delete it.exhibited;else it.exhibited=before[i];});
+      return '本地保存失败，展位未更改。';
+    }
+    renderLobby();
+    if(Cloud.getSession().loggedIn){
+      clearTimeout(cloudSyncTimer);
+      Cloud.pushSave(save,true).catch(()=>showToast('陈列已在本机修改，云档未同步。','warn'));
+    }
+    showToast(uid?'已摆进展厅':'已取回仓库','good',1200);
+    return '';
+  }
+  const roomPending=new Map();
+  const roomKey=user=>'whale.collection.pending.v1.'+encodeURIComponent(user);
+  function pendingRoomExpansion(user){
+    if(!user)return null;
+    if(roomPending.has(user))return roomPending.get(user);
+    try{
+      const s=JSON.parse(sessionStorage.getItem(roomKey(user))||'null');
+      if(s)roomPending.set(user,s);
+      return s;
+    }catch{return null;}
+  }
+  function rememberRoomExpansion(user,pending){
+    if(pending)roomPending.set(user,pending);else roomPending.delete(user);
+    try{if(pending)sessionStorage.setItem(roomKey(user),JSON.stringify(pending));else sessionStorage.removeItem(roomKey(user));}catch{}
+  }
+  async function expandMuseumSlot(wing){
+    const session=Cloud.getSession();
+    if(!session.loggedIn||RaidEngine.isRunning())return {issue:'请在大厅登录后扩建。'};
+    const user=session.username;
+    let pending=pendingRoomExpansion(user);
+    if(pending&&wing!==pending.wing)return {issue:'上一笔扩建结果待确认，请再点一次原来的展区。'};
+    try{
+      if(!pending){
+        const plan=RoomSlots.extension(save,wing);
+        if(plan.issue)return plan;
+        clearTimeout(cloudSyncTimer);
+        const pushed=await Cloud.pushSave(save,true);
+        if(!pushed||Cloud.getSession().username!==user)return {issue:'登录状态已变化，没有扣费。'};
+        pending={wing,requestId:crypto.randomUUID(),expectedUpdatedAt:pushed.updatedAt};
+        rememberRoomExpansion(user,pending);
+      }
+      const receipt=await Cloud.expandCollection(pending);
+      if(!receipt?.saveData||!Number.isInteger(receipt.slot))throw Error('扩建结果待确认，请重试同一个展区。');
+      rememberRoomExpansion(user,null);
+      save=hydrateSave(receipt.saveData,save.hudLayout);persist(true);renderLobby();
+      showToast(receipt.replayed?'已核对扩建，无重复扣费':'已开放 1 个新展位','good',1400);
+      return {slot:receipt.slot};
+    }catch(e){
+      if([400,401,409,423].includes(e.status))rememberRoomExpansion(user,null);
+      return {issue:e.message||'扩建结果待确认，请重试同一个展区。'};
+    }
+  }
   function renderMuseumTab() {
-    Museum.show(save,{art:lootPicture,exhibit,share:shareCabinet,
-      back:()=>setTab('deploy'),toStash:()=>setTab('stash')});
+    Museum.show(save,{art:lootPicture,place:editMuseumSlot,expand:expandMuseumSlot,
+      isLoggedIn:()=>Cloud.getSession().loggedIn,hasPending:()=>!!pendingRoomExpansion(Cloud.getSession().username),
+      share:shareCabinet,back:()=>setTab('deploy'),toStash:()=>setTab('stash')});
   }
 
   // ==================== 大厅交互方法 ====================

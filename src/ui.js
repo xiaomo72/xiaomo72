@@ -514,7 +514,7 @@ const App = (() => {
     if(activeTab==='deploy'){
       const banner=`<button type="button" class="eclipse-banner" id="eclipseBanner" onclick="App.openEclipse()" hidden><picture><source media="(min-width: 900px) and (min-height: 560px) and (hover: hover) and (pointer: fine)"><img alt=""></picture><span><small>限时武器外观</small><strong>深海日蚀</strong><em>开池即送 30 抽</em></span></button>`;
       const action=panel.querySelector?.('.tide-launch');
-      if(action)action.insertAdjacentHTML('afterend',banner);
+      if(action)action.insertAdjacentHTML('beforebegin',banner);
       else panel.insertAdjacentHTML?.('afterbegin',banner);
     }
     if(activeTab==='shop'&&shopPage==='weapon'){

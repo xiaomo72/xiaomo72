@@ -672,6 +672,9 @@ function relicHit(random) {
   return x%1000000===0;
 }
 const LOOT_ITEMS = [
+  {id:'tide_glass', name:'磨花的潜水徽章', rarity:'common',value:160, icon:'🪙', desc:'深海日蚀卡池纪念物。', eventOnly:true},
+  {id:'silt_ring', name:'裂纹寄居蟹壳', rarity:'common',value:220, icon:'🐚', desc:'深海日蚀卡池纪念物。', eventOnly:true},
+  {id:'shell_stub', name:'褪色船票', rarity:'common',value:120, icon:'🎟️', desc:'深海日蚀卡池纪念物。', eventOnly:true},
   ...WHALE_RELICS,
   // Common (白)
   { id: 'dried_fish',    name: '湿漉漉的小鱼干', rarity: 'common',   value: 1600,   icon: '🐟', desc: '汐鲸平时最爱偷吃的零食，稍微有点咸。' },

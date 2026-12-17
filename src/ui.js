@@ -501,7 +501,7 @@ const App = (() => {
       btn.setAttribute?.('aria-pressed',String(btn.dataset.tab === activeTab));
     });
 
-    if(activeTab!=='museum')Museum.hide();
+    if(activeTab!=='museum'&&typeof Museum!=='undefined')Museum.hide();
     const panel = $('tabPanel');
     if (activeTab === 'deploy') renderDeployTab(panel);
     else if (activeTab === 'coop') renderCoopTab(panel);
@@ -511,6 +511,21 @@ const App = (() => {
     else if (activeTab === 'honors') renderHonors(panel);
     else if (activeTab === 'museum') renderMuseumTab(panel);
     else if (activeTab === 'cloud') renderCloudTab(panel);
+    if(activeTab==='deploy'){
+      const banner=`<button type="button" class="eclipse-banner" id="eclipseBanner" onclick="App.openEclipse()" hidden><img alt=""><span><small>限时武器外观</small><strong>深海日蚀</strong><em>开池即送 30 抽</em></span></button>`;
+      const action=panel.querySelector?.('.tide-launch');
+      if(action)action.insertAdjacentHTML('afterend',banner);
+      else panel.insertAdjacentHTML?.('afterbegin',banner);
+    }
+    if(activeTab==='shop'&&shopPage==='weapon'){
+      const owned=eclipseTier()||eclipseState.copies||0;
+      panel.insertAdjacentHTML?.('afterbegin',`<section class="eclipse-weapon"><strong>终焉星炮外观 · 深海日蚀${owned?' · C'+owned:''}</strong><button type="button" id="eclipseWear" class="btn btn-sm" onclick="App.wearEclipse()">未获得</button></section>`);
+    }
+    if(activeTab==='stash'&&save.eclipseSupplies){
+      const stacks=[['lamp','夜光鱼灯'],['flare','探潮灯']];
+      panel.insertAdjacentHTML?.('afterbegin',`<details class="eclipse-weapon"><summary>深海日蚀补给 · 不可售</summary><ul>${stacks.map(([id,name])=>`<li>${name} ×${Number(save.eclipseSupplies[id])||0}</li>`).join('')}</ul><button type="button" class="btn btn-sm" onclick="App.redeemEclipseLamp()" ${(save.eclipseSupplies.lamp||0)<3?'disabled':''}>3 盏夜光鱼灯换 1 枚探潮灯</button><p>探潮灯持续 6 秒，只显示附近未开箱中最高估值物品的品阶色，不透墙。</p></details>`);
+    }
+    refreshEclipse();
   }
 
   let hallFilter = 'all';
@@ -627,6 +642,157 @@ const App = (() => {
     return {date:(d.getUTCMonth()+1)+'/'+d.getUTCDate(),time:pad(d.getUTCHours())+':'+pad(d.getUTCMinutes())};
   }
 
+  const eclipsePool='deep-sea-eclipse-01';
+  let eclipseState={},eclipseWho='',eclipseBusy=false,eclipseRead=0,eclipseFetched=0;
+  const eclipseAccount=()=>Cloud.getSession().username||'';
+  const eclipseLocalOpen=()=>eclipseState.open&&Date.now()-eclipseFetched<Math.max(0,eclipseState.end-eclipseState.serverNow);
+  const eclipseFrame=()=>$('eclipseFrame');
+  const eclipsePublic=(s)=>({
+    poolId:s.poolId,serverNow:s.serverNow,start:s.start,end:s.end,open:!!s.open,
+    authenticated:s.authenticated===true,mail:s.mail,tickets:s.tickets,copies:s.copies,pity:s.pity,equipped:s.equipped
+  });
+  function eclipsePost(message){
+    if($('eclipseDialog').open)eclipseFrame()?.contentWindow?.postMessage(message,'*');
+  }
+  function paintEclipse(){
+    const state=eclipseWho===eclipseAccount()?eclipseState:{};
+    const opened=eclipseLocalOpen();
+    const mail=$('eclipseMailButton');
+    mail.textContent=state.authenticated&&opened&&state.mail==='unclaimed'?'✉ 邮箱 · 1':'✉ 邮箱';
+    const d=$('eclipseMail');
+    if(d.open){
+      const label=$('eclipseMailText'),claim=$('eclipseClaim');
+      label.textContent=!eclipseAccount()?'登录游戏账号后，可领取活动邮件。':eclipseBusy?'正在处理…':!opened?'没有可领取的活动邮件。':state.mail==='claimed'?'已领取。剩余 '+state.tickets+' 张，仅限深海日蚀池。':'深海日蚀开池礼 · 专用抽奖券 ×30';
+      if(opened&&state.authenticated){
+        const end=eventTimeInChina(state.end);
+        label.textContent+=' 截止 '+end.date+' '+end.time+'（北京时间）。';
+      }
+      claim.hidden=!opened||state.mail!=='unclaimed'||!state.authenticated;
+      claim.disabled=eclipseBusy;
+    }
+    const button=$('eclipseWear');
+    if(button){button.disabled=eclipseBusy||!state.copies;button.textContent=state.equipped?'脱下':state.copies?'穿戴':'未获得';}
+    const banner=$('eclipseBanner');
+    if(banner){
+      banner.hidden=!opened;
+      if(opened&&!banner.querySelector('img').hasAttribute('src'))banner.querySelector('img').src='/eclipse-poster.webp';
+    }
+    eclipsePost({type:'official-eclipse-state',state:{...state,open:opened}});
+    eclipsePost({type:'eclipse-wear-state',owned:state.copies||0,equipped:state.equipped===true});
+  }
+  async function refreshEclipse(force=false){
+    if(!Cloud.eclipseStatus||!$('eclipseMailButton'))return;
+    const who=eclipseAccount();
+    if(eclipseWho!==who){
+      eclipseWho=who;eclipseState={};eclipseFetched=0;
+    }
+    if(!force&&Date.now()-eclipseFetched<30000){paintEclipse();return;}
+    eclipseFetched=Date.now();
+    const seq=++eclipseRead;
+    try{
+      const state=await Cloud.eclipseStatus();
+      if(eclipseAccount()!==who||seq!==eclipseRead||eclipseBusy)return;
+      const first=!eclipseState.open&&state.open;
+      eclipseState=eclipsePublic(state);eclipseFetched=Date.now();paintEclipse();
+      if(first)eventCurrent='eclipse';
+      updateEventRail(0,true);
+    }catch(e){if(force&&$('eclipseMail').open)$('eclipseMailText').textContent=e.message;}
+  }
+  function eclipseApply(state){
+    eclipseRead++;eclipseState=eclipsePublic(state);eclipseFetched=Date.now();eclipseWho=eclipseAccount();
+  }
+  async function openEclipseMail(){
+    if(RaidEngine.isRunning()||eclipseBusy)return;
+    if(!$('eclipseMail').open)$('eclipseMail').showModal();
+    paintEclipse();await refreshEclipse(true);
+  }
+  async function claimEclipse(){
+    if(eclipseBusy||!eclipseAccount())return;
+    eclipseBusy=true;paintEclipse();
+    try{eclipseApply(await Cloud.eclipseAction('claim'));showToast('深海日蚀专用券 ×30 已领取','good');}
+    catch(e){showToast(e.message,'warn');}
+    finally{eclipseBusy=false;paintEclipse();}
+  }
+  async function openEclipse(){
+    if(RaidEngine.isRunning()||eclipseBusy)return;
+    if(!$('eclipseDialog').open)$('eclipseDialog').showModal();
+    const frame=eclipseFrame();
+    if(!frame.hasAttribute('src'))frame.src='/deep-sea-eclipse.html';
+    else eclipsePost({type:'eclipse-panel-visible',visible:true});
+    paintEclipse();await refreshEclipse(true);
+  }
+  function closeEclipse(){
+    if(eclipseBusy)return;
+    eclipsePost({type:'eclipse-panel-visible',visible:false});
+    $('eclipseDialog').close();
+  }
+  async function wearEclipse(){
+    if(eclipseBusy||RaidEngine.isRunning()||!eclipseState.copies||eclipseWho!==eclipseAccount())return;
+    eclipseBusy=true;
+    try{eclipseApply(await Cloud.eclipseAction('wear',{poolId:eclipsePool,equipped:!eclipseState.equipped}));renderLobby();}
+    catch(e){showToast(e.message,'warn');}
+    finally{eclipseBusy=false;paintEclipse();}
+  }
+  async function redeemEclipseLamp(){
+    if(eclipseBusy||RaidEngine.isRunning()||!eclipseAccount())return;
+    eclipseBusy=true;
+    try{
+      clearTimeout(cloudSyncTimer);
+      await Cloud.pushSave(save,true);
+      const r=await Cloud.eclipseAction('redeem',{poolId:eclipsePool,expectedUpdatedAt:Cloud.getSession().lastSyncAt});
+      if(!r.saveData)throw Error('兑换暂不可用。');
+      save=hydrateSave(r.saveData,save.hudLayout);persist(true);eclipseApply(r);renderLobby();
+      showToast('已兑换探潮灯 ×1','good');
+    }catch(e){showToast(e.message,'warn');}finally{eclipseBusy=false;paintEclipse();}
+  }
+  function eclipseTier(){
+    return eclipseWho===eclipseAccount()&&eclipseAccount()&&eclipseState.equipped&&[1,2,3,4].includes(eclipseState.copies)?eclipseState.copies:0;
+  }
+  async function drawEclipse(count){
+    if(eclipseBusy||!eclipseAccount()||![1,10].includes(count)||RaidEngine.isRunning()){
+      eclipsePost({type:'official-eclipse-receipt',error:'抽取暂不可用。'});return;
+    }
+    eclipseBusy=true;
+    const key='whale.eclipse.pending.'+eclipseAccount();
+    try{
+      const cached=sessionStorage.getItem(key);
+      let pending=cached&&JSON.parse(cached);
+      if(!pending){
+        const missing=Math.max(0,count-(eclipseState.tickets||0));
+        if(missing&&(!eclipseLocalOpen()||!confirm('不足部分最多花费 '+formatMoney(missing*100000)+' 游戏金币。抽到外观会提前停止。继续？'))){
+          eclipsePost({type:'official-eclipse-receipt',error:'已取消，未扣券或金币。'});return;
+        }
+        // Commit pending normal changes before a separate authoritative draw revision.
+        clearTimeout(cloudSyncTimer);
+        await Cloud.pushSave(save,true);
+        pending={poolId:eclipsePool,count,requestId:crypto.randomUUID(),expectedUpdatedAt:Cloud.getSession().lastSyncAt,allowCoins:missing>0};
+        sessionStorage.setItem(key,JSON.stringify(pending));
+      }
+      const receipt=await Cloud.eclipseAction('draw',pending);
+      sessionStorage.removeItem(key);
+      if(!receipt.draw||!receipt.saveData)throw Error('活动未开放。');
+      save=hydrateSave(receipt.saveData,save.hudLayout);persist(true);
+      eclipseApply(receipt);renderLobby();
+      eclipsePost({type:'official-eclipse-receipt',state:eclipsePublic(receipt),draw:receipt.draw});
+    }catch(e){
+      if(e.status===400||e.status===401||e.status===403||e.status===409)sessionStorage.removeItem(key);
+      eclipsePost({type:'official-eclipse-receipt',error:e.message});
+    }finally{eclipseBusy=false;paintEclipse();}
+  }
+  function bindEclipse(){
+    if(!$('eclipseDialog')?.addEventListener)return;
+    $('eclipseDialog').addEventListener('cancel',e=>{e.preventDefault();closeEclipse();});
+    $('eclipseMail').addEventListener('cancel',e=>{if(eclipseBusy)e.preventDefault();});
+    eclipseFrame().addEventListener('load',()=>{paintEclipse();eclipsePost({type:'eclipse-panel-visible',visible:true});});
+    window.addEventListener('message',ev=>{
+      if(!$('eclipseDialog').open||ev.source!==eclipseFrame().contentWindow||ev.origin!=='null')return;
+      if(ev.data?.type==='official-eclipse-draw')drawEclipse(ev.data.count);
+      else if(ev.data?.type==='eclipse-wear-toggle')wearEclipse();
+      else if(ev.data?.type==='eclipse-wear-ready')paintEclipse();
+    });
+    setInterval(()=>{if(!document.hidden&&!RaidEngine.isRunning())refreshEclipse();},12000);
+  }
+
   function featuredEventRows() {
     const rows=[];
     if(divaActive()){
@@ -638,6 +804,11 @@ const App = (() => {
     const next=tomorrow?CornValley.at(now+86400000):slot;
     const until=eventTimeInChina(next.end).time;
     const when=eventTimeInChina(next.start).time;
+    if(eclipseLocalOpen()){
+      const cut=eventTimeInChina(eclipseState.end);
+      rows.unshift({id:'eclipse',name:'深海日蚀',status:'开池即送 30 抽',time:cut.date+' '+cut.time+' 截止',action:'查看卡池'});
+      return rows;
+    }
     rows.push({id:'corn',name:MAPS.find(m=>m.id===CornValley.id).name,status:slot.open?'开放中':'待开放',
       time:slot.open?until+' 关闭':(tomorrow?'明晚 ':'今晚 ')+when+'–'+until,action:'查看副本'});
     return rows;
@@ -717,6 +888,7 @@ const App = (() => {
     // Recheck at the exact click boundary; never open expired promo copy from a stale slide.
     const row=featuredEventRows().find(r=>r.id===eventCurrent);
     if(!row){updateEventRail(0,true);return;}
+    if(row.id==='eclipse'){openEclipse();return;}
     if(row.id==='diva'){
       SFX.uiClick();
       showDiva();
@@ -840,6 +1012,11 @@ const App = (() => {
     artCells.set(id,{sheet,x:100*(n%cols)/(cols-1),y:n>=cols?100:0});
   }));
   const legacyMaterialArt={"songfish":"<svg viewBox=\"0 0 80 80\" width=\"100%\" height=\"100%\"><path d=\"M9 25L26 9H70V68H9Z\" fill=\"#337be0\" stroke=\"#90ebff\" stroke-width=\"2\"/><path d=\"M15 29H65M15 62H65\" stroke=\"#addfff\" stroke-width=\"3\"/><g transform=\"rotate(-22 40 45)\"><path d=\"M17 45Q34 23 51 44L64 36L61 46L65 56L51 49Q34 66 17 45\" fill=\"#fdd18b\" stroke=\"#fff8d9\" stroke-width=\"2\"/><circle cx=\"27\" cy=\"44\" r=\"3\" fill=\"#072859\"/><path d=\"M36 39L40 46L36 53M43 40L47 46L43 52\" fill=\"none\" stroke=\"#cb733f\" stroke-width=\"2\"/></g><path d=\"M31 25V14H48V23\" fill=\"none\" stroke=\"#afffee\" stroke-width=\"3\"/><circle cx=\"28\" cy=\"24\" r=\"4\" fill=\"#afffee\"/><circle cx=\"45\" cy=\"23\" r=\"4\" fill=\"#afffee\"/></svg>","corn_cob":"<svg viewBox=\"0 0 80 80\" width=\"100%\" height=\"100%\"><rect x=\"2\" y=\"2\" width=\"76\" height=\"76\" rx=\"18\" fill=\"#fffae8\" stroke=\"#dec688\" stroke-width=\"3\"/>\n        <g transform=\"rotate(29 40 40)\" stroke-width=\"2.5\" stroke-linejoin=\"round\">\n        <path d=\"M26 49Q21 10 40 9Q58 10 54 49L40 70Z\" fill=\"#ffcf4e\" stroke=\"#945822\"/>\n        <path d=\"M34 13L34 51M45 13V51M27 24H53M26 33H54M26 42H54\" stroke=\"#e49524\"/>\n        <path d=\"M40 71Q13 62 17 34Q41 45 40 71Z\" fill=\"#69b454\" stroke=\"#295845\"/>\n        <path d=\"M38 71Q38 43 62 32Q67 58 38 71Z\" fill=\"#abda65\" stroke=\"#295845\"/>\n        <path d=\"M30 21L34 16M29 28V33\" stroke=\"#fff9df\" stroke-linecap=\"round\" stroke-width=\"4\"/></g></svg>"};
+  Object.assign(legacyMaterialArt,{
+    tide_glass:'<svg viewBox="0 0 80 80"><rect width="80" height="80" rx="16" fill="#0b3850"/><circle cx="40" cy="41" r="25" fill="#cab078" stroke="#ffe0a2" stroke-width="3"/><circle cx="40" cy="41" r="17" fill="#34657c"/><path d="M30 43q10-16 20 0M22 28l16 14" fill="none" stroke="#c4edf1" stroke-width="3"/></svg>',
+    silt_ring:'<svg viewBox="0 0 80 80"><rect width="80" height="80" rx="16" fill="#27233f"/><path d="M17 53c-4-10 5-22 14-26 10-13 30-10 32 6 2 9-6 15-19 16L32 60z" fill="#dab8bd" stroke="#ffedce" stroke-width="3"/><path d="M34 29q18-6 17 7-2 7-12 4l-5 7 2 6-7 5" fill="none" stroke="#7b5772" stroke-width="3"/></svg>',
+    shell_stub:'<svg viewBox="0 0 80 80"><rect width="80" height="80" rx="16" fill="#173951"/><path d="m14 34 47-13 7 25-47 13z" fill="#efcf8b" stroke="#f9ece0" stroke-width="3"/><path d="m51 24 7 25m-33-9 18-5m-16 12 15-4" stroke="#836456" stroke-width="3" stroke-dasharray="3 2"/></svg>'
+  });
   function lootPicture(item,mode='thumb') {
     const cell=artCells.get(item.id), legacy=Object.hasOwn(legacyMaterialArt,item.id)?legacyMaterialArt[item.id]:null, def=LOOT_BY_ID[item.id];
     if(!cell&&!legacy) return '<span>◇</span>';
@@ -2539,6 +2716,8 @@ const App = (() => {
       cornCharm:cornEquipped(),
       weaponId: save.equipped.weaponId,
       armorId: save.equipped.armorId,
+      eclipseFlare:!netSt.inRoom&&Cloud.getSession().loggedIn&&(save.eclipseSupplies?.flare||0)>0,
+      eclipseTier:save.equipped.weaponId==='celestial_rail'?eclipseTier():0,
       weaponDurability: wDurInfo.cur,
       armorDurability: aDurInfo.cur,
       backpackId: save.equipped.backpackId,
@@ -2550,6 +2729,10 @@ const App = (() => {
       beforeRaidFrame: guest ? checkTrialFrame : undefined,
       onRaidStop: guest ? ()=>{trial.stop();$('trialClock').classList.add('hidden');} : undefined,
       onHUDUpdate: updateHUD,
+      consumeEclipseFlare(){
+        if(!Cloud.getSession().loggedIn||!(save.eclipseSupplies?.flare>0))return false;
+        save.eclipseSupplies.flare--;persist();return true;
+      },
       consumeMedicine(id) {
         if (!(save.medicines[id]>0)) return false;
         save.medicines[id]--;
@@ -2599,6 +2782,12 @@ const App = (() => {
 
   // ==================== 局内 HUD 同步 ====================
   function updateHUD(h) {
+    const flareButton=$('raidEclipseFlare');
+    if(flareButton){
+      flareButton.hidden=!h.eclipseFlareReady&&!h.eclipseFlareLeft;
+      flareButton.disabled=!h.eclipseFlareReady;
+      setText(flareButton,h.eclipseFlareLeft?'探潮 '+h.eclipseFlareLeft+'s':'探潮灯 ×1');
+    }
     if (!h) return;
     const feature=h.mapFeature,mapStatus=$('mapEventHUD'),mapBtn=$('mapActionBtn');
     if(mapStatus){
@@ -3559,6 +3748,7 @@ const App = (() => {
   }
 
   function init() {
+    bindEclipse();
     Music.init();
     trial=createGuestTrial();
     bindTrial();
@@ -4113,7 +4303,7 @@ const App = (() => {
   }
 
   return {
-    init,
+    init,redeemEclipseLamp,openEclipseMail,claimEclipse,openEclipse,closeEclipse,wearEclipse,
     setTab,
     selectMap,
     selectDifficulty,

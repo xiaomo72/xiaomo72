@@ -62,7 +62,7 @@ const RaidEngine = (() => {
   function randInt(min, max) { return Math.floor(rand(min, max + 1)); }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
-  const looseMythics = LOOT_ITEMS.filter(i => i.rarity === 'mythic' && !i.relic && i.id !== 'open_weights');
+  const looseMythics = LOOT_ITEMS.filter(i => i.rarity === 'mythic' && !i.relic && !i.eventOnly && i.id !== 'open_weights');
   // 按稀有度权重与当前难度爆率抽取战利品（进一步收紧大金/大红爆率，稀世感拉满！）
   function rollLootItem(mapDef, tierBoost = 0, forceRarity = null, diffDef = DIFFICULTIES[1], specificId = null, monster = false, containerType = null) {
     const d = diffDef || DIFFICULTIES[1];
@@ -104,7 +104,7 @@ const RaidEngine = (() => {
       r -= w;
       if (r <= 0) { chosenRarity = rid; break; }
     }
-    const pool = LOOT_ITEMS.filter(i => i.rarity === chosenRarity && i.id!=='songfish' && i.id!=='corn_cob' && !i.relic && i.id !== 'open_weights');
+    const pool = LOOT_ITEMS.filter(i => i.rarity === chosenRarity && i.id!=='songfish' && i.id!=='corn_cob' && !i.relic && !i.eventOnly && i.id !== 'open_weights');
     const itemDef = pool[randInt(0, pool.length - 1)] || LOOT_ITEMS[0];
     // 蓝鲸保险柜：只从白色区间划出「鲸渊之心」原单格概率的 15%。
     // 保留上面的原池抽取，不占用额外随机数；同种子其他物品、估值浮动和地形不受影响。
@@ -1065,6 +1065,7 @@ const RaidEngine = (() => {
     const initMaxShield = aDur <= 0 ? 0 : Math.round((aDur / aMaxDur <= 0.30 ? armor.maxShield * 0.65 : armor.maxShield) * heroShieldMult);
 
     state = {
+      eclipseFlareReady:config.eclipseFlare===true&&!config.online,eclipseLight:null,
       raidSeed, warnings, makeEnemyObj, cornRespawns:[], cornCharm:config.cornCharm===true, cornClosesAt:cornWindow?.end, cornPlazaAt:null,
       mapDef,
       diffDef,
@@ -1107,6 +1108,7 @@ const RaidEngine = (() => {
         maxShield: initMaxShield,
         armor,
         weapon,
+        eclipseTier:weapon.id==='celestial_rail'&&[1,2,3,4].includes(config.eclipseTier)?config.eclipseTier:0,
         weaponDurability: wDur,
         weaponMaxDurability: wMaxDur,
         armorDurability: aDur,
@@ -1220,6 +1222,11 @@ const RaidEngine = (() => {
     return { vw: window.innerWidth, vh: window.innerHeight };
   }
 
+  function raidCameraZoom(w,h){return w<=620&&w<h*.86?Math.max(.80,Math.min(.87,w/465)):1;}
+  function raidScreenToWorld(x,y){
+    const {vw,vh}=getViewportSize(),z=raidCameraZoom(vw,vh);
+    return {x:(x-vw/2)/z+state.camera.x,y:(y-vh/2)/z+state.camera.y};
+  }
   function toGamePoint(clientX, clientY) {
     if (isVirtualLandscape()) {
       return { x: clientY, y: window.innerWidth - clientX };
@@ -1253,6 +1260,7 @@ const RaidEngine = (() => {
     if (k === 'e') triggerWhaleSkill();
     if (k === 'f' && !e.repeat) triggerInteract('key');
     if (k === 'g' && !e.repeat) mapAction();
+    if (k === 'k' && !e.repeat) deployEclipseFlare();
     if (k === 'tab' || k === 'b') {
       e.preventDefault();
       if (callbacks.onToggleBag) callbacks.onToggleBag();
@@ -1730,6 +1738,50 @@ const RaidEngine = (() => {
         s.navTimer=0;s.navPlayerCell=-1;return true;
       }};
   }
+  const ECL_FLARE_DURATION=6,ECL_FLARE_RANGE=172;
+  function deployEclipseFlare(){
+    if(!running||!state||state.ended||state.online||!state.eclipseFlareReady||
+       state.player.hp<=0||state.unlock||!document.getElementById('bagModal').classList.contains('hidden'))return false;
+    if(!callbacks.consumeEclipseFlare?.())return false;
+    state.eclipseFlareReady=false;
+    state.eclipseLight={x:state.player.x,y:state.player.y,expires:state.time+ECL_FLARE_DURATION};
+    SFX.sonar();callbacks.onHUDUpdate?.(getHUDState());
+    return true;
+  }
+  function eclipseFlareGrade(c,light){
+    if(c.searched||!searchable(c)||!c.items.length||Math.hypot(c.x-light.x,c.y-light.y)>ECL_FLARE_RANGE||
+        !hasLineOfSight(light.x,light.y,c.x,c.y,state.map.walls)||
+        !hasLineOfSight(state.player.x,state.player.y,c.x,c.y,state.map.walls))return '';
+    const best=c.items.reduce((a,it)=>{
+      const diff=(Number(it.value)||0)-(Number(a?.value)||0);
+      return !a||diff>0||(!diff&&(RARITY_ORDER[it.rarity]||0)>(RARITY_ORDER[a.rarity]||0))?it:a;
+    },null);
+    return best&&Object.hasOwn(RARITIES,best.rarity)?best.rarity:'common';
+  }
+  function drawEclipseFlare(ctx,l){
+    const fade=clamp((l.expires-state.time)/.5,0,1);
+    const g=ctx.createRadialGradient(l.x,l.y,11,l.x,l.y,ECL_FLARE_RANGE);
+    g.addColorStop(0,'#8dfef049');g.addColorStop(.62,'#5ee2f516');g.addColorStop(1,'#65d5e200');
+    ctx.save();ctx.globalAlpha=.8*fade;
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(l.x,l.y,ECL_FLARE_RANGE,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#163748';ctx.strokeStyle='#c7ffe8';ctx.lineWidth=1.65;ctx.beginPath();ctx.ellipse(l.x,l.y+4,9,6,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#aff9d8';ctx.beginPath();ctx.ellipse(l.x,l.y+1,5,4,0,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+  }
+  function drawEclipseChestTint(ctx,c,rarity){
+    const colors={common:'#e5edf9',uncommon:'#72f0ae',rare:'#70c3ff',epic:'#ca9cff',legend:'#ffcf62',mythic:'#ff617f'};
+    const def=CONTAINER_TYPES[c.type]||CONTAINER_TYPES.crate;
+    const w=(def.w||46)+16,h=(def.h||42)+17;
+    ctx.save();ctx.lineJoin=ctx.lineCap='round';ctx.strokeStyle='#101930';ctx.lineWidth=4.9;
+    Art.roundRect(ctx,c.x-w/2,c.y-h/2,w,h,10);ctx.stroke();
+    if(rarity==='prismatic'){
+      const prism=ctx.createLinearGradient(c.x-w/2,c.y-h/2,c.x+w/2,c.y+h/2);
+      ['#ff74af','#ffdc7f','#76f7c0','#78c7ff','#e1a5ff'].forEach((color,i)=>prism.addColorStop(i/4,color));
+      ctx.strokeStyle=prism;
+    }else ctx.strokeStyle=colors[rarity]||colors.common;
+    ctx.lineWidth=2.45;ctx.stroke();ctx.restore();
+  }
+
   function mapAction(){
     if(!state?.mapFeature||state.ended||state.unlock||state.openContainerId||!document.getElementById('bagModal').classList.contains('hidden'))return false;
     const v=mapFeatureView();if(!v.active)return false;
@@ -3078,9 +3130,7 @@ const RaidEngine = (() => {
       }
     } else {
       // PC 鼠标瞄准
-      const { vw, vh } = getViewportSize();
-      const worldMx = input.mouseX - vw / 2 + state.camera.x;
-      const worldMy = input.mouseY - vh / 2 + state.camera.y;
+      const {x:worldMx,y:worldMy}=raidScreenToWorld(input.mouseX,input.mouseY);
       p.angle = Math.atan2(worldMy - p.y, worldMx - p.x);
     }
 
@@ -3824,13 +3874,94 @@ const RaidEngine = (() => {
   }
 
   // ==================== Canvas 主画面渲染 ====================
+function drawEclipseHalo(ctx,x,y,time,still){
+  const t=still?0:time;
+  ctx.save();ctx.translate(x,y-9);
+  // Vertical, offset from the reticle and drawn under the player sprite.
+  const rim=(r,a,b,col,w)=>{
+    ctx.strokeStyle=col;ctx.lineWidth=w;
+    ctx.beginPath();ctx.ellipse(0,0,r,r*1.12,-.17,a,b);ctx.stroke();
+  };
+  ctx.lineCap='round';ctx.lineJoin='round';
+  rim(33,0,Math.PI*2,'#110b22',4.8);
+  rim(33,0,Math.PI*2,'#ecc18e',1.8);
+  rim(38,-2.9+t*.58,-1.22+t*.58,'#a799e9',1.35);
+  rim(38,.30+t*.58,1.72+t*.58,'#a4dbea',1.35);
+  const shine=ctx.createRadialGradient(0,0,13,0,0,50);
+  shine.addColorStop(0,'#e8af7511');shine.addColorStop(.65,'#e2ac6540');shine.addColorStop(1,'#e2ac6500');
+  ctx.fillStyle=shine;ctx.fillRect(-50,-50,100,100);
+  for(let i=0;i<4;i++){
+    const q=-Math.PI/4+i*Math.PI/2+t*.22;
+    ctx.save();ctx.translate(37*Math.cos(q),41*Math.sin(q));ctx.rotate(q);
+    const edge=new Path2D('M-4 0 L0-3.4 L8 0 L0 3.4 Z');
+    ctx.fillStyle=i%2?'#f5c979':'#ffe9b6';ctx.strokeStyle='#3b263c';ctx.lineWidth=1.35;ctx.fill(edge);ctx.stroke(edge);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+function eclipseLane(x,y,t,side,x0,x1,y0,y1){
+  const cap=(v,a,b)=>Math.max(a,Math.min(b,v));
+  // Separate irregular circuits. Smooth mixed frequencies avoid mirrored or jerky motion.
+  const a=t*(side<0?2.52:2.84)+(side<0?1.02:3.67);
+  const b=t*(side<0?.91:1.24)+(side<0?2.85:1.18);
+  let fx=cap(x+side*(67+15*Math.cos(a)+7*Math.sin(b)),x0+23,x1-23);
+  let fy=cap(y-17+side*13+28*Math.sin(a)+7*Math.sin(b*1.3),y0+22,y1-22);
+  if(Math.abs(fx-x)<45){
+    fx=cap(x+side*(26+13*Math.cos(a)),x0+23,x1-23);
+    fy=cap(y+(y-y0>y1-y?-62:56)+side*9+9*Math.sin(a),y0+22,y1-22);
+  }
+  return [fx,fy];
+}
+function drawEclipseTwins(ctx,x,y,time,level,still,x0,x1,y0,y1){
+  if(level<3)return;
+  const t=still?0:time;
+  for(const side of [-1,1]){
+    const tint=side<0?'#91f5ff':level>=4?'#ffdb9a':'#c4baff';
+    const deep=side<0?'#163650':level>=4?'#614569':'#373467';
+    const [fx,fy]=eclipseLane(x,y,t,side,x0,x1,y0,y1);
+    const [px,py]=eclipseLane(x,y,t-.056,side,x0,x1,y0,y1);
+    const [nx,ny]=eclipseLane(x,y,t+.056,side,x0,x1,y0,y1);
+    const dx=still?side:nx-px,dy=still?0:ny-py;
+    const face=dx>=0?-1:1;
+    const bank=Math.atan2(dy,Math.abs(dx)+.8);
+    const foreshorten=still?1:.66+.34*Math.min(1,Math.abs(dx)/3.7);
+    if(!still){
+      ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+      for(let i=0;i<2;i++){
+        ctx.strokeStyle=tint;ctx.globalAlpha=i===0?.34:.17;ctx.lineWidth=i===0?1.65:1.05;
+        ctx.beginPath();
+        for(let j=0;j<8;j++){
+          const [hx,hy]=eclipseLane(x,y,t-.19-j*.040,side,x0,x1,y0,y1);
+          if(j===0)ctx.moveTo(hx,hy+i*4);else ctx.lineTo(hx,hy+i*4);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    ctx.save();ctx.translate(fx,fy);
+    const scale=level>=4?1.03:.9;
+    ctx.rotate(Math.max(-.87,Math.min(.87,bank))*(face===-1?1:-1));
+    ctx.scale(face*scale*foreshorten,scale);
+    ctx.lineCap='round';ctx.lineJoin='round';
+    const sway=still?0:3.5*Math.sin(t*(side<0?14:16)+side);
+    const shape=new Path2D('M-17 0Q-14-8-5-8Q5-8 12-1Q18 '+(-8+sway)+' 22 '+(-6+sway)+'Q19 0 15 1Q19 4 21 '+(7+sway)+'Q16 '+(8+sway)+' 11 4Q3 9-7 7Q-15 6-17 0Z');
+    ctx.strokeStyle='#0a101e';ctx.lineWidth=3.9;ctx.stroke(shape);
+    const shade=ctx.createLinearGradient(0,-8,0,8);
+    shade.addColorStop(0,deep);shade.addColorStop(.74,deep);shade.addColorStop(1,tint);ctx.fillStyle=shade;ctx.fill(shape);
+    ctx.strokeStyle=tint;ctx.lineWidth=1.35;ctx.stroke(shape);
+    ctx.beginPath();ctx.moveTo(-5,1);ctx.quadraticCurveTo(1,2,6,5);ctx.stroke();
+    ctx.fillStyle='#fff5dc';ctx.beginPath();ctx.arc(-10,-1,1.25,0,Math.PI*2);ctx.fill();ctx.restore();
+  }
+}
+
   function render() {
-    const { vw, vh } = getViewportSize();
+    const {vw:displayW,vh:displayH}=getViewportSize();
+    const zoom=raidCameraZoom(displayW,displayH),vw=displayW/zoom,vh=displayH/zoom;
     const pal = state.mapDef.palette;
 
-    const night = document.documentElement.classList.contains('moonsea');
+    const night = document.documentElement?.classList.contains('moonsea');
     ctx.fillStyle = night ? '#091934' : pal.water;
-    ctx.fillRect(0, 0, vw, vh);
+    ctx.fillRect(0, 0, displayW, displayH);
 
     const shakeX = state.camera.shake > 0 ? rand(-state.camera.shake, state.camera.shake) : 0;
     const shakeY = state.camera.shake > 0 ? rand(-state.camera.shake, state.camera.shake) : 0;
@@ -3840,6 +3971,7 @@ const RaidEngine = (() => {
     const halfW = vw / 2, halfH = vh / 2;
     const vLeft = camX - halfW, vRight = camX + halfW;
     const vTop = camY - halfH, vBottom = camY + halfH;
+    if(zoom!==1)ctx.scale(zoom,zoom);
     ctx.translate(halfW - camX + shakeX, halfH - camY + shakeY);
 
     // 地图地板（只填充视野交集）
@@ -3972,11 +4104,14 @@ const RaidEngine = (() => {
     }
 
     if(event.active)MapEvents.objects(ctx,state.mapFeature,event.t,frameBounds);
+    const flare=state.eclipseLight?.expires>state.time?state.eclipseLight:null;
+    if(flare)drawEclipseFlare(ctx,flare);
     // 搜刮容器
     for (const c of state.map.containers) {
       const isNear = state.nearestContainer && state.nearestContainer.id === c.id;
       if (Math.abs(c.x - state.camera.x) > vw/2 + 160 || Math.abs(c.y - state.camera.y) > vh/2 + 110) continue;
       Art.drawContainer(ctx, c, state.time, isNear && !state.openContainerId);
+      if(flare){const rarity=eclipseFlareGrade(c,flare);if(rarity)drawEclipseChestTint(ctx,c,rarity);}
     }
 
     // 草丛底影（位于角色下方，先画阴影再画角色与草冠）
@@ -4158,6 +4293,9 @@ const RaidEngine = (() => {
     if (state.player.inBush) {
       ctx.globalAlpha = (state.player.bushRevealTimer || 0) > 0 ? 0.78 : 0.48;
     }
+    const eclipseLevel=state.player.hp>0?state.player.eclipseTier:0;
+    const eclipseStill=document.body?.classList?.contains('perf-low')||globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if(eclipseLevel===4)drawEclipseHalo(ctx,state.player.x,state.player.y,state.time,eclipseStill);
     Art.drawChibiWhalePlayer(ctx, state.player, state.skinId, state.time);
     if(state.cornCharm)CornArt.charm(ctx,state.player,state.time);
     if (state.heroDef?.id === 'gpt') {
@@ -4179,6 +4317,7 @@ const RaidEngine = (() => {
       if (Math.abs(b.x - state.camera.x) > vw/2 + b.r + 40 || Math.abs(b.y - state.camera.y) > vh/2 + b.r + 40) continue;
       Art.drawBushCanopy(ctx, b, state.time, state.mapDef.id, state.player.bushId === b.id);
     }
+    if(eclipseLevel>=3)drawEclipseTwins(ctx,state.player.x,state.player.y,state.time,eclipseLevel,eclipseStill,vLeft,vRight,vTop,vBottom);
     let danger=null;
     if(state.warnings)for(const e of state.enemies){
       if(e.hp>0&&e.cast&&(!danger||e.cast.remaining<danger.remaining)&&castHits(e.cast,state.player))danger=e.cast;
@@ -4430,12 +4569,12 @@ const RaidEngine = (() => {
 
     ctx.restore(); // end world transform
     if(typeof MapLabels!=='undefined'){
-      if(mapArt)MapLabels.draw(state.map,state.mapDef.id,state.mapFeature,{l:vLeft,t:vTop,w:vw,h:vh,dx:shakeX,dy:shakeY});
+      if(mapArt)MapLabels.draw(state.map,state.mapDef.id,state.mapFeature,{l:vLeft,t:vTop,w:displayW,h:displayH,dx:shakeX,dy:shakeY,zoom});
       else MapLabels.clear();
     }
 
     // 屏幕边缘：最近撤离点方向指针
-    drawExtractPointer(vw, vh);
+    drawExtractPointer(displayW, displayH);
 
     // 绘制虚拟摇杆视觉反馈（仅触摸时显示）
     drawTouchJoysticks();
@@ -4631,7 +4770,8 @@ const RaidEngine = (() => {
     const corn=state.mapDef.cornOnly?{patrols:0,reinforcements:0,triggered:state.cornPlazaAt!=null}:null;
     if(corn)for(const e of state.enemies)if(e.hp>0){if(e.home)corn.patrols++;if(e.plazaReinforcement)corn.reinforcements++;}
     return {
-      corn,
+      corn, eclipseFlareReady:state.eclipseFlareReady,
+      eclipseFlareLeft:Math.max(0,Math.ceil((state.eclipseLight?.expires??0)-state.time)),
       hp: Math.ceil(p.hp),
       maxHp: p.maxHp,
       shield: Math.ceil(p.shield),
@@ -4700,7 +4840,7 @@ const RaidEngine = (() => {
     triggerDash,
     triggerReload,
     triggerHeal, useMedicine,
-    triggerWhaleSkill,
+    triggerWhaleSkill,deployEclipseFlare,
     triggerInteract,
     mapAction,
     closeOpenContainer,

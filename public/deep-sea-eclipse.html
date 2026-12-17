@@ -1,0 +1,3573 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline'"><title>深海日蚀 · 星炮特效预览</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#061019;color:#e7f2fb;--gold:#fde0a0;--line:#28465a}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#163249,transparent 65%),#061019}main{max-width:890px;margin:auto;padding:clamp(15px,4vw,34px)}header{position:relative;padding:4px 0 15px}h1{font-size:clamp(33px,8vw,58px);line-height:1.05;margin:9px 0 6px;color:#ffebc2;text-shadow:0 0 26px #d8915750;letter-spacing:.085em}small{color:#84b0c7;letter-spacing:.19em;font-size:11px}p{margin:6px 0;color:#afc8d8;line-height:1.6;font-size:14px}.shell{overflow:hidden;border:1px solid var(--line);border-radius:21px;background:linear-gradient(155deg,#102b3c,#080d1d 62%);box-shadow:0 12px 60px #0006}.stage{position:relative;aspect-ratio:2;overflow:hidden;background:#071526}.stage canvas{display:block;width:100%;height:100%}.tag{position:absolute;left:13px;top:12px;color:#c0d6e9;font-size:10px;letter-spacing:.14em;pointer-events:none}.details{padding:14px 17px;border-top:1px solid #234254;min-height:110px}.details strong{color:var(--gold);letter-spacing:.10em}.details p{margin:4px 0 0}.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:13px}button{appearance:none;border:1px solid #33566e;border-radius:12px;background:#10283b;color:#d9efff;min-height:46px;padding:8px;font-size:14px;font-weight:700;cursor:pointer;touch-action:manipulation}button[aria-pressed=true]{background:#223041;color:#ffe5ae;border-color:#edc47a}button:disabled{opacity:.45;cursor:default}button:focus-visible{outline:2px solid #ffe5ae;outline-offset:2px}.switches{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.switches button{flex:1;min-width:105px;font-size:13px}.foot{font-size:12px;color:#88a8bb;margin-top:12px}@media(max-width:360px){button{padding:4px;font-size:13px}.details{min-height:120px}}
+#lottery{margin:17px 0 0;padding:18px;border:1px solid #6b543f;border-radius:19px;background:radial-gradient(ellipse at 80% -10%,#64482d85,transparent 72%),#111f2d}#lottery h2{margin:3px 0 0;color:var(--gold);letter-spacing:.11em;font-size:clamp(23px,6vw,34px)}.lot-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.pill{border:1px solid #a98255;color:var(--gold);padding:5px 8px;border-radius:100px;font-size:11px;white-space:nowrap}.stats,.lot-buttons,.lot-tools{display:grid;gap:7px}.stats{grid-template-columns:1.35fr .85fr .9fr;margin:14px 0 10px}.stats div{background:#0c1b2a;border:1px solid #294254;border-radius:10px;padding:8px 6px}.stats span,.stats b{display:block}.stats b{color:#ffe6b5;font-variant-numeric:tabular-nums;font-size:clamp(12px,3.5vw,20px);white-space:nowrap}.stats span{color:#9bbacd;font-size:11px;margin-top:4px}.lot-balance{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;font-size:12px;color:#adc9d9}.lot-balance b{color:#f7d299}.lot-track{height:5px;border-radius:6px;overflow:hidden;background:#1a3144;margin:11px 0 12px}.lot-track i{display:block;width:0;height:100%;background:linear-gradient(90deg,#57ccd3,#e0af68)}.lot-buttons{grid-template-columns:1fr 1fr}.lot-buttons button{background:#573f2b;border-color:#c9985a;color:#ffe1aa}.lot-tools{grid-template-columns:1.5fr 1fr 1fr}.lot-tools button{font-size:12px}.lot-info{margin:9px 0;min-height:44px;font-size:13px;color:#c8deeb}.lot-note{font-size:12px;color:#a2bac9;margin:9px 0 0}
+.stage-skip{position:absolute;z-index:2;right:10px;top:9px;min-height:35px;padding:5px 10px;font-size:12px;color:#ffe7b7;background:#1d293bf0;border-color:#a17b53;display:none}.stage-skip:not(:disabled){display:block}
+.results{min-height:170px;background:linear-gradient(160deg,#142737,#0b1927);border:1px solid #3b5360;border-radius:13px;margin:13px 0 0;padding:11px}
+.results strong{font-size:14px;color:#ffdc97;letter-spacing:.09em}.results p{font-size:11px;margin:4px 0 7px}
+.loot-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.loot-card{display:flex;min-width:0;min-height:82px;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:#0d2533;border:1px solid #507583;border-radius:8px;padding:4px 2px;text-align:center;color:#b6d1da}.loot-card.med{color:#a9e2f2;border-color:#439bc5;background:#112d46}.loot-card.nice{color:#d5d9ff;border-color:#8882cb;background:#20274c}.loot-card.skin{color:#ffe5a2;border-color:#e0b465;background:linear-gradient(150deg,#453d31,#182a36)}
+.loot-card b{font-size:clamp(10px,3vw,13px);line-height:1.22;overflow-wrap:anywhere}.loot-card small{letter-spacing:0;font-size:10px;color:inherit;line-height:1}.loot-card svg{width:26px;height:26px}.loot-card.wait{color:#7597aa;border-style:dashed}.loot-card.wait svg{opacity:.54}
+@media(max-width:450px){.loot-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:350px){.loot-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.lot-tools{grid-template-columns:1fr 1fr}.lot-tools #showWin{grid-column:1/-1}}
+.pool{font-size:11px;color:#90afc4;padding-top:7px}.lot-head h2{margin-top:3px}.loot-card{min-height:83px;gap:4px}.loot-card svg{width:30px;height:30px}.loot-card.skin{box-shadow:inset 0 0 13px #e6b66b42}.stage{border-top:1px solid #344d60}.lot-buttons button{min-height:52px;font-size:15px}.lot-tools button{min-height:45px}@media(max-width:450px){.loot-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.lot-tools{grid-template-columns:1.4fr 1fr 1fr}}@media(max-width:350px){.loot-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.lot-head h2{font-size:23px}}.constellations{margin:14px 0;padding:15px;border:1px solid #527589;background:linear-gradient(145deg,#153749,#181b30);border-radius:16px}.constellations h2{font-size:24px;margin:3px 0;color:#f4d69b}.const-head{display:flex;align-items:center;justify-content:space-between;gap:8px}#ownStatus{font-size:12px;color:#f8d89f;border:1px solid #9f8359;border-radius:30px;padding:7px 9px;white-space:nowrap}.constellations p{font-size:12px}.const-buttons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:9px 0}.const-buttons button[aria-pressed=true]{background:#493b35}.const-buttons button[data-owned=true]{border-color:#9bc8c4}.constellations #followOwn{min-height:39px}@media(max-width:520px){.const-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}}
+main{max-width:900px}.constellations{background:radial-gradient(ellipse at 93% 10%,#2c3e55,transparent 55%),linear-gradient(145deg,#152d38,#0c1828);border-color:#397082}.constellations h2,#lottery h2,.arena h2{font-size:clamp(24px,6vw,39px);font-weight:800;text-shadow:0 1px 23px #e0b67340}.stage{border-top:0;aspect-ratio:2.17}.shell{margin-top:12px;background:#091825;border-color:#587b89}.details{min-height:65px;padding:9px 12px}.details p{font-size:12px;line-height:1.4}#lottery{background:radial-gradient(ellipse at 94% 0,#3a473c95,transparent 55%),linear-gradient(150deg,#142e3b,#0f1e2b);border-color:#677366;padding:clamp(11px,3vw,18px)}.lot-buttons{margin:9px 0 0}.lot-buttons button{background:linear-gradient(125deg,#4a4137,#685237);box-shadow:0 3px 0 #100d15;border-color:#c09864;color:#ffe7b0}.stats div{background:#0c1b28;border-color:#395b69}.stage-skip{background:#192634f4}
+.arena{margin:16px 0 12px;padding:clamp(11px,3vw,18px);border:1px solid #567c89;border-radius:18px;background:radial-gradient(ellipse at 80% 0,#263949,transparent 60%),#0c2131}.arena-top{display:flex;justify-content:space-between;align-items:center;margin:0 0 11px}.arena h2{margin:4px 0 0;color:#ffe0aa}.arena-top button{min-height:40px;padding:7px 13px}.arena-canvas{border:1px solid #5a8396;border-radius:13px;overflow:hidden;background:#071823}.arena-canvas canvas{display:block;width:100%;height:auto;touch-action:none}.arena-hud{display:flex;justify-content:space-between;gap:4px;margin:9px 0;font-size:12px;color:#a9e5e8}.arena-options{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;color:#b8cbd9}.arena-options select{min-height:39px;background:#091a27;color:#f8e0a8;border:1px solid #4c788d;border-radius:9px;padding:4px 6px}.arena-options button{min-height:39px;font-size:12px}.arena-input{display:flex;justify-content:space-between;align-items:center;margin:9px 0 5px}.arena-input button{touch-action:none;user-select:none}.pad{display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(2,42px);gap:4px}.pad button{min-height:42px;padding:0;font-size:19px}.pad #arenaUp{grid-area:1/2}.pad #arenaLeft{grid-area:2/1}.pad #arenaDown{grid-area:2/2}.pad #arenaRight{grid-area:2/3}#arenaShoot{min-width:91px;min-height:65px;color:#ffe3a0;background:#513f35;border-color:#c99b5e}.arena-note{font-size:11px;color:#82a3b7}
+.action-cluster{display:flex;gap:7px;align-items:center}.action-cluster button{min-height:57px}.action-cluster #arenaInspect{min-width:66px;border-color:#608e9f;color:#bfeffa;background:linear-gradient(145deg,#19394e,#122e40);touch-action:manipulation}.action-cluster #arenaInspect[aria-pressed=true]{background:#694e37;color:#ffdf99;border-color:#dcb97f}.action-cluster #arenaInspect span{display:block;font-size:10px;opacity:.72}#inspectStatus{color:#e6ca95;min-height:22px;margin:4px 0 0;font-size:12px}@media(max-width:350px){.action-cluster{gap:4px}.action-cluster #arenaInspect{min-width:50px;padding:5px}.action-cluster #arenaShoot{min-width:62px}.pad{grid-template-columns:repeat(3,40px)}}.skip-toolbar{height:44px;display:flex;align-items:center;justify-content:flex-end;gap:6px;padding:0 3px;position:relative;background:none}.skip-toolbar #skipHint{color:#b7cfdc;font-size:11px;margin-right:auto}.skip-toolbar #stageSkip{position:static;display:inline-flex;align-items:center;justify-content:center;width:auto;min-width:76px;height:44px;min-height:44px;padding:0 3px;background:transparent!important;box-shadow:none;border:0;color:#f2d5a2;font-size:11px;line-height:1;z-index:auto}.skip-toolbar #stageSkip span{background:#233b4d;border:1px solid #7897a8;border-radius:6px;padding:5px 6px}.skip-toolbar #stageSkip[hidden]{display:none!important}.lot-tools{grid-template-columns:1.5fr 1fr}:root{--gold:#f5d7a2;--ink:#0a0913;--panel:#131120;--line:#3c344e;--muted:#b8afc4;color:#f2eaf9;background:var(--ink)}
+body{background:radial-gradient(ellipse at 50% 0,#251a38 0,#100d1d 380px,#090911 950px)}
+main{max-width:830px;padding:clamp(12px,3vw,28px)}
+#lottery,.constellations,.arena{margin:0 0 14px;padding:clamp(10px,2.5vw,16px);border:1px solid #4e405e;border-radius:17px;background:linear-gradient(150deg,#1c172c,#100f1d);box-shadow:0 14px 36px #02010648}
+#lottery{padding-top:0}.eclipse-head{padding:12px 1px 10px;display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center}
+.eclipse-sigil{width:31px;height:31px;border-radius:50%;background:radial-gradient(circle at 40% 42%,#1a142a,#06050c 72%);border:1px solid #dcb17a;box-shadow:inset -2px -1px 3px #524067,0 0 14px #b270675e;position:relative}
+.eclipse-sigil::after{content:"";position:absolute;inset:3px -4px;transform:rotate(-32deg);border-radius:50%;border:1px solid transparent;border-top-color:#f5ce90;border-bottom-color:#7460a5}
+.eclipse-head small{display:block;letter-spacing:.18em;color:#c4add2;font-size:10px}.eclipse-head h1{margin:3px 0;color:#f6d8ac;font-weight:850;letter-spacing:.12em;font-size:clamp(22px,7.3vw,43px);text-shadow:0 3px 14px #b0668455}
+.eclipse-link{align-self:center;display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 11px;border:1px solid #655476;border-radius:9px;background:#20172d;color:#f3dbbd;text-decoration:none;white-space:nowrap;font-size:13px;font-weight:700}
+.shell{margin:0;border-radius:13px;border-color:#635067;background:#100e1b;box-shadow:none}.stage{aspect-ratio:2.18;background:#100d1e;isolation:isolate}
+.stage::after{content:"";position:absolute;inset:7px;border:1px solid #e8bc8651;border-radius:8px;pointer-events:none;z-index:1;box-shadow:0 0 14px #140e2f inset}
+.details{min-height:0;padding:4px 10px;border-color:#403449;background:linear-gradient(90deg,#1a1324,#100e1b)}.details strong{font-size:11px;line-height:1.5}.skip-toolbar{padding:0 1px;height:0;overflow:hidden}.skip-toolbar:has(button:not([hidden])),.skip-toolbar:has(#skipHint:not(:empty)){height:44px}.skip-toolbar #stageSkip span{background:#261c35;border-color:#7a638c}
+.stats{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);margin:8px 0;gap:7px}.stats div{display:flex;align-items:center;flex-wrap:wrap;gap:1px 7px;background:#181425;border-color:#413650;padding:6px 7px}.stats span{order:-1;margin:0;color:#d1c3df;font-size:11px}.stats b{font-size:clamp(11px,3.2vw,15px)}
+.lot-buttons{margin:3px 0 0;gap:7px}.lot-buttons button{min-height:44px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;column-gap:7px;font-size:14px;background:linear-gradient(120deg,#bb8854,#e4bc82 60%,#c1915b);border-color:#f3d29c;color:#1c1018;box-shadow:0 3px 0 #2b1827}.lot-buttons #draw1{background:#2b203a;color:#f1dcba;border-color:#6f5577}.lot-buttons small{color:inherit;font-size:10px;letter-spacing:0;opacity:.88}
+.draw-footer{display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:8px;min-height:26px}.lot-info{margin:0;color:#d2c4df;font-size:11px;line-height:1.35}.brief-rules summary{white-space:nowrap;padding:7px 2px 7px 6px;font-size:12px;color:#f3d5a5}
+.brief-rules[open]{width:100%;margin-top:5px}.brief-rules[open] summary{padding-left:0}.brief-rules[open] .lot-balance{color:#d0bede}.draw-footer:has(.brief-rules[open]){flex-direction:column;align-items:stretch;gap:0}
+.lot-track{height:3px;background:#342a44;margin:6px 0 7px}.lot-track i{background:linear-gradient(90deg,#a58ad9,#edc17d)}
+.lot-note,.pool{color:#c3b2d4;font-size:11px;line-height:1.5;padding:0}
+.const-head h2,.arena h2{margin:0;font-size:clamp(17px,4.8vw,25px);letter-spacing:.08em;color:#f0d2a6}.const-head #ownStatus{border-color:#675277;background:#261c35;font-size:11px;padding:5px 7px;color:#efd6af}
+.const-buttons{grid-template-columns:repeat(4,minmax(0,1fr));margin:8px 0 2px;gap:5px}.const-buttons button{display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center;padding:4px 1px;min-height:45px;font-size:11px;border-color:#594767;background:#242038;color:#e0d4ef}.const-buttons strong{font-size:12px;color:#fad9a2}.const-buttons button[aria-pressed=true],.const-buttons button[data-owned=true]{border-color:#ca9d68;background:#38283d}.const-options{display:flex;align-items:center;justify-content:space-between;gap:5px}.const-options #constStatus{font-size:11px;margin:0;color:#cab8dc}.constellations #followOwn{min-height:44px;padding:4px 7px;font-size:11px;white-space:nowrap;background:transparent;border-color:transparent;color:#ead0a6}
+button:not(.lot-buttons button):not(.stage-skip){border-color:#6a5879}.more-controls{margin:0 0 14px;padding:0 9px;border:1px solid #4d3d5e;border-radius:11px;background:#171223}.more-controls summary{min-height:44px;display:list-item;align-content:center;cursor:pointer;color:#d1bddf;font-size:12px}.more-controls[open]{padding-bottom:9px}.more-controls button{background:#231a32;color:#eadbf6}.more-controls .lot-tools{margin-top:8px}.more-controls .controls{margin-top:3px}
+.arena{scroll-margin-top:9px}.arena-canvas{border-color:#65517a}.arena-options select{background:#1c1629;border-color:#645174}.arena-hud{color:#dbc7ef}.arena .arena-options button,.arena .pad button,.arena #arenaInspect{background:#2a203d;color:#edddfc}.arena #arenaShoot{background:#73523a;color:#fff0ca}.arena #inspectStatus:empty{display:none}
+.results{min-height:0;margin-top:8px;border-color:#65516f;background:#191428}.loot-card{background:#211c31;border-color:#796c88}.loot-card.wait{background:#141324;color:#b2a0c8}
+:focus-visible{outline:2px solid #f5ce92;outline-offset:2px}
+@media(max-width:350px){main{padding:8px}.eclipse-head{grid-template-columns:28px minmax(0,1fr) auto;gap:8px}.eclipse-sigil{width:27px;height:27px}.eclipse-link{padding:0 8px}}
+
+#lottery > .more-controls{margin:0 0 8px}
+#mapTwinTrial{color:#ffdca0;background:#35264a;border-color:#ad836d}#mapTwinTrial[hidden]{display:none!important}#mapTwinTrial[data-action=cancel]{color:#cabbd7;background:#231c35}
+.loot-card.scrap{border-color:#8395a7;color:#e4edf5;background:#1c263b}.loot-card.med{border-color:#4c99ce}.loot-card.nice{border-color:#9e75df}#lotReset[hidden]{display:none!important}.lot-tools:has(#lotReset[hidden]){grid-template-columns:1fr}.eclipse-wear-controls{display:flex;align-items:center;gap:8px;border-top:1px solid #624b65;margin-top:2px;padding-top:5px;font-size:11px;color:#d9c7e4}.eclipse-wear-controls button{min-height:42px;padding:4px 11px;color:#ffe2b2;background:#39304b}.eclipse-wear-controls button[hidden]{display:none!important}</style><main>
+<section id="lottery" aria-label="深海日蚀抽卡">
+<header class="eclipse-head"><span class="eclipse-sigil" aria-hidden="true"></span><div><small>终焉星炮</small><h1>深海日蚀</h1></div><a class="eclipse-link" href="#arena">试射　›</a></header>
+<details class="more-controls"><summary>更多预览</summary><div class="controls" aria-label="动效试播"><button data-mode="idle">日冕待机</button><button data-mode="charge">双翼蓄势</button><button data-mode="shot">三束日蚀</button><button data-mode="return">返潮鲸环</button><button data-mode="inspect">检视彩蛋</button><button data-mode="auto">连播五种</button></div>
+<div class="switches"><button id="base" aria-pressed="false">看游戏原版</button><button id="reduced" aria-pressed="false">低动效：关</button></div>
+<div class="lot-tools"><button type="button" id="showWin">看中奖演出</button><button type="button" id="lotReset">重置试抽</button></div></details>
+<div class="shell"><div class="stage"><canvas id="stage" role="img" aria-label="星炮外观和抽卡演出"></canvas></div><div class="details" aria-live="polite"><strong id="fxName"></strong><p id="fxDesc" hidden></p></div></div>
+<div class="skip-toolbar"><span id="skipHint" aria-live="polite"></span><button type="button" id="stageSkip" class="stage-skip" aria-label="跳过普通卡，不跳过皮肤中奖演出" hidden disabled><span>跳过普通卡</span></button></div>
+<div class="stats"><div><b id="lotBalance"></b><span>专用券</span></div><div><b id="lotPity"></b><span>距保底</span></div></div>
+<span id="lotCount" hidden></span><div class="lot-track" aria-hidden="true"><i id="lotBar"></i></div>
+<div class="lot-buttons"><button id="draw1" type="button">单抽 <small>10 万</small></button><button id="draw10" type="button">十连 <small>最多 100 万</small></button></div>
+<div class="draw-footer"><p class="lot-info" id="drawText" aria-live="polite"></p><details class="brief-rules"><summary>抽取详情</summary>
+<div class="lot-balance"><span>每份基础概率 <b>0.4%</b></span><span>第 <b>400</b> 抽必出</span><span>每抽 <b>10 万</b> 金币</span></div>
+<p class="pool">十连出货即停，只扣已抽次数。出一份重置保底。未出货奖品：白 64% · 蓝 30% · 紫 6%。</p>
+<p class="lot-note">优先使用深海日蚀专用券。奖品进入游戏仓库，外观解锁命座。</p></details></div>
+<div class="results" id="lotResults" hidden><strong id="pullTitle"></strong><p id="pullCaption" hidden></p><div id="resultsGrid" class="loot-grid"></div></div>
+</section>
+<section class="constellations" aria-label="命座与外观预览"><div class="const-head"><h2>四重鲸冕</h2><b id="ownStatus">持有 0 / 4</b></div>
+<div class="const-buttons" aria-label="命座特效预览"><button id="const1"><strong>Ⅰ</strong>星核</button><button id="const2"><strong>Ⅱ</strong>潮翼</button><button id="const3"><strong>Ⅲ</strong>鲸迹</button><button id="const4"><strong>Ⅳ</strong>黑日</button></div>
+<div class="const-options"><p id="constStatus" aria-live="polite"></p><button id="followOwn">我的外观</button></div><div class="eclipse-wear-controls"><button id="eventWearEclipse" type="button" hidden disabled>未获得</button><span id="eventWearState" aria-live="polite"></span></div></section>
+<section class="arena" id="arena"><div class="arena-top"><div><h2>黑潮试射场</h2></div><button type="button" id="arenaReset">重开</button></div>
+<div class="arena-canvas"><canvas id="arenaCanvas" width="720" height="410" aria-label="汐鲸双手持星炮，在深海训练场和怪物交战"></canvas></div>
+<div class="arena-hud"><b id="playerHP">汐鲸 100</b><b id="arenaScore">怪物 0 / 3</b><b id="arenaRank">C1 · 预览</b></div>
+<div class="arena-options">试射外观 <select id="arenaTier" aria-label="选择试射对象的命座"><option value="0">原版</option><option value="1" selected>C1 星核</option><option value="2">C2 潮翼</option><option value="3">C3 鲸迹</option><option value="4">C4 黑日</option></select><button id="arenaMode" type="button" aria-pressed="true">锁定最近怪</button><button id="mapTwinTrial" style="display:none" type="button" hidden title="在普通地图试用当前特效，不改变武器数值">带进地图</button></div>
+<div class="arena-input" aria-label="方向与射击"><div class="pad">
+<button id="arenaUp" data-key="up" aria-label="向上">↑</button>
+<button id="arenaLeft" data-key="left" aria-label="向左">←</button>
+<button id="arenaDown" data-key="down" aria-label="向下">↓</button>
+<button id="arenaRight" data-key="right" aria-label="向右">→</button></div><div class="action-cluster"><button id="arenaInspect" type="button" aria-pressed="false">检视<span>V 键</span></button><button id="arenaShoot" data-key="fire" aria-label="按住开火">开火</button></div></div>
+<p id="inspectStatus" aria-live="polite"></p><details class="brief-rules"><summary>操作</summary><p id="arenaTip">方向键或 WASD 移动，空格开火，V 检视；也可点怪物瞄准。</p></details></section></main><script>
+'use strict';
+const cv=document.getElementById('stage'), c=cv.getContext('2d'), nameEl=document.getElementById('fxName'), desc=document.getElementById('fxDesc'), mq=matchMedia('(prefers-reduced-motion: reduce)');
+const names={idle:['01 · 日冕待机','黑珍珠中浮着一圈断开的金色日冕，光沿缺口掠过，蓝色潮纹在珠母外壳下缓慢游动。'],charge:['02 · 双翼蓄势','上下两片翼膜各亮出一道潮纹，从翼尖收向星核；预览会放慢，实际只跟随已有起手帧。'],shot:['03 · 三束日蚀','三道光各拖着一道裂弧：中间是细金星轨，两侧像靛蓝潮刃。扫光只贴着原弹道。'],return:['04 · 返潮鲸环','命中点开出一圈薄蓝涟漪，零散光点沿弧线汇回星核，只给已有回流做反馈。'],inspect:['05 · 检视彩蛋','转看珠母时，星核倒影里掠过一只小鲸剪影，尾鳍轻摆一次，只有检视时能看到。']};
+let vw=0,vh=0,now=0,start=performance.now(),sel='layers',base=false,reduced=mq.matches,manual=false,caption='';
+const order=['idle','charge','shot','return','inspect'], spans=[2.4,2.1,2.05,2.15,2.65];
+const gold='#ffd386', ice='#63e9f1', lilac='#aaa0ff';
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)); const lerp=(a,b,t)=>a+(b-a)*t;
+const rand=(s)=>{const n=Math.sin(91.718*s+14.73)*61328.067;return n-Math.floor(n)};
+function path(d){return new Path2D(d)}
+function shape(d,fill,stroke,w=1){const p=path(d);if(fill){c.fillStyle=fill;c.fill(p)}if(stroke){c.strokeStyle=stroke;c.lineWidth=w;c.stroke(p)}}
+function rr(x,y,w,h,r,fill,stroke,l=1){c.beginPath();c.roundRect(x,y,w,h,r);if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.lineWidth=l;c.strokeStyle=stroke;c.stroke()}}
+function line(d,color,w=1,a=1){c.save();c.globalAlpha=clamp(a);shape(d,null,color,w);c.restore()}
+function arc(x,y,r,a,b,col,w=1,opacity=1){if(r<.1||opacity<=0)return;c.save();c.globalAlpha=clamp(opacity);c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.arc(x,y,r,a,b);c.stroke();c.restore()}
+function glow(x,y,r,col,a){if(r<.1||a<=0)return;const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,'transparent');c.save();c.globalAlpha=clamp(a);c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r);c.restore()}
+function dot(x,y,r,col,a=1){if(r<.1||a<=0)return;c.save();c.globalAlpha=clamp(a);c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();c.restore()}
+function star(x,y,r,col,a=1){if(r<.1||a<=0)return;c.save();c.translate(x,y);c.scale(r,r);c.globalAlpha=clamp(a);shape('M-1 0Q-.14-.14 0-1 Q.14-.14 1 0 Q.14.14 0 1 Q-.14.14-1 0Z',col);c.restore()}
+function grad(x0,y0,x1,y1,stops){const g=c.createLinearGradient(x0,y0,x1,y1);for(const s of stops)g.addColorStop(s[0],s[1]);return g}
+
+const portalPaths=Array.from({length:5},(_,i)=>new Path2D('M-76 '+(40+i*29)+' C119 '+(70+i*30)+' 157 '+(-11+i*27)+' 315 '+(3+i*34)+' S537 '+(79+i*28)+' 698 '+(22+i*24)));
+function waterLight(t){
+ c.save();
+ const a=reduced?0:t;
+ for(let i=0;i<5;i++){c.save();c.translate(9*Math.sin(a*.41+i*.91),8*Math.sin(a*.59+i));c.globalAlpha=.11+i*.009;c.strokeStyle=i<2?'#57a4b9':'#45778a';c.lineWidth=2.9+i*.26;c.stroke(portalPaths[i]);c.restore();}
+ for(let j=0;j<(reduced?19:45);j++){
+  const x=rand(j+77)*640+8*Math.sin(a*.6+j*.91),y=(rand(j+45)*320-a*(4+7*rand(j+38))+320)%320;
+  dot(x,y,.50+rand(j+52)*1.39,j%5===0?'#ffcb91':'#93dce5',.13+rand(j+26)*.3);
+ }
+ const shade=c.createLinearGradient(0,161,0,320);shade.addColorStop(0,'#07122300');shade.addColorStop(1,'#040b1da8');c.fillStyle=shade;c.fillRect(0,161,640,159);c.restore();
+}
+function liftLocks(x,y,n){
+ const p=clamp(n);for(const side of [-1,1]){c.save();c.translate(x+side*(14+7*p),y);c.rotate(side*p*.51);
+  shape('M-9 9V-5Q-9-10-3-10H4Q9-10 9-5V1L5 1V-4Q5-6 3-6H-2Q-5-6-5-3V9Z',grad(-8,-8,7,8,[[0,'#e3ca92'],[.62,'#7e613d'],[1,'#343c47']]),'#19293e',1.15);c.restore();}
+ for(let i=0;i<10;i++){const xx=x+(i%2===0?-1:1)*(13+p*(10+rand(i+13)*39)),yy=y-p*(8+rand(i+22)*50)+rand(i+9)*5;arc(xx,yy,1+rand(i+2)*2.9,0,6.28,'#a6e9ee',.76,(1-p)*p*2.8);}
+}
+function itemAperture(ix,iy,item,p){
+ const pct=clamp(p), fade=1-pct*.75,col=tint[item.tier];
+ if(item.tier==='scrap'){
+   for(const side of [-1,1])line('M'+(ix+side*(13+13*pct))+' '+(iy+7)+' Q'+(ix+side*(24+15*pct))+' '+(iy-1)+' '+(ix+side*(31+14*pct))+' '+(iy+4), '#b7c0a8',1.15,fade*.42);
+ } else if(item.tier==='med'){
+   line('M'+(ix-27)+' '+iy+'h11l4 -5 7 13 6 -15 6 8h26',ice,1.25,fade*.69);
+   for(let i=0;i<3;i++)arc(ix,iy,17+i*7+8*pct,Math.PI*.09,Math.PI*.9,ice,.84,fade*(.21-i*.027));
+ } else if(item.tier==='nice'){
+   c.save();c.translate(ix,iy);c.rotate(pct*1.28);for(let i=0;i<4;i++){c.rotate(Math.PI/2);line('M0-32Q13-22 0-12Q-11-22 0-32Z',lilac,.92,fade*.7);star(0,-32,2.1,lilac,fade*.56);}c.restore();
+ } else { glow(ix,iy,49,gold,fade*.32);for(let i=0;i<3;i++)arc(ix,iy,20+i*7+pct*6,.12,5.1,gold,1.15,fade*(.83-i*.17));}
+}
+function whaleMist(t){
+ if(t<.17||t>.72)return;const a=clamp(Math.sin((t-.17)/.55*Math.PI));
+ for(let i=0;i<7;i++){
+  const side=i%2===0?-1:1, r=(t-.17)*.85+i*.12, xx=320+side*(181-i*28-t*66),yy=151+side*(40-i*13);
+  c.save();c.translate(xx,yy);c.rotate(side*(.08+r*.14));c.scale(1,.22);
+  glow(0,0,73+i*9,i%3===0?'#708db4':'#69b1c3',a*(.17-i*.011));c.restore();
+  line('M'+(xx-118)+' '+(yy+26)+' Q'+(xx-27)+' '+(yy-13)+' '+(xx+61)+' '+(yy-1),'#9bc1d5',.65,a*.26);
+ }
+}
+function coronation(t){ 
+ const rise=clamp((t-.55)/.25),still=clamp((t-.87)/.13);
+ if(rise<=0)return;
+ const x=320,y=151;
+ glow(x,y,145,'#ffc98c',rise*.14);
+ for(let i=0;i<9;i++){
+  const theta=i*6.283/9+t*.21,rr=102+i%2*14+23*rise;
+  star(x+rr*Math.cos(theta),y+.7*rr*Math.sin(theta),3.1-i*.15,gold,rise*.62);
+ }
+ if(still>.001){c.save();c.globalAlpha=still;c.strokeStyle='#b9a381';c.lineWidth=1;c.beginPath();c.roundRect(189,109,262,88,8);c.stroke();c.restore();}
+}
+
+function paintEclipseVault(g){
+ const p=(d,fill,stroke,w=1)=>{
+   const q=new Path2D(d);
+   if(fill){g.fillStyle=fill;g.fill(q)}
+   if(stroke){g.lineWidth=w;g.strokeStyle=stroke;g.stroke(q)}
+ };
+ const grad=(x,y,a,b,colors)=>{const l=g.createLinearGradient(x,y,a,b);colors.forEach(([u,v])=>l.addColorStop(u,v));return l;};
+ const a=(x,y,r,s,e,col,w)=>{g.beginPath();g.arc(x,y,r,s,e);g.strokeStyle=col;g.lineWidth=w;g.stroke();};
+ g.save();g.lineJoin='round';g.lineCap='round';
+ g.fillStyle=grad(0,0,585,295,[[0,'#101e37'],[.46,'#151329'],[1,'#081120']]);g.fillRect(0,0,640,320);
+ let halo=g.createRadialGradient(330,122,8,330,122,278);
+ [[0,'#465b80'],[.27,'#303c60'],[.58,'#232b49'],[1,'#17233900']].forEach(([u,v])=>halo.addColorStop(u,v));
+ g.fillStyle=halo;g.fillRect(0,0,640,320);
+ // Distant jagged seabed ridges and fine contour marks.
+ for(const side of [-1,1]){
+   g.save();g.translate(320,0);g.scale(side,1);
+   p('M10 254L47 225L72 218L95 176L113 187L139 151L157 159L182 119L201 130L225 103L269 145L325 125L326 323H10Z',grad(123,123,150,305,[[0,'#243a55'],[1,'#0e1b30']]));
+   p('M40 263L88 223L129 211L155 177L193 189L211 159L233 182L270 156L325 190V321H40Z',grad(166,166,136,308,[[0,'#22304a'],[1,'#111327']]),'#354863',.8);
+   p('M78 252L125 220L159 205M189 208L215 189L240 207L268 184L313 201M101 255L167 229L209 232L246 214L302 226',null,'#42597665',.85);
+   g.restore();
+ }
+ // Vault face, bronze orbit with a darker iris behind the item.
+ g.fillStyle='#0a1127';g.beginPath();g.ellipse(320,126,126,113,0,0,Math.PI*2);g.fill();
+ g.strokeStyle='#56455e';g.lineWidth=1.4;g.stroke();
+ for(const [r,k,l,col,w] of [[120,-2.82,-.31,'#b38569',1.7],[125,-2.94,-.19,'#dbc09385',.7],[130,-2.60,-1.10,'#827db2',1],[120,.41,2.72,'#a47976',1.1],[128,.64,2.42,'#80bed447',.8]]){
+   a(320,135,r,k,l,col,w);
+ }
+ for(let i=0;i<17;i++){
+   const th=-2.89+i*.168, q=127;
+   p('M'+(320+Math.cos(th)*q)+' '+(135+Math.sin(th)*q)+'l'+(Math.cos(th)*(i%4===0?7:3.5))+' '+(Math.sin(th)*(i%4===0?7:3.5)),null,i%4===0?'#e8bb8e':'#a77d68',.72);
+ }
+ for(const side of [-1,1]){
+   g.save();g.translate(320,0);g.scale(side,1);
+   // The gate is fluted basalt, with a warm edge on the face looking inward.
+   p('M164 85L190 46L235 30L285 14L326 19V62L258 59L220 74L211 92L203 232L224 245L242 258L222 276L175 257L155 239L164 201Z',grad(153,125,268,137,[[0,'#17243a'],[.31,'#2d3550'],[.65,'#273653'],[1,'#121f35']]),'#121526',2.2);
+   p('M165 86L190 53L214 46L228 58L203 79L194 224L204 241L182 250L162 233L173 218L181 93Z','#35384d','#826d76',1.25);
+   p('M168 87L191 56L215 48M184 95L176 215L166 233L183 246M193 223L206 240M199 99L190 214',null,'#cc9b758e',1.1);
+   p('M208 97L226 89L218 211L200 222ZM236 88L258 78L247 217L225 226Z','#18243b','#40506a',.8);
+   p('M179 100l10 9-9 22-7-12z','#936b66','#dfab80',.95);
+   p('M169 167l20-9-1 27-20 7ZM165 201l20-9-1 8-19 8Z','#303e55','#ac8769',.7);
+   p('M210 53L232 32L277 20L286 38L238 45L220 59Z',grad(202,33,292,43,[[0,'#6b5666'],[.42,'#c2997c'],[1,'#263752']]),'#a98272',.85);
+   p('M235 253L270 226L324 232V320H192L193 290Z','#111c30','#465873',1.2);
+   p('M257 259L281 247L316 252M231 286L277 264L311 262',null,'#567489',1.1);
+   g.restore();
+ }
+ // Thin floor planes converge toward the bay; the area under the prize stays dark.
+ p('M224 250Q320 233 416 250L533 320H107Z',grad(320,236,320,320,[[0,'#262c47'],[.55,'#181e36'],[1,'#0b1121']]),'#605270',1.25);
+ p('M196 289L444 289M222 272L418 272M158 309H492M259 247L219 319M381 247L421 319M301 242L293 319M339 242L347 319',null,'#7264826c',.7);
+ p('M138 315H502M216 280H424',null,'#c295735c',1.1);
+ // Directional light and a soft waterline, no glare on the gun.
+ p('M136 0L211 0L350 271L285 284Z',grad(130,0,313,282,[[0,'#80b8d442'],[.45,'#6688b527'],[1,'#5878b300']]));
+ p('M414 0L442 0L345 281L317 275Z',grad(448,0,335,277,[[0,'#ffd4a627'],[1,'#edac7400']]));
+ p('M0 267L32 245 70 257 91 244 117 268 140 270 151 289 175 294 189 320H0ZM640 267L608 245 570 257 549 244 523 268 500 270 489 289 465 294 451 320H640Z','#0b1425','#3f4b65',1);
+ const vignette=g.createRadialGradient(322,152,136,322,152,347);
+ vignette.addColorStop(0,'#070b1900');vignette.addColorStop(1,'#070b19bf');
+ g.fillStyle=vignette;g.fillRect(0,0,640,320);
+ g.restore();
+}
+
+let eclipseVaultArt=null;
+function drawBack(t){
+ if(!eclipseVaultArt){
+   eclipseVaultArt=document.createElement('canvas');eclipseVaultArt.width=640;eclipseVaultArt.height=320;
+   paintEclipseVault(eclipseVaultArt.getContext('2d'));
+ }
+ c.drawImage(eclipseVaultArt,0,0);
+ const u=reduced?0:t;
+ for(let i=0;i<27;i++){
+   const y=(rand(i+645)*320-(u*(3+rand(i+172)*3))%320+320)%320;
+   const x=rand(i+32)*640+Math.sin(u*.7+i)*4;
+   dot(x,y,rand(i+171)*1.18+.32,i%5===0?gold:'#b7e8ff',.16+rand(i+776)*.31);
+ }
+ for(let i=0;i<3;i++){
+   const n=Math.sin(u*.43+i)*7;
+   line('M4 '+(266+i*11)+' Q164 '+(311-i*15+n)+' 320 '+(269+i*4)+' T642 '+(280+i*6),'#91c8de',.85,.14-i*.024);
+ }
+}
+function original(){const ink='#2b1e32';shape('M3 -5 L14 -12 L19 -5 M3 5 L14 12 L19 5','#fbbf24',ink,1.8);rr(0,-5.5,28,11,4,'#fff',ink,1.8);rr(12,-3,15,6,2,'#38bdf8');dot(7,0,4.4,ink);dot(7,0,3.5,'#fde047')}
+function model(t,mode,p){
+ const charge=mode==='charge'?Math.sin(Math.PI*p):0, recoil=mode==='shot'?Math.max(0,1-p*6):0, check=mode==='inspect'?Math.sin(Math.PI*p):0;
+ c.save();c.translate(170-9*recoil,158+(!reduced&&!base ? .65*Math.sin(t*1.7) : 0));c.rotate((-5+check*5)*Math.PI/180);c.scale(5.7*(1-.08*check),5.7);c.lineJoin=c.lineCap='round';
+ if(base){original();c.restore();return}
+ for(const side of [-1,1]){
+  c.save();c.scale(1,side);c.translate(0,.35*charge);
+  shape('M3 4.7 Q8 8.5 14 12 Q17 10.3 19 4.9 Q11 6 3 4.7Z',grad(4,4,17,12,[[0,'#102131'],[.38,'#285779'],[.75,'#31306a'],[1,'#5494be']]),'#0c1727',.67);
+  line('M5.5 6 Q10.3 10 14 11.55 Q16.3 9.5 18.65 5.9',gold,.30,.70+charge*.3);
+  line('M9 6.6 Q11.1 8.5 14.8 9.85 M11 6.3 Q13.1 8.1 15.9 8.6 M13.5 6 Q15 7.25 17 7.55',ice,.23,.42+charge*.48);
+  if(charge>0){const px=lerp(14.3,7,p);dot(px,lerp(10.8,5.2,p),.31,gold,charge);glow(px,lerp(10.8,5.2,p),2,ice,charge*.53)}
+  c.restore()
+ }
+ rr(0,-5.5,28,11,4,grad(3,-6,10,8,[[0,'#819fb9'],[.17,'#23445f'],[.39,'#2f4a73'],[.56,'#101e39'],[.80,'#171b3f'],[1,'#77b8bd']]),'#081322',.79);
+ rr(.64,-4.9,26.72,9.8,3.6,null,'#6086a1',.14);
+ line('M2.25 -4 Q4.6 -5.0 11.5 -4.7 M12.5 -4.7 L24.5 -4.7 Q26.2 -4.3 26.8 -3.1 M2.6 3.7 Q5 4.6 11.7 4.6 M13 4.65 L23.4 4.6 Q25.7 4.45 26.7 3.3',gold,.23,.78);
+ line('M2.4 -3.48 Q4 -4.33 6.4 -4.27 M14 3.62 L23.7 3.57',lilac,.20,.65);
+ rr(11.85,-3.15,15.15,6.30,2.0,'#0a1830','#536b8d',.38);
+ const panel=grad(12,-3,17,3,[[0,'#153e5a'],[.4,'#31718e'],[.58,'#274a73'],[1,'#1b2b4d']]);rr(12.15,-2.85,14.56,5.7,1.8,panel);
+ for(let i=0;i<4;i++){const d=.29*Math.sin(reduced?0:t*1.9+i);line('M12.9 '+(-1.64+i*.81)+' Q17 '+(-2.51+i*.81+d)+' 20.5 '+(-1.5+i*.81+d)+' T25.95 '+(-1.24+i*.81),i===1?ice:(i===2?lilac:'#6aadc8'),i===1?.22:.13,.43+.15*Math.sin(t*1.7+i)+charge*.23)}
+ shape('M25.1 -2.2 L26.1 -2.2 L26.1 2.2 L25.1 2.2 L25.5 0Z','#92c1c9','#111e36',.18);
+ dot(7,0,4.64,'#101626');dot(7,0,4.49,'#7c6958');dot(7,0,4.17,'#1c2847');dot(7,0,3.72,'#131931');
+ glow(6.3,-.4,3.6,'#5b5bc6',.51);glow(7.6,1.2,2.5,'#127d96',.45);
+ const phase=reduced?-.9:t*.79;arc(7,0,3.62,phase,phase+4.77,gold,.27,.89);arc(7,0,3.17,phase+.20,phase+1.2,ice,.12,.57);
+ line('M4.5 1.8 Q6.7 2.6 8.9 1.98',lilac,.14,.57);
+ if(check>.06){
+  c.save();c.translate(7.0+lerp(-.7,.65,p),-.12);c.rotate(-.13);c.scale(.95,.95);c.globalAlpha=clamp(check*1.42);
+  shape('M-2.65 .12 Q-2.22-1.02 -.92-.98 Q.58-1.01 1.32-.19 Q1.61.1 1.86-.22 Q2.45-.82 2.84-.66 Q2.72.02 2.08.27 Q2.66.52 2.75.94 Q2.09.94 1.67.69 Q1.32.51.68.6 Q.34 1.18 -.42 1.18 Q-.21.89 -.22.65 Q-1.31.87 -2.19.6 Q-2.51.51-2.65.12Z','#6be3f2');
+  dot(-1.85,.06,.09,'#0a233d');c.restore();
+ }else{const angle=phase+2.7;star(7+3.57*Math.cos(angle),3.57*Math.sin(angle),.46,gold,.84)}
+ c.restore();
+}
+function ribbons(mode,p,t){
+ if(mode==='charge'){
+  const open=Math.sin(Math.PI*p), a=open*(reduced?.66:1);
+  for(let side of [-1,1]){
+   for(let i=0;i<3;i++){const x=235+i*18,y=154+side*(77+i*7),k=224+13*i;line('M'+x+' '+y+' Q'+(k+31)+' '+(y+side*30)+' 210 155',i%2?lilac:ice,1.6-i*.25,a*(.55-i*.095));}
+   for(let i=0;i<9;i++){const n=(p*(reduced?1:2)+i/9)%1,x=lerp(281-35*rand(i+41),210,n),y=lerp(155+side*(94-43*rand(i+136)),155,n);star(x,y,1.5+rand(i+42)*2,gold,a*(1-n));}
+  }
+ }else if(mode==='shot'){
+  const u=clamp(p*2.3),f=clamp((1-p)*2.1), glyph=clamp(1-p*1.24);
+  for(let j=-1;j<=1;j++){
+   const dy=j*64,x=lerp(326,582,u),y=145+dy*u;const bx=lerp(326,x,.25), by=lerp(145,y,.25), bend=dy*.8;
+   line('M326 145 Q'+bx+' '+(by+bend/5)+' '+x+' '+y,j===0?'#de9b52':j<0?'#5979ee':'#3496af',j===0?7:6,f*.24);
+   line('M326 145 Q'+bx+' '+(by+bend/5)+' '+x+' '+y,j===0?gold:j<0?lilac:ice,j===0?2.8:2,f*.80);
+   c.save();c.translate(x,y);c.scale(.65,1);arc(0,0,7+20*glyph,-1.3,1.3,j===0?gold:j<0?lilac:ice,2.1,f*.80);arc(-9,0,9+14*glyph,-1.35,1.32,ice,1.1,f*.47);c.restore();
+   if(!reduced)for(let i=0;i<8;i++){const k=rand(i+47+j*13);star(lerp(326,x,k),lerp(145,y,k)+(rand(i+97)-.5)*17,1.5+rand(i+38)*2,j===0?gold:ice,f*(.13+.52*k));}
+  }
+  glow(327,145,45,gold,(1-u)*.2);
+ }else if(mode==='return'){
+  const eta=1-p;
+  c.save();c.translate(539,158);c.scale(.9,.55);
+  for(let i=0;i<3;i++){const q=clamp(p*1.65-i*.17), r=17+43*q;arc(0,0,r,0,Math.PI*2,i===1?gold:ice,i===1?1.65:2.2,clamp(1-q)*.65)}
+  c.restore();
+  line('M538 156 Q415 266 210 156',ice,1.05,Math.sin(Math.PI*p)*.40);
+  const max=reduced?5:16;for(let i=0;i<max;i++){const j=clamp(p*1.54-i/(max*1.6));if(j>0&&j<1){const x=lerp(538,210,j),y=158+81*Math.sin(Math.PI*j)+(rand(i+23)-.5)*16*Math.sin(Math.PI*j);star(x,y,1.7+rand(i+17)*2.1,i%5===0?gold:ice,Math.sin(Math.PI*j)*.85);}}
+  if(p>.58)glow(210,155,40,ice,Math.sin(Math.PI*clamp((p-.54)/.46))*.26);
+ }else if(mode==='inspect'){
+  const a=Math.sin(Math.PI*p);arc(207,155,47,3.7,6.1,lilac,1,a*.45);arc(207,155,53,.30,2.4,ice,1,a*.34);
+  for(let i=0;i<4;i++)star(203+64*Math.cos(t*.87+i*1.57),153+51*Math.sin(t*.87+i*1.57),2.4,gold,a*.59);
+ }
+}
+function modeAt(s){
+ if(sel!=='auto'){const len=spans[order.indexOf(sel)];return [sel,sel==='idle'?0:clamp(s/len)]}
+ let k=s%spans.reduce((a,b)=>a+b,0);for(let i=0;i<order.length;i++){if(k<spans[i])return [order[i],k/spans[i]];k-=spans[i]}return ['idle',0];
+}
+function render(dt,snapshot=false){
+ let [mode,p]=modeAt(dt);
+ if(!snapshot&&reduced&&sel==='auto'){mode='idle';p=0}
+ if(!snapshot&&reduced&&mode!=='idle')p={charge:.50,shot:.43,return:.53,inspect:.52}[mode];
+ const token=(base?'base':sel==='reveal'?'reveal':sel==='pull'?'pull':sel==='layers'?'layers':mode);
+ if(token!==caption&&!snapshot){caption=token;const d=base?['游戏原版','白金主炮身、上下金翼、蓝色长条和金色圆核。再次点击，回到深海日蚀。']:token==='reveal'?[revealKind+' · '+winningsText[0],winningsText[1]]:token==='layers'?LAYERS[currentTier()]:token==='pull'?['深海打捞','普通品和皮肤都按实际抽到的顺序开封。']:names[mode];nameEl.textContent=d[0];desc.textContent=d[1]}
+ const rt=snapshot?dt:reduced?0:dt;
+ const a=vw/640,b=vh/320;
+ c.setTransform(a,0,0,b,0,0);c.globalAlpha=1;c.lineJoin=c.lineCap='round';
+ if(!base&&sel==='layers'){drawBack(rt);paintConstellation(currentTier(),rt);return;}
+ if(!base&&sel==='pull'){drawBatch(Math.max(0,(now-viewStart)/1000));return;}
+ if(!base&&sel==='reveal'){const d=manualDone||reduced?revealLen:Math.min(revealLen,(now-viewStart)/1000);renderCeremony(d);if(d>=revealLen&&playing)closeReveal();return;} drawBack(rt);
+ if(!base&&(mode==='charge'||mode==='return'))ribbons(mode,p,rt);
+ model(rt,mode,p);
+ if(!base&&(mode==='shot'||mode==='inspect'))ribbons(mode,p,rt);
+ if(!base&&mode==='idle')arc(210,155,34,-1.2,-.15,gold,.7,.24);
+}
+function resize(){const r=cv.getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1);if(r.width<1||r.height<1)return;vw=cv.width=Math.round(r.width*d);vh=cv.height=Math.round(r.height*d)}
+function loop(t){now=t;render((t-start)/1000);requestAnimationFrame(loop)}
+const modeButtons=[...document.querySelectorAll('[data-mode]')], baseButton=document.getElementById('base'), reducedButton=document.getElementById('reduced');
+function sync(){
+ if(reduced&&sel==='auto')sel='idle';
+ for(const b of modeButtons){b.setAttribute('aria-pressed',String(!base&&sel===b.dataset.mode));b.disabled=drawPending()||(b.dataset.mode==='auto'&&reduced)}
+ baseButton.disabled=drawPending();for(let i=1;i<=4;i++)byId('const'+i).disabled=drawPending();byId('followOwn').disabled=drawPending();
+ baseButton.setAttribute('aria-pressed',String(base));baseButton.textContent=base?'回到深海日蚀':'看游戏原版';
+ reducedButton.setAttribute('aria-pressed',String(reduced));reducedButton.textContent=reduced?'低动效：开':'低动效：关';
+}
+for(const b of modeButtons)b.addEventListener('click',()=>{if(drawPending())return;closeReveal();sel=b.dataset.mode;base=false;start=performance.now();sync()});
+baseButton.addEventListener('click',()=>{if(drawPending())return;closeReveal();base=!base;sync()});
+reducedButton.addEventListener('click',()=>{manual=true;reduced=!reduced;sync()});
+mq.addEventListener('change',e=>{if(!manual){reduced=e.matches;sync()}});
+
+const items=[
+ {label:'磨花的潜水徽章',tier:'scrap',kind:'白 · 小藏品',icon:'coin'},
+ {label:'裂纹寄居蟹壳',tier:'scrap',kind:'白 · 小藏品',icon:'shell'},
+ {label:'褪色船票',tier:'scrap',kind:'白 · 小藏品',icon:'ticket'},
+ {label:'止血贴',tier:'med',kind:'蓝 · 基础药品',icon:'patch'},
+ {label:'淡盐补给液',tier:'med',kind:'蓝 · 基础药品',icon:'bottle'},
+ {label:'夜光鱼灯',tier:'nice',kind:'紫 · 非卖摆件',icon:'lamp'},
+ {label:'深海日蚀',tier:'skin',kind:'金 · 限定皮肤',icon:'crown'}
+];
+const icons={
+ coin:'<circle cx="12" cy="12" r="9"/><path d="M12 5v14m-7-7h14m-10 3 6-6"/>',
+ shell:'<path d="M4 19C1 8 9 2 16 5c8 3 6 14-2 15-5 .8-8-3.7-5-7 2-2 5-.9 5.5 1"/><path d="m4 19 5 2"/>',
+ ticket:'<path d="M4 5h16v4c-4 0-4 5 0 5v5H4v-5c4 0 4-5 0-5z"/><path d="M13 8v1m0 3v1m0 3v1"/>',
+ patch:'<path d="m6 6 3-2 11 10-1 4-4 2L4 10Z"/><path d="m13 9-3 6m-1-3 6 2"/>',
+ bottle:'<path d="M9 3h6v4l3 3v9c0 1-.8 2-2 2H8c-1.2 0-2-1-2-2v-9l3-3Zm-2 10h10M9 6h6"/>',
+ lamp:'<path d="M2 13c6-8 14-8 20 0-6 8-14 8-20 0ZM12 7l2-4h4m-9 8v4m6-4v4"/><circle cx="19" cy="3" r="1"/>',
+ crown:'<path d="m3 7 5 4 4-7 4 7 5-4-2 11H5ZM6 21h12"/>',
+ crate:'<path d="m3 7 9-4 9 4v10l-9 4-9-4Zm0 0 9 4 9-4m-9 4v10"/>'
+};
+const tint={scrap:'#d8e7ef',med:'#60bfff',nice:'#b189ff',skin:'#ffcb72'};
+
+const lootVisual={
+ coin:['#b4ba95','#6f7855','#282f2d','M4 8Q9 2 17 5L20 10L18 18L10 21L5 18Z','M7 10l4-2 1-3 2 4 3 1-2 2 1 4-4-2-4 2 1-4ZM8 18l2-1m5 1 2-2'],
+ shell:['#e0b5a5','#ac6e78','#33283e','M3 17Q0 10 6 5Q10 1 17 4Q23 7 22 13Q21 20 12 21Q9 21 6 19L3 21Z','M5 15Q2 9 8 6Q14 3 18 7Q22 12 17 16Q13 19 9 16Q6 13 9 10Q12 7 15 10Q17 12 14 13M5 18l4-2'],
+ ticket:['#ecd0ae','#a57a55','#413251','M5 3L20 6L19 10Q15 10 17 13L19 14L17 21L3 18L4 14Q8 14 7 11L4 9Z','M10 6l-2 11m3-7 5 1m-5 2 4 1m-5 1 4 1'],
+ patch:['#d7eff6','#639cb6','#193653','M3 14L14 3Q16 2 18 4L21 7Q22 9 20 11L10 21Q8 23 6 21L3 18Q1 16 3 14Z','M8 10l7 6m-5-2 4-4m-3-1 4 4M5 16l1 1m1 1 1 1m8-14 1 1m1 1 1 1'],
+ bottle:['#98f2f0','#407eaa','#122e4d','M8 2H16V6L19 10L18 20Q16 22 12 22Q8 22 6 20L5 10L8 6Z','M7 14Q11 11 17 14V19Q13 21 8 19ZM8 5h8m-8 4v3m2-3v2'],
+ lamp:['#d9c8ff','#604fac','#1f244b','M3 12Q6 5 14 7Q18 8 19 10L22 7L22 17L18 14Q13 19 8 17Q5 16 3 12Z','M12 7Q12 3 16 3m-9 8 1 2m3-3 1 4m3-4 1 3'],
+ crown:['#fff0af','#c88a52','#273758','M2 6L7 11L12 3L17 11L22 6L19 19H5Z','M6 17l3-6 3 4 3-4 3 6M6 20h12'],
+ crate:['#7fa6c2','#41617d','#18293c','M3 7l9-4 9 4v10l-9 4-9-4Z','M3 7l9 4 9-4m-9 4v10']
+};
+function iconSvg(k){
+ const [light,mid,dark,body,etch]=lootVisual[k]||lootVisual.crate;
+ return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+body+'" transform="translate(0 1)" fill="#040c19" stroke="#040c19" stroke-width="1.6"/><path d="'+body+'" fill="'+mid+'" stroke="'+light+'" stroke-width="1.02" stroke-linejoin="round"/><path d="'+etch+'" fill="none" stroke="'+dark+'" stroke-width="1.04" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 7 8 5m7 13 3-2" stroke="'+light+'" opacity=".57" stroke-width=".8" stroke-linecap="round"/></svg>';
+}
+function relicIcon(k,x,y,size=34){
+ const [light,mid,dark,d,e]=lootVisual[k]||lootVisual.crate;
+ c.save();c.translate(x-size*.5,y-size*.5);c.scale(size/24,size/24);c.lineJoin=c.lineCap='round';
+ c.save();c.translate(0,1.15);shape(d,'#051322','#081425',1.5);c.restore();
+ shape(d,grad(3,1,20,22,[[0,light],[.43,mid],[1,dark]]),light,.82);
+ line(e,dark,1.17,.94);line('M5 7 8 5m7 13 3-2',light,.75,.60);
+ c.restore();
+}
+const chestColors={
+ scrap:{edge:'#d8e7ef',flash:'#eefaff',body:'#5b7082',smoke:'#acbacc',mark:1},
+ med:{edge:'#60bfff',flash:'#b9f0ff',body:'#2c6fa3',smoke:'#53aaff',mark:2},
+ nice:{edge:'#b189ff',flash:'#e7cdff',body:'#5f3c9f',smoke:'#ad75ff',mark:3},
+ skin:{edge:'#ffcb72',flash:'#fff1b8',body:'#9b6430',smoke:'#ffba60',mark:4}
+};
+function lootTier(items){
+ const ranks=['scrap','med','nice','skin'];
+ return ranks[items.reduce((n,x)=>Math.max(n,ranks.indexOf(x.tier)),0)];
+}
+function salvageLift(climb,d,x0,y0,tier='scrap'){
+ const f=chestColors[tier]||chestColors.scrap;
+ const q=clamp((climb-.03)/.97),lift=1-(1-q)**2.7;
+ const cx=x0,cy=y0+108*(1-lift)-6*lift;
+ const seam=clamp((climb-.26)/.31),swing=clamp((climb-.48)/.40);
+ const open=swing*swing*(3-2*swing),rise=36*open;
+ c.save();c.translate(cx,cy);c.rotate(.019*Math.sin(d*4)*(1-open)*q);
+ // A leak travels along the lid seam. Grade coloration precedes the lid opening.
+ glow(0,-8,63+50*open,f.smoke,(f.mark===1?.37:.55)*seam);
+ if(open>0){
+   const cone=c.createLinearGradient(0,-17,0,-142);
+   cone.addColorStop(0,f.flash+'d0');cone.addColorStop(.18,f.edge+'bb');cone.addColorStop(.56,f.smoke+'44');cone.addColorStop(1,f.smoke+'00');
+   const spread=27+f.mark*13;
+   pLoot('M-48-9 L'+(-spread-27)+' -145 L'+(spread+27)+' -145 L49-9Z',cone);
+   for(let i=0;i<f.mark+1;i++){
+     const lane=(i-f.mark*.5),w=13+4*(i%2),bx=lane*18;
+     pLoot('M'+(bx-4)+' -10 L'+(lane*spread-w)+' -135 L'+(lane*spread+w)+' -135 L'+(bx+4)+' -10Z',cone);
+   }
+   for(let i=0;i<8+f.mark*3;i++){
+     const u=((d*(.59+.14*rand(49+i))+rand(19+i)))%1;
+     const x=(rand(i+44)-.5)*(64+u*142),y=-18-u*113;
+     if(f.mark>=3&&i%3===0)star(x,y,1.7+rand(i+42)*2.2,f.flash,.73*open*(1-u));
+     else dot(x,y,.8+rand(i+57)*1.44,f.edge,.74*open*(1-u));
+   }
+   if(f.mark>=2){
+     for(let j=0;j<f.mark-1;j++){
+       const ex=31+15*j;
+       c.save();c.translate(0,-32-12*j);c.scale(1,.36);
+       arc(0,0,ex,-2.86,-.25,f.edge,1.24,open*(.66-j*.12));c.restore();
+     }
+   }
+ }
+ for(let j=0;j<4;j++){const y=-62-j*18-rise;line('M-10 '+(y+14)+'l21-9 m-21 0 21 10','#8a9abd',1.65,.64);}
+ line('M0 '+(-142-rise)+' L0 '+(-37-rise),'#8ca8bc',2.5,.77);
+ line('M-30 '+(-15-rise)+' L0 '+(-48-rise)+' L31 '+(-15-rise),'#d2b58c',1.5,.67);
+ // The dark open cavity, raised rear lid, and foreground brass sill are separate layers.
+ shape('M-82-4L-46-30L48-30L80-4L72 43L-72 43Z',grad(-60,-35,63,46,[[0,'#222944'],[.42,'#34304a'],[.75,'#292842'],[1,'#151b30']]),'#0a1426',3.5);
+ shape('M-78-3L-45-25L46-25L77-3L43 7H-43Z','#0a1021','#775e78',1.52);
+ const pool=grad(0,-26,0,10,[[0,'#111930'],[.32,f.body],[.81,f.edge],[1,f.flash]]);
+ c.save();c.globalAlpha=.23+.77*seam;
+ pLoot('M-69-3L-42-22L43-22L67-3L38 4H-40Z',pool,f.edge,1.25);
+ glow(0,-9,32,f.flash,.42*seam);c.restore();
+ c.save();c.translate(0,-rise);
+ shape('M-80-7L-47-36L49-36L78-7L65 0H-68Z',grad(-34,-38,35,4,[[0,'#303b57'],[.5,'#44516a'],[1,'#2d3047']]),'#8d7b91',1.7);
+ shape('M-55-12L-34-30H36L55-12Z','#242d43','#a48a86',1.1);
+ line('M-69-8H70',f.edge,2.2,seam*.9);
+ c.restore();
+ rr(-79,-2,158,8,3,'#6a616f','#332d44',1.35);
+ line('M-69 39L-65 10 M69 39L65 10 M-55 32H55','#c8a37e',2.05,.77);
+ rr(-20,5,40,22,5,'#25273e','#a98c7e',1.55);
+ liftLocks(0,15,clamp((climb-.38)/.28));
+ for(let i=0;i<f.mark;i++){
+   const x=(i-(f.mark-1)/2)*9;
+   shape('M'+x+' 10l3.5 5-3.5 5-3.5-5Z',f.edge,'#17182b',.65);
+ }
+ c.restore();
+ function pLoot(path,fill,stroke,w){shape(path,fill,stroke,w);}
+}
+function voidBackdrop(t){ 
+ if(t<.12||t>.78)return;
+ const a=Math.min(clamp((t-.12)/.22),clamp((.78-t)/.2));
+ c.save();c.globalAlpha=a*.37;
+ for(let i=0;i<6;i++)line('M'+(i*117-65)+' -12 L'+(i*66+112)+' 204 L'+(i*94+78)+' 323',i%2?lilac:ice,2.6-i*.23,.11+i*.026);
+ for(const side of [-1,1]){
+  c.save();c.translate(320,158);c.scale(side,1);
+  shape('M0-156L53-132L109-143L162-107L203-89L222-42L287-14L319 0L319-156Z','#10172f','#8196bc',1);
+  shape('M0 156L62 128L111 141L158 120L195 79L245 85L319 47L319 156Z','#17243b','#5a668c',1);
+  c.restore();
+ }c.restore();
+}
+
+function smallReward(roll=Math.random){
+ const v=roll(), sub=roll();
+ return v<.64?items[Math.min(2,Math.floor(sub*3))]:v<.94?items[3+Math.min(1,Math.floor(sub*2))]:items[5];
+}
+
+const DRAW_COST=100000,DRAW_P=.004,DRAW_LIMIT=400,DRAW_FUNDS=DRAW_COST*DRAW_LIMIT*4, winningsText=['06 · 鲸冠破晓','双鲸在星核两侧合围，暗月合拢；金边裂开后，终焉星炮从环中浮出来。'];
+let lot={funds:0,attempts:0,copies:0},playing=false,manualDone=false,lotMessage='',viewStart=0,revealKind='';
+const linkedEclipse=parent!==window;
+let official={open:false,authenticated:false,tickets:0,copies:0,pity:0};
+let officialBusy=false;
+lot={funds:0,attempts:0,copies:0};
+const resultItems={tide_glass:0,silt_ring:1,shell_stub:2,gel:3,foam:4,lamp:5};
+addEventListener('message',e=>{
+ if(e.source!==parent)return;
+ const m=e.data;
+ if(m?.type==='official-eclipse-state'){
+   official=m.state;
+   if(!drawPending()){lot.copies=official.copies||0;lot.attempts=official.pity||0;}
+   if(!official.authenticated)lotMessage=official.open?'登录后可在游戏邮箱领取 30 抽。':'';
+   if(!official.open)lotMessage='卡池未开放或已结束。';
+   updateLottery();
+ }else if(m?.type==='official-eclipse-receipt'){
+   officialBusy=false;
+   if(m.error){lotMessage=String(m.error);updateLottery();return;}
+   official=m.state;
+   const d=m.draw, results=d.results.map(r=>items[r.type==='skin'?6:resultItems[r.id]]).filter(Boolean);
+   if(!results.length){updateLottery();return;}
+   lot.attempts=official.pity;
+   previewTier=null;
+   lotMessage='获得 '+results.length+' 件奖励 · 用券 '+d.spentTickets+' 张'+(d.spentCoins?' · '+how(d.spentCoins)+' 金币':'');
+   launchBatch(results,official.copies);
+ }
+});
+let drawSerial=0,eclipseHidden=false;
+if(linkedEclipse){
+ byEclipseHideReset();
+ window.addEventListener('message',e=>{
+  if(e.source!==parent||e.data?.type!=='eclipse-panel-visible')return;
+  eclipseHidden=e.data.visible!==true;
+  if(eclipseHidden){keys.clear();pointers.clear();}
+ });
+}
+let eclipseWearState={owned:0,equipped:false};
+function updateEclipseWear(){
+ const btn=document.getElementById('eventWearEclipse'),status=document.getElementById('eventWearState');
+ if(!btn||!status)return;
+ btn.hidden=!linkedEclipse;btn.disabled=!eclipseWearState.owned||drawPending();
+ btn.textContent=!eclipseWearState.owned?'未获得':eclipseWearState.equipped?'脱下':'穿戴';
+ btn.setAttribute('aria-pressed',String(eclipseWearState.equipped));
+ status.textContent=eclipseWearState.equipped?'已穿戴 · 终焉星炮':'终焉星炮外观';
+}
+if(linkedEclipse){
+ document.getElementById('eventWearEclipse').addEventListener('click',()=>parent.postMessage({type:'eclipse-wear-toggle'},'*'));
+ window.addEventListener('message',e=>{
+  if(e.source!==parent||e.data?.type!=='eclipse-wear-state')return;
+  eclipseWearState={owned:e.data.owned,equipped:e.data.equipped};
+  updateEclipseWear();
+ });
+ parent.postMessage({type:'eclipse-wear-ready'},'*');
+}
+function byEclipseHideReset(){document.getElementById('lotReset').hidden=true;}
+
+function how(x){return x.toLocaleString('zh-CN')}
+const byId=s=>document.getElementById(s);
+const drawControls=['draw1','draw10'];
+
+const LAYERS=[
+ ['游戏原版','还没有抽到皮肤。四档都可免费预览。'],
+ ['C1 · 星核初醒','解锁皮肤本体，黑珍珠里旋转一道细金日冕。'],
+ ['C2 · 潮翼流光','双翼出现珠母脉络，潮光由翼根流向翼尖。'],
+ ['C3 · 双鲸回迹','蓝紫鲸影绕过炮身，留下交错的发光尾迹。'],
+ ['C4 · 黑日鲸冕','保留前三层，另加黑日环和四片金色断冠。']
+];
+let previewTier=4;
+function currentTier(){return previewTier??lot.copies}
+function paintConstellation(tier,t){
+ if(tier<1){c.save();c.translate(227,156);c.scale(6.6,6.6);original();c.restore();return;}
+ const rt=reduced?.8:t,w=.5+.5*Math.sin(rt*1.9);
+ if(tier>=4){
+  glow(326,154,129,'#d79d70',.23);dot(326,155,82,'#0a1226',.88);
+  c.save();c.translate(326,154);c.rotate(rt*.14);
+  for(let i=0;i<4;i++){c.rotate(Math.PI/2);
+    shape('M26-101 Q57-91 74-65L66-69Q51-79 31-82L14-95Z',grad(15,-105,77,-68,[[0,'#765664'],[.54,'#ffe19a'],[1,'#3b3a53']]),'#ebba77',1.12);
+    arc(0,0,93,-1.88,-1.29,gold,1.26,.81);arc(0,0,102,-1.91,-1.22,ice,1,.52);star(-10,-92,3.2,gold,.9);
+  } c.restore();
+ }
+ if(tier>=3){
+  for(const side of [-1,1]){
+   const y=154+side*(59+10*Math.sin(rt*1.4)),x=326+side*(134+12*Math.cos(rt*1.3));
+   line('M'+x+' '+y+' Q'+(x+side*48)+' '+(y+side*34)+' '+(x+side*110)+' '+(y+side*23),side<0?ice:lilac,2.3,.59);
+   line('M'+(x+side*13)+' '+(y+side*8)+' Q'+(x+side*65)+' '+(y+side*36)+' '+(x+side*126)+' '+(y+side*13),side<0?lilac:ice,1.0,.36);
+   whaleSilhouette(x,y,.58,side,.92);
+  }
+ }
+ c.save();c.translate(34,-31);c.scale(1.22,1.22);model(rt,'idle',0);c.restore();
+ if(tier>=2){
+  const shift=w*14;
+  for(const side of [-1,1]){c.save();c.translate(333,157);c.rotate(-.09);c.scale(1,side);
+   line('M-30 32Q-10 47 14 65Q30 52 42 28',side<0?ice:lilac,2.2,.77);
+   line('M-16 34Q1 47 14 52Q25 44 34 33',gold,.9,.68);
+   glow(8+shift,62-shift,17,side<0?ice:lilac,.73);star(8+shift,62-shift,3.2,ice,.89);c.restore();
+  }
+ }
+ glow(285,159,35,gold,.18+.2*w);arc(285,159,28,-.58+rt*.74,1.78+rt*.74,gold,1.4,.71);
+}
+function updateStars(){
+ const level=currentTier();
+ byId('ownStatus').textContent='持有 '+lot.copies+' / 4';
+ byId('constStatus').textContent=(previewTier===null?'':'预览 · ')+LAYERS[level][0];
+ for(let i=1;i<=4;i++){const el=byId('const'+i);el.setAttribute('aria-pressed',String(previewTier===i));el.setAttribute('data-owned',String(lot.copies>=i));}
+}
+function showLayer(tier){
+ if(drawPending())return;if(playing)closeReveal();previewTier=tier;base=false;sel='layers';caption='';start=performance.now();sync();updateStars();
+ 
+}
+for(let i=1;i<=4;i++) byId('const'+i).addEventListener('click',()=>showLayer(i));
+byId('followOwn').addEventListener('click',()=>showLayer(null));
+
+
+function drawPending(){return !!batch&&!batch.end;}
+function updateSkip(){
+ const skip=byId('stageSkip');
+ const may=!!batch&&!batch.end&&!batch.skinStage&&!reduced;
+ skip.disabled=!may;
+ skip.hidden=!may;
+ byId('skipHint').textContent=batch?.skinStage&&!batch.end?'皮肤演出播放中':may?'':'';
+}
+function skipOrdinary(){
+ if(!drawPending()||batch.skinStage||reduced)return;
+ if(batch.results.at(-1)?.tier==='skin')beginSkin();else endBatch();
+}
+function beginSkin(){
+ if(!drawPending()||batch.skinStage)return;
+ batch.skinStage=true;batch.skinAt=null;batch.shortReveal=reduced;batch.shortAt=null;
+ setResult('skin',batch.results.length-1);
+ updateLottery();sync();
+}
+function drawUnskippable(){
+ const b=batch;
+ if(b.skinAt===null)b.skinAt=now;
+ if(reduced&&!b.shortReveal){b.shortReveal=true;b.shortAt=now;}
+ if(b.shortReveal){
+  if(b.shortAt===null)b.shortAt=now;
+  const span=Math.max(0,now-b.shortAt);
+  drawBack(0);paintConstellation(b.nextCopies,0);
+  if(span>=1080)endBatch();
+  return;
+ }
+ const dt=Math.max(0,(now-b.skinAt)/1000);
+ if(dt>=revealLen){endBatch();renderCeremony(revealLen);return;}
+ renderCeremony(dt);
+}
+
+function updateLottery(){
+ byId('lotBalance').textContent=String(official.tickets||0)+' 张';byId('lotCount').textContent=lot.attempts+' 抽';
+ byId('lotPity').textContent=lot.copies>=4?'四命已满':(DRAW_LIMIT-lot.attempts)+' 抽';
+ byId('lotBar').style.width=(lot.copies>=4?100:lot.attempts/DRAW_LIMIT*100)+'%';
+ for(const id of drawControls) byId(id).disabled=playing||officialBusy||!official.open||!official.authenticated||lot.copies>=4;
+ byId('drawText').textContent=drawPending()?(batch.skinStage?'演出中':'开封中'):lotMessage;updateSkip();byId('showWin').disabled=playing;byId('lotReset').disabled=linkedEclipse||drawPending();
+ updateStars();updateEclipseWear();if(!lotMessage&&!drawPending())byId('drawText').textContent='';
+}
+
+const DESC={
+ intro:'信标扫过黑潮，钢缆把沉箱从深处抬起，双锁扣翻开，气泡往上涌。',
+ cards:'封签按抽取顺序开封。白色抖落浮沙；蓝色展开补给脉冲；紫色浮出灯纹。',
+ finish:'已开完本次的实际抽数。可复查奖品顺序和花费。'
+};
+let batch=null;
+const introEnd=1.28, perCard=.24;
+const cardStart=i=>introEnd+i*perCard;
+function setResult(phase,n){
+ if(!batch){byId('lotResults').hidden=true;byId('stageSkip').disabled=true;return}
+ const b=batch, title=phase==='intro'?'打捞':phase==='cards'?'开封':phase==='skin'?'黑潮断冠':'本次所得';
+ const token=phase+'/'+n;
+ if(b.mark===token)return;
+ b.mark=token; byId('pullTitle').textContent=title;
+ byId('pullCaption').textContent=phase==='skin'?'金色封签已打开，进入皮肤专属演出。':DESC[phase]||'';
+ byId('resultsGrid').innerHTML=b.results.map((item,i)=>{
+  const seen=i<n||phase==='finish';
+  return '<div class="loot-card '+(seen?item.tier:'wait')+'">'+iconSvg(seen?item.icon:'crate')+'<b>'+(seen?item.label:'封签 '+String(i+1).padStart(2,'0'))+'</b><small>'+(seen?item.kind:'未开封')+'</small></div>';
+ }).join('');
+}
+function launchBatch(results,nextCopies){
+ batch={results,serial:++drawSerial,chestTier:lootTier(results),mark:'',duration:cardStart(results.length)+.35,end:false,skinStage:false,nextCopies};
+ base=false;sel='pull';caption='';manualDone=false;viewStart=performance.now();playing=true;
+ byId('lotResults').hidden=false;byId('resultsGrid').setAttribute('aria-busy',String(playing));
+ if(reduced){if(results.at(-1)?.tier==='skin')beginSkin();else endBatch();}else{setResult('intro',0);}
+ if(linkedEclipse&&!batch.end)parent.postMessage({type:'eclipse-draw-opening',seq:batch.serial},'*');
+ sync();updateLottery();
+}
+function endBatch(){
+ if(batch){
+   if(batch.end)return;
+   lot.copies=batch.nextCopies??lot.copies;
+   batch.end=true;setResult('finish',batch.results.length);byId('resultsGrid').setAttribute('aria-busy','false');
+   if(linkedEclipse)parent.postMessage({type:'eclipse-draw-settled'},'*');
+ }
+ playing=false;manualDone=true;updateLottery();sync();
+}
+function drawBatch(d){
+ if(!batch)return;
+ if(batch.end){
+  drawBack(0);if(batch.results.some(item=>item.tier==='skin'))renderCeremony(revealLen);else if(lot.copies>0)paintConstellation(lot.copies,0);else model(0,'idle',0);
+  return;
+ }
+ const skin=batch.results.at(-1)?.tier==='skin';
+ if(batch.skinStage){drawUnskippable();return;}
+ const ordinarySlots=batch.results.length-(skin?1:0);
+ const opened=d<introEnd?0:Math.min(ordinarySlots,Math.floor((d-introEnd)/perCard)+1);
+ if(reduced||d>=batch.duration){if(skin){beginSkin();drawUnskippable();return;}endBatch();drawBack(0);model(0,'idle',0);return;}
+ setResult(d<introEnd?'intro':'cards',opened);
+ drawBack(d*.8);
+ const climb=clamp(d/introEnd), fade=clamp(1-(d-batch.duration+.5)/.5);
+ const x0=320,y0=159, chest=chestColors[batch.chestTier];
+ for(let j=0;j<5;j++){
+  const s=clamp((climb*1.22-j*.12)),r=22+112*s+j*7;
+  c.save();c.translate(x0,y0);c.scale(1,.57);arc(0,0,r,0,Math.PI*1.999,j%2===0?chest.edge:chest.body,j===0?2:1,.34*(1-s*.61)*fade);c.restore();
+ }
+ if(d<introEnd){
+  salvageLift(climb,d,x0,y0,batch.chestTier); c.save();c.globalAlpha=1-clamp((climb-.26)/.35);c.translate(x0,y0-86);c.scale(.59,.59);c.rotate(d*.54);
+  for(let j=0;j<10;j++){const a=j*Math.PI*.2;line('M'+(38*Math.cos(a))+' '+(38*Math.sin(a))+' L'+(49*Math.cos(a))+' '+(49*Math.sin(a)),gold,1,climb*.74)}
+  shape('M0-43L16 -12L44 0L16 12L0 43L-16 12L-44 0L-16-12Z','#1b3b53','#72bbce',2);
+  shape('M0-23L18 0L0 23L-18 0Z','#14263d',gold,1.5);star(0,0,8,gold,climb);
+  c.restore();
+ }else{
+  const layout= Math.min(5,batch.results.length), scale=batch.results.length>5?1:.97;
+  for(let i=0;i<batch.results.length;i++){
+   const row=Math.floor(i/5), index=i%5, ix=320+(index-(layout-1)/2)*79, iy=(batch.results.length>5?123:160)+row*75;
+   const p=clamp((d-cardStart(i))/.37), seen=i<opened,color=seen?tint[batch.results[i].tier]:'#716c92';
+   rr(ix-24,iy-27,48,54,7,seen?'#19253b':'#13182b',color,seen?1.85:1.1);
+   if(seen){glow(ix,iy,25,color,.14);itemAperture(ix,iy-6,batch.results[i],p);relicIcon(batch.results[i].icon,ix,iy-8-7*(1-p),31*(.75+.25*p));if(batch.results[i].tier==='skin')star(ix+15,iy-20,4.5,color,.5+p*.35);}
+   else{shape('M-1 0',null);rr(ix-9,iy-10,18,16,3,'#152c42','#608298',1);}
+   c.save();c.font='600 12px sans-serif';c.fillStyle=color;c.textAlign='center';c.fillText(String(i+1).padStart(2,'0'),ix,iy+15);c.restore();
+  }
+ }
+}
+function renderCeremony(d){
+ renderReveal(d);
+ const t=clamp(d/revealLen);voidBackdrop(t);whaleMist(t);
+ if(t<.20){
+   const slide=clamp(t/.2);
+   for(let from of [-1,1]){
+    c.save();c.translate(320+from*(178-71*slide),153);c.scale(from,1);
+    shape('M34-126 Q60-101 52-65 L90-51 Q60-32 57-2 Q54 30 84 63 L46 57 Q53 88 29 122 L-16 66 Q-53 56-47 21 Q-51-12-32-36 L-48-75 Q-23-57-8-62Z',
+     grad(-46,-110,78,91,[[0,'#10162d'],[.48,'#293456'],[.85,'#101b32'],[1,'#11162c']]),'#504d70',1.5);
+    line('M33-119 Q53-92 44-58 L78-50 Q56-36 48-9 M77 57 L35 48 Q45 85 28 111','#b99772',1.34,slide*.65);
+    c.restore();
+   }
+ }
+ if(t>.28&&t<.73){
+  const a=Math.sin(Math.PI*clamp((t-.28)/.45)), angle=(t-.28)*1.5;
+  c.save();c.translate(320,155);c.rotate(angle);
+  for(let j=0;j<7;j++){
+   const a0=j*.897-.44;
+   const d1=77,d2=106;
+   line('M'+(d1*Math.cos(a0))+' '+(d1*Math.sin(a0))+' L'+(d2*Math.cos(a0+.04))+' '+(d2*Math.sin(a0+.04))+' L'+(d1*Math.cos(a0+.13))+' '+(d1*Math.sin(a0+.13)),
+   j%2?gold:ice,1.3,a*.78);
+  }
+  c.restore();
+ }
+ if(t>.97&&sel==='pull'&&lot.copies>0){drawBack(0);paintConstellation(lot.copies,0);return;}
+ if(t>.55){
+  const a=clamp((t-.55)/.22);for(let i=0;i<4;i++){const b=.09+i*.04;arc(320,152,94+i*9,b,Math.PI-b,i%2?lilac:ice,i===0?1.7:.76,a*.29)}
+  for(const side of [-1,1]){
+    c.save();c.translate(320,153);c.scale(side,1);c.globalAlpha=a*.84;
+    shape('M50 60 Q114 55 144 22 Q132 67 107 79 Q146 69 168 41 Q154 91 91 91 L72 79 Q52 90 38 81Z',
+    grad(46,82,162,44,[[0,'#141e37'],[.51,'#604e62'],[.83,'#706179'],[1,'#b07d62']]),gold,1.03);
+    line('M76 82 Q130 79 155 56 M59 73 Q108 67 132 50','#7ed9de',1,a*.46);c.restore();
+  }
+ coronation(t); c.save();c.font='600 12px sans-serif';c.textAlign='center';c.fillStyle='#edcc92';c.fillText('苍穹鲸皇 · 终焉星炮',320,256);c.restore();
+ }
+}
+
+function doDraw(n){
+ if(playing||officialBusy||!official.authenticated||!official.open||lot.copies>=4||!linkedEclipse)return;
+ officialBusy=true;lotMessage='正在确认抽取…';updateLottery();
+ parent.postMessage({type:'official-eclipse-draw',count:n},'*');
+}
+function startReveal(kind){
+ batch=null;setResult('finish',0);base=false;sel='reveal';caption='';revealKind=kind;manualDone=false;viewStart=performance.now();
+ playing=!reduced;sync();updateLottery();
+}
+function closeReveal(){
+ if(drawPending())return;if(!playing)return;playing=false;manualDone=true;updateLottery();
+}
+byId('draw1').addEventListener('click',()=>doDraw(1));byId('draw10').addEventListener('click',()=>doDraw(10));
+byId('showWin').addEventListener('click',()=>{if(!playing){lotMessage='演出预览';startReveal('演出预览')}});
+byId('stageSkip').addEventListener('click',skipOrdinary);
+function whaleSilhouette(x,y,k,flip,a){
+ c.save();c.translate(x,y);c.scale(k*flip,k);c.globalAlpha=clamp(a);
+ shape('M-50 6 C-54-9-40-23-18-24 C7-25 26-6 37-2 Q46-3 49-14 Q61-22 68-18 Q66-6 53 2 Q66 2 72 15 Q58 16 43 7 Q26 10 14 13 Q3 30-12 26 L-7 17 Q-28 24-44 15 Q-49 12-50 6Z',grad(-45,-23,26,18,[[0,'#255b81'],[.45,'#2e4e75'],[1,'#101d37']]),'#66bbd1',1.05);
+ line('M-45 9 Q-30 18 -8 16 Q17 18 34 6','#93e1e0',1.2,.53);line('M-13 -20 Q5-15 18-5',lilac,1.12,.46);
+ dot(-36,2,1.68,'#dafcfa',.74);c.restore();
+}
+const revealLen=4.35;
+function renderReveal(r){
+ let t=clamp(r/revealLen), done=t>=1, center=320, mid=153;
+ drawBack(r*.44);
+ const veil=clamp(Math.sin(t*Math.PI)*1.3);
+ c.fillStyle='rgba(4, 7, 31, '+(.52*veil)+')';c.fillRect(0,0,640,320);
+ const eclipse=clamp((t-.09)/.38), open=clamp((t-.56)/.30), zoom=1-.11*eclipse+.195*open;
+ const whale=clamp((t-.035)/.52), wingFade=clamp(1-(t-.30)/.36);
+ if(whale>0&&wingFade>0){
+  const w=Math.sin(whale*Math.PI*.5);
+  for(const side of [-1,1]){
+   const xx=center+side*(435-285*w),yy=mid+side*(71-35*w);
+   whaleSilhouette(xx,yy,.92+whale*.20,side,wingFade*.90);
+   line('M'+xx+' '+yy+' Q'+(xx+side*45)+' '+(yy+side*27)+' '+(xx+side*155)+' '+(yy+side*50),ice,1.5,wingFade*.29);
+  }
+ }
+ if(eclipse>0){
+  const rad=66+30*open;
+  glow(center,mid,rad*1.65,gold,.11+open*.21);
+  if(open<.99)dot(center,mid,rad,'#070c20',eclipse*(1-open*.86));
+  for(let j=0;j<3;j++){
+   const spread=j*12,r2=rad+spread+25*open;
+   arc(center,mid,r2,-2.94-1*open,1.69+1.1*open,j===0?gold:j===1?ice:lilac,j===0?2.25:1.35,(j===0?.94:.5)*(1-.30*open)*eclipse);
+  }
+  if(open>.001){
+   for(const side of [-1,1]){
+    c.save();c.translate(center+side*(56+141*open),mid);c.scale(side,1);
+    shape('M0 -78 Q39-43 46 0 Q36 43 0 78 Q9 46 12 5 Q12-41 0-78Z',
+    grad(0,-75,35,70,[[0,'#b46048'],[.48,'#ffdf9b'],[.65,'#8d5e59'],[1,'#4b4989']]),gold,1.15);c.restore();
+   }
+  }
+  for(let i=0;i<(reduced?9:36);i++){
+   const theta=i*2.399+((reduced?0:r)*.43), d=rad+23*rand(i+83)+open*(30+39*rand(i+44));
+   star(center+d*Math.cos(theta),mid+d*Math.sin(theta)*.82,1.25+rand(i+2)*2.05,i%5?gold:ice,open*(.19+rand(i+24)*.66));
+  }
+ }
+ if(open>0){
+  c.save();c.globalAlpha=open;c.translate(center-250*zoom,mid-158*zoom+18*(1-open));c.scale(zoom,zoom);model(reduced?0:r*.85,'idle',0);c.restore();
+ }
+ c.save();c.font='600 14px sans-serif';c.textAlign='center';c.fillStyle=t>.56?'#ffe4ad':'#9ecee8';
+ c.fillText(done?'深海日蚀':t<.26?'双鲸入渊':t<.56?'极夜全蚀':'鲸冠破晓',center,288);c.restore();
+}
+updateLottery();
+addEventListener('resize',resize);resize();sync();requestAnimationFrame(loop);
+// Deterministic stage rendering is used only to capture sample frames.
+const SKINS=[{
+    id: 'azure', frame: 0, fxName: '潮泡涟漪',
+    heroId: 'whale',
+    name: '初潮汐鲸（鲸语女仆）',
+    price: 0,
+    defaultExpr: 'happy',
+    desc: '白花别在海蓝发间，围裙上藏着一只小鲸鱼。',
+    hairMain: '#476cb8', hairLight: '#76c7ff', hairDark: '#263a6b',
+    eyeMain: '#2d76d6', eyeLight: '#9be7ff',
+    coat: '#27314a', coatTrim: '#7dd3fc', ribbon: '#60b6f7',
+    tail: '#3b5998', tailBelly: '#d8f1ff', skillColor: '#38bdf8',
+  }];const ENEMY_TYPES={eel: {
+    id:'eel', name:'闪潮电鳗', hp:108, speed:205, radius:19,
+    fireRate:1.15, damage:10, burstCount:2, bulletSpeed:330, range:235, sight:465,
+    canLunge:true, idealDist:85, color:'#18b9a6', accent:'#fef08a', lootRolls:2, score:220,
+  },
+  jelly: {
+    id:'jelly', name:'星灯水母', hp:155, speed:92, radius:22,
+    fireRate:1.65, damage:9, pellets:7, spread:.88, bulletSpeed:210, range:395, sight:510,
+    idealDist:285, color:'#db63c4', accent:'#fbcfe8', lootRolls:3, score:260,
+  },
+  ray: {
+    id:'ray', name:'霜翼蝠鲼', hp:198, speed:155, radius:27,
+    fireRate:1.38, damage:16, pellets:2, spread:.09, bulletSpeed:405, range:530, sight:630,
+    idealDist:365, color:'#4274e2', accent:'#b4f7ff', lootRolls:3, score:340,
+  },};
+const Art = (() => {
+  function getSkin(skinId) {
+    return SKINS.find(s => s.id === skinId) || SKINS[0];
+  }
+
+  // The lobby and the raid share the same expressions and movement beats.
+  const poses={
+    azure:         ['提裙招手',3.4, 5,-26,  9,  8,1.02,  0,'wave'],
+    butler:        ['抚胸行礼',4.5,-7, 18, 27,  4, .82, -7,'bow'],
+    sakura:        ['侧身比心',2.6, 9, 26,-38, 10,1.00,  6,'petal'],
+    aurora:        ['踏月浮游',4.1,-5, 14,-24,  6, .86,  0,'moon'],
+    royal:         ['昂首屈膝',3.8, 4,-13, 19,  7, .92, -4,'crown'],
+    gpt_lotus:     ['舒袖凝神',5.0, 6, 28,-16,  6, .94,  3,'lotus'],
+    gpt_eclipse:   ['侧目蓄势',3.6,-8,-22, 13,  9, .72,-12,'flame'],
+    gem_star:      ['探头摆尾',2.9,11, 34, 10, 11,1.04,  8,'star'],
+    diva: ['拨弦听潮',3,0,0,0,1,1,0,'diva'],
+    gem_candy:     ['猫爪蹦跳',2.2,-9, 32,-30, 12,1.08,  4,'heart'],
+    claude_amber:  ['低头阅卷',4.8, 8,-10, 30,  7, .89,  6,'page'],
+    claude_crimson:['挥袖号令',3.2,-4, 45,-10,  8, .76, -9,'seal']
+  };
+  function profile(s){
+    const [label,period,tilt,left,right,pace,openness,slant,key]=poses[s.id];
+    return {label,period,tilt,left,right,pace,openness,slant,key};
+  }
+  function motion(s,t,moving,dash){
+    const a=profile(s),phase=t*2*Math.PI/a.period;
+    const sin=Math.sin, cos=Math.cos, wave=sin(phase), pulse=Math.max(0,wave)**4;
+    const step=sin(t*a.pace), stride=moving?step:0;
+    const flying=a.key==='moon'||a.key==='lotus';
+    const spring=a.key==='heart'||a.key==='petal';
+    const runningLift=flying?1.6*step-2:1.4-(spring?4.5:3)*Math.abs(step);
+    let lift=wave, nod=wave, lean=0, wrist=wave;
+    switch(a.key){
+      case 'wave': wrist=sin(phase*3)*pulse; lean=wave*1.3;break;
+      case 'bow': lift=3*pulse; nod=pulse; lean=2*pulse; wrist=-pulse;break;
+      case 'petal': lift=-Math.abs(wave)*2;lean=2*wave;nod=sin(phase*2);break;
+      case 'moon': lift=3*wave;nod=cos(phase);wrist=-wave;break;
+      case 'crown': lift=2*pulse-1;nod=-cos(phase);lean=-pulse;break;
+      case 'lotus': lift=2*cos(phase);wrist=sin(phase+.8);break;
+      case 'flame': lean=2*pulse;nod=pulse;wrist=-pulse;break;
+      case 'star': lean=2.4*wave;nod=sin(phase+.6);wrist=sin(phase*2);break;
+      case 'heart': lift=-4*pulse;nod=cos(phase);wrist=sin(phase*2);break;
+      case 'page': nod=pulse;lift=1.6*pulse;wrist=cos(phase);break;
+      case 'seal': wrist=2*pulse;lean=-1.5*pulse;nod=-wave;break;
+    }
+    return {...a,phase,wrist,lean:dash?4:moving?1:lean,
+      bob:dash?2:moving?runningLift:lift,
+      tiltRad:(dash?12:moving?stride*4:a.tilt*nod)*Math.PI/180,
+      stride:flying?stride*.35:stride,tail:sin((moving?t*a.pace:phase*2)-.5)*(a.key==='star' ? .54:.29)};
+  }
+  function pupil(key){
+    switch(key){
+      case 'wave': return 'M-4 1Q-2 -2 0 1T4 1Q1 6 -4 1';
+      case 'bow': return 'M0 -5L3 0L0 5L-3 0Z';
+      case 'petal':return 'M0 4Q-8 -1 -3 -4Q0 -5 0 -2Q1 -5 4 -4Q7 -1 0 4';
+      case 'moon': return 'M2 -5A5 5 0 1 0 5 2Q-3 3 2 -5';
+      case 'crown':return 'M-5 -3L-2 0L0 -4L2 0L5 -3L4 3H-4Z';
+      case 'lotus':return 'M0 4Q-6 0 -4 -3L-1 0L0 -5L1 0L4 -3Q6 0 0 4';
+      case 'flame':return 'M0 5Q-5 2 -1 -5Q0 -1 3 -2Q5 2 0 5';
+      case 'star':return 'M0 -6L1 -1L6 0L1 1L0 6L-1 1L-6 0L-1 -1Z';
+      case 'heart':return 'M0 4C-10 -2 -3 -7 0 -3C3 -7 10 -2 0 4';
+      case 'page':return 'M-4 -3L0 -1L4 -3V2L0 4L-4 2Z';
+      case 'seal':return 'M-1 -5H1V-1H4V1H1V5H-1V1H-4V-1H-1Z';
+    }
+  }
+  let portraitSeq = 0;
+  function renderWhalePortraitSVG(skinId = 'azure', mood = 'default') {
+    const s = getSkin(skinId);
+    if(s.id==='diva')return Diva.portrait();
+    const pose=profile(s);
+    const heroId = s.heroId || 'whale';
+    const irisPairs=heroId==='gemini'&&typeof StarEyes!=='undefined'?StarEyes.pairs[s.id]:null;
+    const expr = (!mood || mood === 'default' || mood === 'happy') ? (s.defaultExpr || 'happy') : mood;
+    const uid = 'w_' + s.id + '_' + expr + '_' + ++portraitSeq;
+
+    let eyesMarkup = '';
+    let mouthMarkup = '';
+    let extraMarkup = '';
+
+    const renderGlossyEye = (cx, cy, style = 'normal') => {
+      const isSparkle = style === 'sparkle';
+      const isWorried = style === 'worried';
+      const isCombat = style === 'combat';
+      const isCool = style === 'cool' || style === 'sharp';
+      const isGentle = style === 'serene' || style === 'gentle';
+      const ry = isCool ? 10.5 : isGentle ? 13.5 : 15.5;
+      const irisRy = isCool ? 9.2 : isGentle ? 11.8 : 13.5;
+      const j=cx<110?0:1,tint=irisPairs?.[j];
+      return `
+        <g transform="translate(${cx} ${cy}) rotate(${pose.slant*(cx<110?-1:1)}) scale(1 ${pose.openness}) translate(${-cx} ${-cy})">
+          <ellipse cx="${cx}" cy="${cy + 1}" rx="15" ry="${ry}" fill="#ffffff"/>
+          ${tint?'<g class="star-iris-light" data-iris="'+tint.name+'" data-side="'+(j?'left':'right')+'">':''}
+          <ellipse cx="${cx}" cy="${cy + 1.5}" rx="12.2" ry="${irisRy}" fill="url(#${uid}_eye${tint?'_'+j:''})" ${tint?'stroke="'+tint.rim+'" stroke-width=".9"':''}/>
+          <path d="M${cx - 8.5} ${cy + 4.5} Q${cx} ${cy + irisRy} ${cx + 8.5} ${cy + 4.5} Q${cx} ${cy + 8.5} ${cx - 8.5} ${cy + 4.5} Z" fill="${tint?.light||s.eyeLight}" opacity="${tint ? .66 : .95}"/>
+          <ellipse cx="${cx}" cy="${cy + 0.5}" rx="5.0" ry="${isCool ? 4.8 : 6.0}" fill="#18223d"/>
+          <path transform="translate(${cx+1} ${cy+1}) scale(.79)" d="${pupil(pose.key)}" fill="${tint?.glint||s.eyeLight}"/>
+          ${isSparkle
+            ? `<path d="M${cx} ${cy - 6} L${cx + 2.4} ${cy - 0.5} L${cx + 8} ${cy + 1.8} L${cx + 2.4} ${cy + 4} L${cx} ${cy + 9.5} L${cx - 2.4} ${cy + 4} L${cx - 8} ${cy + 1.8} L${cx - 2.4} ${cy - 0.5} Z" fill="#ffffff"/>`
+            : ''}
+          <ellipse cx="${cx - 5.2}" cy="${cy - 4.5}" rx="${tint?3.72:4.2}" ry="${tint?3.1:3.5}" transform="rotate(-18 ${cx - 5.2} ${cy - 4.5})" fill="#ffffff"/>
+          <circle cx="${cx + 5.5}" cy="${cy + 5.8}" r="2.1" fill="#ffffff"/>
+          <circle cx="${cx - 7.5}" cy="${cy + 2.8}" r="1.3" fill="#ffffff" opacity="0.9"/>
+          ${tint?'</g>':''}
+          ${isCool
+            ? `<path d="M${cx - 17} ${cy - 4.5} L${cx + 17} ${cy - 4.5} C${cx + 12} ${cy - 11}, ${cx - 12} ${cy - 11}, ${cx - 17} ${cy - 4.5} Z" fill="#2b1e24"/>`
+            : `<path d="M${cx - 16.5} ${cy - 1} C${cx - 14} ${cy - 17}, ${cx + 14} ${cy - 17}, ${cx + 16.5} ${cy - 1} C${cx + 12} ${cy - 11.5}, ${cx - 12} ${cy - 11.5}, ${cx - 16.5} ${cy - 1} Z" fill="#2b1e24"/>`}
+          <path d="M${cx + (cx < 110 ? -15 : 15)} ${cy - 3} L${cx + (cx < 110 ? -18.5 : 18.5)} ${cy - 6.5}" stroke="#2b1e24" stroke-width="2.6" stroke-linecap="round"/>
+          ${isWorried
+            ? `<path d="M${cx - 9} ${cy - 17} L${cx + 9} ${cy - (cx < 110 ? 21 : 13)}" stroke="#2b1e24" stroke-width="2.6" stroke-linecap="round"/>`
+            : isCombat || style === 'sharp'
+              ? `<path d="M${cx - 11} ${cy - (cx < 110 ? 18 : 13)} L${cx + 11} ${cy - (cx < 110 ? 13 : 18)}" stroke="#2b1e24" stroke-width="3" stroke-linecap="round"/>`
+              : style === 'smug'
+                ? `<path d="M${cx - 10} ${cy - 17} Q${cx} ${cy - 22} ${cx + 10} ${cy - 16}" fill="none" stroke="#2b1e24" stroke-width="2.6" stroke-linecap="round"/>`
+                : ''}
+        </g>
+      `;
+    };
+
+    if (expr === 'sparkle') {
+      eyesMarkup = renderGlossyEye(84, 114, 'sparkle') + renderGlossyEye(136, 114, 'sparkle');
+      mouthMarkup = `<path d="M101 124 Q110 140 119 124 Q110 126.5 101 124 Z" fill="#e86f7c" stroke="#2b1e24" stroke-width="2.4" stroke-linejoin="round"/><path d="M104.5 131 Q110 136 115.5 131" fill="#ffb3be"/>`;
+      extraMarkup = `<g fill="#fde047" stroke="#f59e0b" stroke-width="1.3"><path d="M24 58 L27 66 L35 69 L27 72 L24 80 L21 72 L13 69 L21 66 Z"/><path d="M196 46 L198.5 52 L205 54.5 L198.5 57 L196 63 L193.5 57 L187 54.5 L193.5 52 Z"/></g>`;
+    } else if (expr === 'cheer') {
+      eyesMarkup = `<path d="M70 116 Q84 99 98 116" fill="none" stroke="#2b1e24" stroke-width="5" stroke-linecap="round"/><path d="M122 116 Q136 99 150 116" fill="none" stroke="#2b1e24" stroke-width="5" stroke-linecap="round"/>`;
+      mouthMarkup = `<path d="M101 124 Q110 139 119 124 Q110 126 101 124 Z" fill="#e86f7c" stroke="#2b1e24" stroke-width="2.4" stroke-linejoin="round"/><path d="M105 131 Q110 135 115 131" fill="#ffb3be"/>`;
+      extraMarkup = `<circle cx="28" cy="72" r="5" fill="#7dd3fc" opacity="0.9"/><circle cx="192" cy="64" r="4.5" fill="#fde047" opacity="0.95"/>`;
+    } else if (expr === 'wink') {
+      // 俏皮眨眼 Wink 表情（樱潮水手裙 / 蜜桃糖霜猫专属）
+      eyesMarkup = renderGlossyEye(84, 114, 'sparkle') + `
+        <path d="M122 114 Q136 102 150 114" fill="none" stroke="#2b1e24" stroke-width="4.6" stroke-linecap="round"/>
+        <path d="M144 109 L152 104" stroke="#2b1e24" stroke-width="2.5" stroke-linecap="round"/>
+      `;
+      mouthMarkup = `
+        <path d="M102 125 Q110 137 118 125 Q110 127 102 125 Z" fill="#e86f7c" stroke="#2b1e24" stroke-width="2.3" stroke-linejoin="round"/>
+        <ellipse cx="112" cy="133" rx="4" ry="3.2" fill="#fda4af" stroke="#2b1e24" stroke-width="1.6"/>
+      `;
+      extraMarkup = `<path d="M188 64 L190.5 70 L197 72.5 L190.5 75 L188 81 L185.5 75 L179 72.5 L185.5 70 Z" fill="#fda4af" stroke="#f43f5e" stroke-width="1"/>`;
+    } else if (expr === 'smug') {
+      // 得意小虎牙傲娇自信笑（鎏金皇家女仆专属）
+      eyesMarkup = renderGlossyEye(84, 114, 'smug') + renderGlossyEye(136, 114, 'smug');
+      mouthMarkup = `
+        <path d="M101 126 Q111 135 120 124" fill="none" stroke="#2b1e24" stroke-width="2.8" stroke-linecap="round"/>
+        <path d="M115 127 L117.5 132 L119.5 125.5 Z" fill="#ffffff" stroke="#2b1e24" stroke-width="1.4" stroke-linejoin="round"/>
+      `;
+      extraMarkup = `<path d="M26 60 L29 66 L35 68 L29 70 L26 76 L23 70 L17 68 L23 66 Z" fill="#fde047"/>`;
+    } else if (expr === 'cat') {
+      // 灵动猫嘴 :3 微笑（星猫 Gemini 专属）
+      eyesMarkup = renderGlossyEye(84, 114, 'normal') + renderGlossyEye(136, 114, 'normal');
+      mouthMarkup = `<path d="M100 126 Q105 133 110 126 Q115 133 120 126" fill="none" stroke="#2b1e24" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`;
+      extraMarkup = `<path d="M24 54 L27 61 L34 64 L27 67 L24 74 L21 67 L14 64 L21 61 Z" fill="#c4b5fd"/><circle cx="192" cy="58" r="3.8" fill="#f0abfc"/>`;
+    } else if (expr === 'serene' || expr === 'gentle') {
+      // 温婉沉静浅笑（极光歌姬 / 白龙 GPT / 琥珀 Claude 专属）
+      eyesMarkup = renderGlossyEye(84, 114, expr) + renderGlossyEye(136, 114, expr);
+      mouthMarkup = `<path d="M103 127 Q110 133 117 127" fill="none" stroke="#2b1e24" stroke-width="2.6" stroke-linecap="round"/>`;
+    } else if (expr === 'cool' || expr === 'sharp') {
+      // 冷艳半眯 / 锐利智者笑（绯月墨龙 / 绯红执政官专属）
+      eyesMarkup = renderGlossyEye(84, 115, expr) + renderGlossyEye(136, 115, expr);
+      mouthMarkup = `<path d="M103 128 Q111 131 119 125" fill="none" stroke="#2b1e24" stroke-width="2.6" stroke-linecap="round"/>`;
+    } else if (expr === 'worried') {
+      eyesMarkup = renderGlossyEye(84, 115, 'worried') + renderGlossyEye(136, 115, 'worried');
+      mouthMarkup = `<path d="M103 130 Q110 125 117 130" fill="none" stroke="#2b1e24" stroke-width="2.6" stroke-linecap="round"/>`;
+      extraMarkup = `<path d="M168 92 Q175 105 168 110 Q161 105 168 92 Z" fill="#7dd3fc" stroke="#0284c7" stroke-width="1.6"/>`;
+    } else if (expr === 'combat') {
+      eyesMarkup = renderGlossyEye(84, 114, 'combat') + renderGlossyEye(136, 114, 'combat');
+      mouthMarkup = `<path d="M103 128 Q110 133 117 127" fill="none" stroke="#2b1e24" stroke-width="2.6" stroke-linecap="round"/>`;
+    } else {
+      // 元气默认甜笑
+      eyesMarkup = renderGlossyEye(84, 114, 'normal') + renderGlossyEye(136, 114, 'normal');
+      mouthMarkup = `<path d="M102 124 Q110 137 118 124 Q110 126 102 124 Z" fill="#e86f7c" stroke="#2b1e24" stroke-width="2.3" stroke-linejoin="round"/><path d="M105.5 130 Q110 133.5 114.5 130" fill="#ffb3be"/>`;
+    }
+
+    // ==================== 4 位英雄 × 专属背饰/尾巴/头饰/服装 ====================
+    let backDecorSVG = '';
+    if(expr===s.defaultExpr){
+      if(s.id==='butler') mouthMarkup='<path d="M102 127Q111 133 119 125" fill="none" stroke="#382537" stroke-width="2.5" stroke-linecap="round"/>';
+      if(s.id==='gem_candy'){
+        eyesMarkup=renderGlossyEye(84,114)+renderGlossyEye(136,114);
+        mouthMarkup='<path d="M101 127Q105 132 110 127Q115 132 119 127Q110 145 101 127Z" fill="#ff8297" stroke="#402741" stroke-width="2"/>';
+      }
+      if(s.id==='aurora') mouthMarkup='<ellipse cx="110" cy="130" rx="3.8" ry="4.5" fill="#f48799" stroke="#50293c" stroke-width="2"/>';
+      if(s.id==='claude_crimson') mouthMarkup='<path d="M103 129L117 128" stroke="#462332" stroke-width="2.7" stroke-linecap="round"/>';
+    }
+    let headwearSVG = '';
+    let outfitSVG = '';
+    let frontPropSVG = '';
+
+    if (heroId === 'gpt') {
+      // ===== 星龙 · GPT（C20/GPT 设定：双龙角、淡紫半透明龙翼、绒毛白龙尾、国风白仙裙、浮游小蓝团） =====
+      backDecorSVG = `
+        <!-- 半透明淡紫龙翼 -->
+        <g opacity="0.92">
+          <path d="M68 158 C34 134, 14 138, 12 162 C26 164, 34 176, 48 178 C56 174, 64 170, 72 170 Z"
+                fill="${s.id === 'gpt_eclipse' ? '#4c1d95' : '#c7d2fe'}" stroke="#2b1e24" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M152 158 C186 134, 206 138, 208 162 C194 164, 186 176, 172 178 C164 174, 156 170, 148 170 Z"
+                fill="${s.id === 'gpt_eclipse' ? '#4c1d95' : '#c7d2fe'}" stroke="#2b1e24" stroke-width="3" stroke-linejoin="round"/>
+        </g>
+        <!-- 毛茸茸修长龙尾 -->
+        <g class="svg-tail-wag">
+          <path d="M134 194 C168 196, 198 186, 204 160 C208 148, 194 146, 188 158 C182 174, 162 184, 134 182 Z"
+                fill="${s.tail}" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
+          <circle cx="198" cy="154" r="10" fill="${s.tailBelly}" stroke="#2b1e24" stroke-width="2.6"/>
+        </g>
+      `;
+      headwearSVG = `
+        <!-- 优雅弯曲双龙角 -->
+        <path d="M72 68 C58 46, 62 24, 78 20 C72 34, 76 48, 86 60 Z"
+              fill="${s.id === 'gpt_eclipse' ? '#fbbf24' : '#e0e7ff'}" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>
+        <path d="M148 68 C162 46, 158 24, 142 20 C148 34, 144 48, 134 60 Z"
+              fill="${s.id === 'gpt_eclipse' ? '#fbbf24' : '#e0e7ff'}" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>
+        <!-- 白樱花与紫云结头饰 -->
+        <g transform="translate(64,74)">
+          <circle cx="0" cy="-6" r="5" fill="#ffffff" stroke="#2b1e24" stroke-width="2"/>
+          <circle cx="6" cy="0" r="5" fill="#e0e7ff" stroke="#2b1e24" stroke-width="2"/>
+          <circle cx="-6" cy="0" r="5" fill="#e0e7ff" stroke="#2b1e24" stroke-width="2"/>
+          <circle cx="0" cy="0" r="3" fill="${s.ribbon}"/>
+        </g>
+        <g transform="translate(156,74)">
+          <circle cx="0" cy="-6" r="5" fill="#ffffff" stroke="#2b1e24" stroke-width="2"/>
+          <circle cx="6" cy="0" r="5" fill="#e0e7ff" stroke="#2b1e24" stroke-width="2"/>
+          <circle cx="-6" cy="0" r="5" fill="#e0e7ff" stroke="#2b1e24" stroke-width="2"/>
+          <circle cx="0" cy="0" r="3" fill="${s.ribbon}"/>
+        </g>
+      `;
+      outfitSVG = `
+        <!-- 飘逸广袖小手 -->
+        <!-- 素白小高跟 -->
+        <rect x="84" y="196" width="20" height="24" rx="9" fill="#ffffff" stroke="#2b1e24" stroke-width="3"/>
+        <rect x="116" y="196" width="20" height="24" rx="9" fill="#ffffff" stroke="#2b1e24" stroke-width="3"/>
+        <path d="M84 210 H104 M116 210 H136" stroke="${s.coatTrim}" stroke-width="2.6"/>
+        <!-- 国风盘扣仙裙 -->
+        <path d="M76 154 Q110 148 144 154 L158 206 Q110 214 62 206 Z"
+              fill="${s.coat}" stroke="#2b1e24" stroke-width="3.3" stroke-linejoin="round"/>
+        <path d="M68 198 Q110 207 152 198" fill="none" stroke="${s.coatTrim}" stroke-width="3.2" stroke-linecap="round"/>
+        <!-- 胸前淡紫中国结与流苏 -->
+        <path d="M110 156 L118 166 L110 176 L102 166 Z" fill="${s.coatTrim}" stroke="#2b1e24" stroke-width="2.2"/>
+        <line x1="110" y1="176" x2="110" y2="196" stroke="${s.ribbon}" stroke-width="3" stroke-linecap="round"/>
+      `;
+      frontPropSVG = `
+        <!-- 设定图标志性浮游淡蓝微笑小光团！ -->
+        <g transform="translate(186,66)">
+          <circle cx="0" cy="0" r="14" fill="#93c5fd" stroke="#2b1e24" stroke-width="2.6"/>
+          <circle cx="-4" cy="-4" r="4" fill="#e0f2fe" opacity="0.8"/>
+          <ellipse cx="-4.5" cy="1" rx="2.1" ry="3.2" fill="#1e3a8a"/>
+          <ellipse cx="4.5" cy="1" rx="2.1" ry="3.2" fill="#1e3a8a"/>
+        </g>
+      `;
+    } else if (heroId === 'gemini') {
+      // ===== 星猫 · Gemini（C06/Gemini 设定：毛绒大猫耳、紫粉渐变长卷发、毛绒大猫尾、星空四芒星短裙、白毛绒袜） =====
+      backDecorSVG = `
+        <!-- 毛茸茸大猫尾 -->
+        <g class="svg-tail-wag">
+          <path d="M132 194 C168 198, 198 184, 200 154 C202 140, 186 138, 182 152 C178 172, 160 182, 134 180 Z"
+                fill="${s.tail}" stroke="#2b1e24" stroke-width="3.5" stroke-linejoin="round"/>
+          <path d="M140 189 C166 189, 184 178, 191 158" fill="none" stroke="${s.tailBelly}" stroke-width="4" stroke-linecap="round" opacity="0.75"/>
+        </g>
+      `;
+      headwearSVG = `
+        <!-- 超大毛茸茸紫粉双猫耳 -->
+        <path d="M56 80 L48 34 L88 54 Z" fill="${s.hairMain}" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
+        <path d="M58 72 L54 44 L80 56 Z" fill="#fbcfe8"/>
+        <path d="M164 80 L172 34 L132 54 Z" fill="${s.hairMain}" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
+        <path d="M162 72 L166 44 L140 56 Z" fill="#fbcfe8"/>
+        <!-- 右耳星空大蝴蝶结 + 四芒星 -->
+        <g transform="translate(158,76) rotate(18)">
+          <path d="M0 0 L-14 -8 L-11 8 Z M0 0 L14 -8 L11 8 Z" fill="${s.coat}" stroke="#2b1e24" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M0 -7 L2.5 -2 L8 0 L2.5 2 L0 7 L-2.5 2 L-8 0 L-2.5 -2 Z" fill="#fde047" stroke="#2b1e24" stroke-width="1.4"/>
+        </g>
+      `;
+      outfitSVG = `
+        <!-- 星空薄纱宽袖小手 -->
+        <!-- 蓬蓬白毛绒袜套 + 紫蓝厚底小鞋 -->
+        <rect x="81" y="194" width="24" height="20" rx="9" fill="#ffffff" stroke="#2b1e24" stroke-width="3"/>
+        <rect x="115" y="194" width="24" height="20" rx="9" fill="#ffffff" stroke="#2b1e24" stroke-width="3"/>
+        <rect x="82" y="210" width="22" height="11" rx="5" fill="#312e81" stroke="#2b1e24" stroke-width="2.6"/>
+        <rect x="116" y="210" width="22" height="11" rx="5" fill="#312e81" stroke="#2b1e24" stroke-width="2.6"/>
+        <!-- 深蓝星空四芒星短裙 + 白蕾丝裙边 -->
+        <path d="M76 154 Q110 148 144 154 L156 198 Q110 208 64 198 Z"
+              fill="${s.coat}" stroke="#2b1e24" stroke-width="3.3" stroke-linejoin="round"/>
+        <path d="M67 194 Q80 203 94 196 Q110 205 126 196 Q140 203 153 194" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round"/>
+        <!-- 胸口双子四芒星大蝴蝶结 -->
+        <g transform="translate(110,168)">
+          <path d="M0 0 L-16 -7 L-13 7 Z M0 0 L16 -7 L13 7 Z" fill="${s.ribbon}" stroke="#2b1e24" stroke-width="2.2" stroke-linejoin="round"/>
+          <path d="M0 -8 L3 -2.5 L9 0 L3 2.5 L0 8 L-3 2.5 L-9 0 L-3 -2.5 Z" fill="#fef08a" stroke="#2b1e24" stroke-width="1.5"/>
+        </g>
+      `;
+      frontPropSVG = `
+        <!-- 漂浮双子四芒星 -->
+        <path d="M26 92 L29 99 L36 102 L29 105 L26 112 L23 105 L16 102 L23 99 Z" fill="#c4b5fd" stroke="#2b1e24" stroke-width="1.8"/>
+      `;
+    } else if (heroId === 'claude') {
+      // ===== 绯语 · Claude（C01/Claude 设定：暖橘红卷发、黑金十字缎带、米白蕾丝宫廷裙+深棕束腰、手捧星象古书） =====
+      backDecorSVG = `
+        <!-- 优雅双橘黑宫廷飘带 -->
+        <g class="svg-tail-wag">
+          <path d="M138 176 C164 182, 186 192, 194 210 L176 214 C168 198, 152 190, 134 188 Z"
+                fill="${s.tail}" stroke="#2b1e24" stroke-width="3" stroke-linejoin="round"/>
+        </g>
+      `;
+      headwearSVG = `
+        <!-- 脑后黑金十字蝴蝶结发饰 -->
+        <g transform="translate(160,84) rotate(16)">
+          <path d="M0 0 L-14 -9 L-12 9 Z M0 0 L14 -9 L12 9 Z" fill="#291a12" stroke="#2b1e24" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M0 -8 L2 -2 L8 0 L2 2 L0 8 L-2 2 L-8 0 L-2 -2 Z" fill="#fbbf24" stroke="#2b1e24" stroke-width="1.4"/>
+          <line x1="2" y1="6" x2="8" y2="24" stroke="#f97316" stroke-width="3" stroke-linecap="round"/>
+        </g>
+      `;
+      outfitSVG = `
+        <!-- 复古米白蕾丝泡泡长袖 -->
+        <!-- 奶油系带小短靴 -->
+        <rect x="84" y="198" width="20" height="22" rx="8" fill="#fef3c7" stroke="#2b1e24" stroke-width="3"/>
+        <rect x="116" y="198" width="20" height="22" rx="8" fill="#fef3c7" stroke="#2b1e24" stroke-width="3"/>
+        <!-- 复古宫廷米白蕾丝长裙 + 橘黑装饰摆 -->
+        <path d="M76 154 Q110 148 144 154 L160 206 Q110 216 60 206 Z"
+              fill="${s.coat}" stroke="#2b1e24" stroke-width="3.3" stroke-linejoin="round"/>
+        <path d="M64 198 Q110 209 156 198" fill="none" stroke="${s.coatTrim}" stroke-width="3" stroke-linecap="round"/>
+        <!-- 标志性深棕金扣束腰马甲 -->
+        <path d="M84 172 H136 L140 190 Q110 196 80 190 Z" fill="${s.ribbon}" stroke="#2b1e24" stroke-width="2.6" stroke-linejoin="round"/>
+        <line x1="94" y1="178" x2="126" y2="178" stroke="#fbbf24" stroke-width="2.2"/>
+        <line x1="94" y1="185" x2="126" y2="185" stroke="#fbbf24" stroke-width="2.2"/>
+        <!-- 领口黑金领结与十字星盘徽章 -->
+        <path d="M110 156 L102 171 L110 175 L118 171 Z" fill="#291a12" stroke="#2b1e24" stroke-width="2"/>
+        <circle cx="110" cy="161" r="3.8" fill="#fbbf24" stroke="#2b1e24" stroke-width="1.6"/>
+      `;
+      frontPropSVG = `
+        <!-- 怀抱金纹星象魔导古书！ -->
+        <g transform="translate(46,162) rotate(-14)">
+          <rect x="-15" y="-18" width="28" height="34" rx="4" fill="#3b2417" stroke="#2b1e24" stroke-width="2.6"/>
+          <rect x="-11" y="-14" width="20" height="26" rx="2" fill="none" stroke="#fbbf24" stroke-width="1.8"/>
+          <circle cx="-1" cy="-1" r="6" fill="none" stroke="#fbbf24" stroke-width="1.6"/>
+          <path d="M-1 -9 L-1 7 M-9 -1 L7 -1" stroke="#fbbf24" stroke-width="1.4"/>
+        </g>
+      `;
+    } else {
+      // ===== 汐鲸 · DeepSeek（原有 4 套精品主题服装） =====
+      backDecorSVG = `
+        <g class="svg-tail-wag">
+          <path d="M132 196 C174 198, 198 184, 200 158 C210 150, 217 157, 211 172 C207 180, 196 184, 192 187 C202 194, 202 206, 190 208 C178 210, 166 202, 156 208 C142 215, 128 210, 124 202 Z"
+                fill="${s.tail}" stroke="#2b1e24" stroke-width="3.6" stroke-linejoin="round"/>
+          <path d="M138 202 C164 202, 182 192, 192 178" fill="none" stroke="${s.tailBelly}" stroke-width="4.5" stroke-linecap="round" opacity="0.88"/>
+        </g>
+      `;
+      if (s.id === 'sakura') {
+        headwearSVG = `
+          <path d="M44 82 C36 68, 46 52, 60 56 C62 40, 80 34, 92 42 C100 30, 120 30, 128 42 C140 34, 158 40, 160 56 C174 52, 184 68, 176 82 L164 88 C154 56, 66 56, 56 88 Z"
+                fill="#fff1f5" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
+          <path d="M56 76 Q82 54 110 56 Q138 54 164 76" fill="none" stroke="#f9a8d4" stroke-width="3" stroke-linecap="round"/>
+          <path d="M160 96 C182 98, 200 110, 204 126 C192 132, 172 128, 156 116 Z" fill="${s.tail}" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
+          <path d="M160 113 Q170 119 178 117 Q186 123 197 123" fill="none" stroke="${s.tailBelly}" stroke-width="4" stroke-linecap="round"/>
+          <g transform="translate(164,92)">
+            <circle cx="0" cy="-9" r="6.5" fill="#fbcfe8" stroke="#2b1e24" stroke-width="2.2"/>
+            <circle cx="8.5" cy="-3" r="6.5" fill="#fbcfe8" stroke="#2b1e24" stroke-width="2.2"/>
+            <circle cx="5.2" cy="7" r="6.5" fill="#fbcfe8" stroke="#2b1e24" stroke-width="2.2"/>
+            <circle cx="-5.2" cy="7" r="6.5" fill="#fbcfe8" stroke="#2b1e24" stroke-width="2.2"/>
+            <circle cx="-8.5" cy="-3" r="6.5" fill="#fbcfe8" stroke="#2b1e24" stroke-width="2.2"/>
+            <circle cx="0" cy="0" r="4.2" fill="#fde047" stroke="#f59e0b" stroke-width="1.6"/>
+          </g>
+        `;
+        outfitSVG = `
+          <rect x="83" y="196" width="21" height="24" rx="9" fill="#ffffff" stroke="#2b1e24" stroke-width="3.1"/>
+          <rect x="116" y="196" width="21" height="24" rx="9" fill="#ffffff" stroke="#2b1e24" stroke-width="3.1"/>
+          <path d="M83 210 H104 V216 Q93.5 222 83 216 Z" fill="#ec4899" stroke="#2b1e24" stroke-width="2.6"/>
+          <path d="M116 210 H137 V216 Q126.5 222 116 216 Z" fill="#ec4899" stroke="#2b1e24" stroke-width="2.6"/>
+          <path d="M77 154 Q110 149 143 154 L145 186 L75 186 Z" fill="#ffffff" stroke="#2b1e24" stroke-width="3.3" stroke-linejoin="round"/>
+          <path d="M73 182 L147 182 L156 205 Q110 212 64 205 Z" fill="#f472b6" stroke="#2b1e24" stroke-width="3.3" stroke-linejoin="round"/>
+          <path d="M68 199 Q110 206 152 199" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>
+          <path d="M76 153 L110 175 L144 153 L148 168 L110 182 L72 168 Z" fill="#f472b6" stroke="#2b1e24" stroke-width="2.6" stroke-linejoin="round"/>
+          <path d="M78 164 L110 178 L142 164" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
+          <g transform="translate(110,174)">
+            <path d="M0 0 L-13 -7 L-11 7 Z M0 0 L13 -7 L11 7 Z" fill="#fb7185" stroke="#2b1e24" stroke-width="2.2" stroke-linejoin="round"/>
+            <circle cx="0" cy="0" r="4" fill="#ffe4e6" stroke="#2b1e24" stroke-width="2"/>
+          </g>
+        `;
+      } else if (s.id === 'aurora') {
+        headwearSVG = `
+          <path d="M44 82 C36 68, 46 52, 60 56 C62 40, 80 34, 92 42 C100 30, 120 30, 128 42 C140 34, 158 40, 160 56 C174 52, 184 68, 176 82 L164 88 C154 56, 66 56, 56 88 Z"
+                fill="#312e81" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
+          <path d="M56 76 Q82 54 110 54 Q138 54 164 76" fill="none" stroke="#5eead4" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M126 30 A11 11 0 1 0 137 44 A8.5 8.5 0 1 1 126 30 Z" fill="#fde047" stroke="#2b1e24" stroke-width="2"/>
+          <path d="M160 96 C182 98, 200 110, 204 126 C192 132, 172 128, 156 116 Z" fill="${s.tail}" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
+          <path d="M160 113 Q170 119 178 117 Q186 123 197 123" fill="none" stroke="${s.tailBelly}" stroke-width="4" stroke-linecap="round"/>
+          <path d="M165 81 L168 89 L176 92 L168 95 L165 103 L162 95 L154 92 L162 89 Z" fill="#5eead4" stroke="#2b1e24" stroke-width="2.2"/>
+        `;
+        outfitSVG = `
+          <rect x="82" y="196" width="22" height="24" rx="9" fill="#1e1b4b" stroke="#2b1e24" stroke-width="3.2"/>
+          <rect x="116" y="196" width="22" height="24" rx="9" fill="#1e1b4b" stroke="#2b1e24" stroke-width="3.2"/>
+          <path d="M72 178 L148 178 L158 206 Q110 214 62 206 Z" fill="#312e81" stroke="#2b1e24" stroke-width="3.3" stroke-linejoin="round"/>
+          <path d="M68 200 Q110 208 152 200" fill="none" stroke="#5eead4" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M72 153 Q110 147 148 153 L160 184 Q134 194 110 186 Q86 194 60 184 Z" fill="#1e1b4b" stroke="#2b1e24" stroke-width="3.3" stroke-linejoin="round"/>
+          <path d="M64 180 Q86 189 110 181 Q134 189 156 180" fill="none" stroke="#fde047" stroke-width="2.8" stroke-linecap="round"/>
+          <path d="M110 156 L119 167 L110 178 L101 167 Z" fill="#2dd4bf" stroke="#fde047" stroke-width="2.6" stroke-linejoin="round"/>
+        `;
+      } else if (s.id === 'royal') {
+        headwearSVG = `
+          <path d="M44 82 C36 68, 46 52, 60 56 C62 40, 80 34, 92 42 C100 30, 120 30, 128 42 C140 34, 158 40, 160 56 C174 52, 184 68, 176 82 L164 88 C154 56, 66 56, 56 88 Z"
+                fill="#ffffff" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
+          <path d="M56 76 Q110 52 164 76" fill="none" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/>
+          <path d="M160 96 C182 98, 200 110, 204 126 C192 132, 172 128, 156 116 Z" fill="${s.tail}" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
+          <path d="M160 113 Q170 119 178 117 Q186 123 197 123" fill="none" stroke="${s.tailBelly}" stroke-width="4" stroke-linecap="round"/>
+          <g transform="translate(164,93) rotate(14)">
+            <path d="M0 0 C-8 -11, -18 -8, -14 3 C-10 10, -4 6, 0 2 Z" fill="#dc2626" stroke="#2b1e24" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M0 0 C8 -11, 18 -8, 14 3 C10 10, 4 6, 0 2 Z" fill="#dc2626" stroke="#2b1e24" stroke-width="2.5" stroke-linejoin="round"/>
+            <circle cx="0" cy="1" r="4.6" fill="#fde047" stroke="#2b1e24" stroke-width="2.2"/>
+          </g>
+          <g transform="translate(128,36) rotate(14)">
+            <path d="M-16 8 L-18 -8 L-7 1 L0 -12 L7 1 L18 -8 L16 8 Z" fill="#fbbf24" stroke="#2b1e24" stroke-width="2.6" stroke-linejoin="round"/>
+            <circle cx="0" cy="1" r="3" fill="#ef4444"/>
+          </g>
+        `;
+        outfitSVG = `
+          <rect x="83" y="196" width="21" height="24" rx="9" fill="#ffffff" stroke="#2b1e24" stroke-width="3.1"/>
+          <rect x="116" y="196" width="21" height="24" rx="9" fill="#ffffff" stroke="#2b1e24" stroke-width="3.1"/>
+          <path d="M83 210 H104 V217 Q93.5 222 83 217 Z" fill="#18181b" stroke="#2b1e24" stroke-width="2.6"/>
+          <path d="M116 210 H137 V217 Q126.5 222 116 217 Z" fill="#18181b" stroke="#2b1e24" stroke-width="2.6"/>
+          <path d="M74 154 Q110 148 146 154 L162 204 Q110 216 58 204 Z" fill="#18181b" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
+          <path d="M62 199 Q74 208 86 201 Q98 210 110 202 Q122 210 134 201 Q146 208 158 199" fill="none" stroke="#fbbf24" stroke-width="3.4" stroke-linecap="round"/>
+          <path d="M88 158 L132 158 L140 202 Q110 210 80 202 Z" fill="#ffffff" stroke="#2b1e24" stroke-width="2.6" stroke-linejoin="round"/>
+          <g transform="translate(110,164)">
+            <path d="M0 0 L-14 -7 L-11 7 Z M0 0 L14 -7 L11 7 Z" fill="#dc2626" stroke="#2b1e24" stroke-width="2.2" stroke-linejoin="round"/>
+            <circle cx="0" cy="0" r="4.5" fill="#fbbf24" stroke="#2b1e24" stroke-width="2"/>
+          </g>
+        `;
+      } else {
+        headwearSVG = `
+          <path d="M44 82 C36 68, 46 52, 60 56 C62 40, 80 34, 92 42 C100 30, 120 30, 128 42 C140 34, 158 40, 160 56 C174 52, 184 68, 176 82 L164 88 C154 56, 66 56, 56 88 Z"
+                fill="#ffffff" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
+          <path d="M160 96 C182 98, 200 110, 204 126 C192 132, 172 128, 156 116 Z" fill="${s.tail}" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
+          <path d="M160 113 Q170 119 178 117 Q186 123 197 123" fill="none" stroke="${s.tailBelly}" stroke-width="4" stroke-linecap="round"/>
+          <g transform="translate(164,93) rotate(14)">
+            <path d="M0 0 C-8 -11, -18 -8, -14 3 C-10 10, -4 6, 0 2 Z" fill="${s.ribbon}" stroke="#2b1e24" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M0 0 C8 -11, 18 -8, 14 3 C10 10, 4 6, 0 2 Z" fill="${s.ribbon}" stroke="#2b1e24" stroke-width="2.5" stroke-linejoin="round"/>
+            <circle cx="0" cy="1" r="4.6" fill="#e0f2fe" stroke="#2b1e24" stroke-width="2.3"/>
+          </g>
+        `;
+        outfitSVG = `
+          <rect x="81" y="196" width="23" height="24" rx="10" fill="#232734" stroke="#2b1e24" stroke-width="3.2"/>
+          <rect x="116" y="196" width="23" height="24" rx="10" fill="#232734" stroke="#2b1e24" stroke-width="3.2"/>
+          <path d="M76 154 Q110 148 144 154 L148 202 Q110 208 72 202 Z" fill="${s.coat}" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
+          <path d="M80 153 Q95 170 110 162 Q125 170 140 153 L134 166 Q122 175 110 169 Q98 175 86 166 Z" fill="#ffffff" stroke="#2b1e24" stroke-width="2.3" stroke-linejoin="round"/>
+          <path d="M110 161 L104 181 L110 189 L116 181 Z" fill="${s.ribbon}" stroke="#2b1e24" stroke-width="2.2" stroke-linejoin="round"/>
+          <circle cx="109" cy="194" r="2.6" fill="#fde047"/>
+        `;
+      }
+    }
+
+    if(s.id==='azure'){
+      outfitSVG=`<g stroke="#242743" stroke-width="3" stroke-linejoin="round">
+        <path d="M82 196V215Q94 227 103 215V196M117 196V215Q129 227 138 215V196" fill="#fff"/>
+        <path d="M81 212H104Q104 227 81 219ZM116 212H139Q139 227 116 219Z" fill="#293863"/>
+        <path d="M76 151Q109 140 144 151L164 202Q111 224 56 202Z" fill="#253768"/>
+        <path d="M91 159L77 207Q110 216 143 207L129 159" fill="#476cb8" stroke="none"/>
+        <path d="M58 198Q108 220 162 198" fill="none" stroke="#e5edff" stroke-dasharray="3 2"/>
+        <path d="M86 153H134L142 189Q138 197 131 195Q125 204 117 199Q110 207 102 199Q93 204 88 196Q74 198 78 186Z" fill="#fff"/>
+        <path d="M84 167H136V175H84Z" fill="#202b50"/>
+        <path d="M105 168H115V174H105Z" stroke="#ffda91" stroke-width="1.6"/>
+        <path d="M110 159L96 154L98 166L110 161L122 166L124 154Z" fill="#242753"/>
+        <path d="M99 186Q103 176 114 185Q118 188 119 182Q122 179 125 181L122 185L125 189Q120 189 118 187Q106 197 99 186" stroke="none" fill="#4468aa"/>
+        <circle cx="104" cy="185" r="1.4" fill="white" stroke="none"/>
+      </g>`;
+    } else if(s.id==='butler'){
+      outfitSVG+=`<path d="M80 158L96 164L91 172L105 192L79 169ZM140 158L124 164L129 172L115 192L141 169Z" fill="#eaf5ff" stroke="#658aba" stroke-width="2"/>
+        <path d="M115 184Q140 202 141 174" fill="none" stroke="#ffdb84" stroke-width="2"/><circle cx="137" cy="190" r="5" fill="#ffecbc" stroke="#aa762c" stroke-width="2"/>`;
+    }
+    const accent=['#fff','#bceaff','#ffbbd9','#67f9e4','#ffd36a','#f2efff','#ffba47','#ffefa3','#ffeff5','#fff5ba','#fcd873','#60ffde'][s.frame];
+    const ornament=`<g transform="translate(157 85) rotate(12)" stroke-linejoin="round">
+      <path d="M0 2Q16 6 15 29L9 23L6 28L1 7" stroke="${s.hairDark}" stroke-width="1.8" fill="${s.ribbon}"/>
+      <path d="M0 0Q-17 -17 -16 -2T0 1Q15 13 16 -2T0 0" fill="${s.ribbon}" stroke="${s.hairDark}" stroke-width="2.4"/>
+      <g fill="${accent}" stroke="${s.hairDark}" stroke-width="1.2">
+        ${['azure','sakura','gpt_lotus'].includes(s.id)?Array.from({length:5},(_,i)=>`<ellipse cy="-6" rx="4.5" ry="6" transform="rotate(${i*72})"/>`).join(''):`<path d="${pupil(pose.key)}" transform="scale(2.1)" stroke-width=".85"/>`}
+      </g>
+      <circle r="2.5" fill="#ffe585"/><path d="M1 9Q6 21 1 32" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="1 4" stroke-linecap="round"/>
+      <path d="M1 29L5 34L1 40L-3 34Z" fill="${accent}" stroke="${s.hairDark}" stroke-width="1.3"/>
+    </g>`;
+    const locks=[-1,1].map(side=>`<g transform="translate(110 0) scale(${side} 1)">
+      <path d="M48 81 C57 87 65 100 63 113 S47 141 63 153 Q69 157 73 152 C71 165 54 166 49 153 C41 135 62 121 52 106" fill="url(#${uid}_hair)" stroke="${s.hairDark}" stroke-width="2.3" stroke-linecap="round"/>
+      <path d="M55 93 C75 123 41 135 58 155" fill="none" stroke="${s.hairLight}" opacity=".7" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M42 69Q31 56 14 57M47 85Q38 76 30 77" fill="none" stroke="#fff" opacity=".35" stroke-width="2" stroke-linecap="round"/>
+      <path d="M41 131l-2 4m6 -5l-2 4" stroke="#ff819f" stroke-width="1.5" stroke-linecap="round"/>
+    </g>`).join('');
+    if(!['azure','butler'].includes(s.id)){
+      outfitSVG+=`<g fill="none" stroke="${s.coatTrim}" stroke-width="1.7" stroke-linecap="round">
+        <path d="M81 163Q92 181 110 182Q128 181 139 163M82 189L80 198M90 190L88 200M130 190L132 200M138 189L140 198" opacity=".8"/>
+        <path d="M71 195Q110 209 149 195" stroke-dasharray="1 4"/>
+        <path d="${pupil(pose.key)}" transform="translate(110 190) scale(1.25)" fill="${accent}" stroke="${s.hairDark}" stroke-width="1"/>
+        <circle cx="84" cy="169" r="2.5" fill="${accent}"/><circle cx="136" cy="169" r="2.5" fill="${accent}"/>
+      </g>`;
+    }
+    const sleeve=s.id==='azure'||s.id==='sakura'?'#fff':s.coat;
+    function arm(side){
+      return `<g transform="translate(${110+side*34} 164) scale(${side} 1)">
+        <g class="doll-arm ${side===1?'right':'left'}">
+          <path d="M-5 -9Q11 -14 22 0L30 6L22 21Q2 20 -5 8Z" fill="${sleeve}" stroke="#30263a" stroke-width="3"/>
+          <path d="M17 -2L12 15" stroke="${s.coatTrim}" stroke-width="4"/>
+          <path d="M25 5Q35 0 37 8Q44 18 31 21Q21 20 22 15Z" fill="${s.id==='butler'?'#fff':'#ffece1'}" stroke="#30263a" stroke-width="2.8"/>
+          <circle cx="18" cy="10" r="3" fill="${s.ribbon}"/>
+        </g></g>`;
+    }
+    const style=`--beat:${pose.period}s;--tilt:${pose.tilt}deg;--left:${-pose.left}deg;--right:${pose.right}deg;--glow:${s.skillColor};--blink:${pose.period*.79+.8}s`;
+    return `<svg viewBox="0 0 220 228" xmlns="http://www.w3.org/2000/svg" class="whale-svg doll ${pose.key}" role="img" aria-label="${s.name}" style="${style}">
+      <defs>
+        <linearGradient id="${uid}_hair" gradientUnits="userSpaceOnUse" x1="0" y1="42" x2="0" y2="183">
+          <stop offset="0%" stop-color="${s.hairDark}"/>
+          <stop offset="48%" stop-color="${s.hairMain}"/>
+          <stop offset="100%" stop-color="${s.hairLight}"/>
+        </linearGradient>
+        <linearGradient id="${uid}_eye" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${s.hairDark}"/>
+          <stop offset="52%" stop-color="${s.eyeMain}"/>
+          <stop offset="100%" stop-color="${s.eyeLight}"/>
+        </linearGradient>
+        ${irisPairs?irisPairs.map((t,i)=>`<linearGradient id="${uid}_eye_${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${t.rim}"/><stop offset="51%" stop-color="${t.main}"/><stop offset="100%" stop-color="${t.light}"/></linearGradient>`).join(''):''}
+        <radialGradient id="${uid}_blush" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#ff8da1" stop-opacity="0.72"/>
+          <stop offset="100%" stop-color="#ff8da1" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+
+      <!-- 背饰（鲸尾 / 龙翼龙尾 / 大猫尾 / 宫廷飘带） -->
+      <g class="doll-body">
+      ${backDecorSVG}
+
+      <!-- 后发与前发共用头部动画和转轴，衣服仍夹在两层之间。 -->
+      <g class="doll-head hair-back">
+        <path d="M110 55 C72 55 56 65 44 94 C36 115 17 132 19 157 C20 172 31 178 43 170 Q34 187 21 174 C28 197 54 197 64 180 Q61 193 52 195 Q71 203 88 181 L132 181 Q149 203 168 195 Q159 193 156 180 C166 197 192 197 199 174 Q186 187 177 170 C189 178 200 172 201 157 C203 132 184 115 176 94 C164 65 148 55 110 55Z"
+          fill="url(#${uid}_hair)" stroke="#2b1e24" stroke-width="3.6" stroke-linejoin="round"/>
+        ${[-1,1].map(side=>`<g transform="translate(110 0) scale(${side} 1)" fill="none" stroke-linecap="round">
+          <path d="M61 91 C70 116 99 138 77 159 Q72 164 67 161" stroke="${s.hairDark}" opacity=".58" stroke-width="2.3"/>
+          <path d="M66 110 C74 125 87 138 81 150 M69 149 Q66 144 70 135" stroke="${s.hairLight}" stroke-width="3.2"/>
+          <path d="M77 130 Q80 135 80 139" stroke="#fff" opacity=".65" stroke-width="2.6"/>
+        </g>`).join('')}
+      </g>
+
+      <!-- 专属主题服装 -->
+      ${outfitSVG}
+      <g class="doll-head">${headwearSVG}
+
+      <!-- 软糯团子脸蛋 -->
+      <path d="M56 104 C56 68, 164 68, 164 104 C166 136, 146 158, 110 158 C74 158, 54 136, 56 104 Z"
+            fill="#fff2eb" stroke="#2b1e24" stroke-width="3.6" stroke-linejoin="round"/>
+      <ellipse cx="72" cy="129" rx="13" ry="7.5" fill="url(#${uid}_blush)"/>
+      <ellipse cx="148" cy="129" rx="13" ry="7.5" fill="url(#${uid}_blush)"/>
+
+      <!-- 差异化表情大眼与小嘴 -->
+      <g class="doll-eyes">${eyesMarkup}</g>
+      ${mouthMarkup}
+
+      <!-- 蓬松前刘海与鬓角 -->
+      <path d="M51 107 C47 69 73 48 110 48 C147 48 173 69 169 107 Q166 134 151 144 C156 124, 156 104, 150 96 C144 106, 138 112, 133 102 C127 92, 121 90, 116 106 C112 96, 108 96, 104 108 C98 90, 91 92, 85 104 C80 112, 74 106, 69 96 C64 104, 64 124, 69 144 Q54 134 51 107 Z"
+            fill="url(#${uid}_hair)" stroke="#2b1e24" stroke-width="3.5" stroke-linejoin="round"/>
+      <path d="M78 72 Q94 63 106 70" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" opacity="0.58"/>
+      <path d="M116 69 Q128 65 140 73" fill="none" stroke="#ffffff" stroke-width="3.6" stroke-linecap="round" opacity="0.52"/>
+      ${heroId === 'whale' || heroId === 'gemini'
+        ? `<path d="M108 49 C104 20, 74 12, 62 28 C78 21, 95 28, 100 49 Z" fill="${s.hairMain}" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>`
+        : ''}
+
+      <!-- 随身专属道具（浮游小蓝团 / 魔导古书 / 星芒） -->
+      ${locks}
+      <path d="M92 57Q78 63 76 84M106 68Q102 76 105 87M120 55Q134 60 137 75" stroke="${s.hairLight}" stroke-width="2" fill="none" opacity=".46"/>
+      <path d="M63 74L60 82M67 78L65 84M150 71L154 77" stroke="#fff" stroke-width="3" opacity=".68" stroke-linecap="round"/>
+      ${ornament}
+      </g>${arm(-1)}${arm(1)}
+      ${s.id==='sakura'?`<g class="heart-sign"><path d="M110 190C87 177 102 163 110 174C118 163 133 177 110 190Z" fill="#fa5584" stroke="#fff" stroke-width="2.5"/><ellipse cx="104" cy="175" rx="2.6" ry="1.7" fill="#fff"/></g>`:''}
+      <g class="doll-prop">${frontPropSVG}</g></g>
+      ${extraMarkup}
+    </svg>`;
+  }
+
+  // ==================== Canvas 2D 卡通赛璐璐绘制工具 ====================
+  function roundRect(ctx, x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+  }
+
+  // Paths in a common 20-unit square. Build once, including for automatic fire.
+  const motifs=typeof Path2D==='undefined'?{}:Object.fromEntries(Object.entries({
+    azure:'M9 0A9 9 0 1 1-9 0A9 9 0 1 1 9 0 M-4 -3Q-3 -6 1 -6',
+    butler:'M9 0A9 9 0 1 1-9 0A9 9 0 1 1 9 0 M0 -7V0L5 3 M-2 -10H2',
+    sakura:'M0 0Q-9 -12 0 -9Q9 -12 0 0Q10 -11 9 -3Q14 3 0 0Q14 6 6 8Q2 15 0 0Q-2 15 -6 8Q-14 6 0 0Q-14 3 -9 -3Q-10 -11 0 0',
+    aurora:'M5 -9A10 10 0 1 0 10 5Q-6 6 5 -9Z',
+    royal:'M-8 5L-10 -6L-4 -1L0 -9L4 -1L10 -6L8 5Z M-7 8H7',
+    gpt_lotus:'M0 8Q-9 0 0 -10Q9 0 0 8Q-10 7 -10 -5Q0 -2 0 8Q10 7 10 -5Q0 -2 0 8',
+    gpt_eclipse:'M0 10Q-12 6 -6 -6L-4 0Q2 -4 1 -11Q16 6 0 10Z',
+    gem_star:'M-3 -9L-1 -2L6 0L-1 2L-3 9L-5 2L-11 0L-5 -2Z M7 -9L8 -6L11 -5L8 -4L7 -1L6 -4L3 -5L6 -6Z',
+    diva:'M-6 3L-6 -8L7 -11L7 3A4 4 0 1 1 4 -1L4 -6L-3 -4L-3 6A4 4 0 1 1 -6 3Z',
+    gem_candy:'M0 9C-21 -5 -5 -13 0 -5C5 -13 21 -5 0 9Z',
+    claude_amber:'M0 7Q-5 3 -10 5V-7Q-5 -9 0 -5Q5 -9 10 -7V5Q5 3 0 7V-5',
+    claude_crimson:'M0 -10L8 0L0 10L-8 0Z M0 -6V6M-4 -1H4'
+  }).map(([id,d])=>[id,new Path2D(d)]));
+  function drawMotif(ctx,s,x,y,r,angle){
+    const path=motifs[s.id];
+    if(!path)return;
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.rotate(angle);
+    ctx.scale(r/10,r/10);
+    ctx.lineJoin=ctx.lineCap='round';
+    ctx.fillStyle=s.skillColor;
+    ctx.fill(path);
+    ctx.strokeStyle='#fff';
+    ctx.lineWidth=1.55;
+    ctx.stroke(path);
+    ctx.restore();
+  }
+  function drawTrail(ctx,b,time){
+    ctx.save();
+    ctx.translate(b.x,b.y);
+    const angle=Math.atan2(b.vy,b.vx);
+    ctx.rotate(angle);
+    if(b.costume.id==='diva'){Diva.trail(ctx,b.solo,time);ctx.restore();return}
+    const s=b.costume, wave=Math.sin(time*13+s.frame)*3;
+    ctx.globalAlpha=b.motif ? .82 : .45;
+    ctx.strokeStyle=s.skillColor;
+    ctx.lineWidth=b.motif?4:2;
+    ctx.beginPath();
+    ctx.moveTo(-3,0);
+    ctx.quadraticCurveTo(-14,wave,-28,0);
+    ctx.stroke();
+    if(b.motif) drawMotif(ctx,s,-24,wave,7.5,-angle+wave*.1);
+    ctx.restore();
+  }
+
+  const eyeMarks=typeof Path2D==='undefined'?{}:Object.fromEntries(Object.values(poses).map(a=>[a[8],new Path2D(pupil(a[8]))]));
+
+  // Both hands and the prop share a local frame, even when the player turns.
+  function heldItem(ctx,p,s,time,m){
+    const wDef=p.weapon,ink='#2b1e32',left=Math.cos(p.angle)<0;
+    const dir=left?-1:1, recoil=p.recoil||0, dual=wDef.type==='DUAL';
+    const reload=p.reloadTimer>0?Math.sin(Math.PI*p.reloadTimer/wDef.reloadTime):0;
+    const insp=arenaInspectPose(p);
+    const vertical=Math.sin(p.angle);
+    const angle=Math.atan2(vertical,Math.abs(Math.cos(p.angle)))+
+      (p.dashTimer>0 ? .37:reload*.52-recoil*.10+m.wrist*.04*(1-insp.level))+insp.tilt;
+    const up=Math.max(0,-vertical);
+    // Keep the hands to the side of the cheek when looking up.
+    const offset=dual?29:wDef.type==='TRIDENT'||wDef.type==='BOOMERANG'?26:22;
+    const x=up*up*offset-2+m.lean*.45+insp.inset, y=10+Math.abs(vertical)*1.6+m.bob*(.85-.45*insp.level)-insp.lift;
+    const cos=Math.cos(angle),sin=Math.sin(angle);
+    const bow=wDef.type==='BOOMERANG', lance=wDef.type==='TRIDENT';
+    const base=lance?6+recoil*8:bow?10:9-recoil*4.15-reload*3+insp.inset*.38;
+    const grip=dual?[[base+2,-7],[base+2,10]]:bow?[[base-4-recoil*4,0],[base+11,0]]:
+      lance?[[base-3,0],[base+8,0]]:[[base+2,3.3],[base+12+insp.level,2.2-insp.level*.8]];
+    ctx.save();
+    ctx.scale(dir,1);
+    ctx.lineCap=ctx.lineJoin='round';
+    for(let i=0;i<2;i++){
+      const [gx,gy]=grip[i],hx=x+gx*cos-gy*sin,hy=y+gx*sin+gy*cos;
+      const sx=(i?8:-8)+m.lean,sy=7+m.bob;
+      ctx.beginPath();
+      ctx.moveTo(sx,sy);
+      ctx.quadraticCurveTo((sx+hx)*.5-2,Math.max(sy,hy)+5-reload*4,hx,hy);
+      ctx.lineWidth=9;ctx.strokeStyle=ink;ctx.stroke();
+      ctx.lineWidth=6;ctx.strokeStyle=s.id==='azure'?'#fff':s.coat;ctx.stroke();
+      ctx.lineWidth=1.4;ctx.strokeStyle=s.coatTrim;ctx.stroke();
+    }
+    ctx.translate(x,y);
+    ctx.rotate(angle);
+    ctx.translate(base,0);
+    const kick=recoil*4;
+    ctx.strokeStyle=ink;
+    ctx.lineWidth=1.8;
+    let flashX = 32;
+    let flashDual = false;
+
+    if (wDef.type === 'DUAL') {
+      // 珊瑚双子手枪：左右双持粉白珊瑚小手枪！
+      flashDual = true;
+      flashX = 17;
+      [-9, 9].forEach(oy => {
+        ctx.fillStyle = '#fff1f5';
+        roundRect(ctx, 0, oy - 3, 14, 6, 2.5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#f472b6';
+        roundRect(ctx, 2, oy - 1.8, 8, 3.4, 1.5);
+        ctx.fill();
+      });
+    } else if (wDef.type === 'FROST') {
+      // 霜鲸极寒喷射器：冰蓝液氮圆罐 + 喇叭冰晶喷嘴
+
+      flashX = 24;
+      ctx.fillStyle = '#e0f2fe';
+      roundRect(ctx, 0, -5, 16, 10, 4.5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#38bdf8';
+      roundRect(ctx, 3, -3, 9, 6, 2.5);
+      ctx.fill();
+      // 喇叭冻雾喷口
+      ctx.fillStyle = '#bae6fd';
+      ctx.beginPath();
+      ctx.moveTo(15, -3.5); ctx.lineTo(22, -6.5); ctx.lineTo(22, 6.5); ctx.lineTo(15, 3.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (wDef.type === 'CHAIN') {
+      // 水母电弧脉冲枪：发光水母穹顶 + 电磁线圈枪管
+
+      flashX = 26;
+      ctx.fillStyle = '#1e1b4b';
+      roundRect(ctx, 0, -4, 22, 8, 3);
+      ctx.fill();
+      ctx.stroke();
+      // 透明发光水母能量球
+      ctx.fillStyle = '#2dd4bf';
+      ctx.beginPath();
+      ctx.arc(8, 0, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ccfbf1';
+      ctx.beginPath();
+      ctx.arc(7, -1.5, 2, 0, Math.PI * 2);
+      ctx.fill();
+      // 电弧双叉口
+      ctx.strokeStyle = '#5eead4';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(21, -3.5); ctx.lineTo(26, -5);
+      ctx.moveTo(21, 3.5); ctx.lineTo(26, 5);
+      ctx.stroke();
+    } else if (wDef.type === 'MG') {
+      // 鲨齿潮汐加特林：霸气蓝鲨机匣 + 多管高速旋转炮管
+
+      flashX = 30;
+      ctx.fillStyle = '#0284c7';
+      roundRect(ctx, -2, -6, 14, 12, 4);
+      ctx.fill();
+      ctx.stroke();
+      // 白色鲨齿装饰
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(2, 4); ctx.lineTo(5, 1); ctx.lineTo(8, 4); ctx.closePath();
+      ctx.fill();
+      // 三联旋转重炮管
+      const spin = p.muzzleFlash > 0 ? Math.sin(time * 60) * 1.4 : 0;
+      ctx.fillStyle = '#cbd5e1';
+      [-3.4, 0, 3.4].forEach(by => {
+        roundRect(ctx, 11, by - 1.4 + spin * 0.4, 17, 2.8, 1);
+        ctx.fill();
+        ctx.stroke();
+      });
+      ctx.fillStyle = '#fbbf24';
+      roundRect(ctx, 21, -4.5, 3, 9, 1);
+      ctx.fill();
+    } else if (wDef.type === 'BOOMERANG') {
+      // 星海回旋鲸弓：优雅蓝金月牙光弓 + 发光能量弓弦
+
+      flashX = 16;
+      ctx.strokeStyle = '#818cf8';
+      ctx.lineWidth = 4.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(-4, 0, 15, -Math.PI * 0.44, Math.PI * 0.44);
+      ctx.stroke();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(-4, 0, 15, -Math.PI * 0.36, Math.PI * 0.36);
+      ctx.stroke();
+      // 发光弓弦
+      ctx.strokeStyle = '#e0f2fe';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(0, -14);
+      ctx.lineTo(-4 - kick, 0);
+      ctx.lineTo(0, 14);
+      ctx.stroke();
+    } else if (wDef.type === 'TRIDENT') {
+      // 深渊鲸姬圣戟：蓝金海神三叉神戟（挥刺前冲动画！）
+
+
+      flashX = 35;
+      // 鎏金长柄
+      ctx.fillStyle = '#fbbf24';
+      roundRect(ctx, -10, -2.2, 30, 4.4, 2);
+      ctx.fill();
+      ctx.stroke();
+      // 蓝金三叉圣刃
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.moveTo(18, -3);
+      ctx.lineTo(24, -10); ctx.lineTo(31, -7.5); ctx.lineTo(24, -3.5);
+      ctx.lineTo(36, 0);
+      ctx.lineTo(24, 3.5); ctx.lineTo(31, 7.5); ctx.lineTo(24, 10);
+      ctx.lineTo(18, 3);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // 戟心星渊宝石
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(20, 0, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (wDef.type === 'BEAM') {
+      // 海晶棱镜光束枪：白粉棱镜晶体枪身 + 双棱镜导轨
+
+      flashX = 28;
+      ctx.fillStyle = '#fdf2f8';
+      roundRect(ctx, 0, -4.5, 22, 9, 3.5);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ec4899';
+      ctx.beginPath();
+      ctx.moveTo(6, 0); ctx.lineTo(12, -5.5); ctx.lineTo(18, 0); ctx.lineTo(12, 5.5);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f472b6';
+      roundRect(ctx, 19, -2.5, 7, 5, 2);
+      ctx.fill(); ctx.stroke();
+    } else if (wDef.type === 'NOVA') {
+      // 深海星核榴弹炮：厚重红金短炮筒 + 星核能量鼓
+
+      flashX = 27;
+      ctx.fillStyle = '#1e293b';
+      roundRect(ctx, 0, -6.5, 21, 13, 4);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fb7185';
+      ctx.beginPath(); ctx.arc(9, 0, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fde047';
+      roundRect(ctx, 18, -7.5, 5.5, 15, 2);
+      ctx.fill(); ctx.stroke();
+    } else if (wDef.type === 'OMEGA') {
+flashX=31;if(!arenaGun(ctx,p,time)){
+      // 苍穹鲸皇·终焉星炮：金翼白金圣炮 + 旋转苍穹星核！
+
+      flashX = 34;
+      // 侧翼黄金羽翼
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.moveTo(3, -5); ctx.lineTo(14, -12); ctx.lineTo(19, -5);
+      ctx.moveTo(3, 5); ctx.lineTo(14, 12); ctx.lineTo(19, 5);
+      ctx.fill(); ctx.stroke();
+      // 白金主炮身
+      ctx.fillStyle = '#ffffff';
+      roundRect(ctx, 0, -5.5, 28, 11, 4);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#38bdf8';
+      roundRect(ctx, 12, -3, 15, 6, 2);
+      ctx.fill();
+      // 核心皇冠光球
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath(); ctx.arc(7, 0, 4.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    
+}
+} else {
+      // 经典枪械：SMG / AR / SG / SR / SPLASH
+
+      const gunLen = wDef.type === 'SR' ? 30 : wDef.type === 'SPLASH' ? 25 : wDef.type === 'SG' ? 23 : 21;
+      const gunH = wDef.type === 'SPLASH' ? 10.5 : wDef.type === 'SG' ? 8.5 : 7;
+      flashX = gunLen + 7;
+      ctx.fillStyle = '#f8fafc';
+      roundRect(ctx, 0, -gunH / 2, gunLen, gunH, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = wDef.color;
+      roundRect(ctx, 3, -gunH / 2 + 1.5, gunLen * 0.55, gunH - 3, 2);
+      ctx.fill();
+
+      if (wDef.type === 'SR') {
+        // 狙击瞄准镜
+        ctx.fillStyle = '#a855f7';
+        roundRect(ctx, 5, -gunH / 2 - 4, 11, 3.5, 1.5);
+        ctx.fill();
+        ctx.stroke();
+      } else if (wDef.type === 'SPLASH') {
+        // 星光炮大炮口
+        ctx.fillStyle = '#fbbf24';
+        roundRect(ctx, gunLen - 5, -gunH / 2 - 1.5, 6, gunH + 3, 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    for(const [gx,gy] of grip){
+      ctx.save();
+      ctx.translate(gx-base,gy);
+      ctx.strokeStyle=ink;
+      ctx.lineWidth=1.45;
+      ctx.fillStyle=s.id==='butler'||s.id==='royal'?'#fff':'#ffe7d5';
+      ctx.beginPath();ctx.ellipse(0,0,3.9,3.55,-.32,0,Math.PI*2);ctx.fill();ctx.stroke();
+      ctx.strokeStyle='#c98475';ctx.lineWidth=.85;
+      ctx.beginPath();ctx.moveTo(-2,-1);ctx.quadraticCurveTo(0,-2,1,-.6);ctx.stroke();
+      ctx.restore();
+    }
+    // 服装专属开火印记
+    if (p.muzzleFlash > 0 && (p.weapon.type!=='OMEGA'||arenaTier()===0)) {
+      const drawFlash = (fx, fy, sc = 1) => {
+        drawMotif(ctx,s,fx,fy,14*sc,time*3);
+        ctx.fillStyle = '#fff';
+        sc*=0.52;
+        ctx.strokeStyle = s.skillColor;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const a = (i * Math.PI) / 4;
+          const r = (i % 2 === 0 ? 10.5 : 4.2) * sc;
+          const px = fx + Math.cos(a) * r;
+          const py = fy + Math.sin(a) * r;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      };
+      if (flashDual) {
+        drawFlash(flashX, -9, 0.72);
+        drawFlash(flashX, 9, 0.72);
+      } else {
+        drawFlash(flashX, 0, (wDef.type === 'TRIDENT' || wDef.type === 'SPLASH' || wDef.type === 'OMEGA' || wDef.type === 'NOVA') ? 1.25 : 1);
+      }
+    }
+    ctx.restore();
+
+  }
+
+  // 主角：超萌二头身桌面宠物风 Q 版鲸鱼娘特工
+  function drawChibiWhalePlayer(ctx, p, skinId, time) {
+    const s = getSkin(skinId);
+    if(s.id==='diva')return Diva.player(ctx,p,time);
+    const moving = Math.hypot(p.vx, p.vy) > 15;
+    const m=motion(s,time,moving,p.dashTimer>0);
+    const {bob,tail:tailWag}=m;
+    const facingLeft = Math.cos(p.angle) < 0;
+    const ink = '#30263a';
+
+    ctx.save();
+    ctx.translate(p.x, p.y);
+
+    // 底部软阴影
+    ctx.fillStyle = 'rgba(24, 34, 61, 0.24)';
+    ctx.beginPath();
+    ctx.ellipse(0, 19, 21, 8.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 护盾淡蓝泡泡光环
+    if (p.shield > 0) {
+      ctx.save();
+      ctx.strokeStyle = s.skillColor;
+      ctx.globalAlpha = 0.30 + Math.sin(time * 6) * 0.1;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(0, -2, 31, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (p.dashTimer > 0) ctx.globalAlpha = 0.84;
+
+    const heroId = s.heroId || 'whale';
+
+    ctx.lineJoin=ctx.lineCap="round";
+    // 背饰：汐鲸鲸尾 / 星龙龙翼+龙尾 / 星猫大猫尾 / 绯语飘带
+    if (heroId === 'gpt') {
+      // 淡紫半透明龙翼 + 毛绒龙尾
+      ctx.save();
+      ctx.fillStyle = s.id === 'gpt_eclipse' ? '#4c1d95' : '#c7d2fe';
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.2;
+      const wingFlap = Math.sin(time * 7) * 3;
+      ctx.beginPath();
+      ctx.moveTo(-10, 2); ctx.quadraticCurveTo(-28, -8 + wingFlap, -30, 8 + wingFlap); ctx.quadraticCurveTo(-18, 12, -10, 9);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(10, 2); ctx.quadraticCurveTo(28, -8 + wingFlap, 30, 8 + wingFlap); ctx.quadraticCurveTo(18, 12, 10, 9);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+
+      ctx.save();
+      ctx.rotate((facingLeft?0:Math.PI) + tailWag * 0.8);
+      ctx.fillStyle = s.tail;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(8, 0); ctx.quadraticCurveTo(24, -6, 31, 0); ctx.quadraticCurveTo(24, 6, 8, 0);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = s.tailBelly;
+      ctx.beginPath(); ctx.arc(31, 0, 5.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    } else if (heroId === 'gemini') {
+      // 紫粉毛茸茸大猫尾
+      ctx.save();
+      ctx.rotate((facingLeft?0:Math.PI) + tailWag * 1.15);
+      ctx.fillStyle = s.tail;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(8, 0); ctx.quadraticCurveTo(22, -9, 32, -4); ctx.quadraticCurveTo(36, 2, 28, 6); ctx.quadraticCurveTo(18, 6, 8, 2);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    } else if (heroId === 'claude') {
+      // 橘黑宫廷双飘带
+      ctx.save();
+      ctx.rotate((facingLeft?0:Math.PI) + tailWag * 0.55);
+      ctx.fillStyle = s.tail;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(8, -4); ctx.lineTo(25, -7); ctx.lineTo(22, -1); ctx.lineTo(8, -1);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(8, 1); ctx.lineTo(23, 7); ctx.lineTo(25, 2); ctx.lineTo(8, 4);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    } else {
+      // 汐鲸：胖乎乎摇摆鲸鱼大尾巴
+      ctx.save();
+      const tailBaseAngle = (facingLeft?0:Math.PI) + tailWag;
+      ctx.rotate(tailBaseAngle);
+      ctx.fillStyle = s.tail;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(8, 0);
+      ctx.quadraticCurveTo(22, -8, 32, -13);
+      ctx.quadraticCurveTo(39, -7, 30, 0);
+      ctx.quadraticCurveTo(39, 7, 32, 13);
+      ctx.quadraticCurveTo(22, 8, 8, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = s.tailBelly;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(11, 2);
+      ctx.quadraticCurveTo(20, 2, 26, 0);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.translate(0, bob);
+    ctx.transform(1,0,-m.lean/25,1,m.lean*.5,0);
+
+    // Both layers pivot at the neck. Only the loose ends lag behind.
+    function tiltHead(){
+      ctx.translate(0,2);ctx.rotate(m.tiltRad);ctx.translate(0,-2);
+    }
+    ctx.save();
+    tiltHead();
+    const hairGrad = ctx.createLinearGradient(0, -28, 0, 18);
+    hairGrad.addColorStop(0, s.hairDark);
+    hairGrad.addColorStop(0.5, s.hairMain);
+    hairGrad.addColorStop(1, s.hairLight);
+
+    const hairSway = moving ? m.stride*2.5 : tailWag*4;
+    ctx.fillStyle = hairGrad;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.7;
+    ctx.beginPath();
+    ctx.moveTo(-13,-22);
+    ctx.bezierCurveTo(-22,-16,-18,-7,-23-hairSway,3);
+    ctx.bezierCurveTo(-28-hairSway,14,-22,21,-12,17);
+    ctx.quadraticCurveTo(0,14,12,17);
+    ctx.bezierCurveTo(22,21,28+hairSway,14,23+hairSway,3);
+    ctx.bezierCurveTo(18,-7,22,-16,13,-22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle=s.hairLight;ctx.lineWidth=1.2;
+    for(const side of [-1,1]){
+      ctx.beginPath();ctx.moveTo(18*side,-7);
+      ctx.bezierCurveTo(18*side,0,(27+hairSway)*side,10,16*side,14);ctx.stroke();
+    }
+    ctx.restore();
+    // 迷你二头身小脚丫（哒哒哒小碎步，鞋子随服装变化！）
+    for(const side of [-1,1]){
+      const step=m.stride*side;
+      const x=side*5.7+step*3.8, y=19-bob*.65-Math.max(0,step)*4;
+      ctx.strokeStyle=ink;ctx.lineWidth=1.65;
+      ctx.fillStyle=s.id==='butler'?s.coat:'#fffcf7';
+      roundRect(ctx,x-3,y-7,6,9,2);ctx.fill();ctx.stroke();
+      ctx.fillStyle=s.id==='sakura'?s.ribbon:s.hairDark;
+      ctx.beginPath();ctx.ellipse(x,y,4.4,3,step*.36,0,Math.PI*2);ctx.fill();ctx.stroke();
+      ctx.fillStyle=s.coatTrim;ctx.fillRect(x-1.6,y-2,3.2,1.3);
+    }
+    // ==================== 4 位英雄 × 10 套专属局内服装 & 头饰渲染 ====================
+    if (heroId === 'gpt') {
+      // 星龙 GPT：国风仙裙 + 中国结
+      ctx.fillStyle = s.coat;
+      ctx.beginPath();
+      ctx.moveTo(-11, 3); ctx.lineTo(11, 3); ctx.lineTo(15, 16.5); ctx.quadraticCurveTo(0, 19.5, -15, 16.5);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = s.coatTrim; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-13, 14.5); ctx.quadraticCurveTo(0, 17, 13, 14.5); ctx.stroke();
+      ctx.fillStyle = s.ribbon;
+      ctx.beginPath(); ctx.moveTo(0, 5); ctx.lineTo(3, 8.5); ctx.lineTo(0, 12); ctx.lineTo(-3, 8.5); ctx.closePath(); ctx.fill();
+    } else if (heroId === 'gemini') {
+      // 星猫 Gemini：星空短裙 + 白蕾丝边 + 四芒星结
+      ctx.fillStyle = s.coat;
+      ctx.beginPath();
+      ctx.moveTo(-11, 3); ctx.lineTo(11, 3); ctx.lineTo(14.5, 15.5); ctx.quadraticCurveTo(0, 18.5, -14.5, 15.5);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-13, 14.5); ctx.quadraticCurveTo(0, 17, 13, 14.5); ctx.stroke();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath(); ctx.arc(0, 7.5, 2.8, 0, Math.PI * 2); ctx.fill();
+    } else if (heroId === 'claude') {
+      // 绯语 Claude：米白宫廷长裙 + 深棕束腰 + 金扣
+      ctx.fillStyle = s.coat;
+      ctx.beginPath();
+      ctx.moveTo(-11, 3); ctx.lineTo(11, 3); ctx.lineTo(15.5, 17); ctx.quadraticCurveTo(0, 20, -15.5, 17);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = s.ribbon;
+      roundRect(ctx, -9.5, 8, 19, 5.5, 2);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath(); ctx.arc(0, 10.7, 2, 0, Math.PI * 2); ctx.fill();
+    } else if (s.id === 'sakura') {
+      // 樱潮粉鲸：奶白水手上衣 + 樱花粉百褶裙 + 大红蝴蝶结
+      ctx.fillStyle = '#f472b6';
+      ctx.beginPath();
+      ctx.moveTo(-11, 8);
+      ctx.lineTo(11, 8);
+      ctx.lineTo(14.5, 16.5);
+      ctx.quadraticCurveTo(0, 19, -14.5, 16.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-12.5, 14.5); ctx.quadraticCurveTo(0, 16.8, 12.5, 14.5);
+      ctx.stroke();
+
+      // 水手白上衣与粉水手领
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.2;
+      ctx.fillStyle = '#ffffff';
+      roundRect(ctx, -10.5, 2.5, 21, 7.5, 3.5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#f472b6';
+      ctx.beginPath();
+      ctx.moveTo(-9.5, 3);
+      ctx.lineTo(0, 8.5);
+      ctx.lineTo(9.5, 3);
+      ctx.closePath();
+      ctx.fill();
+      // 珊瑚红大蝴蝶结
+      ctx.fillStyle = '#fb7185';
+      ctx.beginPath();
+      ctx.arc(-2.6, 8, 2.5, 0, Math.PI * 2);
+      ctx.arc(2.6, 8, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (s.id === 'aurora') {
+      // 极光星海：星空渐变披肩斗篷 + 金色波浪边 + 薄荷星晶胸针
+      ctx.fillStyle = '#312e81';
+      ctx.beginPath();
+      ctx.moveTo(-11, 8);
+      ctx.lineTo(11, 8);
+      ctx.lineTo(14.5, 16.5);
+      ctx.quadraticCurveTo(0, 19, -14.5, 16.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // 飘逸星空斗篷
+      ctx.fillStyle = '#1e1b4b';
+      ctx.beginPath();
+      ctx.moveTo(-11, 2.5);
+      ctx.lineTo(11, 2.5);
+      ctx.lineTo(15.5, 12);
+      ctx.quadraticCurveTo(0, 15, -15.5, 12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-13.5, 11.2); ctx.quadraticCurveTo(0, 14, 13.5, 11.2);
+      ctx.stroke();
+      // 发光菱形极光宝石
+      ctx.fillStyle = '#2dd4bf';
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(0, 3.5); ctx.lineTo(3.4, 7.2); ctx.lineTo(0, 11); ctx.lineTo(-3.4, 7.2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (s.id === 'royal') {
+      // 鎏金皇家女仆：黑丝绒鎏金蓬蓬洛丽塔裙 + 白色蕾丝围裙 + 绯红宝石结
+      ctx.fillStyle = '#18181b';
+      ctx.beginPath();
+      ctx.moveTo(-11.5, 3);
+      ctx.lineTo(11.5, 3);
+      ctx.lineTo(16, 16.5);
+      ctx.quadraticCurveTo(0, 20, -16, 16.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // 鎏金裙摆边
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.moveTo(-14.5, 15.2); ctx.quadraticCurveTo(0, 18.4, 14.5, 15.2);
+      ctx.stroke();
+      // 洁白宫廷女仆围裙
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-6, 4.5);
+      ctx.lineTo(6, 4.5);
+      ctx.lineTo(8.5, 15.5);
+      ctx.quadraticCurveTo(0, 17.5, -8.5, 15.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // 绯红金心蝴蝶结
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.arc(-2.6, 6.2, 2.3, 0, Math.PI * 2);
+      ctx.arc(2.6, 6.2, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.arc(0, 6.2, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else if(s.id==='azure'){
+      ctx.fillStyle='#263b70';
+      ctx.beginPath();ctx.moveTo(-10,3);ctx.lineTo(10,3);ctx.lineTo(16,16);
+      ctx.quadraticCurveTo(0,22,-16,16);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.fillStyle='#fff';roundRect(ctx,-8,4,16,12,4);ctx.fill();
+      ctx.fillStyle='#263354';ctx.fillRect(-9,7,18,2);
+      ctx.fillStyle=s.hairMain;ctx.beginPath();ctx.ellipse(0,12,3,1.7,0,0,Math.PI*2);ctx.fill();
+      ctx.fillRect(2,10,2.5,1.6);
+      for(let i=-3;i<=3;i++){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(i*4,18-i*i*.19,1.3,0,Math.PI*2);ctx.fill();}
+    } else {
+      // 经典深海汐鲸：深蓝蕾丝领小西装 + 蓝领带
+      ctx.fillStyle = s.coat;
+      roundRect(ctx, -11, 3, 22, 12.5, 5.5);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(-8.5, 4);
+      ctx.quadraticCurveTo(-3, 9.5, 0, 7.5);
+      ctx.quadraticCurveTo(3, 9.5, 8.5, 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = s.ribbon;
+      ctx.beginPath();
+      ctx.moveTo(0, 6);
+      ctx.lineTo(-2.4, 11.5);
+      ctx.lineTo(0, 13.5);
+      ctx.lineTo(2.4, 11.5);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    tiltHead();
+    const finDir = facingLeft ? -1 : 1;
+
+    if (heroId === 'gpt') {
+      // 双弯弯龙角 + 身边飘浮的小蓝光团！
+      ctx.fillStyle = s.id === 'gpt_eclipse' ? '#fbbf24' : '#e0e7ff';
+      ctx.strokeStyle = ink; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(-11, -22); ctx.quadraticCurveTo(-18, -32, -10, -36); ctx.quadraticCurveTo(-10, -28, -5, -24); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(11, -22); ctx.quadraticCurveTo(18, -32, 10, -36); ctx.quadraticCurveTo(10, -28, 5, -24); ctx.closePath(); ctx.fill(); ctx.stroke();
+      // 浮游小蓝团精灵
+      const orbY = -22 + Math.sin(time * 5.2) * 3.5;
+      ctx.fillStyle = '#93c5fd';
+      ctx.beginPath(); ctx.arc(finDir * 24, orbY, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#1e3a8a';
+      ctx.beginPath(); ctx.arc(finDir * 24 - 1.8, orbY, 1.1, 0, Math.PI * 2); ctx.arc(finDir * 24 + 1.8, orbY, 1.1, 0, Math.PI * 2); ctx.fill();
+    } else if (heroId === 'gemini') {
+      // 超大毛茸茸紫粉双猫耳
+      ctx.fillStyle = s.hairMain; ctx.strokeStyle = ink; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(-16, -18); ctx.lineTo(-19, -35); ctx.lineTo(-5, -24); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(16, -18); ctx.lineTo(19, -35); ctx.lineTo(5, -24); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fbcfe8';
+      ctx.beginPath(); ctx.moveTo(-14, -20); ctx.lineTo(-16, -30); ctx.lineTo(-8, -24); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(14, -20); ctx.lineTo(16, -30); ctx.lineTo(8, -24); ctx.closePath(); ctx.fill();
+    } else if (heroId === 'claude') {
+      // 脑后黑金十字结 + 漂浮魔导星象古书！
+      ctx.fillStyle = '#291a12'; ctx.strokeStyle = ink; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(finDir * 14, -18, 5, 3.4, finDir * 0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath(); ctx.arc(finDir * 14, -18, 2, 0, Math.PI * 2); ctx.fill();
+      // 漂浮魔导古书
+      const bookY = -6 + Math.sin(time * 4.5) * 3;
+      ctx.save();
+      ctx.translate(-finDir * 23, bookY);
+      ctx.rotate(-finDir * 0.2);
+      ctx.fillStyle = '#3b2417'; ctx.strokeStyle = ink; ctx.lineWidth = 2;
+      roundRect(ctx, -6, -8, 12, 16, 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.4;
+      ctx.strokeRect(-4, -6, 8, 12);
+      ctx.restore();
+    } else {
+      // 汐鲸：专属发带 + 鲸鱼鳍耳饰 + 主题发饰
+      ctx.fillStyle = s.id === 'aurora' ? '#312e81' : s.id === 'sakura' ? '#fff1f5' : '#ffffff';
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.5;
+      for (let i = -2; i <= 2; i++) {
+        const a = -Math.PI / 2 + i * 0.36;
+        ctx.beginPath();
+        ctx.arc(Math.cos(a) * 16.5, -11.5 + Math.sin(a) * 15.5, 5.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.fillStyle = s.tail;
+      ctx.beginPath();
+      ctx.moveTo(finDir * 15, -14);
+      ctx.quadraticCurveTo(finDir * 27, -12, finDir * 28, -5);
+      ctx.quadraticCurveTo(finDir * 21, -2.5, finDir * 14, -8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      if (s.id === 'sakura') {
+        ctx.fillStyle = '#fbcfe8';
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 1.6;
+        for (let k = 0; k < 5; k++) {
+          const a = (k * Math.PI * 2) / 5;
+          ctx.beginPath();
+          ctx.arc(finDir * 14 + Math.cos(a) * 3.2, -16.5 + Math.sin(a) * 3.2, 2.3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(finDir * 14, -16.5, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (s.id === 'aurora') {
+        ctx.fillStyle = '#5eead4';
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(finDir * 14, -22); ctx.lineTo(finDir * 16, -18); ctx.lineTo(finDir * 19, -16.5);
+        ctx.lineTo(finDir * 16, -15); ctx.lineTo(finDir * 14, -11); ctx.lineTo(finDir * 12, -15);
+        ctx.lineTo(finDir * 9, -16.5); ctx.lineTo(finDir * 12, -18);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = s.ribbon;
+        ctx.beginPath();
+        ctx.ellipse(finDir * 13.5, -17, 4.6, 3.2, finDir * 0.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      if (s.id === 'royal') {
+        ctx.save();
+        ctx.translate(finDir * 6, -30);
+        ctx.rotate(finDir * 0.22);
+        ctx.fillStyle = '#fbbf24';
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-6.5, 3); ctx.lineTo(-7.5, -4); ctx.lineTo(-2.8, 0); ctx.lineTo(0, -6); ctx.lineTo(2.8, 0); ctx.lineTo(7.5, -4); ctx.lineTo(6.5, 3);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath(); ctx.arc(0, 0.2, 1.5, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // 超大软糯团子脸蛋（1.5头身超可爱大头！）
+    ctx.strokeStyle=ink;ctx.lineWidth=1.8;
+    ctx.fillStyle = '#fff2eb';
+    ctx.beginPath();
+    ctx.ellipse(0, -10.5, 18.2, 16.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // 脸部随瞄准方向微偏
+    const lookX = Math.cos(p.angle) * 1.7 + (moving?0:Math.sin(m.phase)*.75);
+    const lookY = Math.sin(p.angle) * .85+.45;
+
+    // 粉嫩腮红 + 小斜杠 //
+    ctx.fillStyle = 'rgba(255, 132, 162, 0.58)';
+    ctx.beginPath();
+    ctx.ellipse(-10.5 + lookX * 0.35, -5.2, 3.8, 2.2, 0, 0, Math.PI * 2);
+    ctx.ellipse(10.5 + lookX * 0.35, -5.2, 3.8, 2.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 水灵大眼睛（结合皮肤专属 defaultExpr 呈现不同神态！）
+    const eyeOffsets = [-6.8, 6.8];
+    const expr = s.defaultExpr || 'happy';
+    if (p.hurtFlash > 0) {
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.1;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-9.5 + lookX, -11.5); ctx.lineTo(-4.5 + lookX, -9); ctx.lineTo(-9.5 + lookX, -6.5);
+      ctx.moveTo(9.5 + lookX, -11.5); ctx.lineTo(4.5 + lookX, -9); ctx.lineTo(9.5 + lookX, -6.5);
+      ctx.stroke();
+    } else if (p.joyFlash > 0) {
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.3;
+      ctx.lineCap = 'round';
+      eyeOffsets.forEach(ex => {
+        ctx.beginPath();
+        ctx.arc(ex + lookX, -7.5 + lookY, 3.6, Math.PI * 1.12, Math.PI * 1.88);
+        ctx.stroke();
+      });
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(-18, -28 + Math.sin(time * 12) * 2, 3.5, 0, Math.PI * 2);
+      ctx.arc(18, -26 - Math.sin(time * 12) * 2, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      const isCool = expr === 'cool' || expr === 'sharp';
+      eyeOffsets.forEach((ex, idx) => {
+        const cx = ex + lookX;
+        const cy = -8.6 + lookY;
+        const eye=heroId==='gemini'&&typeof StarEyes!=='undefined'?StarEyes.palette(s.id,idx):null;
+        const blink=(time+1+s.frame*.31)%(m.period*.79+.8);
+        if (blink<.115 || (expr==='wink' && idx===1 && Math.sin(m.phase)>.42)) {
+          // 樱潮 / 糖霜皮肤专属：右眼俏皮眨眼 Wink！
+          ctx.strokeStyle = ink;
+          ctx.lineWidth = 2.3;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.arc(cx, cy + 1, 3.5, Math.PI * 1.12, Math.PI * 1.88);
+          ctx.stroke();
+          return;
+        }
+        ctx.save();
+        ctx.translate(cx,cy);
+        ctx.rotate((idx?1:-1)*m.slant*Math.PI/180);
+        ctx.scale(1,(isCool?1:m.openness)*(p.recoil>0 ? .92:1));
+        ctx.translate(-cx,-cy);
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 4.3, isCool ? 3.2 : 4.7, 0, 0, Math.PI * 2);
+        ctx.fill();
+        if(eye){
+          const lens=ctx.createLinearGradient(0,cy-3.9,0,cy+4.6);
+          lens.addColorStop(0,eye.rim);lens.addColorStop(.46,eye.main);lens.addColorStop(1,eye.light);ctx.fillStyle=lens;
+        }else ctx.fillStyle = s.eyeMain;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + 0.3, 3.6, isCool ? 2.8 : 4.1, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = eye?.light || s.eyeLight;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + (isCool ? 1.3 : 1.9), 2.3, 1.3, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#18223d';
+        ctx.beginPath();
+        ctx.ellipse(cx,cy,heroId==='gemini'?1.05:1.95,2.3,0,0,Math.PI*2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(cx - 1.55, cy - 1.55, 1.28, 0, Math.PI * 2);
+        ctx.moveTo(cx+2.6,cy+1);ctx.arc(cx+2.1,cy+1,.57,0,Math.PI*2);
+        ctx.fill();
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        if (isCool) {
+          ctx.moveTo(cx - 4.4, cy - 2.3); ctx.lineTo(cx + 4.4, cy - 2.3);
+        } else {
+          ctx.arc(cx, cy + 0.5, 4.5, Math.PI * 1.12, Math.PI * 1.88);
+        }
+        ctx.stroke();
+        ctx.translate(cx+.25,cy+.3);ctx.scale(.29,.29);ctx.fillStyle=eye?.glint||s.eyeLight;
+        if(eyeMarks[m.key])ctx.fill(eyeMarks[m.key]);
+        ctx.restore();
+      });
+    }
+
+    // 随皮肤表情变化的小嘴巴
+    if (p.hurtFlash > 0) {
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(lookX * 0.6, -2.6, 2.1, Math.PI * 1.1, Math.PI * 1.9);
+      ctx.stroke();
+    } else if(s.id==='aurora'){
+      ctx.fillStyle='#a64661';ctx.beginPath();ctx.ellipse(lookX*.5,-2,1.3,1.7,0,0,Math.PI*2);ctx.fill();
+    } else if(s.id==='butler'||s.id==='claude_crimson'){
+      ctx.strokeStyle=ink;ctx.lineWidth=1.25;ctx.beginPath();ctx.moveTo(-2,-2.6);ctx.quadraticCurveTo(0,s.id==='butler'?-.5:-2.5,3,-3);ctx.stroke();
+    } else if (expr === 'cat'||s.id==='gem_candy') {
+      // 星猫专属 :3 俏皮猫嘴
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(lookX * 0.6 - 1.8, -3.4, 1.8, 0.1 * Math.PI, 0.95 * Math.PI);
+      ctx.moveTo(lookX*.6+3.6,-3.4);
+      ctx.arc(lookX * 0.6 + 1.8, -3.4, 1.8, 0.05 * Math.PI, 0.9 * Math.PI);
+      ctx.stroke();
+    } else if (expr === 'serene' || expr === 'gentle' || expr === 'cool' || expr === 'sharp') {
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(lookX * 0.6, -5.0, 2.3, 0.18 * Math.PI, 0.82 * Math.PI);
+      ctx.stroke();
+    } else if (expr === 'smug') {
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(lookX * 0.6 - 2.6, -3.8);
+      ctx.quadraticCurveTo(lookX * 0.6 + 0.4, -2.2, lookX * 0.6 + 3.0, -4.6);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = '#e86f7c';
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.arc(lookX * 0.6, -4.4, 2.5, 0.05 * Math.PI, 0.95 * Math.PI);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // 蓬松前刘海 + 可爱修饰鬓角
+    ctx.fillStyle = hairGrad;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.7;
+    ctx.beginPath();
+    ctx.arc(0, -12.5, 18.2, Math.PI * 0.98, Math.PI * 2.02);
+    ctx.quadraticCurveTo(18.6,-6,15.3,-3.6);
+    ctx.quadraticCurveTo(15,-15,11,-16);
+    ctx.quadraticCurveTo(10,-12,4,-13);
+    ctx.quadraticCurveTo(2,-14,1,-17);
+    ctx.quadraticCurveTo(-1,-11,-5,-12);
+    ctx.quadraticCurveTo(-10,-12,-11,-15);
+    ctx.quadraticCurveTo(-15,-13,-15.3,-3.6);
+    ctx.quadraticCurveTo(-18.6,-6,-18.16,-11.36);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // 头发天使高光点
+    ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-8, -22); ctx.quadraticCurveTo(-2, -24, 3, -22);
+    ctx.stroke();
+
+    ctx.lineWidth=.85;ctx.strokeStyle=s.hairLight;
+    ctx.beginPath();ctx.moveTo(-13,-20);ctx.quadraticCurveTo(-14,-24,-6,-26);
+    ctx.moveTo(-3,-18);ctx.quadraticCurveTo(1,-22,-1,-27);
+    ctx.moveTo(9,-24);ctx.quadraticCurveTo(13,-22,13,-18);ctx.stroke();
+    ctx.fillStyle='#ffffffaa';ctx.beginPath();ctx.ellipse(7,-22,1.6,.9,.33,0,Math.PI*2);ctx.fill();
+    // 大大弯弯呆毛
+    ctx.beginPath();
+    ctx.moveTo(0, -30);
+    ctx.quadraticCurveTo(-9 + Math.sin(time * 5.5) * 2.2, -41, -16, -34);
+    ctx.quadraticCurveTo(-7, -34, -2, -29);
+    ctx.fillStyle = s.hairMain;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.2;
+    ctx.fill();
+    ctx.stroke();
+
+    if(s.id==='azure'||s.id==='sakura'){
+      ctx.translate(finDir*15,-20);
+      for(let i=0;i<5;i++){
+        ctx.rotate(Math.PI*2/5);ctx.beginPath();ctx.ellipse(0,-3,1.8,2.6,0,0,Math.PI*2);
+        ctx.fillStyle=s.id==='azure'?'#fff':'#ffc7df';ctx.strokeStyle=s.hairDark;ctx.lineWidth=.8;ctx.fill();ctx.stroke();
+      }
+      ctx.fillStyle='#ffcd56';ctx.beginPath();ctx.arc(0,0,1.65,0,Math.PI*2);ctx.fill();
+    }
+    else {
+      ctx.translate(finDir*15,-20);
+      ctx.fillStyle=s.ribbon;ctx.strokeStyle=s.hairDark;ctx.lineWidth=1.25;
+      ctx.beginPath();ctx.ellipse(0,0,5.2,4.6,.35,0,Math.PI*2);ctx.fill();ctx.stroke();
+      if(eyeMarks[m.key]){ctx.scale(.78,.78);ctx.fillStyle='#fff4b1';ctx.fill(eyeMarks[m.key]);}
+    }
+    ctx.restore(); // end bob
+    heldItem(ctx,p,s,time,m);
+
+    if (p.hurtFlash > 0) {
+      ctx.fillStyle = 'rgba(255, 80, 110, 0.32)';
+      ctx.beginPath();
+      ctx.arc(0, -3, 24, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (p.reloadTimer > 0) {
+      const pct = 1 - p.reloadTimer / p.weapon.reloadTime;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+      roundRect(ctx, -20, -47, 40, 7, 3.5);
+      ctx.fill();
+      ctx.fillStyle = '#38bdf8';
+      roundRect(ctx, -18.5, -45.5, Math.max(2, 37 * pct), 4, 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  // ==================== 卡通敌人渲染 ====================
+  function drawEnemy(ctx, e, time) {
+    ctx.save();
+    ctx.translate(e.x, e.y);
+    const bob = Math.sin(time * 9 + e.seed) * 2.2;
+
+    // 软阴影
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
+    ctx.beginPath();
+    ctx.ellipse(0, e.radius * 0.85, e.radius * 0.9, e.radius * 0.38, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 冰霜减速视觉环（被霜鲸极寒喷射器命中时）
+    if (e.slowTimer > 0) {
+      ctx.save();
+      ctx.strokeStyle = '#7dd3fc';
+      ctx.fillStyle = 'rgba(125, 211, 252, 0.24)';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(0, 0, e.radius + 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Boss 二阶段狂暴猩红光环
+    if (e.isBoss && e.enraged) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(239, 68, 68, 0.72)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(0, 0, e.radius + 10 + Math.sin(time * 12) * 3, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Boss 激光预警线
+    if (e.isBoss && e.chargeTimer > 0) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(239, 68, 68, 0.75)';
+      ctx.setLineDash([8, 6]);
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(e.angle) * 520, Math.sin(e.angle) * 520);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.translate(0, bob);
+    ctx.strokeStyle = '#182442';
+    ctx.lineWidth = e.isBoss ? 3.6 : 2.6;
+
+    if(e.typeId==='corn')CornArt.render(ctx,e,time);
+    else if(e.typeId==='catgod')Diva.catGod(ctx,e,time);
+    else if (['eel','jelly','ray'].includes(e.typeId)) {
+      const def=ENEMY_TYPES[e.typeId], flash=e.hitFlash>0;
+      const fill=flash?'#fff':def.color;
+      const oval=(x,y,w,h,color,outline=false)=>{
+        ctx.beginPath(); ctx.ellipse(x,y,w,h,0,0,Math.PI*2);
+        ctx.fillStyle=color; ctx.fill(); if(outline)ctx.stroke();
+      };
+      const eye=(x,y)=>{
+        oval(x,y,3.2,4,'#122343');
+        oval(x+1,y-1.5,1.2,1.4,'#fff');
+      };
+      ctx.lineCap='round';ctx.lineJoin='round';
+      if(e.typeId==='jelly'){
+        const wave=Math.sin(time*5+e.seed);
+        for(let k=-2;k<=2;k++){
+          const x=k*6;
+          ctx.beginPath();ctx.moveTo(x,1);
+          ctx.bezierCurveTo(x+8*wave,10,x-8*wave,15,x+wave*5,22-Math.abs(k)*3);
+          ctx.strokeStyle='#592e77';ctx.lineWidth=5;ctx.stroke();
+          ctx.strokeStyle=def.accent;ctx.lineWidth=2.4;ctx.stroke();
+        }
+        ctx.lineWidth=2.5;ctx.strokeStyle='#30204f';
+        ctx.beginPath();ctx.moveTo(-21,3);
+        ctx.bezierCurveTo(-20,-27+wave*3,20,-27+wave*3,21,3);
+        ctx.quadraticCurveTo(0,13,-21,3);ctx.fillStyle=fill;ctx.fill();ctx.stroke();
+        oval(-8,-11,5,2.6,'#fff3fa');
+        eye(-7,-2);eye(7,-2);
+        oval(0,2,2,1.5,'#ffe7aa');
+        for(let i=-1;i<=1;i++)oval(i*10,8,2.8,2.8,'#fff6ab');
+      } else {
+        ctx.rotate(e.angle);
+        if(e.typeId==='eel'){
+          const bend=8*Math.sin(time*10+e.seed);
+          ctx.beginPath();ctx.moveTo(6,0);
+          ctx.bezierCurveTo(-9,20,-17,-16,-27,bend);
+          ctx.strokeStyle='#123649';ctx.lineWidth=12;ctx.stroke();
+          ctx.strokeStyle=fill;ctx.lineWidth=8;ctx.stroke();
+          ctx.strokeStyle='#123649';ctx.lineWidth=2.4;
+          oval(6,0,14,12,fill,true);
+          oval(12,0,6,9,'#8dffcf');eye(9,-5);eye(9,5);
+          ctx.beginPath();ctx.moveTo(-16,-13);ctx.lineTo(-5,-15);ctx.lineTo(-10,-7);
+          ctx.lineTo(-2,-10);ctx.lineTo(-13,3);ctx.lineTo(-10,-5);ctx.lineTo(-18,-3);ctx.closePath();
+          ctx.fillStyle='#ffe665';ctx.fill();ctx.lineWidth=1.5;ctx.stroke();
+        } else {
+          const wing=29+3*Math.sin(time*6+e.seed);
+          ctx.beginPath();ctx.moveTo(-8,0);ctx.quadraticCurveTo(-23,bob*4,-35,0);ctx.stroke();
+          ctx.beginPath();ctx.moveTo(20,0);
+          ctx.quadraticCurveTo(16,-17,-9,-wing);ctx.quadraticCurveTo(-5,-12,-18,0);
+          ctx.quadraticCurveTo(-5,12,-9,wing);ctx.quadraticCurveTo(16,17,20,0);
+          ctx.fillStyle=fill;ctx.fill();ctx.stroke();
+          oval(3,0,13,9,flash?'white':def.accent);
+          for(const sign of [-1,1]){
+            eye(10,sign*5);
+            oval(-3,sign*16,2.5,2.5,'#edffff');oval(3,sign*13,1.6,1.6,'#edffff');
+          }
+        }
+      }
+    } else if (e.typeId === 'diver') {
+      // 圆滚滚复古发条潜水头盔兵
+      ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : '#60a5fa';
+      roundRect(ctx, -13, 0, 26, 15, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // 铜色潜水球头盔
+      ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : '#fbbf24';
+      ctx.beginPath();
+      ctx.arc(0, -7, 15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // 发光红护目镜
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(Math.cos(e.angle) * 4, -7 + Math.sin(e.angle) * 2, 7.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = e.state === 'chase' ? '#ef4444' : '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(Math.cos(e.angle) * 5, -7 + Math.sin(e.angle) * 2, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 头顶小发条天线
+      ctx.beginPath();
+      ctx.moveTo(0, -22);
+      ctx.lineTo(0, -28);
+      ctx.stroke();
+      ctx.fillStyle = '#f43f5e';
+      ctx.beginPath();
+      ctx.arc(0, -29, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else if (e.typeId === 'octo') {
+      // Q版海盗章鱼突击手
+      ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : '#a855f7';
+      // 触手
+      for (let i = -2; i <= 2; i++) {
+        const w = Math.sin(time * 12 + i + e.seed) * 3;
+        ctx.beginPath();
+        ctx.arc(i * 6.5, 13 + w, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      // 紫圆头
+      ctx.beginPath();
+      ctx.arc(0, -4, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // 粉白反光
+      ctx.fillStyle = '#e9d5ff';
+      ctx.beginPath();
+      ctx.ellipse(-6, -12, 4.5, 2.6, -0.4, 0, Math.PI * 2);
+      ctx.fill();
+      // 海盗眼罩与邪恶大眼
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(5, -4, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#182442';
+      ctx.beginPath();
+      ctx.arc(6, -4, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+      // 左眼黑眼罩
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(-6, -4, 5.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-16, -9);
+      ctx.lineTo(14, -13);
+      ctx.stroke();
+    } else if (e.typeId === 'crab') {
+      // 重装红壳螃蟹机甲卫士
+      ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : '#f97316';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 24, 18, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // 两个大能量钳
+      ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : '#ef4444';
+      ctx.beginPath();
+      ctx.arc(-22, -9, 9.5, 0, Math.PI * 2);
+      ctx.arc(22, -9, 9.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // 护目甲条
+      ctx.fillStyle = '#1e293b';
+      roundRect(ctx, -13, -7, 26, 9, 4);
+      ctx.fill();
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(-6, -2.5, 3, 0, Math.PI * 2);
+      ctx.arc(6, -2.5, 3, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (e.typeId === 'doubao') {
+      // ===== 精英怪：豆包拟人形象（棕色波波头 + 标志浅蓝圆耳大耳机 + 蓝白卫衣 + 漂浮AI语音气泡） =====
+      const fl = e.hitFlash > 0;
+      ctx.save();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.globalAlpha = 0.45 + Math.sin(time * 6) * 0.15;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.arc(0, 0, 29, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = fl ? '#ffffff' : '#38bdf8';
+      roundRect(ctx, -14, 3, 28, 16, 7);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      roundRect(ctx, -7, 5, 14, 11, 4);
+      ctx.fill();
+
+      ctx.fillStyle = fl ? '#ffffff' : '#6b442a';
+      ctx.beginPath();
+      ctx.ellipse(0, -8, 19.5, 18.5, 0, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = '#fff2eb';
+      ctx.beginPath();
+      ctx.arc(0, -8, 14.5, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255, 140, 160, 0.52)';
+      ctx.beginPath(); ctx.ellipse(-8, -4.5, 3, 1.8, 0, 0, Math.PI * 2); ctx.ellipse(8, -4.5, 3, 1.8, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#2b1e24';
+      ctx.beginPath(); ctx.ellipse(-5.2, -8, 2.6, 3.3, 0, 0, Math.PI * 2); ctx.ellipse(5.2, -8, 2.6, 3.3, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(-6, -9.2, 1.1, 0, Math.PI * 2); ctx.arc(4.4, -9.2, 1.1, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#2b1e24'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(0, -4.5, 2.8, 0.12 * Math.PI, 0.88 * Math.PI); ctx.stroke();
+
+      ctx.fillStyle = fl ? '#ffffff' : '#6b442a';
+      ctx.beginPath();
+      ctx.arc(0, -10.5, 15.2, Math.PI * 1.05, Math.PI * 1.95);
+      ctx.lineTo(12, -10); ctx.lineTo(5, -13); ctx.lineTo(0, -9.5); ctx.lineTo(-5, -13); ctx.lineTo(-12, -10);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+
+      // 标志性超大浅蓝圆耳大耳机
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4.2;
+      ctx.beginPath(); ctx.arc(0, -10, 19.5, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
+      ctx.strokeStyle = '#182442'; ctx.lineWidth = 2.2;
+      ctx.fillStyle = '#e0f2fe';
+      ctx.beginPath(); ctx.ellipse(-18, -8, 5.5, 8.2, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(18, -8, 5.5, 8.2, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#0ea5e9';
+      ctx.beginPath(); ctx.ellipse(-18, -8, 2.8, 4.6, 0, 0, Math.PI * 2); ctx.ellipse(18, -8, 2.8, 4.6, 0, 0, Math.PI * 2); ctx.fill();
+
+      // 身边漂浮蓝色 AI 对话气泡
+      const bY = -22 + Math.sin(time * 6) * 3;
+      ctx.fillStyle = '#38bdf8';
+      roundRect(ctx, 18, bY - 7, 16, 11, 5);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(22.5, bY - 1.5, 1.3, 0, Math.PI * 2); ctx.arc(26, bY - 1.5, 1.3, 0, Math.PI * 2); ctx.arc(29.5, bY - 1.5, 1.3, 0, Math.PI * 2); ctx.fill();
+    } else if (e.typeId === 'muscle_liang') {
+      // ===== 隐藏 BOSS：肌肉形态梁文峰（细框反光眼镜 + 超夸张Q版倒三角肌肉猛男 + 麒麟臂 + 深蓝DS背心 + 算力气场！） =====
+      const fl = e.hitFlash > 0;
+      const flex = Math.sin(time * (e.enraged ? 14 : 6)) * 2.5;
+
+      ctx.save();
+      ctx.strokeStyle = e.enraged ? '#fbbf24' : '#38bdf8';
+      ctx.globalAlpha = 0.62;
+      ctx.lineWidth = 3.5;
+      for (let k = 0; k < 6; k++) {
+        const a = time * 4 + (k * Math.PI) / 3;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * 38, Math.sin(a) * 38);
+        ctx.lineTo(Math.cos(a) * (48 + Math.sin(time * 12 + k) * 6), Math.sin(a) * (48 + Math.sin(time * 12 + k) * 6));
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.fillStyle = fl ? '#ffffff' : '#fcd5b5';
+      ctx.strokeStyle = '#182442';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.ellipse(-34, 4 - flex * 0.4, 15, 12, -0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(-42, 16 + flex, 11.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(34, 4 + flex * 0.4, 15, 12, 0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(42, 16 - flex, 11.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = fl ? '#ffffff' : '#1d4ed8';
+      ctx.beginPath();
+      ctx.moveTo(-30, -8); ctx.lineTo(30, -8); ctx.lineTo(20, 26); ctx.lineTo(-20, 26);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      ctx.strokeStyle = '#60a5fa'; ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(-11, 3, 10, 0.1 * Math.PI, 0.9 * Math.PI);
+      ctx.arc(11, 3, 10, 0.1 * Math.PI, 0.9 * Math.PI);
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('DS', 0, 20);
+
+      ctx.strokeStyle = '#182442'; ctx.lineWidth = 3.0;
+      ctx.fillStyle = fl ? '#ffffff' : '#ffe3cc';
+      ctx.beginPath(); ctx.ellipse(0, -21, 17, 15.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(0, -24, 17.5, Math.PI * 0.95, Math.PI * 2.05);
+      ctx.lineTo(14, -22); ctx.lineTo(6, -27); ctx.lineTo(-2, -23); ctx.lineTo(-10, -27); ctx.lineTo(-15, -22);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      // 细框反光眼镜（动漫必杀闪白光！）
+      ctx.fillStyle = e.enraged ? '#fef08a' : '#e0f2fe';
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.1;
+      roundRect(ctx, -13.5, -24, 11.5, 7.5, 2.5); ctx.fill(); ctx.stroke();
+      roundRect(ctx, 2, -24, 11.5, 7.5, 2.5); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-2, -20.5); ctx.lineTo(2, -20.5); ctx.stroke();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-11, -18); ctx.lineTo(-6, -23);
+      ctx.moveTo(4.5, -18); ctx.lineTo(9.5, -23);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#182442'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(0, -13.5, 4.5, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+    } else {
+      // BOSS：深渊鲸影·利维坦 MK-II
+      ctx.save();
+      ctx.rotate(e.angle);
+      // 机械尾翼喷焰
+      ctx.fillStyle = '#2dd4bf';
+      ctx.beginPath();
+      ctx.moveTo(-34, 0);
+      ctx.lineTo(-54 - Math.sin(time * 20) * 6, -18);
+      ctx.lineTo(-44, 0);
+      ctx.lineTo(-54 - Math.sin(time * 20) * 6, 18);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // 侧翼炮台
+      ctx.fillStyle = '#312e81';
+      roundRect(ctx, -14, -44, 24, 16, 6);
+      ctx.fill();
+      ctx.stroke();
+      roundRect(ctx, -14, 28, 24, 16, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // 巨型鲸形机甲主体
+      ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : '#1e1b4b';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 42, 31, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // 发光极光符文与赤红机械眼
+      ctx.strokeStyle = '#2dd4bf';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(2, 0, 18, -0.8, 0.8);
+      ctx.stroke();
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(22, -12, 5.5, 0, Math.PI * 2);
+      ctx.arc(22, 12, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.restore(); // end bob
+
+    // 眩晕星星环（被鲸歌技能击中时）
+    if (e.stunTimer > 0) {
+      for (let i = 0; i < 3; i++) {
+        const a = time * 8 + (i * Math.PI * 2) / 3;
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(Math.cos(a) * 16, -e.radius - 10 + Math.sin(a) * 4, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // 漫画感叹号警觉气泡
+    if (e.alertBubble > 0) {
+      ctx.save();
+      ctx.translate(0, -e.radius - 22);
+      ctx.fillStyle = '#fef08a';
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#dc2626';
+      ctx.font = '900 15px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('!', 0, 1);
+      ctx.restore();
+    }
+
+    // 精英/Boss 趣味头顶语音气泡
+    if (e.sayTimer > 0 && e.sayText) {
+      ctx.save();
+      ctx.translate(0, -e.radius - 38);
+      ctx.font = 'bold 11.5px "PingFang SC", "Microsoft YaHei", sans-serif';
+      const cw = ctx.measureText(e.sayText).width + 16;
+      ctx.fillStyle = e.isSecretBoss ? '#fef08a' : '#e0f2fe';
+      ctx.strokeStyle = '#182442';
+      ctx.lineWidth = 2;
+      roundRect(ctx, -cw / 2, -11, cw, 21, 10);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = e.isSecretBoss ? '#b91c1c' : '#0369a1';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(e.sayText, 0, -0.5);
+      ctx.restore();
+    }
+
+    // 血条（受伤或 Boss/精英 时显示）
+    if (!e.cast?.air && (e.hp < e.maxHp || e.isBoss || e.isElite)) {
+      const bw = e.isBoss ? 84 : e.isElite ? 56 : 38;
+      const bh = e.isBoss ? 8 : 5.5;
+      const by = e.typeId==='corn'?-46:-e.radius-16;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+      roundRect(ctx, -bw / 2 - 1.5, by - 1.5, bw + 3, bh + 3, 4);
+      ctx.fill();
+      ctx.fillStyle = e.isSecretBoss ? '#fbbf24' : e.isBoss ? '#f43f5e' : e.isElite ? '#38bdf8' : '#fb7185';
+      roundRect(ctx, -bw / 2, by, Math.max(0, bw * (e.hp / e.maxHp)), bh, 2.5);
+      ctx.fill();
+      if (e.isBoss || e.isElite) {
+        ctx.font = 'bold 10.5px "PingFang SC", "Microsoft YaHei", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.8;
+        ctx.strokeText(e.name, 0, by - 6);
+        ctx.fillStyle = e.isSecretBoss ? '#fde047' : e.isBoss ? '#fda4af' : '#bae6fd';
+        ctx.fillText(e.name, 0, by - 6);
+      }
+    }
+
+    ctx.restore();
+  }
+
+  // ==================== 搜刮容器渲染 ====================
+  function drawContainer(ctx, c, time, isNearest) {
+    const def = CONTAINER_TYPES[c.type] || CONTAINER_TYPES.crate;
+    const hw = def.w / 2;
+    const hh = def.h / 2;
+    const empty = !searchable(c);
+
+    ctx.save();
+    ctx.translate(c.x, c.y);
+
+    if (!empty && def.accent) {
+      const glow = ctx.createLinearGradient(0, -hh - 58, 0, 0);
+      glow.addColorStop(0, def.accent + '00');
+      glow.addColorStop(1, def.accent + 'bd');
+      ctx.fillStyle = glow;
+      ctx.fillRect(-hw + 4, -hh - 58, def.w - 8, hh + 58);
+      ctx.strokeStyle = def.accent;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(0, hh - 2, hw + 8 + Math.sin(time * 4) * 3, 10, 0, 0, Math.PI*2);
+      ctx.stroke();
+    }
+    // 底座阴影
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+    roundRect(ctx, -hw + 2, -hh + 5, def.w, def.h, 8);
+    ctx.fill();
+
+    // 高亮可交互光圈
+    if (isNearest && !empty) {
+      const pulse = 1 + Math.sin(time * 8) * 0.08;
+      ctx.save();
+      ctx.scale(pulse, pulse);
+      ctx.strokeStyle = c.type === 'safe' ? '#38bdf8' : '#fde047';
+      ctx.lineWidth = 3.5;
+      roundRect(ctx, -hw - 6, -hh - 6, def.w + 12, def.h + 12, 12);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 箱体主体
+    ctx.globalAlpha = empty ? 0.55 : 1;
+    ctx.fillStyle = def.color;
+    ctx.strokeStyle = '#182442';
+    ctx.lineWidth = 2.8;
+    roundRect(ctx, -hw, -hh, def.w, def.h, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    // 箱盖顶面
+    ctx.fillStyle = def.top;
+    roundRect(ctx, -hw + 4, -hh + 4, def.w - 8, def.h * 0.48, 5);
+    ctx.fill();
+
+    // 类型专属卡通装饰
+    if (c.type === 'medbox') {
+      ctx.fillStyle = '#ffffff';
+      roundRect(ctx, -9, -3, 18, 6, 2);
+      ctx.fill();
+      roundRect(ctx, -3, -9, 6, 18, 2);
+      ctx.fill();
+    } else if (c.type === 'safe') {
+      // 蓝鲸保险柜：炫酷蓝鲸徽章 + 密码盘
+      ctx.fillStyle = '#0ea5e9';
+      ctx.beginPath();
+      ctx.arc(0, 2, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#e0f2fe';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+      ctx.fillStyle = empty ? '#64748b' : c.searched ? '#22c55e' : '#fbbf24';
+      ctx.beginPath();
+      ctx.arc(hw - 10, -hh + 10, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (c.type === 'gunbox') {
+      ctx.strokeStyle = '#182442';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-hw + 8, 2);
+      ctx.lineTo(hw - 8, 2);
+      ctx.stroke();
+      ctx.fillStyle = '#fde047';
+      roundRect(ctx, -6, -2, 12, 8, 2);
+      ctx.fill();
+      ctx.stroke();
+    } else if (def.accent) {
+      ctx.fillStyle = def.accent;
+      ctx.fillRect(-hw + 2, -3, def.w - 4, 6);
+      ctx.fillRect(-hw + 6, -hh + 2, 4, def.h - 4);
+      ctx.fillRect(hw - 10, -hh + 2, 4, def.h - 4);
+      ctx.strokeStyle = '#231840';
+      ctx.lineWidth = 2.5;
+      const points = c.type === 'elitebox'
+        ? [[0,-13],[11,0],[0,13],[-11,0]]
+        : [[-14,-8],[-6,-2],[0,-14],[6,-2],[14,-8],[10,9],[-10,9]];
+      ctx.beginPath();
+      points.forEach(([x,y]) => ctx.lineTo(x,y));
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(-2,-3,4,6);
+    } else if (c.type === 'deathbox') {
+      ctx.fillStyle = '#fde047';
+      roundRect(ctx, -3.5, -hh + 2, 7, def.h - 4, 2);
+      ctx.fill();
+      roundRect(ctx, -hw + 2, -3.5, def.w - 4, 7, 2);
+      ctx.fill();
+    } else {
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-hw + 6, 4);
+      ctx.lineTo(hw - 6, 4);
+      ctx.stroke();
+    }
+
+    // 未搜刮星光闪烁提示
+    if (!c.searched && !empty) {
+      const sp = 0.5 + 0.5 * Math.sin(time * 5 + c.x);
+      ctx.fillStyle = c.type === 'safe' ? '#38bdf8' : '#fef08a';
+      ctx.globalAlpha = sp;
+      ctx.beginPath();
+      ctx.arc(hw - 4, -hh - 2, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 最近箱子弹出漫画提示条
+    if (isNearest && !empty) {
+      ctx.globalAlpha = 1;
+      const label = c.type === 'safe' && !c.searched ? '长按搜刮 / F  3 秒解锁' : c.searched ? `${def.name} (继续查看)` : `按 F / 点击 搜刮 ${def.name}`;
+      ctx.font = 'bold 12px "PingFang SC", "Microsoft YaHei", sans-serif';
+      const tw = ctx.measureText(label).width + 18;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+      roundRect(ctx, -tw / 2, -hh - 32, tw, 24, 12);
+      ctx.fill();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, 0, -hh - 20);
+    }
+
+    ctx.restore();
+  }
+
+  // ==================== 鲸鱼潜艇撤离点渲染 ====================
+  function drawExtractZone(ctx, zone, time, extractingRatio, showLabel = true) {
+    ctx.save();
+    ctx.translate(zone.x, zone.y);
+
+    // 声呐扩散波纹
+    for (let i = 0; i < 3; i++) {
+      const phase = ((time * 0.7 + i * 0.33) % 1);
+      const r = zone.radius * (0.45 + phase * 0.75);
+      ctx.strokeStyle = extractingRatio > 0 ? '#22c55e' : '#38bdf8';
+      ctx.globalAlpha = (1 - phase) * 0.55;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    // 柔和撤离区底盘
+    const grad = ctx.createRadialGradient(0, 0, 10, 0, 0, zone.radius);
+    if (extractingRatio > 0) {
+      grad.addColorStop(0, 'rgba(34, 197, 94, 0.36)');
+      grad.addColorStop(1, 'rgba(34, 197, 94, 0.06)');
+    } else {
+      grad.addColorStop(0, 'rgba(56, 189, 248, 0.30)');
+      grad.addColorStop(1, 'rgba(56, 189, 248, 0.05)');
+    }
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, zone.radius, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 旋转虚线圆圈
+    ctx.save();
+    ctx.rotate(time * 0.8);
+    ctx.strokeStyle = extractingRatio > 0 ? '#4ade80' : '#7dd3fc';
+    ctx.lineWidth = 3.5;
+    ctx.setLineDash([14, 10]);
+    ctx.beginPath();
+    ctx.arc(0, 0, zone.radius - 4, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // 中央可爱小鲸鱼浮标图标
+    const floatY = Math.sin(time * 4) * 4;
+    ctx.save();
+    ctx.translate(0, floatY);
+    ctx.fillStyle = extractingRatio > 0 ? '#22c55e' : '#0284c7';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 22, 14, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // 尾鳍
+    ctx.beginPath();
+    ctx.moveTo(-20, 0);
+    ctx.lineTo(-32, -10);
+    ctx.lineTo(-29, 0);
+    ctx.lineTo(-32, 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // 潜望镜与小眼睛
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(10, -2, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // 撤离点名称标签
+    if(showLabel){
+    ctx.font = 'bold 13px "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 3.5;
+    ctx.strokeText(`🐳 ${zone.name}`, 0, zone.radius + 18);
+    ctx.fillText(`🐳 ${zone.name}`, 0, zone.radius + 18);
+    }
+
+    // 正在撤离时的圆弧进度条
+    if (extractingRatio > 0) {
+      ctx.strokeStyle = '#4ade80';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(0, 0, zone.radius + 7, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * extractingRatio);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  // ==================== 战术隐匿草丛（底影 + 摇曳叶冠双层渲染） ====================
+  function bushPalette(mapId) {
+    if (mapId === 'abyss_ruins') {
+      return { base: '#0f3c42', mid: '#0d9488', top: '#2dd4bf', hi: '#99f6e4', dot: '#c084fc', stroke: '#091f2e' };
+    }
+    if (mapId === 'frost_dock') {
+      return { base: '#11535c', mid: '#14b8a6', top: '#5eead4', hi: '#ccfbf1', dot: '#e0f2fe', stroke: '#102d42' };
+    }
+    return { base: '#156046', mid: '#16a34a', top: '#4ade80', hi: '#bbf7d0', dot: '#fde047', stroke: '#12382b' };
+  }
+
+  // Painted ground plan: moonlit irrigation channels, rows, cover paths and the landing ring.
+  // 静态地形预渲染至离屏 Canvas，避免每帧创建数百个 Path2D 与多次 clip 导致掉帧。
+  let cornFloorCache = null;
+  function getCornFloorCanvas(waveDone) {
+    if (typeof document === 'undefined' || !document.createElement) return null;
+    const key = waveDone ? 1 : 0;
+    if (cornFloorCache && cornFloorCache.key === key) return cornFloorCache.canvas;
+    const cw = 1200, ch = 900;
+    const off = document.createElement('canvas');
+    off.width = cw; off.height = ch;
+    const c = off.getContext('2d');
+    if (!c) return null;
+    c.save();
+    c.scale(cw / 2000, ch / 1500);
+    const path = (d, fill, stroke, width) => {
+      const p = new Path2D(d);
+      if (fill) { c.fillStyle = fill; c.fill(p); }
+      if (stroke) { c.lineWidth = width; c.strokeStyle = stroke; c.stroke(p); }
+    };
+    const oval = (x, y, rx, ry, fill, stroke, width) => {
+      c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+      if (fill) { c.fillStyle = fill; c.fill(); }
+      if (stroke) { c.lineWidth = width; c.strokeStyle = stroke; c.stroke(); }
+    };
+    const violet = c.createLinearGradient(0, 0, 1650, 1500);
+    violet.addColorStop(0, '#263448'); violet.addColorStop(.47, '#485a48'); violet.addColorStop(1, '#344452');
+    c.fillStyle = violet; c.fillRect(40, 38, 1920, 1424);
+    path('M 42 433 Q 229 484 153 602 T 153 726 M 1957 950 Q 1779 887 1843 1030 T 1920 1209', null, '#212f44', 60);
+    path('M 42 433 Q 229 484 153 602 T 153 726 M 1957 950 Q 1779 887 1843 1030 T 1920 1209', null, '#6f8ca2', 3);
+    const roads = 'M 1000 1458 Q 1006 1292 948 1159 Q 885 1031 970 887 Q 1010 805 1000 715 Q 982 558 1056 451 Q 1089 402 1099 360 M 152 779 Q 334 777 421 826 T 670 815 Q 837 742 974 777 Q 1296 856 1459 810 T 1857 791';
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    path(roads, null, '#292c3c91', 111); path(roads, null, '#9c855a', 98); path(roads, null, '#dac28d56', 85);
+    c.setLineDash([7, 24]); path(roads, null, '#d4b77a9c', 2); c.setLineDash([]);
+    const fillField = (x, y, w, h) => {
+      c.save(); c.translate(x, y);
+      const p = new Path2D(); p.roundRect(0, 0, w, h, 28);
+      c.fillStyle = '#586744'; c.fill(p); c.clip(p);
+      c.strokeStyle = '#87854d'; c.lineWidth = 2; c.stroke(p);
+      for (let j = 19; j < h; j += 30) {
+        path('M 10 ' + j + ' C ' + w * .39 + ' ' + (j - 9) + ' ' + w * .58 + ' ' + (j + 18) + ' ' + (w - 9) + ' ' + j, null, '#384e47', 12);
+        path('M 10 ' + (j - 3) + ' C ' + w * .39 + ' ' + (j - 12) + ' ' + w * .58 + ' ' + (j + 13) + ' ' + (w - 9) + ' ' + (j - 3), null, '#9c9b55', 3);
+        for (let i = 19; i < w - 13; i += 44) {
+          const yy = j + 5 * Math.sin(i * .029);
+          path('M ' + i + ' ' + yy + ' q-12 -2 -15 -10 q11 -5 15 9 q6 -12 14 -7 q-3 10 -14 8Z', '#e1b9678e');
+        }
+      }
+      c.restore();
+    };
+    for (const a of [[228, 536, 154, 194], [539, 609, 123, 147], [1272, 454, 198, 135], [1611, 760, 145, 133], [649, 1108, 170, 176], [1191, 1180, 214, 168], [437, 1330, 236, 92]]) fillField(...a);
+    const x = 1000, y = 746;
+    oval(x, y, 230, 216, '#9d8c5c4c', '#dab46a', 3);
+    c.setLineDash([8, 13]); oval(x, y, 193, 181, null, '#f5d177', 3); c.setLineDash([]);
+    oval(x, y, 132, 127, '#4c5646a6', '#ad9e67', 2);
+    oval(x, y, 70, 66, null, '#f8d88aaa', 3.3);
+    path('M968 733 Q974 699 1004 691 Q1038 697 1033 738 Q1028 776 992 799 Q959 777 968 733Z', '#caab59', '#e9c979', 3);
+    path('M991 795 Q945 774 952 740 Q982 749 990 781 Q1014 744 1048 738 Q1042 786 991 795Z', '#a2b274', '#c5c984', 2.5);
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) oval(982 + i * 14, 717 + j * 13, 5, 5, '#fad984');
+    c.font = '800 24px "PingFang SC","Microsoft YaHei",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillStyle = '#f8dc99ba'; c.fillText('月照空降坪', x, y - 145);
+    c.font = '800 17px "PingFang SC","Microsoft YaHei",sans-serif'; c.fillStyle = '#f6ddab99';
+    c.fillText(waveDone ? '空降已触发 · 每局一次' : '踏入空降坪 · 8 只糯玉米突袭', 1000, 918);
+    c.fillText('南侧农道｜出击入口', 1000, 1443);
+    c.restore();
+    cornFloorCache = { key, canvas: off };
+    return off;
+  }
+
+  function drawCornValleyFloor(ctx, W, H, time, waveDone = false) {
+    const cached = getCornFloorCanvas(waveDone);
+    if (cached) {
+      ctx.drawImage(cached, 0, 0, W, H);
+    }
+    ctx.save();
+    ctx.scale(W / 2000, H / 1500);
+    const oval = (x, y, rx, ry, fill, stroke, width) => {
+      ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.lineWidth = width; ctx.strokeStyle = stroke; ctx.stroke(); }
+    };
+    for (const [px, py] of [[807, 665], [1198, 665], [817, 850], [1188, 850], [1000, 1179], [1261, 465], [291, 786], [1676, 799]]) {
+      const a = Math.sin(time * 2 + px) * .08 + .4;
+      oval(px, py, 25, 18, 'rgba(248,207,113,' + a * .22 + ')');
+      oval(px, py, 7, 7, '#5a433b', '#dca55f', 2);
+      oval(px, py - 2, 3.5, 3.5, '#fff0a4');
+    }
+    ctx.restore();
+  }
+  function drawBushBase(ctx, b, mapId) {
+    const pal = bushPalette(mapId);
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
+    for (const c of b.clumps) {
+      ctx.beginPath();
+      ctx.ellipse(c.ox + 2, c.oy + 7, c.r * 1.04, c.r * 0.86, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = pal.base;
+    ctx.globalAlpha = 0.65;
+    for (const c of b.clumps) {
+      ctx.beginPath();
+      ctx.arc(c.ox, c.oy + 2, c.r * 0.96, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawBushCanopy(ctx, b, time, mapId, playerInside) {
+    const pal = bushPalette(mapId);
+    const rustle = b.rustle > 0 ? Math.sin(time * 38) * 3.2 * Math.min(1, b.rustle) : 0;
+    const sway = Math.sin(time * 2.2 + b.phase) * 2.2 + rustle;
+
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.globalAlpha = playerInside ? 0.42 : 0.92;
+
+    // 底层深色叶团 + 卡通粗描边
+    ctx.fillStyle = pal.base;
+    ctx.strokeStyle = pal.stroke;
+    ctx.lineWidth = 2.4;
+    for (const c of b.clumps) {
+      ctx.beginPath();
+      ctx.arc(c.ox + sway * 0.35, c.oy, c.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // 中层饱满绿叶团
+    ctx.fillStyle = pal.mid;
+    for (const c of b.clumps) {
+      ctx.beginPath();
+      ctx.arc(c.ox + sway * 0.6, c.oy - 3, c.r * 0.82, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 顶层高光叶簇与摇曳草尖
+    ctx.fillStyle = pal.top;
+    for (let i = 0; i < b.clumps.length; i++) {
+      const c = b.clumps[i];
+      ctx.beginPath();
+      ctx.arc(c.ox - c.r * 0.16 + sway * 0.9, c.oy - c.r * 0.24, c.r * 0.48, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 几束卡通尖草叶
+    ctx.strokeStyle = pal.hi;
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < b.blades.length; i++) {
+      const bl = b.blades[i];
+      const tipX = bl.ox + Math.cos(bl.ang) * bl.len + sway * 1.15;
+      const tipY = bl.oy + Math.sin(bl.ang) * bl.len - 4;
+      ctx.beginPath();
+      ctx.moveTo(bl.ox, bl.oy);
+      ctx.quadraticCurveTo(bl.ox + sway * 0.5, bl.oy - bl.len * 0.55, tipX, tipY);
+      ctx.stroke();
+    }
+
+    // 荧光点/海花小点缀
+    ctx.fillStyle = pal.dot;
+    for (let i = 0; i < b.clumps.length; i += 2) {
+      const c = b.clumps[i];
+      ctx.beginPath();
+      ctx.arc(c.ox + c.r * 0.28 + sway * 0.85, c.oy - c.r * 0.12, 3.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 玩家藏身当前草丛时，在边缘绘一圈柔和的翠绿战术隐匿边界
+    if (playerInside) {
+      ctx.globalAlpha = 0.72;
+      ctx.strokeStyle = '#6ee7b7';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.arc(0, 0, b.r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    ctx.restore();
+  }
+
+  return {
+    getSkin,profile,
+    renderWhalePortraitSVG,drawTrail,drawMotif,
+    roundRect,
+    drawChibiWhalePlayer,
+    drawEnemy,
+    drawContainer,
+    drawExtractZone,
+    drawCornValleyFloor,
+    drawBushBase,
+    drawBushCanopy,
+  };
+})();
+
+
+const ac=document.getElementById('arenaCanvas'), g=ac.getContext('2d');
+const keys=new Set(), pointers=new Map(), MAX=3;let atr=false, autoAim=true, targetId=-1, lastFrame=0, phase=0;
+let p, enemies, bullets, flashes, killed, delay, cooldown, focused=false, lastHUD='';
+
+const INSPECT_LEN=1.62;
+const inspectBtn=document.getElementById('arenaInspect'), inspectLabel=document.getElementById('inspectStatus');
+let inspectLast='', inspectReason='';
+function easePose(x){x=clamp(x);return x*x*(3-2*x)}
+function arenaInspectPose(player){
+ const d=player?.inspectTime;
+ if(d===null||d===undefined)return {level:0,tilt:0,lift:0,inset:0,reveal:0};
+ if(reduced){const level=d>=.15&&d<1.41?1:0;return {level,tilt:-.23*level,lift:13*level,inset:3*level,reveal:level};}
+ const level=easePose(d/.30)*easePose((INSPECT_LEN-d)/.43);
+ const swivel=easePose((d-.30)/.48)*(1-easePose((d-1.06)/.45));
+ return {level,tilt:-.50*level+.39*swivel,lift:13.5*level,inset:3.8*level,reveal:swivel};
+}
+function inspectStatus(){
+ const d=p.inspectTime, msg=d===null?(inspectReason||'可主动检视 · 不暂停战斗'):d<.3?'检视 · 抬枪':d<1.17?'检视 · 查看星核与翼纹':'检视 · 收回准备';
+ if(msg!==inspectLast){inspectLast=msg;inspectLabel.textContent=msg;inspectBtn.setAttribute('aria-pressed',String(d!==null));}
+}
+function startInspect(){
+ if(p.hp<=0||keys.has('fire')||p.inspectTime!==null)return false;
+ focused=true;p.inspectTime=0;inspectReason='';inspectStatus();return true;
+}
+function stopInspect(reason=''){
+ if(p.inspectTime===null)return;
+ p.inspectTime=null;p.muzzle=null;inspectReason=reason;inspectStatus();
+}
+inspectBtn.addEventListener('click',startInspect);
+document.getElementById('arenaTier').addEventListener('change',()=>stopInspect('已切换外观 · 可再次检视'));
+const weapon={type:'OMEGA',reloadTime:1.5,color:'#fde047'};
+function arenaReset(){
+ p={x:154,y:209,vx:0,vy:0,angle:0,shield:0,dashTimer:0,reloadTimer:0,muzzleFlash:0,recoil:0,hurtFlash:0,weapon,hp:100,inspectTime:null,muzzle:{x:189,y:218}};
+ enemies=[['jelly',495,135],['eel',603,231],['ray',532,315]].map(([typeId,x,y],id)=>({id,typeId,x,y,hp:72+id*16,max:72+id*16,radius:ENEMY_TYPES[typeId].radius,angle:Math.PI,seed:id*5+3,hitFlash:0,slowTimer:0,chargeTimer:0,attack:0,down:0}));
+ bullets=[];flashes=[];killed=0;delay=0;cooldown=0;targetId=-1;inspectReason='';inspectStatus();
+}
+function arenaTier(){return Number(document.getElementById('arenaTier').value)||0}
+function nearest(x,y){return enemies.filter(e=>e.hp>0).reduce((a,b)=>!a||Math.hypot(b.x-x,b.y-y)<Math.hypot(a.x-x,a.y-y)?b:a,null)}
+function target(){const picked=enemies.find(e=>e.id===targetId&&e.hp>0);return picked||(autoAim?nearest(p.x,p.y):null)}
+function vec(a){return [Math.cos(a),Math.sin(a)]}
+function arenaGun(ctx,pp,t){
+ const tier=arenaTier(), ctrl=reduced?0:t;
+ const mt=ctx.getTransform();pp.muzzle={x:mt.e+mt.a*28,y:mt.f+mt.b*28};
+ if(tier<=0)return false;
+ const pathDraw=(d,fill,stroke,w)=>{const path=new Path2D(d);if(fill){ctx.fillStyle=fill;ctx.fill(path)}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=w;ctx.stroke(path)}};
+ const shapeGrad=ctx.createLinearGradient(0,-5,7,7);shapeGrad.addColorStop(0,'#799eb4');shapeGrad.addColorStop(.29,'#274863');shapeGrad.addColorStop(.66,'#13243e');shapeGrad.addColorStop(1,'#48627e');
+ if(tier>=4){
+  ctx.save();ctx.translate(10,0);ctx.rotate(ctrl*.68);ctx.fillStyle='#090e22';ctx.beginPath();ctx.arc(0,0,10,0,Math.PI*2);ctx.fill();
+  for(let i=0;i<4;i++){ctx.rotate(Math.PI*.5); pathDraw('M-2-12 Q4-12 7-8 L5-8 Q1-9-2-9Z','#f6c481','#f8d5a2',.52);}ctx.restore();
+ }
+ pathDraw('M3-4Q9-8 14-12L20-5Z M3 4Q9 8 14 12L20 5Z','#303c68','#dcae72',1);
+ ctx.strokeStyle='#15203a';ctx.lineWidth=1.2;Art.roundRect(ctx,0,-5.5,28,11,4);ctx.fillStyle=shapeGrad;ctx.fill();ctx.stroke();
+ ctx.strokeStyle='#8eb0c7';ctx.lineWidth=.55;Art.roundRect(ctx,.7,-4.8,26.4,9.6,3.2);ctx.stroke();
+ ctx.fillStyle='#386981';Art.roundRect(ctx,11,-3,15,6,2);ctx.fill();
+ pathDraw('M12-1.4 Q17-2.3 22-1.1L25-1.5 M12 1.2 Q16 .4 19 1.1L25 1.3',null,'#87e6e7',.51);
+ ctx.fillStyle='#151b37';ctx.beginPath();ctx.arc(6.8,0,3.82,0,6.29);ctx.fill();ctx.strokeStyle='#ffe5a3';ctx.lineWidth=.65;ctx.beginPath();ctx.arc(6.8,0,3.42,ctrl*1.1,ctrl*1.1+4.75);ctx.stroke();
+ if(tier>=2){pathDraw('M6-5L14-10L17-5 M6 5L14 10L17 5',null,'#69e9ff',.85);ctx.fillStyle='#c3fcff';ctx.beginPath();ctx.arc(13,-8.7,.75,0,6.29);ctx.fill();}
+
+ const full=arenaInspectPose(pp).reveal;
+ if(full>.03){
+  ctx.save();ctx.globalAlpha=full*.9;ctx.lineWidth=.55;ctx.strokeStyle='#ffe3aa';
+  ctx.beginPath();ctx.arc(6.8,0,5.1,-2.6,.45);ctx.stroke();
+  pathDraw('M7-2.5Q9-1.4 7 0Q5 1.2 7 2.8',null,'#abeef1',.50);
+  if(tier>=2)pathDraw('M9-7Q14-11 17-7 M9 7Q14 11 17 7',null,'#b2afff',.58);
+  if(tier>=3)pathDraw('M17-6Q20-4 22-7Q24-7 26-6Q24-4 22-4Q20-3 17-6Z','#b6deff',null,0);
+  if(tier>=4){ctx.strokeStyle='#fcd997';ctx.beginPath();ctx.arc(8,0,8.7,.16,1.52);ctx.arc(8,0,8.7,3.33,4.67);ctx.stroke();}
+  ctx.restore();
+ }
+
+ return true;
+}
+function spawnShot(){
+ if(p.hp<=0||killed===MAX)return;
+ stopInspect('开火已取消检视');
+ if(cooldown>0)return;
+ const e=target();
+ if(e)p.angle=Math.atan2(e.y-p.y-9,e.x-p.x);
+ const a=p.angle;const [dx,dy]=vec(a);
+ const last=p.muzzle;
+ const valid=last&&Math.abs(last.x-p.x)<54&&(Math.sign(last.x-p.x)===Math.sign(dx)||Math.abs(dx)<.3);
+ const mx=valid?last.x:p.x+dx*33,my=valid?last.y:p.y+9+dy*21;
+ const aim=e?Math.atan2(e.y-my,e.x-mx):a;
+ bullets.push({x:mx,y:my,px:mx,py:my,a:aim,life:.8,tier:arenaTier(),bad:false});
+ p.muzzleFlash=.11;p.recoil=1;cooldown=.234;
+ if(!reduced)flashes.push({kind:'muzzle',x:mx,y:my,life:.14,max:.14,tier:arenaTier(),a:aim});
+}
+function arenaStep(dt){
+ if(dt<=0)return;
+ phase+=dt;
+ if(p.inspectTime!==null){p.inspectTime+=dt;if(p.inspectTime>=INSPECT_LEN)stopInspect('检视完成 · 可再次检视');else inspectStatus();}
+ if(p.hp>0){
+ const ax=(keys.has('right')?1:0)-(keys.has('left')?1:0), ay=(keys.has('down')?1:0)-(keys.has('up')?1:0), l=Math.max(1,Math.hypot(ax,ay));
+ p.vx=154*ax/l;p.vy=154*ay/l;p.x=clamp(p.x+p.vx*dt,35,687);p.y=clamp(p.y+p.vy*dt,66,369);
+ const e=target();if(e)p.angle=Math.atan2(e.y-p.y-8,e.x-p.x);else if(ax||ay)p.angle=Math.atan2(ay,ax);
+ }
+ cooldown=Math.max(0,cooldown-dt);p.recoil=Math.max(0,p.recoil-7.4*dt);p.muzzleFlash=Math.max(0,p.muzzleFlash-dt);p.hurtFlash=Math.max(0,p.hurtFlash-dt);
+ if(keys.has('fire'))spawnShot();
+ for(const e of enemies){
+  if(e.hp<=0){e.down+=dt;continue}
+  e.hitFlash=Math.max(0,e.hitFlash-dt);
+  const ang=Math.atan2(p.y-e.y,p.x-e.x),dis=Math.hypot(p.x-e.x,p.y-e.y);e.angle=ang;
+  if(p.hp>0&&dis>97){const m=(e.typeId==='eel'?53:35);e.x+=Math.cos(ang)*m*dt;e.y+=Math.sin(ang)*m*dt;}
+  if(p.hp>0){e.attack+=dt;if(e.attack>(e.typeId==='eel'?2.5:3.25)&&dis<360){
+    e.attack=0;bullets.push({x:e.x,y:e.y,px:e.x,py:e.y,a:ang,life:2.15,bad:true,tier:0});
+   }}
+ }
+ for(const b of bullets){
+  if(b.life<=0)continue;b.life-=dt;b.px=b.x;b.py=b.y;
+  const v=b.bad?167:640;b.x+=Math.cos(b.a)*v*dt;b.y+=Math.sin(b.a)*v*dt;
+  if(b.bad){
+   if(p.hp>0&&Math.hypot(b.x-p.x,b.y-p.y)<17){
+    p.hp=Math.max(0,p.hp-9);if(p.hp===0)stopInspect('角色倒下，检视取消');p.hurtFlash=.18;b.life=0;
+   }
+  }else{
+   const hit=enemies.find(e=>e.hp>0&&Math.hypot(e.x-b.x,e.y-b.y)<e.radius+2);
+   if(hit){hit.hp=Math.max(0,hit.hp-24);hit.hitFlash=.12;b.life=0;if(!reduced)flashes.push({kind:'impact',x:hit.x,y:hit.y,life:.36,max:.36,tier:b.tier});if(hit.hp===0){killed++;hit.down=0;}}
+  }
+ }
+ bullets=bullets.filter(b=>b.life>0&&b.x>-50&&b.x<770&&b.y>-50&&b.y<460);
+ for(const v of flashes)v.life-=dt;flashes=flashes.filter(v=>v.life>0);
+}
+function ellipse(ctx,x,y,rx,ry,fill,stroke=null,w=1){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.lineWidth=w;ctx.strokeStyle=stroke;ctx.stroke()}}
+function aglow(ctx,x,y,r,color,alpha=1){const grad=ctx.createRadialGradient(x,y,0,x,y,r);grad.addColorStop(0,color);grad.addColorStop(1,'transparent');ctx.save();ctx.globalAlpha=alpha;ctx.fillStyle=grad;ctx.fillRect(x-r,y-r,2*r,2*r);ctx.restore();}
+function trail(ctx,d,col,w){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.stroke(new Path2D(d))}
+function terrain(){
+ const l=g.createLinearGradient(0,0,720,410);l.addColorStop(0,'#17354b');l.addColorStop(.60,'#14273d');l.addColorStop(1,'#0c1e2d');g.fillStyle=l;g.fillRect(0,0,720,410);
+ aglow(g,230,41,198,'#3c829a',.45);aglow(g,572,317,182,'#324065',.59);
+ for(let j=0;j<8;j++){const k=j*47;
+  trail(g,'M0 '+(15+k)+' Q124 '+(40+k)+' 271 '+(13+k)+' T720 '+(38+k),j===5?'#326279':'#234358',j===5?2:1.1);
+ }
+ for(let i=0;i<15;i++){const x=rand(i+12)*720,y=rand(i+134)*410;ellipse(g,x,y,1+rand(i+130)*1.8,.7+rand(i+87)*1.1,'#568fa180');}
+ g.strokeStyle='#426a7b';g.setLineDash([9,8]);g.lineWidth=1;g.strokeRect(25,42,670,339);g.setLineDash([]);
+ for(const pos of [[71,77],[563,63],[657,345],[280,352]]){
+  const [x,y]=pos;g.save();g.translate(x,y);
+  for(let j=0;j<5;j++){const bend=(j-2)*12;trail(g,'M0 0 Q'+(bend*.35)+' -13 '+bend+' '+(-20-Math.abs(j-2)*3),'#307881',2.5);}
+  ellipse(g,0,0,20,5,'#182c40');g.restore();
+ }
+}
+function tailWhale(ctx,x,y,a,col){ctx.save();ctx.translate(x,y);ctx.rotate(a);const p=new Path2D('M-16 1Q-15-8-6-8Q4-8 11 0Q17-8 22-5Q19 1 13 2Q19 5 21 8Q15 8 10 5Q3 8-8 7Q-15 6-16 1Z');ctx.strokeStyle=col;ctx.lineWidth=.85;ctx.fillStyle='#334361';ctx.fill(p);ctx.stroke(p);ctx.restore()}
+function drawEclipseHalo(ctx,x,y,time,still){
+  const t=still?0:time;
+  ctx.save();ctx.translate(x,y-9);
+  // Vertical, offset from the reticle and drawn under the player sprite.
+  const rim=(r,a,b,col,w)=>{
+    ctx.strokeStyle=col;ctx.lineWidth=w;
+    ctx.beginPath();ctx.ellipse(0,0,r,r*1.12,-.17,a,b);ctx.stroke();
+  };
+  ctx.lineCap='round';ctx.lineJoin='round';
+  rim(33,0,Math.PI*2,'#110b22',4.8);
+  rim(33,0,Math.PI*2,'#ecc18e',1.8);
+  rim(38,-2.9+t*.58,-1.22+t*.58,'#a799e9',1.35);
+  rim(38,.30+t*.58,1.72+t*.58,'#a4dbea',1.35);
+  const shine=ctx.createRadialGradient(0,0,13,0,0,50);
+  shine.addColorStop(0,'#e8af7511');shine.addColorStop(.65,'#e2ac6540');shine.addColorStop(1,'#e2ac6500');
+  ctx.fillStyle=shine;ctx.fillRect(-50,-50,100,100);
+  for(let i=0;i<4;i++){
+    const q=-Math.PI/4+i*Math.PI/2+t*.22;
+    ctx.save();ctx.translate(37*Math.cos(q),41*Math.sin(q));ctx.rotate(q);
+    const edge=new Path2D('M-4 0 L0-3.4 L8 0 L0 3.4 Z');
+    ctx.fillStyle=i%2?'#f5c979':'#ffe9b6';ctx.strokeStyle='#3b263c';ctx.lineWidth=1.35;ctx.fill(edge);ctx.stroke(edge);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+function eclipseLane(x,y,t,side,x0,x1,y0,y1){
+  const cap=(v,a,b)=>Math.max(a,Math.min(b,v));
+  // Separate irregular circuits. Smooth mixed frequencies avoid mirrored or jerky motion.
+  const a=t*(side<0?2.52:2.84)+(side<0?1.02:3.67);
+  const b=t*(side<0?.91:1.24)+(side<0?2.85:1.18);
+  let fx=cap(x+side*(67+15*Math.cos(a)+7*Math.sin(b)),x0+23,x1-23);
+  let fy=cap(y-17+side*13+28*Math.sin(a)+7*Math.sin(b*1.3),y0+22,y1-22);
+  if(Math.abs(fx-x)<45){
+    fx=cap(x+side*(26+13*Math.cos(a)),x0+23,x1-23);
+    fy=cap(y+(y-y0>y1-y?-62:56)+side*9+9*Math.sin(a),y0+22,y1-22);
+  }
+  return [fx,fy];
+}
+function drawEclipseTwins(ctx,x,y,time,level,still,x0,x1,y0,y1){
+  if(level<3)return;
+  const t=still?0:time;
+  for(const side of [-1,1]){
+    const tint=side<0?'#91f5ff':level>=4?'#ffdb9a':'#c4baff';
+    const deep=side<0?'#163650':level>=4?'#614569':'#373467';
+    const [fx,fy]=eclipseLane(x,y,t,side,x0,x1,y0,y1);
+    const [px,py]=eclipseLane(x,y,t-.056,side,x0,x1,y0,y1);
+    const [nx,ny]=eclipseLane(x,y,t+.056,side,x0,x1,y0,y1);
+    const dx=still?side:nx-px,dy=still?0:ny-py;
+    const face=dx>=0?-1:1;
+    const bank=Math.atan2(dy,Math.abs(dx)+.8);
+    const foreshorten=still?1:.66+.34*Math.min(1,Math.abs(dx)/3.7);
+    if(!still){
+      ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+      for(let i=0;i<2;i++){
+        ctx.strokeStyle=tint;ctx.globalAlpha=i===0?.34:.17;ctx.lineWidth=i===0?1.65:1.05;
+        ctx.beginPath();
+        for(let j=0;j<8;j++){
+          const [hx,hy]=eclipseLane(x,y,t-.19-j*.040,side,x0,x1,y0,y1);
+          if(j===0)ctx.moveTo(hx,hy+i*4);else ctx.lineTo(hx,hy+i*4);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    ctx.save();ctx.translate(fx,fy);
+    const scale=level>=4?1.03:.9;
+    ctx.rotate(Math.max(-.87,Math.min(.87,bank))*(face===-1?1:-1));
+    ctx.scale(face*scale*foreshorten,scale);
+    ctx.lineCap='round';ctx.lineJoin='round';
+    const sway=still?0:3.5*Math.sin(t*(side<0?14:16)+side);
+    const shape=new Path2D('M-17 0Q-14-8-5-8Q5-8 12-1Q18 '+(-8+sway)+' 22 '+(-6+sway)+'Q19 0 15 1Q19 4 21 '+(7+sway)+'Q16 '+(8+sway)+' 11 4Q3 9-7 7Q-15 6-17 0Z');
+    ctx.strokeStyle='#0a101e';ctx.lineWidth=3.9;ctx.stroke(shape);
+    const shade=ctx.createLinearGradient(0,-8,0,8);
+    shade.addColorStop(0,deep);shade.addColorStop(.74,deep);shade.addColorStop(1,tint);ctx.fillStyle=shade;ctx.fill(shape);
+    ctx.strokeStyle=tint;ctx.lineWidth=1.35;ctx.stroke(shape);
+    ctx.beginPath();ctx.moveTo(-5,1);ctx.quadraticCurveTo(1,2,6,5);ctx.stroke();
+    ctx.fillStyle='#fff5dc';ctx.beginPath();ctx.arc(-10,-1,1.25,0,Math.PI*2);ctx.fill();ctx.restore();
+  }
+}
+
+function drawArena(){
+ const t=reduced?0:phase;g.setTransform(1,0,0,1,0,0);g.lineCap=g.lineJoin='round';terrain();
+ for(const b of bullets){
+  const a=b.a,col=b.bad?'#fbadcc':b.tier===0?'#ffe49e':b.tier>=4?'#ffe2a5':'#87e9fa',dx=Math.cos(a),dy=Math.sin(a),leg=reduced?8:b.tier>=3?33:18;
+  if(!reduced&&b.tier>=3&&!b.bad){tailWhale(g,b.x-leg*dx,b.y-leg*dy,a,col);trail(g,'M'+b.x+' '+b.y+'L'+(b.x-1.8*leg*dx)+' '+(b.y-1.8*leg*dy),'#a493f9',1.4);}
+  trail(g,'M'+b.x+' '+b.y+'L'+(b.x-leg*dx)+' '+(b.y-leg*dy),col,b.bad?3.6:2.8);ellipse(g,b.x,b.y,b.bad?3.5:2.2,b.bad?3.5:2.2,col);
+ }
+ for(const e of enemies){
+  if(e.hp<=0){
+   if(e.down<.75&&!reduced){g.save();g.globalAlpha=1-e.down/.75;Art.drawEnemy(g,e,t);g.restore();}continue;
+  }
+  Art.drawEnemy(g,e,t);
+  g.fillStyle='#102135';g.fillRect(e.x-24,e.y-38,48,5);g.fillStyle='#80d4cd';g.fillRect(e.x-24,e.y-38,48*e.hp/e.max,5);
+  g.fillStyle='#deedf2';g.font='bold 11px sans-serif';g.textAlign='center';g.fillText(ENEMY_TYPES[e.typeId].name,e.x,e.y-44);
+  if(target()?.id===e.id)ellipse(g,e.x,e.y+22,24,6,null,'#e9c995a8',1.15);
+ }
+ if(p.hp>0&&arenaTier()===4)drawEclipseHalo(g,p.x,p.y,phase,reduced);
+ if(p.hp<=0)g.globalAlpha=.4;
+ Art.drawChibiWhalePlayer(g,p,'azure',t);
+ g.globalAlpha=1;
+ if(p.hp>0)drawEclipseTwins(g,p.x,p.y,phase,arenaTier(),reduced,0,720,0,410);
+ for(const q of flashes){
+  const f=1-q.life/q.max, col=q.tier>=4?'#ffdba1':q.tier>=2?'#78dcff':'#e7dc9c';g.save();g.globalAlpha=1-f;
+  ellipse(g,q.x,q.y,5+19*f,4+13*f,null,col,1.4);
+  if(q.kind==='muzzle')aglow(g,q.x,q.y,20,col,.32);g.restore();
+ }
+ if(killed===MAX||p.hp<=0){
+   g.fillStyle='#072238e5';g.fillRect(0,15,720,45);g.fillStyle='#ffe5b3';g.textAlign='center';g.font='bold 23px sans-serif';g.fillText(killed===MAX?'训练完成 · 3/3':'汐鲸倒下 · 点重开',360,47);
+ }
+ const hud=[p.hp,killed,arenaTier()].join('|');
+ if(hud!==lastHUD){lastHUD=hud;document.getElementById('playerHP').textContent='汐鲸 '+Math.ceil(p.hp);document.getElementById('arenaScore').textContent='击倒 '+killed+' / 3';document.getElementById('arenaRank').textContent=(arenaTier()?'C'+arenaTier():'原版')+' · 试射';}
+}
+function hold(el,k){
+ if(!el?.addEventListener)return;
+ el.addEventListener('pointerdown',e=>{e.preventDefault?.();focused=true;el.setPointerCapture?.(e.pointerId);pointers.set(e.pointerId,k);keys.add(k);if(k==='fire')spawnShot();});
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(event,e=>{pointers.delete(e.pointerId);if(![...pointers.values()].includes(k))keys.delete(k);});
+ el.addEventListener('click',e=>{if(e.detail===0&&k==='fire'){focused=true;spawnShot();}});
+}
+for(const [id,k] of [['arenaUp','up'],['arenaLeft','left'],['arenaDown','down'],['arenaRight','right'],['arenaShoot','fire']])hold(document.getElementById(id),k);
+function code(e){return ({KeyW:'up',ArrowUp:'up',KeyA:'left',ArrowLeft:'left',KeyS:'down',ArrowDown:'down',KeyD:'right',ArrowRight:'right',Space:'fire'})[e.code]}
+addEventListener('keydown',e=>{if(e.code==='KeyV'&&!e.repeat&&!/INPUT|SELECT|TEXTAREA/.test(e.target?.tagName||'')){const b=ac.getBoundingClientRect();if(focused||(b.bottom>0&&b.top<(globalThis.innerHeight||0))){e.preventDefault?.();startInspect();}return;}if(!focused||/INPUT|SELECT|BUTTON/.test(e.target?.tagName||''))return;const k=code(e);if(k){e.preventDefault?.();keys.add(k);}});
+addEventListener('keyup',e=>{const k=code(e);if(k)keys.delete(k);});
+addEventListener('blur',()=>{keys.clear();pointers.clear();});
+ac.addEventListener?.('pointerdown',e=>{focused=true;const r=ac.getBoundingClientRect(), x=(e.clientX-r.left)*720/r.width,y=(e.clientY-r.top)*410/r.height;const picked=nearest(x,y);
+ if(picked&&Math.hypot(picked.x-x,picked.y-y)<42)targetId=picked.id;
+ else{targetId=-1;if(!autoAim)p.angle=Math.atan2(y-p.y,x-p.x);}
+ if(e.pointerType==='mouse')spawnShot();
+});
+document.getElementById('arenaMode').addEventListener('click',()=>{focused=true;autoAim=!autoAim;if(autoAim)targetId=-1;const x=document.getElementById('arenaMode');x.setAttribute('aria-pressed',String(autoAim));x.textContent=autoAim?'锁定最近怪':'点怪瞄准';});
+document.getElementById('arenaReset').addEventListener('click',()=>{keys.clear();pointers.clear();focused=true;arenaReset();});
+function arenaLoop(t){const dt=lastFrame?Math.min(.031,Math.max(0,(t-lastFrame)/1000)):0;lastFrame=t;if(!eclipseHidden&&(focused||keys.size))arenaStep(dt);drawArena();requestAnimationFrame(arenaLoop);}
+arenaReset();requestAnimationFrame(arenaLoop);
+</script></html>

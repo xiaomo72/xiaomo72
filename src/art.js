@@ -2186,7 +2186,7 @@ const Art = (() => {
   }
 
   // ==================== 鲸鱼潜艇撤离点渲染 ====================
-  function drawExtractZone(ctx, zone, time, extractingRatio) {
+  function drawExtractZone(ctx, zone, time, extractingRatio, showLabel = true) {
     ctx.save();
     ctx.translate(zone.x, zone.y);
 
@@ -2256,6 +2256,7 @@ const Art = (() => {
     ctx.restore();
 
     // 撤离点名称标签
+    if(showLabel){
     ctx.font = 'bold 13px "PingFang SC", "Microsoft YaHei", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = '#ffffff';
@@ -2263,6 +2264,7 @@ const Art = (() => {
     ctx.lineWidth = 3.5;
     ctx.strokeText(`🐳 ${zone.name}`, 0, zone.radius + 18);
     ctx.fillText(`🐳 ${zone.name}`, 0, zone.radius + 18);
+    }
 
     // 正在撤离时的圆弧进度条
     if (extractingRatio > 0) {

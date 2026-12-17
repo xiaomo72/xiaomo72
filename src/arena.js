@@ -267,7 +267,7 @@ function createArena(s, roster, {damagePlayer,damageEnemy,moveWithSlide,getFlowS
     const count=new Set([mine,...Array.from(actors.values(),a=>a.team)]).size;
     return "我方"+(mine+1)+"队\n剩"+count+"队";
   }
-  return {friendlyBot:id=>team(id)===mine,hazard,owns,isLeader:id=>leader()===id,step,collide,receive,nearest,fieldFor,targets,other,hitArea,publishShots,status,
+  return {contact:id=>{const a=actors.get(id);return a&&!a.bot&&performance.now()-a.lastSeen<1000?{x:a.tx,y:a.ty,hp:a.hp}:null;},friendlyBot:id=>team(id)===mine,hazard,owns,isLeader:id=>leader()===id,step,collide,receive,nearest,fieldFor,targets,other,hitArea,publishShots,status,
     frags:()=>frag,
     result:()=>`第 ${mine+1} 队 · 击败对手 ${frag} 人`,
     exit:source=>Net.sendGame({t:'duo_exit',source})};

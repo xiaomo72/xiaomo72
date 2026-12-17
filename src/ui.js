@@ -2600,6 +2600,18 @@ const App = (() => {
   // ==================== 局内 HUD 同步 ====================
   function updateHUD(h) {
     if (!h) return;
+    const feature=h.mapFeature,mapStatus=$('mapEventHUD'),mapBtn=$('mapActionBtn');
+    if(mapStatus){
+      const status=feature?.line||'';
+      if(mapStatus.textContent!==status)setText(mapStatus,status);
+      mapStatus.hidden=!status;
+      if(mapStatus.dataset.warn!==String(!!feature?.warn))mapStatus.dataset.warn=String(!!feature?.warn);
+    }
+    if(mapBtn){
+      const label=feature?.button||'';
+      if(mapBtn.textContent!==label)setText(mapBtn,label);
+      mapBtn.hidden=!label;
+    }
     $('hpBar').style.width = `${Math.max(0, (h.hp / h.maxHp) * 100)}%`;
     setText($('hpText'), `${h.hp}/${h.maxHp}`);
     $('shBar').style.width = `${h.maxShield ? Math.max(0, (h.shield / h.maxShield) * 100) : 0}%`;

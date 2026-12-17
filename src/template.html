@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="whale-build" content="guest-trial-20261217" />
+  <meta name="whale-build" content="tide-lobby-collectibles-r20261217" />
   <title>🐳 鲸渊搜打撤</title>
   <style>
 /*__INLINE_CSS__*/
   </style>
 </head>
-<body><dialog id="diva"></dialog><dialog id="cornCashDialog" aria-label="限时金币兑换"></dialog>
+<body><dialog id="diva" aria-label="潮频歌姬限定专柜"></dialog><dialog id="cornCashDialog" aria-label="限时金币兑换"></dialog>
   <div id="appRoot">
   <!-- 顶部浮动提示区 -->
   <div id="toastWrap"></div>
@@ -18,7 +18,10 @@
   <div id="lobbyView">
     <header class="topbar">
       <div class="brand">
-        <div class="brand-badge">🐳</div>
+        <div class="brand-badge" aria-hidden="true">
+          <svg viewBox="0 0 44 44" fill="none"><path stroke="#94faff" stroke-width="2.5" stroke-linecap="round" d="M15 11q-1-6-6-5m8 5q0-8 5-8"/>
+          <path fill="#5be4ff" stroke="#103352" stroke-width="1.7" stroke-linejoin="round" d="M33 23C30 30 29 11 16 12C0 13-1 36 17 37C30 38 35 30 36 24Q43 23 42 15Q37 14 34 19Q32 14 27 15Q27 21 33 23Z"/>
+          <path fill="#fff" d="M6 28Q13 32 29 29C23 38 11 38 6 28Z"/><circle cx="12.4" cy="22" r="2.7" fill="#0e3056"/><circle cx="11.5" cy="21.2" r=".9" fill="#fff"/><path fill="#2999e6" stroke="#103352" stroke-width="1.3" d="M19 25Q18 33 27 33Q28 27 23 25"/></svg></div>
         <div>
           <div class="brand-title">鲸渊搜打撤</div>
         </div>
@@ -29,31 +32,110 @@
         <span class="pill">📦 仓库 <span id="topStashVal">¥0</span></span>
         <span class="pill">🏆 撤离 <span id="topExtracts">0/0</span></span>
         <button id="cloudTopBtn" class="btn btn-sm" onclick="App.setTab('cloud')">☁️ 未登录</button>
-        <button id="helpLobbyBtn" class="btn btn-sm" onclick="App.toggleHelpModal()" title="玩法与联机说明">❓</button>
-        <button id="landscapeLobbyBtn" class="btn btn-sm btn-primary" onclick="App.toggleLandscape()">📱 横屏</button>
-        <button id="muteLobbyBtn" class="btn btn-sm" onclick="App.toggleMute()">🔊 声音</button>
+      </div>
+      <div class="lobby-tools" aria-label="大厅选项">
+        <button type="button" id="helpLobbyBtn" class="btn btn-sm" onclick="App.toggleHelpModal()" title="搜刮、撤离与联机说明"><span class="lobby-icon help-icon" aria-hidden="true">?</span><span>玩法</span></button>
+        <button type="button" id="settingsLobbyBtn" class="btn btn-sm" aria-haspopup="dialog" aria-controls="settingsDialog" onclick="App.openLobbySettings()">
+          <svg class="lobby-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="m10 3 4 0 .9 2.5 2.2 1 2.5-.8 2 3.5-1.7 1.9v2.6l1.7 1.9-2 3.5-2.5-.8-2.2 1-.9 2.5h-4l-.9-2.5-2.2-1-2.5.8-2-3.5 1.7-1.9v-2.6L2.4 9.2l2-3.5 2.5.8 2.2-1L10 3z"/><circle cx="12" cy="12" r="3"/></svg><span>设置</span>
+        </button>
       </div>
     </header>
+
+    <section id="eventRail" class="event-rail" aria-label="限时活动" aria-roledescription="轮播" hidden>
+      <div class="event-rail-badge" aria-hidden="true">活动</div>
+      <button type="button" id="eventRailOpen" class="event-rail-open" onclick="App.openFeaturedEvent()">
+        <span class="event-emblem" aria-hidden="true">
+          <svg class="event-diva-glyph" viewBox="0 0 36 36" fill="none">
+            <path d="M7 18Q7 6 18 6T29 18v7" stroke="#7af9dc" stroke-width="2.3" stroke-linecap="round"/>
+            <path d="M7 19v4q0 4 4 4h2v-9h-3a3 3 0 0 0-3 1zm22 0v4q0 4-4 4h-2v-9h3a3 3 0 0 1 3 1z" fill="#58d8c5" stroke="#b1ffed" stroke-width="1.3"/>
+            <path d="M17 20v-8l8-2v3l-6 2v6q0 2.5-2.5 3t-3-1.5q0-2 3.5-2.5Z" fill="#fff08d"/>
+            <path d="M29 4l.9 2.5 2.6 1-2.6.9L29 11l-.9-2.6-2.6-.9 2.6-1Z" fill="#fff5ae"/>
+            <path d="M13 31q5 4 10 0" stroke="#69a6b2" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+          <svg class="event-corn-glyph" viewBox="0 0 36 36" fill="none">
+            <path d="M22 7q7 3 3 14-6 10-12 7-5-6 2-15 4-7 7-6Z" fill="#ffdb7c" stroke="#9a571f" stroke-width="1.6"/><path d="m17 13 7 4m-9 0 9 4m-11 0 9 3m-4-8 3-5" stroke="#dd8940" stroke-width="1.3" stroke-linecap="round"/>
+            <path d="M11 28q-5-4-2-11 5 5 7 7 7-5 13-5-4 8-10 11-6 3-9-2Z" fill="#91edaa" stroke="#3c8462" stroke-width="1.5"/>
+            <path d="M8 5l.8 2.2L11 8l-2.2.8L8 11l-.8-2.2L5 8l2.2-.8Z" fill="#fff6c0"/>
+          </svg>
+        </span>
+        <span class="event-rail-copy"><span class="event-rail-head"><strong id="eventRailName"></strong><small id="eventRailStatus"></small></span><span id="eventRailTime"></span></span>
+        <span class="event-rail-visit" aria-hidden="true"><span id="eventRailAction"></span><svg viewBox="0 0 16 16" fill="none"><path d="m6 3 5 5-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </button>
+      <div id="eventRailControls" class="event-rail-controls" aria-label="切换活动" hidden>
+        <button type="button" aria-label="上一条活动" title="上一条活动" onclick="App.moveFeaturedEvent(-1)"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m10 3-5 5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button type="button" id="eventRailPause" aria-label="暂停活动轮播" title="暂停活动轮播" onclick="App.toggleFeaturedEvent()">
+          <svg class="event-pause-glyph" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 4v8m4-8v8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <svg class="event-play-glyph" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m5 3 7 5-7 5V3Z" fill="currentColor"/></svg>
+        </button>
+        <button type="button" aria-label="下一条活动" title="下一条活动" onclick="App.moveFeaturedEvent(1)"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m6 3 5 5-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+      <span id="eventRailAnnouncement" class="event-rail-sr" aria-live="polite"></span>
+    </section>
 
     <main class="lobby-body">
       <!-- 左侧：鲸鱼娘看板与当前整备 -->
       <section class="hero-col">
         <div class="anime-card mascot-card">
+          <div class="tide-habitat" aria-hidden="true">
+            <div class="tide-bubbles"><i></i><i></i><i></i><i></i><i></i></div>
+            <svg class="tide-bed" viewBox="0 0 320 94" preserveAspectRatio="none">
+              <path fill="#85dcd8" d="M0 45 Q51 41 99 68 T230 53 T320 28 V94H0Z"/>
+              <path fill="#48bad0" d="M0 65 Q40 36 110 69 T256 63 T320 46 V94H0Z"/>
+              <path fill="#e6feff" d="M0 77 Q34 64 91 76 T239 74 T320 77 V94H0Z"/>
+              <g stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-width="6">
+                <path stroke="#1489a6" d="M10 70Q20 58 12 36 M16 64Q22 59 22 48 M27 76Q22 70 35 58"/>
+                <path stroke="#00838d" d="M303 77Q299 69 307 37 M303 65Q291 58 295 49 M304 61Q316 53 314 43"/>
+                <path stroke="#ff998d" d="M279 76Q275 67 278 57 M278 68Q267 66 269 61 M277 64Q284 65 285 59"/>
+              </g>
+              <g fill="#fff"><path d="M46 28l2 6 6 2-6 2-2 6-2-6-6-2 6-2ZM274 11l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"/></g>
+            </svg>
+            <div class="tide-school">
+              <svg class="tide-fish" viewBox="0 0 68 44" fill="none" stroke="#203d5b" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round">
+                <path fill="#ffad4d" d="M22 14Q9 5 11 16L13 22Q7 37 20 30L30 27Z"/>
+                <path fill="#ffb33c" d="M34 14Q29 2 41 5L49 11M35 31Q35 44 48 34"/>
+                <path fill="#ff9955" d="M20 22C25 10 45 3 56 16C70 31 46 41 30 31Q23 28 20 22Z"/>
+                <path fill="#fff8dc" stroke="none" d="M28 16Q26 21 31 30L37 32Q31 23 34 13ZM43 11Q40 21 47 33L52 32Q45 24 48 12Z"/>
+                <path fill="#f77b44" d="M37 25Q38 34 28 24Q30 20 37 23"/>
+                <circle fill="#17324e" cx="52" cy="21" r="2.2"/><circle fill="#fff" stroke="none" cx="51.3" cy="20.2" r=".9"/>
+                <path d="M53 28Q55 29 57 27" stroke-width="1.6"/>
+              </svg>
+              <svg class="tide-fish tiny" viewBox="0 0 60 40" stroke="#214765" stroke-linejoin="round" stroke-width="2">
+                <path fill="#ffdf72" d="M18 18Q10 7 6 10L7 20L5 28Q11 32 19 24ZM25 15Q21 2 40 12L41 29Q30 38 26 26Z"/>
+                <path fill="#29bedc" d="M14 20Q30 2 46 15Q59 24 42 29Q24 31 14 20Z"/>
+                <path fill="#ddfaff" stroke="none" d="M22 24Q34 27 48 23Q42 32 22 24Z"/>
+                <circle fill="#17324e" cx="42" cy="19" r="1.7"/><path d="M30 14L26 19M35 14L31 20" stroke="#c3fbff" stroke-linecap="round"/>
+              </svg>
+            </div>
+          </div>
           <div id="mascotStage" class="mascot-stage" title="点一点和汐鲸互动" onclick="App.pokeMascot()"></div>
           <div id="mascotSpeech" class="speech-bubble"></div>
         </div>
 
         <div class="anime-card loadout-summary" id="loadoutSummary"></div>
+        <div class="tide-depth" aria-hidden="true">
+          <div class="tide-bubbles"><i></i><i></i><i></i><i></i><i></i></div>
+          <svg class="tide-calf" viewBox="0 0 272 154" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <g stroke="#2787bb" stroke-width="4"><path d="M149 97Q100 132 53 90C51 77 56 67 40 48C56 44 68 51 74 68Q85 45 103 51Q98 76 76 82C86 93 109 81 121 66" fill="#76c9ec"/>
+            <path fill="#64bfec" stroke="none" d="M108 84C134 43 216 32 222 83C229 130 150 135 86 105L82 89Z"/>
+            <path d="M110 78C144 33 213 38 222 82C231 128 145 143 66 101"/>
+            <path fill="#f0fcff" stroke="none" d="M218 90C210 123 157 135 97 111Q173 114 218 90Z"/>
+            <path d="M138 91Q103 101 118 133Q144 135 161 105" fill="#79caee"/>
+            <path d="M159 35Q166 16 179 21M155 33Q147 17 136 26M157 25L155 11" stroke="#f5ffff" stroke-width="6"/>
+            <path d="M177 80q8 8 14-3" stroke="#1c678f"/><path d="M176 90l10-1" stroke="#ffa79b" stroke-width="6"/>
+            <path d="M125 76q14-14 29-16" stroke="#bbf3ff" stroke-width="6"/><path d="M208 93q8 2 12-4"/></g>
+            <g fill="#fff"><path d="M84 21l4 10 10 4-10 3-4 10-4-10-10-3 10-4ZM232 37l3 7 7 3-7 2-3 8-3-8-7-2 7-3ZM37 99l3 7 7 3-7 2-3 8-3-8-7-2 7-3Z"/></g>
+          </svg>
+        </div>
       </section>
 
       <!-- 右侧：出击 / 仓库 / 商店 / 换装 / 图鉴 -->
       <section class="main-col">
         <nav class="nav-tabs">
-          <button class="tab-btn active" data-tab="deploy" onclick="App.setTab('deploy')">🗺️ 海域出击</button>
+          <button class="tab-btn active" data-tab="deploy" onclick="App.setTab('deploy')">🗺️ 出击</button>
           <button class="tab-btn" data-tab="coop" id="coopTabBtn" onclick="App.setTab('coop')">🏛️ 联机厅</button>
-          <button class="tab-btn" data-tab="stash" onclick="App.setTab('stash')">📦 仓库变现</button>
-          <button class="tab-btn" data-tab="shop" onclick="App.setTab('shop')">🛒 装备补给</button>
-          <button class="tab-btn" data-tab="skins" onclick="App.setTab('skins')">🎀 英雄换装</button>
+          <button class="tab-btn" data-tab="stash" onclick="App.setTab('stash')">📦 仓库</button>
+          <button class="tab-btn" data-tab="shop" onclick="App.setTab('shop')">🛒 补给</button>
+          <button class="tab-btn" data-tab="skins" onclick="App.setTab('skins')">🎀 换装</button>
           <button class="tab-btn" data-tab="museum" onclick="App.setTab('museum')">💎 收藏柜</button>
           <button class="tab-btn" data-tab="honors" onclick="App.setTab('honors')">🏆 成就</button>
           <button class="tab-btn" data-tab="cloud" id="cloudTabBtn" onclick="App.setTab('cloud')">☁️ 云档排行</button>
@@ -64,6 +146,13 @@
           <button class="trial-primary" onclick="App.openAccount('register')">去注册</button>
           <button class="trial-secondary" onclick="App.openAccount('login')">登录</button>
         </aside>
+        <details id="lobbyBulletin" class="lobby-bulletin" hidden ontoggle="this.querySelector('summary').setAttribute('aria-expanded',String(this.open))">
+          <summary aria-controls="bulletinNotes" aria-expanded="false">
+            <span class="bulletin-bell" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17q3-2 3-7a5 5 0 0 1 10 0q0 5 3 7z"/><path d="M9 20a3.2 3.2 0 0 0 6 0M12 3V2"/></svg></span>
+            <strong>基地公告</strong><span id="bulletinHeadline" class="bulletin-headline"></span><span class="bulletin-caret" aria-hidden="true"></span>
+          </summary>
+          <ul id="bulletinNotes" class="bulletin-notes" aria-label="公告详情"></ul>
+        </details>
         <div id="tabPanel" class="anime-card tab-panel"></div>
       </section>
     </main>
@@ -289,7 +378,7 @@
   </dialog>
   <dialog class="modal-card online-dialog" id="onlineDialog" aria-labelledby="onlineDialogTitle" onclick="if(event.target===this)this.close()">
     <div class="section-h" style="margin-bottom:8px;">
-      <strong id="onlineDialogTitle">🌐 服务器实时在线与最后在线</strong>
+      <strong id="onlineDialogTitle">在线玩家与最近活跃</strong>
       <div style="display:flex;gap:6px;">
         <button class="btn btn-sm btn-primary" onclick="App.refreshOnlineModal()">🔄 刷新</button>
         <button class="btn btn-sm" onclick="this.closest('dialog').close()">关闭</button>
@@ -314,7 +403,7 @@
         <input id="roomPassInput" type="text" maxlength="12" autocomplete="off" spellcheck="false"
                placeholder="不填 = 公开房（谁都可以直接进）" oninput="App.previewRoomForm()" />
       </label>
-      <div id="roomPassModeHint" class="room-mode-hint is-open">🔓 公开房间：任何玩家都能在联机厅一键直接进入</div>
+      <div id="roomPassModeHint" class="room-mode-hint is-open">公开房：任何人可直接加入</div>
       <div class="room-field">
         <span>房间人数上限</span>
         <div class="room-cap-group" id="roomCapGroup" role="group" aria-label="人数上限">
@@ -395,62 +484,80 @@
     </div>
   </div>
 
-  <!-- 玩法与联机帮助弹窗（❓） -->
+  <!-- 大厅设置，复用原有偏好项 -->
+  <dialog id="settingsDialog" aria-labelledby="settingsTitle" closedby="any" onclick="if(event.target===this)this.close()">
+    <div class="settings-shell">
+      <header class="settings-head">
+        <div><small>鲸渊大厅 · 仅本机</small><h2 id="settingsTitle">设置</h2></div>
+        <form method="dialog"><button type="submit" class="btn btn-sm" autofocus>完成</button></form>
+      </header>
+      <div class="settings-body">
+        <section class="settings-group" aria-labelledby="settingsDisplay">
+          <div class="settings-row-head"><h3 id="settingsDisplay">画质</h3><span id="perfCurrent" role="status" class="settings-value">均衡</span></div>
+          <div class="perf-seg" role="group" aria-label="画质">
+            <button type="button" data-perf="low" onclick="App.setPerfMode('low')">流畅</button>
+            <button type="button" data-perf="balanced" onclick="App.setPerfMode('balanced')">均衡</button>
+            <button type="button" data-perf="high" onclick="App.setPerfMode('high')">高清</button>
+          </div>
+          <p>卡顿或发热时，选「流畅」减少特效。</p>
+          <div class="settings-controls">
+            <button type="button" id="settingsFpsBtn" class="btn btn-sm" aria-label="显示对局帧率" aria-pressed="false" onclick="App.toggleShowFps()">帧率：关</button>
+            <button type="button" id="landscapeLobbyBtn" class="btn btn-sm" onclick="this.closest('dialog').close();App.toggleLandscape()">📱 横屏</button>
+          </div>
+        </section>
+        <section class="settings-group" aria-labelledby="settingsAudio">
+          <div class="settings-row-head"><h3 id="settingsAudio">声音</h3>
+            <button type="button" id="muteLobbyBtn" class="btn btn-sm" aria-label="静音" aria-pressed="false" onclick="App.toggleMute()">🔊 声音开启</button>
+          </div>
+          <label for="bgmLevel" class="settings-range">配乐
+            <input type="range" id="bgmLevel" min="0" max="100" step="5"><output id="bgmValue" for="bgmLevel"></output>
+          </label>
+          <details class="settings-credits"><summary>曲目与作者 · CC0</summary>
+            大厅 · Exploration Theme — Cleyton Kauffman<br>
+            浅湾 · Aurora — Cal McEachern<br>
+            霜鲸港 · Airy，遗迹 · Sector，首领 · Urgent — SRG774<br>
+            精英及撤离 · RPG Battle Theme II (Fighting is not an option) — Cleyton Kauffman<br>
+            隐藏首领 · Epic Boss Battle — Juhani Junkala
+          </details>
+        </section>
+        <section class="settings-group settings-controls-row" aria-labelledby="settingsControls">
+          <div><h3 id="settingsControls">战斗按键</h3><p id="settingsHudSummary"></p></div>
+          <button type="button" class="btn btn-sm btn-primary" onclick="this.closest('dialog').close();App.openHudCustomizer()">自定义</button>
+        </section>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 搜刮、撤离、操作与联机规则 -->
   <div id="helpModal" class="modal-backdrop hidden" onclick="if(event.target===this) App.toggleHelpModal()">
     <div class="modal-card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <strong style="font-size:17px;">❓ 玩法说明与联机指南</strong>
+        <strong style="font-size:17px;">玩法说明</strong>
         <button class="btn btn-sm" onclick="App.toggleHelpModal()">知道了</button>
       </div>
       <div style="display:flex;flex-direction:column;gap:10px;font-size:12.5px;line-height:1.65;color:#334155;">
         <div style="padding:10px 12px;border-radius:14px;background:#f0f9ff;border:1.8px solid #bae6fd;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-            <strong style="color:#0369a1;">⚡ 画面流畅度（本机独立保存）</strong>
-            <button type="button" id="helpFpsBtn" class="btn btn-sm" onclick="App.toggleShowFps()">📊 FPS：关</button>
-          </div>
-          <div class="perf-seg" role="group" aria-label="画面流畅度">
-            <button type="button" data-perf="low" onclick="App.setPerfMode('low')">🚀 流畅（省电防卡）</button>
-            <button type="button" data-perf="balanced" onclick="App.setPerfMode('balanced')">✨ 均衡</button>
-            <button type="button" data-perf="high" onclick="App.setPerfMode('high')">💎 高清</button>
-          </div>
-          <div style="font-size:11.5px;color:#475569;margin-top:5px;">手机发烫或卡顿时推荐切到「🚀 流畅」，立即降低渲染负荷且不影响玩法。</div>
-        </div>
-        <div style="padding:10px 12px;border-radius:14px;background:#f0f9ff;border:1.8px solid #bae6fd;">
-          <label for="bgmLevel" style="display:flex;align-items:center;gap:10px;font-weight:bold">🎵 配乐
-            <input type="range" id="bgmLevel" min="0" max="100" step="5" style="min-width:0;flex:1;accent-color:#067c9c">
-            <output id="bgmValue" for="bgmLevel"></output>
-          </label>
-          调至 0 可只保留音效。顶部喇叭可关闭全部声音。
-          <details><summary>曲目与作者 · CC0</summary>
-          大厅 · Exploration Theme — Cleyton Kauffman<br>
-          浅湾 · Aurora — Cal McEachern<br>
-          霜鲸港 · Airy，遗迹 · Sector，首领 · Urgent — SRG774<br>
-          精英及撤离 · RPG Battle Theme II (Fighting is not an option) — Cleyton Kauffman<br>
-          隐藏首领 · Epic Boss Battle — Juhani Junkala</details>
-        </div>
-        <div style="padding:10px 12px;border-radius:14px;background:#f0f9ff;border:1.8px solid #bae6fd;">
-          <div style="font-weight:900;color:#0369a1;margin-bottom:4px;">📖 搜打撤核心流程</div>
-          ① 靠近箱子点搜刮或按 F。蓝鲸保险柜需长按 3 秒（箱顶与屏幕上方均会显示开启读条），松手或离开会中断。紫色菱形是精英箱，金冠与赤冠标记首领箱；<br/>
-          ② 摸到大金 / 大红 / 幻彩至宝第一时间点 <code>🔒</code> 放进<strong>安全箱</strong>，就算撤离失败也绝对不会掉落；<br/>
-          ③ 每次出击免费配发 <strong>2 个鲸鱼曲奇医疗包</strong>（开启粉色医疗箱还可额外补充）；钻进<strong>战术草丛</strong>可隐匿身形、避开怪物视野与索敌（开火/放技能会短暂暴露，怪物也会藏身草丛哦）；<br/>
-          ④ 每局两个撤离点，跟随屏幕绿色箭头前往<strong>鲸鱼潜艇撤离点</strong>坚持 5 秒即可满载撤离、解锁大红图鉴！
+          <div style="font-weight:900;color:#0369a1;margin-bottom:4px;">搜刮与撤离</div>
+          ① 靠近箱子点搜刮或按 F。蓝鲸保险柜需长按 3 秒，松手或离开会中断。紫菱标记精英箱，金冠和赤冠标记首领箱。<br/>
+          ② 点 <code>🔒</code> 把珍品放入<strong>安全箱</strong>，撤离失败也能保住。<br/>
+          ③ 每局配发 <strong>2 个曲奇医疗包</strong>，粉色医疗箱可补充。草丛能隐藏你和怪物，开火或放技能会短暂暴露。<br/>
+          ④ 跟随绿色箭头，在撤离点停留 <strong>5 秒</strong>，带回战利品、解锁图鉴。常规海域有两个撤离点。
         </div>
         <div style="padding:10px 12px;border-radius:14px;background:#fefce8;border:1.8px solid #fde68a;">
           <div style="font-weight:900;color:#a16207;margin-bottom:4px;">🎮 操作方式</div>
-          <strong>电脑键鼠：</strong><code>WASD</code> 移动 · 鼠标瞄准左键开火 · <code>Space</code> 鲸尾闪避 · <code>E</code> 鲸歌冲击波（震飞敌方弹幕并晕眩周围敌人） · <code>F</code> 搜刮 · <code>Q</code> 打药 · <code>T</code> 修甲（优先消耗符合品阶的最低档修理包） · <code>R</code> 换弹 · <code>Tab</code> 背包<br/>
-          <strong>手机触屏：</strong>左半屏虚拟摇杆移动 · 右半屏瞄准摇杆或直接点开火（默认开启智能锁敌） · 顶部可一键切换<strong>横屏模式</strong>
-          <div style="margin-top:6px;"><button type="button" class="btn btn-sm btn-primary" onclick="App.toggleHelpModal();App.openHudCustomizer()">🎛️ 自定义战斗按键布局</button></div>
+          <strong>电脑键鼠：</strong><code>WASD</code> 移动 · 鼠标瞄准左键开火 · <code>Space</code> 鲸尾闪避 · <code>E</code> 特工技能 · <code>F</code> 搜刮 · <code>Q</code> 打药 · <code>T</code> 修甲（优先消耗符合品阶的最低档修理包） · <code>R</code> 换弹 · <code>Tab</code> 背包<br/>
+          <strong>手机触屏：</strong>左半屏虚拟摇杆移动 · 右半屏瞄准摇杆或直接点开火（默认开启智能锁敌） · 可在顶部「设置」切换横屏
         </div>
         <div style="padding:10px 12px;border-radius:14px;background:#fff1f2;border:1.8px solid #fecdd3;">
           <div style="font-weight:900;color:#be123c;margin-bottom:4px;">⚔️ 4 档难度与爆率规则</div>
-          <strong>怪物攻击预警</strong>默认关闭。开启后显示危险区域、招式和倒计时，所有战利品和医疗箱补给各自按原概率 ×0.5 掉落，物品价值不变。联机仅影响自己，本局不能更改。<br/>
+          <strong>怪物攻击预警</strong>默认关闭。开启后显示危险区域、招式和倒计时，随机掉落和医疗箱补给按原概率 ×0.5，估值不变。利维坦、开源肌肉战神的保底金不受影响。只影响自己，开局锁定。<br/>
           战备分为主武器与护甲阶数之和，简单最多 4 分，普通最多 8 分，困难 6–12 分，高难 10–14 分。损坏装备只计入上限，组队逐人检查。<br/>数字键 1 回血、2 补盾、3 疾跑。每种每局最多带两份，共用 5 秒冷却，Q 仍用曲奇。<br/>
           联机海域长宽各增加 30%，有四处新建筑。电鳗擅长近身冲刺，水母释放环形冲击，蝠鲼会横移并远程攻击。<br/>
-          难度越高，怪物的血量、伤害、射速与数量越强，但<strong>大金/大红爆率</strong>、<strong>宝物综合估值</strong>以及中心金库额外刷新的<strong>蓝鲸保险柜数量</strong>都会大幅提升！换装皮肤会在大厅立绘与局内小人同步变身。
+          难度越高，怪物越强，大金、大红的爆率和估值越高。困难多 1 个蓝鲸保险柜，高难多 2 个。
         </div>
         <div style="padding:10px 12px;border-radius:14px;background:#ecfdf5;border:1.8px solid #a7f3d0;">
-          <div style="font-weight:900;color:#047857;margin-bottom:4px;">🏛️ 联机厅与好友组队说明</div>
-          <strong>八人双排</strong>：在「🏛️ 联机厅」可单排或两人组队。相同海域和难度进入同一匹配池，四队各两人。青色为队友，红色为对手，队友免伤。击败对手后仍须撤离。<br/>打开「🏛️ 联机厅」即可实时浏览全服开放房间，无需记忆房间号！创建房间时可自由设置<strong>房间名称</strong>与<strong>房间密码</strong>——不设密码为<strong>🔓 公开房</strong>，谁都可以一键进入；设置密码为<strong>🔒 私密房</strong>，仅输入正确密码的好友可进入。房主可在房内直接切换海域与难度，同步空降并肩搜打撤！
+          <div style="font-weight:900;color:#047857;margin-bottom:4px;">联机与组队</div>
+          <strong>八人双排</strong>：在「🏛️ 联机厅」可单排或两人组队。相同海域和难度进入同一匹配池，四队各两人。青色为队友，红色为对手，队友免伤。击败对手后仍须撤离。<br/><strong>好友组队</strong>：创建房间时可设名称和密码。公开房直接加入，密码房需输入密码。房主选择海域和难度，发起出击。
         </div>
       </div>
     </div>
@@ -459,8 +566,8 @@
   <div id="heroPickModal" class="modal-backdrop hidden">
     <div class="modal-card" style="width:min(95%,740px);">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <strong style="font-size:18px;">🌟 选择初始特工</strong>
-        <span style="font-size:12px;color:#64748b;font-weight:800;">首位免费，其余可在「英雄换装」解锁</span>
+        <strong style="font-size:18px;">选择初始特工</strong>
+        <span style="font-size:12px;color:#64748b;font-weight:800;">首位免费，其他特工可在「换装」解锁</span>
       </div>
       <div id="heroPickBody"></div>
     </div>

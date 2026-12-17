@@ -8,7 +8,8 @@ const {app,items}=vm.runInNewContext(source+'\n;({app:App,items:LOOT_ITEMS})',{
 });
 const cells=new Set();
 for(const item of items){
-  const cell=['songfish','corn_cob'].includes(item.id)?{svg:app.lootPicture(item,'thumb').match(/<svg[\s\S]*<\/svg>/)[0]}:app.artCells.get(item.id);
+  const legacyMaterial=['songfish','corn_cob'].includes(item.id);
+  const cell=legacyMaterial ? {svg:app.lootPicture(item,'thumb').match(/<svg[\s\S]*<\/svg>/)[0]} : app.artCells.get(item.id);
   assert.ok(cell,item.id);
   cells.add(JSON.stringify(cell));
   const legacy={...item,icon:'old-icon'};

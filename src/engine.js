@@ -62,16 +62,16 @@ const RaidEngine = (() => {
   function randInt(min, max) { return Math.floor(rand(min, max + 1)); }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
+  const looseMythics = LOOT_ITEMS.filter(i => i.rarity === 'mythic' && !i.relic && i.id !== 'open_weights');
   // 按稀有度权重与当前难度爆率抽取战利品（进一步收紧大金/大红爆率，稀世感拉满！）
-  function rollLootItem(mapDef, tierBoost = 0, forceRarity = null, diffDef = DIFFICULTIES[1], specificId = null, monster = false) {
+  function rollLootItem(mapDef, tierBoost = 0, forceRarity = null, diffDef = DIFFICULTIES[1], specificId = null, monster = false, containerType = null) {
     const d = diffDef || DIFFICULTIES[1];
     const totalMult = mapDef.lootMult * (d.valueMult || 1);
     if (specificId && LOOT_BY_ID[specificId]) {
       return makeLootInstance(LOOT_BY_ID[specificId], totalMult);
     }
     if (forceRarity === true || forceRarity === 'mythic') {
-      const mythics = LOOT_ITEMS.filter(i => i.rarity === 'mythic' && !i.relic && i.id !== 'open_weights');
-      return makeLootInstance(mythics[randInt(0, mythics.length - 1)], totalMult);
+      return makeLootInstance(looseMythics[randInt(0, looseMythics.length - 1)], totalMult);
     }
     if (forceRarity === 'legend') {
       const legs = LOOT_ITEMS.filter(i => i.rarity === 'legend');
@@ -97,7 +97,8 @@ const RaidEngine = (() => {
     }
     const entries = Object.entries(weights);
     const total = entries.reduce((s, [, w]) => s + w, 0);
-    let r = rnd() * total;
+    const ticket = rnd() * total;
+    let r = ticket;
     let chosenRarity = 'common';
     for (const [rid, w] of entries) {
       r -= w;
@@ -105,6 +106,12 @@ const RaidEngine = (() => {
     }
     const pool = LOOT_ITEMS.filter(i => i.rarity === chosenRarity && i.id!=='songfish' && i.id!=='corn_cob' && !i.relic && i.id !== 'open_weights');
     const itemDef = pool[randInt(0, pool.length - 1)] || LOOT_ITEMS[0];
+    // 蓝鲸保险柜：只从白色区间划出「鲸渊之心」原单格概率的 15%。
+    // 保留上面的原池抽取，不占用额外随机数；同种子其他物品、估值浮动和地形不受影响。
+    if (containerType === 'safe' && !monster && chosenRarity === 'common') {
+      const budget = weights.mythic * .15 / looseMythics.length;
+      if (ticket < budget) return makeLootInstance(LOOT_BY_ID.heart_of_whale, totalMult);
+    }
     return makeLootInstance(itemDef, totalMult);
   }
 
@@ -246,7 +253,7 @@ const RaidEngine = (() => {
         const count = randInt(def.items[0], def.items[1]) + extra;
         const items = [];
         for (let k = 0; k < count; k++) {
-          items.push(rollLootItem(mapDef, def.tierBoost, false, diffDef));
+          items.push(rollLootItem(mapDef, def.tierBoost, false, diffDef, null, false, type));
         }
         containers.push({
           id: 'cnt_' + containers.length,

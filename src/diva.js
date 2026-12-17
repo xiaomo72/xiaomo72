@@ -521,10 +521,7 @@ const Diva=(()=>{
   rig(c,t,i,i<0?age*4:age,cast,Math.min(1,Math.hypot(p.vx,p.vy)/155),p.beat===p.weapon?.period,Math.sin(p.angle));
   c.restore()
  }
- function fish(mode){
-  return `<span class="loot-pic pic-${mode}" role="img" aria-label="歌姬鱼干" style="display:inline-grid;place-items:center;background:#164c9b;border-radius:22%;vertical-align:middle" ${['inspect','showcase'].includes(mode)?'onclick="App.inspectArt(\'songfish\',1000)"':''}>
-  <svg viewBox="0 0 80 80" width="100%" height="100%"><path d="M9 25L26 9H70V68H9Z" fill="#337be0" stroke="#90ebff" stroke-width="2"/><path d="M15 29H65M15 62H65" stroke="#addfff" stroke-width="3"/><g transform="rotate(-22 40 45)"><path d="M17 45Q34 23 51 44L64 36L61 46L65 56L51 49Q34 66 17 45" fill="#fdd18b" stroke="#fff8d9" stroke-width="2"/><circle cx="27" cy="44" r="3" fill="#072859"/><path d="M36 39L40 46L36 53M43 40L47 46L43 52" fill="none" stroke="#cb733f" stroke-width="2"/></g><path d="M31 25V14H48V23" fill="none" stroke="#afffee" stroke-width="3"/><circle cx="28" cy="24" r="4" fill="#afffee"/><circle cx="45" cy="23" r="4" fill="#afffee"/></svg></span>`
- }
+ function fish(mode){return App.collectiblePicture(LOOT_BY_ID.songfish,mode)}
  function stage(c,t,i,age,cast,run){
   const a=cast<1.5?cast:age,skill=cast<1.5;
   c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,400,376);

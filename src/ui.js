@@ -419,6 +419,18 @@ const App = (() => {
       window.addEventListener(name,guard,{capture:true,passive:false});
   }
 
+  function renderBulletin() {
+    const board = $('lobbyBulletin');
+    if (!board) return;
+    const config = LOBBY_BULLETIN;
+    if (!config.headline) return;
+    setText($('bulletinHeadline'), config.headline);
+    $('bulletinNotes').innerHTML = config.notes.map(n =>
+      '<li><strong>'+nameText(n.title)+'</strong><p>'+nameText(n.body)+'</p></li>'
+    ).join('');
+    board.hidden = false;
+  }
+
   // ==================== 大厅渲染 ====================
   function renderLobby() {
     guardGear(save);
@@ -431,7 +443,7 @@ const App = (() => {
     $('topMoney').textContent = formatMoney(save.money);
     $('topStashVal').textContent = formatMoney(stashVal);
     $('topExtracts').textContent = `${save.stats.extracts}/${save.stats.raids}`;
-    $('muteLobbyBtn').textContent = SFX.isMuted() ? '🔇 静音' : '🔊 声音';
+    syncAudioSettings();
 
     // 当前英雄立绘与整备概要
     const curHero = getCurrentHero();
@@ -472,7 +484,7 @@ const App = (() => {
     if (cloudSt.loggedIn || activeTab!=='cloud') accountIntent='';
     const cloudTop = $('cloudTopBtn');
     if (cloudTop) {
-      cloudTop.textContent = cloudSt.loggedIn ? `☁️ ${Net.myName}` : '☁️ 注册 / 登录';
+      cloudTop.textContent = cloudSt.loggedIn ? `☁️ ${Net.myName}` : '注册 / 登录';
       cloudTop.classList.toggle('btn-green', cloudSt.loggedIn);
     }
 
@@ -486,6 +498,7 @@ const App = (() => {
     }
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.tab === activeTab);
+      btn.setAttribute?.('aria-pressed',String(btn.dataset.tab === activeTab));
     });
 
     const panel = $('tabPanel');
@@ -506,58 +519,11 @@ const App = (() => {
   let pendingPassRoomId = '';
   let pendingUrlJoinRoom = '';
 
-  function formatHallSummary(rooms) {
-    const list = Array.isArray(rooms) ? rooms : [];
-    const openCnt = list.filter(r => !r.hasPassword && r.memberCount < r.maxMembers).length;
-    if (!list.length) return '暂无开放房间，快来创建第一个！';
-    return `当前 ${list.length} 个房间${openCnt ? `（${openCnt} 个公开可进）` : ''}`;
-  }
-
-  function renderCoopBannerHTML() {
-    if (typeof Net === 'undefined') return '';
-    const st = Net.getStatus();
-    if (!st.inRoom) {
-      const rooms = Net.getHallRooms ? Net.getHallRooms() : [];
-      const dot = st.connected ? '<span class="status-dot"></span>' : '<span class="status-dot wait"></span>';
-      return `
-        <div class="coop-banner">
-          <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0;">
-            ${dot}
-            <strong style="font-size:13px;">🏛️ 联机厅</strong>
-            <span id="deployHallCount" style="font-size:12px;font-weight:800;color:#0369a1;">${formatHallSummary(rooms)}</span>
-          </div>
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <button class="btn btn-sm btn-primary" onclick="App.setTab('coop')">🏛️ 进入联机厅</button>
-            <button class="btn btn-sm btn-green" onclick="App.openCreateRoomModal(false)">➕ 创建房间</button>
-          </div>
-        </div>
-      `;
-    }
-    const statusDot = st.connected ? '<span class="status-dot"></span>' : '<span class="status-dot wait"></span>';
-    const lockTag = st.hasPassword ? '🔒' : '🔓';
-    const roomTitle = nameText(st.roomName || (st.myName + '的小队'));
-    const peerNames = [st.myName + (st.isHost ? '(房主)' : ''), ...st.peers.map(p => p.name + (p.isHost ? '(房主)' : ''))].join('、');
-    return `
-      <div class="coop-banner" style="background:linear-gradient(90deg,#ecfdf5,#e0f2fe);border-color:#0ea5e9;">
-        <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0;">
-          ${statusDot}
-          <strong style="font-size:13.5px;color:#0369a1;">${lockTag} ${roomTitle}</strong>
-          <span style="font-size:12px;font-weight:800;color:#047857;">👥 (${st.peers.length + 1}/${st.maxMembers}人)：${nameText(peerNames)}</span>
-        </div>
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-          <button class="btn btn-sm btn-gold" onclick="App.copyRoomInvite()">🔗 邀请好友</button>
-          <button class="btn btn-sm" onclick="App.setTab('coop')">⚙️ 进入房间</button>
-          <button class="btn btn-sm btn-pink" onclick="App.leaveCoopRoom()">🚪 退出</button>
-        </div>
-      </div>
-    `;
-  }
-
   function warningOptions(){
     const on=save.warnings===true;
     const pct=Math.round(WARNING_DROP_RATE*100);
     return `<section class="warning-options">
-      <header><strong>怪物攻击预警</strong><small>个人设置 · 开局锁定</small></header>
+      <header><strong>怪物攻击预警</strong><small>仅自己 · 开局锁定</small></header>
       <div role="group" aria-label="怪物攻击预警">
         <button aria-pressed="${!on}" onclick="App.setWarnings(false)">关闭 · 正常爆率</button>
         <button aria-pressed="${on}" onclick="App.setWarnings(true)">开启 · 爆率 ×${WARNING_DROP_RATE}</button>
@@ -582,7 +548,7 @@ const App = (() => {
     const parts = [
       h.mirror ? '左手镜像' : '惯用右手',
       `透明 ${Math.round(h.opacity * 100)}%`,
-      customCount ? `已独立调整 ${customCount} 键` : '各键独立大小/摆位',
+      customCount ? `已独立调整 ${customCount} 键` : '默认布局',
     ];
     if (h.swapStick) parts.push('摇杆互换');
     return parts.join(' · ');
@@ -616,13 +582,17 @@ const App = (() => {
         btn.setAttribute('aria-pressed', String(btn.dataset.perf === perfMode));
       }
     }
-    const hb = $('helpFpsBtn');
+    const label = $('perfCurrent');
+    if (label) setText(label, {low:'流畅',balanced:'均衡',high:'高清'}[perfMode]);
+    const hb = $('settingsFpsBtn');
     if (hb) {
-      hb.textContent = showFps ? '📊 FPS：开' : '📊 FPS：关';
+      hb.textContent = showFps ? '帧率：开' : '帧率：关';
+      hb.setAttribute('aria-pressed',String(showFps));
       hb.classList.toggle('btn-primary', showFps);
     }
     const fp = $('fpsPill');
     if (fp && !showFps) fp.classList.add('hidden');
+    updateEventRail();
   }
 
   function setPerfMode(mode) {
@@ -633,11 +603,6 @@ const App = (() => {
     applyPerfUI();
     const label = mode === 'low' ? '🚀 流畅模式（省电防卡）' : mode === 'high' ? '💎 高清模式' : '✨ 均衡模式';
     showToast('⚡ 已切换为 ' + label, 'good', 1600);
-    if (!RaidEngine.isRunning() && activeTab === 'deploy') {
-      const panel = $('tabPanel'), sc = panel ? panel.scrollTop : 0;
-      renderLobby();
-      if (panel) panel.scrollTop = sc;
-    }
   }
 
   function toggleShowFps() {
@@ -646,15 +611,127 @@ const App = (() => {
     try { localStorage.setItem(FPS_KEY, showFps ? '1' : '0'); } catch {}
     applyPerfUI();
     showToast(showFps ? '📊 局内实时 FPS 显示已开启' : '📊 已关闭 FPS 显示', 'info', 1400);
-    if (!RaidEngine.isRunning() && activeTab === 'deploy') {
-      const panel = $('tabPanel'), sc = panel ? panel.scrollTop : 0;
-      renderLobby();
-      if (panel) panel.scrollTop = sc;
+  }
+
+
+  // 只从各活动本身的规则读取开放状态。这里的轮播不是另外一套运营时钟。
+  const eventReducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)')||{matches:false};
+  const eventHoverAvailable=window.matchMedia?.('(hover: hover)')||{matches:false};
+  const eventDwellMs=8500;
+  let eventCurrent='',eventSignature='',eventNextAt=0,eventManualPause=false,eventResumedAtPause=false,eventFade;
+
+  function eventTimeInChina(ms) {
+    const d=new Date(ms+8*3600000);
+    const pad=n=>String(n).padStart(2,'0');
+    return {date:(d.getUTCMonth()+1)+'/'+d.getUTCDate(),time:pad(d.getUTCHours())+':'+pad(d.getUTCMinutes())};
+  }
+
+  function featuredEventRows() {
+    const rows=[];
+    if(divaActive()){
+      const end=eventTimeInChina(DIVA_END);
+      rows.push({id:'diva',name:SKIN_BY_ID.diva.name,status:'限时皮肤',time:end.date+' '+end.time+' 截止',action:'查看兑换'});
+    }
+    const now=CornValley.now(),slot=CornValley.at(now);
+    const tomorrow=!slot.open&&now>=slot.end;
+    const next=tomorrow?CornValley.at(now+86400000):slot;
+    const until=eventTimeInChina(next.end).time;
+    const when=eventTimeInChina(next.start).time;
+    rows.push({id:'corn',name:MAPS.find(m=>m.id===CornValley.id).name,status:slot.open?'开放中':'待开放',
+      time:slot.open?until+' 关闭':(tomorrow?'明晚 ':'今晚 ')+when+'–'+until,action:'查看副本'});
+    return rows;
+  }
+
+  function ensureEventCurrent(rows){
+    if(!rows.some(r=>r.id===eventCurrent)){
+      eventCurrent=rows[0]?.id||'';
+      eventNextAt=0;
+    }
+    return rows.findIndex(r=>r.id===eventCurrent);
+  }
+
+  function updateEventRail(shift=0,manual=false){
+    const rail=document.querySelector?.('#eventRail');
+    if(!rail || (!manual&&(document.hidden||RaidEngine.isRunning())))return;
+    const rows=featuredEventRows();
+    if(!rows.length){rail.hidden=true;return;}
+    rail.hidden=false;
+    let index=ensureEventCurrent(rows);
+    const pause=$('eventRailPause'),active=document.activeElement,then=performance.now();
+    if(active!==pause)eventResumedAtPause=false;
+    const focus=rail.contains(active)&&active?.matches(':focus-visible')&&!(active===pause&&eventResumedAtPause);
+    const motionBlocked=perfMode==='low'||eventReducedMotion.matches;
+    if(motionBlocked)eventFade?.cancel();
+    const held=eventManualPause||motionBlocked||focus||(eventHoverAvailable.matches&&rail.matches(':hover'))||!!document.querySelector('dialog[open]')||$('heroPickModal')?.classList.contains('hidden')===false;
+    if(shift){
+      index=(index+shift+rows.length)%rows.length;
+      eventNextAt=then+eventDwellMs;
+    }else if(held||rows.length<2||eventNextAt===0){
+      eventNextAt=then+eventDwellMs;
+    }else if(then>=eventNextAt){
+      index=(index+1)%rows.length;
+      eventNextAt=then+eventDwellMs;
+    }
+    const row=rows[index],changed=eventCurrent!==row.id;
+    eventCurrent=row.id;
+    const sig=[row.id,row.time,row.status].join('|');
+    const open=$('eventRailOpen'),controls=$('eventRailControls');
+    if(sig!==eventSignature){
+      eventSignature=sig;
+      rail.dataset.event=row.id;
+      setText($('eventRailName'),row.name);
+      setText($('eventRailStatus'),row.status);
+      setText($('eventRailTime'),row.time);
+      setText($('eventRailAction'),row.action);
+      open.setAttribute('aria-label',row.name+'，'+row.status+'，'+row.time+'（北京时间），'+row.action);
+      open.title=row.name+' · '+row.time+'（北京时间） · '+row.action;
+      if(changed&&!motionBlocked&&open.animate){
+        eventFade?.cancel();
+        eventFade=open.animate([{opacity:.68},{opacity:1}],{duration:200,easing:'ease-out'});
+      }
+      if(manual&&shift)setText($('eventRailAnnouncement'),row.name+'，第 '+(index+1)+' 条，共 '+rows.length+' 条');
+    }
+    if(rows.length<2&&controls.contains(document.activeElement))open.focus();
+    controls.hidden=rows.length<2;
+    const paused=motionBlocked||eventManualPause;
+    if(motionBlocked&&document.activeElement===pause)open.focus();
+    pause.disabled=motionBlocked;
+    pause.dataset.paused=String(paused);
+    const label=motionBlocked?'按画质或减少动态效果设置暂停轮播':paused?'恢复活动轮播':'暂停活动轮播';
+    pause.title=label;pause.setAttribute('aria-label',label);
+  }
+
+  function moveFeaturedEvent(shift){SFX.uiClick();updateEventRail(shift===-1?-1:1,true);}
+
+  function toggleFeaturedEvent(){
+    if(perfMode==='low'||eventReducedMotion.matches)return;
+    SFX.uiClick();
+    eventManualPause=!eventManualPause;
+    eventResumedAtPause=!eventManualPause;
+    eventNextAt=0;
+    updateEventRail(0,true);
+  }
+
+  function openFeaturedEvent(){
+    // Recheck at the exact click boundary; never open expired promo copy from a stale slide.
+    const row=featuredEventRows().find(r=>r.id===eventCurrent);
+    if(!row){updateEventRail(0,true);return;}
+    if(row.id==='diva'){
+      SFX.uiClick();
+      showDiva();
+    }else{
+      setTab('deploy');
+      const corn=$('cornEventEntry');
+      if(corn){
+        corn.scrollIntoView({block:'center',behavior:'instant'});
+        corn.focus({preventScroll:true});
+      }
     }
   }
 
   function updateCornGate(){
     if(RaidEngine.isRunning()||document.hidden)return;
+    updateEventRail();
     const open=CornValley.at().open, text=open?'开放中':'未开放';
     for(const el of document.querySelectorAll('[data-corn-status]')){
       if(el.textContent!==text){el.textContent=text;el.dataset.cornStatus=open?'open':'closed';}
@@ -675,11 +752,11 @@ const App = (() => {
   function cornEntrySection(duo=false){
     const st=Net.getStatus(),open=CornValley.at().open;
     const lock=st.inRoom&&!st.isHost;
-    return '<section class="corn-event-card"><div><b>🌽 糯玉米空降谷</b><small>限时副本 · '+CornValley.patrolCount+' 只常驻 · 首踏空降坪额外空降 '+CornValley.waveCount+' 只</small></div>'+
-      cornGateMarkup()+'<p>'+(cornEquipped()?'已佩戴玉米棒饰品。':'须先去仓库佩戴玉米棒饰品，仅拥有不能进入。')+' 其余副本掉落减半，玉米棒不变。</p>'+
+    return '<section class="corn-event-card"'+(duo?'':' id="cornEventEntry" aria-label="糯玉米空降谷" tabindex="-1"')+'><div><b>🌽 糯玉米空降谷</b><small>常驻 '+CornValley.patrolCount+' 只 · 首入空降坪再来 '+CornValley.waveCount+' 只</small></div>'+
+      cornGateMarkup()+'<p>'+(cornEquipped()?'已佩戴玉米棒饰品。':'请先佩戴仓库里的玉米棒饰品。')+' 本副本其他掉落减半，玉米棒不变。</p>'+
       '<div class="corn-event-actions"><button type="button" class="btn btn-gold" '+
       (lock?'disabled':'data-corn-enter ')+(!open||!cornEquipped()?' disabled':'')+' onclick="App.enterCornValley('+duo+')">'+
-      (lock?'等房主发起':duo?'匹配糯玉米副本':'进入糯玉米副本')+'</button>'+
+      (lock?'等房主发起':duo?'匹配糯玉米副本':'进入副本')+'</button>'+
       '<button type="button" class="btn btn-sm" onclick="App.setTab(\'stash\')">前往仓库</button></div></section>';
   }
   function renderDeployTab(panel) {
@@ -689,84 +766,62 @@ const App = (() => {
     const netSt = typeof Net !== 'undefined' ? Net.getStatus() : { inRoom: false, peers: [] };
     const cobCount = save.stash.filter(i=>!i.exhibited&&i.id==='corn_cob').length;
     panel.innerHTML = `
-      ${renderCoopBannerHTML()}
-      ${cornEntrySection()}
-      <div class="event-shortcuts">
-        <button class="corn-cash-link" onclick="App.showCornCash()"><span>🪙 限时金币兑换</span><small>玉米棒×100 → 100万 ›</small></button>
-        <button class="corn-link" onclick="App.setTab('stash')"><span>🌽 玉米棒饰品</span><small>${save.cornCharmOwned?(cornEquipped()?'已佩戴 · 50%免伤':'已拥有 · 去佩戴'):cobCount+' / 100 去兑换'} ›</small></button>
-        <button class="divaLink" onclick="App.showDiva()"><span>♫ 星猫 · 潮频歌姬</span><small>限定试装与兑换 ›</small></button>
+      <div class="deploy-bar tide-launch">
+        <div>
+          <div class="tide-summary">
+            ${selectedMap.name} · <span style="color:${selectedDiff.color}">${selectedDiff.icon}${selectedDiff.name}</span>
+            <span class="tide-return">估值 x${combinedLootMult} · 爆率 ×${selectedDiff.rarityMult}${save.warnings===true?` · 预警 ×${WARNING_DROP_RATE}`:''}${selectedDiff.safeBonus > 0 ? ` · 保险柜+${selectedDiff.safeBonus}` : ''}</span>
+          </div>
+        </div>
+        <button type="button" class="btn btn-primary btn-deploy" ${netSt.inRoom&&!netSt.isHost?'disabled':''} onclick="App.launchRaid()">
+          ${netSt.inRoom ? (netSt.isHost ? `小队出击 (${netSt.peers.length + 1}人)` : '等待房主出击') : '立即出击'}
+        </button>
+      </div>
+      ${readinessPanel(selectedDiff)}
+      <div class="section-h" style="margin-top:12px;">
+        <span>海域</span>
+        <span style="font-size:12px;color:#475569;">单局最高 ${formatMoney(save.stats.bestRun)}</span>
+      </div>
+      <div class="map-grid">
+        ${MAPS.filter(m=>!m.cornOnly).map(m => `
+          <button type="button" aria-pressed="${m.id===selectedMap.id}" class="map-card ${m.id === selectedMap.id ? 'selected' : ''}" onclick="App.selectMap('${m.id}')">
+            <span class="tide-map-head">
+              <strong>${m.name}</strong>
+              <span class="map-tag" style="background:${m.tagColor}">${m.tag}</span>
+            </span>
+            <span class="map-meta">
+              <span>⏱️ ${Math.floor(m.duration/60)}分${m.duration%60 ? (m.duration%60)+'秒' : ''}</span>
+              <span>估值 ×${m.lootMult}</span>
+              <span>${m.hasBoss || netSt.inRoom ? '利维坦' : '巡逻小队'} · 2 处撤离</span>
+            </span>
+          </button>
+        `).join('')}
       </div>
 
       <div class="section-h">
-        <span>⚔️ 选择难度</span>
+        <span>难度</span>
       </div>
       <div class="diff-grid">
         ${DIFFICULTIES.map(d => {
           const sel = d.id === selectedDiff.id;
           return `
-            <div class="diff-card ${sel ? 'selected' : ''}" style="--diff-color:${d.color};background:${sel ? d.bg : '#ffffff'};border-color:${sel ? d.color : 'var(--ink)'};" onclick="App.selectDifficulty('${d.id}')">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;">
-                <strong style="font-size:14px;">${d.icon} ${d.name} · ${gearBand(d.id)}</strong>
-                <span class="map-tag" style="background:${d.color};font-size:10px;padding:2px 6px;">${d.enemyBadge}</span>
-              </div>
-              <div style="font-size:11px;font-weight:900;color:#b45309;">🎁 ${d.lootBadge}</div>
-              <div style="font-size:10.5px;color:#475569;font-weight:700;">🗺️ ${d.mapDesc}</div>
-            </div>
+            <button type="button" aria-pressed="${sel}" class="diff-card ${sel ? 'selected' : ''}" style="--diff-color:${d.color};background:${sel ? d.bg : '#ffffff'};border-color:${sel ? d.color : 'var(--ink)'};" onclick="App.selectDifficulty('${d.id}')">
+              <span class="tide-tier"><strong>${d.icon} ${d.name}</strong><b>${gearBand(d.id)}</b></span>
+              <span class="tide-strength">${d.enemyBadge}${d.safeBonus?' · 保险柜 +'+d.safeBonus:''}</span>
+              <span class="tide-reward">爆率 ×${d.rarityMult} · 估值 ×${d.valueMult}</span>
+              <span class="tide-route">${d.mapDesc}</span>
+            </button>
           `;
         }).join('')}
       </div>
 
       ${warningOptions()}
-      <section class="perf-control-card">
-        <div class="perf-card-head">
-          <div>
-            <strong>⚙️ 画面流畅度与战斗按键</strong>
-            <small>${hudLayoutSummary()}</small>
-          </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-sm ${showFps ? 'btn-primary' : ''}" onclick="App.toggleShowFps()">📊 FPS:${showFps ? '开' : '关'}</button>
-            <button type="button" class="btn btn-sm btn-primary" onclick="App.openHudCustomizer()">🎛️ 自定义按键</button>
-          </div>
-        </div>
-        <div class="perf-seg" role="group" aria-label="画面流畅度">
-          <button type="button" data-perf="low" aria-pressed="${perfMode==='low'}" onclick="App.setPerfMode('low')">🚀 流畅（防卡）</button>
-          <button type="button" data-perf="balanced" aria-pressed="${perfMode==='balanced'}" onclick="App.setPerfMode('balanced')">✨ 均衡</button>
-          <button type="button" data-perf="high" aria-pressed="${perfMode==='high'}" onclick="App.setPerfMode('high')">💎 高清</button>
-        </div>
-      </section>
-      ${readinessPanel(selectedDiff)}
-      <div class="section-h" style="margin-top:12px;">
-        <span>🗺️ 选择海域</span>
-        <span style="font-size:12px;color:#475569;">最高单局：${formatMoney(save.stats.bestRun)}</span>
-      </div>
-      <div class="map-grid">
-        ${MAPS.filter(m=>!m.cornOnly).map(m => `
-          <div class="map-card ${m.cornOnly?'corn-valley ':''}${m.id === selectedMap.id ? 'selected' : ''}" onclick="App.selectMap('${m.id}')">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <strong style="font-size:16px;">${m.name}</strong>
-              <span class="map-tag" style="background:${m.tagColor}">${m.tag}</span>
-            </div>
-            <div class="map-meta">
-              <span>⏱️ ${Math.floor(m.duration/60)}分${m.duration%60 ? (m.duration%60)+'秒' : ''}</span>
-              <span>💰 倍率 x${m.lootMult}</span>
-              <span>${m.cornOnly?'🌽 只有糯玉米':m.hasBoss || netSt.inRoom ? '👑 利维坦Boss' : '👾 巡逻小队'} · 2 处撤离</span>
-            </div>
-            ${m.cornOnly?cornGateMarkup()+('<small class="corn-route">'+m.desc+'</small>'):''}
-          </div>
-        `).join('')}
+      ${cornEntrySection()}
+      <div class="event-shortcuts">
+        <button class="corn-cash-link" onclick="App.showCornCash()"><span>🪙 限时兑换</span><small>100 根换 100 万 ›</small></button>
+        <button class="corn-link" onclick="App.setTab('stash')"><span>🌽 玉米棒饰品</span><small>${save.cornCharmOwned?(cornEquipped()?'已佩戴 · 50%免伤':'已拥有 · 去佩戴'):cobCount+' / 100 去兑换'} ›</small></button>
       </div>
 
-      <div class="deploy-bar">
-        <div>
-          <div style="font-size:15px;font-weight:900;">
-            ${selectedMap.name} · <span style="color:${selectedDiff.color}">${selectedDiff.icon}${selectedDiff.name}</span>
-            <span style="font-size:12.5px;color:#b45309;margin-left:6px;">估值 x${combinedLootMult} · 难度爆率 ×${selectedDiff.rarityMult}${save.warnings===true?` · 预警 ×${WARNING_DROP_RATE}`:''}${selectedDiff.safeBonus > 0 ? ` · 保险柜+${selectedDiff.safeBonus}` : ''}</span>
-          </div>
-        </div>
-        <button class="btn btn-primary btn-deploy" onclick="App.launchRaid()">
-          ${netSt.inRoom ? (netSt.isHost ? `🐳 小队同步出击 (${netSt.peers.length + 1}人)` : '等待房主出击') : '🐳 立即空降出击！'}
-        </button>
-      </div>
     `;
   }
 
@@ -783,27 +838,19 @@ const App = (() => {
     const cols=sheet===4?2:4;
     artCells.set(id,{sheet,x:100*(n%cols)/(cols-1),y:n>=cols?100:0});
   }));
+  const legacyMaterialArt={"songfish":"<svg viewBox=\"0 0 80 80\" width=\"100%\" height=\"100%\"><path d=\"M9 25L26 9H70V68H9Z\" fill=\"#337be0\" stroke=\"#90ebff\" stroke-width=\"2\"/><path d=\"M15 29H65M15 62H65\" stroke=\"#addfff\" stroke-width=\"3\"/><g transform=\"rotate(-22 40 45)\"><path d=\"M17 45Q34 23 51 44L64 36L61 46L65 56L51 49Q34 66 17 45\" fill=\"#fdd18b\" stroke=\"#fff8d9\" stroke-width=\"2\"/><circle cx=\"27\" cy=\"44\" r=\"3\" fill=\"#072859\"/><path d=\"M36 39L40 46L36 53M43 40L47 46L43 52\" fill=\"none\" stroke=\"#cb733f\" stroke-width=\"2\"/></g><path d=\"M31 25V14H48V23\" fill=\"none\" stroke=\"#afffee\" stroke-width=\"3\"/><circle cx=\"28\" cy=\"24\" r=\"4\" fill=\"#afffee\"/><circle cx=\"45\" cy=\"23\" r=\"4\" fill=\"#afffee\"/></svg>","corn_cob":"<svg viewBox=\"0 0 80 80\" width=\"100%\" height=\"100%\"><rect x=\"2\" y=\"2\" width=\"76\" height=\"76\" rx=\"18\" fill=\"#fffae8\" stroke=\"#dec688\" stroke-width=\"3\"/>\n        <g transform=\"rotate(29 40 40)\" stroke-width=\"2.5\" stroke-linejoin=\"round\">\n        <path d=\"M26 49Q21 10 40 9Q58 10 54 49L40 70Z\" fill=\"#ffcf4e\" stroke=\"#945822\"/>\n        <path d=\"M34 13L34 51M45 13V51M27 24H53M26 33H54M26 42H54\" stroke=\"#e49524\"/>\n        <path d=\"M40 71Q13 62 17 34Q41 45 40 71Z\" fill=\"#69b454\" stroke=\"#295845\"/>\n        <path d=\"M38 71Q38 43 62 32Q67 58 38 71Z\" fill=\"#abda65\" stroke=\"#295845\"/>\n        <path d=\"M30 21L34 16M29 28V33\" stroke=\"#fff9df\" stroke-linecap=\"round\" stroke-width=\"4\"/></g></svg>"};
   function lootPicture(item,mode='thumb') {
-    if(item.id==='songfish')return Diva.fish(mode);
-    if(item.id==='corn_cob'){
-      const inspect=['inspect','showcase'].includes(mode);
-      return `<span class="loot-pic pic-${mode}" role="img" aria-label="玉米棒" ${inspect?`onclick="App.inspectArt('corn_cob',1000)"`:''}>
-        <svg viewBox="0 0 80 80" width="100%" height="100%"><rect x="2" y="2" width="76" height="76" rx="18" fill="#fffae8" stroke="#dec688" stroke-width="3"/>
-        <g transform="rotate(29 40 40)" stroke-width="2.5" stroke-linejoin="round">
-        <path d="M26 49Q21 10 40 9Q58 10 54 49L40 70Z" fill="#ffcf4e" stroke="#945822"/>
-        <path d="M34 13L34 51M45 13V51M27 24H53M26 33H54M26 42H54" stroke="#e49524"/>
-        <path d="M40 71Q13 62 17 34Q41 45 40 71Z" fill="#69b454" stroke="#295845"/>
-        <path d="M38 71Q38 43 62 32Q67 58 38 71Z" fill="#abda65" stroke="#295845"/>
-        <path d="M30 21L34 16M29 28V33" stroke="#fff9df" stroke-linecap="round" stroke-width="4"/></g></svg></span>`
-    }
-    const cell=artCells.get(item.id);
-    if(!cell) return '<span>◇</span>';
-    const def=LOOT_BY_ID[item.id], locked=mode==='locked';
-    const attrs=`class="loot-pic sheet-${cell.sheet} pic-${mode}" style="background-position:${cell.x}% ${cell.y}%"`;
+    const cell=artCells.get(item.id), legacy=Object.hasOwn(legacyMaterialArt,item.id)?legacyMaterialArt[item.id]:null, def=LOOT_BY_ID[item.id];
+    if(!cell&&!legacy) return '<span>◇</span>';
+    const locked=mode==='locked';
+    const kind=cell?'sheet-'+cell.sheet:'legacy-material';
+    const paint=cell?`background-position:${cell.x}% ${cell.y}%`:item.id==='songfish'?
+      'display:inline-grid;place-items:center;background:#164c9b;border-radius:22%;vertical-align:middle':'background-color:#103358';
+    const attrs=`class="loot-pic ${kind} pic-${mode}" data-loot-id="${def.id}" data-loot-rarity="${def.rarity}" style="${paint}"`;
     if (['inspect','showcase'].includes(mode)) {
-      return `<button type="button" ${attrs} aria-label="放大查看${def.name}" onclick="App.inspectArt('${def.id}',${Number(item.value)||0})"></button>`;
+      return `<button type="button" ${attrs} aria-label="放大查看${def.name}" onclick="App.inspectArt('${def.id}',${Number(item.value)||0})">${legacy||''}</button>`;
     }
-    return `<span ${attrs} role="img" aria-label="${locked?'未发现':def.name}"></span>`;
+    return `<span ${attrs} role="img" aria-label="${locked?'未发现':def.name}">${legacy||''}</span>`;
   }
 
   function itemRarity(it) {
@@ -815,7 +862,7 @@ const App = (() => {
   }
 
   function inspectArt(id,value) {
-    if((id!=='songfish'&&id!=='corn_cob'&&!artCells.has(id)) || RaidEngine.isRunning()) return;
+    if((!artCells.has(id)&&!Object.hasOwn(legacyMaterialArt,id)) || RaidEngine.isRunning()) return;
     const def=LOOT_BY_ID[id], rar=itemRarity(def), r=lootStyle(def);
     const dlg=$('artDialog');
     dlg.dataset.rarity=rar;
@@ -881,6 +928,13 @@ const App = (() => {
     finally {cornRedeeming=false;if($('cornCashDialog')?.open)showCornCash();}
   }
 
+  function tideEmpty(label, mood='wink') {
+    return `<div class="tide-empty">
+      <div class="tide-pool" aria-hidden="true"><div class="tide-peek">${Art.renderWhalePortraitSVG('azure',mood)}</div>
+        <i></i><i></i><i></i></div>
+      <span>${label}</span></div>`;
+  }
+
   function renderStashTab(panel) {
     const sorted = save.stash.filter(it=>!it.exhibited).sort((a, b) => ((RARITY_ORDER[itemRarity(b)] || 0) - (RARITY_ORDER[itemRarity(a)] || 0)) || (b.value - a.value));
     const total = sorted.reduce((s, i) => s + i.value, 0);
@@ -894,18 +948,16 @@ const App = (() => {
         <button class="btn btn-sm btn-gold" onclick="App.cornAction('${owned?'toggle':'redeem'}')" ${!owned&&cobs<CORN_COST?'disabled':''}>${owned?(cornEquipped()?'摘下':'佩戴'):'兑换并佩戴'}</button>
         <p>佩戴时，糯玉米空降或坠机命中有 50% 概率免伤并等量回血。挥拍不触发。展柜中的玉米棒不计入兑换。</p>
       </section>
-      <div class="section-h" style="flex-wrap:wrap;">
-        <span>📦 可出售仓库（${sorted.length} 件 · 总估值 ${formatMoney(total)}）</span>
+      <div class="section-h tide-stash-head">
+        <span>📦 库存 ${sorted.length} 件 · ${formatMoney(total)}</span>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button class="btn btn-sm" onclick="App.sellTrash()" ${sorted.length ? '' : 'disabled'}>🧹 卖掉白/绿/蓝杂物</button>
+          <button class="btn btn-sm" onclick="App.sellTrash()" ${sorted.length ? '' : 'disabled'}>🧹 出售白绿蓝</button>
           <button class="btn btn-sm btn-gold" onclick="App.sellAllStash()" ${sorted.length ? '' : 'disabled'}>💰 出售未展出物品</button>
         </div>
       </div>
-      <p class="supply-info">展柜中有 ${Cabinet.placed(save).length} 件，批量出售保留玉米棒与歌姬鱼干，可逐个出售。<button class="btn btn-sm" onclick="App.setTab('museum')">查看展柜</button></p>
+      <p class="supply-info">展柜 ${Cabinet.placed(save).length} 件。玉米棒与歌姬鱼干仅可单卖。<button class="btn btn-sm" onclick="App.setTab('museum')">查看展柜</button></p>
       ${sorted.length === 0 ? `
-        <div style="text-align:center;padding:42px 16px;color:#64748b;font-weight:800;">
-          暂无可出售物品
-        </div>
+        ${tideEmpty('仓库空空，撤离后再来看看吧。')}
       ` : `
         <div class="item-grid">
           ${sorted.filter(it=>!isMaterial(it)||it===sorted.find(x=>x.id===it.id)).map(it => {
@@ -1120,8 +1172,8 @@ const App = (() => {
 
     panel.innerHTML = `
       <div class="section-h">
-        <span>🌟 选择特工英雄（4 位可选）</span>
-        <button class="btn btn-sm" onclick="App.openHeroPicker(true)">✨ 展开大图预览</button>
+        <span>🌟 选择特工</span>
+        <button class="btn btn-sm" onclick="App.openHeroPicker(true)">查看技能</button>
       </div>
       <div class="hero-mini-row" style="margin-bottom:12px;">
         ${HEROES.map(h => {
@@ -1187,6 +1239,7 @@ const App = (() => {
   }
 
   function renderHallListInnerHTML(rooms, st) {
+
     const allRooms = Array.isArray(rooms) ? rooms : [];
     const openCount = allRooms.filter(r => !r.hasPassword).length;
     const waitCount = allRooms.filter(r => !r.inRaid && r.memberCount < r.maxMembers).length;
@@ -1204,7 +1257,7 @@ const App = (() => {
           <button type="button" class="hall-chip ${hallFilter === 'waiting' ? 'active' : ''}" onclick="App.setHallFilter('waiting')">⏳ 可加入 (${waitCount})</button>
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-          <span class="pill" style="background:#ffffff;font-size:11px;">${st.connected ? `🟢 ${st.brokerName}` : '🟡 同步联机厅...'}</span>
+          <span class="pill" style="background:#ffffff;font-size:11px;">${st.connected ? '已连接' : '连接中…'}</span>
           <button type="button" class="btn btn-sm" onclick="App.refreshHallRooms()">🔄 刷新</button>
         </div>
       </div>
@@ -1212,14 +1265,11 @@ const App = (() => {
 
     if (!filtered.length) {
       const emptyTip = allRooms.length
-        ? '当前筛选条件下暂无符合的房间，可切换到「全部」或自己开一个房间！'
-        : '🌊 联机厅暂时还没有开放中的房间，快来当房主创建第一个房间吧！（可选设密码或公开）';
+        ? '暂无匹配的房间，试试「全部」。'
+        : (st.connected ? '还没有房间，创建一个约好友。' : '尚未连上联机服务。');
       return `
         ${filterHtml}
-        <div class="hall-empty">
-          <div>${emptyTip}</div>
-          <button type="button" class="btn btn-green" onclick="App.openCreateRoomModal(false)">➕ 创建房间</button>
-        </div>
+        <div class="hall-empty">${tideEmpty(emptyTip, 'happy')}</div>
       `;
     }
 
@@ -1270,10 +1320,6 @@ const App = (() => {
         ? `🏛️ 联机(${st.peers.length + 1}人)`
         : (list.length > 0 ? `🏛️ 联机厅(${list.length})` : '🏛️ 联机厅');
     }
-    const deployCnt = $('deployHallCount');
-    if (deployCnt && !st.inRoom) {
-      deployCnt.textContent = formatHallSummary(list);
-    }
     const box = $('hallListContainer');
     if (box && !st.inRoom && activeTab === 'coop') {
       box.innerHTML = renderHallListInnerHTML(list, st);
@@ -1304,7 +1350,7 @@ const App = (() => {
 
     panel.innerHTML = `
       <div class="section-h" style="flex-wrap:wrap;">
-        <span>🏛️ 联机厅与好友组队</span>
+        <span>好友组队</span>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
           <span id="coopOnlineBadge" class="pill pill-online" role="button" tabindex="0" onclick="App.openOnlineModal()"><span class="online-dot"></span>全服在线 ${presenceSnap().onlineCount} 人</span>
           <button class="btn btn-sm" onclick="App.openRename()">改名 · ${formatMoney(RENAME_FEE)}</button>
@@ -1315,10 +1361,10 @@ const App = (() => {
         <section class="hall-box">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
             <div>
-              <strong style="font-size:15px;">🐳 实时联机房间列表</strong>
-              <div style="font-size:11.5px;color:#475569;font-weight:700;margin-top:2px;">无需房间号！公开房一键直接进，加密房输入房主密码即可加入</div>
+              <strong style="font-size:15px;">房间列表</strong>
+              <div class="hall-hint">公开房直接加入，密码房需输入密码。</div>
             </div>
-            <button type="button" class="btn btn-green" onclick="App.openCreateRoomModal(false)">➕ 创建房间</button>
+            <button type="button" class="btn btn-green" onclick="App.openCreateRoomModal(false)">创建房间</button>
           </div>
           <div id="hallListContainer">${renderHallListInnerHTML(rooms, st)}</div>
         </section>
@@ -1328,8 +1374,8 @@ const App = (() => {
             <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0;">
               ${st.connected ? '<span class="status-dot"></span>' : '<span class="status-dot wait"></span>'}
               <strong style="font-size:16.5px;color:#0369a1;">${nameText(st.roomName || (st.myName + '的小队'))}</strong>
-              <span class="hall-badge ${st.hasPassword ? 'locked' : 'open'}">${st.hasPassword ? '🔒 密码房' : '🔓 公开房 · 谁都可进'}</span>
-              <span class="pill" style="background:#ffffff;">${st.connected ? `🟢 已连通 (${st.brokerName})` : '🟡 正在连接信令...'}</span>
+              <span class="hall-badge ${st.hasPassword ? 'locked' : 'open'}">${st.hasPassword ? '🔒 密码房' : '🔓 公开房'}</span>
+              <span class="pill" style="background:#ffffff;">${st.connected ? '已连接' : '连接中…'}</span>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
               ${st.isHost ? `<button type="button" class="btn btn-sm btn-primary" onclick="App.openCreateRoomModal(true)">⚙️ 房间设置</button>` : ''}
@@ -1354,7 +1400,7 @@ const App = (() => {
           </div>
 
           <div class="section-h" style="margin-top:2px;">
-            <span>👥 房间内鲸鱼娘小队（${allMembers.length} / ${st.maxMembers} 人）</span>
+            <span>👥 队员（${allMembers.length} / ${st.maxMembers} 人）</span>
           </div>
           <div class="peer-grid">
             ${allMembers.map(m => {
@@ -1389,9 +1435,9 @@ const App = (() => {
 
       <section class="duo-card">
         <div class="duo-title">八人双排 <small>4 队 × 2 人</small></div>
-        <div>${mapObj.name} · ${diffObj.name} · 扩展海域 · ${mapObj.duration/60} 分钟 · 2 个撤离点</div>
+        <div>${mapObj.name} · ${diffObj.name} · ${mapObj.duration/60} 分 · 2 处撤离</div>
         ${mapObj.cornOnly?cornGateMarkup():''}
-        <p>可先在联机厅 2 人组队，也可单人直接匹配。等待 15 秒后随机难度人机补位。${mapObj.cornOnly?'敌方怪物只有糯玉米。':'小怪、豆包和利维坦同时出没，'}带回战利品仍需撤离。</p>
+        <p>单人或双人匹配，15 秒后由随机难度人机补位。${mapObj.cornOnly?'敌方怪物只有糯玉米。':'小怪、豆包和利维坦同时出没，'}带回战利品仍需撤离。</p>
         <button class="btn btn-gold" onclick="App.matchDuo()" ${st.inRoom && (!st.isHost || st.peers.length > 1) ? 'disabled' : ''}>${st.peers.length > 1 ? '双排最多两人' : st.inRoom && !st.isHost ? '等待房主匹配' : st.peers.length ? '双人组队匹配' : '单人匹配队友'}</button>
       </section>
       ${cornEntrySection(true)}
@@ -1417,8 +1463,8 @@ const App = (() => {
       return `
         <div class="lb-my-card">
           <div class="lb-my-head">
-            <span>📍 我的当前排名</span>
-            <span style="color:#64748b;">登录并同步云档后即可参与全服排名</span>
+            <span>我的排名</span>
+            <span style="color:#64748b;">登录并同步后参与排名</span>
           </div>
           <div class="lb-row me">
             <div class="lb-rank" style="font-size:12px;color:#64748b;">未上榜</div>
@@ -1473,7 +1519,7 @@ const App = (() => {
     return `
       <div class="lb-my-card">
         <div class="lb-my-head">
-          <span>📍 我的当前排名</span>
+          <span>我的排名</span>
           <span>${statusNote}</span>
         </div>
         <div class="lb-row me">
@@ -1507,24 +1553,21 @@ const App = (() => {
     const retained=!cs.loggedIn && $('trialAuth');
     const focused=document.activeElement;
     const guardNotice = !localFresh
-      ? `<div class="cloud-guard-note">🛡️ 云档防作弊保护：新注册账号将从 <strong>¥15,000</strong> 初始档开始，<strong>不会继承</strong>当前本地游客进度（总资产 ${formatMoney(localSum.totalWealth)} · 撤离 ${localSum.extracts} 次 · 图鉴 ${localSum.discovered} 件）。注册或登录前会自动把本机进度备份到本地，退出云档后点下方「恢复注册前备份」可恢复本地进度，但不会重置试玩时间。</div>`
-      : `<div class="cloud-guard-note is-info">🛡️ 云档防作弊保护已开启：注册正式账号后将从 ¥15,000 初始档开始并在云端自动同步与上榜。</div>`;
-
+      ? `<div class="cloud-guard-note"><strong>新账号从 ¥15,000 起步，不继承游客进度。</strong>
+          <div>本机资产 ${formatMoney(localSum.totalWealth)} · 撤离 ${localSum.extracts} 次 · 图鉴 ${localSum.discovered} 件</div>
+          注册或登录前自动备份。退出账号后可「恢复注册前备份」，试玩时间不重置。</div>`
+      : `<div class="cloud-guard-note is-info">新账号从 ¥15,000 起步，不继承游客进度。登录后自动同步。</div>`;
+    const retainedConnection = $('cloudOptions');
     panel.innerHTML = `
       <div class="cloud-box" data-intent="${accountIntent}">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-          <strong style="font-size:15px;">☁️ 云端存档（Cloudflare Worker + D1）</strong>
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <input id="cloudApiInput" class="cloud-input" style="width:min(100%, 230px);flex:1;min-width:150px;font-size:11.5px;" value="${cs.apiUrl}" placeholder="https://你的worker.workers.dev" />
-            <button class="btn btn-sm" onclick="App.testCloudApi()">🔍 测试连接</button>
-          </div>
+        <div class="tide-cloud-head"><strong>云端存档</strong>
+          <button class="btn btn-sm" onclick="App.testCloudApi()">检查连接</button>
         </div>
-
         ${!cs.loggedIn ? `
           ${accountIntent ? `<div class="trial-mode" id="trialMode">${accountIntent==='login'?'登录已有账号':'注册新账号'} · 登录后不限时
             <button class="btn btn-sm" onclick="App.openAccount('${accountIntent==='login'?'register':'login'}')">${accountIntent==='login'?'去注册':'去登录'}</button></div>` : ''}
           ${guardNotice}
-          <div class="for-register" style="font-size:12px;font-weight:900;color:#0369a1;">🌟 注册新账号时选择你的初始特工英雄：</div>
+          <div class="for-register" style="font-size:12px;font-weight:900;color:#0369a1;">注册时选择初始特工</div>
           <div class="hero-mini-row for-register">
             ${HEROES.map(h => `
               <div class="hero-pick-card ${registerHeroId === h.id ? 'selected' : ''}" style="--hero-accent:${h.accent};padding:6px;" onclick="App.pickRegisterHero('${h.id}')">
@@ -1536,13 +1579,13 @@ const App = (() => {
           <div id="trialAuth" class="trial-auth">
             <input id="cloudUserInput" class="cloud-input" aria-label="特工账号" autocomplete="username" placeholder="特工账号 (2~16位)" maxlength="16" />
             <input id="cloudPassInput" type="password" class="cloud-input" aria-label="密码" placeholder="密码 (4~32位)" maxlength="32" />
-            <button id="cloudLoginBtn" class="btn btn-sm btn-primary" onclick="App.cloudLogin()">🚀 登录并读档</button>
-            <button id="cloudRegisterBtn" class="btn btn-sm btn-green" onclick="App.cloudRegister()">✨ 注册账号</button>
+            <button id="cloudLoginBtn" class="btn btn-sm btn-primary" onclick="App.cloudLogin()">登录并读档</button>
+            <button id="cloudRegisterBtn" class="btn btn-sm btn-green" onclick="App.cloudRegister()">注册账号</button>
           </div>
         ` : `
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 10px;border-radius:12px;background:#ecfdf5;border:1.8px solid #6ee7b7;">
             <div style="font-size:12.5px;font-weight:800;color:#065f46;">
-              🟢 已登录特工：<strong>${nameText(Net.myName)}</strong> · 最近同步：${syncTimeText}
+              已登录：<strong>${nameText(Net.myName)}</strong> · 同步：${syncTimeText}
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
               <button class="btn btn-sm btn-green" onclick="App.cloudPushNow()">☁️ 立即上传</button>
@@ -1552,38 +1595,44 @@ const App = (() => {
           </div>
         `}
 
-        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding-top:4px;border-top:1.5px dashed #cbd5e1;">
-          <span style="font-size:12px;font-weight:800;color:#475569;">📋 离线存档码备份：</span>
+        <div class="tide-backup">
           <button class="btn btn-sm" onclick="App.exportSaveCode()">导出存档码</button>
           <button class="btn btn-sm" onclick="App.importSaveCode()">导入存档码</button>
           <button class="btn btn-sm" onclick="App.restoreLocalBackup()">恢复注册前备份</button>
         </div>
+        <details id="cloudOptions" class="tide-connection">
+          <summary>连接设置</summary>
+          <div>
+            <input id="cloudApiInput" class="cloud-input" aria-label="存档服务地址" autocomplete="off" value="${cs.apiUrl===Cloud.DEFAULT_API_URL?'':nameText(cs.apiUrl||'').replaceAll('"','&quot;')}" placeholder="留空使用默认服务器" />
+            <button class="btn btn-sm" onclick="App.testCloudApi()">检查连接</button>
+          </div>
+        </details>
       </div>
 
       <div class="server-live-bar" style="margin-top:10px;">
         <span id="cloudOnlineBadge" style="display:inline-flex;align-items:center;gap:6px;">
           <span class="online-dot"></span>
-          <span>服务器实时在线：<strong>${presenceSnap().onlineCount}</strong> 人（大厅 ${presenceSnap().lobbyCount} · 战斗 ${presenceSnap().raidCount}）</span>
+          <span>在线 <strong>${presenceSnap().onlineCount}</strong> 人（大厅 ${presenceSnap().lobbyCount} · 战斗 ${presenceSnap().raidCount}）</span>
         </span>
-        <button class="btn btn-sm btn-green" onclick="App.openOnlineModal()">👥 查看在线名单</button>
+        <button class="btn btn-sm btn-green" onclick="App.openOnlineModal()">👥 在线名单</button>
       </div>
 
-      <div class="section-h" style="margin-top:12px;flex-wrap:wrap;">
-        <span>🏆 全服特工排行榜 <small style="font-size:11.5px;font-weight:800;color:#64748b;">仅展示前 ${LB_TOP_LIMIT} 名${lbTotalCount ? ` · 共 ${lbTotalCount} 人` : ''}</small></span>
+      <div class="section-h tide-ranking">
+        <span>全服排行 <small style="font-size:11.5px;font-weight:800;color:#64748b;">前 ${LB_TOP_LIMIT} 名${lbTotalCount ? ` · 共 ${lbTotalCount} 人` : ''}</small></span>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button class="btn btn-sm ${lbSortBy === 'wealth' ? 'btn-gold' : ''}" onclick="App.loadLeaderboard('wealth')">💰 总资产榜</button>
-          <button class="btn btn-sm ${lbSortBy === 'bestRun' ? 'btn-gold' : ''}" onclick="App.loadLeaderboard('bestRun')">🔥 最高撤离</button>
-          <button class="btn btn-sm ${lbSortBy === 'discovered' ? 'btn-gold' : ''}" onclick="App.loadLeaderboard('discovered')">📖 图鉴榜</button>
-          <button class="btn btn-sm ${lbSortBy === 'active' ? 'btn-gold' : ''}" onclick="App.loadLeaderboard('active')">🕒 最近在线</button>
-          <button class="btn btn-sm btn-primary" onclick="App.loadLeaderboard('${lbSortBy}')">🔄 刷新</button>
+          <button class="btn btn-sm ${lbSortBy === 'wealth' ? 'btn-gold' : ''}" onclick="App.loadLeaderboard('wealth')">总资产</button>
+          <button class="btn btn-sm ${lbSortBy === 'bestRun' ? 'btn-gold' : ''}" onclick="App.loadLeaderboard('bestRun')">最高撤离</button>
+          <button class="btn btn-sm ${lbSortBy === 'discovered' ? 'btn-gold' : ''}" onclick="App.loadLeaderboard('discovered')">图鉴</button>
+          <button class="btn btn-sm ${lbSortBy === 'active' ? 'btn-gold' : ''}" onclick="App.loadLeaderboard('active')">最近在线</button>
+          <button class="btn btn-sm btn-primary" onclick="App.loadLeaderboard('${lbSortBy}')">刷新</button>
         </div>
       </div>
 
-      ${lbLoading ? `<div style="text-align:center;padding:24px;color:#0284c7;font-weight:800;">🌐 正在拉取全服排行榜...</div>`
-        : lbError ? `<div style="padding:14px;border-radius:14px;background:#fff1f2;border:1.8px solid #fecdd3;color:#be123c;font-size:12.5px;font-weight:800;">⚠️ ${lbError}</div>`
-        : !lbRows ? `<div style="text-align:center;padding:20px;color:#64748b;font-size:12.5px;font-weight:800;">点击上方「🔄 刷新」或任一榜单按钮查看全服前 ${LB_TOP_LIMIT} 名与我的排名～</div>`
+      ${lbLoading ? `<div style="text-align:center;padding:24px;color:#0284c7;font-weight:800;">🌐 榜单加载中…</div>`
+        : lbError ? `<div style="padding:14px;border-radius:14px;background:#fff1f2;border:1.8px solid #fecdd3;color:#be123c;font-size:12.5px;font-weight:800;">⚠️ ${nameText(lbError)}</div>`
+        : !lbRows ? `<div style="text-align:center;padding:20px;color:#64748b;font-size:12.5px;font-weight:800;">选择榜单或刷新查看排名</div>`
         : `${renderMyRankCard(cs)}
-          ${lbRows.length === 0 ? `<div style="text-align:center;padding:20px;color:#64748b;font-weight:800;">排行榜还没有人上榜，注册个账号抢占榜一吧！🐳</div>`
+          ${lbRows.length === 0 ? `<div style="text-align:center;padding:20px;color:#64748b;font-weight:800;">暂无上榜玩家</div>`
           : `<div class="lb-list">
               ${lbRows.slice(0, LB_TOP_LIMIT).map((r,index) => {
                 const rankNum = Number.isFinite(r.rank) ? r.rank : (index + 1);
@@ -1619,6 +1668,10 @@ const App = (() => {
             </div>`}`
       }
     `;
+    if (retainedConnection) {
+      $('cloudOptions').replaceWith(retainedConnection);
+      if (retainedConnection.contains(focused)) focused.focus({preventScroll:true});
+    }
     if (retained) {
       $('trialAuth').replaceWith(retained);
       if (retained.contains(focused)) focused.focus({preventScroll:true});
@@ -1772,9 +1825,14 @@ const App = (() => {
     activeTab = t;
     renderLobby();
     $('tabPanel').scrollTop=0;
+    // 顶栏固定在滚动容器之外。以容器而非视口为基准，避免切页签后仍停在旧页中间。
     const bar=document.querySelector('.nav-tabs');
-    if (bar && getComputedStyle(bar).position==='sticky' && bar.getBoundingClientRect().top<=1)
-      bar.parentElement.scrollIntoView({block:'start'});
+    const scroller=bar?.closest?.('.lobby-body');
+    if (scroller && getComputedStyle(bar).position==='sticky') {
+      const row=bar.parentElement;
+      const top=row.getBoundingClientRect().top-scroller.getBoundingClientRect().top;
+      if (top<0 || t!=='deploy') scroller.scrollTop+=top;
+    }
     if (t === 'coop' && typeof Net !== 'undefined' && Net.refreshHall) {
       Net.refreshHall();
     }
@@ -1892,7 +1950,7 @@ const App = (() => {
     if (!modal || !body) return;
     body.innerHTML = `
       ${!allowClose && !Cloud.getSession().loggedIn ? `<div class="trial-intro">
-        <span>选好特工即可试玩 20 分钟，仅对局计时。</span>
+        <span>试玩 20 分钟，仅对局计时。</span>
         <button class="trial-secondary" onclick="App.openAccount('register')">注册 / 登录</button></div>` : ''}
       <div class="hero-pick-grid">
         ${HEROES.map(h => {
@@ -1903,7 +1961,10 @@ const App = (() => {
               <strong style="font-size:15px;">${h.badge} ${h.name}</strong>
               <span class="map-tag" style="background:${h.accent};font-size:10px;">${h.title}</span>
               <div style="font-size:11.5px;font-weight:900;color:#0369a1;">${h.skillIcon} ${h.skillName} · ${h.skillCd} 秒冷却</div>
-              <div style="font-size:11px;color:#475569;line-height:1.35;">${h.skillDesc}${h.passiveDesc ? `<br><span style="color:#0369a1;">被动·${h.passiveName || ''}：${h.passiveDesc}</span>` : ''}</div>
+              <details class="tide-skills" onclick="event.stopPropagation()">
+                <summary>技能与被动</summary>
+                <span>${h.skillDesc}</span>${h.passiveDesc ? `<br><span style="color:#0369a1;">${h.passiveName || '被动'}：${h.passiveDesc}</span>` : ''}
+              </details>
               <button class="btn btn-sm btn-primary" style="width:100%;margin-top:4px;">选择 ${h.name}</button>
             </div>
           `;
@@ -2103,8 +2164,8 @@ const App = (() => {
     const hasPass = passEl.value.trim().length > 0;
     hintEl.className = 'room-mode-hint ' + (hasPass ? 'is-locked' : 'is-open');
     hintEl.textContent = hasPass
-      ? '🔒 加密房间：其他玩家在联机厅加入时必须输入此密码'
-      : '🔓 公开房间：任何玩家都能在联机厅一键直接进入';
+      ? '密码房：加入时需输入密码'
+      : '公开房：任何人可直接加入';
   }
 
   function openCreateRoomModal(editMode = false) {
@@ -2454,6 +2515,7 @@ const App = (() => {
     SFX.unlock();
     SFX.uiClick();
     if ($('renameDialog').open) $('renameDialog').close();
+    if ($('settingsDialog')?.open) $('settingsDialog').close();
     $('lobbyView').classList.add('hidden');
     $('raidView').classList.remove('hidden');
     $('resultModal').classList.add('hidden');
@@ -3047,7 +3109,10 @@ const App = (() => {
     const activeLandscape = useVirtual || (landscapeWanted && nativeLandscape);
     const lb = $('landscapeLobbyBtn');
     const rb = $('landscapeRaidBtn');
-    if (lb) lb.textContent = activeLandscape ? '📱 退出横屏' : '📱 横屏';
+    if (lb) {
+      lb.textContent = activeLandscape ? '📱 退出横屏' : '📱 横屏';
+      lb.setAttribute('aria-pressed',String(activeLandscape));
+    }
     if (rb) rb.textContent = activeLandscape ? '📱竖屏' : '📱横屏';
 
     if (typeof RaidEngine !== 'undefined' && RaidEngine.resize) {
@@ -3487,19 +3552,38 @@ const App = (() => {
     }
   }
 
+  function syncAudioSettings() {
+    const m = SFX.isMuted(), btn = $('muteLobbyBtn');
+    if (btn) {
+      setText(btn, m ? '🔇 已静音' : '🔊 声音开启');
+      btn.setAttribute('aria-pressed',String(m));
+    }
+    const rm = $('muteRaidBtn');
+    if (rm) setText(rm, m ? '🔇' : '🔊');
+  }
+
   function toggleMute() {
     const m = SFX.toggleMute();
     if (!m) SFX.uiClick();
-    $('muteLobbyBtn').textContent = m ? '🔇 静音' : '🔊 声音';
-    const rm = $('muteRaidBtn');
-    if (rm) rm.textContent = m ? '🔇' : '🔊';
+    syncAudioSettings();
+  }
+
+  function openLobbySettings() {
+    const dlg = $('settingsDialog');
+    if (!dlg || dlg.open || RaidEngine.isRunning()) return;
+    SFX.uiClick();
+    applyPerfUI();
+    syncAudioSettings();
+    setText($('settingsHudSummary'),hudLayoutSummary());
+    dlg.showModal();
   }
 
   function init() {
     Music.init();
     trial=createGuestTrial();
     bindTrial();
-    $('muteRaidBtn').textContent=SFX.isMuted()?'🔇':'🔊';
+    syncAudioSettings();
+    renderBulletin();
     const account=Cloud.getSession();
     const initialName=displayNickname(save.nickname,account.loggedIn?account.username:Net.myName);
     if (initialName!==Net.myName) Net.setName(initialName);
@@ -3620,6 +3704,7 @@ const App = (() => {
     setInterval(readNews,25000);
     setInterval(updateCornGate,1000);
     document.addEventListener('visibilitychange',updateCornGate);
+    eventReducedMotion.addEventListener?.('change',()=>updateEventRail(0,true));
     document.addEventListener('visibilitychange',readNews);
     announceEntry();
     window.addEventListener('hashchange',visitLink);
@@ -3666,7 +3751,7 @@ const App = (() => {
     }
     const cloudBadge = $('cloudOnlineBadge');
     if (cloudBadge) {
-      cloudBadge.innerHTML = `<span class="online-dot"></span><span>服务器实时在线：<strong>${snap.onlineCount}</strong> 人（大厅 ${snap.lobbyCount} · 战斗 ${snap.raidCount}）</span>`;
+      cloudBadge.innerHTML = `<span class="online-dot"></span><span>在线 <strong>${snap.onlineCount}</strong> 人（大厅 ${snap.lobbyCount} · 战斗 ${snap.raidCount}）</span>`;
     }
     const dlg = $('onlineDialog');
     if (dlg && dlg.open) renderOnlineModal(snap);
@@ -3705,13 +3790,13 @@ const App = (() => {
       .slice(0, 25);
 
     const modeTip = snap.mode === 'cloud'
-      ? '云端服务器实时统计 · 每 20 秒自动刷新'
-      : '实时频道在线统计 · 离线时间来自云端活跃记录';
+      ? '每 20 秒更新'
+      : '最近活跃时间仅供参考';
 
     body.innerHTML = `
       <div class="online-hero">
         <div>
-          <div class="online-hero-meta">当前服务器实时在线</div>
+          <div class="online-hero-meta">当前在线</div>
           <div class="online-hero-num">${snap.onlineCount} <span style="font-size:14px;color:#e0f2fe;">人</span></div>
         </div>
         <div style="text-align:right;">
@@ -3815,10 +3900,10 @@ const App = (() => {
     try {
       const res = await Cloud.checkHealth();
       if (res.dbReady) {
-        showToast('✅ 云端 Worker 与 D1 数据库连接成功！', 'good', 2800);
+        showToast('存档服务连接正常', 'good', 2800);
         loadLeaderboard(lbSortBy, true);
       } else {
-        showToast(`⚠️ Worker 已通，但尚未绑定 D1 数据库 (变量名 DB)`, 'warn', 3500);
+        showToast(`服务器已连接，存档服务尚未就绪，请联系管理员`, 'warn', 3500);
       }
     } catch (err) {
       showToast('❌ 连接失败：' + err.message, 'warn', 3200);
@@ -3838,7 +3923,7 @@ const App = (() => {
     const localSum = localSaveSummary(save);
     const confirmMsg = isFreshLocalSave(save)
       ? `确认注册新账号【${u}】？新账号将从 ¥15,000 初始档开始。`
-      : `🛡️ 云档防作弊提示：\n新注册账号【${u}】将从 ¥15,000 初始档开始，不会继承当前本地游客进度（总资产 ${formatMoney(localSum.totalWealth)} · 撤离 ${localSum.extracts} 次）。\n\n系统会先将当前本地进度自动备份到本机，退出云档后点「恢复注册前备份」可恢复本地进度，不重置试玩时间。是否继续注册？`;
+      : `🛡️ 存档提示：\n新注册账号【${u}】将从 ¥15,000 初始档开始，不会继承当前本地游客进度（总资产 ${formatMoney(localSum.totalWealth)} · 撤离 ${localSum.extracts} 次）。\n\n系统会先将当前本地进度自动备份到本机，退出云档后点「恢复注册前备份」可恢复本地进度，不重置试玩时间。是否继续注册？`;
     if(!confirm(confirmMsg))return;
     try{localStorage.setItem(SAVE_KEY+'_before_register',JSON.stringify(save))}
     catch{return showToast('本地备份失败，注册已取消','warn')}
@@ -3920,7 +4005,7 @@ const App = (() => {
     syncApiUrlFromInput();
     try {
       await Cloud.pushSave(save);
-      showToast('☁️ 存档已安全上传到云端 D1！', 'good', 2200);
+      showToast('存档已上传', 'good', 2200);
       renderLobby();
       loadLeaderboard(lbSortBy, true);
     } catch (err) {
@@ -4093,6 +4178,7 @@ const App = (() => {
     leaveCoopRoom,
     copyRoomInvite,
     inspectArt,exhibit,previewSkin,shareCabinet,
+    collectiblePicture:lootPicture,
     visitRank(index){viewCabinet(lbRows?.[index]?.username);},
     visitUser(username){if($('onlineDialog')?.open)$('onlineDialog').close();viewCabinet(username);},
     openOnlineModal,
@@ -4101,6 +4187,8 @@ const App = (() => {
     launchRaid,
     toggleBagModal,
     toggleHelpModal,
+    openLobbySettings,
+    openFeaturedEvent,moveFeaturedEvent,toggleFeaturedEvent,
     setPerfMode,
     toggleShowFps,
     openHudCustomizer,

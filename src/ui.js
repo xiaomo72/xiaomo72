@@ -1,4 +1,4 @@
-// ==================== 《鲸渊搜打撤》大厅整备、仓库、商店与 HUD 控制器 ====================
+// ==================== 《鲸渊行动》大厅整备、仓库、商店与 HUD 控制器 ====================
 const App = (() => {
   const HUD_BTNS = {
     fire:     { id: 'fireBtn',     label: '🔥 开火',       short: '🔥开火', required: true },
@@ -1601,8 +1601,6 @@ const App = (() => {
         `}
 
         <div class="tide-backup">
-          <button class="btn btn-sm" onclick="App.exportSaveCode()">导出存档码</button>
-          <button class="btn btn-sm" onclick="App.importSaveCode()">导入存档码</button>
           <button class="btn btn-sm" onclick="App.restoreLocalBackup()">恢复注册前备份</button>
         </div>
         <details id="cloudOptions" class="tide-connection">
@@ -2356,7 +2354,7 @@ const App = (() => {
     const st = Net.getStatus();
     if (!st.inRoom) return;
     const modeLabel = st.hasPassword ? '🔒 密码房（需向房主获取密码）' : '🔓 公开房（点链接直接进）';
-    let inviteText = `🐳 来《鲸渊搜打撤》和我组队摸大红！联机厅房间「${st.roomName || (st.myName + '的小队')}」· ${modeLabel}`;
+    let inviteText = `🐳 来《鲸渊行动》和我组队摸大红！联机厅房间「${st.roomName || (st.myName + '的小队')}」· ${modeLabel}`;
     try {
       if (location.protocol.startsWith('http')) {
         const u = new URL(location.href);

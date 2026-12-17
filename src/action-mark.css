@@ -1,0 +1,24 @@
+/* Four-character wordmark: static vector lettering stays legible in compact headers. */
+#lobbyView .action-wordmark {
+ display:flex;align-items:center;position:relative;line-height:1;
+ inline-size:clamp(144px,16vw,186px);flex:none;
+}
+#lobbyView .action-logo {display:block;width:100%;height:auto;pointer-events:none;overflow:visible}
+#lobbyView .action-wordmark-text {
+ position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;
+ clip-path:inset(50%);white-space:nowrap;
+}
+.moonsea .logo-wave-a{stop-color:#f3f0ff}.moonsea .logo-wave-b{stop-color:#d6e3ff}
+.moonsea .logo-wave-c{stop-color:#a9c8fb}.moonsea .logo-wave-d{stop-color:#80a7ed}
+.moonsea .logo-forge-a{stop-color:#fff4e2}.moonsea .logo-forge-b{stop-color:#efdccc}
+.moonsea .logo-forge-c{stop-color:#d1abc0}.moonsea .logo-forge-d{stop-color:#b39bd1}
+@media(max-width:780px) and (orientation:portrait){
+ #lobbyView .action-wordmark {inline-size:clamp(104px,33vw,148px)}
+}
+@media(max-height:510px) and (orientation:landscape){
+ #lobbyView .action-wordmark {inline-size:125px}
+}
+@media(forced-colors:active){
+ #lobbyView .action-logo{display:none}
+ #lobbyView .action-wordmark-text{position:static;width:auto;height:auto;margin:0;clip-path:none}
+}

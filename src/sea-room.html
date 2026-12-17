@@ -1,0 +1,36 @@
+<div class="sea-room" aria-hidden="true">
+ <svg width="0" height="0" focusable="false"><defs>
+  <g id="bay-fish"><path d="M-14 0-23-7l2 7-2 7 10-5" fill="var(--bay-fin)" stroke="var(--bay-fish-ink)" stroke-width="1.2" stroke-linejoin="round"/><path d="M-14 0Q1-13 16-5Q25 0 15 6Q1 11-14 0Z" fill="var(--bay-fish)" stroke="var(--bay-fish-ink)" stroke-width="1.3"/><path d="M-7-4q-2 4 2 8M0-6q-2 4 2 11" fill="none" stroke="var(--bay-stripe)" stroke-width="2" stroke-linecap="round"/><circle cx="13" cy="-1.5" r="1" fill="var(--bay-fish-ink)"/></g>
+  <g id="bay-jelly"><path d="M-12 5q-4 9 0 15t-1 12M-2 7q5 6 0 13t0 14M7 7q-1 7 2 13t-1 11m6-25q6 7 1 17" fill="none" stroke="#c0abf9" stroke-width="1.35" stroke-linecap="round"/><path d="M-18 4c0-24 36-24 36 0q-4 7-9 2-4 6-9 2-5 5-9-1-6 4-9-3Z" fill="#baa5ed" stroke="#ddd8ff" stroke-width="1.3"/><path d="M-11-5q3-6 10-6m4 1q6 2 8 5" fill="none" stroke="#fff5ff" stroke-width="1.1" stroke-linecap="round"/></g>
+  <g id="bay-kelp"><path d="M14 62Q4 29 19 7Q15 24 22 36Q25 48 19 61ZM12 61Q-2 44-5 19Q3 20 7 37Q7 48 16 60ZM16 62Q29 50 28 34Q37 39 34 49L21 64Z" fill="var(--bay-kelp)"/><path d="M16 59q-3-13 2-25m-5 25-9-19m16 22 10-15" fill="none" stroke="var(--bay-sheen)" stroke-opacity=".5" stroke-width="1.3" stroke-linecap="round"/></g>
+  <g id="bay-coral" fill="none" stroke="var(--bay-coral)" stroke-linecap="round" stroke-linejoin="round" stroke-width="4.3"><path d="M0 40Q8 30 5 14L3 1M6 21Q-2 17-8 16L-12 9M6 29Q16 24 16 9M14 23Q21 21 23 15M-4 16-4 7"/></g>
+  <g id="bay-pearls" fill="none" stroke="var(--bay-sheen)" stroke-width="1.05"><circle r="4"/><path d="M-2.3-2q.7-.8 1.9-.9"/><circle cx="7" cy="-10" r="2.05"/><circle cx="5" cy="-18" r="1.4"/></g>
+  <path id="bay-star" d="M0-4Q.8-.5 4 0Q.8.5 0 4Q-.8.5-4 0Q-.8-.5 0-4Z"/>
+  <linearGradient id="bay-ray" x2=".8" y2="1"><stop stop-color="var(--bay-sheen)" stop-opacity=".8"/><stop offset="1" stop-color="var(--bay-sheen)" stop-opacity="0"/></linearGradient>
+ </defs></svg>
+ <svg class="sea-water" viewBox="0 0 1200 850" preserveAspectRatio="none" focusable="false">
+  <g fill="url(#bay-ray)" opacity=".51"><path d="M42 0h137l354 750-126 18Z"/><path d="M254 0h57l321 727-91 16Z"/><path d="M716 0h38l280 641-87 42Z"/><path d="M1008 0h49l152 503-64 62Z"/></g>
+  <path d="M0 124Q145 181 358 133T698 162T1200 95V458Q1048 510 867 422T531 409T0 438Z" fill="var(--bay-current)" opacity=".26"/>
+  <path d="M0 767Q170 700 331 735T659 710T979 676Q1104 697 1200 635V850H0Z" fill="var(--bay-current)" opacity=".64"/>
+  <path d="M0 789Q150 740 317 781T645 760T948 746Q1090 744 1200 701V850H0Z" fill="var(--bay-sand)" opacity=".8"/>
+  <g fill="none" stroke="var(--bay-sheen)" opacity=".65" stroke-linecap="round" stroke-width="2"><path d="M-30 160C110 115 235 189 347 151m474-12q201 41 383-22M-10 432q113 29 233 5m550 160q212 32 435-35M0 813Q160 776 284 799T595 804T910 779t290-35"/><path d="M20 735q69-18 129-18m-79 28q43-13 74-12m867-13q82-21 121-44m-27 29 90-45" opacity=".5"/></g>
+  <g opacity=".86"><use href="#bay-pearls" x="24" y="239"/><use href="#bay-pearls" x="49" y="415"/><use href="#bay-pearls" x="1178" y="318"/><use href="#bay-pearls" x="1146" y="511"/><use href="#bay-pearls" x="263" y="684"/></g>
+  <g class="sea-night" fill="#ecd3a5" opacity=".66"><use href="#bay-star" x="17" y="199"/><use href="#bay-star" x="1164" y="199"/><use href="#bay-star" x="1129" y="396"/><use href="#bay-star" x="217" y="678"/><use href="#bay-star" x="1101" y="653"/><circle cx="61" cy="465" r="1.8"/><circle cx="1184" cy="605" r="1.8"/></g>
+ </svg>
+ <svg class="sea-gutter sea-gutter--left" viewBox="0 0 24 318" aria-hidden="true"><use href="#bay-kelp" transform="translate(4 93) scale(.39)"/><use href="#bay-pearls" transform="translate(14 86) scale(.47)"/><use href="#bay-coral" transform="translate(7 217) scale(.43)"/><use href="#bay-pearls" transform="translate(12 208) scale(.36)"/></svg>
+ <svg class="sea-gutter sea-gutter--right" viewBox="0 0 24 320" aria-hidden="true"><use href="#bay-coral" transform="translate(14 96) scale(.36)"/><use href="#bay-pearls" transform="translate(10 90) scale(.47)"/><use href="#bay-kelp" transform="translate(7 219) scale(.44)"/><use href="#bay-pearls" transform="translate(16 211) scale(.39)"/></svg>
+ <svg class="sea-reef sea-reef-left" viewBox="0 0 220 325" focusable="false">
+  <path d="M0 274q47-26 80-4t45 12q63 9 95 43H0Z" fill="var(--bay-ridge)"/><path d="M0 298q38-24 91-3t129 30H0Z" fill="var(--bay-sand)"/>
+  <use href="#bay-kelp" transform="translate(9 164) scale(1.45 1.92)"/><use href="#bay-coral" transform="translate(98 254) scale(1.04)"/><use href="#bay-kelp" transform="translate(135 256) scale(.67 .7)"/>
+  <g class="sea-day sea-drift"><use href="#bay-fish" transform="translate(35 87) rotate(-9) scale(.59)"/><use href="#bay-fish" transform="translate(68 70) rotate(-11) scale(.43)"/><use href="#bay-fish" transform="translate(83 111) scale(.35)"/></g>
+  <g class="sea-night sea-drift"><use href="#bay-jelly" transform="translate(29 101) rotate(-13) scale(1.06)"/><use href="#bay-jelly" transform="translate(81 130) rotate(10) scale(.65)"/></g>
+  <use href="#bay-pearls" x="72" y="187"/><use href="#bay-pearls" x="147" y="229"/>
+ </svg>
+ <svg class="sea-reef sea-reef-right" viewBox="0 0 195 295" focusable="false">
+  <path d="M0 295q39-32 104-49 51-19 91-6v55Z" fill="var(--bay-ridge)"/><path d="M0 295q55-28 119-29 52-15 76-4v33Z" fill="var(--bay-sand)"/>
+  <use href="#bay-coral" transform="translate(152 219) scale(1.13)"/><use href="#bay-kelp" transform="translate(173 142) scale(.87 1.87)"/><use href="#bay-kelp" transform="translate(81 234) scale(.68 .7)"/>
+  <g class="sea-day"><use href="#bay-fish" transform="translate(171 104) rotate(9) scale(-.45 .45)"/><use href="#bay-fish" transform="translate(131 121) rotate(12) scale(-.32 .32)"/></g>
+  <g class="sea-night"><use href="#bay-jelly" transform="translate(168 107) rotate(13) scale(.63)"/></g>
+  <use href="#bay-pearls" x="172" y="190"/>
+ </svg>
+</div>

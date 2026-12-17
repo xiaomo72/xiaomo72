@@ -156,3 +156,9 @@
 .moonsea .mu-emptiness h2{color:#eef6ff}
 #artDialog #artImage>.mf-frame{width:min(100%,310px)}
 #artDialog #artReplay[hidden]{display:none}
+
+/* Crown-only layer order: blue backing, single swimmer, unchanged crown, its material sheen. */
+.mf-whale-frame{background:#dce6ff;isolation:isolate}
+.mf-whale-frame>[data-whale-scene]{z-index:0}
+.mf-whale-frame>.loot-pic{background-color:transparent!important;position:relative;z-index:1}
+.mf-whale-frame>[data-fx-front]{z-index:2}

@@ -6,9 +6,7 @@ const MuseumFX=(()=>{
    'M25 20Q28 27 40 28Q48 29 49 39L44 49Q40 44 32 40Q20 33 25 20Z',
    'M76 20Q73 27 62 28Q53 28 51 39L55 49Q58 43 68 40Q80 32 76 20Z',
    'M50 44L53 51 62 54 53 57 50 67 47 57 39 54 47 51Z',
-   'M8 68Q10 56 27 52Q41 50 44 46L41 55Q24 55 9 70ZM91 68Q88 58 73 52Q59 50 56 46L59 55Q75 55 91 70Z',
-   'M0 0H100V32L86 30 82 23 78 17 72 18 66 22 56 22 54 15 47 15 45 21 36 22 30 18 22 19 18 28 0 37Z',
-   'M0 81Q29 76 49 81Q73 77 100 79V100H0Z'
+   'M8 68Q10 56 27 52Q41 50 44 46L41 55Q24 55 9 70ZM91 68Q88 58 73 52Q59 50 56 46L59 55Q75 55 91 70Z'
   ],
   whale_song:[
    'M14 10Q19 12 21 20Q38 18 42 27Q39 37 27 46Q18 47 15 41Q10 28 18 19Z',
@@ -46,7 +44,9 @@ const MuseumFX=(()=>{
  function canvas(){const e=document.createElement('canvas');e.width=e.height=256;return e;}
  let frame=0,rev=0;
  const stop=()=>{if(frame)cancelAnimationFrame(frame);frame=0;rev++;};
- const art=(html,id)=>names[id]?'<span class="mf-frame">'+html+'<canvas width="256" height="256" aria-hidden="true"></canvas></span>':html;
+ const art=(html,id)=>!names[id]?html:
+  (id==='whale_tiara'?'<span class="mf-frame mf-whale-frame"><canvas data-whale-scene width="256" height="256" aria-hidden="true"></canvas>':
+   '<span class="mf-frame">')+html+'<canvas data-fx-front width="256" height="256" aria-hidden="true"></canvas></span>';
  function readTile(pic,id){
   if(tiles.has(id))return tiles.get(id);
   const url=getComputedStyle(pic).backgroundImage.match(/^url\(["']?(data:image\/webp;base64,[^"')]+)["']?\)$/)?.[1];
@@ -65,7 +65,13 @@ const MuseumFX=(()=>{
  }
  async function show(dialog,id,play=false){
   stop();
-  const token=rev,cv=dialog?.querySelector('.mf-frame canvas'),pic=cv?.previousElementSibling,regions=R[id];
+  const token=rev,cv=dialog?.querySelector('.mf-frame [data-fx-front]'),pic=cv?.previousElementSibling,regions=R[id];
+  const backdrop=cv?.parentNode.querySelector('[data-whale-scene]')?.getContext('2d');
+  const whale=(t,rest=false)=>{
+   if(!backdrop)return;
+   backdrop.resetTransform();backdrop.clearRect(0,0,256,256);backdrop.scale(2.56,2.56);
+   MuseumSwim.cruise(backdrop,t,rest);
+  };
   if(!pic||!regions)return;
   let c=cv.getContext('2d');if(!c)return;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)'),
@@ -76,8 +82,8 @@ const MuseumFX=(()=>{
   if(!still()&&!play){cv.dataset.fxState='idle';return;}
   const tile=await readTile(pic,id);
   if(token!==rev||!cv.isConnected||!dialog.open)return;
-  if(!tile){cv.dataset.fxState='idle';return;}
-  const unit=2.56,cut=tile?canvas():null,water=id==='whale_tiara'||id==='whale_song',
+  if(!tile){whale(1,true);cv.dataset.fxState='idle';return;}
+  const unit=2.56,cut=tile?canvas():null,water=id==='whale_song',
    glass=id==='heart_of_whale'||water?canvas():null,
    brine=water?canvas():null,soft=water?canvas():null;
   if(soft){
@@ -88,11 +94,9 @@ const MuseumFX=(()=>{
    const a=soft.getContext('2d');a.filter='blur(3px)';a.drawImage(glass,0,0);
    a.filter='none';a.setTransform(unit,0,0,unit,0,0);a.globalCompositeOperation='destination-in';a.fill(edge);
   }
-  const globe=tile&&id==='whale_tiara'&&!still()?MuseumSwim.prepare(tile):null,sea=globe?.clean||tile;
   if(cut){
    const k=cut.getContext('2d');k.scale(unit,unit);
    masks.forEach(p=>k.fill(p,'evenodd'));
-   if(globe)k.drawImage(globe.patch,0,0,100,100);
   }
   let F=1;
   const clip=(i,fn)=>{c.save();c.clip(masks[i],'evenodd');fn();c.restore();};
@@ -120,7 +124,7 @@ const MuseumFX=(()=>{
   // Only the painted scenery outside each collectible gets parallax.
   function scenery(fn){
    const main=c;c=brine.getContext('2d');clear();c.scale(unit,unit);
-   c.globalAlpha=1;c.globalCompositeOperation='source-over';c.drawImage(sea,0,0,100,100);
+   c.globalAlpha=1;c.globalCompositeOperation='source-over';c.drawImage(tile,0,0,100,100);
    fn();
    c.resetTransform();c.globalAlpha=1;c.globalCompositeOperation='destination-in';c.drawImage(soft,0,0);
    c=main;c.drawImage(brine,0,0,100,100);
@@ -128,7 +132,7 @@ const MuseumFX=(()=>{
   function drift(i,x,y,rx,ry,dx,dy,a){
    const g=glass.getContext('2d');g.resetTransform();
    g.globalCompositeOperation='source-over';g.clearRect(0,0,256,256);
-   g.drawImage(sea,-10+dx*unit,-10+dy*unit,276,276);
+   g.drawImage(tile,-10+dx*unit,-10+dy*unit,276,276);
    g.setTransform(rx*unit,0,0,ry*unit,x*unit,y*unit);
    const fade=g.createRadialGradient(0,0,.21,0,0,1);
    fade.addColorStop(0,'#fff');fade.addColorStop(.62,'#fffc');fade.addColorStop(1,'#fff0');
@@ -150,16 +154,10 @@ const MuseumFX=(()=>{
   function paint(t,quiet=false){
    clear();c.setTransform(unit,0,0,unit,0,0);
    F=quiet?.81:ease(t/.15)*ease((1-t)/.19);
-   if(tile)c.drawImage(quiet?tile:sea,0,0,100,100);
+   if(tile)c.drawImage(tile,0,0,100,100);
    if(id==='whale_tiara'){
     const u=ease(t/.81);
-    if(!quiet)scenery(()=>{
-     drift(4,50,8,57,16,4.8*Math.sin(t*5.2),.9,.77);
-     band(4,19+62*u,12,23,-.37,'#5ee3ff',.50,'screen');
-     drift(5,50,92,59,12,-3.9*Math.sin(t*3.4),-1.1,.65);
-     band(5,92-78*u,87,21,.14,'#67bfff',.36,'screen');
-    });
-    if(!quiet)MuseumSwim.cruise(c,t);
+    whale(quiet?1:t,quiet);
     band(0,57-31*u,37-8*u,11,.78,'#89ecff',.87,'screen');
     band(1,48+33*u,37-7*u,10,-.62,'#c5c6ff',.66,'screen');
     glow(2,49+3*u,47+11*u,9,'#8cf6ff',.63,'screen');
@@ -207,16 +205,20 @@ const MuseumFX=(()=>{
     glow(0,50,33,14,'#f1dcb8',.58*v,'screen');
    }
    if(cut){
-    c.resetTransform();c.globalCompositeOperation='destination-in';c.drawImage(cut,0,0);c.globalCompositeOperation='source-over';
+    c.resetTransform();c.globalCompositeOperation='destination-in';c.drawImage(cut,0,0);
+    if(backdrop)c.drawImage(tile,0,0); // Keep the crown material pass inside the original transparency.
+    c.globalCompositeOperation='source-over';
    }
   }
   if(still()){paint(.50,true);cv.dataset.fxState='still';return;}
   cv.dataset.fxState='playing';const begin=performance.now();
   function tick(now){
-   if(token!==rev||!cv.isConnected||!dialog.open||document.hidden){clear();if(token===rev){cv.dataset.fxState='idle';stop();}return;}
+   if(token!==rev||!cv.isConnected||!dialog.open||document.hidden){
+    clear();if(token===rev){whale(1,true);cv.dataset.fxState='idle';stop();}return;
+   }
    if(still()){paint(.50,true);cv.dataset.fxState='still';frame=0;return;}
    const t=pin((now-begin)/2950);
-   if(t===1){if(globe)paint(1);else clear();cv.dataset.fxState='idle';frame=0;return;}
+   if(t===1){clear();whale(1,true);cv.dataset.fxState='idle';frame=0;return;}
    paint(t);frame=requestAnimationFrame(tick);
   }
   frame=requestAnimationFrame(tick);

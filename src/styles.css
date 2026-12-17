@@ -1698,6 +1698,10 @@ button.loot-pic:focus-visible {outline:3px solid #0cd4cf;outline-offset:2px}
 .page .doll-head {animation-name:study}
 .seal .left {animation-name:command}
 @keyframes blink {0%,89%,95%,100%{transform:scaleY(1)}92%{transform:scaleY(.08)}}
+.star-iris-light{animation:star-eye-lid var(--blink) linear infinite}
+@keyframes star-eye-lid{0%,90%,94%,100%{opacity:1}91.6%,92.4%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.star-iris-light{animation:none}}
+body.perf-low .star-iris-light{animation:none}
 @keyframes nod {0%,100%{transform:rotate(0)}50%{transform:rotate(var(--tilt))}}
 @keyframes breathe {50%{transform:translateY(-3px)}}
 @keyframes sleeve {0%,100%{transform:rotate(-6deg)}50%{transform:rotate(var(--swing))}}

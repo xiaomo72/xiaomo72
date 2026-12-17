@@ -70,6 +70,7 @@ const Art = (() => {
     if(s.id==='diva')return Diva.portrait();
     const pose=profile(s);
     const heroId = s.heroId || 'whale';
+    const irisPairs=heroId==='gemini'&&typeof StarEyes!=='undefined'?StarEyes.pairs[s.id]:null;
     const expr = (!mood || mood === 'default' || mood === 'happy') ? (s.defaultExpr || 'happy') : mood;
     const uid = 'w_' + s.id + '_' + expr + '_' + ++portraitSeq;
 
@@ -85,19 +86,22 @@ const Art = (() => {
       const isGentle = style === 'serene' || style === 'gentle';
       const ry = isCool ? 10.5 : isGentle ? 13.5 : 15.5;
       const irisRy = isCool ? 9.2 : isGentle ? 11.8 : 13.5;
+      const j=cx<110?0:1,tint=irisPairs?.[j];
       return `
         <g transform="translate(${cx} ${cy}) rotate(${pose.slant*(cx<110?-1:1)}) scale(1 ${pose.openness}) translate(${-cx} ${-cy})">
           <ellipse cx="${cx}" cy="${cy + 1}" rx="15" ry="${ry}" fill="#ffffff"/>
-          <ellipse cx="${cx}" cy="${cy + 1.5}" rx="12.2" ry="${irisRy}" fill="url(#${uid}_eye)"/>
-          <path d="M${cx - 8.5} ${cy + 4.5} Q${cx} ${cy + irisRy} ${cx + 8.5} ${cy + 4.5} Q${cx} ${cy + 8.5} ${cx - 8.5} ${cy + 4.5} Z" fill="${s.eyeLight}" opacity="0.95"/>
+          ${tint?'<g class="star-iris-light" data-iris="'+tint.name+'" data-side="'+(j?'left':'right')+'">':''}
+          <ellipse cx="${cx}" cy="${cy + 1.5}" rx="12.2" ry="${irisRy}" fill="url(#${uid}_eye${tint?'_'+j:''})" ${tint?'stroke="'+tint.rim+'" stroke-width=".9"':''}/>
+          <path d="M${cx - 8.5} ${cy + 4.5} Q${cx} ${cy + irisRy} ${cx + 8.5} ${cy + 4.5} Q${cx} ${cy + 8.5} ${cx - 8.5} ${cy + 4.5} Z" fill="${tint?.light||s.eyeLight}" opacity="${tint ? .66 : .95}"/>
           <ellipse cx="${cx}" cy="${cy + 0.5}" rx="5.0" ry="${isCool ? 4.8 : 6.0}" fill="#18223d"/>
-          <path transform="translate(${cx+1} ${cy+1}) scale(.79)" d="${pupil(pose.key)}" fill="${s.eyeLight}"/>
+          <path transform="translate(${cx+1} ${cy+1}) scale(.79)" d="${pupil(pose.key)}" fill="${tint?.glint||s.eyeLight}"/>
           ${isSparkle
             ? `<path d="M${cx} ${cy - 6} L${cx + 2.4} ${cy - 0.5} L${cx + 8} ${cy + 1.8} L${cx + 2.4} ${cy + 4} L${cx} ${cy + 9.5} L${cx - 2.4} ${cy + 4} L${cx - 8} ${cy + 1.8} L${cx - 2.4} ${cy - 0.5} Z" fill="#ffffff"/>`
             : ''}
-          <ellipse cx="${cx - 5.2}" cy="${cy - 4.5}" rx="4.2" ry="3.5" transform="rotate(-18 ${cx - 5.2} ${cy - 4.5})" fill="#ffffff"/>
+          <ellipse cx="${cx - 5.2}" cy="${cy - 4.5}" rx="${tint?3.72:4.2}" ry="${tint?3.1:3.5}" transform="rotate(-18 ${cx - 5.2} ${cy - 4.5})" fill="#ffffff"/>
           <circle cx="${cx + 5.5}" cy="${cy + 5.8}" r="2.1" fill="#ffffff"/>
           <circle cx="${cx - 7.5}" cy="${cy + 2.8}" r="1.3" fill="#ffffff" opacity="0.9"/>
+          ${tint?'</g>':''}
           ${isCool
             ? `<path d="M${cx - 17} ${cy - 4.5} L${cx + 17} ${cy - 4.5} C${cx + 12} ${cy - 11}, ${cx - 12} ${cy - 11}, ${cx - 17} ${cy - 4.5} Z" fill="#2b1e24"/>`
             : `<path d="M${cx - 16.5} ${cy - 1} C${cx - 14} ${cy - 17}, ${cx + 14} ${cy - 17}, ${cx + 16.5} ${cy - 1} C${cx + 12} ${cy - 11.5}, ${cx - 12} ${cy - 11.5}, ${cx - 16.5} ${cy - 1} Z" fill="#2b1e24"/>`}
@@ -504,6 +508,7 @@ const Art = (() => {
           <stop offset="52%" stop-color="${s.eyeMain}"/>
           <stop offset="100%" stop-color="${s.eyeLight}"/>
         </linearGradient>
+        ${irisPairs?irisPairs.map((t,i)=>`<linearGradient id="${uid}_eye_${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${t.rim}"/><stop offset="51%" stop-color="${t.main}"/><stop offset="100%" stop-color="${t.light}"/></linearGradient>`).join(''):''}
         <radialGradient id="${uid}_blush" cx="50%" cy="50%" r="50%">
           <stop offset="0%" stop-color="#ff8da1" stop-opacity="0.72"/>
           <stop offset="100%" stop-color="#ff8da1" stop-opacity="0"/>
@@ -1406,6 +1411,7 @@ const Art = (() => {
       eyeOffsets.forEach((ex, idx) => {
         const cx = ex + lookX;
         const cy = -8.6 + lookY;
+        const eye=heroId==='gemini'&&typeof StarEyes!=='undefined'?StarEyes.palette(s.id,idx):null;
         const blink=(time+1+s.frame*.31)%(m.period*.79+.8);
         if (blink<.115 || (expr==='wink' && idx===1 && Math.sin(m.phase)>.42)) {
           // 樱潮 / 糖霜皮肤专属：右眼俏皮眨眼 Wink！
@@ -1426,11 +1432,14 @@ const Art = (() => {
         ctx.beginPath();
         ctx.ellipse(cx, cy, 4.3, isCool ? 3.2 : 4.7, 0, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = s.eyeMain;
+        if(eye){
+          const lens=ctx.createLinearGradient(0,cy-3.9,0,cy+4.6);
+          lens.addColorStop(0,eye.rim);lens.addColorStop(.46,eye.main);lens.addColorStop(1,eye.light);ctx.fillStyle=lens;
+        }else ctx.fillStyle = s.eyeMain;
         ctx.beginPath();
         ctx.ellipse(cx, cy + 0.3, 3.6, isCool ? 2.8 : 4.1, 0, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = s.eyeLight;
+        ctx.fillStyle = eye?.light || s.eyeLight;
         ctx.beginPath();
         ctx.ellipse(cx, cy + (isCool ? 1.3 : 1.9), 2.3, 1.3, 0, 0, Math.PI * 2);
         ctx.fill();
@@ -1452,7 +1461,7 @@ const Art = (() => {
           ctx.arc(cx, cy + 0.5, 4.5, Math.PI * 1.12, Math.PI * 1.88);
         }
         ctx.stroke();
-        ctx.translate(cx+.25,cy+.3);ctx.scale(.29,.29);ctx.fillStyle=s.eyeLight;
+        ctx.translate(cx+.25,cy+.3);ctx.scale(.29,.29);ctx.fillStyle=eye?.glint||s.eyeLight;
         if(eyeMarks[m.key])ctx.fill(eyeMarks[m.key]);
         ctx.restore();
       });

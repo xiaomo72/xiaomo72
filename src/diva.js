@@ -41,6 +41,51 @@ const Diva=(()=>{
   [829,278,468,869,145,891,143,'M683 0H1127V199L1092 242V254L898 254L855 300L772 275L750 341H658V242L681 199Z',-24,23],
   [1282,275,469,1357,150,1381,151,'M1127 0H1536V252L1362 256L1315 301L1235 279L1208 352H1092V242L1127 199Z',-22,23]
  ];
+ // The atlases themselves are never edited. Cache only small transparent iris stencils.
+ const freeIris=[
+  [266,98,295,90],[255,99,284,91],[251,99,279,91],
+  [302,97,330,90],[304,100,330,94],[348,121,375,117]
+ ];
+ const irisPatchCache=new Map();
+ function irisPatch(atlas,frame,side,flipped){
+  const image=images[atlas],tint=typeof StarEyes==='undefined'?null:StarEyes.palette('diva',side,flipped);
+  if(!tint||!image.naturalWidth||typeof document==='undefined')return null;
+  const name=[atlas,frame,side,flipped?1:0].join(':');
+  if(irisPatchCache.has(name))return irisPatchCache.get(name);
+  let ox=0,oy=0,cx,cy;
+  if(atlas===0){
+   const v=freeIris[frame];if(!v)return null;
+   ox=frame%3*512;oy=frame>=3?512:0;cx=v[side*2];cy=v[side*2+1];
+  }else{
+   const v=poses[frame];if(!v)return null;
+   oy=frame>=5?512:0;cx=v[3+side*2];cy=v[4+side*2]+(side===1?1:0);
+  }
+  // Match the painted iris aperture, not a flat wash: keep sclera, ink, split fringe and neutral highlights.
+  const hx=side?6:7, hy=8, x=ox+cx-hx,y=oy+cy-hy,w=hx*2+1,h=hy*2+1;
+  const stamp=document.createElement('canvas');stamp.width=w;stamp.height=h;
+  const c=stamp.getContext('2d',{willReadFrequently:true});
+  c.drawImage(image,x,y,w,h,0,0,w,h);
+  const rgb=c.getImageData(0,0,w,h),out=rgb.data,tone=StarEyes.shades(tint);
+  for(let py=0;py<h;py++)for(let px=0;px<w;px++){
+   const i=(py*w+px)*4,r=out[i],g=out[i+1],b=out[i+2];
+   const dx=(px-hx)/(hx-.15),dy=(py-hy+.5)/(hy-.25),edge=dx*dx+dy*dy;
+   const green=g-r,teal=b-r,ink=.22*r+.65*g+.13*b;
+   if(out[i+3]<235||green<13||teal<5||ink<38||edge>=1){out[i+3]=0;continue;}
+   const a=Math.min(1,(1-edge)*4,green/24,.13+(ink-28)/80);
+   const v=tone(ink/255);out[i]=v[0];out[i+1]=v[1];out[i+2]=v[2];out[i+3]=Math.round(a*235);
+  }
+  c.putImageData(rgb,0,0);
+  const result={stamp,x,y,w,h};irisPatchCache.set(name,result);return result;
+ }
+ function paintSource(c,atlas,frame,flip,sx,sy,sw,sh,dx,dy,dw,dh){
+  c.drawImage(images[atlas],sx,sy,sw,sh,dx,dy,dw,dh);
+  for(let side=0;side<2;side++){
+   const p=irisPatch(atlas,frame,side,flip);if(!p)continue;
+   const x=Math.max(sx,p.x),y=Math.max(sy,p.y),r=Math.min(sx+sw,p.x+p.w),b=Math.min(sy+sh,p.y+p.h);
+   if(r<=x||b<=y)continue;
+   c.drawImage(p.stamp,x-p.x,y-p.y,r-x,b-y,dx+(x-sx)*dw/sw,dy+(y-sy)*dh/sh,(r-x)*dw/sw,(b-y)*dh/sh);
+  }
+ }
  const borders=[
  'M0 0H337V512H0Z','M337 0H683L681 199L658 242V512H337Z',
  'M683 0H1127V199L1092 242V512H658V242L681 199Z','M1127 0H1536V512H1092V242L1127 199Z'
@@ -123,13 +168,13 @@ const Diva=(()=>{
   shape(c,'M55 -8L68 -11Q77 -12 79 -5L78 5Q73 12 56 8Z',skin,edge,2);
   for(let k=-1;k<2;k++)line(c,70,k*4,77,k*4,'#a86d61',1);c.restore()
  }
- function runner(c,t,i,age,run,accent,aim){
+ function runner(c,t,i,age,run,accent,aim,flip=false){
    const sheet=images[1];if(!sheet.naturalWidth)return;
    const a=11.5*t,step=Math.cos(a),sweep=Math.sin(a),lift=Math.cos(a*2);
    const hit=i<0?0:Math.sin(Math.PI*Math.min(1,Math.max(0,age/DIVA_GEAR[i].fireRate)));
    const height=213+8*lift,dx=-21+5*sweep,dy=338-height*.70;
    part(c,dx,dy);c.scale(.70,.70);
-   function draw(path){c.save();mask(c,path);c.drawImage(sheet,1104,512,432,512,0,0,432,512);c.restore()}
+   function draw(path){c.save();mask(c,path);paintSource(c,1,8,flip,1104,512,432,512,0,0,432,512);c.restore()}
    // Trailing curl and separate forelock, drawn from the supplied side pose.
    part(c,0,-11,.16+.17*Math.sin(a-.8));
    c.translate(-174,-272);
@@ -180,7 +225,8 @@ const Diva=(()=>{
    shape(c,'M249 119Q251 140 268 145L266 135L276 145Q271 129 257 119Q266 130 265 135Q256 131 249 119Z',grad(c,250,121,265,145,'#1eae80','#0e8b67'),null);
    if(t%3.2>.096){
     shape(c,'M253 146L270 146Q269 160 257 157Z','#fff',null);
-    dot(c,264,151,6,'#083632');dot(c,265,153,4,'#11ba89');dot(c,267,150,2,'white');
+    const eye=typeof StarEyes==='undefined'?null:StarEyes.palette('diva',0,flip);
+    dot(c,264,151,6,eye?.rim||'#083632');dot(c,265,153,4,eye?.main||'#11ba89');dot(c,267,150,2,eye?.glint||'white');
     shape(c,'M250 141L255 149Q262 146 270 148L270 145L257 144Z','#17232c',null)
    }else shape(c,'M255 150Q262 153 269 149Q264 156 255 150Z','#352432',null);
    shape(c,'M272 167L276 167',null,'#854242',1.6);
@@ -216,7 +262,7 @@ const Diva=(()=>{
   mood=(mood+1)%replies.length;since=performance.now()/1000;
   return replies[mood]
  }
- function expression(c,t,age,m){
+ function expression(c,t,age,m,flip=false){
   const active=age>=0&&age<2.45,shut=t%3.9<.115&&!active;
   if(!active)m=-1;
   const pink=active&&m!==2;
@@ -233,7 +279,8 @@ const Diva=(()=>{
     c.scale(left?1.14:1.02,1);
     shape(c,shut||m===3?'M-7 -.7Q0 3 7 -1Q1 6.3 -7 -.7Z':'M-7.2 1Q-.4 -4.7 7 .7Q0 -.95 -7.2 1Z','#462638',null)
    }else if(m===2){
-    dot(c,0,0,6.8,'#123d3c');dot(c,0,2,4.8,'#18ba82');star(c,0,0,6.3,'#fff8ad')
+    const eye=typeof StarEyes==='undefined'?null:StarEyes.palette('diva',side<0?0:1,flip);
+    dot(c,0,0,6.8,eye?.rim||'#123d3c');dot(c,0,2,4.8,eye?.main||'#18ba82');star(c,0,0,4.5,eye?.glint||'#fff8ad')
    }else star(c,1.3*Math.sin(t*1.8),-1,2.8,'white');
    c.restore();
    if(pink){
@@ -280,9 +327,9 @@ const Diva=(()=>{
    lobbyTail(c,t,age,k);
    c.save();mask(c,'M128 126L210 125L237 145L214 319H123Z');
    c.translate(214,142);c.rotate(.04*Math.sin(t*2.45));c.translate(-214,-142);
-   c.drawImage(images[0],0,0,512,512,0,0,512,512);c.restore();
+   paintSource(c,0,0,false,0,0,512,512,0,0,512,512);c.restore();
    c.save();mask(c,'M130 0H425V254H353L322 276L309 335H212L211 195L233 142L205 127L114 129Z');
-   c.drawImage(images[0],0,0,512,512,0,0,512,512);c.restore();
+   paintSource(c,0,0,false,0,0,512,512,0,0,512,512);c.restore();
    expression(c,t,age,m);
    part(c,220,85,.15*Math.sin(3.6*t)+k*.31*Math.sin(age*7));
    line(c,0,0,0,27,'#f8d7a0',1);star(c,0,28,5+Math.sin(t*5)*.9,gold);c.restore();
@@ -305,7 +352,7 @@ const Diva=(()=>{
  }
 
 
- function rig(c,t,i,age,cast,run=0,accent=false,aim=0){
+ function rig(c,t,i,age,cast,run=0,accent=false,aim=0,flip=false){
    const skill=cast>=0&&cast<.8,free=i<0||skill,a=skill?cast:age;
    const duration=free?.8:DIVA_GEAR[i].fireRate;
    const u=Math.min(1,Math.max(0,a/duration)),act=a>=0&&u<1;
@@ -318,12 +365,12 @@ const Diva=(()=>{
    aura(c,t,run,cast);
    c.save();c.lineJoin=c.lineCap='round';
    if(walking && images[1].naturalWidth){
-     runner(c,t,i,age,run,accent,aim);c.restore();return
+     runner(c,t,i,age,run,accent,aim,flip);c.restore();return
    }
    c.translate(0,339);const scale=free?.654:.687;c.scale(scale,scale);
    if(shifting){
      const x=frame%3*512,y=frame>=3?512:0;
-     c.translate(-288,-501);c.drawImage(img,x,y,512,512,0,0,512,512);
+     c.translate(-288,-501);paintSource(c,0,frame,flip,x,y,512,512,0,0,512,512);
      if(a<.51){
        const [X,Y]=[[277,224],[286,234],[150,88],[189,72],[436,89],[381,333]][frame];
        ring(c,X,Y,21,skill?gold:mint,4);star(c,X,Y,18,'white')
@@ -333,7 +380,7 @@ const Diva=(()=>{
    const bounce=0;
    c.translate(-hx,-floor+bounce);
    const top=free?0:fire?512:0,clip=free?'M0 0H512V512H0Z':fire?borders[i]:['M0 0H336V512H0Z','M338 0H684V512H338Z','M685 0H1134V512H685Z','M1135 0H1536V512H1135Z'][i];
-   const paint=()=>c.drawImage(img,0,top,img.naturalWidth,512,0,0,img.naturalWidth,512);
+   const paint=()=>paintSource(c,free?0:1,ix,flip,0,top,img.naturalWidth,512,0,0,img.naturalWidth,512);
    {
      c.save();mask(c,clip);
      c.beginPath();c.rect(0,hy+1,1536,512);c.clip();
@@ -359,7 +406,7 @@ const Diva=(()=>{
    if(curl)mask(c,'M0 0H512V512H231L230 274L212 252L214 187L231 177L208 132L164 150L0 156Z');
    paint();c.restore();
    const shut=((t+1.2)%3.73)<.115;
-   if(free){expression(c,t,t-since,mood)}else{eyes(c,lx,ly,0,shut);eyes(c,rx,ry,-.12,shut)}
+   if(free){expression(c,t,t-since,mood,flip)}else{eyes(c,lx,ly,0,shut);eyes(c,rx,ry,-.12,shut)}
    star(c,lx-42,ly-17,5+Math.sin(t*4)*2,gold);
    if(!free){
      const [x,y]=(fire?[[303,124],[627,164],[1072,192],[1493,178]]:[[238,135],[559,240],[1074,137],[1225,70]])[i];
@@ -518,7 +565,7 @@ const Diva=(()=>{
    }
   }
   c.translate(0,-44);c.scale(.20,.20);
-  rig(c,t,i,i<0?age*4:age,cast,Math.min(1,Math.hypot(p.vx,p.vy)/155),p.beat===p.weapon?.period,Math.sin(p.angle));
+  rig(c,t,i,i<0?age*4:age,cast,Math.min(1,Math.hypot(p.vx,p.vy)/155),p.beat===p.weapon?.period,Math.sin(p.angle),!!p.divaLeft);
   c.restore()
  }
  function fish(mode){return App.collectiblePicture(LOOT_BY_ID.songfish,mode)}

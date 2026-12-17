@@ -6,7 +6,7 @@
   <meta name="whale-build" content="moonsea-r20261217" />
   <meta name="collectibles-release" content="museum-r20261217" />
   <meta name="whale-action-release" content="whale-action-r20261217" />
-  <meta name="map-expedition-release" content="map-coordinator-r20261217" />
+  <meta name="map-expedition-release" content="map-dual-loop-r20261218" />
   <title>🐳 鲸渊行动</title>
   <meta name="theme-color" content="#103858">
   <script>
@@ -280,6 +280,7 @@
 
       <div class="hud-right">
         <canvas id="minimapCanvas" width="132" height="100"></canvas>
+        <button type="button" id="raidViewBtn" class="btn btn-sm" aria-pressed="true" onclick="App.toggleRaidView()">视野：宽</button>
         <div class="mini-actions">
           <button id="autoAimBtn" class="btn btn-sm" onclick="RaidEngine.toggleAutoAim()">🎯锁敌:开</button>
           <button id="landscapeRaidBtn" class="btn btn-sm btn-primary" onclick="App.toggleLandscape()">📱横屏</button>

@@ -14,7 +14,7 @@ const artCss = Array.from({length:5}, (_,sheet)=>{
 const hallCss = fs.readFileSync(path.join(srcDir,'collection-room.css'),'utf8')+'\n:root{--room-picture:url(data:image/webp;base64,'+fs.readFileSync(path.join(srcDir,'collection-hall.webp')).toString('base64')+')}';
 const css = fs.readFileSync(path.join(srcDir, 'styles.css'), 'utf8') + '\n' + fs.readFileSync(path.join(srcDir,'museum.css'),'utf8') + '\n' + fs.readFileSync(path.join(srcDir,'sea-room.css'),'utf8') + '\n' + fs.readFileSync(path.join(srcDir,'action-mark.css'),'utf8') + '\n' + fs.readFileSync(path.join(srcDir,'map-events.css'),'utf8') + '\n' + artCss + '\n' + hallCss;
 
-const jsFiles = ['data.js', 'honors.js', 'audio.js', 'music.js', 'star-eyes.js', 'diva.js', 'corn.js', 'art.js', 'net.js', 'duo.js', 'arena.js', 'cloud.js', 'presence.js', 'map-atelier.js', 'map-events.js', 'map-labels.js', 'map-sync.js', 'engine.js', 'trial.js', 'museum-swim.js', 'museum-fx.js', 'collection-room.js','museum.js', 'sea-fauna.js', 'ui.js'];
+const jsFiles = ['data.js', 'honors.js', 'audio.js', 'music.js', 'star-eyes.js', 'diva.js', 'corn.js', 'art.js', 'net.js', 'duo.js', 'arena.js', 'cloud.js', 'presence.js', 'map-atelier.js', 'map-events.js', 'map-wings.js', 'map-labels.js', 'map-sync.js', 'engine.js', 'trial.js', 'museum-swim.js', 'museum-fx.js', 'collection-room.js','museum.js', 'sea-fauna.js', 'ui.js'];
 const jsBundle = jsFiles
   .map(f => `\n// ----- ${f} -----\n` + fs.readFileSync(path.join(srcDir, f), 'utf8'))
   .join('\n').replace(/SPRITE_(0|1)/g,(_,n)=>'data:image/webp;base64,'+fs.readFileSync(path.join(srcDir,'sprite'+n+'.webp')).toString('base64'));

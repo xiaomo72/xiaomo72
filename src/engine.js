@@ -10,6 +10,7 @@ const RaidEngine = (() => {
   let lastTs = 0;
   let state = null;
   let callbacks = {};
+  let wideMobileView=true;
   let perfMode = 'balanced'; // 'low' | 'balanced' | 'high'
   let fpsCount = 0, fpsElapsed = 0, currentFps = 60;
   let miniBgCanvas = null, miniBgKey = '', miniNextAt = 0;
@@ -499,7 +500,8 @@ const RaidEngine = (() => {
       });
     }
 
-    return { W, H, walls, rooms, decors, containers, extractZones, spawn, doubaoSpots, bushes, cornHomes, cornPlaza };
+    const wing=typeof MapWings!=='undefined'&&!mapDef.online?MapWings.add(mapDef.id,W,H,walls,rooms):null;
+    return { W:wing?.W||W, H, coreW:W, wing, walls, rooms, decors, containers, extractZones, spawn, doubaoSpots, bushes, cornHomes, cornPlaza };
   }
 
   // ==================== 碰撞 & 视线检测 ====================
@@ -971,21 +973,21 @@ const RaidEngine = (() => {
       }
     } else {
       if (mapDef.hasBoss || config.online || config.roster) {
-        spawnEnemy('boss', map.W / 2, map.H / 2);
-        spawnEnemy('crab', map.W / 2 - 120, map.H / 2 + 70);
-        if (diffDef.id !== 'easy') spawnEnemy('octo', map.W / 2 + 120, map.H / 2 - 70);
-        if (diffDef.id === 'extreme') spawnEnemy('crab', map.W / 2 + 110, map.H / 2 + 80);
+        spawnEnemy('boss', map.coreW / 2, map.H / 2);
+        spawnEnemy('crab', map.coreW / 2 - 120, map.H / 2 + 70);
+        if (diffDef.id !== 'easy') spawnEnemy('octo', map.coreW / 2 + 120, map.H / 2 - 70);
+        if (diffDef.id === 'extreme') spawnEnemy('crab', map.coreW / 2 + 110, map.H / 2 + 80);
       } else if (mapDef.id === 'frost_dock') {
-        spawnEnemy('crab', map.W / 2 - 80, map.H / 2);
-        if (diffDef.id !== 'easy') spawnEnemy('crab', map.W / 2 + 80, map.H / 2);
-        if (diffDef.id === 'extreme') spawnEnemy('octo', map.W / 2, map.H / 2 - 75);
+        spawnEnemy('crab', map.coreW / 2 - 80, map.H / 2);
+        if (diffDef.id !== 'easy') spawnEnemy('crab', map.coreW / 2 + 80, map.H / 2);
+        if (diffDef.id === 'extreme') spawnEnemy('octo', map.coreW / 2, map.H / 2 - 75);
       } else {
-        spawnEnemy(diffDef.id === 'easy' ? 'octo' : 'crab', map.W / 2, map.H / 2);
-        if (diffDef.id === 'extreme') spawnEnemy('crab', map.W / 2 + 75, map.H / 2);
+        spawnEnemy(diffDef.id === 'easy' ? 'octo' : 'crab', map.coreW / 2, map.H / 2);
+        if (diffDef.id === 'extreme') spawnEnemy('crab', map.coreW / 2 + 75, map.H / 2);
       }
 
       // 在关键高价值房间刷新精英怪「豆包 · 语音精英」（带墙体碰撞安全寻位）
-      const doubaoSpots = map.doubaoSpots || [{ x: map.W - 360, y: 290 }, { x: 355, y: 290 }];
+      const doubaoSpots = map.doubaoSpots || [{ x: map.coreW - 360, y: 290 }, { x: 355, y: 290 }];
       const doubaoCount = mapDef.id === 'shallow_station' ? 1 : 2;
       for (let i = 0; i < doubaoCount; i++) {
         const sp = doubaoSpots[i];
@@ -994,7 +996,7 @@ const RaidEngine = (() => {
           spawnEnemy('doubao', sp.x, sp.y);
         } else {
           for (let tries = 0; tries < 15; tries++) {
-            const sx = clamp(sp.x + rand(-90, 90), 120, map.W - 120);
+            const sx = clamp(sp.x + rand(-90, 90), 120, map.coreW - 120);
             const sy = clamp(sp.y + rand(-90, 90), 120, map.H - 120);
             if (!circleHitsWalls(sx, sy, 28, map.walls)) { spawnEnemy('doubao', sx, sy); break; }
           }
@@ -1013,10 +1015,10 @@ const RaidEngine = (() => {
       const scaledEnemyCount = Math.max(6, Math.round(mapDef.enemyCount * diffDef.countMult));
       for (let i = 0; i < scaledEnemyCount; i++) {
         for (let tries = 0; tries < 30; tries++) {
-          const ex = rand(140, map.W - 140);
+          const ex = rand(140, map.coreW - 140);
           const ey = rand(140, map.H - 140);
           if (config.roster) {
-            const dx=Math.min(ex,map.W-ex)-92;
+            const dx=Math.min(ex,map.coreW-ex)-92;
             const dy=Math.abs(Math.min(ey,map.H-ey)-map.H*.30);
             if (Math.hypot(dx,dy)<420) continue;
           } else if (Math.hypot(ex - map.spawn.x, ey - map.spawn.y) < 420) continue;
@@ -1071,7 +1073,7 @@ const RaidEngine = (() => {
       diffDef,
       heroDef:activeSkin.id==='diva'?{...heroDef,skillName:'深海总谱',skillIcon:'♫'}:heroDef,
       map,
-      mapFeature:typeof MapEvents==='undefined'?null:MapEvents.create(mapDef.id,map,false),
+      mapFeature:typeof MapEvents==='undefined'||map.wing?.k==='rail'?null:MapEvents.create(mapDef.id,{...map,W:map.coreW},false),
       mapSync:null,
       skinId: activeSkin.id,
       time: 0,
@@ -1222,7 +1224,13 @@ const RaidEngine = (() => {
     return { vw: window.innerWidth, vh: window.innerHeight };
   }
 
-  function raidCameraZoom(w,h){return w<=620&&w<h*.86?Math.max(.80,Math.min(.87,w/465)):1;}
+  function raidCameraZoom(w,h){
+    // Phone landscape (including the game's rotated viewport): reveal more
+    // ahead and above/below without shrinking the touch HUD.
+    if(w>h && h<=560)return wideMobileView?Math.max(.80,Math.min(.90,.77+(h-320)/1550)):1;
+    if(w>620||w>=h*.86)return 1;
+    return wideMobileView?Math.max(.63,Math.min(.77,w/585)):Math.max(.80,Math.min(.87,w/465));
+  }
   function raidScreenToWorld(x,y){
     const {vw,vh}=getViewportSize(),z=raidCameraZoom(vw,vh);
     return {x:(x-vw/2)/z+state.camera.x,y:(y-vh/2)/z+state.camera.y};
@@ -1796,6 +1804,7 @@ const RaidEngine = (() => {
     if(yes)callbacks.onHUDUpdate?.(getHUDState());
     return yes;
   }
+  const wingFeedback={note:n=>n===3?SFX.sonar():SFX.safeTick?.(n/2),toast:(...a)=>callbacks.onToast?.(...a)};
   function triggerInteract(source) {
     if (!state || state.ended) return;
     if (state.openContainerId) {
@@ -1803,7 +1812,11 @@ const RaidEngine = (() => {
       return;
     }
     const c = state.nearestContainer;
-    if (!searchable(c) || state.unlock || !document.getElementById('bagModal').classList.contains('hidden')) return;
+    if(state.unlock||!document.getElementById('bagModal').classList.contains('hidden'))return;
+    if(!searchable(c)){
+      if(state.map.wing&&MapWings.interact(state,MapWings.nearby(state,hasLineOfSight),wingFeedback,circleHitsWalls))callbacks.onHUDUpdate?.(getHUDState());
+      return;
+    }
     if (c.type === 'safe' && !c.searched) {
       state.unlock = { c, source, started: performance.now(), elapsed: 0, lastStep: 0 };
       SFX.safeTick?.(0);
@@ -2016,11 +2029,11 @@ const RaidEngine = (() => {
     }
   }
 
-  function damageEnemy(e, dmg, isSkill = false, fromRemote = false) {
+  function damageEnemy(e, dmg, isSkill = false, fromRemote = false, source = null) {
     if (e.hp <= 0 || e.cast?.air) return;
     let finalDmg;
     let crit = false;
-    if (fromRemote) {
+    if (fromRemote || source==='rail') {
       finalDmg = Math.max(1, Math.round(dmg));
     } else {
       crit = !isSkill && Math.random() < 0.16;
@@ -2043,7 +2056,7 @@ const RaidEngine = (() => {
       e.x + rand(-10, 10),
       e.y - e.radius - 6,
       crit ? `✨${finalDmg}!` : (e.armorReduce > 0 && !isSkill ? `🛡️-${finalDmg}` : `-${finalDmg}`),
-      fromRemote ? '#7dd3fc' : crit ? '#fde047' : '#ffffff',
+      source==='rail' ? '#ff767e' : fromRemote ? '#7dd3fc' : crit ? '#fde047' : '#ffffff',
       crit
     );
 
@@ -2105,7 +2118,7 @@ const RaidEngine = (() => {
     }
 
     if (e.hp <= 0) {
-      if (!fromRemote) {
+      if (!fromRemote && source!=='rail') {
         state.kills++;
         if(e.typeId==='muscle_liang') state.ownSecret=true;
         else if(e.typeId==='boss') state.ownBoss=true;
@@ -2123,6 +2136,13 @@ const RaidEngine = (() => {
         spawnParticle(e.x, e.y, rand(-180, 180), rand(-180, 180), rand(5, 11), i % 2 === 0 ? '#38bdf8' : '#fde047', rand(0.4, 0.8), 'star');
       }
 
+      if(e.typeId==='corn'&&e.home&&cornRespawnAllowed()){
+        state.cornRespawns.push({home:e.home,lifeNo:e.lifeNo+1,at:state.time+30});
+      }
+      // The lethal hit decides loot for every enemy, including direct rewards.
+      // Keep death/respawn handling above, but never roll a rail kill reward.
+      if(source==='rail')return;
+
       // 掉落可搜刮战利品盒（使用确定性种子保证联机队友看到完全一致的掉落物！）
       if(e.typeId==='catgod'){
         if(!fromRemote){
@@ -2131,9 +2151,6 @@ const RaidEngine = (() => {
         }
         checkSecretBossTrigger();
         return;
-      }
-      if(e.typeId==='corn'&&e.home&&cornRespawnAllowed()){
-        state.cornRespawns.push({home:e.home,lifeNo:e.lifeNo+1,at:state.time+30});
       }
       const deathId = 'death_' + e.id;
       if (!state.map.containers.some(c => c.id === deathId)) {
@@ -3011,7 +3028,13 @@ const RaidEngine = (() => {
       p.vy = my * baseSpeed * fy;
     }
 
+    if(state.map.wing&&p.dashTimer<=0){const v=MapWings.current(state);if(v){p.vx+=v.x;p.vy+=v.y;}}
     moveWithSlide(p, p.vx * dt, p.vy * dt, walls);
+    if(state.map.wing){MapWings.tick(state,dt,{hit:damagePlayer,hitEnemy:(e,x,y)=>{
+      for(let i=0;i<6;i++)spawnParticle(e.x,e.y,x*.8+rand(-48,48),y*.8+rand(-48,48),rand(2,4),i%2?'#bd405b':'#ff7b86',rand(.18,.36));
+      damageEnemy(e,e.isBoss?65:115,true,false,'rail');
+      if(e.hp>0){moveWithSlide(e,x,y,walls);e.stunTimer=Math.max(e.stunTimer||0,.2);}
+    },toast:wingFeedback.toast,note:wingFeedback.note,push:(x,y)=>moveWithSlide(p,x,y,walls)});if(state.ended)return;}
     if(mapEvent.active){
       if(state.mapFeature.type!=='train'||mapEvent.hit)MapEvents.tick(state.mapFeature,mapEvent.t,dt,p,mapEventAPI());
       if(state.mapSync)MapSync.gateVisual(state.mapSync);
@@ -4072,6 +4095,7 @@ function drawEclipseTwins(ctx,x,y,time,level,still,x0,x1,y0,y1){
 
     const event=mapFeatureView();
     if(event.active)MapEvents.ground(ctx,state.mapFeature,event.t,frameBounds);
+    if(state.map.wing)MapWings.paint(ctx,state,vLeft,vTop,vRight,vBottom);
     // 撤离点（视口剔除）
     for (const z of state.map.extractZones) {
       const zr = z.radius + 45;
@@ -4104,6 +4128,7 @@ function drawEclipseTwins(ctx,x,y,time,level,still,x0,x1,y0,y1){
     }
 
     if(event.active)MapEvents.objects(ctx,state.mapFeature,event.t,frameBounds);
+    if(state.map.wing)MapWings.objects(ctx,state,vLeft,vTop,vRight,vBottom);
     const flare=state.eclipseLight?.expires>state.time?state.eclipseLight:null;
     if(flare)drawEclipseFlare(ctx,flare);
     // 搜刮容器
@@ -4703,6 +4728,7 @@ function drawEclipseTwins(ctx,x,y,time,level,still,x0,x1,y0,y1){
 
     const event=mapFeatureView();
     if(event.active)MapEvents.minimap(miniCtx,state.mapFeature,event.t,sx,sy);
+    if(state.map.wing)MapWings.mini(miniCtx,state.map.wing,state.time,sx,sy);
     // 未开启的高级蓝鲸保险柜
     for (const c of state.map.containers) {
       const accent = CONTAINER_TYPES[c.type]?.accent;
@@ -4809,6 +4835,7 @@ function drawEclipseTwins(ctx,x,y,time,level,still,x0,x1,y0,y1){
       unlockName: state.unlock ? (CONTAINER_TYPES[state.unlock.c.type]?.name || '蓝鲸保险柜') : '',
       locked: state.nearestContainer?.type === 'safe' && !state.nearestContainer.searched,
       canInteract: searchable(state.nearestContainer),
+      canWingTouch: !!state.map.wing&&!searchable(state.nearestContainer)&&!!MapWings.nearby(state,hasLineOfSight),
       nearestName: state.nearestContainer ? (CONTAINER_TYPES[state.nearestContainer.type]?.name || '容器') : '',
       mapFeature:(()=>{const e=mapFeatureView();return e.active?MapEvents.hud(state.mapFeature,e.t,p):e.waiting?{line:e.waiting,warn:false,button:''}:null;})(),
       extracting: !!state.activeExtractZone,
@@ -4869,6 +4896,7 @@ function drawEclipseTwins(ctx,x,y,time,level,still,x0,x1,y0,y1){
       return true;
     },
     getHUDState,
+    toggleWideView(){wideMobileView=!wideMobileView;return wideMobileView;},
     getBushAt,
     isConcealedFrom,
     setPerfMode(mode) {

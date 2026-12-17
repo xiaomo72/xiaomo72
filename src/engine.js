@@ -3775,7 +3775,8 @@ const RaidEngine = (() => {
     const { vw, vh } = getViewportSize();
     const pal = state.mapDef.palette;
 
-    ctx.fillStyle = pal.water;
+    const night = document.documentElement.classList.contains('moonsea');
+    ctx.fillStyle = night ? '#091934' : pal.water;
     ctx.fillRect(0, 0, vw, vh);
 
     const shakeX = state.camera.shake > 0 ? rand(-state.camera.shake, state.camera.shake) : 0;
@@ -3811,10 +3812,15 @@ const RaidEngine = (() => {
 
     if(state.mapDef.cornOnly)Art.drawCornValleyFloor(ctx,state.map.W,state.map.H,state.time,state.cornPlazaAt!=null);
 
+    // 只给地面着色，保留原有门洞、预警与战斗特效。
+    if (night) {
+      ctx.fillStyle = state.mapDef.id === 'abyss_ruins' || state.mapDef.cornOnly ? '#10183555' : '#071b49b5';
+      ctx.fillRect(fL,fT,fR-fL,fB-fT);
+    }
     // 房间地板与动漫风房间地标文字（视口剔除）
     for (const r of state.map.rooms) {
       if (r.x + r.w < vLeft - 24 || r.x > vRight + 24 || r.y + r.h < vTop - 24 || r.y > vBottom + 24) continue;
-      ctx.fillStyle = pal.roomFloor;
+      ctx.fillStyle = night ? '#305173' : pal.roomFloor;
       ctx.fillRect(r.x, r.y, r.w, r.h);
       // 双箭头沿门洞中线指向室内。
       for (const side of r.doors) {
@@ -3837,7 +3843,7 @@ const RaidEngine = (() => {
         ctx.stroke();
         ctx.restore();
       }
-      ctx.fillStyle = state.mapDef.cornOnly ? '#fbdf99b8' : state.mapDef.id === 'abyss_ruins' ? 'rgba(94, 234, 212, 0.33)' : 'rgba(30, 58, 95, 0.25)';
+      ctx.fillStyle = night ? '#adf2ff99' : state.mapDef.cornOnly ? '#fbdf99b8' : state.mapDef.id === 'abyss_ruins' ? 'rgba(94, 234, 212, 0.33)' : 'rgba(30, 58, 95, 0.25)';
       ctx.font = '900 22px "PingFang SC", "Microsoft YaHei", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';

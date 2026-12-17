@@ -3461,3 +3461,101 @@ body.compact-landscape .event-rail-head strong {font-size:13px}
   .event-rail-badge {font-size:9.5px;margin-left:5px}
   #lobbyView .event-rail-controls button {min-width:27px}
 }
+
+/* 月光海 · 本机主题 */
+.sea-options{margin-bottom:14px}
+#settingsDialog .sea-options [aria-pressed=true]{background:#156788;color:white;border-color:#44d5ea;box-shadow:0 0 0 1px #44d5ea}
+html:not(.moonsea) .solar,.moonsea .luna,.moon-scene{display:none}
+@media(max-width:405px),(min-width:781px) and (max-width:1150px){
+  #seaToggle span{display:none}
+}
+@media(max-width:355px){
+  #lobbyView .lobby-tools{gap:3px}
+  #lobbyView .lobby-tools .btn{padding:3px;min-width:38px}
+  #helpLobbyBtn span:last-child{display:none}
+}
+body.compact-landscape #seaToggle span{display:none}
+.moonsea{
+  --foam:#e3f6ff;--mist:#b2cee8;--wave:#416687;--aqua:#76f7e2;
+  --reef:#122543;--tide:#1b3859;
+}
+.moonsea body,.moonsea #lobbyView{
+  background:radial-gradient(ellipse at top left,#184369,transparent 55%),linear-gradient(140deg,#08142e,#171636 80%,#222347);
+}
+.moonsea #lobbyView .topbar{background:linear-gradient(110deg,#0d1732,#1d2550 68%,#19345a);border-color:#5887ba}
+.moonsea #lobbyView :is(.pill,#settingsLobbyBtn,#cloudTopBtn,.lobby-tools .btn){
+  background:#22385b;color:var(--foam);border-color:#496f90;box-shadow:0 2px #091632
+}
+.moonsea #lobbyView .pill-money{color:#ffe29c;background:#46354a}
+.moonsea #lobbyView .pill-online{color:#91ffdf;background:#10464f}
+.moonsea #lobbyView #seaToggle{background:#423963;color:#ffeba6;border-color:#b294ca}
+.moonsea #lobbyView :is(.anime-card,.tab-panel,.lobby-bulletin,.nav-tabs),.moonsea #settingsDialog,.moonsea :is(#helpModal,#bagModal) .modal-card,.moonsea #heroPickModal .modal-card{
+  background:var(--reef);color:var(--foam);border-color:var(--wave);box-shadow:0 3px 0 #071530;
+  --bay-ink:var(--foam)
+}
+.moonsea #lobbyView .tide-habitat{
+  inset:0;background:radial-gradient(ellipse at 22% 90%,#138795,transparent 55%),
+    radial-gradient(ellipse at 90% 30%,#553c94,transparent 55%),linear-gradient(#131d50,#214578);
+}
+.moonsea .tide-habitat:before{opacity:.15}
+.moonsea .tide-bed{filter:hue-rotate(36deg) brightness(.65);opacity:.78}
+.moonsea .tide-school{display:none}
+.moonsea .moon-scene{display:block;position:absolute;inset:0;width:100%;height:100%;z-index:1}
+.moonsea .moon-light{filter:drop-shadow(0 0 6px #ffd96dbb)}
+.moonsea .moon-drift{filter:drop-shadow(0 0 5px #ffa8ff90)}
+@media(prefers-reduced-motion:no-preference){
+  .moonsea body:not(.perf-low) .moon-drift{animation:moonBob 5s ease-in-out infinite alternate}
+}
+@keyframes moonBob{from{transform:translateY(-4px)}to{transform:translateY(5px)}}
+.moonsea #lobbyView .speech-bubble{background:#0c1e41df;color:#fff0c5;border-color:#95b6df;box-shadow:0 2px 8px #10224366}
+.moonsea #lobbyView :is(.loadout-row,.tab-btn,.bulletin-notes li,.cloud-box,.lb-row,.hall-empty,.hall-box,.hall-room-card,.duo-card,.hero-pick-card,.shop-card,.medal-card,.ocean-panel,.gear-preview,.supply-info,.diff-card,.map-card,.readiness,.warning-options,.lb-my-card),
+.moonsea :is(.settings-group,.settings-head,.hero-pick-card,.online-item){
+  background:var(--tide)!important;border-color:var(--wave)!important;color:var(--foam);box-shadow:none
+}
+.moonsea #lobbyView :is(.loadout-row span:first-child,.bulletin-headline,.bulletin-notes p,.tide-route,.tide-strength,.map-meta,.tide-empty,.tide-connection,.hall-hint,.loot-desc),
+.moonsea :is(.settings-group p,.settings-range,.settings-credits,.settings-head small){color:var(--mist)}
+.moonsea #lobbyView :is(.section-h,.nameplate strong,.bulletin-time,.tide-cloud-head,.loadout-row strong,.lb-name){color:var(--foam)}
+.moonsea #lobbyView :is(.tide-tier b,.bulletin-bell,.tide-map-head .map-tag),.moonsea .settings-value{color:#bcfafa;background:#10495d!important}
+.moonsea #lobbyView .tide-reward{color:#ffd294}
+.moonsea #lobbyView .tab-btn.active,.moonsea #lobbyView :is(.map-card,.diff-card,.hero-pick-card).selected,.moonsea #settingsDialog .perf-seg button[aria-pressed=true]{
+  background:linear-gradient(130deg,#145975,#254081)!important;border-color:#66efe6!important;color:white;box-shadow:inset 0 0 0 1px #64dfef
+}
+.moonsea #lobbyView .btn:not(.btn-primary,.btn-green,.btn-gold,.btn-pink,.btn-deploy,.btn-red),
+.moonsea #settingsDialog :is(.btn,.perf-seg button):not([aria-pressed=true],.btn-primary),.moonsea #lobbyView :is(input,select){
+  background:#254366;color:#e6f6ff;border-color:#557da1;box-shadow:0 2px #081830
+}
+.moonsea #lobbyView input::placeholder{color:#afc9d8}
+.moonsea #lobbyView .tide-launch{background:linear-gradient(110deg,#28356e,#134f68);border-color:#507ca3}
+.moonsea #lobbyView :focus-visible,.moonsea #settingsDialog button:focus-visible{outline-color:#ffdf94}
+.moonsea body #lobbyView .lobby-body .nav-tabs{background:#0d1d39;border-color:#335377}
+.moonsea #lobbyView .map-card:before{
+ background:repeating-radial-gradient(circle at 85% 125%,transparent 0 12px,#cdfffa24 13px 14px),
+ linear-gradient(110deg,transparent 20%,var(--sea,#68f3cb));opacity:.34
+}
+.moonsea #lobbyView .map-card.selected{outline:2px solid #61eddc;outline-offset:-2px}
+.moonsea #lobbyView .map-meta{color:#def7ff}
+.moonsea #lobbyView :is(.trial-strip,.trial-secondary,.hall-chip:not(.active),.warning-options button[aria-pressed=false],.display-case.empty,.cloud-guard-note.is-info,.try-skin){
+  background:#1b3356;color:#c4e8fa;border-color:#507696
+}
+.moonsea #lobbyView :is(.trial-copy strong,.shop-card small,.fx-label,.for-register,.trial-mode,.online-dot+span,.hall-chip.active,.try-skin b,.pill-online span){color:var(--aqua)!important}
+.moonsea #lobbyView :is(.trial-strip.urgent,.trial-strip.urgent strong,.corn-shop,.corn-link,.corn-event-card){background:#413554;color:#ffe6aa;border-color:#a98864}
+.moonsea #lobbyView :is(.warning-options small,.warning-options p,.section-h span[style],.tab-panel [style*="color:#475569"],.tab-panel [style*="color:#64748b"]){color:var(--mist)!important}
+.moonsea #lobbyView .shop-card [style*="color:#b45309"]{color:#ffdb91!important}
+.moonsea #lobbyView .bulletin-caret{border-color:var(--aqua)}
+.moonsea #lobbyView .hall-chip.active{background:#145065}
+.moonsea #lobbyView .hero-pick-card.selected{outline:2px solid #62efdc;outline-offset:-2px}
+@media(max-width:780px){
+ .moonsea body:not(.compact-landscape) .moon-light{transform:translate(-24px,-4px) scale(.84)}
+ .moonsea body:not(.compact-landscape) .moon-drift use:first-child{transform:translate(303px,92px) rotate(12deg) scale(.68)}
+ .moonsea body:not(.compact-landscape) .moon-drift use:last-child{transform:translate(269px,98px) rotate(-15deg) scale(.47)}
+}
+.moonsea :is(#trialGate,#heroPickModal .trial-intro,#heroPickModal .tide-skills summary,#bagEquipment>div>div,#helpModal .modal-card>div:nth-child(2)>div){
+  background:var(--tide)!important;border-color:var(--wave)!important;color:var(--foam)
+}
+.moonsea :is(#trialGate .trial-art,#trialGate .trial-rule,#pickTheme){background:#273966;color:#ffebaf}
+.moonsea :is(#trialClose,.trial-detail p,#heroPickModal .tide-skills,#bagModal .section-h,#heroPickModal [style*="color:#64748b"],#bagModal [style*="color:#64748b"]){color:var(--mist)!important}
+.moonsea :is(#helpModal .modal-card>div:nth-child(2)>div>div:first-child,#heroPickModal [style*="color:#0369a1"]){color:var(--aqua)!important}
+.moonsea #heroPickModal .hero-pick-card .map-tag{background:#294d71!important;color:#cdeaff}
+.moonsea #lobbyView .trial-strip.urgent strong{color:#ffdf88!important}
+.moonsea #bagModal .loot-tile{color:#182442}
+.moonsea #lobbyView .loot-tile:not(.legend,.mythic,.prismatic){color:#182442}

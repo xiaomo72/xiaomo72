@@ -751,6 +751,17 @@ const App = (() => {
   function eclipseTier(){
     return eclipseWho===eclipseAccount()&&eclipseAccount()&&eclipseState.equipped&&[1,2,3,4].includes(eclipseState.copies)?eclipseState.copies:0;
   }
+  const eclipseCoinConfirmations=new Set();
+  function confirmEclipseCoins(account,missing){
+    if(!missing)return true;
+    const key='whale.eclipse.coin-confirm.v1.'+eclipsePool+'.'+encodeURIComponent(account);
+    if(eclipseCoinConfirmations.has(key))return true;
+    try{if(localStorage.getItem(key)==='1')return true;}catch{}
+    if(!confirm('专用券不足时会使用游戏金币：单抽最多 10 万，十连最多 100 万。本次最多花费 '+formatMoney(missing*100000)+'，抽到外观会提前停止。确认后，本账号在此设备上抽这个池不再弹出此提示。继续？'))return false;
+    eclipseCoinConfirmations.add(key);
+    try{localStorage.setItem(key,'1');}catch{}
+    return true;
+  }
   async function drawEclipse(count){
     if(eclipseBusy||!eclipseAccount()||![1,10].includes(count)||RaidEngine.isRunning()){
       eclipsePost({type:'official-eclipse-receipt',error:'抽取暂不可用。'});return;
@@ -762,7 +773,7 @@ const App = (() => {
       let pending=cached&&JSON.parse(cached);
       if(!pending){
         const missing=Math.max(0,count-(eclipseState.tickets||0));
-        if(missing&&(!eclipseLocalOpen()||!confirm('不足部分最多花费 '+formatMoney(missing*100000)+' 游戏金币。抽到外观会提前停止。继续？'))){
+        if(!eclipseLocalOpen()||!confirmEclipseCoins(eclipseAccount(),missing)){
           eclipsePost({type:'official-eclipse-receipt',error:'已取消，未扣券或金币。'});return;
         }
         // Commit pending normal changes before a separate authoritative draw revision.

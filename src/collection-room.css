@@ -26,8 +26,7 @@
 .room-stage[data-light=amber] .room-dye{background:linear-gradient(130deg,#da934c34,#a8783e38 72%,#25102157)}
 .room-stage[data-light=night] .room-dye{background:linear-gradient(130deg,#04133970,#050b2840 65%,#11173960)}
 .mu-screen .room-slot{color:#f4f9fb;min-width:0;border:0;display:grid;justify-items:center;text-align:center}
-.mu-screen .room-slot-inglass{position:absolute;left:var(--x);top:var(--y);width:10.4%;padding:0;z-index:1;transform:translate(-50%,-78%);transition:filter .18s;outline-offset:2px}
-.mu-screen .room-slot-inglass:focus-visible,.mu-screen .room-slot:focus-visible{outline:2px solid #fff0b1}
+.mu-screen .room-slot:focus-visible{outline:2px solid #fff0b1;outline-offset:2px}
 .room-slot-art{position:relative;display:grid;place-items:center;isolation:isolate;width:78%;max-width:132px;aspect-ratio:1;border:1px solid color-mix(in srgb,var(--tone),transparent 54%);border-radius:10px;background:radial-gradient(ellipse at 50% 44%,#17283a6b,#081724bd);box-shadow:0 7px 14px #060e228c,inset 0 0 12px color-mix(in srgb,var(--tone),transparent 78%)}
 .room-slot.is-full .room-slot-art{border-color:color-mix(in srgb,var(--tone),transparent 18%);}
 .room-slot.grade-prismatic .room-slot-art{border-color:#bdd8ff;box-shadow:0 4px 23px #a3bafaab}
@@ -97,7 +96,28 @@
 .mu-screen #roomExpand button:disabled,.mu-screen .room-bottom button:disabled{opacity:.55;cursor:default}
 #roomExpandNote{margin:6px 0 0;color:#ffcb99;font-size:12px}
 .room-bottom-actions{display:flex;gap:5px;flex-shrink:0}
-.room-levels{display:flex;gap:9px;flex-wrap:wrap;padding:2px 9px 8px}
-.room-level-group{display:flex;align-items:center;gap:4px;font-size:11px;color:#adcad9;flex-wrap:wrap}
-.mu-screen .room-level-group button{min-width:35px;min-height:35px;border:1px solid #587085;border-radius:7px;background:#102538;color:#d7edfa;}
-.mu-screen .room-level-group button[aria-pressed=true]{border-color:#f5c685;color:#ffedc3;background:#2d3d4b}
+
+/* Each cabinet is a real, independently usable slot. Wrap without paging. */
+.room-stage{height:auto;min-height:clamp(345px,55dvh,535px);display:grid;align-items:center;padding:51px 12px 38px}
+.room-cabinets{z-index:2;width:min(100%,540px);margin:auto;pointer-events:none}
+.room-cabinet-bank{pointer-events:auto;border:1px solid color-mix(in srgb,var(--tone),transparent 37%);border-radius:12px;padding:7px;background:#061523d9;box-shadow:0 12px 36px #010a16a0}
+.room-cabinet-bank[hidden]{display:none}
+.room-cabinet-bank header{display:flex;align-items:center;justify-content:space-between;gap:6px;color:var(--tone);padding:1px 4px 6px;font-size:13px}
+.room-cabinet-bank header span{font-size:11px;color:#bfd5df}
+.room-cabinet-grid{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:6px}
+.mu-screen .room-slot-incabinet{width:100%;align-content:center;padding:5px 3px;border:1px solid color-mix(in srgb,var(--tone),transparent 62%);border-radius:9px;background:linear-gradient(180deg,#1c3346c7,#0a182a);min-height:69px}
+.mu-screen .room-slot-incabinet:focus-visible{outline-offset:-2px}
+.room-slot-incabinet .room-slot-art{width:clamp(30px,12vw,53px)}
+.room-slot-incabinet.is-empty .room-slot-art{width:clamp(26px,9vw,40px)}
+.room-slot-incabinet .room-slot-label{width:100%;padding:2px;border:0;box-shadow:none;background:none}
+@media(max-width:600px){
+ .room-stage{min-height:clamp(285px,46dvh,460px);padding-inline:7px}
+ .room-cabinet-bank{padding:5px}
+ .room-cabinet-grid{gap:4px}
+}
+@media(max-height:510px) and (orientation:landscape){
+ .room-stage{padding-top:45px;padding-bottom:28px}
+ .mu-screen .room-slot-incabinet{min-height:60px}
+ .room-slot-incabinet .room-slot-art{width:32px}
+ .room-slot-incabinet.is-empty .room-slot-art{width:28px}
+}

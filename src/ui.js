@@ -501,6 +501,7 @@ const App = (() => {
       btn.setAttribute?.('aria-pressed',String(btn.dataset.tab === activeTab));
     });
 
+    if(activeTab!=='museum')Museum.hide();
     const panel = $('tabPanel');
     if (activeTab === 'deploy') renderDeployTab(panel);
     else if (activeTab === 'coop') renderCoopTab(panel);
@@ -866,7 +867,10 @@ const App = (() => {
     const def=LOOT_BY_ID[id], rar=itemRarity(def), r=lootStyle(def);
     const dlg=$('artDialog');
     dlg.dataset.rarity=rar;
-    $('artImage').innerHTML=lootPicture(def,'large');
+    $('artImage').innerHTML=MuseumFX.art(lootPicture(def,'large'),id);
+    const replay=$('artReplay'),fx=MuseumFX.names[id];
+    replay.hidden=!fx;replay.textContent=fx?'重看 · '+fx:'';
+    replay.onclick=fx?()=>MuseumFX.show(dlg,id,true):null;
     $('artGrade').textContent=def.relic ? '🌈 幻彩·鲸渊至宝' : r.name;
     $('artGrade').className='loot-badge ' + rar;
     $('artGrade').style.background=r.color;
@@ -874,6 +878,7 @@ const App = (() => {
     $('artName').textContent=def.name;
     $('artLore').textContent=def.desc;
     dlg.showModal();
+    MuseumFX.show(dlg,id,true);
   }
 
   const isMaterial=it=>it.id==='songfish'||it.id==='corn_cob';
@@ -1706,10 +1711,10 @@ const App = (() => {
 
   function exhibit(uid,on) {
     const issue=Cabinet.move(save,uid,on);
-    if(issue) return showToast(issue,'warn');
+    if(issue){showToast(issue,'warn');return false;}
     if(!persist(true)){
       Cabinet.move(save,uid,!on);
-      return showToast('保存失败，展柜未改变','warn');
+      showToast('保存失败，展柜未改变','warn');return false;
     }
     renderLobby();
     showToast(on?'已上架，出售时自动跳过':'已取回仓库','good',1200);
@@ -1717,6 +1722,7 @@ const App = (() => {
       clearTimeout(cloudSyncTimer);
       Cloud.pushSave(save).catch(()=>showToast('展柜已在本地更新，请重试上传云档','warn'));
     }
+    return true;
   }
   async function shareCabinet() {
     const cs=Cloud.getSession();
@@ -1777,46 +1783,9 @@ const App = (() => {
       Cloud.announce().then(readNews).catch(()=>{});
   }
 
-  function renderMuseumTab(panel) {
-    const sorted = [...LOOT_ITEMS].sort((a, b) => (RARITY_ORDER[itemRarity(b)] - RARITY_ORDER[itemRarity(a)]) || (b.value - a.value));
-    const unlockedCount = save.discovered.length;
-    const warnRelicPct = (0.0001 * WARNING_DROP_RATE).toFixed(5) + '%';
-    panel.innerHTML = `
-      <section class="ocean-panel"><small>公开展柜 · ${Cabinet.placed(save).length} / 6 · 点图放大</small>
-        <h2>${nameText(Net.myName)} 的收藏</h2>
-        仅展示仓库中上架的实物。取回后可出售，图鉴记录不能上架。登录并同步后他人可见。
-        <div class="case-tools"><button class="btn btn-sm" onclick="App.setTab('stash')">去仓库上架</button>
-        <button class="btn btn-sm btn-gold" onclick="App.shareCabinet()">复制展柜链接</button></div>
-      </section>
-      ${displaySlots(Cabinet.placed(save),true)}
-      <div class="section-h">🌈 鲸鱼娘 · 幻彩至宝</div>
-      <div class="relic-pair">${WHALE_RELICS.map(it=>`<div class="display-case prismatic relic">
-        <span class="loot-badge prismatic">🌈 幻彩·至宝</span>
-        ${lootPicture(it,'showcase')}
-        <b>${it.name}</b><small>${it.desc}</small>
-        <b class="loot-val">${formatMoney(it.value)} · 单件 ${save.warnings===true?warnRelicPct:"0.0001%"}</b></div>`).join('')}</div>
-      <p class="supply-info">每个地图原生箱、精英箱及首领箱对两件幻彩至宝各独立判定一次。重复开箱不重抽。单件基础概率 0.0001%，开启预警后为 ${warnRelicPct}。</p>
-      <div class="section-h">
-        <span>🏆 鲸渊藏品图鉴（已点亮 ${unlockedCount} / ${LOOT_ITEMS.length}）</span>
-      </div>
-      <div class="item-grid">
-        ${sorted.map(it => {
-          const got = save.discovered.includes(it.id);
-          const rar = itemRarity(it), r = lootStyle(it);
-          return `
-            <div class="loot-tile ${got ? rar : 'locked'}" style="background:${got ? r.bg : '#f1f5f9'};border-color:${got ? (r.border || r.color) : '#cbd5e1'};opacity:${got ? 1 : 0.62};">
-              <div style="display:flex;justify-content:space-between;align-items:center;">
-                ${lootPicture(it,got?'inspect':'locked')}
-                <span class="loot-badge ${rar}" style="background:${r.color}">${r.name}</span>
-              </div>
-              <strong class="loot-name" style="font-size:12.5px;">${got ? it.name : '？？？未发现'}</strong>
-              <div class="loot-desc" style="font-size:11px;line-height:1.35;">${got ? it.desc : '成功撤离带出后点亮图鉴'}</div>
-              <div class="loot-val" style="font-size:11.5px;font-weight:900;">参考估值 ${formatMoney(it.value)}</div>
-            </div>
-          `;
-        }).join('')}
-      </div>
-    `;
+  function renderMuseumTab() {
+    Museum.show(save,{art:lootPicture,exhibit,share:shareCabinet,
+      back:()=>setTab('deploy'),toStash:()=>setTab('stash')});
   }
 
   // ==================== 大厅交互方法 ====================
@@ -2552,6 +2521,7 @@ const App = (() => {
 
     if($('artDialog').open) $('artDialog').close();
     if($('galleryDialog').open) $('galleryDialog').close();
+    Museum.hide();
     if($('onlineDialog')?.open) $('onlineDialog').close();
     if($('createRoomDialog')?.open) $('createRoomDialog').close();
     if($('roomPassDialog')?.open) $('roomPassDialog').close();

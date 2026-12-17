@@ -101,7 +101,7 @@ const Museum=(()=>{
    const count=RoomSlots.count(current),loggedIn=bridge.isLoggedIn();
    const ready=loggedIn&&(bridge.hasPending()||count<RoomSlots.MAX&&current.money>=RoomSlots.COST);
    $('roomExpandBody').innerHTML='<header class="room-pick-title"><div><h2 id="roomExpandTitle">扩建收藏室</h2><p>已开放 '+count+' / 16 位 · 金币 '+money(current.money)+'</p></div><button type="button" class="room-expand-close" data-mu="room-expand-close">关闭</button></header>'+
-     '<div class="room-expand-options">'+RoomSlots.wings.map((w,i)=>'<section style="--tone:'+w.accent+'"><div><strong>'+w.name+'</strong><small>'+w.tag+' · '+RoomSlots.wingSlots(current,i).length+' 位</small></div><button type="button" data-mu="room-buy" data-pos="'+i+'" aria-label="'+w.name+'：花费100万加一个展位" '+(ready?'':'disabled')+'>100 万 / ＋1 位</button></section>').join('')+'</div>';
+     '<div class="room-expand-options">'+RoomSlots.order.map(i=>{const w=RoomSlots.wings[i];return '<section style="--tone:'+w.accent+'"><div><strong>'+w.name+'</strong><small>'+w.tag+' · '+RoomSlots.wingSlots(current,i).length+' 位</small></div><button type="button" data-mu="room-buy" data-pos="'+i+'" aria-label="'+w.name+'：花费100万加一个展位" '+(ready?'':'disabled')+'>100 万 / ＋1 位</button></section>';}).join('')+'</div>';
    $('roomExpandNote').textContent=!loggedIn?'请先登录，扩建才会保存到账号。':ready?'':count>=RoomSlots.MAX?'已达到十六个展位的上限。':'金币不足 100 万。';
  }
  function openRoomItem(n){
@@ -177,12 +177,10 @@ const Museum=(()=>{
      roomReturn=result.slot;
      $('roomExpand').close();
      RoomView.reveal(current,result.slot);draw();
-     $('muContent').querySelector('[data-slot="'+result.slot+'"]')?.focus({preventScroll:true});
+     const added=$('muContent').querySelector('[data-slot="'+result.slot+'"]');
+     (added?.closest('.room-stage')||added)?.scrollIntoView({block:'nearest'});
+     added?.focus({preventScroll:true});
      break;
-   }
-   case 'room-layer':{
-     RoomView.changeLayer(current,+b.dataset.pos,+b.dataset.layer);draw();
-     $('muContent').querySelector('[data-mu=room-layer][data-pos="'+b.dataset.pos+'"][data-layer="'+b.dataset.layer+'"]')?.focus({preventScroll:true});break;
    }
    case 'room-style':RoomView.toggle();draw();$('muContent').querySelector('[data-mu=room-style]')?.focus();break;
    case 'room-focus':RoomView.camera(+b.dataset.pos);break;

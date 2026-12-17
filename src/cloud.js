@@ -38,7 +38,7 @@ const Cloud = (() => {
 
   async function req(path, opts = {}) {
     const base = cleanUrl(cfg.apiUrl || DEFAULT_API_URL);
-    if (!base) throw new Error('请先填写 Cloudflare Worker 网址');
+    if (!base) throw new Error('请在连接设置中填写存档服务地址');
     const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
     if (cfg.token && !opts.public) headers['Authorization'] = 'Bearer ' + cfg.token;
 
@@ -53,14 +53,18 @@ const Cloud = (() => {
       });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data || data.ok === false) {
-        const err = new Error((data && data.error) || `请求失败 (${res.status})`);
+        const msg = String(data?.error || '');
+        const err = new Error(/\b(?:Cloudflare|Workers?|D1|CF)\b/i.test(msg)
+          ? `云存档暂不可用（${res.status}），请稍后重试或联系管理员`
+          : (msg || `请求失败 (${res.status})`));
         err.status = res.status;
         throw err;
       }
       lastError = '';
       return data;
     } catch (err) {
-      if (err.name === 'AbortError') throw new Error('连接云端超时，请检查 Worker 地址或网络');
+      if (err.name === 'AbortError') throw new Error('连接超时，请检查网络或存档服务地址');
+      if (err instanceof TypeError && /fetch|network/i.test(err.message)) throw new Error('无法连接云端，请检查网络后重试');
       throw err;
     } finally {
       clearTimeout(timer);

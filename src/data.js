@@ -2,6 +2,14 @@
 const GAME_VERSION = '1.1.0';
 const SAVE_KEY = 'whale_extract_save_v1';
 
+// 大厅常驻公告与限时活动轮播分开。
+const LOBBY_BULLETIN = {
+  headline:'游客可试玩 20 分钟',notes:[
+    {title:'游客试玩',body:'只计实际对局时间，注册或登录后不限时。新账号从 ¥15,000 起步，不继承游客资产。'},
+    {title:'玩法与设置',body:'顶部可查看玩法，画质、声音和战斗按键收在「设置」。'},
+  ],
+};
+
 const RARITIES = {
   common:    { id: 'common',    name: '普通',     color: '#94a3b8', bg: '#f1f5f9', border: '#cbd5e1', glow: 'rgba(148,163,184,0.35)', inspectTime: 0.35, pitch: 380 },
   uncommon:  { id: 'uncommon',  name: '精良',     color: '#10b981', bg: '#ecfdf5', border: '#6ee7b7', glow: 'rgba(16,185,129,0.45)',  inspectTime: 0.45, pitch: 460 },

@@ -73,6 +73,7 @@
         <span class="pill pill-money">🪙 <span id="topMoney">¥0</span></span>
         <span class="pill">📦 仓库 <span id="topStashVal">¥0</span></span>
         <span class="pill">🏆 撤离 <span id="topExtracts">0/0</span></span>
+        <button type="button" id="eclipseMailButton" class="btn btn-sm" aria-haspopup="dialog" onclick="App.openEclipseMail()">✉ 邮箱</button>
         <button id="cloudTopBtn" class="btn btn-sm" onclick="App.setTab('cloud')">☁️ 未登录</button>
       </div>
       <div class="lobby-tools" aria-label="大厅选项">
@@ -297,6 +298,7 @@
     <!-- 底部武器信息 & 触屏/快捷技能盘 -->
     <div class="hud-bottom" id="hudBottom">
       <div class="hud-box weapon-hud" id="weaponHud">
+        <button type="button" id="raidEclipseFlare" hidden title="放置探潮灯（K）" onclick="RaidEngine.deployEclipseFlare()">探潮灯</button>
         <div>
           <div id="weaponHudText" style="font-size:13px;font-weight:900;">🫧 泡泡冲锋枪</div>
           <div style="display:flex;align-items:baseline;gap:8px;">
@@ -675,8 +677,17 @@
   </dialog>
   </div><!-- /#appRoot -->
 
+  <dialog id="eclipseMail" class="eclipse-mail" aria-labelledby="eclipseMailTitle">
+    <header><strong id="eclipseMailTitle">游戏邮箱</strong><form method="dialog"><button class="btn btn-sm">关闭</button></form></header>
+    <p id="eclipseMailText" aria-live="polite">正在加载…</p>
+    <button type="button" id="eclipseClaim" class="btn btn-sm btn-gold" onclick="App.claimEclipse()" hidden>领取 30 张专用券</button>
+  </dialog>
+  <dialog id="eclipseDialog" aria-label="深海日蚀卡池">
+    <header><strong>深海日蚀</strong><button type="button" class="btn btn-sm" onclick="App.closeEclipse()">返回大厅</button></header>
+    <iframe id="eclipseFrame" title="深海日蚀卡池与试射场" sandbox="allow-scripts"></iframe>
+  </dialog>
   <script>
-/*__INLINE_JS__*/
+    /*__INLINE_JS__*/
   </script>
 </body>
 </html>

@@ -17,10 +17,10 @@ const MapLabels=(()=>{
  function clear(){if(root&&visible){root.hidden=true;visible=0;}}
  function draw(m,id,f,view){
   root??=document.getElementById('mapLabels');if(!root)return;
-  const {l,t,w,h,dx,dy}=view;
+  const {l,t,w,h,dx,dy,zoom=1}=view;
   const picked=[];
   for(const a of get(m,id,f)){
-   const X=a.x-l+dx,Y=a.y-t+dy;
+   const X=(a.x-l+dx)*zoom,Y=(a.y-t+dy)*zoom;
    if(X<-10||X>w+10||Y<17||Y>h-16)continue;
    const safeW=Math.min(w-20,a.t.length*13+24),x=Math.round(Math.max(safeW/2+4,Math.min(w-safeW/2-4,X))),y=Math.round(Y);
    if(picked.some(z=>Math.abs(z.y-y)<22&&Math.abs(z.x-x)<(z.safeW+safeW)*.53))continue;

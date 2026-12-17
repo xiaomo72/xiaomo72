@@ -133,6 +133,18 @@ const Cloud = (() => {
     writing=task.catch(()=>{});
     return task;
   }
+  function eclipseAction(action,body={}){
+    const account=cfg.username, api=cfg.apiUrl, token=cfg.token;
+    const task=writing.then(async()=>{
+      if(!token||cfg.token!==token||cfg.username!==account||cfg.apiUrl!==api)throw Error('云档账户已切换');
+      const result=await req('/api/eclipse/'+action,{method:'POST',body});
+      if(cfg.token!==token||cfg.apiUrl!==api||cfg.username!==account)throw Error('云档账户已切换');
+      if(result.updatedAt){cfg.lastSyncAt=result.updatedAt;persistCfg();}
+      return result;
+    });
+    writing=task.catch(()=>{});
+    return task;
+  }
   async function pullSave() {
     if (!cfg.token) throw new Error('请先登录云端账号');
     const res = await req('/api/load');
@@ -225,7 +237,7 @@ const Cloud = (() => {
     checkHealth,
     auth,
     pushSave,
-    redeemCornCash,
+    redeemCornCash,eclipseAction,eclipseStatus:()=>req('/api/eclipse/status'),
     pullSave,
     fetchLeaderboard,
     fetchLeaderboardPage,

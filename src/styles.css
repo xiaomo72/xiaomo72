@@ -3563,3 +3563,19 @@ body.compact-landscape #seaToggle span{display:none}
 .moonsea #lobbyView .trial-strip.urgent strong{color:#ffdf88!important}
 .moonsea #bagModal .loot-tile{color:#182442}
 .moonsea #lobbyView .loot-tile:not(.legend,.mythic,.prismatic){color:#182442}
+#eclipseDialog,.eclipse-mail{border:1px solid #967d66;background:#111629;color:#f5e5cb;border-radius:16px;padding:12px;width:min(94vw,920px);max-width:94vw}
+.eclipse-mail{width:min(92vw,460px)}
+#eclipseDialog::backdrop,.eclipse-mail::backdrop{background:#020813dd}
+#eclipseDialog header,.eclipse-mail header,.eclipse-weapon{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px}
+#eclipseFrame{width:100%;height:min(76dvh,860px);border:0;border-radius:10px;color-scheme:dark;background:#111629;display:block}
+.eclipse-weapon{margin:8px 0;padding:12px;border:1px solid #7d747d;border-radius:12px}
+.eclipse-weapon:has(summary){display:block}
+.eclipse-banner{width:100%;min-height:136px;position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;text-align:left;padding:16px 21px;background:#09182e;color:#ffe3af;border:1px solid #b88d67;border-radius:16px;cursor:pointer;margin-bottom:12px}
+.eclipse-banner img{position:absolute;inset:0 0 0 auto;width:70%;height:100%;object-fit:cover;object-position:center 45%;z-index:-2}
+.eclipse-banner:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#09182e 31%,#09182e70 63%,#09182e00);z-index:-1}
+.eclipse-banner strong{display:block;font-size:clamp(22px,6vw,38px);margin:.12em 0}
+.eclipse-banner em{font-style:normal;font-weight:850;font-size:14px}
+.eclipse-banner[hidden],#eclipseClaim[hidden]{display:none}
+#eventRail[data-event=eclipse] .event-emblem{background:radial-gradient(circle,#0a1428 46%,#fedc91 52%,#f4b86270 55%,transparent 65%)}
+#raidEclipseFlare{min-height:33px;padding:3px 8px;border:1px solid #8be5d5;border-radius:8px;background:#133c51ed;color:#d6fff1;font-size:11px;font-weight:800;white-space:nowrap}
+#raidEclipseFlare[hidden]{display:none!important}

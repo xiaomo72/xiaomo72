@@ -628,6 +628,39 @@ const Art = (() => {
   const eyeMarks=typeof Path2D==='undefined'?{}:Object.fromEntries(Object.values(poses).map(a=>[a[8],new Path2D(pupil(a[8]))]));
 
   // Both hands and the prop share a local frame, even when the player turns.
+  function drawEclipseHeld(ctx,tier,time,still){
+    const t=still?0:time;
+    const ink='#14182e', trim='#eac187';
+    ctx.save();ctx.lineWidth=1.15;ctx.strokeStyle=ink;ctx.lineJoin=ctx.lineCap='round';
+    if(tier===4){
+      ctx.save();ctx.translate(12,0);ctx.rotate(t*.7);
+      ctx.fillStyle='#111229';ctx.strokeStyle='#a58483';ctx.lineWidth=.65;
+      ctx.beginPath();ctx.arc(0,0,11.2,0,Math.PI*2);ctx.fill();ctx.stroke();
+      for(let i=0;i<4;i++){ctx.rotate(Math.PI*.5);ctx.fillStyle='#f1c882';ctx.fill(new Path2D('M-2-13Q4-13 8-9L6-9Q2-10-2-10Z'));}
+      ctx.restore();
+    }
+    for(const side of [-1,1]){
+      ctx.save();ctx.scale(1,side);
+      const wing=new Path2D('M3-4Q8-7 14-12L20-5Z');
+      ctx.fillStyle='#303e70';ctx.fill(wing);ctx.strokeStyle=trim;ctx.lineWidth=.8;ctx.stroke(wing);
+      if(tier>=2){
+        ctx.strokeStyle='#8fe8ff';ctx.lineWidth=.72;ctx.stroke(new Path2D('M6-5Q11-7 14-10L17-5'));
+        ctx.fillStyle='#c5f5ff';ctx.beginPath();ctx.arc(12.7+.8*Math.sin(t*4),-8,1,0,Math.PI*2);ctx.fill();
+      }
+      ctx.restore();
+    }
+    const hull=ctx.createLinearGradient(0,-5,8,6);
+    hull.addColorStop(0,'#63859e');hull.addColorStop(.35,'#314963');hull.addColorStop(.70,'#212541');hull.addColorStop(1,'#203a55');
+    ctx.strokeStyle=ink;ctx.lineWidth=1.2;roundRect(ctx,0,-5.5,28,11,4);ctx.fillStyle=hull;ctx.fill();ctx.stroke();
+    ctx.strokeStyle='#7894ae';ctx.lineWidth=.52;roundRect(ctx,.7,-4.8,26.4,9.6,3);ctx.stroke();
+    ctx.fillStyle='#2b526f';roundRect(ctx,12,-2.95,14.4,5.9,2);ctx.fill();
+    ctx.strokeStyle='#86f0ff';ctx.lineWidth=.62;ctx.stroke(new Path2D('M12.5 -1.1Q17-2.5 22-.9L25-1.3M12.8 1.3Q16 .45 20 1.25L25 1.1'));
+    ctx.beginPath();ctx.arc(7,0,4.25,0,Math.PI*2);ctx.fillStyle='#101329';ctx.fill();
+    ctx.beginPath();ctx.arc(7,0,3.82,-.8+t*.65,3.7+t*.65);ctx.strokeStyle='#ffdfa0';ctx.lineWidth=.83;ctx.stroke();
+    ctx.restore();
+  }
+
+  const eclipseMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
   function heldItem(ctx,p,s,time,m){
     const wDef=p.weapon,ink='#2b1e32',left=Math.cos(p.angle)<0;
     const dir=left?-1:1, recoil=p.recoil||0, dual=wDef.type==='DUAL';
@@ -821,6 +854,8 @@ const Art = (() => {
       ctx.fillStyle = '#fde047';
       roundRect(ctx, 18, -7.5, 5.5, 15, 2);
       ctx.fill(); ctx.stroke();
+    } else if(wDef.id==='celestial_rail'&&p.eclipseTier){
+      flashX=34;drawEclipseHeld(ctx,p.eclipseTier,time,document.body.classList.contains('perf-low')||eclipseMotion?.matches);
     } else if (wDef.type === 'OMEGA') {
       // 苍穹鲸皇·终焉星炮：金翼白金圣炮 + 旋转苍穹星核！
 

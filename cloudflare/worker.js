@@ -638,8 +638,131 @@ async function redeemCornCash(request,db){
 }
 
 // Admin authority is never derived from game data or a client-supplied name.
+// A release is inactive unless its start is explicitly configured on the cloud Worker.
+const ECLIPSE_POOL_ID='deep-sea-eclipse-01';
+const ECLIPSE_DURATION=72*60*60*1000;
+const ECLIPSE_TICKET_GRANT=30;
+const ECLIPSE_PRICE=100000;
+function eclipseSchedule(env,now=Date.now()){
+  const raw=env.ECLIPSE_START_UTC;
+  const start=typeof raw==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(raw)?Date.parse(raw):NaN;
+  const configured=Number.isFinite(start);
+  return {poolId:ECLIPSE_POOL_ID,serverNow:now,start:configured?start:null,end:configured?start+ECLIPSE_DURATION:null,
+    open:configured&&now>=start&&now<start+ECLIPSE_DURATION};
+}
+let eclipseSchema;
+function ensureEclipse(db){
+  return eclipseSchema??=(async()=>{
+    const has=async()=>((await db.prepare('PRAGMA table_info(players)').all()).results||[]).some(c=>c.name==='eclipse_ledger');
+    if(!await has()){
+      try{await db.prepare('ALTER TABLE players ADD COLUMN eclipse_ledger TEXT').run();}
+      catch(e){if(!await has())throw e;}
+    }
+  })().catch(e=>{eclipseSchema=null;throw e;});
+}
+function eclipseLedger(raw){
+  if(raw===null)return {claimed:false,tickets:0,copies:0,pity:0,equipped:false,receipts:{}};
+  const l=JSON.parse(raw);
+  if(l.id!==ECLIPSE_POOL_ID)throw Error('Invalid Eclipse ledger');
+  return l;
+}
+const eclipseRand=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
+const ECLIPSE_WHITE=[
+  {id:'tide_glass',name:'磨花的潜水徽章',icon:'🫧',value:160,rarity:'common'},
+  {id:'silt_ring',name:'裂纹寄居蟹壳',icon:'⭕',value:220,rarity:'common'},
+  {id:'shell_stub',name:'褪色船票',icon:'🐚',value:120,rarity:'common'}
+];
+function eclipseRoll(l,save,count,allowCoins){
+  const results=[];
+  let spentTickets=0,spentCoins=0;
+  for(let i=0;i<count&&l.copies<4;i++){
+    if(l.tickets>0){l.tickets--;spentTickets++;}
+    else if(allowCoins&&save.money>=ECLIPSE_PRICE){save.money-=ECLIPSE_PRICE;spentCoins+=ECLIPSE_PRICE;}
+    else break;
+    l.pity++;
+    if(l.pity>=400||eclipseRand()<.004){
+      results.push({type:'skin',copies:++l.copies,guaranteed:l.pity>=400});
+      l.pity=0;break;
+    }
+    const r=eclipseRand();
+    if(r<.64){
+      const loot=ECLIPSE_WHITE[Math.floor(eclipseRand()*ECLIPSE_WHITE.length)];
+      save.stash.push({...loot,uid:'eclipse_'+randomHex(16)});
+      results.push({type:'collectible',id:loot.id});
+    } else {
+      const key=r>=.94?'lamp':eclipseRand()<.5?'gel':'foam';
+      if(key==='lamp')save.eclipseSupplies.lamp=(save.eclipseSupplies.lamp||0)+1;
+      else{save.medicines={...save.medicines};save.medicines[key]=(save.medicines[key]||0)+1;}
+      results.push({type:'supply',id:key});
+    }
+  }
+  return {results,spentTickets,spentCoins};
+}
+async function eclipseRequest(request,env,action){
+  const at=Date.now(),schedule=eclipseSchedule(env,at);
+  const token=request.headers.get('Authorization')?.match(/^Bearer (\S+)$/)?.[1];
+  const noStore=(data,status=200)=>{const res=jsonRes(data,status);res.headers.set('Cache-Control','private, no-store');return res;};
+  if(action==='status'&&!token)return noStore({ok:true,...schedule,authenticated:false});
+  if(!token)return noStore({ok:false,error:'请先登录游戏账号。'},401);
+  if(schedule.start===null)return noStore({ok:true,...schedule,authenticated:true});
+  await ensureEclipse(env.DB);
+  const get=()=>env.DB.prepare('SELECT username, updated_at, save_json, eclipse_ledger FROM players WHERE token=?').bind(token).first();
+  const row=await get();if(!row)return noStore({ok:false,error:'登录已失效，请重新登录。'},401);
+  const ledger=eclipseLedger(row.eclipse_ledger);
+  const state=(l,clock=schedule)=>({...clock,authenticated:true,
+    mail:clock.open&&!l.claimed?'unclaimed':l.claimed?'claimed':'unavailable',
+    tickets:clock.open?l.tickets:0,copies:l.copies,pity:clock.open?l.pity:0,equipped:l.equipped});
+  if(action==='status')return noStore({ok:true,...state(ledger)});
+  if(guardActive(env)&&await frozen(env.DB,row.username))return blocked();
+  const body=action==='claim'?{}:await request.json().catch(()=>null);
+  if(!body||body.poolId!==ECLIPSE_POOL_ID&&action!=='claim')return noStore({ok:false,error:'抽奖池不匹配。'},400);
+  if(action==='draw'&&(!/^[0-9a-f-]{36}$/.test(body.requestId)||![1,10].includes(body.count)))return noStore({ok:false,error:'抽取请求无效。'},400);
+  if(action==='wear'&&typeof body.equipped!=='boolean')return noStore({ok:false,error:'外观状态无效。'},400);
+  const replayKey=action==='draw'?body.requestId:null;
+  if(replayKey&&Object.hasOwn(ledger.receipts,replayKey)){
+    return noStore({ok:true,...state(ledger),draw:ledger.receipts[replayKey],replayed:true,saveData:JSON.parse(row.save_json),updatedAt:row.updated_at});
+  }
+  if(!schedule.open&&action!=='wear'&&action!=='redeem')return noStore({ok:false,error:'活动尚未开启或已经结束。'},403);
+  if(action==='claim'&&ledger.claimed)return noStore({ok:true,...state(ledger),replayed:true});
+  const base=JSON.parse(row.save_json);
+  const l={...ledger,id:ECLIPSE_POOL_ID};
+  let changed,draw;
+  if(action==='claim'){
+    l.claimed=true;l.tickets=ECLIPSE_TICKET_GRANT;
+  }else if(action==='wear'){
+    if(body.equipped&&!l.copies)return noStore({ok:false,error:'尚未获得深海日蚀。'},409);
+    l.equipped=body.equipped;
+  }else{
+    if(body.expectedUpdatedAt!==row.updated_at)return noStore({ok:false,error:'云档刚刚更新，请重新同步。'},409);
+    if(!Number.isSafeInteger(base.money)||base.money<0||!Array.isArray(base.stash))return noStore({ok:false,error:'云档格式异常，未扣券。'},409);
+    base.eclipseSupplies={...(base.eclipseSupplies||{})};
+    if(action==='redeem'){
+      if((base.eclipseSupplies.lamp||0)<3)return noStore({ok:false,error:'夜光鱼灯不足三盏。'},409);
+      base.eclipseSupplies.lamp-=3;base.eclipseSupplies.flare=(base.eclipseSupplies.flare||0)+1;
+    }else draw=eclipseRoll(l,base,body.count,body.allowCoins===true);
+    if(action==='draw'&&!draw.results.length)return noStore({ok:false,error:l.copies===4?'外观已满命。':'专用券和金币不足。'},409);
+    l.receipts[replayKey]=draw;
+    // At most 1,600 draws per account (400 pity × 4); receipts stay replayable for the entire event.
+    const save=JSON.stringify(base),st=extractStats(base);
+    if(save.length>300000)return noStore({ok:false,error:'仓库容量不足，未扣券。'},409);
+    if(action==='draw'&&!eclipseSchedule(env).open)return noStore({ok:false,error:'活动已经结束。'},403);
+    changed=await env.DB.prepare('UPDATE players SET eclipse_ledger=?,save_json=?,money=?,stash_value=?,total_wealth=?,updated_at=MAX(?,updated_at+1) WHERE token=? AND updated_at=? AND eclipse_ledger IS ? RETURNING updated_at').bind(JSON.stringify(l),save,st.money,st.stashValue,st.totalWealth,Date.now(),token,row.updated_at,row.eclipse_ledger).first();
+    if(!changed)return noStore({ok:false,error:'云档刚刚更新，未重复扣券。'},409);
+    boardCache.clear();
+    return noStore({ok:true,...state(l,eclipseSchedule(env)),draw,saveData:base,updatedAt:changed.updated_at});
+  }
+  if(action==='claim'&&!eclipseSchedule(env).open)return noStore({ok:false,error:'活动已经结束。'},403);
+  changed=await env.DB.prepare('UPDATE players SET eclipse_ledger=? WHERE token=? AND eclipse_ledger IS ? RETURNING username').bind(JSON.stringify(l),token,row.eclipse_ledger).first();
+  if(!changed){
+    const latest=await get(), saved=latest&&eclipseLedger(latest.eclipse_ledger);
+    if(action==='claim'&&saved?.claimed)return noStore({ok:true,...state(saved,eclipseSchedule(env)),replayed:true});
+    return noStore({ok:false,error:'资料刚刚更新，请重试。'},409);
+  }
+  return noStore({ok:true,...state(l,eclipseSchedule(env))});
+}
+
 const OWNER='222';
-const basePrices=Object.freeze({"whale_tiara":28320000,"whale_song":28320000,"dried_fish":1600,"shell_btn":2100,"sea_bolt":2400,"bubble_soda":2800,"tape_blue":3200,"drift_bottle":2600,"whale_cookie":5800,"coral_shard":7200,"compass_mini":8400,"battery_pack":9200,"maid_ribbon":7800,"sonar_chip":10500,"pearl_orb":19500,"whale_plush":24000,"crystal_lens":27500,"dive_watch":31000,"starfish_brooch":22500,"data_disk":34000,"aurora_prism":62000,"whale_musicbox":74000,"spade_charm":82000,"abyss_core":95000,"pearl_tiara":88000,"gold_whale":185000,"whale_figure":230000,"leviathan_eye":268000,"gold_compass":215000,"heart_of_whale":580000,"star_crown":660000,"eternal_pocket":790000,"azure_teardrop":980000,"open_weights":1280000,"corn_cob":1000,"songfish":1000});
+const basePrices=Object.freeze({tide_glass:160,silt_ring:220,shell_stub:120,"whale_tiara":28320000,"whale_song":28320000,"dried_fish":1600,"shell_btn":2100,"sea_bolt":2400,"bubble_soda":2800,"tape_blue":3200,"drift_bottle":2600,"whale_cookie":5800,"coral_shard":7200,"compass_mini":8400,"battery_pack":9200,"maid_ribbon":7800,"sonar_chip":10500,"pearl_orb":19500,"whale_plush":24000,"crystal_lens":27500,"dive_watch":31000,"starfish_brooch":22500,"data_disk":34000,"aurora_prism":62000,"whale_musicbox":74000,"spade_charm":82000,"abyss_core":95000,"pearl_tiara":88000,"gold_whale":185000,"whale_figure":230000,"leviathan_eye":268000,"gold_compass":215000,"heart_of_whale":580000,"star_crown":660000,"eternal_pocket":790000,"azure_teardrop":980000,"open_weights":1280000,"corn_cob":1000,"songfish":1000});
 const boardCache=new Map();
 const guardActive=env=>env.GAME_GUARD==='true';
 const blocked=()=>jsonRes({ok:false,error:'账号云端写入已冻结，请联系管理员。'},423);
@@ -655,7 +778,7 @@ async function frozen(db,user){
 }
 async function throttle(request,env,path){
   const ip=request.headers.get('CF-Connecting-IP')||'unknown';
-  const bucket=path==='/api/auth'?'AUTH_LIMIT':path==='/api/save'||path==='/api/corn/redeem'?'WRITE_LIMIT':'READ_LIMIT';
+  const bucket=path==='/api/auth'?'AUTH_LIMIT':path==='/api/save'||path==='/api/corn/redeem'||path.startsWith('/api/eclipse/')&&request.method==='POST'?'WRITE_LIMIT':'READ_LIMIT';
   const limit=env[bucket];
   if(!limit)return jsonRes({ok:false,error:'请求保护尚未就绪'},503);
   const check=await limit.limit({key:ip});
@@ -703,6 +826,7 @@ function validSave(save,previous){
   const raids=(stats.raids||0)-(previous.stats?.raids||0);
   const wealth=extractStats(save).totalWealth,old=extractStats(previous);
   let fish=0;
+  if(added.some(it=>ECLIPSE_WHITE.some(item=>item.id===it.id)))return false;
   if(!raids){
     if(added.some(it=>it.id!=='songfish'||!it.uid.startsWith('cat_')))return false;
     fish=added.length;
@@ -771,7 +895,8 @@ export default {
         ok: true,
         service: '鲸渊搜打撤 Cloud API',
         protection:guarded?'phase1':'off',
-        release: 'cloud-save-r20261216-3-corn-weekly',
+        release: 'cloud-save-r20261218-eclipse',
+        eclipse: eclipseSchedule(env),
         serverNow: Date.now(),
         cornEvent: cornExchangeWindow(Date.now()),
         dbBound: !!env.DB,
@@ -787,6 +912,12 @@ export default {
 
     try {
       await ensureSchema(env.DB);
+
+      if(request.method==='GET'&&path==='/api/eclipse/status')return await eclipseRequest(request,env,'status');
+      if(request.method==='POST'&&path==='/api/eclipse/claim')return await eclipseRequest(request,env,'claim');
+      if(request.method==='POST'&&path==='/api/eclipse/draw')return await eclipseRequest(request,env,'draw');
+      if(request.method==='POST'&&path==='/api/eclipse/redeem')return await eclipseRequest(request,env,'redeem');
+      if(request.method==='POST'&&path==='/api/eclipse/wear')return await eclipseRequest(request,env,'wear');
 
       // 只公开仓库中明确上架的实物，不公开仓库其余内容和图鉴。
       if (request.method==='GET' && path==='/api/gallery') {
@@ -1009,6 +1140,16 @@ export default {
           if(body.expectedUpdatedAt!==player.updated_at)return jsonRes({ok:false,error:'云档已更新，请先拉取'},409);
           if(!validSave(incoming,JSON.parse(player.save_json))){console.warn('guard.save.rejected');return jsonRes({ok:false,error:'资产或战绩未通过核对，云档未覆盖。请保留本地备份。'},422);}
         }
+        // Eclipse mail/copies/tickets live in eclipse_ledger, never in a save upload.
+        delete incoming.eclipseTickets;
+        delete incoming.eclipseCopies;
+        delete incoming.eclipseEquipped;
+        if(Object.hasOwn(JSON.parse(player.save_json),'eclipseSupplies')){
+          const stock=JSON.parse(player.save_json).eclipseSupplies;
+          const flare=incoming.eclipseSupplies?.flare;
+          incoming.eclipseSupplies={...stock};
+          if(Number.isSafeInteger(flare)&&flare>=0&&flare<=(stock.flare||0))incoming.eclipseSupplies.flare=flare;
+        }else delete incoming.eclipseSupplies;
         const saveJson = JSON.stringify(incoming);
         if (saveJson.length > 300000) {
           return jsonRes({ ok: false, error: '存档体积超出限制' }, 413);

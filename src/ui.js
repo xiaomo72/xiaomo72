@@ -3026,10 +3026,10 @@ const App = (() => {
 
     // 附近有箱子时高亮搜刮按钮
     const interBtn = $('interactBtn');
-    interBtn.classList.toggle('interact', h.canInteract && !h.unlocking);
+    interBtn.classList.toggle('interact', (h.canInteract||h.canWingTouch) && !h.unlocking);
     interBtn.classList.toggle('unlocking', !!h.unlocking);
     interBtn.style.setProperty('--unlock', (h.unlockRatio * 360) + 'deg');
-    setText($('interactBtnLabel'), h.unlocking ? `${h.unlockLeft}s` : h.locked ? '按住3s' : h.canInteract ? '搜刮!' : '搜刮');
+    setText($('interactBtnLabel'), h.unlocking ? `${h.unlockLeft}s` : h.locked ? '按住3s' : h.canInteract ? '搜刮!' : h.canWingTouch ? '触碰' : '搜刮');
 
     setText($('autoAimBtn'), h.autoAim ? '🎯锁敌:开' : '🎯锁敌:关');
 
@@ -3360,6 +3360,12 @@ const App = (() => {
       }
     }
     renderLobby();
+  }
+
+  function toggleRaidView(){
+    const wide=RaidEngine.toggleWideView(),btn=$('raidViewBtn');
+    btn.textContent=wide?'视野：宽':'视野：标准';
+    btn.setAttribute('aria-pressed',String(wide));
   }
 
   let landscapeWanted = false;
@@ -4410,7 +4416,7 @@ const App = (() => {
   }
 
   return {
-    init,redeemEclipseLamp,openEclipseMail,claimEclipse,openEclipse,closeEclipse,wearEclipse,
+    init,toggleRaidView,redeemEclipseLamp,openEclipseMail,claimEclipse,openEclipse,closeEclipse,wearEclipse,
     setTab,
     selectMap,
     selectDifficulty,

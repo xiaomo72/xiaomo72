@@ -86,7 +86,7 @@ const MapAtelier=(()=>{
   c.restore();
  }
  function patch(c,m,i,night){
-  const k=skins[i],W=m.W,H=m.H,x=W/2,y=H/2;
+  const k=skins[i],W=m.W,H=m.H,x=(i===1&&m.wing?.center?m.coreW:W)/2,y=H/2;
   c.lineCap='round';c.lineJoin='round';
   const g=c.createLinearGradient(0,H, W*.8,0);
   g.addColorStop(0,night?k.night:k.base);g.addColorStop(1,night?i===0?'#2b6065':i===1?'#344459':'#1c2541':i===0?'#e9f1d7':i===1?'#bccad6':'#424f71');

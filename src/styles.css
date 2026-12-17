@@ -764,6 +764,8 @@ body.compact-landscape .diff-card {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
   pointer-events: auto;
 }
+#raidViewBtn { min-height:36px; font-size:12px; pointer-events:auto; }
+body.compact-landscape #raidViewBtn { position:absolute; top:0; right:112px; }
 .mini-actions {
   display: flex;
   gap: 5px;

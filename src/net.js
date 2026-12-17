@@ -1069,6 +1069,7 @@ const Net = (() => {
   return {
     myId,
     get myName() { return myName; },
+    roomAuthority: () => hostId,
     setName,
     hashPassword,
     verifyRoomPassword,

@@ -1070,6 +1070,8 @@ const RaidEngine = (() => {
       diffDef,
       heroDef:activeSkin.id==='diva'?{...heroDef,skillName:'深海总谱',skillIcon:'♫'}:heroDef,
       map,
+      mapFeature:typeof MapEvents==='undefined'?null:MapEvents.create(mapDef.id,map,false),
+      mapSync:null,
       skinId: activeSkin.id,
       time: 0,
       timeLeft: mapDef.duration,
@@ -1165,6 +1167,18 @@ const RaidEngine = (() => {
       state.arena = createArena(state, config.roster, {damagePlayer,damageEnemy,moveWithSlide,
         getFlowStep,computeFlowField,hasLineOfSight,isConcealedFrom,spawnFloatText,onToast:callbacks.onToast});
     }
+    if(state.mapFeature&&mapDef.online&&typeof MapSync!=='undefined'&&typeof Net!=='undefined'){
+      const n=Net.getStatus(),a=state.arena;
+      const ids=a?(config.roster||[]).filter(id=>typeof id==='string'&&id.startsWith('wh_')):[n.myId,...n.peers.map(x=>x.id)];
+      const authority=()=>a?ids.find(id=>a.isLeader(id)):Net.roomAuthority();
+      const f=state;
+      f.mapSync=MapSync.create(f.mapFeature,n.myId,authority(),ids,{
+        now:()=>performance.now()/1000,authority,player:()=>f.player,
+        remote:id=>{if(a)return a.contact(id);const p=f.remotePlayers.get(id);return p&&performance.now()-p.lastSeen<1000?{x:p.tx,y:p.ty,hp:p.hp}:null;},
+        send:m=>Net.sendGame({...m,raidSeed:f.raidSeed})
+      });
+      if(!f.mapSync)f.mapFeature=null;
+    }
     // 绑定窗口尺寸与输入
     resizeCanvas();
     bindInputs();
@@ -1238,6 +1252,7 @@ const RaidEngine = (() => {
     if (k === 't' && !e.repeat) callbacks.onRepairArmor?.();
     if (k === 'e') triggerWhaleSkill();
     if (k === 'f' && !e.repeat) triggerInteract('key');
+    if (k === 'g' && !e.repeat) mapAction();
     if (k === 'tab' || k === 'b') {
       e.preventDefault();
       if (callbacks.onToggleBag) callbacks.onToggleBag();
@@ -1700,6 +1715,35 @@ const RaidEngine = (() => {
     }
   }
 
+  function mapFeatureView(){
+    if(!state?.mapFeature)return {active:false,t:0,hit:false};
+    return state.mapSync?MapSync.view(state.mapSync):{active:true,t:state.time,hit:true,waiting:''};
+  }
+  function mapEventAPI(){
+    const s=state,p=s.player;
+    return {beep:()=>SFX.sonar(),notice:(text,warn)=>callbacks.onToast?.(text,warn?'warn':'info',2350),
+      hurt:(dmg)=>damagePlayer(dmg,null),push:(x,y)=>moveWithSlide(p,x,y,s.map.walls),
+      teleport:z=>{
+        if(circleHitsWalls(z.x,z.y,p.radius+4,s.map.walls))return false;
+        p.x=z.x;p.y=z.y;p.vx=p.vy=0;p.dashTimer=0;
+        s.camera.x=z.x;s.camera.y=z.y;s.activeExtractZone=null;s.extractTimer=0;
+        s.navTimer=0;s.navPlayerCell=-1;return true;
+      }};
+  }
+  function mapAction(){
+    if(!state?.mapFeature||state.ended||state.unlock||state.openContainerId||!document.getElementById('bagModal').classList.contains('hidden'))return false;
+    const v=mapFeatureView();if(!v.active)return false;
+    let yes;
+    if(state.mapSync&&state.mapFeature.type==='pump'){
+      const act=MapEvents.action(state.mapFeature,v.t,state.player);
+      yes=act?MapSync.requestPump(state.mapSync,act.i):false;
+    }else{
+      yes=MapEvents.use(state.mapFeature,v.t,state.player,mapEventAPI());
+      if(yes&&state.mapSync)MapSync.gateVisual(state.mapSync);
+    }
+    if(yes)callbacks.onHUDUpdate?.(getHUDState());
+    return yes;
+  }
   function triggerInteract(source) {
     if (!state || state.ended) return;
     if (state.openContainerId) {
@@ -2325,6 +2369,7 @@ const RaidEngine = (() => {
     if (!running || !state || state.ended || !msg) return;
 
     if (msg.raidSeed !== state.raidSeed) return;
+    if(msg.t==='map_sync'){if(state.mapSync)MapSync.receive(state.mapSync,msg);return;}
     if(state.map.cornPlaza&&['corn_plaza_wave','world','pos'].includes(msg.t)&&Number.isFinite(msg.cornWaveAge)){
       const host=state.arena?state.arena.isLeader(msg.sid):Net.getStatus().hostId===msg.sid;
       if(host)startCornPlazaWave(msg.cornWaveAge);
@@ -2818,6 +2863,8 @@ const RaidEngine = (() => {
   function update(dt) {
     if (state.ended) return;
     state.time += dt;
+    if(state.mapSync)MapSync.tick(state.mapSync);
+    const mapEvent=mapFeatureView();
     respawnCorn();
     for(let j=(state.echoes?.length||0)-1;j>=0;j--){
       const v=state.echoes[j],e=v.target;
@@ -2907,11 +2954,17 @@ const RaidEngine = (() => {
       }
       const len = Math.hypot(mx, my);
       if (len > 1) { mx /= len; my /= len; }
-      p.vx = mx * baseSpeed;
-      p.vy = my * baseSpeed;
+      const [fx,fy]=mapEvent.active?MapEvents.boost(state.mapFeature,mapEvent.t,p,mx,my):[1,1];
+      p.vx = mx * baseSpeed * fx;
+      p.vy = my * baseSpeed * fy;
     }
 
     moveWithSlide(p, p.vx * dt, p.vy * dt, walls);
+    if(mapEvent.active){
+      if(state.mapFeature.type!=='train'||mapEvent.hit)MapEvents.tick(state.mapFeature,mapEvent.t,dt,p,mapEventAPI());
+      if(state.mapSync)MapSync.gateVisual(state.mapSync);
+      if(state.ended)return;
+    }
 
     // 技能持续领域与召唤物更新（霜龙核 / 星猫幻影分身 / 绯语真理穹顶）
     if (state.skillEntities && state.skillEntities.length) {
@@ -3793,10 +3846,16 @@ const RaidEngine = (() => {
     ctx.fillStyle = pal.floor;
     const fL = Math.max(0, vLeft - 16), fT = Math.max(0, vTop - 16);
     const fR = Math.min(state.map.W, vRight + 16), fB = Math.min(state.map.H, vBottom + 16);
-    if (fR > fL && fB > fT) ctx.fillRect(fL, fT, fR - fL, fB - fT);
+    const mapArt=typeof MapAtelier!=='undefined'&&MapAtelier.has(state.mapDef.id);
+    const frameBounds={l:fL,t:fT,r:fR,b:fB};
+    if (mapArt) {
+      MapAtelier.fringe(ctx,state.map,state.mapDef.id,night,vLeft,vTop,vRight,vBottom);
+      MapAtelier.layer(ctx,state.map,state.mapDef.id,night,frameBounds,'ground');
+    }
+    else if (fR > fL && fB > fT) ctx.fillRect(fL, fT, fR - fL, fB - fT);
 
     // 清新网格砖纹（仅绘制视野内线段）
-    if (perfMode !== 'low' || !state.mapDef.cornOnly) {
+    if (!mapArt && (perfMode !== 'low' || !state.mapDef.cornOnly)) {
       ctx.strokeStyle = pal.floorGrid;
       ctx.lineWidth = 1.5;
       const step = 64;
@@ -3813,12 +3872,12 @@ const RaidEngine = (() => {
     if(state.mapDef.cornOnly)Art.drawCornValleyFloor(ctx,state.map.W,state.map.H,state.time,state.cornPlazaAt!=null);
 
     // 只给地面着色，保留原有门洞、预警与战斗特效。
-    if (night) {
+    if (night && !mapArt) {
       ctx.fillStyle = state.mapDef.id === 'abyss_ruins' || state.mapDef.cornOnly ? '#10183555' : '#071b49b5';
       ctx.fillRect(fL,fT,fR-fL,fB-fT);
     }
     // 房间地板与动漫风房间地标文字（视口剔除）
-    for (const r of state.map.rooms) {
+    if (!mapArt) for (const r of state.map.rooms) {
       if (r.x + r.w < vLeft - 24 || r.x > vRight + 24 || r.y + r.h < vTop - 24 || r.y > vBottom + 24) continue;
       ctx.fillStyle = night ? '#305173' : pal.roomFloor;
       ctx.fillRect(r.x, r.y, r.w, r.h);
@@ -3851,7 +3910,7 @@ const RaidEngine = (() => {
     }
 
     // 地表卡通海洋装饰（流畅模式跳过零碎装饰，其余模式做视口剔除）
-    if (perfMode !== 'low') {
+    if (!mapArt && perfMode !== 'low') {
       for (const d of state.map.decors) {
         if (d.x < vLeft - 32 || d.x > vRight + 32 || d.y < vTop - 32 || d.y > vBottom + 32) continue;
         ctx.save();
@@ -3879,20 +3938,23 @@ const RaidEngine = (() => {
       }
     }
 
+    const event=mapFeatureView();
+    if(event.active)MapEvents.ground(ctx,state.mapFeature,event.t,frameBounds);
     // 撤离点（视口剔除）
     for (const z of state.map.extractZones) {
       const zr = z.radius + 45;
       if (z.x + zr < vLeft || z.x - zr > vRight || z.y + zr < vTop || z.y - zr > vBottom) continue;
       const ratio = state.activeExtractZone && state.activeExtractZone.id === z.id
         ? state.extractTimer / state.extractDuration : 0;
-      Art.drawExtractZone(ctx, z, state.time, ratio);
+      Art.drawExtractZone(ctx, z, state.time, ratio, !mapArt);
     }
 
     for(const e of state.enemies)if(e.cast&&e.hp>0&&(state.warnings||(state.mapDef.cornOnly&&e.cast.air)))paintCast(e.cast);
     for(const impact of state.impacts)paintCast(impact,true);
 
     // 建筑墙体与卡通集装箱掩体（带立体顶面 + 粗描边，视口剔除）
-    for (const w of state.map.walls) {
+    if (mapArt) MapAtelier.layer(ctx,state.map,state.mapDef.id,night,frameBounds,'geometry');
+    else for (const w of state.map.walls) {
       if (w.x + w.w + 10 < vLeft || w.x - 10 > vRight || w.y + w.h + 12 < vTop || w.y - 10 > vBottom) continue;
       // 投影
       ctx.fillStyle = 'rgba(15, 23, 42, 0.18)';
@@ -3909,6 +3971,7 @@ const RaidEngine = (() => {
       ctx.fillRect(w.x + 3, w.y + 3, Math.max(0, w.w - 6), Math.max(4, Math.min(12, w.h - 6)));
     }
 
+    if(event.active)MapEvents.objects(ctx,state.mapFeature,event.t,frameBounds);
     // 搜刮容器
     for (const c of state.map.containers) {
       const isNear = state.nearestContainer && state.nearestContainer.id === c.id;
@@ -4366,6 +4429,10 @@ const RaidEngine = (() => {
     }
 
     ctx.restore(); // end world transform
+    if(typeof MapLabels!=='undefined'){
+      if(mapArt)MapLabels.draw(state.map,state.mapDef.id,state.mapFeature,{l:vLeft,t:vTop,w:vw,h:vh,dx:shakeX,dy:shakeY});
+      else MapLabels.clear();
+    }
 
     // 屏幕边缘：最近撤离点方向指针
     drawExtractPointer(vw, vh);
@@ -4495,6 +4562,8 @@ const RaidEngine = (() => {
       for (const w of state.map.walls) miniCtx.fillRect(w.x * sx, w.y * sy, Math.max(1.5, w.w * sx), Math.max(1.5, w.h * sy));
     }
 
+    const event=mapFeatureView();
+    if(event.active)MapEvents.minimap(miniCtx,state.mapFeature,event.t,sx,sy);
     // 未开启的高级蓝鲸保险柜
     for (const c of state.map.containers) {
       const accent = CONTAINER_TYPES[c.type]?.accent;
@@ -4601,6 +4670,7 @@ const RaidEngine = (() => {
       locked: state.nearestContainer?.type === 'safe' && !state.nearestContainer.searched,
       canInteract: searchable(state.nearestContainer),
       nearestName: state.nearestContainer ? (CONTAINER_TYPES[state.nearestContainer.type]?.name || '容器') : '',
+      mapFeature:(()=>{const e=mapFeatureView();return e.active?MapEvents.hud(state.mapFeature,e.t,p):e.waiting?{line:e.waiting,warn:false,button:''}:null;})(),
       extracting: !!state.activeExtractZone,
       extractPct: state.extractTimer / state.extractDuration,
       extractLeft: Math.max(0, state.extractDuration - state.extractTimer).toFixed(1),
@@ -4632,6 +4702,7 @@ const RaidEngine = (() => {
     triggerHeal, useMedicine,
     triggerWhaleSkill,
     triggerInteract,
+    mapAction,
     closeOpenContainer,
     lootItemFromContainer,
     lootAllRevealed,

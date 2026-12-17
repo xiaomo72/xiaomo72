@@ -6,6 +6,7 @@
   <meta name="whale-build" content="moonsea-r20261217" />
   <meta name="collectibles-release" content="museum-r20261217" />
   <meta name="whale-action-release" content="whale-action-r20261217" />
+  <meta name="map-expedition-release" content="map-coordinator-r20261217" />
   <title>🐳 鲸渊行动</title>
   <meta name="theme-color" content="#103858">
   <script>
@@ -232,6 +233,9 @@
   <!-- ==================== 局内搜打撤战斗视图 ==================== -->
   <div id="raidView" class="hidden">
     <canvas id="gameCanvas"></canvas>
+    <div id="mapLabels" aria-hidden="true" hidden></div>
+    <div id="mapEventHUD" hidden></div>
+    <button type="button" id="mapActionBtn" hidden title="地图互动（G）" onclick="RaidEngine.mapAction()"></button>
 
     <!-- 顶部 HUD -->
     <div class="hud-top">

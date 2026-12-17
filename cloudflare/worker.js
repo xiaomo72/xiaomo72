@@ -761,6 +761,93 @@ async function eclipseRequest(request,env,action){
   return noStore({ok:true,...state(l,eclipseSchedule(env))});
 }
 
+// Collection room: paid entitlements are recorded by the server, never by the save uploader.
+const COLLECTION_REVISION='room-r20261218-1';
+const ROOM_BASE=6, ROOM_MAX=16, ROOM_PRICE=1000000;
+function roomLedger(save){
+  const src=save?.roomExpandLedger;
+  if(!Array.isArray(src))return [];
+  const seen=new Set();
+  return src.filter(r=>{
+    if(!r||typeof r.id!=='string'||!/^[-a-f0-9]{36}$/.test(r.id)||seen.has(r.id)||![0,1,2].includes(r.wing))return false;
+    seen.add(r.id);return true;
+  }).slice(0,ROOM_MAX-ROOM_BASE);
+}
+function normalizeRoomSave(incoming,prior){
+  const ledger=roomLedger(prior);
+  if(ledger.length||Object.hasOwn(prior,'roomExpandLedger')){
+    incoming.roomExpandLedger=ledger;
+    incoming.roomExtraWings=ledger.map(r=>r.wing);
+  }else{delete incoming.roomExpandLedger;delete incoming.roomExtraWings;}
+  if(!Array.isArray(incoming.stash))return;
+  const limit=ROOM_BASE+ledger.length;
+  const placed=new Map();
+  for(const it of incoming.stash){
+    if(!it||it.exhibited!==true)continue;
+    if(typeof it.uid!=='string'||placed.has(it.uid)||placed.size>=limit){delete it.exhibited;continue;}
+    placed.set(it.uid,it);
+  }
+  if(Array.isArray(incoming.roomLayout)){
+    const used=new Set();
+    incoming.roomLayout=Array.from({length:limit},(_,slot)=>{
+      const x=incoming.roomLayout[slot];
+      if(typeof x!=='string'||!placed.has(x)||used.has(x))return null;
+      used.add(x);return x;
+    });
+  }else delete incoming.roomLayout;
+}
+function publicCollectionItems(s){
+  const limit=ROOM_BASE+roomLedger(s).length;
+  const stash=Array.isArray(s?.stash)?s.stash:[];
+  const items=new Map();
+  for(const it of stash){
+    if(it?.exhibited===true&&typeof it.id==='string'&&typeof it.uid==='string'&&!items.has(it.uid)&&items.size<limit)items.set(it.uid,it);
+  }
+  const layout=Array.isArray(s?.roomLayout)?s.roomLayout:[];
+  const ordered=Array.from({length:limit},(_,i)=>{
+    const uid=layout[i],it=items.get(uid);if(it)items.delete(uid);return it??null;
+  });
+  for(const it of items.values()){const pos=ordered.indexOf(null);if(pos>=0)ordered[pos]=it;}
+  return ordered.map(it=>it?{id:it.id,value:Math.max(0,Math.floor(Number(it.value)||0))}:null);
+}
+async function expandCollectionRoom(request,env){
+  const token=request.headers.get('Authorization')?.match(/^Bearer (\S+)$/)?.[1];
+  if(!token)return jsonRes({ok:false,error:'登录后才可扩建。'},401);
+  const body=await request.json().catch(()=>null);
+  if(!body||![0,1,2].includes(body.wing)||typeof body.requestId!=='string'||!/^[-a-f0-9]{36}$/.test(body.requestId)){
+    return jsonRes({ok:false,error:'扩建请求无效。'},400);
+  }
+  const get=()=>env.DB.prepare('SELECT username,save_json,updated_at FROM players WHERE token=?').bind(token).first();
+  const row=await get();
+  if(!row)return jsonRes({ok:false,error:'登录已失效，请重新登录。'},401);
+  if(guardActive(env)&&await frozen(env.DB,row.username))return blocked();
+  const base=JSON.parse(row.save_json);
+  const ledger=roomLedger(base),saved=ledger.findIndex(r=>r.id===body.requestId);
+  const receipt=(r,s,slot,replayed)=>{const res=jsonRes({ok:true,saveData:s,updatedAt:r.updated_at,slot,replayed});res.headers.set('Cache-Control','private, no-store');return res;};
+  if(saved>=0){
+    if(ledger[saved].wing!==body.wing)return jsonRes({ok:false,error:'此请求已用于其他展区。'},409);
+    return receipt(row,base,ROOM_BASE+saved,true);
+  }
+  if(ledger.length>=ROOM_MAX-ROOM_BASE)return jsonRes({ok:false,error:'已达到 16 个展位的上限。'},409);
+  if(body.expectedUpdatedAt!==row.updated_at)return jsonRes({ok:false,error:'云档刚更新，未扣金币，请先拉取。'},409);
+  if(!Number.isSafeInteger(base?.money)||base.money<ROOM_PRICE)return jsonRes({ok:false,error:'金币不足 100 万。'},409);
+  const next={...base,money:base.money-ROOM_PRICE};
+  const paid={roomExpandLedger:[...ledger,{id:body.requestId,wing:body.wing}]};
+  normalizeRoomSave(next,paid);
+  const saveJson=JSON.stringify(next), st=extractStats(next);
+  if(saveJson.length>300000||!Number.isSafeInteger(st.totalWealth))return jsonRes({ok:false,error:'存档过大或金额异常，未扣费。'},409);
+  const change=await env.DB.prepare('UPDATE players SET save_json=?,money=?,total_wealth=?,stash_value=?,updated_at=MAX(?,updated_at+1) WHERE token=? AND updated_at=? AND save_json=? RETURNING updated_at')
+    .bind(saveJson,st.money,st.totalWealth,st.stashValue,Date.now(),token,row.updated_at,row.save_json).first();
+  if(change){boardCache.clear();return receipt(change,next,ROOM_BASE+ledger.length,false);}
+  const latest=await get();
+  if(latest){
+    const current=JSON.parse(latest.save_json),list=roomLedger(current);
+    const i=list.findIndex(x=>x.id===body.requestId&&x.wing===body.wing);
+    if(i>=0)return receipt(latest,current,ROOM_BASE+i,true);
+  }
+  return jsonRes({ok:false,error:'云档刚更新，未重复扣金币。'},409);
+}
+
 const OWNER='222';
 const basePrices=Object.freeze({tide_glass:160,silt_ring:220,shell_stub:120,"whale_tiara":28320000,"whale_song":28320000,"dried_fish":1600,"shell_btn":2100,"sea_bolt":2400,"bubble_soda":2800,"tape_blue":3200,"drift_bottle":2600,"whale_cookie":5800,"coral_shard":7200,"compass_mini":8400,"battery_pack":9200,"maid_ribbon":7800,"sonar_chip":10500,"pearl_orb":19500,"whale_plush":24000,"crystal_lens":27500,"dive_watch":31000,"starfish_brooch":22500,"data_disk":34000,"aurora_prism":62000,"whale_musicbox":74000,"spade_charm":82000,"abyss_core":95000,"pearl_tiara":88000,"gold_whale":185000,"whale_figure":230000,"leviathan_eye":268000,"gold_compass":215000,"heart_of_whale":580000,"star_crown":660000,"eternal_pocket":790000,"azure_teardrop":980000,"open_weights":1280000,"corn_cob":1000,"songfish":1000});
 const boardCache=new Map();
@@ -778,7 +865,7 @@ async function frozen(db,user){
 }
 async function throttle(request,env,path){
   const ip=request.headers.get('CF-Connecting-IP')||'unknown';
-  const bucket=path==='/api/auth'?'AUTH_LIMIT':path==='/api/save'||path==='/api/corn/redeem'||path.startsWith('/api/eclipse/')&&request.method==='POST'?'WRITE_LIMIT':'READ_LIMIT';
+  const bucket=path==='/api/auth'?'AUTH_LIMIT':path==='/api/save'||path==='/api/corn/redeem'||path==='/api/collection-room/expand'||path.startsWith('/api/eclipse/')&&request.method==='POST'?'WRITE_LIMIT':'READ_LIMIT';
   const limit=env[bucket];
   if(!limit)return jsonRes({ok:false,error:'请求保护尚未就绪'},503);
   const check=await limit.limit({key:ip});
@@ -897,6 +984,7 @@ export default {
         protection:guarded?'phase1':'off',
         release: 'cloud-save-r20261218-eclipse',
         eclipse: eclipseSchedule(env),
+        collectionRoom: COLLECTION_REVISION,
         serverNow: Date.now(),
         cornEvent: cornExchangeWindow(Date.now()),
         dbBound: !!env.DB,
@@ -919,6 +1007,8 @@ export default {
       if(request.method==='POST'&&path==='/api/eclipse/redeem')return await eclipseRequest(request,env,'redeem');
       if(request.method==='POST'&&path==='/api/eclipse/wear')return await eclipseRequest(request,env,'wear');
 
+      if(request.method==='POST'&&path==='/api/collection-room/expand')return await expandCollectionRoom(request,env);
+
       // 只公开仓库中明确上架的实物，不公开仓库其余内容和图鉴。
       if (request.method==='GET' && path==='/api/gallery') {
         const user=normalizeUsername(url.searchParams.get('user'));
@@ -926,9 +1016,8 @@ export default {
         const row=await env.DB.prepare('SELECT username, save_json FROM players WHERE username=?').bind(user).first();
         if (!row) return jsonRes({ok:false,error:'未找到藏家'},404);
         const s=JSON.parse(row.save_json);
-        const items=(Array.isArray(s.stash)?s.stash:[]).filter(it=>it?.exhibited===true && it.uid && typeof it.id==='string')
-          .slice(0,6).map(it=>({id:it.id,value:Math.max(0,Math.floor(Number(it.value)||0))}));
-        return jsonRes({ok:true,nickname:displayNickname(s.nickname,row.username),items});
+        const items=publicCollectionItems(s);
+        return jsonRes({ok:true,nickname:displayNickname(s.nickname,row.username),items:items.filter(Boolean),...(items.length>6||Array.isArray(s.roomLayout)?{slots:items}:{})});
       }
       if (path==='/api/arrivals') {
         const now=Date.now();
@@ -1150,6 +1239,7 @@ export default {
           incoming.eclipseSupplies={...stock};
           if(Number.isSafeInteger(flare)&&flare>=0&&flare<=(stock.flare||0))incoming.eclipseSupplies.flare=flare;
         }else delete incoming.eclipseSupplies;
+        normalizeRoomSave(incoming,JSON.parse(player.save_json));
         const saveJson = JSON.stringify(incoming);
         if (saveJson.length > 300000) {
           return jsonRes({ ok: false, error: '存档体积超出限制' }, 413);

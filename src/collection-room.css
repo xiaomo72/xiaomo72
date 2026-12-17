@@ -1,0 +1,103 @@
+/* The aquarium fits inside the existing collection route; no impact on raid HUD. */
+#museumScreen[data-room-mode=case],#museumScreen[data-room-mode=case] .mu-scroll{background:#071521;color:#ebf6fc}
+#museumScreen[data-room-mode=case] .mu-header{background:linear-gradient(102deg,#0a1624,#122e40 52%,#172234);box-shadow:none;border-bottom:1px solid #446778}
+#museumScreen[data-room-mode=case] .mu-brand span{color:#9dc7ce}
+#museumScreen[data-room-mode=case] .mu-dock{background:#0c1d2d;border-color:#293f54}
+#museumScreen[data-room-mode=case] .mu-modes{background:#071724;border:1px solid #263e51}
+#museumScreen[data-room-mode=case] .mu-modes button{color:#b5c8d6}
+#museumScreen[data-room-mode=case] .mu-modes small{color:#a9bfcf}
+#museumScreen[data-room-mode=case] .mu-modes button[aria-pressed=true]{background:#1e394c;color:#fff1cd;box-shadow:inset 0 -2px #dfb176}
+#museumScreen[data-room-mode=case] .mu-content{max-width:1240px}
+#museumScreen[data-room-mode=case] .mu-scroll{padding-top:8px}
+.room-shell{border:1px solid #274654;border-radius:15px;overflow:hidden;background:linear-gradient(130deg,#112638,#0d1929 82%);box-shadow:0 14px 35px #0004}
+.room-utility{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:58px;padding:8px 13px}
+.room-tally{display:flex;align-items:baseline;gap:7px;min-width:0;flex-wrap:wrap}
+.room-tally strong{color:#ffe2a8;font-weight:800;white-space:nowrap}
+.room-tally span,.room-bottom span{color:#a9bfce;font-size:11px}
+.room-tools{display:flex;gap:6px;flex:none}
+.mu-screen .room-tools button,.mu-screen .room-bottom button,.mu-screen .room-overview{border:1px solid #5c8391;background:#0e2839;color:#e4f5ff;min-height:40px;border-radius:8px;padding:4px 10px;font-size:12px;font-weight:720}
+.room-tools button[hidden]{display:none!important}
+.room-stage{position:relative;height:clamp(345px,55dvh,535px);overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 50% 55%,#173446,#071320 77%);touch-action:pan-y;border-block:1px solid #4e6677}
+.room-world{position:absolute;top:0;left:0;will-change:transform;transition:transform .45s cubic-bezier(.2,.75,.27,1),width .45s cubic-bezier(.2,.75,.27,1),height .45s cubic-bezier(.2,.75,.27,1);contain:layout style}
+.room-no-transition{transition:none!important}
+.room-scene,.room-dye{position:absolute;inset:0;pointer-events:none}
+.room-scene{background-image:var(--room-picture);background-size:100% 100%}
+.room-dye{background:linear-gradient(180deg,#01234210,transparent 40%,#0b14233d 88%,#040e1b9c);transition:background .25s}
+.room-stage[data-light=amber] .room-dye{background:linear-gradient(130deg,#da934c34,#a8783e38 72%,#25102157)}
+.room-stage[data-light=night] .room-dye{background:linear-gradient(130deg,#04133970,#050b2840 65%,#11173960)}
+.mu-screen .room-slot{color:#f4f9fb;min-width:0;border:0;display:grid;justify-items:center;text-align:center}
+.mu-screen .room-slot-inglass{position:absolute;left:var(--x);top:var(--y);width:10.4%;padding:0;z-index:1;transform:translate(-50%,-78%);transition:filter .18s;outline-offset:2px}
+.mu-screen .room-slot-inglass:focus-visible,.mu-screen .room-slot:focus-visible{outline:2px solid #fff0b1}
+.room-slot-art{position:relative;display:grid;place-items:center;isolation:isolate;width:78%;max-width:132px;aspect-ratio:1;border:1px solid color-mix(in srgb,var(--tone),transparent 54%);border-radius:10px;background:radial-gradient(ellipse at 50% 44%,#17283a6b,#081724bd);box-shadow:0 7px 14px #060e228c,inset 0 0 12px color-mix(in srgb,var(--tone),transparent 78%)}
+.room-slot.is-full .room-slot-art{border-color:color-mix(in srgb,var(--tone),transparent 18%);}
+.room-slot.grade-prismatic .room-slot-art{border-color:#bdd8ff;box-shadow:0 4px 23px #a3bafaab}
+.room-slot.grade-mythic .room-slot-art{border-color:#ff8ea4;box-shadow:0 5px 16px #dd596b90}
+.room-slot.grade-legend .room-slot-art{border-color:#ffcf83;box-shadow:0 7px 17px #ce8d5d77}
+.room-slot .room-slot-art>.loot-pic{display:block!important;height:94%!important;width:94%!important;margin:0!important;border-radius:8px!important;outline:0!important;box-shadow:none!important;outline-offset:0!important}
+.room-slot.is-empty .room-slot-art{width:min(58%,80px);border-style:dashed;background:#10253666;box-shadow:none}
+.room-plus{color:var(--tone);font-size:clamp(16px,3.8vw,30px);font-weight:400}
+.room-slot-label{display:block;line-height:1.2;max-width:100%;min-width:0;background:#071421ed;color:#e8f4fb;border:1px solid #547184;border-radius:6px;padding:3px 5px 4px;margin-top:3px;box-shadow:0 2px 6px #0007;}
+.room-slot-label small{display:block;color:var(--tone);font-size:clamp(8px,1.4vw,10px);font-weight:780}
+.room-slot-label b{display:block;font-size:clamp(8px,1.35vw,12px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.room-slot-label span{display:block;color:#a4b6c6;font-size:10px;margin-top:3px}
+.room-slot.is-empty b{color:#c3d0d7}
+.mu-screen .room-overview{position:absolute;right:9px;top:9px;z-index:3;background:#0a2133d9}
+.mu-screen .room-overview[aria-pressed=true]{border-color:#ead09c;color:#ffe5b4}
+.room-caption{position:absolute;left:10px;bottom:9px;z-index:2;background:#081524d9;color:#daeff7;border:1px solid #738b9bb0;border-radius:6px;padding:5px 10px;font-size:11px;pointer-events:none}
+.room-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:7px}
+.mu-screen .room-nav button{display:grid;grid-template-columns:10px 1fr;justify-items:start;align-items:center;text-align:left;color:#d5e6ee;border:1px solid #314f62;border-radius:8px;background:#102437;min-height:46px;padding:5px 8px;line-height:1.2;font-size:12px;font-weight:770;}
+.room-nav i{width:6px;height:6px;background:var(--tone);transform:rotate(45deg);grid-row:span 2;}
+.room-nav small{grid-column:2;color:#a9bdcc;font-size:10px;white-space:nowrap}
+.mu-screen .room-nav button[aria-pressed=true]{color:#ffe7bb;border-color:#c09d6a;background:#243745}
+.room-bottom{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 10px 9px}
+.mu-screen .room-bottom button{border-color:#d3ba86;color:#ffedc3;background:#2c2b37;}
+.room-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px}
+.room-list-wing{border:1px solid #354c60;border-radius:10px;padding:7px;background:#0b1a29;}
+.room-list-wing header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #344b5f;color:var(--tone);padding:4px 5px 7px;font-size:13px;}
+.room-list-wing header small{font-size:10px;}
+.room-list-wing>div{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding-top:6px}
+.mu-screen .room-slot-inlist{width:100%;padding:7px 3px}
+.room-slot-inlist .room-slot-art{width:min(88%,93px)}
+.room-slot-inlist .room-slot-label{border:0;box-shadow:none;background:none}
+#roomPicker{width:min(590px,94vw);max-height:83dvh;overflow:auto;color:#e4f3ff;background:#102436;border:1px solid #5e829a;border-radius:15px;padding:14px}
+#roomPicker::backdrop{background:#030d19b9}
+.room-pick-title{display:flex;justify-content:space-between;align-items:start;gap:10px;padding-bottom:8px}
+.room-pick-title h2{margin:0;font-size:19px;color:#ffe2a8}.room-pick-title p{margin:2px 0 0;font-size:12px;color:#bbcfda}
+.mu-screen #roomPicker button{border:1px solid #486980;border-radius:8px;color:#def3ff;background:#112d42;min-height:40px;padding:5px 10px;}
+.room-pick-tabs{display:flex;gap:6px;padding:0 0 8px;flex-wrap:wrap}
+.mu-screen #roomPicker .room-pick-tabs button[aria-pressed=true]{border-color:#e6bc81;color:#ffe7b6;background:#3b3941}
+.room-options{display:grid;gap:6px}
+.mu-screen #roomPicker .room-choice{display:grid;grid-template-columns:46px 1fr auto;gap:8px;text-align:left;align-items:center;min-height:57px}
+.room-choice .loot-pic{display:block!important;width:41px!important;height:41px!important}
+.room-choice span{min-width:0}.room-choice small,.room-choice em{font-size:10px;font-style:normal;color:#add0d9}
+.room-choice b{display:block;font-size:13px;overflow-wrap:anywhere}
+.room-empty-msg{color:#b5d0e0;padding:12px 4px;font-size:13px}
+#roomAlert{min-height:17px;color:#ffd192;margin:5px 0 0;font-size:12px}
+#roomNotice{min-height:1.4em;color:#ffc994!important}
+@media(max-width:600px){
+ #museumScreen[data-room-mode=case] .mu-scroll{padding-inline:8px;scrollbar-gutter:auto}
+ .room-stage{height:clamp(285px,49dvh,460px)}
+ .room-utility{padding:5px 7px}
+ .room-tally{gap:0;display:flex;flex-direction:column;align-items:start;}
+ .room-tools button{padding-inline:7px!important}
+ .room-nav{padding:6px 5px;gap:4px}
+ .room-nav button{padding-inline:4px!important;font-size:11px!important}
+ .room-board{grid-template-columns:1fr}
+ .room-list-wing>div{gap:8px}
+}
+@media(prefers-reduced-motion:reduce){.room-world,.room-dye{transition:none!important}}
+
+.collection-offline #cloudTopBtn,.collection-offline #cloudTabBtn,.collection-offline #coopTabBtn,.collection-offline #onlinePill,.collection-offline #eclipseMailButton,.collection-offline #eventRail,.collection-offline #trialStrip{display:none!important}
+#roomExpand{width:min(500px,94vw);max-height:83dvh;overflow:auto;color:#e4f3ff;background:#102436;border:1px solid #5e829a;border-radius:15px;padding:14px}
+#roomExpand::backdrop{background:#030d19b9}
+.room-expand-options{display:grid;gap:7px}
+.room-expand-options section{display:flex;justify-content:space-between;gap:7px;align-items:center;padding:8px 9px;border:1px solid #3d5f72;border-radius:9px;background:#0a2031}
+.room-expand-options strong{display:block;color:var(--tone)}.room-expand-options small{font-size:11px;color:#bdcddd}
+.mu-screen #roomExpand button{border:1px solid #b6986c;background:#213043;border-radius:7px;min-height:43px;padding:4px 9px;color:#ffe8bd;font-size:12px;font-weight:720;white-space:nowrap}
+.mu-screen #roomExpand button:disabled,.mu-screen .room-bottom button:disabled{opacity:.55;cursor:default}
+#roomExpandNote{margin:6px 0 0;color:#ffcb99;font-size:12px}
+.room-bottom-actions{display:flex;gap:5px;flex-shrink:0}
+.room-levels{display:flex;gap:9px;flex-wrap:wrap;padding:2px 9px 8px}
+.room-level-group{display:flex;align-items:center;gap:4px;font-size:11px;color:#adcad9;flex-wrap:wrap}
+.mu-screen .room-level-group button{min-width:35px;min-height:35px;border:1px solid #587085;border-radius:7px;background:#102538;color:#d7edfa;}
+.mu-screen .room-level-group button[aria-pressed=true]{border-color:#f5c685;color:#ffedc3;background:#2d3d4b}

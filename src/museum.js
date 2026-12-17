@@ -2,7 +2,7 @@
 const Museum=(()=>{
  const $=id=>document.getElementById(id);
  const shown=new Map(),scrolls=new Map(),names={common:'普通',uncommon:'进阶',rare:'稀有',epic:'史诗',legend:'大金',mythic:'大红',prismatic:'幻彩'};
- let mode='index',filter='all',current,bridge,detail=null,logged=false,index=0,returnKey='';
+ let mode='case',filter='all',current,bridge,detail=null,logged=false,index=0,returnKey='';
  const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
  const money=n=>Number(n||0).toLocaleString('zh-CN');
  const ids={corn_cob:'活动材料',songfish:'限时活动'};
@@ -62,23 +62,66 @@ const Museum=(()=>{
    return card(d,copies[0]);
   }).join('')+'</div>';
  }
- function shelves(){
-  const placed=Cabinet.placed(current);
-  return '<div class="mu-case-head"><div><h2>六格展柜</h2><small>只有仓库实物可以上架。</small></div><button type="button" class="mu-primary" data-mu="pick">挑选藏品</button></div><div class="mu-case-grid">'+
-   Array.from({length:6},(_,i)=>placed[i]&&LOOT_BY_ID[placed[i].id]?card(LOOT_BY_ID[placed[i].id],placed[i]):
-   '<button type="button" class="mu-case-empty" data-mu="pick" aria-label="空展位 '+(i+1)+'，挑选藏品"><mark>＋</mark>空展位 '+String(i+1).padStart(2,'0')+'</button>').join('')+'</div>'+
-   '<p class="mu-note">点展品查看大图或取回。取回后，实物回到仓库。</p>'+
-   (bridge.share?'<button type="button" class="mu-secondary" data-mu="share">复制展柜链接</button><p class="mu-note">登录并同步后，好友可通过链接参观。</p>':'');
+ let roomBuying=false;
+ let roomTarget=-1,roomFilter=-1,roomReturn=-1,pickItems=[];
+ function chooseRoom(slot=-1){
+   roomTarget=Number.isInteger(slot)&&slot>=0&&slot<RoomSlots.count(current)?slot:-1;
+   roomReturn=roomTarget;
+   roomFilter=roomTarget>=0?RoomSlots.wing(current,roomTarget):-1;
+   if($('muDetail').open)$('muDetail').close();
+   paintRoomPicker();
+   if(!$('roomPicker').open)$('roomPicker').showModal();
+ }
+ function paintRoomPicker(){
+   const slots=RoomSlots.resolve(current),target=slots[roomTarget];
+   const matches=RoomSlots.known(current).filter(it=>it!==target&&(roomFilter<0||RoomSlots.category(LOOT_BY_ID[it.id].rarity)===roomFilter));
+   pickItems=matches.sort((a,b)=>Number(!!a.exhibited)-Number(!!b.exhibited)||b.value-a.value);
+   const w=RoomSlots.wings[roomFilter];
+   const filters=roomTarget<0?'<nav class="room-pick-tabs" aria-label="筛选可上架的藏品">'+
+     [{name:'全部'},...RoomSlots.wings].map((x,i)=>'<button type="button" data-mu="room-filter" data-pos="'+(i-1)+'" aria-pressed="'+(roomFilter===i-1)+'">'+x.name+'</button>').join('')+'</nav>':'';
+   $('roomPickerBody').innerHTML='<header class="room-pick-title"><div><h2 id="roomPickerTitle">'+(roomTarget<0?'挑选藏品':(target?'更换藏品':'摆进展位'))+
+    '</h2><p>'+(roomTarget<0?'优先放入同品阶的空位。':('展位 '+String(roomTarget+1).padStart(2,'0')+' · '+w.name+' · '+w.tag))+'</p></div><button type="button" data-mu="room-pick-close" aria-label="关闭挑选">关闭</button></header>'+
+    filters+'<div class="room-options">'+(pickItems.length?pickItems.map((it,j)=>{
+     const def=LOOT_BY_ID[it.id],idx=slots.indexOf(it);
+     return '<button type="button" class="room-choice" data-mu="room-assign" data-pos="'+j+'">'+bridge.art(it,'thumb')+
+      '<span><b>'+esc(def.name)+'</b><small>'+esc(RoomView.names[def.rarity]||'藏品')+' · '+money(it.value)+' 金币</small></span><em>'+(idx<0?'仓库':'展位 '+String(idx+1).padStart(2,'0'))+'</em></button>';
+    }).join(''):'<p class="room-empty-msg">仓库里暂时没有符合的实物。</p>')+'</div>';
+   $('roomAlert').textContent='';
+ }
+ function placeAt(n,uid){
+   const issue=bridge.place(n,uid);
+   if(issue){
+     const note=$('roomPicker').open?$('roomAlert'):$('muNotice');
+     if(note)note.textContent=issue;
+     return false;
+   }
+   return true;
+ }
+ function paintExpand(){
+   const count=RoomSlots.count(current),loggedIn=bridge.isLoggedIn();
+   const ready=loggedIn&&(bridge.hasPending()||count<RoomSlots.MAX&&current.money>=RoomSlots.COST);
+   $('roomExpandBody').innerHTML='<header class="room-pick-title"><div><h2 id="roomExpandTitle">扩建收藏室</h2><p>已开放 '+count+' / 16 位 · 金币 '+money(current.money)+'</p></div><button type="button" class="room-expand-close" data-mu="room-expand-close">关闭</button></header>'+
+     '<div class="room-expand-options">'+RoomSlots.wings.map((w,i)=>'<section style="--tone:'+w.accent+'"><div><strong>'+w.name+'</strong><small>'+w.tag+' · '+RoomSlots.wingSlots(current,i).length+' 位</small></div><button type="button" data-mu="room-buy" data-pos="'+i+'" aria-label="'+w.name+'：花费100万加一个展位" '+(ready?'':'disabled')+'>100 万 / ＋1 位</button></section>').join('')+'</div>';
+   $('roomExpandNote').textContent=!loggedIn?'请先登录，扩建才会保存到账号。':ready?'':count>=RoomSlots.MAX?'已达到十六个展位的上限。':'金币不足 100 万。';
+ }
+ function openRoomItem(n){
+   const it=RoomSlots.resolve(current)[n];
+   if(!it){chooseRoom(n);return;}
+   const def=LOOT_BY_ID[it.id];if(!def)return;
+   roomReturn=n;returnKey=def.id;detail={def,uid:it.uid,slot:n};describe();
+   $('muDetail').showModal();MuseumFX.show($('muDetail'),def.id,true);
  }
  function draw(){
   const pane=$('muContent');if(!pane||!current)return;
   shown.clear();
   $('muArchiveCount').textContent=LOOT_ITEMS.filter(x=>history(x.id)).length+'/'+LOOT_ITEMS.length;
-  $('muCaseCount').textContent=Cabinet.placed(current).length+'/6';
+  $('muCaseCount').textContent=RoomSlots.resolve(current).filter(Boolean).length+'/'+RoomSlots.count(current);
   for(const b of $('muModes').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
   for(const b of $('muFilters').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.filter===filter));
   $('muFilters').hidden=mode==='case';
-  pane.innerHTML=mode==='case'?shelves():catalog();
+  $('museumScreen').dataset.roomMode=mode;
+  pane.innerHTML=mode==='case'?RoomView.view(current,bridge):catalog();
+  if(mode==='case')RoomView.attach();
   $('muScroll').scrollTop=scrolls.get(key())||0;
  }
  function switchTo(v,f=filter){remember();mode=v;filter=f;draw();}
@@ -95,6 +138,7 @@ const Museum=(()=>{
   detail.uid=it?.uid;
   const hidden=def.id==='open_weights'&&!history(def.id);
   const opt=copies.length>1?'<label class="mu-note" for="muCopy">选择实物</label><select id="muCopy" aria-label="选择实物">'+copies.map((x,i)=>'<option value="'+i+'" '+(x===it?'selected':'')+'>'+esc(caption(x,def)+(x.exhibited?' · 展柜':' · 仓库')+(x.edition?'':' '+(i+1)))+'</option>').join('')+'</select>':'';
+  const change=Number.isInteger(detail.slot)?'<button type="button" class="mu-secondary" data-mu="room-swap">换一件</button>':'';
   const action=it?'<button type="button" class="mu-primary" data-mu="exhibit">'+(it.exhibited?'取回仓库':'摆进展柜')+'</button>':'<p class="mu-note">尚无可上架的实物。</p>';
   const fx= MuseumFX.names[def.id];
   const fxButton=fx?'<button type="button" class="mf-replay" data-mu="replay" title="重看藏品特效">重看 · '+fx+'</button>':'';
@@ -102,17 +146,61 @@ const Museum=(()=>{
   $('muDetailBody').innerHTML='<div class="mu-detail-image'+(fx?' mf-vivid':'')+'">'+MuseumFX.art(bridge.art(it||def,hidden?'locked':'large'),def.id)+'</div><div><div>'+chip(def)+' <span class="mu-status '+(it?'owned':'')+'">'+label(def,it)+'</span></div>'+
    '<h2 id="muDetailTitle">'+esc(hidden?'？？？极秘藏品':caption(it,def))+'</h2>'+(ids[def.id]?'<span class="mu-actual">实际稀有度：'+names[def.rarity]+'</span>':'')+'<span class="mu-money">'+money(it?.value??def.value)+' 金币</span>'+
    '<p class="mu-desc">'+esc(hidden?'成功带出后查看详情。':def.desc.replace(/^【[^】]*】\s*/,''))+'</p>'+
-   (lore(def)?'<p class="mu-desc">'+esc(lore(def))+'</p>':'')+'<div class="mu-actions">'+opt+action+fxButton+'</div><p id="muNotice" class="mu-alert" role="status"></p></div>';
+   (lore(def)?'<p class="mu-desc">'+esc(lore(def))+'</p>':'')+'<div class="mu-actions">'+opt+action+change+fxButton+'</div><p id="muNotice" class="mu-alert" role="status"></p></div>';
   MuseumFX.show($('muDetail'),def.id);
   $('muCopy')?.addEventListener('change',e=>{detail.uid=copies[Number(e.target.value)]?.uid;describe();$('muCopy')?.focus();});
  }
- function command(event){
+ async function command(event){
   const b=event.target.closest('[data-mu]');if(!b||!current)return;
   switch(b.dataset.mu){
    case 'back':hide();bridge.back();break;
    case 'stash':hide();bridge.toStash();break;
    case 'view':switchTo(b.dataset.mode);break;
    case 'filter':switchTo('index',b.dataset.filter);break;
+   case 'room-slot':openRoomItem(+b.dataset.slot);break;
+   case 'room-expand':paintExpand();$('roomExpand').showModal();break;
+   case 'room-expand-close':if(!roomBuying)$('roomExpand').close();break;
+   case 'room-buy':{
+     const n=+b.dataset.pos;
+     if(roomBuying)return;
+     if(!bridge.isLoggedIn()){$('roomExpandNote').textContent='请先登录。';return;}
+     const quote=RoomSlots.extension(current,n);
+     if(quote.issue&&!bridge.hasPending()){$('roomExpandNote').textContent=quote.issue;return;}
+     roomBuying=true;
+     for(const button of $('roomExpand').querySelectorAll('button'))button.disabled=true;
+     $('roomExpandNote').textContent='正在确认扩建…';
+     let result;
+     try{result=await bridge.expand(n);}
+     catch(e){result={issue:e.message};}
+     finally{roomBuying=false;}
+     if(result.issue){paintExpand();$('roomExpandNote').textContent=result.issue;return;}
+     roomReturn=result.slot;
+     $('roomExpand').close();
+     RoomView.reveal(current,result.slot);draw();
+     $('muContent').querySelector('[data-slot="'+result.slot+'"]')?.focus({preventScroll:true});
+     break;
+   }
+   case 'room-layer':{
+     RoomView.changeLayer(current,+b.dataset.pos,+b.dataset.layer);draw();
+     $('muContent').querySelector('[data-mu=room-layer][data-pos="'+b.dataset.pos+'"][data-layer="'+b.dataset.layer+'"]')?.focus({preventScroll:true});break;
+   }
+   case 'room-style':RoomView.toggle();draw();$('muContent').querySelector('[data-mu=room-style]')?.focus();break;
+   case 'room-focus':RoomView.camera(+b.dataset.pos);break;
+   case 'room-light':RoomView.cycleLight();break;
+   case 'room-pick-any':chooseRoom();break;
+   case 'room-pick-close':$('roomPicker').close();break;
+   case 'room-filter':roomFilter=+b.dataset.pos;paintRoomPicker();$('roomPicker').querySelector('[aria-pressed=true]')?.focus();break;
+   case 'room-swap':chooseRoom(detail?.slot);break;
+   case 'room-assign':{
+     const it=pickItems[+b.dataset.pos];if(!it)return;
+     const slots=RoomSlots.resolve(current);let n=roomTarget;
+     if(n<0){n=slots.findIndex((x,i)=>!x&&RoomSlots.fits(it,i,current));
+       if(n<0){$('roomAlert').textContent='这一类展位已满。点要换的展品，再选「换一件」。';return;}
+       if(it.exhibited){$('roomAlert').textContent='这件已经展出。点目标展位即可移动。';return;}
+     }
+     if(placeAt(n,it.uid)){roomReturn=n;$('roomPicker').close();RoomView.reveal(current,n);draw();}
+     break;
+   }
    case 'pick':switchTo('index','owned');break;
    case 'share':bridge.share?.();break;
    case 'close':$('muDetail').close();break;
@@ -124,10 +212,11 @@ const Museum=(()=>{
    }
    case 'exhibit':{
     const it=owned(detail?.def.id).find(x=>x.uid===detail?.uid);if(!it)return;
-    if(!it.exhibited&&Cabinet.placed(current).length>=6){$('muNotice').textContent='六格展柜已满，先取回一件。';return;}
-    const old=it.exhibited;
-    if(bridge.exhibit(it.uid,!old)!==true){$('muNotice').textContent='没有更改展柜。';return;}
-    describe();$('muNotice').textContent=old?'已取回仓库。':'已摆进展柜。';break;
+    const slots=RoomSlots.resolve(current),old=it.exhibited===true;
+    const n=old?slots.indexOf(it):slots.findIndex((x,i)=>!x&&RoomSlots.fits(it,i,current));
+    if(n<0){$('muNotice').textContent='对应展区已满，请从展厅选一个展位替换。';return;}
+    if(!placeAt(n,old?null:it.uid))return;
+    describe();$('muNotice').textContent=old?'已取回仓库。':'已摆进展厅。';break;
    }
   }
  }
@@ -137,18 +226,29 @@ const Museum=(()=>{
   current=save;bridge=api;root.classList.remove('hidden');$('lobbyView').classList.add('museum-active');
   if(!logged){
    root.addEventListener('click',command);
+   $('roomPicker').addEventListener('close',()=>focusRoom());
+   $('roomExpand').addEventListener('cancel',e=>{if(roomBuying)e.preventDefault();});
+   function focusRoom(){
+     if(root.classList.contains('hidden')||$('roomPicker').open)return;
+     if(roomReturn>=0){
+       const target=root.querySelector('[data-slot="'+roomReturn+'"]');if(target){target.focus({preventScroll:true});return;}
+     }
+     root.querySelector('[data-mu=room-pick-any]')?.focus({preventScroll:true});
+   }
    $('muDetail').addEventListener('close',()=>{
     MuseumFX.stop();detail=null;
+    if(mode==='case'){focusRoom();return;}
     Array.from(root.querySelectorAll('[data-item]')).find(x=>x.dataset.item===returnKey)?.focus({preventScroll:true});
    });
    logged=true;
   }
   draw();
+  if(entering){mode='case';draw();}
   if(entering)root.querySelector('[data-mu=back]')?.focus({preventScroll:true});
  }
  function hide(){
   const el=$('museumScreen');if(!el||el.classList.contains('hidden'))return;
-  remember();if($('muDetail').open)$('muDetail').close();el.classList.add('hidden');
+  remember();el.classList.add('hidden');if($('muDetail').open)$('muDetail').close();if($('roomPicker').open)$('roomPicker').close();if($('roomExpand').open)$('roomExpand').close();
   $('lobbyView').classList.remove('museum-active');
  }
  return {show,hide};

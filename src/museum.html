@@ -1,8 +1,8 @@
-<section id="museumScreen" class="mu-screen hidden" aria-label="鲸渊收藏馆">
+<section id="museumScreen" class="mu-screen hidden" aria-label="鲸渊收藏室">
  <header class="mu-header">
   <div class="mu-head-inner">
    <button type="button" class="mu-head-btn" data-mu="back" aria-label="返回海域">‹ <span>海域</span></button>
-   <div class="mu-brand"><span>鲸渊行动 · 航海藏品</span><h1>鲸渊收藏馆</h1></div>
+   <div class="mu-brand"><span>鲸渊行动 · 航海藏品</span><h1>鲸渊收藏室</h1></div>
    <button type="button" class="mu-head-btn" data-mu="stash">仓库 ›</button>
   </div>
   <div class="mu-air" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -10,7 +10,7 @@
  <div class="mu-dock">
   <nav id="muModes" aria-label="收藏馆视图" class="mu-modes">
    <button type="button" data-mu="view" data-mode="index"><span class="mu-mode-icon">◈</span> 藏品图鉴 <small id="muArchiveCount"></small></button>
-   <button type="button" data-mu="view" data-mode="case"><span class="mu-mode-icon">▤</span> 我的展柜 <small id="muCaseCount"></small></button>
+   <button type="button" data-mu="view" data-mode="case"><span class="mu-mode-icon">▤</span> 我的展厅 <small id="muCaseCount"></small></button>
   </nav>
   <nav id="muFilters" aria-label="图鉴筛选" class="mu-filters">
    <button type="button" data-mu="filter" data-filter="all">全部</button>
@@ -19,6 +19,14 @@
   </nav>
  </div>
  <div id="muScroll" class="mu-scroll"><main id="muContent" class="mu-content"></main></div>
+ <dialog id="roomExpand" aria-labelledby="roomExpandTitle">
+  <div id="roomExpandBody"></div>
+  <p id="roomExpandNote" role="status"></p>
+ </dialog>
+ <dialog id="roomPicker" aria-labelledby="roomPickerTitle">
+  <div id="roomPickerBody"></div>
+  <p id="roomAlert" role="status"></p>
+ </dialog>
  <dialog id="muDetail" class="mu-detail" aria-labelledby="muDetailTitle">
   <button type="button" class="mu-close" aria-label="关闭藏品详情" data-mu="close">×</button>
   <article id="muDetailBody"></article>

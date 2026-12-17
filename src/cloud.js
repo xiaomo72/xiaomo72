@@ -145,6 +145,18 @@ const Cloud = (() => {
     writing=task.catch(()=>{});
     return task;
   }
+  function expandCollection(body){
+    const account=cfg.username,api=cfg.apiUrl,token=cfg.token;
+    const task=writing.then(async()=>{
+      if(!token||cfg.token!==token||cfg.username!==account||cfg.apiUrl!==api)throw Error('云档账号已切换');
+      const result=await req('/api/collection-room/expand',{method:'POST',body});
+      if(cfg.token!==token||cfg.username!==account||cfg.apiUrl!==api)throw Error('云档账号已切换，请登录原账号核对。');
+      cfg.lastSyncAt=result.updatedAt;persistCfg();
+      return result;
+    });
+    writing=task.catch(()=>{});
+    return task;
+  }
   async function pullSave() {
     if (!cfg.token) throw new Error('请先登录云端账号');
     const res = await req('/api/load');
@@ -238,7 +250,7 @@ const Cloud = (() => {
     auth,
     pushSave,
     redeemCornCash,eclipseAction,eclipseStatus:()=>req('/api/eclipse/status'),
-    pullSave,
+    pullSave,expandCollection,
     fetchLeaderboard,
     fetchLeaderboardPage,
     pingPresence,

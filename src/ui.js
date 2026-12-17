@@ -720,7 +720,7 @@ const App = (() => {
     if(RaidEngine.isRunning()||eclipseBusy)return;
     if(!$('eclipseDialog').open)$('eclipseDialog').showModal();
     const frame=eclipseFrame();
-    if(!frame.hasAttribute('src'))frame.src='/deep-sea-eclipse.html';
+    if(!frame.hasAttribute('src'))frame.src='/deep-sea-eclipse.html?v=100-r1';
     else eclipsePost({type:'eclipse-panel-visible',visible:true});
     paintEclipse();await refreshEclipse(true);
   }
@@ -752,7 +752,10 @@ const App = (() => {
     return eclipseWho===eclipseAccount()&&eclipseAccount()&&eclipseState.equipped&&[1,2,3,4].includes(eclipseState.copies)?eclipseState.copies:0;
   }
   const eclipseCoinConfirmations=new Set();
-  function confirmEclipseCoins(account,missing){
+  function confirmEclipseCoins(account,missing,count,tickets){
+    if(count===100){
+      return confirm('深海日蚀 · 百连抽\n优先使用最多 '+tickets+' 张专用券，最多花费 '+formatMoney(missing*100000)+' 游戏金币。\n抽到外观或余额不足时停止，只扣实际抽数。确认抽取？');
+    }
     if(!missing)return true;
     const key='whale.eclipse.coin-confirm.v1.'+eclipsePool+'.'+encodeURIComponent(account);
     if(eclipseCoinConfirmations.has(key))return true;
@@ -763,34 +766,67 @@ const App = (() => {
     return true;
   }
   async function drawEclipse(count){
-    if(eclipseBusy||!eclipseAccount()||![1,10].includes(count)||RaidEngine.isRunning()){
+    if(eclipseBusy||!eclipseAccount()||![1,10,100].includes(count)||RaidEngine.isRunning()){
       eclipsePost({type:'official-eclipse-receipt',error:'抽取暂不可用。'});return;
     }
     eclipseBusy=true;
-    const key='whale.eclipse.pending.'+eclipseAccount();
+    const account=eclipseAccount(),key='whale.eclipse.pending.'+account;
+    const draw={results:[],spentCoins:0,spentTickets:0};
+    const finish=notice=>{
+      renderLobby();
+      eclipsePost({type:'official-eclipse-receipt',state:eclipsePublic(eclipseState),draw,notice});
+    };
+    let unresolved=false;
     try{
       const cached=sessionStorage.getItem(key);
       let pending=cached&&JSON.parse(cached);
-      if(!pending){
-        const missing=Math.max(0,count-(eclipseState.tickets||0));
-        if(!eclipseLocalOpen()||!confirmEclipseCoins(eclipseAccount(),missing)){
+      const recovering=!!pending;
+      if(pending&&(pending.batchSize||pending.count)!==count){
+        eclipsePost({type:'official-eclipse-receipt',error:'上次 '+(pending.batchSize||pending.count)+' 抽尚未确认，请点同一档位核对结果。'});
+        return;
+      }
+      const limit=Math.min(count,400-(eclipseState.pity||0));
+      const tickets=Math.min(limit,eclipseState.tickets||0);
+      const missing=limit-tickets;
+      if(!recovering){
+        if(!eclipseLocalOpen()||!confirmEclipseCoins(account,missing,count,tickets)){
           eclipsePost({type:'official-eclipse-receipt',error:'已取消，未扣券或金币。'});return;
         }
-        // Commit pending normal changes before a separate authoritative draw revision.
         clearTimeout(cloudSyncTimer);
         await Cloud.pushSave(save,true);
-        pending={poolId:eclipsePool,count,requestId:crypto.randomUUID(),expectedUpdatedAt:Cloud.getSession().lastSyncAt,allowCoins:missing>0};
-        sessionStorage.setItem(key,JSON.stringify(pending));
       }
-      const receipt=await Cloud.eclipseAction('draw',pending);
-      sessionStorage.removeItem(key);
-      if(!receipt.draw||!receipt.saveData)throw Error('活动未开放。');
-      save=hydrateSave(receipt.saveData,save.hudLayout);persist(true);
-      eclipseApply(receipt);renderLobby();
-      eclipsePost({type:'official-eclipse-receipt',state:eclipsePublic(receipt),draw:receipt.draw});
+      // Use the live server's ten-pull transaction. Only retry the outstanding
+      // request ID, never resume spending on the rest of an interrupted batch.
+      const size=Math.min(count,10);
+      for(let group=0;group<count/size;group++){
+        if(account!==eclipseAccount())throw Error('云档账号已切换。');
+        if(!pending){
+          const groupLimit=Math.min(size,400-(eclipseState.pity||0));
+          const needed=Math.max(0,groupLimit-(eclipseState.tickets||0));
+          if(draw.spentCoins+needed*100000>missing*100000)throw Error('费用变化，已停止抽取。');
+          pending={poolId:eclipsePool,count:size,requestId:crypto.randomUUID(),expectedUpdatedAt:Cloud.getSession().lastSyncAt,allowCoins:needed>0};
+          sessionStorage.setItem(key,JSON.stringify({...pending,batchSize:count}));
+        }
+        unresolved=true;
+        const {batchSize,...request}=pending;
+        const receipt=await Cloud.eclipseAction('draw',request);
+        if(!receipt.draw?.results?.length||!receipt.saveData)throw Error('未收到完整回执。');
+        save=hydrateSave(receipt.saveData,save.hudLayout);persist(true);
+        eclipseApply(receipt);
+        sessionStorage.removeItem(key);pending=null;unresolved=false;
+        const part=receipt.draw;
+        draw.results.push(...part.results);
+        draw.spentTickets+=part.spentTickets;draw.spentCoins+=part.spentCoins;
+        if(recovering||receipt.replayed||part.results.length<size||part.results.some(r=>r.type==='skin')||
+           !receipt.open||receipt.copies>=4||(!receipt.tickets&&save.money<100000))break;
+        if(count===100&&group<9)eclipsePost({type:'official-eclipse-progress',done:draw.results.length});
+      }
+      finish(recovering?'已核对上次请求，未继续连抽。':'');
     }catch(e){
-      if(e.status===400||e.status===401||e.status===403||e.status===409)sessionStorage.removeItem(key);
-      eclipsePost({type:'official-eclipse-receipt',error:e.message});
+      if([400,401,403,409,429].includes(e.status)){sessionStorage.removeItem(key);unresolved=false;}
+      const notice=unresolved?'本组待核对，请再次点击同一档位查询。':e.message;
+      if(draw.results.length)finish('连抽已停止。'+notice);
+      else eclipsePost({type:'official-eclipse-receipt',error:notice});
     }finally{eclipseBusy=false;paintEclipse();}
   }
   function bindEclipse(){

@@ -3,7 +3,7 @@ const RoomSlots=(()=>{
   const wings=[
     {id:'reef',name:'浅潮陈列',tag:'白至紫',short:'01',x:19,accent:'#7ce9da'},
     {id:'gold',name:'金辉展台',tag:'大金',short:'03',x:81,accent:'#f5cf8f'},
-    {id:'crown',name:'深渊珍藏',tag:'大红 · 幻彩',short:'02',x:50,accent:'#ffb4cd'}
+    {id:'crown',name:'深渊珍藏',tag:'大红 · 幻彩',short:'02',x:50,accent:'#ff9bae'}
   ];
   const order=[0,2,1];
   const COST=1000000,MAX=16,BASE=6;
@@ -81,50 +81,40 @@ const RoomView=(()=>{
     const badge=def?filterGrade(def):wing.tag;
     const serial=it?.edition&&/^\d{1,2}$/.test(String(it.edition))?' · 编号 '+String(it.edition).padStart(2,'0'):'';
     const title=def?def.name+serial:'空展位';
+    const art='<span class="room-slot-art">'+(def?bridge.art(it,'museum'):'<span class="room-plus" aria-hidden="true">＋</span>')+'</span>';
+    const label='<span class="room-slot-label"><small>'+esc(scene?String(i+1).padStart(2,'0')+(def?' · '+badge:''):badge)+(i>=6&&!scene?' · '+String(i+1).padStart(2,'0'):'')+'</small><b>'+esc(title)+'</b>'+(scene?'':'<span>'+ (def?price(it.value)+' 金币':'挑选仓库实物')+'</span>')+'</span>';
+    const inside=scene?'<span class="room-case-body"><span class="room-case-glass"><span class="room-case-lamp" aria-hidden="true"></span><span class="room-case-mount">'+art+'<span class="room-case-rest" aria-hidden="true"></span></span></span><span class="room-case-plinth">'+label+'</span></span>':art+label;
     return '<button type="button" class="room-slot '+(scene?'room-slot-incabinet':'room-slot-inlist')+' '+(def?'is-full grade-'+esc(def.rarity):'is-empty')+
-      '" data-mu="room-slot" data-slot="'+i+'" style="--tone:'+wing.accent+'" aria-label="'+esc('展位 '+(i+1)+'，'+title+'，'+badge)+'">'+
-      '<span class="room-slot-art">'+(def?bridge.art(it,'museum'):'<span class="room-plus" aria-hidden="true">＋</span>')+'</span>'+
-      '<span class="room-slot-label"><small>'+esc(badge)+(i>=6?' · '+String(i+1).padStart(2,'0'):'')+'</small><b>'+esc(title)+'</b>'+(scene?'':'<span>'+ (def?price(it.value)+' 金币':'挑选仓库实物')+'</span>')+'</span></button>';
+      '" data-mu="room-slot" data-slot="'+i+'" style="--tone:'+wing.accent+'" aria-label="'+esc('展位 '+(i+1)+'，'+title+'，'+badge)+'">'+inside+'</button>';
   }
   function view(s,bridge){
     const slots=RoomSlots.resolve(s),cnt=slots.filter(Boolean).length;
     const by=RoomSlots.wings.map((_,i)=>RoomSlots.wingSlots(s,i));
     const sceneSlots=RoomSlots.order.map(k=>{
       const w=RoomSlots.wings[k],ids=by[k];
-      return '<section class="room-cabinet-bank" data-wing="'+k+'" aria-label="'+w.name+'" style="--tone:'+w.accent+'" '+(focus===k?'':'hidden')+'><header><strong>'+w.name+'</strong><span>'+ids.length+' 个展柜</span></header><div class="room-cabinet-grid" style="--cols:'+Math.min(ids.length,ids.length>9?4:3)+'">'+ids.map(i=>handleSlot(slots[i],i,bridge,true,s)).join('')+'</div></section>';
+      const rows=Array.from({length:Math.ceil(ids.length/2)},(_,n)=>'<div class="room-cabinet-row">'+ids.slice(n*2,n*2+2).map(i=>handleSlot(slots[i],i,bridge,true,s)).join('')+'</div>').join('');
+      return '<section class="room-cabinet-bank" data-wing="'+k+'" aria-label="'+w.name+'" style="--tone:'+w.accent+'" '+(focus===k?'':'hidden')+'><header><strong>'+w.name+'</strong><span>'+ids.length+' 个展柜</span></header><div class="room-cabinet-grid" data-rack="yes">'+rows+'</div></section>';
     }).join('');
     const expansion=slots.length>=RoomSlots.MAX?'已达 16 位':'+ 扩建 · 100 万';
     const nav=RoomSlots.order.map(i=>{const w=RoomSlots.wings[i];return '<button type="button" data-mu="room-focus" data-pos="'+i+'" aria-pressed="'+(focus===i)+'"><i style="--tone:'+w.accent+'"></i><span>'+w.name+'</span><small>'+w.tag+' · '+by[i].length+'</small></button>';}).join('');
     const counts=slots.reduce((sum,x)=>sum+(Number(x?.value)||0),0);
     const panels=RoomSlots.order.map(i=>{const w=RoomSlots.wings[i];return '<section aria-label="'+w.name+'" class="room-list-wing" style="--tone:'+w.accent+'"><header><strong>'+w.name+'</strong><small>'+w.tag+'</small></header><div>'+by[i].map(j=>handleSlot(slots[j],j,bridge,false,s)).join('')+'</div></section>';}).join('');
     return '<div class="room-shell" data-format="'+style+'"><div class="room-utility"><div class="room-tally"><strong>'+cnt+' / '+slots.length+'</strong><span>展出 · '+price(counts)+' 金币</span></div><div class="room-tools"><button type="button" data-mu="room-light" id="roomLight" '+(style==='view'?'':'hidden')+'>灯光 · '+lightName[light]+'</button><button type="button" data-mu="room-style">'+(style==='view'?'切换平面':'回到展厅')+'</button></div></div>'+
-    (style==='view'?'<section class="room-stage" id="roomStage" data-light="'+light+'" aria-label="深海收藏室全景，可横向切换展区"><div class="room-world" id="roomWorld"><div class="room-scene" aria-hidden="true"></div><div class="room-dye" aria-hidden="true"></div></div><div class="room-cabinets">'+sceneSlots+'</div><button type="button" data-mu="room-focus" data-pos="-1" class="room-overview" aria-pressed="'+(focus<0)+'">全景</button><div class="room-caption" id="roomCaption"></div></section><nav class="room-nav" id="roomNav" aria-label="切换展区">'+nav+'</nav>':'<div class="room-board">'+panels+'</div>')+
+    (style==='view'?'<nav class="room-nav" id="roomNav" aria-label="切换展区">'+nav+'</nav><section class="room-stage" id="roomStage" data-light="'+light+'" data-focus="'+focus+'" aria-label="深海收藏室，可横向切换展区"><div class="room-window"><div class="room-window-view" aria-hidden="true"></div></div><div class="room-cabinets">'+sceneSlots+'</div></section>':'<div class="room-board">'+panels+'</div>')+
     '<div class="room-bottom"><span>金币 · ' +price(s.money)+'</span><div class="room-bottom-actions"><button type="button" data-mu="room-expand" '+(slots.length>=RoomSlots.MAX?'disabled':'')+'>'+expansion+'</button><button type="button" data-mu="room-pick-any">＋ 上架</button>'+(bridge.share?'<button type="button" data-mu="share">分享</button>':'')+'</div></div></div>';
   }
-  function camera(next,animate=true){
-    if(Number.isInteger(next)&&next>=-1&&next<3)focus=next;
-    const stage=$('roomStage'),world=$('roomWorld');if(!world||!stage)return;
+  function camera(next){
+    if(Number.isInteger(next)&&next>=0&&next<3)focus=next;
+    const stage=$('roomStage');if(!stage)return;
+    stage.dataset.focus=String(focus);
     for(const bank of stage.querySelectorAll('.room-cabinet-bank'))bank.hidden=+bank.dataset.wing!==focus;
-    const w=stage.clientWidth, h=stage.clientHeight;
-    if(!w||!h)return;
-    const ratio=1942/809, naturalW=Math.min(w,h*ratio);
-    const scale=focus<0?Math.max(Math.min(w/naturalW,1.17),Math.min(h/(naturalW/ratio),1.32)):w<620?2.28:1.59;
-    const width=naturalW*scale,height=width/ratio;
-    const center=focus<0?50:RoomSlots.wings[focus].x;
-    const offset=width<=w?(w-width)/2:Math.max(w-width,Math.min(0,w/2-width*center/100));
-    const top=height<=h?(h-height)/2:Math.max(h-height,Math.min(0,h*.54-height*.57));
-    world.classList.toggle('room-no-transition',!animate);
-    world.style.cssText='width:'+width+'px;height:'+height+'px;transform:translate3d('+offset+'px,'+top+'px,0)';
     for(const b of $('roomNav')?.querySelectorAll('button')||[])b.setAttribute('aria-pressed',String(+b.dataset.pos===focus));
-    stage.querySelector('.room-overview')?.setAttribute('aria-pressed',String(focus<0));
-    const ctx=$('roomCaption');
-    if(ctx)ctx.textContent=focus<0?'左右滑动或点展区近看':RoomSlots.wings[focus].name+' · '+RoomSlots.wings[focus].tag;
   }
   function attach(){
     try{const saved=localStorage.getItem('whale.collectionRoom.light');if(shades.includes(saved))light=saved;}catch{}
     const stage=$('roomStage');if(!stage)return;
     if(targetView!==null){focus=targetView;targetView=null;}
-    camera(focus,false);requestAnimationFrame(()=>camera(focus,false));
+    camera(focus);
     stage.addEventListener('pointerdown',e=>{
       if(e.target.closest('button'))return;
       pointer={x:e.clientX,y:e.clientY};
@@ -138,14 +128,13 @@ const RoomView=(()=>{
     stage.addEventListener('pointercancel',()=>{pointer=null});
     if(!attach.listening){
       attach.listening=true;
-      addEventListener('resize',()=>camera(focus,false));
       document.addEventListener('keydown',e=>{
         if(!$('roomStage')||$('museumScreen')?.classList.contains('hidden')||document.querySelector('dialog[open]'))return;
         if(['ArrowLeft','ArrowRight','a','d'].includes(e.key)){e.preventDefault();step(e.key==='ArrowLeft'||e.key==='a'?-1:1);}
       });
     }
   }
-  function step(n){const order=RoomSlots.order;camera(order[focus<0?(n<0?0:order.length-1):Math.max(0,Math.min(order.length-1,order.indexOf(focus)+n))]);}
+  function step(n){const order=RoomSlots.order;camera(order[Math.max(0,Math.min(order.length-1,order.indexOf(focus)+n))]);}
   function cycleLight(){setLight(shades[(shades.indexOf(light)+1)%shades.length]);}
   function toggle(){style=style==='view'?'flat':'view';}
   function reveal(s,slot){

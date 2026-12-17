@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="whale-build" content="moonsea-r20261217" />
   <meta name="collectibles-release" content="museum-r20261217" />
-  <title>🐳 鲸渊搜打撤</title>
+  <meta name="whale-action-release" content="whale-action-r20261217" />
+  <title>🐳 鲸渊行动</title>
   <meta name="theme-color" content="#103858">
   <script>
     const SeaTheme = (() => {
@@ -45,15 +46,25 @@
   <div id="toastWrap"></div>
 
   <!-- ==================== 基地大厅界面 ==================== -->
-  <div id="lobbyView">
+  <div id="lobbyView" class="sea-lobby">
+    <!-- SEA_ROOM -->
     <header class="topbar">
+      <svg class="sea-mast" aria-hidden="true" viewBox="0 0 1100 90" preserveAspectRatio="none" focusable="false">
+        <g fill="none" stroke="var(--bay-sheen)" stroke-width="1.25" opacity=".65" stroke-linecap="round"><path d="M-30 15Q48 3 114 17T310 8m264 20q93-22 185-4t202-9 172 9M-21 75Q89 43 176 67T403 67q79 10 172-2m132 15q113-20 217-13t184-15"/><path d="M-28 26Q67 12 105 27m811-7q77-17 195-7M180 79q85-1 142 2" opacity=".58"/></g>
+        <use href="#bay-pearls" transform="translate(127 53) scale(.78)"/><use href="#bay-pearls" transform="translate(1017 55) scale(.77)"/>
+        <g class="sea-night" fill="#f4daaf"><use href="#bay-star" x="261" y="50"/><use href="#bay-star" x="768" y="47"/><use href="#bay-star" x="1056" y="33"/></g>
+      </svg>
+      <svg class="sea-mast sea-mast-guest" aria-hidden="true" viewBox="0 0 130 58" focusable="false">
+        <g class="sea-day"><use href="#bay-fish" transform="translate(19 23) rotate(-7) scale(.51)"/><use href="#bay-fish" transform="translate(46 30) rotate(10) scale(.37)"/><use href="#bay-fish" transform="translate(62 15) rotate(-8) scale(.3)"/></g>
+        <g class="sea-night"><use href="#bay-jelly" transform="translate(28 26) rotate(10) scale(.64)"/><use href="#bay-jelly" transform="translate(53 32) rotate(-11) scale(.40)"/><use href="#bay-star" fill="#ffe4a9" transform="translate(72 15) scale(.73)"/></g>
+      </svg>
       <div class="brand">
         <div class="brand-badge" aria-hidden="true">
           <svg viewBox="0 0 44 44" fill="none"><path stroke="#94faff" stroke-width="2.5" stroke-linecap="round" d="M15 11q-1-6-6-5m8 5q0-8 5-8"/>
           <path fill="#5be4ff" stroke="#103352" stroke-width="1.7" stroke-linejoin="round" d="M33 23C30 30 29 11 16 12C0 13-1 36 17 37C30 38 35 30 36 24Q43 23 42 15Q37 14 34 19Q32 14 27 15Q27 21 33 23Z"/>
           <path fill="#fff" d="M6 28Q13 32 29 29C23 38 11 38 6 28Z"/><circle cx="12.4" cy="22" r="2.7" fill="#0e3056"/><circle cx="11.5" cy="21.2" r=".9" fill="#fff"/><path fill="#2999e6" stroke="#103352" stroke-width="1.3" d="M19 25Q18 33 27 33Q28 27 23 25"/></svg></div>
         <div>
-          <div class="brand-title">鲸渊搜打撤</div>
+          <div class="brand-title action-wordmark"><span class="action-wordmark-text">鲸渊行动</span><!-- ACTION_MARK --></div>
         </div>
       </div>
       <div class="top-stats">
@@ -108,6 +119,7 @@
       <span id="eventRailAnnouncement" class="event-rail-sr" aria-live="polite"></span>
     </section>
 
+    <div id="seaFaunaLane" aria-hidden="true"><canvas></canvas></div>
     <main class="lobby-body">
       <!-- 左侧：鲸鱼娘看板与当前整备 -->
       <section class="hero-col">
@@ -206,6 +218,12 @@
           <ul id="bulletinNotes" class="bulletin-notes" aria-label="公告详情"></ul>
         </details>
         <div id="tabPanel" class="anime-card tab-panel"></div>
+        <svg class="sea-shore" viewBox="0 0 540 29" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+         <path d="M0 20q90-13 160-4t126 2q72-6 132-2t122 0v13H0Z" fill="var(--bay-sand)"/>
+         <path d="M0 23q92-7 155-2t132 2 131-3q57-4 122 1" fill="none" stroke="var(--bay-sheen)" stroke-width="1.5"/>
+         <use href="#bay-coral" transform="translate(38 2) scale(.43)"/><use href="#bay-kelp" transform="translate(54 -5) scale(.43)"/><use href="#bay-coral" transform="translate(490 0) scale(.42)"/><use href="#bay-kelp" transform="translate(465 -5) scale(.45)"/>
+         <use href="#bay-pearls" transform="translate(94 12) scale(.43)"/><use href="#bay-pearls" transform="translate(441 11) scale(.45)"/>
+        </svg>
       </section>
     </main>
     <!-- MUSEUM_SCREEN -->
@@ -539,7 +557,7 @@
   </div>
 
   <!-- 大厅设置，复用原有偏好项 -->
-  <dialog id="settingsDialog" aria-labelledby="settingsTitle" closedby="any" onclick="if(event.target===this)this.close()">
+  <dialog id="settingsDialog" class="sea-settings" aria-labelledby="settingsTitle" closedby="any" onclick="if(event.target===this)this.close()">
     <div class="settings-shell">
       <header class="settings-head">
         <div><small>鲸渊大厅 · 仅本机</small><h2 id="settingsTitle">设置</h2></div>
@@ -638,7 +656,7 @@
         <path d="M19 7h18M28 8v6M41 16l4-4"/><circle cx="28" cy="32" r="18" fill="#fff"/>
         <path d="M28 22v10l7 4"/><path d="M16 39q6-3 12 0t12 0" stroke="#14b8a6"/>
       </svg>
-      <span>鲸渊搜打撤 · 游客试玩</span>
+      <span>鲸渊行动 · 游客试玩</span>
     </div>
     <div class="trial-detail">
       <h2 id="trialGateTitle">20 分钟试玩已结束</h2>

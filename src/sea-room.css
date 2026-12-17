@@ -1,0 +1,87 @@
+#lobbyView.sea-lobby:not(.museum-active){
+ --bay-sheen:#e0fff6;--bay-current:#4bafba;--bay-ridge:#519da6;--bay-sand:#b8d2b4;
+ --bay-kelp:#438f92;--bay-coral:#e58877;--bay-fish:#efb873;--bay-fin:#ef9775;--bay-fish-ink:#265b69;--bay-stripe:#fff1ca;
+ --bay-glass:#ebf9f4e8;--bay-panel:#f0faf6ee;--bay-line:#7cb7be;--bay-seam:#71c3bd32;
+ isolation:isolate;
+ background:radial-gradient(ellipse at 18% 0,#e3fff6,transparent 66%),linear-gradient(168deg,#a8e8e2,#81cbd2 48%,#6bb1c6 77%,#91c8c2);
+}
+.moonsea #lobbyView.sea-lobby:not(.museum-active){
+ --bay-sheen:#afcaff;--bay-current:#3c618b;--bay-ridge:#3d5c81;--bay-sand:#515c86;
+ --bay-kelp:#536ea1;--bay-coral:#ab81c2;--bay-glass:#203651f1;--bay-panel:#172942f4;--bay-line:#617fa3;--bay-seam:#a9c5f024;
+ background:radial-gradient(ellipse at 79% 6%,#3a5687,transparent 65%),linear-gradient(170deg,#131e3a,#213557 51%,#33486c 83%,#414c75);
+}
+.sea-room,.sea-room *,.sea-mast,.sea-mast *, .sea-shore,.sea-shore *{pointer-events:none!important;user-select:none}
+.sea-room{position:absolute;inset:0;overflow:hidden;z-index:0}
+.sea-room>svg:first-child{position:absolute}
+.sea-water{position:absolute;inset:0;width:100%;height:100%}
+#lobbyView.museum-active .sea-room{display:none}
+.sea-day{display:inline}.sea-night{display:none}.moonsea .sea-lobby .sea-day{display:none}.moonsea .sea-lobby .sea-night{display:inline}
+.sea-reef{position:absolute;bottom:-13px;width:clamp(130px,21vw,270px);opacity:.78}
+.sea-reef-left{left:-5px}.sea-reef-right{right:-11px;width:clamp(116px,17vw,217px)}
+.sea-drift{animation:bay-small-drift 10s ease-in-out infinite}
+@keyframes bay-small-drift{0%,100%{transform:translate(0,0)}50%{transform:translate(6px,-11px)}}
+#lobbyView.sea-lobby:not(.museum-active)>.lobby-body{position:relative;z-index:1}
+#lobbyView.sea-lobby:not(.museum-active)>.event-rail{z-index:2;border-color:#6abcd0;box-shadow:0 2px 0 #164b6c37,inset 0 1px #c6fff64d}
+#lobbyView.sea-lobby:not(.museum-active)>.topbar{
+ position:relative;isolation:isolate;overflow:hidden;z-index:3;
+ background:radial-gradient(ellipse at 36% -43%,#4f9e9c,transparent 68%),linear-gradient(107deg,#123c54,#17637a 68%,#12666e);
+ border-bottom-color:#8bd7c8;box-shadow:0 2px 0 #d1fffc8c;
+}
+.moonsea #lobbyView.sea-lobby:not(.museum-active)>.topbar{
+ background:radial-gradient(ellipse at 49% -42%,#485989,transparent 72%),linear-gradient(108deg,#12203c,#2b3d61 69%,#193653);
+ border-bottom-color:#7e97c1;box-shadow:0 2px 0 #abc2ef6c;
+}
+.sea-mast{position:absolute;inset:0;z-index:-1;width:100%;height:100%;opacity:.71}
+.sea-mast-guest{left:29%;top:2px;inset-inline-end:auto;width:clamp(76px,15vw,200px);height:88%;opacity:.77}
+#lobbyView.sea-lobby:not(.museum-active) :is(.nav-tabs,.lobby-bulletin,.loadout-summary){
+ background:repeating-radial-gradient(ellipse at 101% 153%,transparent 0 21px,var(--bay-seam) 22px,transparent 24px 39px),var(--bay-glass);
+ border-color:var(--bay-line);box-shadow:0 2px 0 #164b6d2b,inset 0 1px #d6fefa7a;
+}
+#lobbyView.sea-lobby:not(.museum-active) .tab-panel{
+ background:repeating-radial-gradient(ellipse at 110% 93%,transparent 0 41px,var(--bay-seam) 42px,transparent 44px 74px),var(--bay-panel);
+ border-color:var(--bay-line);box-shadow:0 3px 0 #16456a2c,inset 0 0 0 1px #d5faf780;
+}
+.moonsea #lobbyView.sea-lobby:not(.museum-active) :is(.nav-tabs,.lobby-bulletin,.loadout-summary,.tab-panel){box-shadow:0 2px 0 #101a3885,inset 0 1px #b6d3f057}
+#lobbyView.sea-lobby:not(.museum-active) .tide-launch{
+ background:repeating-radial-gradient(ellipse at 60% 145%,transparent 0 34px,#b5fff725 35px,transparent 38px 58px),linear-gradient(110deg,#184468,#126d86,#198c8d);
+}
+.moonsea #lobbyView.sea-lobby:not(.museum-active) .tide-launch{
+ background:repeating-radial-gradient(ellipse at 60% 145%,transparent 0 34px,#c4cdff1e 35px,transparent 38px 58px),linear-gradient(110deg,#263761,#2c5278,#1e657d);
+}
+.sea-shore{display:block;width:100%;height:22px;flex:none;opacity:.85}
+#settingsDialog.sea-settings{background:repeating-radial-gradient(ellipse at 86% -160px,transparent 0 46px,#56a8ac26 47px,transparent 49px 72px),#eef8f7}
+.moonsea #settingsDialog.sea-settings{background:repeating-radial-gradient(ellipse at 86% -160px,transparent 0 46px,#a3b6e028 47px,transparent 49px 72px),#192c45}
+body.perf-low .sea-drift{animation:none!important}
+@media(prefers-reduced-motion:reduce){.sea-drift{animation:none!important}}
+@media(max-width:780px) and (orientation:portrait){
+ .sea-mast-guest{left:34%;top:5px;width:17%;height:36px}
+ .sea-reef-left{left:-59px;width:136px;opacity:.90}.sea-reef-right{right:-52px;width:132px;opacity:.85}
+ .sea-water{left:-6%;width:112%}
+}
+@media(max-height:510px) and (orientation:landscape){.sea-shore{height:11px}.sea-reef{opacity:.56}.sea-mast-guest{width:13%}}
+.sea-gutter{display:none}
+@media(max-width:780px) and (orientation:portrait){
+ .sea-gutter{position:absolute;top:29%;height:52%;width:22px;display:block;opacity:.79}
+ .sea-gutter--left{left:-7px}.sea-gutter--right{right:-7px}
+}
+@media(max-width:350px) and (orientation:portrait){.sea-mast-guest{left:39%;width:13%}}
+/* Recessed scenery lane, never an overlay on an interactive panel. */
+#seaFaunaLane{position:relative;z-index:1;flex:0 0 26px;margin:1px 13px 0;overflow:hidden;pointer-events:none;user-select:none;
+ border-radius:0 0 12px 12px;
+ background:radial-gradient(ellipse at 31% 145%,#f1ffecac,transparent 58%),linear-gradient(110deg,#baece4b0,#71c9d2be 65%,#a2e6deb0);
+ box-shadow:inset 0 -1px #69aeb761
+}
+#seaFaunaLane::before{content:"";position:absolute;inset:auto 0 1px;height:5px;opacity:.7;background:
+ radial-gradient(ellipse at 31% 102%,transparent 55%,#e5fff3ad 56% 61%,transparent 64%) 25px 0/92px 5px repeat-x;
+}
+.moonsea #seaFaunaLane{background:radial-gradient(ellipse at 75% 155%,#50699cbb,transparent 70%),linear-gradient(118deg,#182e49,#31456c 60%,#203e62);box-shadow:inset 0 -1px #9dc2e445}
+.moonsea #seaFaunaLane::before{opacity:.39}
+#seaFaunaLane canvas{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#lobbyView.museum-active #seaFaunaLane{display:none}
+@media(max-width:780px) and (orientation:portrait){
+ #seaFaunaLane{flex-basis:18px;margin:0 9px}
+ body:not(.compact-landscape) #lobbyView.sea-lobby .lobby-body{padding-top:2px;gap:4px}
+ body:not(.compact-landscape) #lobbyView.sea-lobby .hero-col{gap:3px}
+ body:not(.compact-landscape) #lobbyView.sea-lobby .main-col{gap:3px}
+}
+@media(max-height:510px) and (orientation:landscape){#seaFaunaLane{flex-basis:19px;margin:0 8px}}

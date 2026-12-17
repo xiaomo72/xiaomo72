@@ -2,15 +2,16 @@ const fs = require('fs');
 const path = require('path');
 
 const srcDir = path.join(__dirname, 'src');
-const tpl = fs.readFileSync(path.join(srcDir, 'template.html'), 'utf8');
+const tpl = fs.readFileSync(path.join(srcDir, 'template.html'), 'utf8')
+  .replace('<!-- MUSEUM_SCREEN -->',()=>fs.readFileSync(path.join(srcDir,'museum.html'),'utf8'));
 // Embed each WebP atlas once so the downloadable game also works offline.
 const artCss = Array.from({length:5}, (_,sheet)=>{
   const bytes=fs.readFileSync(path.join(srcDir,'loot','atlas-'+sheet+'.webp'));
   return `.loot-pic.sheet-${sheet}{background-image:url(data:image/webp;base64,${bytes.toString('base64')})}`;
 }).join('\n');
-const css = fs.readFileSync(path.join(srcDir, 'styles.css'), 'utf8') + '\n' + artCss;
+const css = fs.readFileSync(path.join(srcDir, 'styles.css'), 'utf8') + '\n' + fs.readFileSync(path.join(srcDir,'museum.css'),'utf8') + '\n' + artCss;
 
-const jsFiles = ['data.js', 'honors.js', 'audio.js', 'music.js', 'diva.js', 'corn.js', 'art.js', 'net.js', 'duo.js', 'arena.js', 'cloud.js', 'presence.js', 'engine.js', 'trial.js', 'ui.js'];
+const jsFiles = ['data.js', 'honors.js', 'audio.js', 'music.js', 'diva.js', 'corn.js', 'art.js', 'net.js', 'duo.js', 'arena.js', 'cloud.js', 'presence.js', 'engine.js', 'trial.js', 'museum-swim.js', 'museum-fx.js', 'museum.js', 'ui.js'];
 const jsBundle = jsFiles
   .map(f => `\n// ----- ${f} -----\n` + fs.readFileSync(path.join(srcDir, f), 'utf8'))
   .join('\n').replace(/SPRITE_(0|1)/g,(_,n)=>'data:image/webp;base64,'+fs.readFileSync(path.join(srcDir,'sprite'+n+'.webp')).toString('base64'));

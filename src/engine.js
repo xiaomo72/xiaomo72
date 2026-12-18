@@ -2645,7 +2645,7 @@ const RaidEngine = (() => {
           reason,
           mapDef: state.mapDef,
           diffDef: state.diffDef,
-          warnings:state.warnings,
+          warnings:state.warnings,raidSeed:state.raidSeed,
           keptItems,
           lostItems,
           totalValue,

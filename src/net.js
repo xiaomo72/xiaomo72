@@ -27,6 +27,8 @@ const Net = (() => {
   let bc = null;
   let brokerIdx = 0;
   let connected = false;
+  let roomBroker=null,roomReconnectAt=0;
+  const ROOM_SLOW_MS=7900,ROOM_HELD_MS=24000;
   let connecting = false;
   let manualClose = false;
   let hallActive = false;
@@ -71,11 +73,11 @@ const Net = (() => {
     resetPrep();chatAt=-Infinity;ejected.clear();recentChat.clear();
   }
   function canStart(){
-    if(!roomCode||!isHost||!prepEpoch||!selfReady||kitKey(localProfileGetter())!==readyKit||localProfileGetter().inRaid)return false;
+    if(!roomCode||roomReconnectAt||!isHost||!prepEpoch||!selfReady||kitKey(localProfileGetter())!==readyKit||localProfileGetter().inRaid)return false;
     return [...peers.values()].every(p=>p.prepEpoch===prepEpoch&&p.roomReady&&!p.inRaid&&Date.now()-p.helloAt<=8000);
   }
   function setReady(yes) {
-    if(!roomCode||!prepEpoch||!prepRoster.includes(myId)||localProfileGetter().inRaid)return false;
+    if(!roomCode||roomReconnectAt||!prepEpoch||!prepRoster.includes(myId)||localProfileGetter().inRaid)return false;
     selfReady=yes===true;readyKit=selfReady?kitKey(localProfileGetter()):'';
     sendHello(true);emitRoomChange();return true;
   }
@@ -245,9 +247,13 @@ const Net = (() => {
         const now = Date.now();
         let roomChanged = false;
         let hallChanged = false;
-        if (roomCode) {
+        if (roomCode&&!roomReconnectAt) {
           for (const [id, p] of peers.entries()) {
-            if (now - p.lastSeen > 12000) {
+            const lag=now-p.lastSeen;
+            if(lag>ROOM_SLOW_MS&&lag<=ROOM_HELD_MS&&!p.delayed){
+              p.delayed=true;roomChanged=true;
+            }
+            if (lag > ROOM_HELD_MS) {
               peers.delete(id);
               lastPos.delete(id);
               roomChanged = true;
@@ -556,7 +562,7 @@ const Net = (() => {
         helloAt:Date.now(),helloSeq:Number.isSafeInteger(msg.seq)?msg.seq:0,
         isHost: !!msg.isHost,
         inRaid: !!msg.inRaid,
-        lastSeen: Date.now(),
+        lastSeen: Date.now(),delayed:false,
       });
       // 若两个都自称房主（极少数并发），按 sid 字典序裁决
       if (msg.isHost && (!hostId || msg.sid <= hostId)) {
@@ -596,7 +602,7 @@ const Net = (() => {
           beforeConfig.difficultyId !== roomConfig.difficultyId ||
           beforeMetaName !== roomMeta.name || beforeHasPass !== roomMeta.hasPassword ||
           beforeMax !== roomMeta.maxMembers || beforeEpoch!==prepEpoch || !prev ||
-          ['name', 'skinId', 'weaponId', 'isHost', 'inRaid', 'readiness', 'gearTotal', 'cornCharm','roomReady','prepEpoch'].some(k => prev[k] !== next[k])) {
+          ['name', 'skinId', 'weaponId', 'isHost', 'inRaid', 'readiness', 'gearTotal', 'cornCharm','roomReady','prepEpoch','delayed'].some(k => prev[k] !== next[k])) {
         emitRoomChange();
       }
       return;
@@ -692,6 +698,7 @@ const Net = (() => {
           retryCount = 0;
           connected = true;
           connecting = false;
+          if(roomCode){roomBroker=brokerIdx;roomReconnectAt=0;}
           if (hallActive || (roomCode && isHost && !roomMeta.hidden)) {
             try { ws.send(pktSubscribe(HALL_TOPIC)); } catch {}
           }
@@ -734,12 +741,14 @@ const Net = (() => {
 
   function startSocket() {
     if (!shouldStayConnected()) return;
+    if(connected&&roomCode){roomReconnectAt=Date.now();resetPrep();}
     if (ws) { try { ws.close(); } catch {} ws = null; }
     connected = false;
     connecting = true;
     rxBuf = new Uint8Array(0);
     emitRoomChange();
 
+    if(roomCode&&roomBroker!==null)brokerIdx=roomBroker;
     const broker = BROKERS[brokerIdx % BROKERS.length];
     clearTimeout(retryTimer);
     try {
@@ -776,7 +785,7 @@ const Net = (() => {
       clearTimeout(connectGuard);
       if (ws !== socket) return;
       ws = null;
-      if(connected&&roomCode){resetPrep();sendHello(true);}
+      if(connected&&roomCode){roomReconnectAt=Date.now()||1;resetPrep();sendHello(true);}
       connected = false;
       connecting = false;
       emitRoomChange();
@@ -791,7 +800,7 @@ const Net = (() => {
     if (!shouldStayConnected()) return;
     connecting = false;
     clearTimeout(retryTimer);
-    brokerIdx = (brokerIdx + 1) % BROKERS.length;
+    if(!roomCode||roomBroker===null)brokerIdx=(brokerIdx+1)%BROKERS.length;
     retryTimer = setTimeout(() => {
       if (shouldStayConnected() && !connected && !connecting) {
         startSocket();
@@ -923,7 +932,8 @@ const Net = (() => {
       leaveRoom(true, false);
     }
 
-    retryCount = brokerIdx = 0;
+    retryCount=0;if(!reuseSocket)brokerIdx=0;
+    roomBroker=reuseSocket?brokerIdx:null;roomReconnectAt=0;
     manualClose = false;
     roomCode = clean;
     isHost = !!asHost;
@@ -1080,6 +1090,7 @@ const Net = (() => {
     }
     extra = arenaSeed = '';
     roomCode = '';
+    roomBroker=null;roomReconnectAt=0;
     isHost = false;
     hostId = '';
     myJoinPassHash = '';
@@ -1181,6 +1192,7 @@ const Net = (() => {
       hostId,
       connected,
       connecting,
+      reconnecting:!!roomCode&&!!roomReconnectAt,
       hallActive,
       hallCount: getHallRooms().length,
       brokerName: BROKERS[brokerIdx % BROKERS.length].name,
@@ -1190,7 +1202,7 @@ const Net = (() => {
       admitted:!!prepEpoch&&prepRoster.includes(myId),
       selfReady:selfReady&&kitKey(localProfileGetter())===readyKit,
       canStart:canStart(),
-      peers: [...peers.values()].map(p=>({...p,roomReady:!!prepEpoch&&p.prepEpoch===prepEpoch&&p.roomReady&&!p.inRaid&&Date.now()-p.helloAt<=8000})),
+      peers: [...peers.values()].map(p=>({...p,reconnecting:Date.now()-p.lastSeen>ROOM_SLOW_MS,roomReady:!!prepEpoch&&p.prepEpoch===prepEpoch&&p.roomReady&&!p.inRaid&&Date.now()-p.helloAt<=8000})),
     };
   }
 

@@ -89,6 +89,10 @@ const App = (() => {
     };
   }
 
+  const readLocalDisk=()=>localStorage.getItem(SAVE_KEY);
+  let localDiskVersion;
+  try{localDiskVersion=readLocalDisk();}catch{}
+  let localSyncDirty=false,localSyncConflict=false,localConflictCopy=null;
   let save = loadSave();
   let activeTab = 'deploy', shopPage='med', ownedOnly=false;
   let mascotMood = 'default';
@@ -292,18 +296,133 @@ const App = (() => {
       persist();renderLobby();SFX.uiClick();
     });
   }
+  function backupKey(){
+    const cs=Cloud.getSession();
+    return SAVE_KEY+'_cloud_recovery_'+encodeURIComponent((cs.apiUrl||'')+'|'+(cs.username||'guest'));
+  }
+  function localBackups(){
+    try{const rows=JSON.parse(localStorage.getItem(backupKey())||'[]');return Array.isArray(rows)?rows:[];}
+    catch{return [];}
+  }
+  function stashRecovery(raw,reason){
+    if(!raw)return;
+    const rows=localBackups();
+    if(rows.some(x=>x.raw===raw))return;
+    localStorage.setItem(backupKey(),JSON.stringify([{raw,reason,at:Date.now()},...rows].slice(0,3)));
+  }
+  function writeLocal(raw){
+    localStorage.setItem(SAVE_KEY,raw);
+    localDiskVersion=raw;
+  }
+  function markLocalConflict(raw){
+    localSyncConflict=true;localSyncDirty=true;
+    clearTimeout(cloudSyncTimer);
+    localConflictCopy=raw;
+    try{
+      stashRecovery(raw,'另一标签页保存前的本页进度');
+      showToast('另一标签页已保存。此页进度已单独备份，未覆盖或上传。','warn',4800);
+    }catch{
+      showToast('另一标签页已保存，本地备份写入失败。请保留当前页面。','warn',5500);
+    }
+  }
+  function checkLocalBeforeUpload(){
+    if(localSyncConflict||Cloud.sessionChanged?.()||readLocalDisk()!==localDiskVersion){
+      markLocalConflict(JSON.stringify(save));
+      throw Error('检测到本机不同页面的存档，请先核对两份进度。');
+    }
+  }
+  async function uploadLocalSave(requireRevision=false){
+    checkLocalBeforeUpload();
+    const sent=JSON.stringify(save);
+    const result=await Cloud.pushSave(save,requireRevision);
+    if(JSON.stringify(save)===sent&&!localSyncConflict){
+      localSyncDirty=false;
+    }else if(requireRevision){
+      throw Error('确认上传时本机进度又变化了，活动操作未发送，请重试。');
+    }else if(!localSyncConflict){
+      // 上一份上传期间有新编辑时，待确认后再提交最新一份。
+      localSyncDirty=true;
+      clearTimeout(cloudSyncTimer);
+      cloudSyncTimer=setTimeout(retryDirtyCloud,650);
+    }
+    paintSyncLine();
+    return result;
+  }
+  async function retryDirtyCloud(){
+    if(!localSyncDirty||localSyncConflict||!Cloud.getSession().loggedIn||Cloud.getSession().conflict||Cloud.getSession().syncing)return;
+    try{await uploadLocalSave();}
+    catch(err){
+      if(!Cloud.getSession().syncing&&!localSyncConflict)
+        showToast('云同步未完成，本机仍保留：'+err.message,'warn',4200);
+    }
+    paintSyncLine();
+  }
+  function prepareCloudAdoption({ask=false,backup=false}={}){
+    const original=JSON.stringify(save),diskAtStart=readLocalDisk();
+    return res=>{
+      const current=JSON.stringify(save),disk=readLocalDisk();
+      if(current!==original||disk!==diskAtStart){
+        stashRecovery(current,'请求期间变化的本机进度');
+        throw Error('请求期间本机或另一页面又保存了进度，未替换，请重新核对。');
+      }
+      const hydrated=hydrateSave(res.saveData,save.hudLayout), incoming=JSON.stringify(hydrated);
+      if(ask&&incoming!==original&&!isFreshLocalSave(save)){
+        const mine=localSaveSummary(save),cloud=localSaveSummary(hydrated);
+        if(!confirm('本机：'+formatMoney(mine.totalWealth)+' · 撤离 '+mine.extracts+' 次 · 图鉴 '+mine.discovered+' 件\n'
+          +'云端：'+formatMoney(cloud.totalWealth)+' · 撤离 '+cloud.extracts+' 次 · 图鉴 '+cloud.discovered+' 件\n\n'
+          +'拉取会替换本页进度；会先保留本机备份，不会合并两份进度。继续吗？'))
+          throw Object.assign(Error('已取消拉取，两份进度均保留。'),{cancelled:true});
+      }
+      if(backup&&incoming!==original){
+        if(disk&&disk!==original&&disk!==incoming)stashRecovery(disk,'拉取前同浏览器存档');
+        stashRecovery(original,'拉取前本页存档');
+      }
+      writeLocal(incoming);
+      save=hydrated;
+      localSyncDirty=false;localSyncConflict=false;localConflictCopy=null;
+    };
+  }
+  function saveRecoveryFile(index){
+    const row=index===-1&&localConflictCopy?{raw:localConflictCopy,at:Date.now(),reason:'本页冲突进度'}:localBackups()[index];
+    if(!row)return showToast('未找到这份本机备份。','warn');
+    try{
+      const blob=new Blob([JSON.stringify({savedAt:row.at,reason:row.reason,saveData:JSON.parse(row.raw)},null,2)],{type:'application/json'});
+      const u=URL.createObjectURL(blob),a=document.createElement('a');
+      a.href=u;a.download='鲸渊行动_云档恢复备份_'+row.at+'.json';
+      a.click();setTimeout(()=>URL.revokeObjectURL(u),1500);
+    }catch{showToast('保存备份失败，请保留这个页面。','warn');}
+  }
   function persist(skipCloud = false) {
     guardGear(save);
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch { return false; }
-    if (!skipCloud && !cornRedeeming && typeof Cloud !== 'undefined' && Cloud.getSession().loggedIn) {
+    const raw=JSON.stringify(save),cs=typeof Cloud!=='undefined'?Cloud.getSession():{};
+    try {
+      if(cs.loggedIn&&(localSyncConflict||Cloud.sessionChanged?.()||readLocalDisk()!==localDiskVersion)){
+        markLocalConflict(raw);return false;
+      }
+      writeLocal(raw);
+    } catch {
+      if(cs.loggedIn){
+        localSyncConflict=true;localConflictCopy=raw;
+        showToast('本地存档未写入，请保留当前页面并保存恢复备份。','warn',4600);
+      }
+      return false;
+    }
+    if (!skipCloud && !cornRedeeming && cs.loggedIn) {
+      localSyncDirty=true;
       clearTimeout(cloudSyncTimer);
-      cloudSyncTimer = setTimeout(() => {
-        Cloud.pushSave(save).catch(() => {
-          showToast('云同步失败，本地已保存，请在云档页重试上传','warn');
-        });
-      }, 650);
+      cloudSyncTimer=setTimeout(retryDirtyCloud,650);
+      paintSyncLine();
     }
     return true;
+  }
+  function syncLineText(){
+    const cs=Cloud.getSession();
+    return localSyncConflict?'本机有不同版本 · 已暂停上传':cs.conflict?'云档冲突 · 已暂停上传':
+      cs.syncing?'云档处理中…':localSyncDirty?'本机进度待上传':
+      cs.lastSyncAt?'最近确认：'+new Date(cs.lastSyncAt).toLocaleString('zh-CN',{hour12:false}):'尚未同步';
+  }
+  function paintSyncLine(){
+    const el=$('cloudSyncLine');if(el)setText(el,syncLineText());
   }
 
   function $(id) { return document.getElementById(id); }
@@ -746,10 +865,10 @@ const App = (() => {
     eclipseBusy=true;
     try{
       clearTimeout(cloudSyncTimer);
-      await Cloud.pushSave(save,true);
-      const r=await Cloud.eclipseAction('redeem',{poolId:eclipsePool,expectedUpdatedAt:Cloud.getSession().lastSyncAt});
+      await uploadLocalSave(true);
+      const r=await Cloud.eclipseAction('redeem',{poolId:eclipsePool,expectedUpdatedAt:Cloud.getSession().lastSyncAt},prepareCloudAdoption());
       if(!r.saveData)throw Error('兑换暂不可用。');
-      save=hydrateSave(r.saveData,save.hudLayout);persist(true);eclipseApply(r);renderLobby();
+      eclipseApply(r);renderLobby();
       showToast('已兑换探潮灯 ×1','good');
     }catch(e){showToast(e.message,'warn');}finally{eclipseBusy=false;paintEclipse();}
   }
@@ -798,7 +917,7 @@ const App = (() => {
           eclipsePost({type:'official-eclipse-receipt',error:'已取消，未扣券或金币。'});return;
         }
         clearTimeout(cloudSyncTimer);
-        await Cloud.pushSave(save,true);
+        await uploadLocalSave(true);
       }
       // Use the live server's ten-pull transaction. Only retry the outstanding
       // request ID, never resume spending on the rest of an interrupted batch.
@@ -814,9 +933,8 @@ const App = (() => {
         }
         unresolved=true;
         const {batchSize,...request}=pending;
-        const receipt=await Cloud.eclipseAction('draw',request);
+        const receipt=await Cloud.eclipseAction('draw',request,prepareCloudAdoption({backup:recovering}));
         if(!receipt.draw?.results?.length||!receipt.saveData)throw Error('未收到完整回执。');
-        save=hydrateSave(receipt.saveData,save.hudLayout);persist(true);
         eclipseApply(receipt);
         sessionStorage.removeItem(key);pending=null;unresolved=false;
         const part=receipt.draw;
@@ -1152,11 +1270,9 @@ const App = (() => {
     if(CornValley.cobIndices(save.stash).length<CORN_COST)return showToast('未展出的玉米棒不足 100 根','warn');
     cornRedeeming=true;updateCornGate();clearTimeout(cloudSyncTimer);
     try {
-      await Cloud.pushSave(save,true);
-      const receipt=await Cloud.redeemCornCash();
-      save=hydrateSave(receipt.saveData,save.hudLayout);
-      if(!persist(true))showToast('云端已确认，本地记录没保存；可重新拉取云档','warn');
-      else showToast(receipt.alreadyClaimed?'该账号本周已兑换，本次未再次发放':'兑换成功 · +1,000,000 金币','good');
+      await uploadLocalSave(true);
+      const receipt=await Cloud.redeemCornCash(prepareCloudAdoption({backup:true}));
+      showToast(receipt.alreadyClaimed?'该账号本周已兑换，本次未再次发放':'兑换成功 · +1,000,000 金币','good');
       SFX.pickup();renderLobby();
     }catch(err){showToast(err?.message||'兑换未确认，请拉取云档核对后重试','warn',4500);}
     finally {cornRedeeming=false;if($('cornCashDialog')?.open)showCornCash();}
@@ -1951,9 +2067,7 @@ const App = (() => {
 
   function renderCloudTab(panel) {
     const cs = typeof Cloud !== 'undefined' ? Cloud.getSession() : { apiUrl: '', loggedIn: false };
-    const syncTimeText = cs.lastSyncAt
-      ? new Date(cs.lastSyncAt).toLocaleString('zh-CN', { hour12: false })
-      : '尚未同步';
+    const syncTimeText=syncLineText(),recovery=localBackups();
     const localFresh = isFreshLocalSave(save);
     const localSum = localSaveSummary(save);
     // 异步榜单刷新和选英雄时保留同一表单节点，避免用户输入被重绘吞掉。
@@ -1992,7 +2106,7 @@ const App = (() => {
         ` : `
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 10px;border-radius:12px;background:#ecfdf5;border:1.8px solid #6ee7b7;">
             <div style="font-size:12.5px;font-weight:800;color:#065f46;">
-              已登录：<strong>${nameText(Net.myName)}</strong> · 同步：${syncTimeText}
+              已登录：<strong>${nameText(Net.myName)}</strong> · <span id="cloudSyncLine" role="status">${syncTimeText}</span>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
               <button class="btn btn-sm btn-green" onclick="App.cloudPushNow()">☁️ 立即上传</button>
@@ -2004,6 +2118,10 @@ const App = (() => {
 
         <div class="tide-backup">
           <button class="btn btn-sm" onclick="App.restoreLocalBackup()">恢复注册前备份</button>
+          ${recovery.length||localConflictCopy?`<details><summary>本机云档恢复备份</summary>
+            <small>只下载用于核对，不会写入云端。</small>
+            ${localConflictCopy?'<button class="btn btn-sm" onclick="App.saveRecoveryFile(-1)">保存此页未同步进度</button>':''}
+            ${recovery.map((r,i)=>`<button class="btn btn-sm" onclick="App.saveRecoveryFile(${i})">备份 · ${new Date(r.at).toLocaleString('zh-CN',{hour12:false})}</button>`).join('')}</details>`:''}
         </div>
         <details id="cloudOptions" class="tide-connection">
           <summary>连接设置</summary>
@@ -2123,7 +2241,7 @@ const App = (() => {
     if(!cs.loggedIn) return showToast('请先登录云档','warn');
     const url='https://xiaomo72.cc.cd/#gallery='+encodeURIComponent(cs.username);
     try {
-      await Cloud.pushSave(save);
+      await uploadLocalSave();
     } catch { return showToast('云档同步失败，请稍后重试','warn'); }
     try {
       await navigator.clipboard.writeText(url);
@@ -2192,7 +2310,7 @@ const App = (() => {
     renderLobby();
     if(Cloud.getSession().loggedIn){
       clearTimeout(cloudSyncTimer);
-      Cloud.pushSave(save,true).catch(()=>showToast('陈列已在本机修改，云档未同步。','warn'));
+      uploadLocalSave(true).catch(()=>showToast('陈列已在本机修改，云档未同步。','warn'));
     }
     showToast(uid?'已摆进展厅':'已取回仓库','good',1200);
     return '';
@@ -2217,21 +2335,22 @@ const App = (() => {
     if(!session.loggedIn||RaidEngine.isRunning())return {issue:'请在大厅登录后扩建。'};
     const user=session.username;
     let pending=pendingRoomExpansion(user);
+    const pendingRecovery=!!pending;
     if(pending&&wing!==pending.wing)return {issue:'上一笔扩建结果待确认，请再点一次原来的展区。'};
     try{
       if(!pending){
         const plan=RoomSlots.extension(save,wing);
         if(plan.issue)return plan;
         clearTimeout(cloudSyncTimer);
-        const pushed=await Cloud.pushSave(save,true);
+        const pushed=await uploadLocalSave(true);
         if(!pushed||Cloud.getSession().username!==user)return {issue:'登录状态已变化，没有扣费。'};
         pending={wing,requestId:crypto.randomUUID(),expectedUpdatedAt:pushed.updatedAt};
         rememberRoomExpansion(user,pending);
       }
-      const receipt=await Cloud.expandCollection(pending);
+      const receipt=await Cloud.expandCollection(pending,prepareCloudAdoption({backup:!!pendingRecovery}));
       if(!receipt?.saveData||!Number.isInteger(receipt.slot))throw Error('扩建结果待确认，请重试同一个展区。');
       rememberRoomExpansion(user,null);
-      save=hydrateSave(receipt.saveData,save.hudLayout);persist(true);renderLobby();
+      renderLobby();
       showToast(receipt.replayed?'已核对扩建，无重复扣费':'已开放 1 个新展位','good',1400);
       return {slot:receipt.slot};
     }catch(e){
@@ -2893,7 +3012,7 @@ const App = (() => {
     Net.setName(name); // 房间变化回调统一刷新大厅
     if (typeof Cloud!=='undefined' && Cloud.getSession().loggedIn) {
       clearTimeout(cloudSyncTimer);
-      Cloud.pushSave(save).then(()=>{
+      uploadLocalSave().then(()=>{
         if (activeTab==='cloud') loadLeaderboard(lbSortBy,true);
       }).catch(()=>showToast('昵称已在本地保存，排行榜同步失败，请到云档页上传','warn'));
     }
@@ -3516,7 +3635,7 @@ const App = (() => {
     const awards=Honors.earned(save).filter(g=>!previous.includes(g));
     if(awards.some(g=>g.top) && Cloud.getSession().loggedIn){
       clearTimeout(cloudSyncTimer);
-      Cloud.pushSave(save).then(announceEntry).catch(()=>showToast('请同步云档以启用全服公告','warn'));
+      uploadLocalSave().then(announceEntry).catch(()=>showToast('请同步云档以启用全服公告','warn'));
     }
     // 显示结算弹窗
     const isMillion = res.totalValue >= 1000000;
@@ -4104,6 +4223,13 @@ const App = (() => {
     Music.init();
     trial=createGuestTrial();
     bindTrial();
+    window.addEventListener('online',retryDirtyCloud);
+    window.addEventListener('storage',e=>{
+      if(Cloud.getSession().loggedIn&&((e.key===SAVE_KEY&&e.newValue!==localDiskVersion)||(e.key==='whale_cloud_cfg_v1'&&Cloud.sessionChanged?.()))){
+        markLocalConflict(JSON.stringify(save));
+        paintSyncLine();
+      }
+    });
     syncAudioSettings();
     renderBulletin();
     const account=Cloud.getSession();
@@ -4468,14 +4594,11 @@ const App = (() => {
     const chosenHero=registerHeroId || save.equipped.heroId || 'whale';
     cloudAuthBusy = true;
     try {
-      const res = await Cloud.auth('register', u, p, {equipped:{heroId:chosenHero}});
-      if(res.saveData){
-        save=hydrateSave(res.saveData,save.hudLayout);
-        skinViewHeroId = save.equipped.heroId || 'whale';
-        registerHeroId = skinViewHeroId;
-        persist(true);
-        applyHudLayout();
-      }
+      clearTimeout(cloudSyncTimer);
+      const res = await Cloud.auth('register', u, p, {equipped:{heroId:chosenHero}},prepareCloudAdoption({backup:true}));
+      skinViewHeroId = save.equipped.heroId || 'whale';
+      registerHeroId = skinViewHeroId;
+      applyHudLayout();
       if (typeof Net !== 'undefined') {
         Net.setName(displayNickname(save.nickname,res.username));
         Net.sendHello(true);
@@ -4514,14 +4637,11 @@ const App = (() => {
     }
     cloudAuthBusy = true;
     try {
-      const res = await Cloud.auth('login', u, p);
-      if (res.saveData && typeof res.saveData === 'object') {
-        save = hydrateSave(res.saveData, save.hudLayout);
-        skinViewHeroId = save.equipped.heroId || 'whale';
-        registerHeroId = skinViewHeroId;
-        persist(true);
-        applyHudLayout();
-      }
+      clearTimeout(cloudSyncTimer);
+      const res=await Cloud.auth('login',u,p,undefined,prepareCloudAdoption({backup:true}));
+      skinViewHeroId=save.equipped.heroId||'whale';
+      registerHeroId=skinViewHeroId;
+      applyHudLayout();
       if (typeof Net !== 'undefined') {
         Net.setName(displayNickname(save.nickname,res.username));
         Net.sendHello(true);
@@ -4538,40 +4658,38 @@ const App = (() => {
     }
   }
 
+  let manualCloudBusy=false;
+  const localCloudBusy=()=>manualCloudBusy||cloudAuthBusy||RaidEngine.isRunning()||RaidEngine.isSettling()||eclipseBusy||cornRedeeming;
   async function cloudPushNow() {
-    SFX.uiClick();
-    syncApiUrlFromInput();
+    if(localCloudBusy())return;
+    SFX.uiClick();syncApiUrlFromInput();manualCloudBusy=true;
     try {
-      await Cloud.pushSave(save);
-      showToast('存档已上传', 'good', 2200);
-      renderLobby();
-      loadLeaderboard(lbSortBy, true);
-    } catch (err) {
-      showToast('❌ 上传失败：' + err.message, 'warn', 2800);
-    }
+      clearTimeout(cloudSyncTimer);
+      await uploadLocalSave();
+      showToast('存档已上传','good',2200);
+      loadLeaderboard(lbSortBy,true);
+    }catch(err){
+      showToast('上传失败：'+err.message,'warn',4200);
+    }finally{manualCloudBusy=false;renderLobby();}
   }
-
   async function cloudPullNow() {
-    SFX.uiClick();
-    syncApiUrlFromInput();
+    if(localCloudBusy())return;
+    SFX.uiClick();syncApiUrlFromInput();manualCloudBusy=true;
     try {
-      const res = await Cloud.pullSave();
-      if (res.saveData && typeof res.saveData === 'object') {
-        save = hydrateSave(res.saveData, save.hudLayout);
-        persist(true);
-        applyHudLayout();
-      }
-      Net.setName(displayNickname(save.nickname,res.username || Cloud.getSession().username));
-      showToast('⬇️ 已从云端拉取最新存档！', 'good', 2200);
-      renderLobby();
-    } catch (err) {
-      showToast('❌ 拉取失败：' + err.message, 'warn', 2800);
-    }
+      clearTimeout(cloudSyncTimer);
+      await Cloud.pullSave(prepareCloudAdoption({ask:true,backup:true}));
+      applyHudLayout();
+      Net.setName(displayNickname(save.nickname,Cloud.getSession().username));
+      showToast('已拉取云档，本机旧进度保留在恢复备份。','good',2600);
+    }catch(err){
+      showToast(err.cancelled?err.message:'拉取失败：'+err.message,err.cancelled?'info':'warn',4200);
+    }finally{manualCloudBusy=false;renderLobby();}
   }
-
   function cloudLogout() {
+    if(localCloudBusy())return;
     SFX.uiClick();
-    Cloud.logout();
+    clearTimeout(cloudSyncTimer);
+    if(Cloud.logout()===false)return showToast('账号状态已在另一页面变化，请先保留进度再重开本页。','warn');
     lbRows = null;
     lbMe = null;
     lbTotalCount = null;
@@ -4748,7 +4866,7 @@ const App = (() => {
     openAccount,
     cloudRegister,
     cloudLogin,
-    cloudPushNow,
+    cloudPushNow,saveRecoveryFile,
     cloudPullNow,
     cloudLogout,
     loadLeaderboard,

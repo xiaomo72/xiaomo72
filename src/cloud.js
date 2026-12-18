@@ -7,6 +7,8 @@ const Cloud = (() => {
   let cfg = loadCfg();
   let syncing = false;
   let lastError = '';
+  let lineage=0, barrier=false, conflict=false;
+  let writing=Promise.resolve();
 
   function loadCfg() {
     try {
@@ -60,7 +62,6 @@ const Cloud = (() => {
         err.status = res.status;
         throw err;
       }
-      lastError = '';
       return data;
     } catch (err) {
       if (err.name === 'AbortError') throw new Error('连接超时，请检查网络或存档服务地址');
@@ -73,96 +74,139 @@ const Cloud = (() => {
 
   async function checkHealth(customUrl) {
     if (customUrl) {
-      cfg.apiUrl = cleanUrl(customUrl);
-      persistCfg();
+      setApiUrl(customUrl);
     }
     return await req('/api/health');
   }
 
-  async function auth(mode, username, password, localSaveData) {
-    const res = await req('/api/auth', {
-      method: 'POST',
-      body: { mode, username, password, saveData: mode==='register'?{equipped:{heroId:localSaveData?.equipped?.heroId}}:undefined },
-    });
-    cfg.username = res.username;
-    cfg.token = res.token;
-    cfg.lastSyncAt = res.updatedAt || Date.now();
-    persistCfg();
-    return res;
+  const holdMsg='云档版本有冲突，未覆盖本机。请先核对两份进度，再选择拉取。';
+  function hold(message=holdMsg){
+    conflict=true;lineage++;lastError=message;
   }
-
-  // 串行写入，防止快速上架再取回时旧快照覆盖新快照。
-  let writing=Promise.resolve();
-  function pushSave(saveData,requireRevision=false) {
-    const account=cfg.username, api=cfg.apiUrl;
-    const task=writing.then(()=>{
-      if(!cfg.token || account!==cfg.username || api!==cfg.apiUrl) throw Error('云档账户已切换');
-      return writeSave(saveData,requireRevision);
-    });
-    writing=task.catch(()=>{});
-    return task;
-  }
-
-  async function writeSave(saveData,requireRevision) {
-    if (!cfg.token) return null;
-    syncing = true;
-    try {
-      const res = await req('/api/save', {
-        method: 'POST',
-        body: { saveData,expectedUpdatedAt:cfg.lastSyncAt,requireRevision:requireRevision===true },
-      });
-      cfg.lastSyncAt = res.updatedAt || Date.now();
-      persistCfg();
-      return res;
-    } catch (err) {
-      lastError = err.message || '同步失败';
-      throw err;
-    } finally {
-      syncing = false;
+  function isSame(id){return id.username===cfg.username&&id.token===cfg.token&&id.apiUrl===cfg.apiUrl;}
+  function assertSame(id,checkRevision=true){
+    if(!isSame(id))throw Error('云档账户或连接已切换，本次未替换本机存档。');
+    const shared=loadCfg();
+    if(!isSame(shared))throw Error('另一页面已切换云档账号，请先核对并重开本页。');
+    if(checkRevision&&shared.lastSyncAt!==cfg.lastSyncAt){
+      hold();throw Error(holdMsg);
     }
   }
+  const validRevision=n=>Number.isSafeInteger(n)&&n>0;
+  function validSnapshot(r){
+    return validRevision(r?.updatedAt)&&r.saveData&&typeof r.saveData==='object'&&!Array.isArray(r.saveData)&&
+      Number.isSafeInteger(r.saveData.money)&&r.saveData.money>=0&&Array.isArray(r.saveData.stash)&&
+      Array.isArray(r.saveData.ownedSkins)&&Array.isArray(r.saveData.discovered)&&
+      r.saveData.stats&&typeof r.saveData.stats==='object'&&!Array.isArray(r.saveData.stats);
+  }
+  function rememberRevision(n,min=0){
+    if(!validRevision(n)||n<min)throw Error('未取得有效的云档版本，本机进度未覆盖。');
+    cfg.lastSyncAt=n;persistCfg();
+  }
+  function enqueue(task){
+    const p=writing.then(task);
+    writing=p.catch(()=>{});
+    return p;
+  }
+  async function exclusive(task){
+    if(barrier)throw Error('已在处理云档，请稍候。');
+    barrier=true;lineage++;
+    try{return await enqueue(task);}
+    finally{barrier=false;}
+  }
+  async function auth(mode, username, password, localSaveData, adopt){
+    const id={...cfg};
+    return exclusive(async()=>{
+      assertSame(id,false);
+      const res=await req('/api/auth',{
+        public:true,method:'POST',
+        body:{mode,username,password,saveData:mode==='register'?{equipped:{heroId:localSaveData?.equipped?.heroId}}:undefined}
+      });
+      assertSame(id,false);
+      if(!validSnapshot(res)||!res.token||!res.username)throw Error('未拿到完整云档，本机进度未覆盖。');
+      adopt?.(res);
+      cfg.username=res.username;cfg.token=res.token;
+      rememberRevision(res.updatedAt);
+      conflict=false;lastError='';
+      return res;
+    });
+  }
 
-  function redeemCornCash(){
-    const account=cfg.username, api=cfg.apiUrl, token=cfg.token;
-    const task=writing.then(async()=>{
-      if(!token||cfg.token!==token||cfg.username!==account||cfg.apiUrl!==api)throw Error('云档账户已切换');
-      const receipt=await req('/api/corn/redeem',{method:'POST'});
-      if(cfg.token!==token||cfg.username!==account||cfg.apiUrl!==api)throw Error('云档账户已切换，请重新拉取原账号确认');
-      cfg.lastSyncAt=receipt.updatedAt;persistCfg();return receipt;
+  // 同一条本机存档分支内允许连续上传；拉取、切账号、活动账本改档会终止旧分支。
+  function pushSave(saveData,requireRevision=false) {
+    if(barrier||conflict)return Promise.reject(Error(barrier?'云档正在读取，未上传。':lastError||holdMsg));
+    const id={...cfg}, born=lineage;
+    let payload;
+    try{payload=JSON.parse(JSON.stringify(saveData));}catch{return Promise.reject(Error('无法读取本机存档，未上传。'));}
+    return enqueue(async()=>{
+      if(born!==lineage||conflict)throw Error(lastError||'已取消旧版本的排队上传。');
+      assertSame(id);
+      if(!cfg.token||!validRevision(cfg.lastSyncAt))throw Error('请先登录并核对云档版本。');
+      syncing=true;
+      try{
+        const rev=cfg.lastSyncAt;
+        const res=await req('/api/save',{method:'POST',body:{saveData:payload,expectedUpdatedAt:rev,requireRevision:true}});
+        assertSame(id);
+        rememberRevision(res.updatedAt,rev+1);
+        lastError='';
+        return res;
+      }catch(err){
+        if(err.status===409)hold();
+        else lastError=err.message||'同步失败';
+        throw err;
+      }finally{syncing=false;}
     });
-    writing=task.catch(()=>{});
-    return task;
   }
-  function eclipseAction(action,body={}){
-    const account=cfg.username, api=cfg.apiUrl, token=cfg.token;
-    const task=writing.then(async()=>{
-      if(!token||cfg.token!==token||cfg.username!==account||cfg.apiUrl!==api)throw Error('云档账户已切换');
-      const result=await req('/api/eclipse/'+action,{method:'POST',body});
-      if(cfg.token!==token||cfg.apiUrl!==api||cfg.username!==account)throw Error('云档账户已切换');
-      if(result.updatedAt){cfg.lastSyncAt=result.updatedAt;persistCfg();}
-      return result;
+
+  function accountAction(path,body,adopt){
+    if(barrier)return Promise.reject(Error('云档正在读取，操作未发送。'));
+    const id={...cfg},born=lineage;
+    return enqueue(async()=>{
+      if(born!==lineage)throw Error('云档已切换，操作未发送。');
+      assertSame(id);
+      const rev=cfg.lastSyncAt;
+      try{
+        const res=await req(path,{method:'POST',body});
+        assertSame(id);
+        if(res.saveData){
+          if(!validSnapshot(res)||res.updatedAt<rev){hold();throw Error('活动回执状态异常，请核对云端，不要重复扣费。');}
+          try{adopt?.(res);}catch(err){hold(err.message);throw err;}
+          lineage++;
+          conflict=false;
+        }
+        if(res.updatedAt){
+          if(!res.saveData&&res.updatedAt!==rev){hold();throw Error(holdMsg);}
+          rememberRevision(res.updatedAt,rev);
+        }
+        lastError='';
+        return res;
+      }catch(err){
+        if(err.status===409)hold();
+        throw err;
+      }
     });
-    writing=task.catch(()=>{});
-    return task;
   }
-  function expandCollection(body){
-    const account=cfg.username,api=cfg.apiUrl,token=cfg.token;
-    const task=writing.then(async()=>{
-      if(!token||cfg.token!==token||cfg.username!==account||cfg.apiUrl!==api)throw Error('云档账号已切换');
-      const result=await req('/api/collection-room/expand',{method:'POST',body});
-      if(cfg.token!==token||cfg.username!==account||cfg.apiUrl!==api)throw Error('云档账号已切换，请登录原账号核对。');
-      cfg.lastSyncAt=result.updatedAt;persistCfg();
-      return result;
+
+  function redeemCornCash(adopt){return accountAction('/api/corn/redeem',undefined,adopt);}
+  function eclipseAction(action,body={},adopt){return accountAction('/api/eclipse/'+action,body,adopt);}
+  function expandCollection(body,adopt){return accountAction('/api/collection-room/expand',body,adopt);}
+
+  async function pullSave(adopt) {
+    if(!cfg.token)throw Error('请先登录云端账号');
+    const id={...cfg};
+    return exclusive(async()=>{
+      assertSame(id,false);
+      const res=await req('/api/load');
+      assertSame(id,false);
+      // 某个标签可能在 GET 等待时同步成功；不采纳更早的响应。
+      const min=Math.max(cfg.lastSyncAt,loadCfg().lastSyncAt);
+      if(res.username!==cfg.username||!validSnapshot(res)||res.updatedAt<min)
+        throw Error('云端未返回完整或最新的进度，本机未覆盖。');
+      adopt?.(res);
+      rememberRevision(res.updatedAt,min);
+      conflict=false;lastError='';
+      return res;
     });
-    writing=task.catch(()=>{});
-    return task;
-  }
-  async function pullSave() {
-    if (!cfg.token) throw new Error('请先登录云端账号');
-    const res = await req('/api/load');
-    cfg.lastSyncAt = res.updatedAt || Date.now();
-    persistCfg();
-    return res;
   }
 
   let lastServerNow = 0;
@@ -219,16 +263,24 @@ const Cloud = (() => {
   }
 
   function setApiUrl(u) {
-    cfg.apiUrl = cleanUrl(u) || DEFAULT_API_URL;
+    const next=cleanUrl(u)||DEFAULT_API_URL;
+    if(next===cfg.apiUrl)return;
+    // 凭证永远跟原服务地址绑定；不将现有账号凭证发给新的服务。
+    if(cfg.token){hold('请先退出云档再更换连接地址。');return;}
+    cfg.apiUrl=next;lineage++;
     persistCfg();
   }
 
   function logout() {
+    if(barrier)return false;
+    if(!isSame(loadCfg()))return false;
+    lineage++;conflict=false;
     cfg.username = '';
     cfg.token = '';
     cfg.lastSyncAt = 0;
     lastError = '';
     persistCfg();
+    return true;
   }
 
   function getSession() {
@@ -237,14 +289,15 @@ const Cloud = (() => {
       username: cfg.username,
       loggedIn: !!(cfg.token && cfg.username),
       lastSyncAt: cfg.lastSyncAt,
-      syncing,
+      syncing:syncing||barrier,
+      conflict,
       lastError,
     };
   }
 
   return {
     DEFAULT_API_URL,
-    getSession,
+    getSession,sessionChanged:()=>!isSame(loadCfg()),
     setApiUrl,
     checkHealth,
     auth,

@@ -24,15 +24,15 @@ async function scenario({money=10000000,tickets=30,pity=0,copies=0,count=100,acc
  eclipseState:{tickets,pity,copies},eclipsePost:m=>posted.push(m),confirm:()=>accept,
  RaidEngine:{isRunning:()=>false},formatMoney:String,clearTimeout,cloudSyncTimer:0,crypto,localStorage:{getItem(){},setItem(){}},
  sessionStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},
- save:{money},Cloud:{pushSave:async()=>{},getSession:()=>({lastSyncAt:row.updated_at}),eclipseAction:async(action,body)=>{
+ save:{money},Cloud:{pushSave:async()=>{},getSession:()=>({lastSyncAt:row.updated_at}),eclipseAction:async(action,body,adopt)=>{
   calls.push(body);assert([1,10].includes(body.count));
   if(calls.length===hit)roll=0;
   const req=new Request('https://local.invalid',{method:'POST',headers:{Authorization:'Bearer local'},body:JSON.stringify(body)});
   const res=await draw(req,env,action),data=await res.json();
   if(!res.ok)throw Object.assign(Error(data.error),{status:res.status});
   if(calls.length===interrupt)throw Error('offline');
-  return data;
- }},hydrateSave:s=>s,persist:()=>{},eclipseApply:s=>context.eclipseState=s,eclipsePublic:s=>s,renderLobby:()=>{},paintEclipse:()=>{}};
+  adopt?.(data);return data;
+ }},uploadLocalSave:async()=>{},prepareCloudAdoption:()=>r=>{context.save=r.saveData;},hydrateSave:s=>s,persist:()=>{},eclipseApply:s=>context.eclipseState=s,eclipsePublic:s=>s,renderLobby:()=>{},paintEclipse:()=>{}};
  const run=vm.runInNewContext(ui.slice(ui.indexOf('  const eclipseCoinConfirmations'),ui.indexOf('  function bindEclipse'))+'\ndrawEclipse',context);
  await Promise.all([run(count),run(count)]);
  if(interrupt){

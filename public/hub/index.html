@@ -1,0 +1,1347 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; media-src data: blob:; frame-src 'self'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>鲸渊 · 游戏大厅</title><meta name="robots" content="noindex,nofollow"><meta name="whale-hub-release" content="hub-parallel-r20261218">
+<style>
+:root{--ink:#eff6f1;--quiet:#9db9c1;--gold:#f0d5a3;--sea:#8fe8da;--line:#a6d4d52e;--base:#080f1a;--panel:#0d1822;--font:system-ui,-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;--serif:"Songti SC","Noto Serif CJK SC","STSong",serif}
+*,*::before,*::after{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--base);font-family:var(--font);line-height:1.45}button,a{font:inherit}button{cursor:pointer}[hidden]{display:none!important}button:focus-visible,a:focus-visible,[tabindex="0"]:focus-visible{outline:2px solid var(--sea);outline-offset:5px}button,summary,a{-webkit-tap-highlight-color:#98ffee20}h1,h2,p{margin:0}a{color:inherit}
+.icon{width:20px;height:20px;display:inline-block;flex:none;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round}.sprite{position:absolute;width:0;height:0;overflow:hidden}.mark{color:var(--sea);display:flex;align-items:center;gap:10px;font-size:20px;font-weight:760;letter-spacing:.15em}.mark .icon{width:34px;height:34px}.mark span{color:#f2faf7}
+.micro{font-family:ui-monospace,monospace;font-size:10px;letter-spacing:.19em;text-transform:uppercase;font-weight:600}.dot{width:7px;height:7px;background:#8fe8d9;border-radius:50%;box-shadow:0 0 10px #81e9e488;display:inline-block}.quiet{color:var(--quiet)}.preview{color:#96b7bd;display:inline-flex;align-items:center;gap:8px}.arrow{width:18px;height:18px}.view{min-height:100svh}
+#login{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(360px,1fr);min-height:100svh}
+.cover{position:relative;min-height:680px;isolation:isolate;overflow:hidden;background:#0b2638}
+.cover .earth{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-3}.cover::before{content:"";position:absolute;inset:0;z-index:-2;background:linear-gradient(180deg,#06162455 0%,transparent 24%,transparent 47%,#071523cd 77%,#071523 100%)}
+.cover::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#09162237 0%,transparent 75%,#0a141f34)}
+.cover-top{position:absolute;top:33px;left:clamp(34px,5vw,83px);right:26px;display:flex;align-items:center;gap:15px;color:#c8e5e6}
+.cover-top i{width:21px;height:1px;background:#add8db70}
+.cover-title{position:absolute;bottom:9.4%;left:clamp(34px,5vw,83px);right:18px}
+.cover-title h1{font-family:var(--serif);font-weight:750;font-size:clamp(86px,12.2vw,174px);letter-spacing:.03em;line-height:.98;color:#eef8ef;text-shadow:0 9px 45px #020d1b70;white-space:nowrap}
+.cover-title .sub{margin-top:21px;display:flex;align-items:center;gap:14px;color:#d3e5df;font-size:14px;letter-spacing:.34em}
+.cover-title .sub::before{content:"";width:32px;height:1px;background:#b7e1d3}
+.cover .side-label{position:absolute;right:20px;bottom:35px;writing-mode:vertical-rl;letter-spacing:.25em;color:#9bc4c9}
+.login-side{display:flex;flex-direction:column;min-width:0;border-left:1px solid #b2efed20;background:radial-gradient(ellipse at 25% 0,#162b36 0,transparent 55%),#0d1822}
+.login-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:31px 33px 0}
+.login-form{width:min(100% - 72px,328px);margin:auto;padding:52px 0}
+.login-form .step{color:var(--sea);display:flex;align-items:center;gap:9px;margin-bottom:10px}
+.login-form h2{font-family:var(--serif);font-size:clamp(32px,4vw,47px);letter-spacing:.03em;line-height:1.28}
+.login-form .lead{margin-top:10px;margin-bottom:33px;color:#a8c4c8;font-size:14px}
+.field{margin-top:19px}.field p{margin-bottom:8px;color:#cfdfdd;font-size:13px;font-weight:650}
+.mockinput{height:54px;width:100%;display:flex;align-items:center;gap:13px;border:1px solid #90bbc336;border-radius:9px;background:#0a1520;color:#d9e9e5;padding:0 13px}
+.mockinput .icon{color:#87aeb7;width:18px}.mockinput small{margin-left:auto;color:#a8c7c2;font-size:11px}.masked{letter-spacing:4px;font-size:13px}
+.primary{display:inline-flex;align-items:center;justify-content:center;gap:11px;border:1px solid #e9e8bd63;color:#14272b;font-weight:750;background:linear-gradient(110deg,#b9eee0,#e9e5b8);min-height:50px;border-radius:8px;padding:0 19px;box-shadow:0 7px 28px #0e414329;text-decoration:none;transition:filter .2s,transform .2s}
+.primary:hover{filter:brightness(1.09);transform:translateY(-1px)}.primary:active{transform:translateY(1px)}.login-form .primary{width:100%;margin-top:27px}.login-form .primary .icon{margin-left:auto}.login-form .primary span{margin-left:auto;transform:translateX(10px)}
+.login-form .notice{font-size:12px;color:#92b5ba;text-align:center;margin-top:13px}
+.login-footer{padding:0 33px 30px;display:flex;align-items:center;justify-content:space-between;gap:10px;color:#789ca6;font-size:12px}.signal{display:flex;gap:3px;align-items:flex-end}.signal i{width:3px;background:#7196a2;display:block}.signal i:nth-child(1){height:4px}.signal i:nth-child(2){height:8px}.signal i:nth-child(3){height:12px}
+#library{background:radial-gradient(70% 35% at 48% 2%,#1734409c,transparent 94%),#080f19;display:flex;flex-direction:column}
+.topbar{min-height:76px;padding:0 max(24px,calc((100% - 1180px)/2));display:flex;align-items:center;justify-content:space-between;gap:18px;border-bottom:1px solid var(--line);background:#0c1722d1}
+.topbar .who{display:flex;gap:12px;align-items:center;color:#b1ccce;font-size:13px}
+.avatar{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#203a43;color:var(--sea);font-size:12px;font-weight:700}
+.out{color:#bed2d0;background:#ffffff05;border:1px solid var(--line);border-radius:7px;padding:8px 13px;font-size:12px;min-height:35px}
+.out:hover{background:#ffffff0d}
+.library-inner{width:min(1180px,100% - 80px);margin:0 auto;flex:1}
+.libintro{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:54px 0 29px}
+.libintro .micro{color:var(--sea);margin-bottom:8px}
+.libintro h1{font-size:clamp(36px,5.5vw,66px);line-height:1.11;font-family:var(--serif);letter-spacing:.045em}
+.libintro .lead{color:#a1b8c0;font-size:14px;margin-top:13px}
+.libintro .count{font-size:11px;color:#a9c5ca;white-space:nowrap;padding:0 0 3px}.count b{color:#e5f4f2;font:500 24px ui-monospace,monospace;vertical-align:-2px;margin-right:5px}
+.games{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:19px;align-items:stretch}
+.game{position:relative;border-radius:14px;min-height:371px;border:1px solid #99bcce45;overflow:hidden;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;text-align:left}
+.game .tags{position:relative;display:flex;justify-content:space-between;align-items:center;gap:9px;margin:19px 21px 0}
+.game .id{color:#b4cace;letter-spacing:.14em;text-shadow:0 1px 8px #071119}
+.live .tag,.locked .tag{display:inline-flex;align-items:center;gap:7px;background:#091d26d9;border:1px solid #93d5cf66;border-radius:5px;padding:5px 9px;color:#c9e7e4;font-size:12px;white-space:nowrap}
+.live{background:#15293c}.gameart{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:55% 45%;z-index:-3}
+.live::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#071725e4 0%,#07172595 34%,transparent 80%),linear-gradient(0deg,#07121eea 0%,transparent 63%);z-index:-1}
+.game .info{position:relative;margin:21px 25px 25px;min-width:0}
+.game h2{font-family:var(--serif);font-size:clamp(29px,4.6vw,52px);letter-spacing:.07em;line-height:1.08}.game .desc{color:#c3d7db;font-size:13px;margin-top:11px}
+.game .primary{margin-top:21px;min-height:43px;font-size:14px}
+.locked{border-style:solid;background:#0d202a;border-color:#52727769}.locked .tag{border-color:#93b1bb52;background:#0b1a25;color:#bccdd1}.locked .tag .icon{width:14px;height:14px}.locked h2{color:#c4d5d8;font-size:clamp(24px,3.5vw,36px)}
+.locked .seam{position:absolute;inset:0;z-index:-2;background:radial-gradient(ellipse at 65% 28%,#2d5c64,transparent 55%),#0b202d}
+.locked .seam svg{width:100%;height:100%;opacity:.87}
+.locked::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#091520 2%,transparent 58%);z-index:-1}
+.dock{width:min(1180px,100% - 80px);margin:28px auto 0;border-top:1px solid var(--line);padding:16px 0 24px;display:flex;justify-content:space-between;gap:12px;font-size:12px;color:#88a4ae}
+dialog{background:#102430;color:var(--ink);border:1px solid #72b5b264;border-radius:14px;max-width:min(calc(100vw - 34px),470px);padding:0;overflow:hidden;box-shadow:0 25px 80px #05090eac}
+dialog::backdrop{background:#050e18bf}
+.dialog-hero{width:100%;height:184px;object-fit:cover;object-position:50% 42%;display:block}.dlg-body{padding:23px 24px}.dlg-body h2{font-family:var(--serif);font-size:29px;margin-bottom:7px}.dlg-body p{font-size:13px;color:#bad0d4}.dlg-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:21px}.dlg-actions .primary{min-height:40px;font-size:13px}
+@media(max-width:750px){
+ #login{grid-template-columns:1fr;grid-template-rows:auto 1fr}.cover{min-height:0;height:clamp(235px,36svh,359px)}
+ .cover-top{left:24px;top:19px}.cover-top .micro{font-size:9px}.cover-title{left:24px;bottom:22px}.cover-title h1{font-size:clamp(75px,18vw,115px)}.cover-title .sub{margin-top:11px;font-size:11px;gap:7px;letter-spacing:.25em}.cover-title .sub::before{width:19px}.cover .side-label{right:15px;bottom:24px;font-size:8px}
+ .cover .earth{object-position:50% 55%}
+ .login-side{border-left:0;border-top:1px solid var(--line)}
+ .login-header{margin:17px 24px 0}.login-header .mark{font-size:0}.login-header .mark .icon{width:26px;height:26px}
+ .login-form{width:min(100% - 48px,405px);margin:0 auto;padding:12px 0 28px}.login-form .step{margin-bottom:3px}.login-form h2{font-size:33px}.login-form .lead{margin:7px 0 19px}.field{margin-top:13px}.field p{margin-bottom:5px}.mockinput{height:46px}.login-form .primary{margin-top:21px;min-height:46px}.login-form .notice{margin-top:10px}
+ .login-footer{margin-top:auto;padding:0 24px 16px}
+ .topbar{min-height:61px;padding:0 17px}.topbar .who{gap:7px}.topbar .mark{font-size:18px;gap:6px}.topbar .mark .icon{width:27px;height:27px}.avatar{display:none}.out{min-height:35px;padding:7px 9px}.topbar .who-text{font-size:11px}
+ .library-inner,.dock{width:calc(100% - 36px)}
+ .libintro{margin:28px 0 19px}.libintro .micro{margin-bottom:5px}.libintro .lead{margin-top:8px;font-size:12px}.libintro .count{font-size:10px}.count b{font-size:20px}
+ .games{grid-template-columns:1fr;gap:13px}.game{min-height:268px;border-radius:11px}.game .tags{margin:12px 14px 0}.game .info{margin:22px 16px 16px}.game .primary{min-height:42px;margin-top:15px}.game .desc{margin-top:7px}.live .gameart{object-position:59% 42%}
+ .locked{min-height:156px}.locked .seam svg{width:60%;height:100%;margin-left:40%}.locked .info{margin-top:7px}.locked::after{background:linear-gradient(90deg,#0b1926,#0b19267a,transparent)}
+ .dock{margin-top:17px;padding:11px 0 15px;font-size:11px}
+}
+@media(max-width:352px){.topbar .who-text{display:none}.login-form{width:calc(100% - 38px)}.cover-top,.cover-title{left:19px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@keyframes float{0%,100%{transform:translate(0,0)}50%{transform:translate(12px,-9px)}}.whale-art{animation:float 12s ease-in-out infinite;transform-origin:center}.shoal{animation:float 8s ease-in-out infinite reverse}
+:root{color-scheme:light;--ink:#173552;--quiet:#426782;--gold:#d48946;--sea:#12847e;--line:#659db744;--base:#edf8fb;--panel:#f8fdfd;--serif:var(--font)}
+body{background:#edf8fb;color:var(--ink)}
+.mark,.mark span{color:#143a61}.mark .icon{color:#17798e}
+.cover{background:#80dbef}.cover .earth{object-position:47% 48%;filter:none}
+.cover::before{background:linear-gradient(180deg,#bdf2ef6b 0,transparent 20%,transparent 52%,#72d9eb34 100%)}
+.cover::after{background:none}
+.cover-mark{position:absolute;inset:19px;z-index:-2;border:1px solid #f0ffff42;border-radius:23px;pointer-events:none;box-shadow:inset 0 0 34px #b7feff40}
+.cover-top{color:#173c66;top:32px;gap:10px;background:#effdffdb;border:1px solid #80cde5;border-radius:30px;padding:5px 14px 5px 9px;right:auto;max-width:calc(100% - 42px);letter-spacing:.09em;box-shadow:0 3px 0 #0f547f23}
+.cover-top .icon{color:#196889;width:22px;height:22px}.cover-top i{background:#69bbd5;width:14px}
+.cover-title{bottom:10%;left:clamp(38px,5vw,82px);z-index:1}
+.cover-title h1{font-size:0;line-height:1;letter-spacing:0;text-shadow:none}
+.cover-title h1 img{display:block;width:clamp(205px,24.5vw,400px);height:auto;filter:drop-shadow(0 5px 0 #23406436);overflow:hidden}
+.cover-title .sub{margin-top:7px;display:inline-flex;font-size:14px;font-weight:720;letter-spacing:.12em;gap:8px;color:#11435f;background:#effff5df;border:1px solid #9cd6e2;border-radius:20px;padding:5px 13px;box-shadow:0 2px 0 #1c77932a}
+.cover-title .sub:before{width:7px;height:7px;border-radius:50%;background:#35bca9}
+.cover .side-label{display:none}
+.portal-avatar{position:absolute;bottom:10%;right:7%;width:min(44%,340px);aspect-ratio:1;filter:drop-shadow(0 10px 0 #1b569a39);animation:floatCute 5.5s ease-in-out infinite;pointer-events:none}
+@keyframes floatCute{50%{transform:translateY(-9px) rotate(-1.9deg)}}
+.water-shimmer{position:absolute;inset:0;z-index:-2;pointer-events:none;background:linear-gradient(116deg,transparent 42%,#dcfffa2b 48%,transparent 55%);background-size:165% 100%;animation:sweepQ 15s ease-in-out infinite alternate}
+@keyframes sweepQ{to{background-position:95% 0}}
+.login-side{background:radial-gradient(ellipse at 30% -20%,#c9fcf6,transparent 66%),#f0faff;border-left:1px solid #7cbdcf73;color:var(--ink)}
+.login-header{margin-top:27px}.login-header .mark span{font-size:17px}
+.preview{color:#386e7e}
+.dot{background:#31b190;box-shadow:0 0 0 3px #7ce1bc49}
+.login-form h2{font-size:clamp(31px,4vw,48px);font-weight:850;letter-spacing:.025em}
+.login-form .step,.libintro .micro{color:#167b87}
+.login-form .lead,.library .lead{color:#43647f}
+.field p{color:#234769}.mockinput{background:#ffffffbd;border:1.5px solid #9cc9dd;color:#264966;box-shadow:0 2px #6eafd125;border-radius:12px}
+.mockinput .icon{color:#4f8ca8}.mockinput small{background:#d9f4f3;color:#2f6e75;padding:3px 7px;border-radius:5px}.masked{color:#3b6485}
+.primary{color:#103753;background:linear-gradient(110deg,#8ce4e1,#bdf4d6);border:1.5px solid #53a9b5;border-radius:11px;box-shadow:0 3px 0 #3e93ae6f}
+.primary:hover{filter:brightness(1.026)}.login-form .notice,.login-footer{color:#426883}.signal i{background:#6d98ac}
+#library{background:radial-gradient(ellipse at 80% 0,#d9fbf3,transparent 55%),#eef9fd}
+.topbar{background:#f7fcffeb;border-bottom-color:#a3cfdf91}
+.topbar .who{color:#416d87}.avatar{background:#d6f1f6;color:#206e87}
+.out{color:#284e71;background:#f9fcffc2;border-color:#a5c9dd;border-width:1.3px;border-radius:8px}.out:hover{background:#e1f6ff}
+.libintro{margin-top:44px}.libintro h1{font-weight:850;letter-spacing:.04em}.libintro .lead{color:#466984}
+.libintro .count{color:#426d84}.count b{color:#136f84}
+.game{border:1.5px solid #77a8c7;border-radius:15px;box-shadow:0 4px 0 #376b9f24;min-height:350px}.game .tags{margin-top:17px}.game .info{margin-left:23px}.game .id{color:#244e72;text-shadow:none}
+.live{background:#c5f4f3}.live::after{display:none}
+.q-back{position:absolute;inset:0;z-index:-3;background:linear-gradient(90deg,#dcfafa 0,#d1f5fae6 30%,#d1f5fa15 65%),url("/hub/abyss.webp") center 102%/135% auto no-repeat}
+.q-back::before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#c7edf8d9 0%,#e5f7fb00 68%);pointer-events:none}
+.cast{position:absolute;inset:0;z-index:-2;pointer-events:none}
+.cast img{position:absolute;aspect-ratio:1;width:auto;object-fit:contain;filter:drop-shadow(0 6px 0 #27599d2d)}
+.cast .az{height:78%;bottom:2%;right:17%;z-index:2}
+.cast .st{height:61%;bottom:18%;right:2%;z-index:1}
+.cast .dr{height:53%;bottom:26%;right:32%}
+.cast .am{height:49%;bottom:22%;right:-5%}
+.forefade{position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#e5faffd4, #e5faffb2 31%,transparent 53%);pointer-events:none}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.game h2 .game-mark{display:block;width:min(96%,250px);height:auto;filter:drop-shadow(0 3px 0 #291c4532)}
+.game .desc{color:#224d6d;font-weight:680}
+.game .primary{min-height:44px}
+.game .tag,.locked .tag{background:#effff0ed;border-color:#88c4bf;color:#245e64;border-radius:7px;font-size:12px}
+.locked{background:#daeafa;border-color:#92b3d2}
+.locked .tag{background:#f9f8fff2;color:#415e85;border-color:#b7cbe2}
+.locked .seam{background:radial-gradient(ellipse at 73% 36%,#edfeff 0%,#dbf0fd 46%,#dbe6f8 91%)}
+.locked .seam svg{opacity:1}
+.locked::after{background:linear-gradient(0deg,#d6e5f4de 0%,transparent 58%)}
+.locked h2{color:#244b71;font-weight:780;text-shadow:none}
+.locked .desc{color:#486f89}
+.dock{border-color:#92bdce66;color:#497188}
+dialog{background:#f6fcff;color:#173b5a;border:1px solid #72b4d2}
+.dialog-hero-q{height:168px;position:relative;isolation:isolate;overflow:hidden;background:#ade5ee}
+.dialog-hero-q .q-back{background:linear-gradient(90deg,#e3fcfc6f,#c6eafa1c),url("/hub/abyss.webp") 50% 48%/cover}
+.dialog-hero-q .cast .az{height:95%;right:19%}.dialog-hero-q .cast .st{height:74%;right:3%}.dialog-hero-q .cast .dr{height:72%;right:42%}.dialog-hero-q .cast .am{height:66%;right:-8%}
+.dlg-body p{color:#42667c}dialog::backdrop{background:#13274b8e}
+@media(max-width:750px){
+ .cover{height:clamp(245px,36.3svh,349px)}
+ .cover .earth{object-position:21% 33%}
+ .cover-mark{inset:11px;border-radius:16px}
+ .cover-top{top:17px;left:18px;padding:4px 9px}
+ .cover-top .icon{width:18px;height:18px}
+ .cover-title{bottom:20px;left:21px}
+ .cover-title h1 img{width:clamp(128px,39vw,240px)}
+ .cover-title .sub{margin-top:3px;padding:4px 8px;font-size:10px;letter-spacing:.06em}
+ .portal-avatar{bottom:11%;right:2%;width:min(47%,215px)}
+ .login-side{border-left:0;border-top:1px solid #b1dceb}
+ .login-header{margin-top:13px}.login-header .mark span{font-size:0}
+ .login-form h2{font-size:33px}
+ .libintro{margin-top:26px}
+ .game{min-height:250px}
+ .game .info{margin-left:16px}
+ .game .tags{margin-top:12px}
+ .game h2 .game-mark{width:min(57%,185px)}
+ .cast .az{height:69%;right:8%;bottom:6%}
+ .cast .st{height:48%;right:-4%;bottom:27%}
+ .cast .dr{height:45%;right:25%;bottom:29%}
+ .cast .am{height:40%;right:-11%;bottom:15%}
+ .locked{min-height:146px}
+ .locked::after{background:linear-gradient(90deg,#dbeefa 0%,#d9eaf6ac 36%,transparent 68%)}
+}
+.live .q-back{background:linear-gradient(90deg,#e3faff 3%,#d1f5fadd 35%,#d1f5fa03 72%),url("/hub/reef.webp") center/cover no-repeat}
+@media(max-width:750px){
+ .live .cast .am,.live .cast .dr{display:none}
+ .live .cast .az{height:63%;right:9%;bottom:5%}
+ .live .cast .st{height:49%;right:0%;bottom:24%}
+ .live .info h2 .game-mark{width:min(47%,167px)}
+}
+h1[tabindex="-1"]:focus,h2[tabindex="-1"]:focus{outline:none}
+@media(min-width:1000px){
+ .live .cast .az{right:23%}
+ .live .cast .st{right:11%;bottom:20%}
+ .live .cast .dr{right:39%;bottom:27%}
+ .live .cast .am{right:0;bottom:26%}
+}
+
+/* Shared launcher: cinematic harbor outdoors; the launch cards keep the actual game artwork. */
+.cover{background:#83b1dc}
+.cover .earth{object-position:50% 50%}
+.cover::before{background:linear-gradient(180deg,#152c622f 0,transparent 19%,transparent 61%,#10244824 78%,#0f274877 100%)}
+.cover-top{color:#143952;background:#fffcf2eb;border-color:#fef8df;box-shadow:0 4px 12px #24406130}
+.cover-top i{background:#b8a87f}
+.cover-mark{border-color:#fffcf05e;box-shadow:none}
+.cover-title .sub{background:#fff8e6eb;color:#244a69;border-color:#e6cf9a;box-shadow:0 3px 8px #0d284b39}
+.cover-title .sub:before{background:#dda85c}
+.cover-title h1 img{filter:drop-shadow(0 4px 0 #162c496b)}
+.water-shimmer{left:0;top:0;z-index:-2;transform:none;background:linear-gradient(117deg,#ffdbb91f,transparent 27%,transparent 100%);mix-blend-mode:screen;animation:harborLight 12s ease-in-out infinite alternate}
+@keyframes harborLight{from{opacity:.14}to{opacity:.72}}
+.harbor-layer{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;z-index:-2;pointer-events:none}
+.sea-lines{mix-blend-mode:screen}
+.sea-lines path{animation:waterTrace 5.2s ease-in-out infinite;opacity:0}
+.sea-lines path:nth-child(3n+1){animation-delay:-2.8s}
+.sea-lines path:nth-child(3n+2){animation-delay:-.8s;animation-duration:4.1s}
+.sea-lines path:nth-child(4n){animation-delay:-3.7s;animation-duration:6.4s}
+@keyframes waterTrace{0%{transform:translate(-14px,-4px);opacity:.05}35%{opacity:.62}70%{transform:translate(16px,4px);opacity:.27}100%{transform:translate(34px,7px);opacity:0}}
+.gull-fly{animation:harborFlight 13s linear infinite}
+.gull-fly.next{animation-duration:17s;animation-delay:-10.6s}
+.gull-wing{transform-origin:0 0;animation:harborFlap .95s ease-in-out infinite}
+.gull-wing:nth-child(2){animation-delay:-.15s}
+@keyframes harborFlight{0%{transform:translate(-690px,42px);opacity:0}14%,83%{opacity:.9}100%{transform:translate(650px,-52px);opacity:0}}
+@keyframes harborFlap{0%,100%{transform:scaleY(.91)}42%{transform:scaleY(-.46)}67%{transform:scaleY(.44)}}
+.login-side{background:radial-gradient(ellipse at 90% -9%,#fff3da 0%,#fff8eb40 38%,transparent 67%),#f4fbfd}
+.login-form .step{color:#48667f}.login-side .preview{color:#466e7f}
+.login-form .primary{background:linear-gradient(115deg,#a5e8e0,#f6ecc4);border-color:#73b5bd}
+.cast .actor{position:absolute;aspect-ratio:220/228;width:auto;filter:drop-shadow(0 6px 0 #27599d2d);container-type:size}
+.actor svg{display:block;width:100%;height:100%;overflow:visible}
+.actor .doll-head{transform-origin:110px 153px;animation:castNod var(--beat) ease-in-out infinite}
+.actor .doll-body{transform-origin:110px 216px;animation:castBody var(--beat) ease-in-out infinite}
+.actor .doll-arm{--gesture:var(--left);animation:castArm var(--beat) ease-in-out infinite}
+.actor .doll-arm.right{--gesture:var(--right);animation-delay:-.21s}
+.actor .doll-eyes{transform-origin:110px 115px;animation:castBlink var(--blink) linear infinite}
+.actor .doll-prop{animation:castProp var(--beat) ease-in-out infinite}
+.actor .svg-tail-wag{transform-origin:167px 184px;animation:castTail var(--beat) ease-in-out infinite}
+.actor.az .doll-arm.left{animation-name:castWave;animation-duration:4.15s}
+.actor.st .doll-head{animation-name:castPeek}
+.actor.dr .doll-body{animation-name:castRise}
+.actor.am .doll-head{animation-name:castRead}
+.actor.am .doll-arm.right{animation-name:castPage}
+@keyframes castNod{0%,100%{transform:rotate(-1deg)}50%{transform:rotate(var(--tilt))}}
+@keyframes castBody{0%,100%{transform:translateY(0)}48%{transform:translateY(-3px)}}
+@keyframes castArm{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(calc(var(--gesture)*.58))}}
+@keyframes castWave{0%,21%,76%,100%{transform:rotate(0)}34%,55%{transform:rotate(30deg)}45%,66%{transform:rotate(15deg)}}
+@keyframes castBlink{0%,76%,87%,100%{transform:scaleY(1)}82%{transform:scaleY(.12)}}
+@keyframes castProp{50%{transform:translateY(-5px) rotate(3deg)}}
+@keyframes castTail{0%,100%{transform:rotate(-3deg)}45%{transform:rotate(8deg)}}
+@keyframes castPeek{0%,100%{transform:rotate(-4deg) translateX(-2px)}48%{transform:rotate(8deg) translateX(4px)}}
+@keyframes castRise{0%,100%{transform:translateY(0)}43%{transform:translateY(-7px) rotate(-1deg)}}
+@keyframes castRead{7%,92%{transform:rotate(-2deg)}36%,58%{transform:rotate(6deg) translateY(3px)}}
+@keyframes castPage{0%,42%,79%,100%{transform:rotate(0)}51%,65%{transform:rotate(12deg)}}
+.live .q-back{background:linear-gradient(90deg,#e3faff 3%,#d1f5fadd 35%,#d1f5fa03 72%),url("/hub/reef.webp") center/cover no-repeat}
+.shell-float{transform-box:fill-box;transform-origin:center;animation:holdShell 4.8s ease-in-out infinite}
+@keyframes holdShell{50%{transform:translateY(-6px) rotate(-3deg)}}
+@media(max-width:750px){
+ .cover .earth{object-position:50% 50%}
+ .cover-title{bottom:20px}
+ .cover-title h1 img{width:clamp(153px,43vw,244px)}
+ .live .cast .am,.live .cast .dr{display:block}
+ .live .cast .az{height:57%;right:9%;bottom:5%}
+ .live .cast .st{height:44%;right:0;bottom:25%}
+ .live .cast .dr{height:38%;right:26%;bottom:29%}
+ .live .cast .am{height:32%;right:-3%;bottom:12%}
+ .live .info h2 .game-mark{width:min(47%,168px)}
+}
+@media(max-width:352px){
+ .live .cast .az{height:53%;right:8%}
+ .live .cast .st{height:40%;right:-1%}
+ .live .cast .dr{height:34%;right:25%}
+ .live .cast .am{height:31%;right:-3%}
+}
+
+/* The login UI and art live on a single depth plane; no screen-width split panel. */
+#login{position:relative;isolation:isolate;grid-template-columns:minmax(0,1.75fr) minmax(370px,1fr);background:#071d33;color:#edf8fd;overflow:hidden}
+.depth-ocean{position:absolute;inset:0;height:100%;width:100%;object-fit:cover;object-position:43% center;pointer-events:none;z-index:-5}
+#login::before{content:"";position:absolute;inset:0;z-index:-4;pointer-events:none;background:linear-gradient(90deg,#07314c05 0%,#07243e38 50%,#071e36a6 81%),linear-gradient(0deg,#041a30eb,transparent 35%)}
+.depth-light{position:absolute;inset:0;z-index:-3;pointer-events:none;background:linear-gradient(119deg,transparent 9%,#95e6f013 11%,transparent 14%,transparent 35%,#b6ecff1f 39%,transparent 47%);transform-origin:21% 0;mix-blend-mode:screen;animation:depthLight 13s ease-in-out infinite alternate}
+@keyframes depthLight{from{opacity:.5;transform:rotate(-4deg) translateX(-3%)}to{opacity:.9;transform:rotate(6deg) translateX(7%)}}
+.depth-scene-motion{position:absolute;inset:0;width:100%;height:100%;z-index:-2;pointer-events:none}
+.depth-shoal{animation:depthSwim 20s linear infinite}
+.depth-shoal.back{animation-delay:-10.6s;animation-duration:25s;opacity:.52}
+@keyframes depthSwim{0%{transform:translateX(-715px);opacity:0}18%,82%{opacity:.72}100%{transform:translateX(630px);opacity:0}}
+.depth-plume{animation:depthRise 9s ease-in-out infinite}
+.depth-plume.alt{animation-delay:-4.4s;animation-duration:11s}
+@keyframes depthRise{0%{transform:translate(0,84px);opacity:0}30%{opacity:.55}81%{opacity:.36}100%{transform:translate(28px,-148px);opacity:0}}
+#login .cover{background:none;overflow:visible;min-height:650px;isolation:auto}
+#login .cover::before,#login .cover::after{display:none}
+#login .cover-mark{border-color:#c4f2f527;box-shadow:none}
+#login .cover-top{top:30px;color:#d8f4f7;background:#0a2d46b5;border:1px solid #b7edf050;box-shadow:none}
+#login .cover-top .icon{color:#a5e9e6}
+#login .cover-top i{background:#a5e9dd60}
+#login .cover-title{bottom:9%;left:clamp(34px,5vw,83px)}
+#login .cover-title h1 img{width:clamp(155px,20vw,310px);filter:drop-shadow(0 5px 0 #122e52b8)}
+#login .cover-title .sub{color:#cde6ec;background:none;border:0;box-shadow:none;margin-top:8px;padding-left:2px;font-weight:500;letter-spacing:.14em}
+#login .cover-title .sub::before{background:#8edacf}
+.crew-depth{position:absolute;inset:7% 0 4% 0;pointer-events:none}
+.deep-figure{position:absolute;aspect-ratio:1;filter:drop-shadow(0 12px 26px #041d4294);transform-origin:center;will-change:transform}
+.deep-figure>img{display:block;width:100%;height:100%;object-fit:contain;mask-image:radial-gradient(ellipse 54% 55% at 50% 45%,#000 62%,#0009 83%,transparent 100%);filter:saturate(.91) hue-rotate(-3deg)}
+.deep-figure.d{width:49%;left:51%;top:11%;z-index:1;animation:driftDragon 7.8s ease-in-out infinite}
+.deep-figure.a{width:53%;left:9%;top:25%;z-index:3;animation:driftAzure 6.8s ease-in-out infinite}
+.deep-figure.s{width:43%;left:46%;top:46%;z-index:4;animation:driftStar 7.1s ease-in-out infinite}
+.deep-figure.f{width:40%;left:1%;top:6%;z-index:0;animation:driftAmber 8.9s ease-in-out infinite}
+@keyframes driftAzure{0%,100%{transform:translate(-4px,7px) rotate(-3deg)}47%{transform:translate(10px,-13px) rotate(2deg)}}
+@keyframes driftDragon{0%,100%{transform:translate(7px,-5px) rotate(1.5deg)}55%{transform:translate(-12px,12px) rotate(-2.5deg)}}
+@keyframes driftStar{0%,100%{transform:translate(8px,4px) rotate(2.5deg)}47%{transform:translate(-10px,-15px) rotate(-3.4deg)}}
+@keyframes driftAmber{0%,100%{transform:translate(-4px,-8px) rotate(-1.8deg)}50%{transform:translate(7px,9px) rotate(2deg)}}
+.current-ring{position:absolute;width:15%;aspect-ratio:1;z-index:2;border:1.1px solid #a3eafa55;border-radius:50%;transform:scale(.4) rotateX(35deg);opacity:0;animation:echoDepth 6.5s linear infinite}
+.current-ring.one{left:15%;top:48%}
+.current-ring.two{left:60%;top:29%;animation-delay:-4.7s}
+@keyframes echoDepth{0%,12%{transform:scale(.35) rotateX(35deg);opacity:0}35%{opacity:.82}67%,100%{transform:scale(1.23) rotateX(35deg);opacity:0}}
+#login .login-side{background:none;border:none;position:relative;color:#e4f4f7}
+#login .login-header{margin:31px 41px 0}
+#login .login-header .mark,#login .login-header .mark span,#login .login-header .mark .icon{color:#cdebee}
+#login .login-header .preview{color:#c7e6e8}
+#login .login-form{width:min(calc(100% - 76px),390px);padding:28px 28px 26px;border:1px solid #b3ece747;border-radius:20px;background:linear-gradient(141deg,#113b5688,#082339c7);box-shadow:inset 0 1px #e4fbfb25,0 19px 55px #0112284f;backdrop-filter:blur(10px)}
+#login .login-form h2{color:#effafa;font-size:clamp(31px,4vw,43px)}
+#login .login-form .step{color:#a5e9dd}
+#login .login-form .lead,#login .login-form .notice,#login .login-footer{color:#bfdae4}
+#login .login-form .lead{margin-top:10px;margin-bottom:24px}
+#login .field p{color:#e0eef3}
+#login .mockinput{background:#08263cbc;border:1px solid #a5d8e149;color:#e0f3f3;box-shadow:inset 0 1px #bae3ef0d}
+#login .mockinput .icon,#login .masked{color:#b1d8e7}
+#login .mockinput small{color:#c4ecdf;background:#75d5b824}
+#login .login-form .primary{min-height:49px;background:linear-gradient(104deg,#92e5e3,#c2edda);border-color:#b4efe9;color:#12394b;box-shadow:0 5px 16px #0b1c2f73}
+#login .login-footer{padding:0 41px 25px}
+@media(max-width:750px){
+ #login{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+ .depth-ocean{object-position:26% top}
+ #login::before{background:linear-gradient(0deg,#061c33eb 10%,#061c3359 54%,#075f7b08 92%)}
+ #login .cover{min-height:0;height:clamp(292px,40svh,400px)}
+ #login .cover-top{top:15px;left:18px}
+ .crew-depth{inset:13% 0 0}
+ .deep-figure{filter:drop-shadow(0 8px 10px #05204393)}
+ .deep-figure.d{width:46%;left:52%;top:2%}
+ .deep-figure.a{width:53%;left:3%;top:26%}
+ .deep-figure.s{width:46%;left:37%;top:39%}
+ .deep-figure.f{width:42%;left:0%;top:0%}
+ .current-ring.one{left:11%;top:48%}
+ .current-ring.two{left:80%;top:28%}
+ #login .cover-title{bottom:12px;left:21px}
+ #login .cover-title h1 img{width:clamp(111px,32vw,214px)}
+ #login .cover-title .sub{margin-top:1px;font-size:10px}
+ #login .login-header{display:none}
+ #login .login-form{width:min(calc(100% - 38px),435px);margin:2px auto 13px;padding:16px 19px 14px;border-radius:16px;border-top-color:#bcecee5c}
+ #login .login-form h2{font-size:32px}
+ #login .login-form .lead{margin-top:6px;margin-bottom:17px}
+ #login .login-form .notice{margin-top:11px}
+ #login .login-form .primary{margin-top:18px;min-height:45px}
+ #login .login-footer{padding:0 21px 14px}
+}
+@media(min-width:751px) and (max-height:620px){
+ #login .cover{min-height:530px}
+ #login .login-header{margin-top:16px}
+ #login .login-footer{padding-bottom:13px}
+}
+#login .cover-title{z-index:7}
+@media(max-width:750px){
+ #login .cover-title{left:auto;right:21px;top:11px;bottom:auto}
+ #login .cover-title h1 img{width:clamp(89px,27vw,131px)}
+ #login .cover-title .sub{display:none}
+ #login .cover-top{max-width:calc(100% - 135px)}
+}
+@media(max-width:352px){
+ #login .cover-top .micro{letter-spacing:.05em;font-size:8px}
+ #login .cover-title{right:14px}
+}
+
+/* Everything is anchored to one painted world, with no separate character rectangles. */
+#login{background:#051729;grid-template-columns:minmax(0,1.78fr) minmax(370px,1fr)}
+.scene-stage{position:absolute;inset:0;z-index:-5;pointer-events:none}
+#login .depth-ocean{position:absolute;inset:0;width:100%;height:100%;z-index:auto;display:block}
+#login::before{z-index:-4;background:linear-gradient(90deg,transparent 53%,#061a304f 76%,#05182eaa 100%),linear-gradient(0deg,#041626b2,transparent 22%)}
+#login .cover-mark,#login .cover-top{display:none}
+#login .cover-title{bottom:6.9%;left:clamp(29px,4.9vw,86px);z-index:7}
+#login .cover-title h1 img{width:clamp(135px,17vw,270px);filter:drop-shadow(0 4px 1px #081c34a1)}
+#login .cover-title .sub{color:#cae3ee;text-shadow:0 1px 8px #071b32;margin-top:5px}
+#login .login-header{justify-content:flex-end;margin-right:45px}
+#login .login-header .mark{display:none}
+#login .login-form{
+ width:min(calc(100% - 72px),390px);padding:24px 13px 25px;
+ border:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;
+}
+#login .login-form .lead{margin-bottom:27px}
+#login .login-form .step{color:#ade8e5}
+#login .field{margin-top:16px}
+#login .mockinput{background:#08263a67;border-color:#bcd7e743;border-radius:9px}
+#login .mockinput small{background:#75d5b819}
+#login .login-form .primary{border-radius:8px;min-height:50px;background:linear-gradient(108deg,#93e6e0,#c4ebdb);border-color:#b0eae0ac;box-shadow:0 5px 19px #06132a50}
+#login .login-form .notice{color:#b9d9e2}
+#login .login-footer{padding-left:50px;padding-right:45px;color:#9dbbc7}
+.pearl-light{transform-origin:735px 735px;animation:pearlPulse 4.9s ease-in-out infinite}
+@keyframes pearlPulse{0%,100%{transform:scale(.82);opacity:.31}54%{transform:scale(1.15);opacity:.65}}
+.caustic-paint{animation:causticPaint 10s ease-in-out infinite alternate;mix-blend-mode:screen;transform-origin:260px 0}
+@keyframes causticPaint{0%{transform:translateX(-22px) skewX(-2deg);opacity:.15}100%{transform:translateX(39px) skewX(4deg);opacity:.46}}
+.plank-track{animation:depthParticle 8.3s ease-in-out infinite;opacity:0}
+.plank-track.delay{animation-delay:-4.7s;animation-duration:11.1s}
+@keyframes depthParticle{0%{opacity:0;transform:translate(-11px,34px)}28%{opacity:.7}78%{opacity:.6}100%{opacity:0;transform:translate(32px,-63px)}}
+.depth-shoal{animation-duration:18s}.depth-shoal.back{animation-duration:23s}
+@media(max-width:750px){
+ #login{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+ .scene-stage{height:clamp(352px,47.5svh,485px);bottom:auto;mask-image:linear-gradient(#000 70%,#000c 82%,transparent 100%)}
+ #login::before{background:linear-gradient(0deg,#051729 3%,#05172975 43%,transparent 72%)}
+ #login .cover{height:clamp(277px,39.8svh,401px);min-height:0}
+ #login .cover-title{top:16px;bottom:auto;left:20px;right:auto}
+ #login .cover-title h1 img{width:clamp(90px,24.5vw,130px)}
+ #login .cover-title .sub{display:none}
+ #login .login-form{margin:-12px auto 10px;width:min(calc(100% - 54px),430px);padding:15px 0 13px}
+ #login .login-form h2{font-size:32px}
+ #login .login-form .lead{margin-top:5px;margin-bottom:15px}
+ #login .login-form .primary{min-height:45px}
+ #login .login-footer{padding:0 23px 15px}
+}
+@media(min-width:751px) and (max-height:620px){
+ #login .cover{min-height:485px}
+ #login .login-header{margin-top:18px}
+ #login .login-form{padding-top:10px;padding-bottom:8px}
+}
+
+/* The shell is the platform: window, floor and restrained material. The cards are the games. */
+#library{position:relative;isolation:isolate;background:#091a24;color:#eef6f3;overflow:hidden;min-height:100svh}
+#library .hall-ambient{position:absolute;inset:0;z-index:-5;overflow:hidden;pointer-events:none}
+#library .hall-wall{position:absolute;display:block;inset:0;width:100%;height:100%;object-fit:cover;object-position:68% 48%}
+#library .hall-ambient::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#09202bdd 0%,#0a273a41 46%,#04182112 76%),linear-gradient(0deg,#081824 1%,#0a202c49 35%,transparent 75%)}
+#library .hall-reflection{position:absolute;inset:0;pointer-events:none;background:linear-gradient(119deg,transparent 48%,#9be8ec1b 55%,transparent 61%);background-size:165% 100%;mix-blend-mode:screen;animation:hallLight 15s ease-in-out infinite alternate}
+@keyframes hallLight{from{background-position:20% center;opacity:.38}to{background-position:89% center;opacity:.77}}
+#library .topbar{background:#081b28a8;border-bottom-color:#bdd3ce2e;backdrop-filter:blur(12px)}
+#library .topbar .mark,#library .topbar .mark span{color:#e7f2ea}
+#library .topbar .mark .icon{color:#a5d7cf}
+#library .topbar .who{color:#d0e4e5}
+#library .topbar .avatar{background:#c2ebe51a;color:#c4eee8;border:1px solid #a5e7d738}
+#library .topbar .out{background:#102c3d87;border-color:#bbd4d34d;color:#e7f5f4}
+#library .topbar .out:hover{background:#264557d3}
+#library .library-inner,#library .dock{width:min(1160px,100% - 82px)}
+#library .libintro{margin:85px 0 28px;min-height:111px}
+#library .libintro h1{font-family:"Songti SC","Noto Serif CJK SC","STSong",serif;font-weight:720;letter-spacing:.045em;text-shadow:0 2px 18px #051a25bc;color:#f4f4e9}
+#library .libintro .micro{color:#e5c99c;display:flex;align-items:center;gap:9px;letter-spacing:.12em}
+#library .libintro .micro::before{content:"";height:1px;width:15px;background:#dfc7a0ae}
+#library .libintro .lead{color:#c1dcdf}
+#library .libintro .count{padding:5px 9px;background:#081d2bf1;border:1px solid #d2e7df33;border-radius:6px;color:#c4dfe0}
+#library .libintro .count b{color:#ecf7f7;font-size:18px}
+#library .games{gap:17px}
+#library .game{border-radius:13px;box-shadow:0 6px 26px #030f1b68;border:1px solid #c4e4e770}
+#library .live{border-color:#b0e2e69f}
+#library .game .primary{border-radius:7px}
+#library .locked{border-color:#abd0d06e;background:#112735d1}
+#library .locked .tag{background:#0e2736ee;color:#d1e6e6;border-color:#9bc5c759}
+#library .locked .id{color:#abd0d5}
+#library .locked .seam{background:radial-gradient(ellipse at 63% 30%,#3b6a72 0%,#204351 37%,#112734 92%)}
+#library .locked .seam svg{opacity:.82;filter:saturate(.36) brightness(.96)}
+#library .locked::after{background:linear-gradient(0deg,#0a1c29e6 0%,#0c1d2841 49%,transparent 88%)}
+#library .locked h2{color:#e8f0ed}
+#library .locked .desc{color:#b5d5d4}
+#library .dock{color:#a8c5c9;border-color:#bed8d044}
+#library .dock span:last-child{color:#aac6c9}
+@media(max-width:750px){
+ #library .hall-wall{height:520px;object-position:67% 46%;mask-image:linear-gradient(#000 40%,#000c 64%,transparent 100%)}
+ #library .hall-ambient::after{background:linear-gradient(90deg,#081c2bc4 0%,#0d2a3862 61%,#112c3b16 100%),linear-gradient(0deg,#081a24 1%,transparent 76%)}
+ #library .topbar{background:#0b2634b7}
+ #library .libintro{margin:44px 0 20px;min-height:92px}
+ #library .libintro .lead{font-size:12px}
+ #library .libintro .count{padding:4px 6px}
+ #library .libintro .count b{font-size:15px}
+ #library .library-inner,#library .dock{width:calc(100% - 36px)}
+ #library .games{gap:13px}
+ #library .locked::after{background:linear-gradient(90deg,#0a1b29e8 2%,#0b1e2d86 40%,transparent 74%)}
+}
+@media(min-width:751px) and (max-height:620px){#library .libintro{margin-top:31px;min-height:100px}}
+
+/* Quiet architectural finishes for the platform. Game art remains unfiltered. */
+#library .hall-ambient::after{background:linear-gradient(90deg,#08202bdb 0%,#101e2d40 46%,#04182109 76%),linear-gradient(0deg,#081824dd 0%,#0a202c29 49%,transparent 85%)}
+#library .topbar{min-height:67px;background:#0b202ac7;border-bottom-color:#d8dfcd28}
+#library .topbar .mark{gap:9px}
+#library .topbar .out{background:#1b39475f;border-color:#abcbd044;color:#e6f2ee}
+#library .libintro{position:relative;min-height:129px;margin:88px 0 32px;align-items:flex-end;padding-bottom:14px}
+#library .libintro::after{content:"";position:absolute;inset:auto 0 0;height:1px;background:linear-gradient(90deg,#d6c29b85,#afd7cb4f 40%,#b5d2d11b 91%,transparent)}
+#library .libintro .micro{color:#e1c59c;letter-spacing:.23em;font-size:11px}
+#library .libintro h1{line-height:1.05;font-size:clamp(40px,5.6vw,66px);font-weight:700}
+#library .libintro .count{padding:0 0 2px;background:none;border:0;border-radius:0;color:#c0dbdf;letter-spacing:.11em;font-size:11px;display:inline-flex;align-items:center;gap:8px}
+#library .libintro .count b{color:#e8d9b6;font-size:21px;margin-right:0}
+#library .games{position:relative;isolation:isolate;gap:18px}
+#library .games::before{content:"";position:absolute;z-index:-2;inset:auto -11px -29px;height:70px;transform:perspective(220px) rotateX(35deg);background:radial-gradient(ellipse at 48% 43%,#74d8db2a,transparent 71%);pointer-events:none}
+#library .game{border-radius:14px;box-shadow:0 12px 31px #030e195c;transition:border-color .24s,box-shadow .26s,transform .28s}
+#library .game .tags{margin-top:15px}
+#library .game .id{font-size:10px}
+#library .live{border-color:#d6ccadac}
+#library .live:hover,#library .live:focus-within{border-color:#f5deb3;box-shadow:0 13px 36px #040c18ac,0 0 0 2px #f1d8a120}
+#library .live .forefade{background:linear-gradient(90deg,#e1f2f4 0%,#ddf0f4b3 34%,#def5fc4d 48%,transparent 68%),linear-gradient(0deg,#40688316,transparent 42%)}
+#library .live .q-back{background:linear-gradient(90deg,#dcebf0 4%,#d1e5ef95 31%,#b6e0f012 79%),url("/hub/reef.webp") center/cover no-repeat}
+#library .live .q-back::before{background:linear-gradient(0deg,#bdd7e2aa 0%,transparent 52%)}
+#library .live .tag{background:#eef8f1ed;border-color:#9db5b0;color:#274d51;box-shadow:0 1px 0 #f9fffa8a inset}
+#library .live .tag .dot{box-shadow:none;width:6px;height:6px;background:#2a8f78}
+#library .live .info{margin-bottom:25px}
+#library .live .desc{font-weight:625;color:#264f67}
+#library .live .primary{color:#183b4a;background:linear-gradient(112deg,#f2e1bb,#e8d8b8);border-color:#c5aa7b;box-shadow:0 3px 0 #967b4c4f;border-radius:7px;font-weight:760}
+#library .live .primary .icon{color:#385661}
+#library .locked{border-color:#98b8b857;background:#0d2530;box-shadow:inset 0 1px #deefe011,0 12px 31px #030e1958}
+#library .locked .seam{background:radial-gradient(ellipse at 67% 41%,#4f7378 0%,#244651 33%,#0f222f 92%)}
+#library .locked::after{background:linear-gradient(0deg,#0a1b28f2 0%,transparent 68%)}
+#library .locked .seam svg{opacity:.87;filter:saturate(.42) brightness(1.03)}
+#library .locked .tag{color:#ccddd9;background:#162e3ae6;border-color:#a8c3be4f}
+#library .locked .info h2{font-weight:660;letter-spacing:.06em;color:#e6f1eb}
+#library .locked .desc{font-size:12px;color:#afc9cc}
+#library .dock{margin-top:32px;border-color:#9dc3c130}
+@media(max-width:750px){
+ #library .topbar{min-height:60px}
+ #library .hall-wall{height:clamp(520px,81svh,690px);object-position:66% 40%;mask-image:linear-gradient(#000 41%,#000d 70%,transparent 100%)}
+ #library .hall-ambient::after{background:linear-gradient(90deg,#081c2bce,#0d2a3859 54%,#112c3b21),linear-gradient(0deg,#081824 0%,transparent 85%)}
+ #library .libintro{margin:38px 0 18px;min-height:98px;padding-bottom:13px}
+ #library .libintro .micro{font-size:10px;letter-spacing:.19em}
+ #library .libintro .count{font-size:10px;gap:5px}
+ #library .libintro .count b{font-size:17px}
+ #library .games{gap:13px}
+ #library .game .tags{margin-top:12px}
+ #library .live .info{margin-bottom:19px}
+ #library .live .forefade{background:linear-gradient(90deg,#e1f3f5f4,#ddf4f5b2 38%,transparent 60%)}
+ #library .locked::after{background:linear-gradient(90deg,#0b2130f1 2%,#10232d8a 46%,transparent 80%)}
+ #library .dock{margin-top:21px}
+}
+@media(min-width:751px) and (max-height:620px){#library .libintro{margin:30px 0 20px;min-height:94px}}
+
+#local-game[hidden]{display:none}
+#local-game{position:fixed;inset:0;z-index:24;display:grid;grid-template-rows:auto minmax(0,1fr);height:100dvh;background:#0b2031;color:#d7eef4}
+#local-nav{display:flex;align-items:center;justify-content:space-between;min-height:40px;gap:9px;padding:2px max(8px,env(safe-area-inset-right)) 2px max(8px,env(safe-area-inset-left));background:#0c2636;border-bottom:1px solid #91c7d245}
+#local-nav .out,#local-nav .leave-btn{color:#dcf4f4;background:#163a4e;border:1px solid #81b1b971;border-radius:7px;min-height:33px;flex:none;padding:3px 8px;font-size:12px}
+#local-nav span{font-size:11px;letter-spacing:.07em;color:#aac8d3}
+#local-content{position:relative;min-width:0;min-height:0}
+#local-frame{position:absolute;inset:0;width:100%;height:100%;border:0;background:#081c2e}
+#local-status:not([hidden]){position:absolute;inset:0;display:grid;place-content:center;padding:24px;z-index:1;color:#e6f6fb;text-align:center;background:radial-gradient(ellipse at 50% 20%,#123b50,#081929 71%)}
+#leave-local{background:#102430;color:#dbeaf0;border:1px solid #91cbce62}
+#leave-local::backdrop{background:#05101abb}
+#leave-local .out{background:#132f3e;color:#d7e5ed;border-color:#6798a86a}
+@media(max-height:460px){#local-nav{min-height:33px}#local-nav .leave-btn{min-height:28px}}
+
+.auth-tabs{display:flex;gap:16px;margin:18px 0 0;border-bottom:1px solid #a5d4da39}
+.auth-tabs button{padding:7px 1px 10px;background:none;border:0;border-bottom:2px solid transparent;color:#afe0e1;font-size:14px}
+.auth-tabs button[aria-pressed="true"]{border-color:#ade5df;color:#effbfa;font-weight:750}
+#login .login-form .lead{margin-bottom:17px}
+#account-form .mockinput input,#account-form .mockinput select{background:transparent;color:#e5f5f5;border:0;outline:none;width:100%;line-height:1.3;font:inherit;font-size:15px;min-width:0}
+#account-form .mockinput select option{color:#153b4d;background:#e2f2f4}
+#account-form .mockinput input::placeholder{color:#a1bdc4}
+#account-form .mockinput:focus-within{border-color:#ade6e0;box-shadow:0 0 0 1px #afe4e769}
+#account-form .field{display:block}
+#account-form .field span.label{display:block;margin-bottom:6px;color:#e0eef3;font-size:13px;font-weight:650}
+#account-form .login-actions .primary{margin-top:19px}
+#auth-message,#password-message{margin-top:8px;color:#ffd3a6;font-size:12px}
+#auth-message:empty,#password-message:empty{display:none}
+.demo-action{display:block;margin:11px auto 0;background:none;border:0;color:#b0e2e3;text-decoration:underline;text-underline-offset:3px;padding:4px 9px;min-height:33px;font-size:13px}
+#login .login-form .notice{margin-top:7px}
+#library #account-open{max-width:157px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:34px;padding:6px 10px;border:1px solid #bbd4d34d;border-radius:7px;background:#102c3d87;color:#e7f5f4;font-size:13px}
+#account-center{min-width:min(calc(100vw - 34px),420px);background:#102430;color:#dbeaf0;border:1px solid #91cbce62}
+#account-center::backdrop{background:#05101abb}
+#account-center .dlg-body{padding:20px 23px}
+#account-center h2{margin:0}
+#account-center .account-bar{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#account-center .out{background:#152e3d;color:#dceef0;border-color:#74a4b373;min-height:35px}
+#account-center .acc-summary{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin:17px 0;padding:12px;border:1px solid #99c6c743;border-radius:10px;background:#132e3b}
+#account-center .acc-summary div{min-width:0}
+#account-center .acc-summary small{display:block;font-size:11px;color:#a7c8cc}
+#account-center .acc-summary strong{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#account-center .acc-archive{border-block:1px solid #9bbfc83a;padding:12px 0;margin-bottom:12px}
+#account-center .acc-archive strong{display:block;font-size:13px;color:#ddefeb}
+#account-center .acc-archive p{margin-top:5px}
+#account-center summary{cursor:pointer;font-size:13px;font-weight:690;min-height:35px;padding-top:6px;color:#dbe9e8}
+#password-form{padding:0 0 8px}
+#password-form label{display:block;color:#bfd9df;font-size:12px;margin:8px 0}
+#password-form input{display:block;width:100%;margin-top:4px;min-height:39px;padding:4px 9px;color:#e4f0f3;background:#0a1e2d;border:1px solid #97c3c857;border-radius:7px;font:inherit}
+#password-form input:focus-visible{outline:2px solid #98e3e0;outline-offset:2px}
+@media(max-width:750px){
+ #login .login-form .auth-tabs{margin-top:13px}
+ #login .login-form .lead{margin-bottom:11px}
+ #account-form .field{margin-top:12px}
+ #login .login-form #account-form .primary{margin-top:14px}
+ #login .login-form{padding-bottom:9px}
+ #library #account-open{max-width:142px}
+}
+
+#login button:disabled,#account-center button:disabled{cursor:wait;opacity:.60}
+
+.account-id-tip{margin-top:10px;font-size:12px;color:#b2d2db}
+
+ .auth-tabs a{display:grid;place-items:center;color:#c2dbdb;text-decoration:none;border:1px solid #93bfc447;border-radius:8px;min-height:42px} .auth-tabs a:hover{text-decoration:underline} #resume-account{margin-top:12px;width:100%} .demo-action{display:block;text-align:center} #account-status:not(:empty){color:#ffd3ac;margin-top:12px} </style></head>
+<body>
+<svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<symbol id="logo" viewBox="0 0 36 36"><path d="M4 23c4 1 7-1 9-5 1-2 2-4 5-6 3 2 4 4 5 6 2 4 5 6 9 5-1 5-6 7-10 4l-4-4-4 4c-4 3-9 1-10-4Z"/><path d="M11 12c3-4 11-4 14 0M18 3v3M7 8l2 2m20 0 2-2"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+<symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.1"/><path d="M5 20v-1c0-3.3 3.1-5.3 7-5.3s7 2 7 5.3v1"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2.7"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/></symbol>
+</svg>
+<main id="login" class="view" aria-label="鲸渊登录">
+<div class="scene-stage">
+<svg class="depth-ocean" viewBox="0 0 1536 1024" preserveAspectRatio="xMinYMid slice" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="汐鲸、星猫、星龙和绯语同在深海礁石边，围着一颗发光的珍珠">
+<defs>
+ <radialGradient id="pearl-cast"><stop stop-color="#ffdeb0" stop-opacity=".74"/><stop offset=".28" stop-color="#ffdda8" stop-opacity=".31"/><stop offset="1" stop-color="#b7e9e5" stop-opacity="0"/></radialGradient>
+ <linearGradient id="caustic-cast" x2=".7" y2="1"><stop stop-color="#b2fff4" stop-opacity=".27"/><stop offset="1" stop-color="#c7ffff" stop-opacity="0"/></linearGradient>
+ <path id="sm-fish" d="M0 0q9-4 16 0-7 4-16 0l-4 3 1-3-1-3z"/>
+</defs>
+<image href="/hub/film.webp" width="1536" height="1024"/>
+<g class="caustic-paint" fill="url(#caustic-cast)">
+ <path d="M85-20h36l185 402-63-72zM173-28h21l263 300-71-43zM258-24h17l161 210-48-28z"/>
+</g>
+<g class="depth-shoal" fill="#7cc2d9" fill-opacity=".58"><use href="#sm-fish" x="831" y="109"/><use href="#sm-fish" x="853" y="125"/><use href="#sm-fish" x="876" y="98"/><use href="#sm-fish" x="898" y="121"/><use href="#sm-fish" x="911" y="111"/><use href="#sm-fish" x="945" y="120"/></g>
+<g class="depth-shoal back" fill="#6eafc0"><use href="#sm-fish" x="769" y="63"/><use href="#sm-fish" x="761" y="91"/><use href="#sm-fish" x="803" y="70"/><use href="#sm-fish" x="839" y="57"/><use href="#sm-fish" x="815" y="90"/></g>
+<ellipse class="pearl-light" cx="735" cy="735" rx="83" ry="65" fill="url(#pearl-cast)" style="mix-blend-mode:screen"/>
+<g class="plank-track" fill="#a9f3ed"><circle cx="699" cy="768" r="1.7"/><circle cx="710" cy="769" r="1.2"/><circle cx="733" cy="705" r="2"/><circle cx="712" cy="711" r="1.3"/><circle cx="754" cy="701" r="1.2"/><circle cx="764" cy="738" r="1.3"/></g>
+<g class="plank-track delay" fill="none" stroke="#92dde0" stroke-width="1.35"><circle cx="1243" cy="800" r="3.9"/><circle cx="1249" cy="758" r="2.2"/><circle cx="1314" cy="839" r="4.9"/><circle cx="1337" cy="763" r="3.1"/><circle cx="1139" cy="749" r="3.8"/><circle cx="1150" cy="714" r="1.8"/><circle cx="1115" cy="633" r="2.3"/></g>
+</svg>
+</div>
+<section class="cover" aria-labelledby="brand-main">
+<div class="cover-title"><h1 id="brand-main"><img src="/hub/portal-mark.svg" alt="鲸渊"></h1><p class="sub">在深海，等你归队</p></div>
+
+</section>
+<section class="login-side" aria-labelledby="login-title">
+<div class="login-header"><div class="mark"><svg class="icon"><use href="#logo"/></svg><span>鲸渊</span></div><span class="preview micro"><i class="dot"></i> 新入口</span></div>
+<div class="login-form"><p class="step micro">01 / 账号入口</p><h2 id="login-title" tabindex="-1">鲸渊通行证</h2>
+<div class="auth-tabs" aria-label="账号入口"><button type="button" id="auth-tab-login" aria-pressed="true">登录</button><a href="/" id="auth-tab-register">去原站注册</a></div>
+<form id="account-form" aria-label="鲸渊账号" autocomplete="off" novalidate>
+ <label class="field"><span class="label">账号</span><div class="mockinput"><svg class="icon"><use href="#user"/></svg><input id="auth-name" type="text" spellcheck="false" autocapitalize="none" autocomplete="username" maxlength="16" placeholder="输入账号" required></div></label>
+ <label class="field"><span class="label">密码</span><div class="mockinput"><svg class="icon"><use href="#lock"/></svg><input id="auth-password" type="password" autocomplete="current-password" maxlength="32" placeholder="输入原账号密码" required></div></label>
+ <p id="auth-message" role="status" aria-live="polite"></p>
+ <div class="login-actions"><button class="primary" id="auth-submit" type="submit"><span id="auth-submit-label">登录</span><svg class="icon arrow"><use href="#arrow"/></svg></button></div>
+</form>
+<a class="demo-action" href="/">返回原游戏入口</a>
+<p id="session-label" aria-live="polite"></p><button class="out" id="resume-account" type="button" hidden>继续并核对云档</button><button class="out" id="resume-logout" type="button" hidden>换账号</button>
+<p class="notice">沿用《鲸渊行动》的原账号和云档。</p>
+</div><footer class="login-footer"><span>鲸渊 · 游戏平台</span><span class="signal" aria-hidden="true"><i></i><i></i><i></i></span></footer>
+</section>
+</main>
+<main id="library" class="view" hidden aria-label="鲸渊游戏大厅">
+<div class="hall-ambient" aria-hidden="true"><img class="hall-wall" src="/hub/gallery.webp" alt=""><div class="hall-reflection"></div></div>
+<header class="topbar"><div class="mark"><svg class="icon"><use href="#logo"/></svg><span>鲸渊</span></div><div class="who"><span class="avatar" aria-hidden="true">鲸</span><button id="account-open" type="button">账号中心</button></div></header>
+<div class="library-inner"><section class="libintro"><div><p class="micro">深海候航厅</p><h1 id="library-title" tabindex="-1">选择游戏</h1></div><span class="count"><b>02</b> 个入口</span></section>
+<section class="games" aria-label="游戏列表">
+<article class="game live" aria-labelledby="action-title">
+<div class="q-back" aria-hidden="true"></div><div class="cast" aria-hidden="true"><div class="actor dr"><svg viewBox="0 0 220 228" xmlns="http://www.w3.org/2000/svg" class="whale-svg doll lotus" role="img" aria-label="云梦白龙（国风仙裙）" style="--beat:5s;--tilt:6deg;--left:-28deg;--right:-16deg;--glow:#818cf8;--blink:4.75s">
+      <defs>
+        <linearGradient id="hub_dragon_1_w_gpt_lotus_serene_1_hair" gradientUnits="userSpaceOnUse" x1="0" y1="42" x2="0" y2="183">
+          <stop offset="0%" stop-color="#8b83c7"/>
+          <stop offset="48%" stop-color="#dcd7f8"/>
+          <stop offset="100%" stop-color="#ffffff"/>
+        </linearGradient>
+        <linearGradient id="hub_dragon_1_w_gpt_lotus_serene_1_eye" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#8b83c7"/>
+          <stop offset="52%" stop-color="#8b7ce8"/>
+          <stop offset="100%" stop-color="#e0e7ff"/>
+        </linearGradient>
+        
+        <radialGradient id="hub_dragon_1_w_gpt_lotus_serene_1_blush" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#ff8da1" stop-opacity="0.72"/>
+          <stop offset="100%" stop-color="#ff8da1" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+
+      <!-- 背饰（鲸尾 / 龙翼龙尾 / 大猫尾 / 宫廷飘带） -->
+      <g class="doll-body">
+      
+        <!-- 半透明淡紫龙翼 -->
+        <g opacity="0.92">
+          <path d="M68 158 C34 134, 14 138, 12 162 C26 164, 34 176, 48 178 C56 174, 64 170, 72 170 Z"
+                fill="#c7d2fe" stroke="#2b1e24" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M152 158 C186 134, 206 138, 208 162 C194 164, 186 176, 172 178 C164 174, 156 170, 148 170 Z"
+                fill="#c7d2fe" stroke="#2b1e24" stroke-width="3" stroke-linejoin="round"/>
+        </g>
+        <!-- 毛茸茸修长龙尾 -->
+        <g class="svg-tail-wag">
+          <path d="M134 194 C168 196, 198 186, 204 160 C208 148, 194 146, 188 158 C182 174, 162 184, 134 182 Z"
+                fill="#e2defc" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
+          <circle cx="198" cy="154" r="10" fill="#ffffff" stroke="#2b1e24" stroke-width="2.6"/>
+        </g>
+      
+
+      <!-- 后发与前发共用头部动画和转轴，衣服仍夹在两层之间。 -->
+      <g class="doll-head hair-back">
+        <path d="M110 55 C72 55 56 65 44 94 C36 115 17 132 19 157 C20 172 31 178 43 170 Q34 187 21 174 C28 197 54 197 64 180 Q61 193 52 195 Q71 203 88 181 L132 181 Q149 203 168 195 Q159 193 156 180 C166 197 192 197 199 174 Q186 187 177 170 C189 178 200 172 201 157 C203 132 184 115 176 94 C164 65 148 55 110 55Z"
+          fill="url(#hub_dragon_1_w_gpt_lotus_serene_1_hair)" stroke="#2b1e24" stroke-width="3.6" stroke-linejoin="round"/>
+        <g transform="translate(110 0) scale(-1 1)" fill="none" stroke-linecap="round">
+          <path d="M61 91 C70 116 99 138 77 159 Q72 164 67 161" stroke="#8b83c7" opacity=".58" stroke-width="2.3"/>
+          <path d="M66 110 C74 125 87 138 81 150 M69 149 Q66 144 70 135" stroke="#ffffff" stroke-width="3.2"/>
+          <path d="M77 130 Q80 135 80 139" stroke="#fff" opacity=".65" stroke-width="2.6"/>
+        </g><g transform="translate(110 0) scale(1 1)" fill="none" stroke-linecap="round">
+          <path d="M61 91 C70 116 99 138 77 159 Q72 164 67 161" stroke="#8b83c7" opacity=".58" stroke-width="2.3"/>
+          <path d="M66 110 C74 125 87 138 81 150 M69 149 Q66 144 70 135" stroke="#ffffff" stroke-width="3.2"/>
+          <path d="M77 130 Q80 135 80 139" stroke="#fff" opacity=".65" stroke-width="2.6"/>
+        </g>
+      </g>
+
+      <!-- 专属主题服装 -->
+      
+        <!-- 飘逸广袖小手 -->
+        <!-- 素白小高跟 -->
+        <rect x="84" y="196" width="20" height="24" rx="9" fill="#ffffff" stroke="#2b1e24" stroke-width="3"/>
+        <rect x="116" y="196" width="20" height="24" rx="9" fill="#ffffff" stroke="#2b1e24" stroke-width="3"/>
+        <path d="M84 210 H104 M116 210 H136" stroke="#a5b4fc" stroke-width="2.6"/>
+        <!-- 国风盘扣仙裙 -->
+        <path d="M76 154 Q110 148 144 154 L158 206 Q110 214 62 206 Z"
+              fill="#ffffff" stroke="#2b1e24" stroke-width="3.3" stroke-linejoin="round"/>
+        <path d="M68 198 Q110 207 152 198" fill="none" stroke="#a5b4fc" stroke-width="3.2" stroke-linecap="round"/>
+        <!-- 胸前淡紫中国结与流苏 -->
+        <path d="M110 156 L118 166 L110 176 L102 166 Z" fill="#a5b4fc" stroke="#2b1e24" stroke-width="2.2"/>
+        <line x1="110" y1="176" x2="110" y2="196" stroke="#6366f1" stroke-width="3" stroke-linecap="round"/>
+      <g fill="none" stroke="#a5b4fc" stroke-width="1.7" stroke-linecap="round">
+        <path d="M81 163Q92 181 110 182Q128 181 139 163M82 189L80 198M90 190L88 200M130 190L132 200M138 189L140 198" opacity=".8"/>
+        <path d="M71 195Q110 209 149 195" stroke-dasharray="1 4"/>
+        <path d="M0 4Q-6 0 -4 -3L-1 0L0 -5L1 0L4 -3Q6 0 0 4" transform="translate(110 190) scale(1.25)" fill="#f2efff" stroke="#8b83c7" stroke-width="1"/>
+        <circle cx="84" cy="169" r="2.5" fill="#f2efff"/><circle cx="136" cy="169" r="2.5" fill="#f2efff"/>
+      </g>
+      <g class="doll-head">
+        <!-- 优雅弯曲双龙角 -->
+        <path d="M72 68 C58 46, 62 24, 78 20 C72 34, 76 48, 86 60 Z"
+              fill="#e0e7ff" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>
+        <path d="M148 68 C162 46, 158 24, 142 20 C148 34, 144 48, 134 60 Z"
+              fill="#e0e7ff" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>
+        <!-- 白樱花与紫云结头饰 -->
+        <g transform="translate(64,74)">
+          <circle cx="0" cy="-6" r="5" fill="#ffffff" stroke="#2b1e24" stroke-width="2"/>
+          <circle cx="6" cy="0" r="5" fill="#e0e7ff" stroke="#2b1e24" stroke-width="2"/>
+          <circle cx="-6" cy="0" r="5" fill="#e0e7ff" stroke="#2b1e24" stroke-width="2"/>
+          <circle cx="0" cy="0" r="3" fill="#6366f1"/>
+        </g>
+        <g transform="translate(156,74)">
+          <circle cx="0" cy="-6" r="5" fill="#ffffff" stroke="#2b1e24" stroke-width="2"/>
+          <circle cx="6" cy="0" r="5" fill="#e0e7ff" stroke="#2b1e24" stroke-width="2"/>
+          <circle cx="-6" cy="0" r="5" fill="#e0e7ff" stroke="#2b1e24" stroke-width="2"/>
+          <circle cx="0" cy="0" r="3" fill="#6366f1"/>
+        </g>
+      
+
+      <!-- 软糯团子脸蛋 -->
+      <path d="M56 104 C56 68, 164 68, 164 104 C166 136, 146 158, 110 158 C74 158, 54 136, 56 104 Z"
+            fill="#fff2eb" stroke="#2b1e24" stroke-width="3.6" stroke-linejoin="round"/>
+      <ellipse cx="72" cy="129" rx="13" ry="7.5" fill="url(#hub_dragon_1_w_gpt_lotus_serene_1_blush)"/>
+      <ellipse cx="148" cy="129" rx="13" ry="7.5" fill="url(#hub_dragon_1_w_gpt_lotus_serene_1_blush)"/>
+
+      <!-- 差异化表情大眼与小嘴 -->
+      <g class="doll-eyes">
+        <g transform="translate(84 114) rotate(-3) scale(1 0.94) translate(-84 -114)">
+          <ellipse cx="84" cy="115" rx="15" ry="13.5" fill="#ffffff"/>
+          
+          <ellipse cx="84" cy="115.5" rx="12.2" ry="11.8" fill="url(#hub_dragon_1_w_gpt_lotus_serene_1_eye)" />
+          <path d="M75.5 118.5 Q84 125.8 92.5 118.5 Q84 122.5 75.5 118.5 Z" fill="#e0e7ff" opacity="0.95"/>
+          <ellipse cx="84" cy="114.5" rx="5.0" ry="6" fill="#18223d"/>
+          <path transform="translate(85 115) scale(.79)" d="M0 4Q-6 0 -4 -3L-1 0L0 -5L1 0L4 -3Q6 0 0 4" fill="#e0e7ff"/>
+          
+          <ellipse cx="78.8" cy="109.5" rx="4.2" ry="3.5" transform="rotate(-18 78.8 109.5)" fill="#ffffff"/>
+          <circle cx="89.5" cy="119.8" r="2.1" fill="#ffffff"/>
+          <circle cx="76.5" cy="116.8" r="1.3" fill="#ffffff" opacity="0.9"/>
+          
+          <path d="M67.5 113 C70 97, 98 97, 100.5 113 C96 102.5, 72 102.5, 67.5 113 Z" fill="#2b1e24"/>
+          <path d="M69 111 L65.5 107.5" stroke="#2b1e24" stroke-width="2.6" stroke-linecap="round"/>
+          
+        </g>
+      
+        <g transform="translate(136 114) rotate(3) scale(1 0.94) translate(-136 -114)">
+          <ellipse cx="136" cy="115" rx="15" ry="13.5" fill="#ffffff"/>
+          
+          <ellipse cx="136" cy="115.5" rx="12.2" ry="11.8" fill="url(#hub_dragon_1_w_gpt_lotus_serene_1_eye)" />
+          <path d="M127.5 118.5 Q136 125.8 144.5 118.5 Q136 122.5 127.5 118.5 Z" fill="#e0e7ff" opacity="0.95"/>
+          <ellipse cx="136" cy="114.5" rx="5.0" ry="6" fill="#18223d"/>
+          <path transform="translate(137 115) scale(.79)" d="M0 4Q-6 0 -4 -3L-1 0L0 -5L1 0L4 -3Q6 0 0 4" fill="#e0e7ff"/>
+          
+          <ellipse cx="130.8" cy="109.5" rx="4.2" ry="3.5" transform="rotate(-18 130.8 109.5)" fill="#ffffff"/>
+          <circle cx="141.5" cy="119.8" r="2.1" fill="#ffffff"/>
+          <circle cx="128.5" cy="116.8" r="1.3" fill="#ffffff" opacity="0.9"/>
+          
+          <path d="M119.5 113 C122 97, 150 97, 152.5 113 C148 102.5, 124 102.5, 119.5 113 Z" fill="#2b1e24"/>
+          <path d="M151 111 L154.5 107.5" stroke="#2b1e24" stroke-width="2.6" stroke-linecap="round"/>
+          
+        </g>
+      </g>
+      <path d="M103 127 Q110 133 117 127" fill="none" stroke="#2b1e24" stroke-width="2.6" stroke-linecap="round"/>
+
+      <!-- 蓬松前刘海与鬓角 -->
+      <path d="M51 107 C47 69 73 48 110 48 C147 48 173 69 169 107 Q166 134 151 144 C156 124, 156 104, 150 96 C144 106, 138 112, 133 102 C127 92, 121 90, 116 106 C112 96, 108 96, 104 108 C98 90, 91 92, 85 104 C80 112, 74 106, 69 96 C64 104, 64 124, 69 144 Q54 134 51 107 Z"
+            fill="url(#hub_dragon_1_w_gpt_lotus_serene_1_hair)" stroke="#2b1e24" stroke-width="3.5" stroke-linejoin="round"/>
+      <path d="M78 72 Q94 63 106 70" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" opacity="0.58"/>
+      <path d="M116 69 Q128 65 140 73" fill="none" stroke="#ffffff" stroke-width="3.6" stroke-linecap="round" opacity="0.52"/>
+      
+
+      <!-- 随身专属道具（浮游小蓝团 / 魔导古书 / 星芒） -->
+      <g transform="translate(110 0) scale(-1 1)">
+      <path d="M48 81 C57 87 65 100 63 113 S47 141 63 153 Q69 157 73 152 C71 165 54 166 49 153 C41 135 62 121 52 106" fill="url(#hub_dragon_1_w_gpt_lotus_serene_1_hair)" stroke="#8b83c7" stroke-width="2.3" stroke-linecap="round"/>
+      <path d="M55 93 C75 123 41 135 58 155" fill="none" stroke="#ffffff" opacity=".7" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M42 69Q31 56 14 57M47 85Q38 76 30 77" fill="none" stroke="#fff" opacity=".35" stroke-width="2" stroke-linecap="round"/>
+      <path d="M41 131l-2 4m6 -5l-2 4" stroke="#ff819f" stroke-width="1.5" stroke-linecap="round"/>
+    </g><g transform="translate(110 0) scale(1 1)">
+      <path d="M48 81 C57 87 65 100 63 113 S47 141 63 153 Q69 157 73 152 C71 165 54 166 49 153 C41 135 62 121 52 106" fill="url(#hub_dragon_1_w_gpt_lotus_serene_1_hair)" stroke="#8b83c7" stroke-width="2.3" stroke-linecap="round"/>
+      <path d="M55 93 C75 123 41 135 58 155" fill="none" stroke="#ffffff" opacity=".7" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M42 69Q31 56 14 57M47 85Q38 76 30 77" fill="none" stroke="#fff" opacity=".35" stroke-width="2" stroke-linecap="round"/>
+      <path d="M41 131l-2 4m6 -5l-2 4" stroke="#ff819f" stroke-width="1.5" stroke-linecap="round"/>
+    </g>
+      <path d="M92 57Q78 63 76 84M106 68Q102 76 105 87M120 55Q134 60 137 75" stroke="#ffffff" stroke-width="2" fill="none" opacity=".46"/>
+      <path d="M63 74L60 82M67 78L65 84M150 71L154 77" stroke="#fff" stroke-width="3" opacity=".68" stroke-linecap="round"/>
+      <g transform="translate(157 85) rotate(12)" stroke-linejoin="round">
+      <path d="M0 2Q16 6 15 29L9 23L6 28L1 7" stroke="#8b83c7" stroke-width="1.8" fill="#6366f1"/>
+      <path d="M0 0Q-17 -17 -16 -2T0 1Q15 13 16 -2T0 0" fill="#6366f1" stroke="#8b83c7" stroke-width="2.4"/>
+      <g fill="#f2efff" stroke="#8b83c7" stroke-width="1.2">
+        <ellipse cy="-6" rx="4.5" ry="6" transform="rotate(0)"/><ellipse cy="-6" rx="4.5" ry="6" transform="rotate(72)"/><ellipse cy="-6" rx="4.5" ry="6" transform="rotate(144)"/><ellipse cy="-6" rx="4.5" ry="6" transform="rotate(216)"/><ellipse cy="-6" rx="4.5" ry="6" transform="rotate(288)"/>
+      </g>
+      <circle r="2.5" fill="#ffe585"/><path d="M1 9Q6 21 1 32" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="1 4" stroke-linecap="round"/>
+      <path d="M1 29L5 34L1 40L-3 34Z" fill="#f2efff" stroke="#8b83c7" stroke-width="1.3"/>
+    </g>
+      </g><g transform="translate(76 164) scale(-1 1)">
+        <g class="doll-arm left">
+          <path d="M-5 -9Q11 -14 22 0L30 6L22 21Q2 20 -5 8Z" fill="#ffffff" stroke="#30263a" stroke-width="3"/>
+          <path d="M17 -2L12 15" stroke="#a5b4fc" stroke-width="4"/>
+          <path d="M25 5Q35 0 37 8Q44 18 31 21Q21 20 22 15Z" fill="#ffece1" stroke="#30263a" stroke-width="2.8"/>
+          <circle cx="18" cy="10" r="3" fill="#6366f1"/>
+        </g></g><g transform="translate(144 164) scale(1 1)">
+        <g class="doll-arm right">
+          <path d="M-5 -9Q11 -14 22 0L30 6L22 21Q2 20 -5 8Z" fill="#ffffff" stroke="#30263a" stroke-width="3"/>
+          <path d="M17 -2L12 15" stroke="#a5b4fc" stroke-width="4"/>
+          <path d="M25 5Q35 0 37 8Q44 18 31 21Q21 20 22 15Z" fill="#ffece1" stroke="#30263a" stroke-width="2.8"/>
+          <circle cx="18" cy="10" r="3" fill="#6366f1"/>
+        </g></g>
+      
+      <g class="doll-prop">
+        <!-- 设定图标志性浮游淡蓝微笑小光团！ -->
+        <g transform="translate(186,66)">
+          <circle cx="0" cy="0" r="14" fill="#93c5fd" stroke="#2b1e24" stroke-width="2.6"/>
+          <circle cx="-4" cy="-4" r="4" fill="#e0f2fe" opacity="0.8"/>
+          <ellipse cx="-4.5" cy="1" rx="2.1" ry="3.2" fill="#1e3a8a"/>
+          <ellipse cx="4.5" cy="1" rx="2.1" ry="3.2" fill="#1e3a8a"/>
+        </g>
+      </g></g>
+      
+    </svg></div><div class="actor am"><svg viewBox="0 0 220 228" xmlns="http://www.w3.org/2000/svg" class="whale-svg doll page" role="img" aria-label="琥珀典籍（宫廷束腰裙）" style="--beat:4.8s;--tilt:8deg;--left:10deg;--right:30deg;--glow:#f59e0b;--blink:4.592s">
+      <defs>
+        <linearGradient id="hub_amber_1_w_claude_amber_gentle_1_hair" gradientUnits="userSpaceOnUse" x1="0" y1="42" x2="0" y2="183">
+          <stop offset="0%" stop-color="#7c2d12"/>
+          <stop offset="48%" stop-color="#d96b38"/>
+          <stop offset="100%" stop-color="#fdba74"/>
+        </linearGradient>
+        <linearGradient id="hub_amber_1_w_claude_amber_gentle_1_eye" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#7c2d12"/>
+          <stop offset="52%" stop-color="#d97706"/>
+          <stop offset="100%" stop-color="#fef08a"/>
+        </linearGradient>
+        
+        <radialGradient id="hub_amber_1_w_claude_amber_gentle_1_blush" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#ff8da1" stop-opacity="0.72"/>
+          <stop offset="100%" stop-color="#ff8da1" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+
+      <!-- 背饰（鲸尾 / 龙翼龙尾 / 大猫尾 / 宫廷飘带） -->
+      <g class="doll-body">
+      
+        <!-- 优雅双橘黑宫廷飘带 -->
+        <g class="svg-tail-wag">
+          <path d="M138 176 C164 182, 186 192, 194 210 L176 214 C168 198, 152 190, 134 188 Z"
+                fill="#c2410c" stroke="#2b1e24" stroke-width="3" stroke-linejoin="round"/>
+        </g>
+      
+
+      <!-- 后发与前发共用头部动画和转轴，衣服仍夹在两层之间。 -->
+      <g class="doll-head hair-back">
+        <path d="M110 55 C72 55 56 65 44 94 C36 115 17 132 19 157 C20 172 31 178 43 170 Q34 187 21 174 C28 197 54 197 64 180 Q61 193 52 195 Q71 203 88 181 L132 181 Q149 203 168 195 Q159 193 156 180 C166 197 192 197 199 174 Q186 187 177 170 C189 178 200 172 201 157 C203 132 184 115 176 94 C164 65 148 55 110 55Z"
+          fill="url(#hub_amber_1_w_claude_amber_gentle_1_hair)" stroke="#2b1e24" stroke-width="3.6" stroke-linejoin="round"/>
+        <g transform="translate(110 0) scale(-1 1)" fill="none" stroke-linecap="round">
+          <path d="M61 91 C70 116 99 138 77 159 Q72 164 67 161" stroke="#7c2d12" opacity=".58" stroke-width="2.3"/>
+          <path d="M66 110 C74 125 87 138 81 150 M69 149 Q66 144 70 135" stroke="#fdba74" stroke-width="3.2"/>
+          <path d="M77 130 Q80 135 80 139" stroke="#fff" opacity=".65" stroke-width="2.6"/>
+        </g><g transform="translate(110 0) scale(1 1)" fill="none" stroke-linecap="round">
+          <path d="M61 91 C70 116 99 138 77 159 Q72 164 67 161" stroke="#7c2d12" opacity=".58" stroke-width="2.3"/>
+          <path d="M66 110 C74 125 87 138 81 150 M69 149 Q66 144 70 135" stroke="#fdba74" stroke-width="3.2"/>
+          <path d="M77 130 Q80 135 80 139" stroke="#fff" opacity=".65" stroke-width="2.6"/>
+        </g>
+      </g>
+
+      <!-- 专属主题服装 -->
+      
+        <!-- 复古米白蕾丝泡泡长袖 -->
+        <!-- 奶油系带小短靴 -->
+        <rect x="84" y="198" width="20" height="22" rx="8" fill="#fef3c7" stroke="#2b1e24" stroke-width="3"/>
+        <rect x="116" y="198" width="20" height="22" rx="8" fill="#fef3c7" stroke="#2b1e24" stroke-width="3"/>
+        <!-- 复古宫廷米白蕾丝长裙 + 橘黑装饰摆 -->
+        <path d="M76 154 Q110 148 144 154 L160 206 Q110 216 60 206 Z"
+              fill="#fffaf0" stroke="#2b1e24" stroke-width="3.3" stroke-linejoin="round"/>
+        <path d="M64 198 Q110 209 156 198" fill="none" stroke="#d97706" stroke-width="3" stroke-linecap="round"/>
+        <!-- 标志性深棕金扣束腰马甲 -->
+        <path d="M84 172 H136 L140 190 Q110 196 80 190 Z" fill="#3b2417" stroke="#2b1e24" stroke-width="2.6" stroke-linejoin="round"/>
+        <line x1="94" y1="178" x2="126" y2="178" stroke="#fbbf24" stroke-width="2.2"/>
+        <line x1="94" y1="185" x2="126" y2="185" stroke="#fbbf24" stroke-width="2.2"/>
+        <!-- 领口黑金领结与十字星盘徽章 -->
+        <path d="M110 156 L102 171 L110 175 L118 171 Z" fill="#291a12" stroke="#2b1e24" stroke-width="2"/>
+        <circle cx="110" cy="161" r="3.8" fill="#fbbf24" stroke="#2b1e24" stroke-width="1.6"/>
+      <g fill="none" stroke="#d97706" stroke-width="1.7" stroke-linecap="round">
+        <path d="M81 163Q92 181 110 182Q128 181 139 163M82 189L80 198M90 190L88 200M130 190L132 200M138 189L140 198" opacity=".8"/>
+        <path d="M71 195Q110 209 149 195" stroke-dasharray="1 4"/>
+        <path d="M-4 -3L0 -1L4 -3V2L0 4L-4 2Z" transform="translate(110 190) scale(1.25)" fill="#fff5ba" stroke="#7c2d12" stroke-width="1"/>
+        <circle cx="84" cy="169" r="2.5" fill="#fff5ba"/><circle cx="136" cy="169" r="2.5" fill="#fff5ba"/>
+      </g>
+      <g class="doll-head">
+        <!-- 脑后黑金十字蝴蝶结发饰 -->
+        <g transform="translate(160,84) rotate(16)">
+          <path d="M0 0 L-14 -9 L-12 9 Z M0 0 L14 -9 L12 9 Z" fill="#291a12" stroke="#2b1e24" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M0 -8 L2 -2 L8 0 L2 2 L0 8 L-2 2 L-8 0 L-2 -2 Z" fill="#fbbf24" stroke="#2b1e24" stroke-width="1.4"/>
+          <line x1="2" y1="6" x2="8" y2="24" stroke="#f97316" stroke-width="3" stroke-linecap="round"/>
+        </g>
+      
+
+      <!-- 软糯团子脸蛋 -->
+      <path d="M56 104 C56 68, 164 68, 164 104 C166 136, 146 158, 110 158 C74 158, 54 136, 56 104 Z"
+            fill="#fff2eb" stroke="#2b1e24" stroke-width="3.6" stroke-linejoin="round"/>
+      <ellipse cx="72" cy="129" rx="13" ry="7.5" fill="url(#hub_amber_1_w_claude_amber_gentle_1_blush)"/>
+      <ellipse cx="148" cy="129" rx="13" ry="7.5" fill="url(#hub_amber_1_w_claude_amber_gentle_1_blush)"/>
+
+      <!-- 差异化表情大眼与小嘴 -->
+      <g class="doll-eyes">
+        <g transform="translate(84 114) rotate(-6) scale(1 0.89) translate(-84 -114)">
+          <ellipse cx="84" cy="115" rx="15" ry="13.5" fill="#ffffff"/>
+          
+          <ellipse cx="84" cy="115.5" rx="12.2" ry="11.8" fill="url(#hub_amber_1_w_claude_amber_gentle_1_eye)" />
+          <path d="M75.5 118.5 Q84 125.8 92.5 118.5 Q84 122.5 75.5 118.5 Z" fill="#fef08a" opacity="0.95"/>
+          <ellipse cx="84" cy="114.5" rx="5.0" ry="6" fill="#18223d"/>
+          <path transform="translate(85 115) scale(.79)" d="M-4 -3L0 -1L4 -3V2L0 4L-4 2Z" fill="#fef08a"/>
+          
+          <ellipse cx="78.8" cy="109.5" rx="4.2" ry="3.5" transform="rotate(-18 78.8 109.5)" fill="#ffffff"/>
+          <circle cx="89.5" cy="119.8" r="2.1" fill="#ffffff"/>
+          <circle cx="76.5" cy="116.8" r="1.3" fill="#ffffff" opacity="0.9"/>
+          
+          <path d="M67.5 113 C70 97, 98 97, 100.5 113 C96 102.5, 72 102.5, 67.5 113 Z" fill="#2b1e24"/>
+          <path d="M69 111 L65.5 107.5" stroke="#2b1e24" stroke-width="2.6" stroke-linecap="round"/>
+          
+        </g>
+      
+        <g transform="translate(136 114) rotate(6) scale(1 0.89) translate(-136 -114)">
+          <ellipse cx="136" cy="115" rx="15" ry="13.5" fill="#ffffff"/>
+          
+          <ellipse cx="136" cy="115.5" rx="12.2" ry="11.8" fill="url(#hub_amber_1_w_claude_amber_gentle_1_eye)" />
+          <path d="M127.5 118.5 Q136 125.8 144.5 118.5 Q136 122.5 127.5 118.5 Z" fill="#fef08a" opacity="0.95"/>
+          <ellipse cx="136" cy="114.5" rx="5.0" ry="6" fill="#18223d"/>
+          <path transform="translate(137 115) scale(.79)" d="M-4 -3L0 -1L4 -3V2L0 4L-4 2Z" fill="#fef08a"/>
+          
+          <ellipse cx="130.8" cy="109.5" rx="4.2" ry="3.5" transform="rotate(-18 130.8 109.5)" fill="#ffffff"/>
+          <circle cx="141.5" cy="119.8" r="2.1" fill="#ffffff"/>
+          <circle cx="128.5" cy="116.8" r="1.3" fill="#ffffff" opacity="0.9"/>
+          
+          <path d="M119.5 113 C122 97, 150 97, 152.5 113 C148 102.5, 124 102.5, 119.5 113 Z" fill="#2b1e24"/>
+          <path d="M151 111 L154.5 107.5" stroke="#2b1e24" stroke-width="2.6" stroke-linecap="round"/>
+          
+        </g>
+      </g>
+      <path d="M103 127 Q110 133 117 127" fill="none" stroke="#2b1e24" stroke-width="2.6" stroke-linecap="round"/>
+
+      <!-- 蓬松前刘海与鬓角 -->
+      <path d="M51 107 C47 69 73 48 110 48 C147 48 173 69 169 107 Q166 134 151 144 C156 124, 156 104, 150 96 C144 106, 138 112, 133 102 C127 92, 121 90, 116 106 C112 96, 108 96, 104 108 C98 90, 91 92, 85 104 C80 112, 74 106, 69 96 C64 104, 64 124, 69 144 Q54 134 51 107 Z"
+            fill="url(#hub_amber_1_w_claude_amber_gentle_1_hair)" stroke="#2b1e24" stroke-width="3.5" stroke-linejoin="round"/>
+      <path d="M78 72 Q94 63 106 70" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" opacity="0.58"/>
+      <path d="M116 69 Q128 65 140 73" fill="none" stroke="#ffffff" stroke-width="3.6" stroke-linecap="round" opacity="0.52"/>
+      
+
+      <!-- 随身专属道具（浮游小蓝团 / 魔导古书 / 星芒） -->
+      <g transform="translate(110 0) scale(-1 1)">
+      <path d="M48 81 C57 87 65 100 63 113 S47 141 63 153 Q69 157 73 152 C71 165 54 166 49 153 C41 135 62 121 52 106" fill="url(#hub_amber_1_w_claude_amber_gentle_1_hair)" stroke="#7c2d12" stroke-width="2.3" stroke-linecap="round"/>
+      <path d="M55 93 C75 123 41 135 58 155" fill="none" stroke="#fdba74" opacity=".7" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M42 69Q31 56 14 57M47 85Q38 76 30 77" fill="none" stroke="#fff" opacity=".35" stroke-width="2" stroke-linecap="round"/>
+      <path d="M41 131l-2 4m6 -5l-2 4" stroke="#ff819f" stroke-width="1.5" stroke-linecap="round"/>
+    </g><g transform="translate(110 0) scale(1 1)">
+      <path d="M48 81 C57 87 65 100 63 113 S47 141 63 153 Q69 157 73 152 C71 165 54 166 49 153 C41 135 62 121 52 106" fill="url(#hub_amber_1_w_claude_amber_gentle_1_hair)" stroke="#7c2d12" stroke-width="2.3" stroke-linecap="round"/>
+      <path d="M55 93 C75 123 41 135 58 155" fill="none" stroke="#fdba74" opacity=".7" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M42 69Q31 56 14 57M47 85Q38 76 30 77" fill="none" stroke="#fff" opacity=".35" stroke-width="2" stroke-linecap="round"/>
+      <path d="M41 131l-2 4m6 -5l-2 4" stroke="#ff819f" stroke-width="1.5" stroke-linecap="round"/>
+    </g>
+      <path d="M92 57Q78 63 76 84M106 68Q102 76 105 87M120 55Q134 60 137 75" stroke="#fdba74" stroke-width="2" fill="none" opacity=".46"/>
+      <path d="M63 74L60 82M67 78L65 84M150 71L154 77" stroke="#fff" stroke-width="3" opacity=".68" stroke-linecap="round"/>
+      <g transform="translate(157 85) rotate(12)" stroke-linejoin="round">
+      <path d="M0 2Q16 6 15 29L9 23L6 28L1 7" stroke="#7c2d12" stroke-width="1.8" fill="#3b2417"/>
+      <path d="M0 0Q-17 -17 -16 -2T0 1Q15 13 16 -2T0 0" fill="#3b2417" stroke="#7c2d12" stroke-width="2.4"/>
+      <g fill="#fff5ba" stroke="#7c2d12" stroke-width="1.2">
+        <path d="M-4 -3L0 -1L4 -3V2L0 4L-4 2Z" transform="scale(2.1)" stroke-width=".85"/>
+      </g>
+      <circle r="2.5" fill="#ffe585"/><path d="M1 9Q6 21 1 32" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="1 4" stroke-linecap="round"/>
+      <path d="M1 29L5 34L1 40L-3 34Z" fill="#fff5ba" stroke="#7c2d12" stroke-width="1.3"/>
+    </g>
+      </g><g transform="translate(76 164) scale(-1 1)">
+        <g class="doll-arm left">
+          <path d="M-5 -9Q11 -14 22 0L30 6L22 21Q2 20 -5 8Z" fill="#fffaf0" stroke="#30263a" stroke-width="3"/>
+          <path d="M17 -2L12 15" stroke="#d97706" stroke-width="4"/>
+          <path d="M25 5Q35 0 37 8Q44 18 31 21Q21 20 22 15Z" fill="#ffece1" stroke="#30263a" stroke-width="2.8"/>
+          <circle cx="18" cy="10" r="3" fill="#3b2417"/>
+        </g></g><g transform="translate(144 164) scale(1 1)">
+        <g class="doll-arm right">
+          <path d="M-5 -9Q11 -14 22 0L30 6L22 21Q2 20 -5 8Z" fill="#fffaf0" stroke="#30263a" stroke-width="3"/>
+          <path d="M17 -2L12 15" stroke="#d97706" stroke-width="4"/>
+          <path d="M25 5Q35 0 37 8Q44 18 31 21Q21 20 22 15Z" fill="#ffece1" stroke="#30263a" stroke-width="2.8"/>
+          <circle cx="18" cy="10" r="3" fill="#3b2417"/>
+        </g></g>
+      
+      <g class="doll-prop">
+        <!-- 怀抱金纹星象魔导古书！ -->
+        <g transform="translate(46,162) rotate(-14)">
+          <rect x="-15" y="-18" width="28" height="34" rx="4" fill="#3b2417" stroke="#2b1e24" stroke-width="2.6"/>
+          <rect x="-11" y="-14" width="20" height="26" rx="2" fill="none" stroke="#fbbf24" stroke-width="1.8"/>
+          <circle cx="-1" cy="-1" r="6" fill="none" stroke="#fbbf24" stroke-width="1.6"/>
+          <path d="M-1 -9 L-1 7 M-9 -1 L7 -1" stroke="#fbbf24" stroke-width="1.4"/>
+        </g>
+      </g></g>
+      
+    </svg></div><div class="actor st"><svg viewBox="0 0 220 228" xmlns="http://www.w3.org/2000/svg" class="whale-svg doll star" role="img" aria-label="星穹双子猫（星座纱裙）" style="--beat:2.9s;--tilt:11deg;--left:-34deg;--right:10deg;--glow:#c084fc;--blink:3.091s">
+      <defs>
+        <linearGradient id="hub_star_1_w_gem_star_cat_1_hair" gradientUnits="userSpaceOnUse" x1="0" y1="42" x2="0" y2="183">
+          <stop offset="0%" stop-color="#4c3b9c"/>
+          <stop offset="48%" stop-color="#8b7cf6"/>
+          <stop offset="100%" stop-color="#f0abfc"/>
+        </linearGradient>
+        <linearGradient id="hub_star_1_w_gem_star_cat_1_eye" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#4c3b9c"/>
+          <stop offset="52%" stop-color="#9333ea"/>
+          <stop offset="100%" stop-color="#fbcfe8"/>
+        </linearGradient>
+        <linearGradient id="hub_star_1_w_gem_star_cat_1_eye_0" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#503181"/><stop offset="51%" stop-color="#9955d6"/><stop offset="100%" stop-color="#d29bfa"/></linearGradient><linearGradient id="hub_star_1_w_gem_star_cat_1_eye_1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#805421"/><stop offset="51%" stop-color="#d9a339"/><stop offset="100%" stop-color="#f8d573"/></linearGradient>
+        <radialGradient id="hub_star_1_w_gem_star_cat_1_blush" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#ff8da1" stop-opacity="0.72"/>
+          <stop offset="100%" stop-color="#ff8da1" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+
+      <!-- 背饰（鲸尾 / 龙翼龙尾 / 大猫尾 / 宫廷飘带） -->
+      <g class="doll-body">
+      
+        <!-- 毛茸茸大猫尾 -->
+        <g class="svg-tail-wag">
+          <path d="M132 194 C168 198, 198 184, 200 154 C202 140, 186 138, 182 152 C178 172, 160 182, 134 180 Z"
+                fill="#9d8df7" stroke="#2b1e24" stroke-width="3.5" stroke-linejoin="round"/>
+          <path d="M140 189 C166 189, 184 178, 191 158" fill="none" stroke="#f5d0fe" stroke-width="4" stroke-linecap="round" opacity="0.75"/>
+        </g>
+      
+
+      <!-- 后发与前发共用头部动画和转轴，衣服仍夹在两层之间。 -->
+      <g class="doll-head hair-back">
+        <path d="M110 55 C72 55 56 65 44 94 C36 115 17 132 19 157 C20 172 31 178 43 170 Q34 187 21 174 C28 197 54 197 64 180 Q61 193 52 195 Q71 203 88 181 L132 181 Q149 203 168 195 Q159 193 156 180 C166 197 192 197 199 174 Q186 187 177 170 C189 178 200 172 201 157 C203 132 184 115 176 94 C164 65 148 55 110 55Z"
+          fill="url(#hub_star_1_w_gem_star_cat_1_hair)" stroke="#2b1e24" stroke-width="3.6" stroke-linejoin="round"/>
+        <g transform="translate(110 0) scale(-1 1)" fill="none" stroke-linecap="round">
+          <path d="M61 91 C70 116 99 138 77 159 Q72 164 67 161" stroke="#4c3b9c" opacity=".58" stroke-width="2.3"/>
+          <path d="M66 110 C74 125 87 138 81 150 M69 149 Q66 144 70 135" stroke="#f0abfc" stroke-width="3.2"/>
+          <path d="M77 130 Q80 135 80 139" stroke="#fff" opacity=".65" stroke-width="2.6"/>
+        </g><g transform="translate(110 0) scale(1 1)" fill="none" stroke-linecap="round">
+          <path d="M61 91 C70 116 99 138 77 159 Q72 164 67 161" stroke="#4c3b9c" opacity=".58" stroke-width="2.3"/>
+          <path d="M66 110 C74 125 87 138 81 150 M69 149 Q66 144 70 135" stroke="#f0abfc" stroke-width="3.2"/>
+          <path d="M77 130 Q80 135 80 139" stroke="#fff" opacity=".65" stroke-width="2.6"/>
+        </g>
+      </g>
+
+      <!-- 专属主题服装 -->
+      
+        <!-- 星空薄纱宽袖小手 -->
+        <!-- 蓬蓬白毛绒袜套 + 紫蓝厚底小鞋 -->
+        <rect x="81" y="194" width="24" height="20" rx="9" fill="#ffffff" stroke="#2b1e24" stroke-width="3"/>
+        <rect x="115" y="194" width="24" height="20" rx="9" fill="#ffffff" stroke="#2b1e24" stroke-width="3"/>
+        <rect x="82" y="210" width="22" height="11" rx="5" fill="#312e81" stroke="#2b1e24" stroke-width="2.6"/>
+        <rect x="116" y="210" width="22" height="11" rx="5" fill="#312e81" stroke="#2b1e24" stroke-width="2.6"/>
+        <!-- 深蓝星空四芒星短裙 + 白蕾丝裙边 -->
+        <path d="M76 154 Q110 148 144 154 L156 198 Q110 208 64 198 Z"
+              fill="#241c54" stroke="#2b1e24" stroke-width="3.3" stroke-linejoin="round"/>
+        <path d="M67 194 Q80 203 94 196 Q110 205 126 196 Q140 203 153 194" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round"/>
+        <!-- 胸口双子四芒星大蝴蝶结 -->
+        <g transform="translate(110,168)">
+          <path d="M0 0 L-16 -7 L-13 7 Z M0 0 L16 -7 L13 7 Z" fill="#6366f1" stroke="#2b1e24" stroke-width="2.2" stroke-linejoin="round"/>
+          <path d="M0 -8 L3 -2.5 L9 0 L3 2.5 L0 8 L-3 2.5 L-9 0 L-3 -2.5 Z" fill="#fef08a" stroke="#2b1e24" stroke-width="1.5"/>
+        </g>
+      <g fill="none" stroke="#c4b5fd" stroke-width="1.7" stroke-linecap="round">
+        <path d="M81 163Q92 181 110 182Q128 181 139 163M82 189L80 198M90 190L88 200M130 190L132 200M138 189L140 198" opacity=".8"/>
+        <path d="M71 195Q110 209 149 195" stroke-dasharray="1 4"/>
+        <path d="M0 -6L1 -1L6 0L1 1L0 6L-1 1L-6 0L-1 -1Z" transform="translate(110 190) scale(1.25)" fill="#ffefa3" stroke="#4c3b9c" stroke-width="1"/>
+        <circle cx="84" cy="169" r="2.5" fill="#ffefa3"/><circle cx="136" cy="169" r="2.5" fill="#ffefa3"/>
+      </g>
+      <g class="doll-head">
+        <!-- 超大毛茸茸紫粉双猫耳 -->
+        <path d="M56 80 L48 34 L88 54 Z" fill="#8b7cf6" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
+        <path d="M58 72 L54 44 L80 56 Z" fill="#fbcfe8"/>
+        <path d="M164 80 L172 34 L132 54 Z" fill="#8b7cf6" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
+        <path d="M162 72 L166 44 L140 56 Z" fill="#fbcfe8"/>
+        <!-- 右耳星空大蝴蝶结 + 四芒星 -->
+        <g transform="translate(158,76) rotate(18)">
+          <path d="M0 0 L-14 -8 L-11 8 Z M0 0 L14 -8 L11 8 Z" fill="#241c54" stroke="#2b1e24" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M0 -7 L2.5 -2 L8 0 L2.5 2 L0 7 L-2.5 2 L-8 0 L-2.5 -2 Z" fill="#fde047" stroke="#2b1e24" stroke-width="1.4"/>
+        </g>
+      
+
+      <!-- 软糯团子脸蛋 -->
+      <path d="M56 104 C56 68, 164 68, 164 104 C166 136, 146 158, 110 158 C74 158, 54 136, 56 104 Z"
+            fill="#fff2eb" stroke="#2b1e24" stroke-width="3.6" stroke-linejoin="round"/>
+      <ellipse cx="72" cy="129" rx="13" ry="7.5" fill="url(#hub_star_1_w_gem_star_cat_1_blush)"/>
+      <ellipse cx="148" cy="129" rx="13" ry="7.5" fill="url(#hub_star_1_w_gem_star_cat_1_blush)"/>
+
+      <!-- 差异化表情大眼与小嘴 -->
+      <g class="doll-eyes">
+        <g transform="translate(84 114) rotate(-8) scale(1 1.04) translate(-84 -114)">
+          <ellipse cx="84" cy="115" rx="15" ry="15.5" fill="#ffffff"/>
+          <g class="star-iris-light" data-iris="星紫" data-side="right">
+          <ellipse cx="84" cy="115.5" rx="12.2" ry="13.5" fill="url(#hub_star_1_w_gem_star_cat_1_eye_0)" stroke="#503181" stroke-width=".9"/>
+          <path d="M75.5 118.5 Q84 127.5 92.5 118.5 Q84 122.5 75.5 118.5 Z" fill="#d29bfa" opacity="0.66"/>
+          <ellipse cx="84" cy="114.5" rx="5.0" ry="6" fill="#18223d"/>
+          <path transform="translate(85 115) scale(.79)" d="M0 -6L1 -1L6 0L1 1L0 6L-1 1L-6 0L-1 -1Z" fill="#f0cffd"/>
+          
+          <ellipse cx="78.8" cy="109.5" rx="3.72" ry="3.1" transform="rotate(-18 78.8 109.5)" fill="#ffffff"/>
+          <circle cx="89.5" cy="119.8" r="2.1" fill="#ffffff"/>
+          <circle cx="76.5" cy="116.8" r="1.3" fill="#ffffff" opacity="0.9"/>
+          </g>
+          <path d="M67.5 113 C70 97, 98 97, 100.5 113 C96 102.5, 72 102.5, 67.5 113 Z" fill="#2b1e24"/>
+          <path d="M69 111 L65.5 107.5" stroke="#2b1e24" stroke-width="2.6" stroke-linecap="round"/>
+          
+        </g>
+      
+        <g transform="translate(136 114) rotate(8) scale(1 1.04) translate(-136 -114)">
+          <ellipse cx="136" cy="115" rx="15" ry="15.5" fill="#ffffff"/>
+          <g class="star-iris-light" data-iris="蜂蜜金" data-side="left">
+          <ellipse cx="136" cy="115.5" rx="12.2" ry="13.5" fill="url(#hub_star_1_w_gem_star_cat_1_eye_1)" stroke="#805421" stroke-width=".9"/>
+          <path d="M127.5 118.5 Q136 127.5 144.5 118.5 Q136 122.5 127.5 118.5 Z" fill="#f8d573" opacity="0.66"/>
+          <ellipse cx="136" cy="114.5" rx="5.0" ry="6" fill="#18223d"/>
+          <path transform="translate(137 115) scale(.79)" d="M0 -6L1 -1L6 0L1 1L0 6L-1 1L-6 0L-1 -1Z" fill="#fff0bc"/>
+          
+          <ellipse cx="130.8" cy="109.5" rx="3.72" ry="3.1" transform="rotate(-18 130.8 109.5)" fill="#ffffff"/>
+          <circle cx="141.5" cy="119.8" r="2.1" fill="#ffffff"/>
+          <circle cx="128.5" cy="116.8" r="1.3" fill="#ffffff" opacity="0.9"/>
+          </g>
+          <path d="M119.5 113 C122 97, 150 97, 152.5 113 C148 102.5, 124 102.5, 119.5 113 Z" fill="#2b1e24"/>
+          <path d="M151 111 L154.5 107.5" stroke="#2b1e24" stroke-width="2.6" stroke-linecap="round"/>
+          
+        </g>
+      </g>
+      <path d="M100 126 Q105 133 110 126 Q115 133 120 126" fill="none" stroke="#2b1e24" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+
+      <!-- 蓬松前刘海与鬓角 -->
+      <path d="M51 107 C47 69 73 48 110 48 C147 48 173 69 169 107 Q166 134 151 144 C156 124, 156 104, 150 96 C144 106, 138 112, 133 102 C127 92, 121 90, 116 106 C112 96, 108 96, 104 108 C98 90, 91 92, 85 104 C80 112, 74 106, 69 96 C64 104, 64 124, 69 144 Q54 134 51 107 Z"
+            fill="url(#hub_star_1_w_gem_star_cat_1_hair)" stroke="#2b1e24" stroke-width="3.5" stroke-linejoin="round"/>
+      <path d="M78 72 Q94 63 106 70" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" opacity="0.58"/>
+      <path d="M116 69 Q128 65 140 73" fill="none" stroke="#ffffff" stroke-width="3.6" stroke-linecap="round" opacity="0.52"/>
+      <path d="M108 49 C104 20, 74 12, 62 28 C78 21, 95 28, 100 49 Z" fill="#8b7cf6" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>
+
+      <!-- 随身专属道具（浮游小蓝团 / 魔导古书 / 星芒） -->
+      <g transform="translate(110 0) scale(-1 1)">
+      <path d="M48 81 C57 87 65 100 63 113 S47 141 63 153 Q69 157 73 152 C71 165 54 166 49 153 C41 135 62 121 52 106" fill="url(#hub_star_1_w_gem_star_cat_1_hair)" stroke="#4c3b9c" stroke-width="2.3" stroke-linecap="round"/>
+      <path d="M55 93 C75 123 41 135 58 155" fill="none" stroke="#f0abfc" opacity=".7" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M42 69Q31 56 14 57M47 85Q38 76 30 77" fill="none" stroke="#fff" opacity=".35" stroke-width="2" stroke-linecap="round"/>
+      <path d="M41 131l-2 4m6 -5l-2 4" stroke="#ff819f" stroke-width="1.5" stroke-linecap="round"/>
+    </g><g transform="translate(110 0) scale(1 1)">
+      <path d="M48 81 C57 87 65 100 63 113 S47 141 63 153 Q69 157 73 152 C71 165 54 166 49 153 C41 135 62 121 52 106" fill="url(#hub_star_1_w_gem_star_cat_1_hair)" stroke="#4c3b9c" stroke-width="2.3" stroke-linecap="round"/>
+      <path d="M55 93 C75 123 41 135 58 155" fill="none" stroke="#f0abfc" opacity=".7" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M42 69Q31 56 14 57M47 85Q38 76 30 77" fill="none" stroke="#fff" opacity=".35" stroke-width="2" stroke-linecap="round"/>
+      <path d="M41 131l-2 4m6 -5l-2 4" stroke="#ff819f" stroke-width="1.5" stroke-linecap="round"/>
+    </g>
+      <path d="M92 57Q78 63 76 84M106 68Q102 76 105 87M120 55Q134 60 137 75" stroke="#f0abfc" stroke-width="2" fill="none" opacity=".46"/>
+      <path d="M63 74L60 82M67 78L65 84M150 71L154 77" stroke="#fff" stroke-width="3" opacity=".68" stroke-linecap="round"/>
+      <g transform="translate(157 85) rotate(12)" stroke-linejoin="round">
+      <path d="M0 2Q16 6 15 29L9 23L6 28L1 7" stroke="#4c3b9c" stroke-width="1.8" fill="#6366f1"/>
+      <path d="M0 0Q-17 -17 -16 -2T0 1Q15 13 16 -2T0 0" fill="#6366f1" stroke="#4c3b9c" stroke-width="2.4"/>
+      <g fill="#ffefa3" stroke="#4c3b9c" stroke-width="1.2">
+        <path d="M0 -6L1 -1L6 0L1 1L0 6L-1 1L-6 0L-1 -1Z" transform="scale(2.1)" stroke-width=".85"/>
+      </g>
+      <circle r="2.5" fill="#ffe585"/><path d="M1 9Q6 21 1 32" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="1 4" stroke-linecap="round"/>
+      <path d="M1 29L5 34L1 40L-3 34Z" fill="#ffefa3" stroke="#4c3b9c" stroke-width="1.3"/>
+    </g>
+      </g><g transform="translate(76 164) scale(-1 1)">
+        <g class="doll-arm left">
+          <path d="M-5 -9Q11 -14 22 0L30 6L22 21Q2 20 -5 8Z" fill="#241c54" stroke="#30263a" stroke-width="3"/>
+          <path d="M17 -2L12 15" stroke="#c4b5fd" stroke-width="4"/>
+          <path d="M25 5Q35 0 37 8Q44 18 31 21Q21 20 22 15Z" fill="#ffece1" stroke="#30263a" stroke-width="2.8"/>
+          <circle cx="18" cy="10" r="3" fill="#6366f1"/>
+        </g></g><g transform="translate(144 164) scale(1 1)">
+        <g class="doll-arm right">
+          <path d="M-5 -9Q11 -14 22 0L30 6L22 21Q2 20 -5 8Z" fill="#241c54" stroke="#30263a" stroke-width="3"/>
+          <path d="M17 -2L12 15" stroke="#c4b5fd" stroke-width="4"/>
+          <path d="M25 5Q35 0 37 8Q44 18 31 21Q21 20 22 15Z" fill="#ffece1" stroke="#30263a" stroke-width="2.8"/>
+          <circle cx="18" cy="10" r="3" fill="#6366f1"/>
+        </g></g>
+      
+      <g class="doll-prop">
+        <!-- 漂浮双子四芒星 -->
+        <path d="M26 92 L29 99 L36 102 L29 105 L26 112 L23 105 L16 102 L23 99 Z" fill="#c4b5fd" stroke="#2b1e24" stroke-width="1.8"/>
+      </g></g>
+      <path d="M24 54 L27 61 L34 64 L27 67 L24 74 L21 67 L14 64 L21 61 Z" fill="#c4b5fd"/><circle cx="192" cy="58" r="3.8" fill="#f0abfc"/>
+    </svg></div><div class="actor az"><svg viewBox="0 0 220 228" xmlns="http://www.w3.org/2000/svg" class="whale-svg doll wave" role="img" aria-label="初潮汐鲸（鲸语女仆）" style="--beat:3.4s;--tilt:5deg;--left:26deg;--right:9deg;--glow:#38bdf8;--blink:3.4859999999999998s">
+      <defs>
+        <linearGradient id="hub_azure_1_w_azure_happy_1_hair" gradientUnits="userSpaceOnUse" x1="0" y1="42" x2="0" y2="183">
+          <stop offset="0%" stop-color="#263a6b"/>
+          <stop offset="48%" stop-color="#476cb8"/>
+          <stop offset="100%" stop-color="#76c7ff"/>
+        </linearGradient>
+        <linearGradient id="hub_azure_1_w_azure_happy_1_eye" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#263a6b"/>
+          <stop offset="52%" stop-color="#2d76d6"/>
+          <stop offset="100%" stop-color="#9be7ff"/>
+        </linearGradient>
+        
+        <radialGradient id="hub_azure_1_w_azure_happy_1_blush" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#ff8da1" stop-opacity="0.72"/>
+          <stop offset="100%" stop-color="#ff8da1" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+
+      <!-- 背饰（鲸尾 / 龙翼龙尾 / 大猫尾 / 宫廷飘带） -->
+      <g class="doll-body">
+      
+        <g class="svg-tail-wag">
+          <path d="M132 196 C174 198, 198 184, 200 158 C210 150, 217 157, 211 172 C207 180, 196 184, 192 187 C202 194, 202 206, 190 208 C178 210, 166 202, 156 208 C142 215, 128 210, 124 202 Z"
+                fill="#3b5998" stroke="#2b1e24" stroke-width="3.6" stroke-linejoin="round"/>
+          <path d="M138 202 C164 202, 182 192, 192 178" fill="none" stroke="#d8f1ff" stroke-width="4.5" stroke-linecap="round" opacity="0.88"/>
+        </g>
+      
+
+      <!-- 后发与前发共用头部动画和转轴，衣服仍夹在两层之间。 -->
+      <g class="doll-head hair-back">
+        <path d="M110 55 C72 55 56 65 44 94 C36 115 17 132 19 157 C20 172 31 178 43 170 Q34 187 21 174 C28 197 54 197 64 180 Q61 193 52 195 Q71 203 88 181 L132 181 Q149 203 168 195 Q159 193 156 180 C166 197 192 197 199 174 Q186 187 177 170 C189 178 200 172 201 157 C203 132 184 115 176 94 C164 65 148 55 110 55Z"
+          fill="url(#hub_azure_1_w_azure_happy_1_hair)" stroke="#2b1e24" stroke-width="3.6" stroke-linejoin="round"/>
+        <g transform="translate(110 0) scale(-1 1)" fill="none" stroke-linecap="round">
+          <path d="M61 91 C70 116 99 138 77 159 Q72 164 67 161" stroke="#263a6b" opacity=".58" stroke-width="2.3"/>
+          <path d="M66 110 C74 125 87 138 81 150 M69 149 Q66 144 70 135" stroke="#76c7ff" stroke-width="3.2"/>
+          <path d="M77 130 Q80 135 80 139" stroke="#fff" opacity=".65" stroke-width="2.6"/>
+        </g><g transform="translate(110 0) scale(1 1)" fill="none" stroke-linecap="round">
+          <path d="M61 91 C70 116 99 138 77 159 Q72 164 67 161" stroke="#263a6b" opacity=".58" stroke-width="2.3"/>
+          <path d="M66 110 C74 125 87 138 81 150 M69 149 Q66 144 70 135" stroke="#76c7ff" stroke-width="3.2"/>
+          <path d="M77 130 Q80 135 80 139" stroke="#fff" opacity=".65" stroke-width="2.6"/>
+        </g>
+      </g>
+
+      <!-- 专属主题服装 -->
+      <g stroke="#242743" stroke-width="3" stroke-linejoin="round">
+        <path d="M82 196V215Q94 227 103 215V196M117 196V215Q129 227 138 215V196" fill="#fff"/>
+        <path d="M81 212H104Q104 227 81 219ZM116 212H139Q139 227 116 219Z" fill="#293863"/>
+        <path d="M76 151Q109 140 144 151L164 202Q111 224 56 202Z" fill="#253768"/>
+        <path d="M91 159L77 207Q110 216 143 207L129 159" fill="#476cb8" stroke="none"/>
+        <path d="M58 198Q108 220 162 198" fill="none" stroke="#e5edff" stroke-dasharray="3 2"/>
+        <path d="M86 153H134L142 189Q138 197 131 195Q125 204 117 199Q110 207 102 199Q93 204 88 196Q74 198 78 186Z" fill="#fff"/>
+        <path d="M84 167H136V175H84Z" fill="#202b50"/>
+        <path d="M105 168H115V174H105Z" stroke="#ffda91" stroke-width="1.6"/>
+        <path d="M110 159L96 154L98 166L110 161L122 166L124 154Z" fill="#242753"/>
+        <path d="M99 186Q103 176 114 185Q118 188 119 182Q122 179 125 181L122 185L125 189Q120 189 118 187Q106 197 99 186" stroke="none" fill="#4468aa"/>
+        <circle cx="104" cy="185" r="1.4" fill="white" stroke="none"/>
+      </g>
+      <g class="doll-head">
+          <path d="M44 82 C36 68, 46 52, 60 56 C62 40, 80 34, 92 42 C100 30, 120 30, 128 42 C140 34, 158 40, 160 56 C174 52, 184 68, 176 82 L164 88 C154 56, 66 56, 56 88 Z"
+                fill="#ffffff" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
+          <path d="M160 96 C182 98, 200 110, 204 126 C192 132, 172 128, 156 116 Z" fill="#3b5998" stroke="#2b1e24" stroke-width="3.4" stroke-linejoin="round"/>
+          <path d="M160 113 Q170 119 178 117 Q186 123 197 123" fill="none" stroke="#d8f1ff" stroke-width="4" stroke-linecap="round"/>
+          <g transform="translate(164,93) rotate(14)">
+            <path d="M0 0 C-8 -11, -18 -8, -14 3 C-10 10, -4 6, 0 2 Z" fill="#60b6f7" stroke="#2b1e24" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M0 0 C8 -11, 18 -8, 14 3 C10 10, 4 6, 0 2 Z" fill="#60b6f7" stroke="#2b1e24" stroke-width="2.5" stroke-linejoin="round"/>
+            <circle cx="0" cy="1" r="4.6" fill="#e0f2fe" stroke="#2b1e24" stroke-width="2.3"/>
+          </g>
+        
+
+      <!-- 软糯团子脸蛋 -->
+      <path d="M56 104 C56 68, 164 68, 164 104 C166 136, 146 158, 110 158 C74 158, 54 136, 56 104 Z"
+            fill="#fff2eb" stroke="#2b1e24" stroke-width="3.6" stroke-linejoin="round"/>
+      <ellipse cx="72" cy="129" rx="13" ry="7.5" fill="url(#hub_azure_1_w_azure_happy_1_blush)"/>
+      <ellipse cx="148" cy="129" rx="13" ry="7.5" fill="url(#hub_azure_1_w_azure_happy_1_blush)"/>
+
+      <!-- 差异化表情大眼与小嘴 -->
+      <g class="doll-eyes">
+        <g transform="translate(84 114) rotate(0) scale(1 1.02) translate(-84 -114)">
+          <ellipse cx="84" cy="115" rx="15" ry="15.5" fill="#ffffff"/>
+          
+          <ellipse cx="84" cy="115.5" rx="12.2" ry="13.5" fill="url(#hub_azure_1_w_azure_happy_1_eye)" />
+          <path d="M75.5 118.5 Q84 127.5 92.5 118.5 Q84 122.5 75.5 118.5 Z" fill="#9be7ff" opacity="0.95"/>
+          <ellipse cx="84" cy="114.5" rx="5.0" ry="6" fill="#18223d"/>
+          <path transform="translate(85 115) scale(.79)" d="M-4 1Q-2 -2 0 1T4 1Q1 6 -4 1" fill="#9be7ff"/>
+          
+          <ellipse cx="78.8" cy="109.5" rx="4.2" ry="3.5" transform="rotate(-18 78.8 109.5)" fill="#ffffff"/>
+          <circle cx="89.5" cy="119.8" r="2.1" fill="#ffffff"/>
+          <circle cx="76.5" cy="116.8" r="1.3" fill="#ffffff" opacity="0.9"/>
+          
+          <path d="M67.5 113 C70 97, 98 97, 100.5 113 C96 102.5, 72 102.5, 67.5 113 Z" fill="#2b1e24"/>
+          <path d="M69 111 L65.5 107.5" stroke="#2b1e24" stroke-width="2.6" stroke-linecap="round"/>
+          
+        </g>
+      
+        <g transform="translate(136 114) rotate(0) scale(1 1.02) translate(-136 -114)">
+          <ellipse cx="136" cy="115" rx="15" ry="15.5" fill="#ffffff"/>
+          
+          <ellipse cx="136" cy="115.5" rx="12.2" ry="13.5" fill="url(#hub_azure_1_w_azure_happy_1_eye)" />
+          <path d="M127.5 118.5 Q136 127.5 144.5 118.5 Q136 122.5 127.5 118.5 Z" fill="#9be7ff" opacity="0.95"/>
+          <ellipse cx="136" cy="114.5" rx="5.0" ry="6" fill="#18223d"/>
+          <path transform="translate(137 115) scale(.79)" d="M-4 1Q-2 -2 0 1T4 1Q1 6 -4 1" fill="#9be7ff"/>
+          
+          <ellipse cx="130.8" cy="109.5" rx="4.2" ry="3.5" transform="rotate(-18 130.8 109.5)" fill="#ffffff"/>
+          <circle cx="141.5" cy="119.8" r="2.1" fill="#ffffff"/>
+          <circle cx="128.5" cy="116.8" r="1.3" fill="#ffffff" opacity="0.9"/>
+          
+          <path d="M119.5 113 C122 97, 150 97, 152.5 113 C148 102.5, 124 102.5, 119.5 113 Z" fill="#2b1e24"/>
+          <path d="M151 111 L154.5 107.5" stroke="#2b1e24" stroke-width="2.6" stroke-linecap="round"/>
+          
+        </g>
+      </g>
+      <path d="M102 124 Q110 137 118 124 Q110 126 102 124 Z" fill="#e86f7c" stroke="#2b1e24" stroke-width="2.3" stroke-linejoin="round"/><path d="M105.5 130 Q110 133.5 114.5 130" fill="#ffb3be"/>
+
+      <!-- 蓬松前刘海与鬓角 -->
+      <path d="M51 107 C47 69 73 48 110 48 C147 48 173 69 169 107 Q166 134 151 144 C156 124, 156 104, 150 96 C144 106, 138 112, 133 102 C127 92, 121 90, 116 106 C112 96, 108 96, 104 108 C98 90, 91 92, 85 104 C80 112, 74 106, 69 96 C64 104, 64 124, 69 144 Q54 134 51 107 Z"
+            fill="url(#hub_azure_1_w_azure_happy_1_hair)" stroke="#2b1e24" stroke-width="3.5" stroke-linejoin="round"/>
+      <path d="M78 72 Q94 63 106 70" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" opacity="0.58"/>
+      <path d="M116 69 Q128 65 140 73" fill="none" stroke="#ffffff" stroke-width="3.6" stroke-linecap="round" opacity="0.52"/>
+      <path d="M108 49 C104 20, 74 12, 62 28 C78 21, 95 28, 100 49 Z" fill="#476cb8" stroke="#2b1e24" stroke-width="3.2" stroke-linejoin="round"/>
+
+      <!-- 随身专属道具（浮游小蓝团 / 魔导古书 / 星芒） -->
+      <g transform="translate(110 0) scale(-1 1)">
+      <path d="M48 81 C57 87 65 100 63 113 S47 141 63 153 Q69 157 73 152 C71 165 54 166 49 153 C41 135 62 121 52 106" fill="url(#hub_azure_1_w_azure_happy_1_hair)" stroke="#263a6b" stroke-width="2.3" stroke-linecap="round"/>
+      <path d="M55 93 C75 123 41 135 58 155" fill="none" stroke="#76c7ff" opacity=".7" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M42 69Q31 56 14 57M47 85Q38 76 30 77" fill="none" stroke="#fff" opacity=".35" stroke-width="2" stroke-linecap="round"/>
+      <path d="M41 131l-2 4m6 -5l-2 4" stroke="#ff819f" stroke-width="1.5" stroke-linecap="round"/>
+    </g><g transform="translate(110 0) scale(1 1)">
+      <path d="M48 81 C57 87 65 100 63 113 S47 141 63 153 Q69 157 73 152 C71 165 54 166 49 153 C41 135 62 121 52 106" fill="url(#hub_azure_1_w_azure_happy_1_hair)" stroke="#263a6b" stroke-width="2.3" stroke-linecap="round"/>
+      <path d="M55 93 C75 123 41 135 58 155" fill="none" stroke="#76c7ff" opacity=".7" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M42 69Q31 56 14 57M47 85Q38 76 30 77" fill="none" stroke="#fff" opacity=".35" stroke-width="2" stroke-linecap="round"/>
+      <path d="M41 131l-2 4m6 -5l-2 4" stroke="#ff819f" stroke-width="1.5" stroke-linecap="round"/>
+    </g>
+      <path d="M92 57Q78 63 76 84M106 68Q102 76 105 87M120 55Q134 60 137 75" stroke="#76c7ff" stroke-width="2" fill="none" opacity=".46"/>
+      <path d="M63 74L60 82M67 78L65 84M150 71L154 77" stroke="#fff" stroke-width="3" opacity=".68" stroke-linecap="round"/>
+      <g transform="translate(157 85) rotate(12)" stroke-linejoin="round">
+      <path d="M0 2Q16 6 15 29L9 23L6 28L1 7" stroke="#263a6b" stroke-width="1.8" fill="#60b6f7"/>
+      <path d="M0 0Q-17 -17 -16 -2T0 1Q15 13 16 -2T0 0" fill="#60b6f7" stroke="#263a6b" stroke-width="2.4"/>
+      <g fill="#fff" stroke="#263a6b" stroke-width="1.2">
+        <ellipse cy="-6" rx="4.5" ry="6" transform="rotate(0)"/><ellipse cy="-6" rx="4.5" ry="6" transform="rotate(72)"/><ellipse cy="-6" rx="4.5" ry="6" transform="rotate(144)"/><ellipse cy="-6" rx="4.5" ry="6" transform="rotate(216)"/><ellipse cy="-6" rx="4.5" ry="6" transform="rotate(288)"/>
+      </g>
+      <circle r="2.5" fill="#ffe585"/><path d="M1 9Q6 21 1 32" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="1 4" stroke-linecap="round"/>
+      <path d="M1 29L5 34L1 40L-3 34Z" fill="#fff" stroke="#263a6b" stroke-width="1.3"/>
+    </g>
+      </g><g transform="translate(76 164) scale(-1 1)">
+        <g class="doll-arm left">
+          <path d="M-5 -9Q11 -14 22 0L30 6L22 21Q2 20 -5 8Z" fill="#fff" stroke="#30263a" stroke-width="3"/>
+          <path d="M17 -2L12 15" stroke="#7dd3fc" stroke-width="4"/>
+          <path d="M25 5Q35 0 37 8Q44 18 31 21Q21 20 22 15Z" fill="#ffece1" stroke="#30263a" stroke-width="2.8"/>
+          <circle cx="18" cy="10" r="3" fill="#60b6f7"/>
+        </g></g><g transform="translate(144 164) scale(1 1)">
+        <g class="doll-arm right">
+          <path d="M-5 -9Q11 -14 22 0L30 6L22 21Q2 20 -5 8Z" fill="#fff" stroke="#30263a" stroke-width="3"/>
+          <path d="M17 -2L12 15" stroke="#7dd3fc" stroke-width="4"/>
+          <path d="M25 5Q35 0 37 8Q44 18 31 21Q21 20 22 15Z" fill="#ffece1" stroke="#30263a" stroke-width="2.8"/>
+          <circle cx="18" cy="10" r="3" fill="#60b6f7"/>
+        </g></g>
+      
+      <g class="doll-prop"></g></g>
+      
+    </svg></div></div><div class="forefade" aria-hidden="true"></div>
+<div class="tags"><span class="tag"><i class="dot"></i>正式游戏</span><span class="id micro">GAME / 01</span></div>
+<div class="info"><h2 id="action-title"><img class="game-mark" src="/hub/action-mark.svg" alt="鲸渊行动"></h2><p class="desc">原账号 · 原有进度</p>
+<button class="primary" id="action" type="button">进入游戏<svg class="icon arrow"><use href="#arrow"/></svg></button></div>
+</article>
+<article class="game locked" aria-labelledby="slot-title">
+<div class="seam" aria-hidden="true"><svg preserveAspectRatio="xMidYMid meet" viewBox="0 0 300 280" xmlns="http://www.w3.org/2000/svg">
+<defs><linearGradient id="shell-q" x2=".65" y2="1"><stop stop-color="#faf2ff"/><stop offset=".48" stop-color="#e0def6"/><stop offset="1" stop-color="#a0bcec"/></linearGradient></defs>
+<g class="shell-float"><g transform="translate(165 138)"><ellipse cy="58" rx="82" ry="20" fill="#96b7dd" opacity=".39"/>
+<path d="M-8 49c-8 6-25 4-34-6-18 0-33-12-32-25-13-9-15-25-6-37-7-17 2-35 19-37 0-13 19-21 31-15 9-13 24-13 34-3 13-6 29 0 34 10 15-1 28 8 31 22 17 5 24 17 18 29 4 15-5 30-16 34-5 14-20 24-33 22-12 9-27 12-46 6Z" fill="url(#shell-q)" stroke="#6787be" stroke-width="3" stroke-linejoin="round"/>
+<path d="M6 44C-1 25-11-43-29-70M5 43C-8 25-43-43-60-54m60 97C-17 31-64-3-78-19m80 66C-11 39-52 29-73 18m83 28c19-16 65-37 77-60M8 43c28-32 54-64 60-85M8 43c14-33 29-77 30-106M8 42c5-42 9-88-4-117" fill="none" stroke="#8ba7d4" stroke-width="2" opacity=".7"/>
+<path d="M-57-44c7-8 19-10 26-8m7-10c12-5 20-1 23 3" fill="none" stroke="#fff" stroke-opacity=".72" stroke-width="4" stroke-linecap="round"/>
+<circle cx="8" cy="24" r="14" fill="#e6fff4" stroke="#86bcd7" stroke-width="2"/><circle cx="3" cy="19" r="4" fill="white"/>
+</g></g><g fill="#f4feff" stroke="#95bed8" stroke-width="2"><circle cx="52" cy="104" r="8"/><circle cx="240" cy="75" r="12"/><circle cx="263" cy="53" r="5"/><circle cx="69" cy="64" r="4"/></g>
+</svg></div>
+<div class="tags"><span class="tag"><svg class="icon"><use href="#lock"/></svg>待接入</span><span class="id micro">GAME / 02</span></div>
+<div class="info"><h2 id="slot-title">第二款游戏</h2><p class="desc">新作入驻后开放</p></div>
+</article></section></div>
+<footer class="dock"><span>鲸渊 · 游戏平台</span><span>同站入口</span></footer>
+</main>
+<dialog id="account-center" aria-labelledby="account-title"><div class="dlg-body">
+<div class="account-bar"><h2 id="account-title">账号中心</h2><button id="account-close" class="out" type="button">关闭</button></div>
+<div class="acc-summary"><div><small>当前账号</small><strong id="account-name"></strong></div></div>
+<p id="account-status" role="status"></p>
+<div class="dlg-actions"><button type="button" id="signOut" class="out">退出 / 换账号</button></div></div></dialog>
+<iframe hidden title="原账号服务" id="legacy-auth" src="/hub/account-bridge.html"></iframe>
+<script src="/hub/portal.js" defer></script></body></html>

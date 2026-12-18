@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="action-logo" viewBox="0 0 272 68" width="272" height="68" aria-hidden="true" focusable="false">
+ <defs>
+  <!-- Four original outline groups. Overlapping strokes are intentional, as in lettering. -->
+  <g id="action-g0">
+   <path d="M4 16Q10 10 13 3Q14 1 16 2l4 2q-1 2-2 4h9q2 0 3 3l-5 9-6-1 3-7h-8q-3 5-7 8Z"/>
+   <path fill-rule="evenodd" d="M5 20h24q2 0 2 2v27q0 2-2 2H5Zm6 5v20h14V25Z"/>
+   <path d="M15 22h6v27h-6ZM8 32h21v5H8Z"/>
+   <path d="M2 54q12 1 23-3l-2-4q6 2 8 6 4-1 7-5-1 9-9 10-14 7-26 5Z"/>
+   <path d="M45 3q3-2 7 2l2 6-7 1q0-4-2-9Z"/>
+   <path d="M34 13q12-3 26-2l4-2v8q-17-1-29 2Z"/>
+   <path fill-rule="evenodd" d="M37 21q10-3 24-2v20q-12-1-24 1Zm6 5v8q5-1 12-1v-7q-9-1-12 0Z"/>
+   <path d="M46 35h7v20q0 8-7 8h-5l-1-6h4q2 0 2-3ZM43 46q-3 7-9 10l-4-4q5-3 7-9ZM58 42q5 4 8 11l-6 4q-2-5-7-11Z"/>
+  </g>
+  <g id="action-g1" transform="translate(69 0)">
+   <path d="M4 7q9 0 13 5l-5 7Q8 15 2 13Zm-3 16q9 1 13 6l-5 6q-5-4-9-4Zm3 31q6-6 10-17l6 4q-3 15-12 22l-7-3Z"/>
+   <path d="M18 8q0-3 3-4h5l1 32q0 18-9 27l-7-3q9-10 8-25Z"/>
+   <path d="M56 5h8q-2 12-1 26l1 30-8 2V37q-2-18 0-32Z"/>
+   <path d="M36 7q4-2 7-1l1 31 1 25h-7q0-12-1-24ZM28 15l5-3q3 4 5 9l-5 4q-1-4-5-10Zm20-3 6 3q-1 6-5 10l-6-3q4-5 5-10Z"/>
+   <path d="M27 28q13-2 29 0l1 7q-15-2-30 0Z"/>
+   <path d="M37 33h6q-2 11-12 20l-5-4q8-8 11-16Zm7 2q5 7 13 12l-3 6q-9-6-14-14Z"/>
+  </g>
+  <g id="action-metal-g" transform="translate(6 0) skewX(-7.5)">
+   <g id="action-g2" transform="translate(139 0)">
+    <path d="M15 4h9l-2 6Q15 19 5 24l-4-6Q9 13 15 4Zm4 15 6 4-3 6Q15 38 4 43l-4-6q11-7 19-18Z"/>
+    <path d="M12 32h8v29l-3 3h-6V36ZM33 8h26l-3 8H29v-4ZM29 25h33l-2 8H25v-4Z"/>
+    <path d="M46 29h8v26q0 9-9 9H34v-8h8q4 0 4-4Z"/>
+   </g>
+   <g id="action-g3" transform="translate(203 0)">
+    <path d="M7 10h24l-2 8H3v-4Zm-3 14h32l-2 8H0v-4Z"/>
+    <path d="M12 29h8q-3 12-8 20l14-3 2 7-22 7-5-7q7-13 11-24Zm7 11 7-3q6 8 8 16l-7 5q-2-8-8-18Z"/>
+    <path d="M43 5h8q0 16-2 29-3 22-14 30l-6-5q10-10 12-24 2-14 2-30Z"/>
+    <path d="M34 20h27l3 3-3 31q-1 10-10 10h-9v-8h8q3 0 3-4l2-24H31Z"/>
+   </g>
+  </g>
+  <g id="action-water-g"><use href="#action-g0"/><use href="#action-g1"/></g>
+  <clipPath id="action-water-clip" clipPathUnits="userSpaceOnUse"><use href="#action-water-g"/></clipPath>
+  <clipPath id="action-metal-clip" clipPathUnits="userSpaceOnUse"><use href="#action-metal-g"/></clipPath>
+  <linearGradient id="action-tide" x1="0" y1="4" x2="12" y2="63" gradientUnits="userSpaceOnUse">
+   <stop stop-color="#f0ffea" class="logo-wave-a"/><stop offset=".43" stop-color="#bfefd9" class="logo-wave-b"/><stop offset=".53" stop-color="#8ce4da" class="logo-wave-c"/><stop offset="1" stop-color="#56c5cd" class="logo-wave-d"/>
+  </linearGradient>
+  <linearGradient id="action-forge" x1="14" y1="5" x2="8" y2="65" gradientUnits="userSpaceOnUse">
+   <stop stop-color="#fff7db" class="logo-forge-a"/><stop offset=".46" stop-color="#fde5a9" class="logo-forge-b"/><stop offset=".57" stop-color="#ebbc71" class="logo-forge-c"/><stop offset="1" stop-color="#dfaa62" class="logo-forge-d"/>
+  </linearGradient>
+ </defs>
+ <use href="#action-water-g" transform="translate(0 2.3)" fill="#122e4a" stroke="#122e4a" stroke-width="2.6" stroke-linejoin="round"/>
+ <use href="#action-metal-g" transform="translate(-.5 2.5)" fill="#44394b" stroke="#44394b" stroke-width="2.2" stroke-linejoin="round"/>
+ <use href="#action-water-g" fill="url(#action-tide)" stroke="url(#action-tide)" stroke-width=".7" stroke-linejoin="round"/>
+ <use href="#action-metal-g" fill="url(#action-forge)" stroke="url(#action-forge)" stroke-width=".42" stroke-linejoin="bevel"/>
+ <!-- Local surf and brushed casting grooves are inside the outline, not a text overlay. -->
+ <g clip-path="url(#action-water-clip)" fill="none" stroke-linecap="round">
+  <path d="M-5 36Q9 27 26 29t33-3q12-4 31 0t35-7M0 48q19-9 33-5m38-1q23-7 40-3l23 4" stroke="#f2ffee" stroke-width="2.1" opacity=".47"/>
+  <path d="M15 54q10-2 17-8m10-30 12-1m27 19q12-2 19 0m13 13q9 0 15-4" stroke="#f1fffa" stroke-width="1.35" opacity=".57"/>
+ </g>
+ <g clip-path="url(#action-metal-clip)" fill="none">
+  <path d="M142 12h119M142 28h122M141 50h120M143 56h116" stroke="#fff8e2" stroke-width="1.4" opacity=".32"/>
+  <path d="m155 53-3 6m6-5-3 6m71-10-4 7m7-8-4 7m26-4-3 6m6-5-3 6" stroke="#6e4f57" stroke-width="1.55" opacity=".51"/>
+  <path d="m188 52-4 8m66-43-3 7m-87 5-3 6" stroke="#d88150" stroke-width="2" opacity=".49"/>
+ </g>
+</svg>

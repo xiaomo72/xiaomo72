@@ -29,6 +29,7 @@ fs.writeFileSync(outPath, outHtml, 'utf8');
 const pubDir = path.join(__dirname, 'public');
 fs.mkdirSync(pubDir, { recursive: true });
 fs.writeFileSync(path.join(pubDir, 'index.html'), outHtml, 'utf8');
+require('./preview/hub/build.cjs')(pubDir, outHtml);
 
 fs.writeFileSync(path.join(__dirname, '.bundle-check.js'), jsBundle, 'utf8');
 

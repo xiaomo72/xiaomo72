@@ -7,6 +7,7 @@
   <meta name="collectibles-release" content="museum-r20261217" />
   <meta name="whale-action-release" content="whale-action-r20261217" />
   <meta name="map-expedition-release" content="map-dual-loop-r20261218" />
+  <meta name="lobby-coop-release" content="ocean-lobby-ready-r20261218" />
   <title>🐳 鲸渊行动</title>
   <meta name="theme-color" content="#103858">
   <script>
@@ -49,7 +50,9 @@
   <!-- ==================== 基地大厅界面 ==================== -->
   <div id="lobbyView" class="sea-lobby">
     <!-- SEA_ROOM -->
+    <canvas id="oceanSideLife" class="ocean-habitat" aria-hidden="true"></canvas>
     <header class="topbar">
+      <canvas id="oceanTopLife" class="ocean-habitat" aria-hidden="true"></canvas>
       <svg class="sea-mast" aria-hidden="true" viewBox="0 0 1100 90" preserveAspectRatio="none" focusable="false">
         <g fill="none" stroke="var(--bay-sheen)" stroke-width="1.25" opacity=".65" stroke-linecap="round"><path d="M-30 15Q48 3 114 17T310 8m264 20q93-22 185-4t202-9 172 9M-21 75Q89 43 176 67T403 67q79 10 172-2m132 15q113-20 217-13t184-15"/><path d="M-28 26Q67 12 105 27m811-7q77-17 195-7M180 79q85-1 142 2" opacity=".58"/></g>
         <use href="#bay-pearls" transform="translate(127 53) scale(.78)"/><use href="#bay-pearls" transform="translate(1017 55) scale(.77)"/>
@@ -89,6 +92,22 @@
         </button>
       </div>
     </header>
+
+    <details id="worldChatBar">
+      <summary>
+        <strong>全服公屏</strong>
+        <span id="worldChatPreview">不进房也能聊天</span>
+        <span class="world-chat-caret" aria-hidden="true">⌄</span>
+      </summary>
+      <div class="world-chat-body">
+        <div id="worldChatLog" role="log" aria-label="全服消息" aria-live="polite"><span id="worldChatEmpty">还没有新消息</span></div>
+        <form class="room-chat-form" onsubmit="App.submitWorldChat(event)">
+          <input id="worldChatInput" type="text" maxlength="100" placeholder="发送给大厅里的所有玩家" autocomplete="off" aria-label="全服消息内容">
+          <button type="submit" class="btn btn-primary btn-sm">发送</button>
+        </form>
+        <small>公开消息，请勿发送个人信息。只显示进入大厅后收到的消息。</small>
+      </div>
+    </details>
 
     <section id="eventRail" class="event-rail" aria-label="限时活动" aria-roledescription="轮播" hidden>
       <div class="event-rail-badge" aria-hidden="true">活动</div>
@@ -174,7 +193,9 @@
             </div>
           </div>
           <div id="mascotStage" class="mascot-stage" title="点一点和汐鲸互动" onclick="App.pokeMascot()"></div>
+          <div class="hero-top-copy"><small>当前特工</small><strong id="heroTopName"></strong></div>
           <div id="mascotSpeech" class="speech-bubble"></div>
+
         </div>
 
         <div class="anime-card loadout-summary" id="loadoutSummary"></div>
@@ -196,16 +217,21 @@
 
       <!-- 右侧：出击 / 仓库 / 商店 / 换装 / 图鉴 -->
       <section class="main-col">
-        <nav class="nav-tabs">
-          <button class="tab-btn active" data-tab="deploy" onclick="App.setTab('deploy')">🗺️ 出击</button>
-          <button class="tab-btn" data-tab="coop" id="coopTabBtn" onclick="App.setTab('coop')">🏛️ 联机厅</button>
-          <button class="tab-btn" data-tab="stash" onclick="App.setTab('stash')">📦 仓库</button>
-          <button class="tab-btn" data-tab="shop" onclick="App.setTab('shop')">🛒 补给</button>
-          <button class="tab-btn" data-tab="skins" onclick="App.setTab('skins')">🎀 换装</button>
-          <button class="tab-btn" data-tab="museum" onclick="App.setTab('museum')">💎 收藏室</button>
-          <button class="tab-btn" data-tab="honors" onclick="App.setTab('honors')">🏆 成就</button>
-          <button class="tab-btn" data-tab="cloud" id="cloudTabBtn" onclick="App.setTab('cloud')">☁️ 云档排行</button>
-        </nav>
+        <div class="base-nav-shell">
+          <nav class="nav-tabs" aria-label="主要功能">
+            <button class="tab-btn active" data-tab="deploy" onclick="App.setTab('deploy')"><span aria-hidden="true">◉</span>出击</button>
+            <button class="tab-btn" data-tab="coop" id="coopTabBtn" onclick="App.setTab('coop')">联机厅</button>
+            <button class="tab-btn" data-tab="stash" onclick="App.setTab('stash')"><span aria-hidden="true">▣</span>仓库</button>
+            <button class="tab-btn" data-tab="shop" onclick="App.setTab('shop')"><span aria-hidden="true">＋</span>补给</button>
+            <button type="button" class="tab-btn" id="moreNavBtn" aria-expanded="false" aria-controls="moreNav" onclick="App.toggleMoreNav()">更多<span aria-hidden="true">⌄</span></button>
+          </nav>
+          <nav id="moreNav" class="base-subnav" aria-label="更多功能" hidden>
+            <button class="tab-btn" data-tab="skins" onclick="App.setTab('skins')">换装</button>
+            <button class="tab-btn" data-tab="museum" onclick="App.setTab('museum')">收藏室</button>
+            <button class="tab-btn" data-tab="honors" onclick="App.setTab('honors')">成就</button>
+            <button class="tab-btn" data-tab="cloud" id="cloudTabBtn" onclick="App.setTab('cloud')">云档排行</button>
+          </nav>
+        </div>
 
         <aside id="trialStrip" class="trial-strip hidden" aria-label="游客试玩">
           <div class="trial-copy"><strong id="trialTitle">游客试玩</strong><span id="trialHint">仅对局计时，注册后不限时</span></div>
@@ -220,6 +246,7 @@
           <ul id="bulletinNotes" class="bulletin-notes" aria-label="公告详情"></ul>
         </details>
         <div id="tabPanel" class="anime-card tab-panel"></div>
+        <div class="ocean-floor-window" aria-hidden="true"><canvas id="oceanFloorLife" class="ocean-habitat"></canvas></div>
         <svg class="sea-shore" viewBox="0 0 540 29" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
          <path d="M0 20q90-13 160-4t126 2q72-6 132-2t122 0v13H0Z" fill="var(--bay-sand)"/>
          <path d="M0 23q92-7 155-2t132 2 131-3q57-4 122 1" fill="none" stroke="var(--bay-sheen)" stroke-width="1.5"/>

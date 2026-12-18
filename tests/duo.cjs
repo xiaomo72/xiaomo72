@@ -52,6 +52,7 @@ function client(room,host) {
 function test(teams) {
   const players=teams.flatMap((size,i)=>Array.from({length:size},(_,j)=>client('100'+i,j===0)));
   run(200);
+  players.forEach(c=>assert(c.Net.setReady(true)));run(150);
   const hosts=players.filter(c=>c.Net.getStatus().isHost);
   hosts.forEach(c=>c.DuoQueue.start('m','d',assert.fail));
   run(players.length===8?3500:16500);

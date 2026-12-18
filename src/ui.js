@@ -455,6 +455,8 @@ const App = (() => {
       stage.dataset.portrait=portraitKey;
     }
     $('mascotSpeech').textContent = mascotLine;
+    $('mascotSpeech').title=mascotLine;
+    $('heroTopName').textContent=curHero.name;
 
     const w = WEAPONS.find(x => x.id === save.equipped.weaponId) || WEAPONS[0];
     const a = ARMORS.find(x => x.id === save.equipped.armorId) || ARMORS[0];
@@ -492,17 +494,18 @@ const App = (() => {
     const netSt = typeof Net !== 'undefined' ? Net.getStatus() : { inRoom: false, peers: [], hallCount: 0 };
     const coopBtn = $('coopTabBtn');
     if (coopBtn) {
-      coopBtn.textContent = netSt.inRoom
-        ? `🏛️ 联机(${netSt.peers.length + 1}人)`
-        : (netSt.hallCount > 0 ? `🏛️ 联机厅(${netSt.hallCount})` : '🏛️ 联机厅');
+      coopBtn.textContent = netSt.inRoom ? `联机·${netSt.peers.length+1}人` : '联机厅';
+      coopBtn.dataset.rooms=netSt.inRoom?'':netSt.hallCount>0?String(Math.min(netSt.hallCount,99)):'';
     }
-    document.querySelectorAll('.tab-btn').forEach(btn => {
+    $('moreNavBtn').classList.toggle('active',['skins','museum','honors','cloud'].includes(activeTab));
+    document.querySelectorAll('.tab-btn[data-tab]').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.tab === activeTab);
       btn.setAttribute?.('aria-pressed',String(btn.dataset.tab === activeTab));
     });
 
     if(activeTab!=='museum'&&typeof Museum!=='undefined')Museum.hide();
     const panel = $('tabPanel');
+    panel.dataset.page=activeTab;
     if (activeTab === 'deploy') renderDeployTab(panel);
     else if (activeTab === 'coop') renderCoopTab(panel);
     else if (activeTab === 'stash') renderStashTab(panel);
@@ -552,8 +555,9 @@ const App = (() => {
     save.warnings=on===true;
     SFX.uiClick();
     persist();
-    const panel=$('tabPanel'),scroll=panel.scrollTop;
+    const panel=$('tabPanel'),scroll=panel.scrollTop,open=$('deployWarningDetails')?.open;
     renderLobby();
+    if(open&&$('deployWarningDetails'))$('deployWarningDetails').open=true;
     panel.scrollTop=scroll;
   }
 
@@ -849,18 +853,10 @@ const App = (() => {
       const end=eventTimeInChina(DIVA_END);
       rows.push({id:'diva',name:SKIN_BY_ID.diva.name,status:'限时皮肤',time:end.date+' '+end.time+' 截止',action:'查看兑换'});
     }
-    const now=CornValley.now(),slot=CornValley.at(now);
-    const tomorrow=!slot.open&&now>=slot.end;
-    const next=tomorrow?CornValley.at(now+86400000):slot;
-    const until=eventTimeInChina(next.end).time;
-    const when=eventTimeInChina(next.start).time;
     if(eclipseLocalOpen()){
       const cut=eventTimeInChina(eclipseState.end);
       rows.unshift({id:'eclipse',name:'深海日蚀',status:'开池即送 30 抽',time:cut.date+' '+cut.time+' 截止',action:'查看卡池'});
-      return rows;
     }
-    rows.push({id:'corn',name:MAPS.find(m=>m.id===CornValley.id).name,status:slot.open?'开放中':'待开放',
-      time:slot.open?until+' 关闭':(tomorrow?'明晚 ':'今晚 ')+when+'–'+until,action:'查看副本'});
     return rows;
   }
 
@@ -946,6 +942,7 @@ const App = (() => {
       setTab('deploy');
       const corn=$('cornEventEntry');
       if(corn){
+        const group=corn.closest('details');if(group)group.open=true;
         corn.scrollIntoView({block:'center',behavior:'instant'});
         corn.focus({preventScroll:true});
       }
@@ -975,7 +972,7 @@ const App = (() => {
   function cornEntrySection(duo=false){
     const st=Net.getStatus(),open=CornValley.at().open;
     const lock=st.inRoom&&!st.isHost;
-    return '<section class="corn-event-card"'+(duo?'':' id="cornEventEntry" aria-label="糯玉米空降谷" tabindex="-1"')+'><div><b>🌽 糯玉米空降谷</b><small>常驻 '+CornValley.patrolCount+' 只 · 首入空降坪再来 '+CornValley.waveCount+' 只</small></div>'+
+    return '<section class="corn-event-card"'+(duo?'':' id="cornEventEntry" aria-label="糯玉米空降谷" tabindex="-1"')+'><div><b>🌽 糯玉米空降谷</b><small>每日限时副本 · 常驻 '+CornValley.patrolCount+' 只 · 首入空降坪再来 '+CornValley.waveCount+' 只</small></div>'+
       cornGateMarkup()+'<p>'+(cornEquipped()?'已佩戴玉米棒饰品。':'请先佩戴仓库里的玉米棒饰品。')+' 本副本其他掉落减半，玉米棒不变。</p>'+
       '<div class="corn-event-actions"><button type="button" class="btn btn-gold" '+
       (lock?'disabled':'data-corn-enter ')+(!open||!cornEquipped()?' disabled':'')+' onclick="App.enterCornValley('+duo+')">'+
@@ -992,7 +989,8 @@ const App = (() => {
       <div class="deploy-bar tide-launch">
         <div>
           <div class="tide-summary">
-            ${selectedMap.name} · <span style="color:${selectedDiff.color}">${selectedDiff.icon}${selectedDiff.name}</span>
+            <small class="launch-kicker">${netSt.inRoom?'好友组队':'单人行动'}</small>
+            ${selectedMap.name} · <span class="launch-difficulty">${selectedDiff.icon}${selectedDiff.name}</span>
             <span class="tide-return">估值 x${combinedLootMult} · 爆率 ×${selectedDiff.rarityMult}${save.warnings===true?` · 预警 ×${WARNING_DROP_RATE}`:''}${selectedDiff.safeBonus > 0 ? ` · 保险柜+${selectedDiff.safeBonus}` : ''}</span>
           </div>
         </div>
@@ -1001,7 +999,8 @@ const App = (() => {
         </button>
       </div>
       ${readinessPanel(selectedDiff)}
-      <div class="section-h" style="margin-top:12px;">
+      <section class="expedition-picker"><div class="expedition-maps">
+      <div class="section-h">
         <span>海域</span>
         <span style="font-size:12px;color:#475569;">单局最高 ${formatMoney(save.stats.bestRun)}</span>
       </div>
@@ -1021,7 +1020,7 @@ const App = (() => {
         `).join('')}
       </div>
 
-      <div class="section-h">
+      </div><div class="expedition-diff"><div class="section-h">
         <span>难度</span>
       </div>
       <div class="diff-grid">
@@ -1038,12 +1037,14 @@ const App = (() => {
         }).join('')}
       </div>
 
-      ${warningOptions()}
+      </div></section>
+      <details class="launch-extra" id="deployWarningDetails"><summary>预警设置</summary>${warningOptions()}</details>
+      <details class="launch-extra" id="dailyDungeon"><summary>每日限时副本 · 糯玉米空降谷 <small data-corn-window-label>${CornValley.windowLabel}</small></summary>
       ${cornEntrySection()}
       <div class="event-shortcuts">
         <button class="corn-cash-link" onclick="App.showCornCash()"><span>🪙 限时兑换</span><small>100 根换 100 万 ›</small></button>
         <button class="corn-link" onclick="App.setTab('stash')"><span>🌽 玉米棒饰品</span><small>${save.cornCharmOwned?(cornEquipped()?'已佩戴 · 50%免伤':'已拥有 · 去佩戴'):cobCount+' / 100 去兑换'} ›</small></button>
-      </div>
+      </div></details>
 
     `;
   }
@@ -1167,6 +1168,21 @@ const App = (() => {
       <span>${label}</span></div>`;
   }
 
+  let stashQuery='',stashRarity='all';
+  function filterStashView(){
+    const input=$('stashSearch'), select=$('stashRarity');
+    if(!input||!select)return;
+    stashQuery=input.value;stashRarity=select.value;
+    const term=stashQuery.trim().toLocaleLowerCase();
+    let shown=0,count=0;
+    for(const t of document.querySelectorAll('#stashItems .loot-tile')){
+      count++;
+      t.hidden=(stashRarity!=='all'&&!t.classList.contains(stashRarity))||!(t.querySelector('.loot-name')?.textContent||'').toLocaleLowerCase().includes(term);
+      if(!t.hidden)shown++;
+    }
+    $('stashFilterCount').textContent=shown+' / '+count+' 项';
+    $('stashNoMatches').hidden=shown!==0||count===0;
+  }
   function renderStashTab(panel) {
     const sorted = save.stash.filter(it=>!it.exhibited).sort((a, b) => ((RARITY_ORDER[itemRarity(b)] || 0) - (RARITY_ORDER[itemRarity(a)] || 0)) || (b.value - a.value));
     const total = sorted.reduce((s, i) => s + i.value, 0);
@@ -1174,24 +1190,37 @@ const App = (() => {
     const owned=save.cornCharmOwned===true;
 
     panel.innerHTML = `
-      <section class="corn-shop">
-        ${lootPicture(LOOT_BY_ID.corn_cob,'thumb')}
-        <div><strong>饰品兑换 · 玉米棒</strong><div>${owned?(cornEquipped()?'已佩戴':'已拥有'):'可用 '+cobs+' / '+CORN_COST+' 根'}</div></div>
-        <button class="btn btn-sm btn-gold" onclick="App.cornAction('${owned?'toggle':'redeem'}')" ${!owned&&cobs<CORN_COST?'disabled':''}>${owned?(cornEquipped()?'摘下':'佩戴'):'兑换并佩戴'}</button>
-        <p>佩戴时，糯玉米空降或坠机命中有 50% 概率免伤并等量回血。挥拍不触发。展柜中的玉米棒不计入兑换。</p>
-      </section>
-      <div class="section-h tide-stash-head">
-        <span>📦 库存 ${sorted.length} 件 · ${formatMoney(total)}</span>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button class="btn btn-sm" onclick="App.sellTrash()" ${sorted.length ? '' : 'disabled'}>🧹 出售白绿蓝</button>
-          <button class="btn btn-sm btn-gold" onclick="App.sellAllStash()" ${sorted.length ? '' : 'disabled'}>💰 出售未展出物品</button>
-        </div>
+      <div class="base-page-head"><div><small>后勤中心</small><h2>仓库</h2></div>
+        <div class="stash-totals"><strong>${formatMoney(total)}</strong><small>仓库估值 · ${sorted.length} 件</small></div>
       </div>
-      <p class="supply-info">展柜 ${Cabinet.placed(save).length} 件。玉米棒与歌姬鱼干仅可单卖。<button class="btn btn-sm" onclick="App.setTab('museum')">查看展柜</button></p>
+      <div class="stash-searchbar">
+        <input id="stashSearch" type="search" placeholder="搜索藏品" aria-label="按名称搜索库存" oninput="App.filterStashView()">
+        <select id="stashRarity" aria-label="按品阶筛选" onchange="App.filterStashView()">
+          <option value="all">全部品阶</option><option value="common">白</option><option value="uncommon">绿</option><option value="rare">蓝</option><option value="epic">紫</option><option value="legend">大金</option><option value="mythic">大红</option><option value="prismatic">幻彩</option>
+        </select>
+        <span id="stashFilterCount" aria-live="polite"></span>
+      </div>
+      <div class="stash-tools">
+        <button class="btn btn-sm" onclick="App.setTab('museum')">收藏室 · ${Cabinet.placed(save).length} 件</button>
+        <details><summary>批量出售</summary><div class="stash-bulk">
+          <small>作用于整个库存，不受当前筛选限制。</small>
+          <button class="btn btn-sm" onclick="App.sellTrash()" ${sorted.length?'':'disabled'}>出售白绿蓝</button>
+          <button class="btn btn-sm" onclick="App.sellAllStash()" ${sorted.length?'':'disabled'}>出售未展出物品</button>
+        </div></details>
+      </div>
+      <details class="stash-accessory"><summary>饰品 · 玉米棒　${owned?(cornEquipped()?'已佩戴':'已拥有'):cobs+' / '+CORN_COST}</summary>
+        <section class="corn-shop">
+          ${lootPicture(LOOT_BY_ID.corn_cob,'thumb')}
+          <div><strong>玉米棒饰品</strong><div>${owned?(cornEquipped()?'已佩戴':'已拥有'):'可用 '+cobs+' / '+CORN_COST+' 根'}</div></div>
+          <button class="btn btn-sm btn-gold" onclick="App.cornAction('${owned?'toggle':'redeem'}')" ${!owned&&cobs<CORN_COST?'disabled':''}>${owned?(cornEquipped()?'摘下':'佩戴'):'兑换并佩戴'}</button>
+          <p>佩戴时，糯玉米空降或坠机命中有 50% 概率免伤并等量回血。挥拍不触发。展柜中的玉米棒不计入兑换。</p>
+        </section>
+      </details>
+      <div id="stashNoMatches" class="filter-empty" hidden>没找到符合条件的藏品</div>
       ${sorted.length === 0 ? `
         ${tideEmpty('仓库空空，撤离后再来看看吧。')}
       ` : `
-        <div class="item-grid">
+        <div id="stashItems" class="item-grid">
           ${sorted.filter(it=>!isMaterial(it)||it===sorted.find(x=>x.id===it.id)).map(it => {
             const rar = itemRarity(it), r = lootStyle(it);
             return `
@@ -1210,6 +1239,7 @@ const App = (() => {
         </div>
       `}
     `;
+    $('stashSearch').value=stashQuery;$('stashRarity').value=stashRarity;filterStashView();
   }
 
   function buyMedicine(id) {
@@ -1322,7 +1352,8 @@ const App = (() => {
       </div>
     `;
 
-    panel.innerHTML = `<div class="supply-nav">${Object.entries(categories).map(([id,label])=>
+    panel.innerHTML = `
+      <div class="base-page-head"><div><small>战备整备</small><h2>补给</h2></div></div><div class="supply-nav">${Object.entries(categories).map(([id,label])=>
       `<button class="btn btn-sm ${id===shopPage?'btn-primary':''}" onclick="App.shopCategory('${id}')">${label}</button>`).join('')}</div>` +
       (['weapon','armor'].includes(shopPage) ? readinessPanel(DIFFICULTIES.find(d=>d.id===save.selectedDifficultyId)||DIFFICULTIES[1]) : '') +
       (shopPage==='med' ? meds() : shopPage==='repair' ? renderRepairSection() : shopPage==='weapon' ?
@@ -1403,6 +1434,7 @@ const App = (() => {
     const isHeroOwned = save.ownedHeroes.includes(viewHero.id);
 
     panel.innerHTML = `
+      <div class="base-page-head"><div><small>特工档案</small><h2>换装</h2></div></div>
       <div class="section-h">
         <span>🌟 选择特工</span>
         <button class="btn btn-sm" onclick="App.openHeroPicker(true)">查看技能</button>
@@ -1566,6 +1598,52 @@ const App = (() => {
     }
   }
 
+  let chatRoom='', chatDraft='';
+  const roomChat=[];
+  function syncRoomChat(code){
+    if(chatRoom!==code){chatRoom=code;chatDraft='';roomChat.length=0;}
+  }
+  function paintRoomChat(scroll=false){
+    const log=$('roomChatLog');if(!log)return;
+    const near=scroll||log.scrollHeight-log.scrollTop-log.clientHeight<28;
+    const frag=document.createDocumentFragment();
+    if(!roomChat.length){const empty=document.createElement('div');empty.className='room-chat-empty';empty.textContent='还没有消息';frag.append(empty);}
+    for(const m of roomChat){
+      const row=document.createElement('div'),name=document.createElement('strong'),text=document.createElement('span');
+      name.textContent=m.sname+'：';text.textContent=m.text;row.append(name,text);frag.append(row);
+    }
+    log.replaceChildren(frag);
+    if(near)log.scrollTop=log.scrollHeight;
+  }
+  function appendWorldChat(m){
+    const log=$('worldChatLog'),preview=$('worldChatPreview');
+    if(!log||!preview)return;
+    const panel=$('worldChatBar'),near=!panel.open||log.scrollHeight-log.scrollTop-log.clientHeight<30;
+    $('worldChatEmpty')?.remove();
+    const row=document.createElement('div'),name=document.createElement('strong'),text=document.createElement('span');
+    name.textContent=m.sname+'：';text.textContent=m.text;
+    row.append(name,text);log.append(row);
+    while(log.children.length>40)log.firstElementChild.remove();
+    preview.textContent='有新消息 · 点开查看';
+    if(near)log.scrollTop=log.scrollHeight;
+  }
+  function submitWorldChat(event){
+    event.preventDefault();
+    const input=$('worldChatInput');if(!input?.value.trim())return;
+    if(!Net.sendWorldChat(input.value)){showToast('发送太快或尚未连上公屏','warn',1600);return;}
+    input.value='';
+  }
+  function submitRoomChat(event){
+    event.preventDefault();
+    const input=$('roomChatInput');if(!input?.value.trim())return;
+    if(!Net.sendChat(input.value)){showToast('发送太快或房间正在同步','warn',1300);return;}
+    input.value='';chatDraft='';
+  }
+  function toggleRoomReady(){
+    const st=Net.getStatus();
+    if(!st.selfReady&&(!allowGuestEntry()||!checkEntry(save.selectedDifficultyId,false)))return;
+    if(!Net.setReady(!st.selfReady))showToast('房间正在同步，请稍候','warn',1500);
+  }
   function renderCoopTab(panel) {
     const st = typeof Net !== 'undefined' ? Net.getStatus() : { inRoom: false, peers: [], myName: '汐鲸特工', maxMembers: 4 };
     const mapObj = normalMap();
@@ -1574,9 +1652,11 @@ const App = (() => {
     const myS = SKINS.find(s => s.id === save.equipped.skinId) || SKINS[0];
     const rooms = typeof Net !== 'undefined' && Net.getHallRooms ? Net.getHallRooms() : [];
     const regularMaps = MAPS.filter(m => !m.cornOnly);
+    syncRoomChat(st.roomCode||'');
+    const readyCount=Number(!!st.selfReady)+st.peers.filter(p=>p.roomReady).length;
 
     const allMembers = [
-      { id: st.myId, name: st.myName + ' (我)', isSelf: true, readiness: currentReadiness(), gearTotal: gearTotal(), skinId: save.equipped.skinId, weaponId: save.equipped.weaponId, isHost: st.isHost, inRaid: RaidEngine.isRunning() },
+      { id: st.myId, name: st.myName + ' (我)', isSelf: true, roomReady:st.selfReady, readiness: currentReadiness(), gearTotal: gearTotal(), skinId: save.equipped.skinId, weaponId: save.equipped.weaponId, isHost: st.isHost, inRaid: RaidEngine.isRunning() },
       ...st.peers,
     ];
 
@@ -1647,7 +1727,7 @@ const App = (() => {
                     <div style="font-size:13.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
                       ${m.isHost ? '👑 ' : '🐳 '}${nameText(m.name)}
                     </div>
-                    <div style="font-size:11.5px;color:#475569;margin-top:2px;">战备 ${m.readiness ?? '待同步'}${m.gearTotal!=null && m.gearTotal!==m.readiness?'（原阶 '+m.gearTotal+'）':''} · ${m.inRaid ? '⚔️ 战斗中' : '⏳ 备战中'}</div>
+                    <div style="font-size:11.5px;color:#475569;margin-top:2px;">战备 ${m.readiness ?? '待同步'}${m.gearTotal!=null && m.gearTotal!==m.readiness?'（原阶 '+m.gearTotal+'）':''} · ${m.inRaid ? '战斗中' : m.roomReady ? '<span class="peer-ready">已准备</span>' : '未准备'}</div>
                     <div style="font-size:11.5px;color:#0369a1;font-weight:800;margin-top:2px;">${w.icon} ${w.name} · 🎀 ${s.name.split('（')[0]}</div>
                     ${st.isHost && !m.isSelf ? `<div style="margin-top:5px;"><button type="button" class="btn btn-sm btn-pink" style="padding:2px 8px;font-size:11px;" onclick="App.kickCoopPeer('${m.id}')">请离</button></div>` : ''}
                   </div>
@@ -1656,12 +1736,22 @@ const App = (() => {
             }).join('')}
           </div>
 
-          <div class="deploy-bar" style="margin-top:4px;">
-            <div style="font-size:14px;font-weight:900;">
-              ${st.isHost ? '👑 房主发起全队同步空降' : '🐳 等待房主选择海域并出击'}
+          <div class="deploy-bar room-ready-bar">
+            <div><strong id="roomReadyCount">${readyCount} / ${allMembers.length} 已准备</strong>
+            <small>${st.canStart?'全员就绪':st.isHost?'全员准备后才能开始':'准备后等待房主开局'}</small></div>
+            <div class="room-ready-actions">
+              <button id="roomReadyBtn" type="button" class="btn ${st.selfReady?'':'btn-green'}" ${st.admitted?'':'disabled'} aria-pressed="${!!st.selfReady}" onclick="App.toggleRoomReady()">${st.selfReady?'取消准备':'准备就绪'}</button>
+              ${st.isHost?`<button id="roomStartBtn" type="button" class="btn btn-primary" ${st.canStart?'':'disabled'} onclick="App.launchRaid()">开始游戏</button>`:''}
             </div>
-            <button class="btn btn-primary btn-deploy" onclick="App.launchRaid()">${st.isHost ? '🐳 小队同步空降！' : '等待房主出击'}</button>
           </div>
+          <section class="room-chat" aria-label="房间公屏">
+            <div class="room-chat-heading"><strong>房间公屏</strong><small>仅本房间 · 不保留历史</small></div>
+            <div id="roomChatLog" role="log" aria-label="房间消息" aria-live="polite"></div>
+            <form class="room-chat-form" onsubmit="App.submitRoomChat(event)">
+              <input type="text" id="roomChatInput" maxlength="200" autocomplete="off" placeholder="发条消息给队友" aria-label="房间消息内容" ${st.admitted?'':'disabled'}>
+              <button type="submit" class="btn btn-sm btn-primary" ${st.admitted?'':'disabled'}>发送</button>
+            </form>
+          </section>
         </div>
       `}
 
@@ -1670,12 +1760,19 @@ const App = (() => {
         <div>${mapObj.name} · ${diffObj.name} · ${mapObj.duration/60} 分 · 2 处撤离</div>
         ${mapObj.cornOnly?cornGateMarkup():''}
         <p>单人或双人匹配，15 秒后由随机难度人机补位。${mapObj.cornOnly?'敌方怪物只有糯玉米。':'小怪、豆包和利维坦同时出没，'}带回战利品仍需撤离。</p>
-        <button class="btn btn-gold" onclick="App.matchDuo()" ${st.inRoom && (!st.isHost || st.peers.length > 1) ? 'disabled' : ''}>${st.peers.length > 1 ? '双排最多两人' : st.inRoom && !st.isHost ? '等待房主匹配' : st.peers.length ? '双人组队匹配' : '单人匹配队友'}</button>
+        <button class="btn btn-gold" onclick="App.matchDuo()" ${st.inRoom && (!st.canStart || st.peers.length > 1) ? 'disabled' : ''}>${st.peers.length > 1 ? '双排最多两人' : st.inRoom && !st.isHost ? '等待房主匹配' : st.peers.length ? '双人组队匹配' : '单人匹配队友'}</button>
       </section>
       ${cornEntrySection(true)}
       ${warningOptions()}
       ${readinessPanel(diffObj)}
     `;
+    const chat=$('roomChatInput');
+    if(chat){
+      chat.value=chatDraft;
+      chat.addEventListener('input',()=>{chatDraft=chat.value;});
+      chat.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement?.id!=='roomChatInput'&&activeTab==='coop'&&!RaidEngine.isRunning()&&!DuoQueue.busy()&&chatRoom!==Net.getStatus().roomCode)renderLobby();},0));
+      paintRoomChat(true);
+    }
   }
 
   function renderMyRankCard(cs) {
@@ -2071,19 +2168,20 @@ const App = (() => {
   }
 
   // ==================== 大厅交互方法 ====================
+  function toggleMoreNav(force){
+    const menu=$('moreNav');
+    menu.hidden=typeof force==='boolean'?!force:!menu.hidden;
+    $('moreNavBtn').setAttribute('aria-expanded',String(!menu.hidden));
+  }
   function setTab(t) {
     SFX.uiClick();
     activeTab = t;
+    toggleMoreNav(false);
     renderLobby();
     $('tabPanel').scrollTop=0;
     // 顶栏固定在滚动容器之外。以容器而非视口为基准，避免切页签后仍停在旧页中间。
-    const bar=document.querySelector('.nav-tabs');
-    const scroller=bar?.closest?.('.lobby-body');
-    if (scroller && getComputedStyle(bar).position==='sticky') {
-      const row=bar.parentElement;
-      const top=row.getBoundingClientRect().top-scroller.getBoundingClientRect().top;
-      if (top<0 || t!=='deploy') scroller.scrollTop+=top;
-    }
+    const scroller=document.querySelector('#lobbyView .lobby-body');
+    if(scroller)scroller.scrollTop=0;
     if (t === 'coop' && typeof Net !== 'undefined' && Net.refreshHall) {
       Net.refreshHall();
     }
@@ -2613,6 +2711,8 @@ const App = (() => {
   function kickCoopPeer(peerId) {
     SFX.uiClick();
     if (typeof Net === 'undefined' || !Net.kickPeer) return;
+    const st=Net.getStatus(),m=st.peers.find(p=>p.id===peerId);
+    if(!st.isHost||!m||DuoQueue.busy()||!confirm('确定将「'+m.name+'」移出房间？'))return;
     if (Net.kickPeer(peerId)) {
       showToast('已将该队员请出房间', 'info', 1800);
       renderLobby();
@@ -2752,6 +2852,8 @@ const App = (() => {
     if(cornRedeeming)return;
     guardGear(save);
     if (DuoQueue.busy() || RaidEngine.isRunning() || RaidEngine.isSettling() || (!remoteRaidCfg && waitingForHost())) return;
+    const netSt = typeof Net !== 'undefined' ? Net.getStatus() : { inRoom: false };
+    if(!remoteRaidCfg&&netSt.inRoom&&!Net.canStart()){showToast('全员准备后才能开始','warn',1800);return;}
     if (!allowGuestEntry()) {if(remoteRaidCfg?.roster) DuoQueue.finish();return;}
     const entryMap=remoteRaidCfg?.mapId||specialMapId||normalMap().id;
     if(!cornAdmission(entryMap,!remoteRaidCfg)){if(remoteRaidCfg?.roster)DuoQueue.finish();return;}
@@ -2762,6 +2864,11 @@ const App = (() => {
     if (!checkEntry(remoteRaidCfg?.difficultyId || save.selectedDifficultyId,!remoteRaidCfg)) {
       if (remoteRaidCfg?.roster) DuoQueue.finish();
       return;
+    }
+    let roomRaidSeed='';
+    if(!remoteRaidCfg&&netSt.inRoom){
+      roomRaidSeed='coop_'+netSt.roomCode+'_'+startedAt+'_'+netSt.myId;
+      if(!Net.sendRoomStart({mapId:entryMap,difficultyId:save.selectedDifficultyId||'normal',raidSeed:roomRaidSeed}))return;
     }
     SFX.unlock();
     SFX.uiClick();
@@ -2777,7 +2884,6 @@ const App = (() => {
     currentContainer = null;
 
     let raidSeed = 'solo_' + startedAt;
-    const netSt = typeof Net !== 'undefined' ? Net.getStatus() : { inRoom: false };
     const calloutBar = $('coopCalloutBar');
     if (calloutBar) calloutBar.classList.toggle('hidden', !netSt.inRoom);
 
@@ -2787,15 +2893,8 @@ const App = (() => {
       raidSeed = remoteRaidCfg.raidSeed;
       currentCoopSeed = raidSeed;
     } else if (netSt.inRoom) {
-      raidSeed = 'coop_' + netSt.roomCode + '_' + startedAt + '_' + netSt.myId;
+      raidSeed = roomRaidSeed;
       currentCoopSeed = raidSeed;
-      Net.sendHello(true);
-      Net.sendGame({
-        t: 'raid_start',
-        mapId: entryMap,
-        difficultyId: save.selectedDifficultyId || 'normal',
-        raidSeed,
-      });
     }
 
     const wDurInfo = getItemDurability('weapon', save.equipped.weaponId);
@@ -2874,6 +2973,7 @@ const App = (() => {
       returnLobby();
       return;
     }
+    if(netSt.inRoom)Net.clearReady();
     $('trialClock').classList.toggle('hidden',!guest);
     if (guest) {
       trialSecond=1201;
@@ -3900,12 +4000,19 @@ const App = (() => {
         inRaid: RaidEngine.isRunning(),
         readiness: currentReadiness(), gearTotal:gearTotal(), cornCharm:cornEquipped(),
         raidSeed: currentCoopSeed,
+        kit: JSON.stringify(save.equipped),
       }));
       Net.setListeners({
         onToast: showToast,
+        onWorldChat:appendWorldChat,
+        onChat(msg){
+          syncRoomChat(Net.getStatus().roomCode);roomChat.push(msg);
+          if(roomChat.length>40)roomChat.shift();
+          paintRoomChat();
+        },
         onPool: DuoQueue.receive,
         onParty(m) {
-          if (m.op==='wait' && !DuoQueue.busy() && !RaidEngine.isRunning() && !RaidEngine.isSettling() && !allowGuestEntry()) return;
+          if (m.op==='wait' && !DuoQueue.busy() && (!Net.getStatus().selfReady||(!RaidEngine.isRunning()&&!RaidEngine.isSettling()&&!allowGuestEntry()))) return;
           DuoQueue.party(m);
         },
         onArena: RaidEngine.onNetMessage,
@@ -3922,6 +4029,10 @@ const App = (() => {
           }
         },
         onRoomChange(st) {
+          const changedChatRoom=chatRoom!==(st.roomCode||'');syncRoomChat(st.roomCode||'');
+          const field=$('roomChatInput');
+          const focusChat=document.activeElement===field&&!!field&&!changedChatRoom;
+          const draft=field?.value;const caret=field?.selectionStart;
           if (!st.isHost && st.roomConfig) {
             if (st.roomConfig.mapId) save.selectedMapId = st.roomConfig.mapId;
             if (st.roomConfig.difficultyId) save.selectedDifficultyId = st.roomConfig.difficultyId;
@@ -3929,8 +4040,10 @@ const App = (() => {
           if (!RaidEngine.isRunning() && !RaidEngine.isSettling() && $('resultModal').classList.contains('hidden')) {
             const activeEl = document.activeElement;
             const modalOpen = $('createRoomDialog')?.open || $('roomPassDialog')?.open || $('renameDialog')?.open;
-            if (!modalOpen && (!activeEl || activeEl.tagName !== 'INPUT')) {
+            if (!modalOpen && (focusChat||changedChatRoom||!activeEl||activeEl.tagName!=='INPUT')) {
+              if(focusChat)chatDraft=draft||'';
               renderLobby();
+              if(focusChat){const fieldNow=$('roomChatInput');fieldNow?.focus({preventScroll:true});fieldNow?.setSelectionRange(caret,caret);}
             }
           }
         },
@@ -3947,6 +4060,8 @@ const App = (() => {
         },
       });
 
+      const world=$('worldChatBar');
+      world?.addEventListener('toggle',()=>{if(world.open){const log=$('worldChatLog');log.scrollTop=log.scrollHeight;}});
       // 启动联机厅实时房间发现
       if (Net.startHall) Net.startHall();
 
@@ -4418,7 +4533,7 @@ const App = (() => {
   return {
     init,toggleRaidView,redeemEclipseLamp,openEclipseMail,claimEclipse,openEclipse,closeEclipse,wearEclipse,
     setTab,
-    selectMap,
+    toggleMoreNav,filterStashView,selectMap,
     selectDifficulty,
     setWarnings,
     pokeMascot,
@@ -4443,6 +4558,7 @@ const App = (() => {
     repairInRaid,
     equipItem,
     matchDuo() {
+      if(Net.getStatus().inRoom&&!Net.canStart()){showToast('全员准备后才能匹配','warn',1800);return;}
       if (!allowGuestEntry()) return;
       SFX.unlock();
       if (!checkEntry(save.selectedDifficultyId)) return;
@@ -4457,7 +4573,7 @@ const App = (() => {
     refreshHallRooms,
     tryJoinHallRoom,
     submitJoinPassword,
-    kickCoopPeer,
+    kickCoopPeer,toggleRoomReady,submitRoomChat,submitWorldChat,
     leaveCoopRoom,
     copyRoomInvite,
     inspectArt,exhibit,previewSkin,shareCabinet,

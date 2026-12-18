@@ -577,6 +577,19 @@ h1[tabindex="-1"]:focus,h2[tabindex="-1"]:focus{outline:none}
 #library .fighter-trial .fighter-caption{margin:0;color:#f1f1ff;font-weight:750;font-size:clamp(15px,2vw,20px);line-height:1.35}
 #library .fighter-trial .desc{margin:5px 0 0;color:#c9d4ef}
 #library .fighter-trial .fighter-play{display:inline-flex;align-items:center;text-decoration:none;gap:10px;margin-top:10px}
+/* Account controls share panel width, but never overlap original login. */
+.dc-entry[hidden],.dc-button[hidden],.profile-panel[hidden]{display:none!important}
+.dc-entry{padding:0;margin:10px 0 6px}
+.dc-divider{display:flex;gap:10px;align-items:center;color:#a5bbc9;font-size:.75rem;margin-bottom:5px}.dc-divider::before,.dc-divider::after{content:"";height:1px;flex:1;background:#99b7cc40}
+.dc-entry .dc-button{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:42px;border:1px solid #98a7f091;background:#303c7b70;color:#f1f3ff;font-weight:750}
+.dc-button i{font:800 10px system-ui;color:#f4f3ff;background:#5664b0;border:1px solid #9aa3ea80;border-radius:6px;padding:3px 4px}
+#discord-entry-tip{margin:5px 0 0;font-size:.72rem;color:#bbcfde;min-height:1em}
+.profile-panel{margin:12px 0;padding:12px;border:1px solid #7394a850;border-radius:12px;background:#132939}
+.profile-panel h3{font-size:.92rem;margin:0 0 9px;color:#d7edf3}
+.avatar-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.avatar-option{min-height:63px;border:1px solid #65849a7a;border-radius:10px;background:#101c2e;color:#d9eef7;padding:4px 1px;display:grid;justify-items:center;align-content:center;gap:1px}.avatar-option[aria-pressed="true"]{border-color:#92e8f4;background:#204357}.avatar-option b{font-size:.98rem}.avatar-option small{font-size:.68rem;white-space:nowrap}
+[data-avatar=whale]{--icon:#91e6ff}[data-avatar=coral]{--icon:#ffadca}[data-avatar=star]{--icon:#d1b9ff}[data-avatar=moon]{--icon:#ffe0a0}
+.avatar-option b,#library .hub-avatar{color:var(--icon,#91e6ff)}
 </style></head>
 <body>
 <svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -623,7 +636,12 @@ h1[tabindex="-1"]:focus,h2[tabindex="-1"]:focus{outline:none}
  <p id="auth-message" role="status" aria-live="polite"></p>
  <div class="login-actions"><button class="primary" id="auth-submit" type="submit"><span id="auth-submit-label">登录</span><svg class="icon arrow"><use href="#arrow"/></svg></button></div>
 </form>
-<button type="button" class="out" id="discord-login" hidden>用 Discord 登录</button>
+<section id="discord-entry" class="dc-entry" hidden aria-label="Discord 账号入口">
+ <div class="dc-divider" aria-hidden="true"><span>或</span></div>
+ <button type="button" class="out dc-button" id="discord-login" hidden><i aria-hidden="true">DC</i>用 Discord 登录</button>
+ <button type="button" class="out dc-button" id="discord-register" hidden><i aria-hidden="true">DC</i>用 Discord 注册新账号</button>
+ <p id="discord-entry-tip"></p>
+</section>
 <a class="demo-action" href="/">返回原游戏入口</a>
 <p id="session-label" aria-live="polite"></p><button class="out" id="resume-account" type="button" hidden>继续并核对云档</button><button class="out" id="resume-logout" type="button" hidden>换账号</button>
 <p class="notice">沿用《鲸渊行动》的原账号和云档。</p>
@@ -632,7 +650,7 @@ h1[tabindex="-1"]:focus,h2[tabindex="-1"]:focus{outline:none}
 </main>
 <main id="library" class="view" hidden aria-label="鲸渊游戏大厅">
 <div class="hall-ambient" aria-hidden="true"><img class="hall-wall" src="/hub/gallery.webp" alt=""><div class="hall-reflection"></div></div>
-<header class="topbar"><div class="mark"><svg class="icon"><use href="#logo"/></svg><span>鲸渊</span></div><div class="who"><span class="avatar" aria-hidden="true">鲸</span><button id="account-open" type="button">账号中心</button></div></header>
+<header class="topbar"><div class="mark"><svg class="icon"><use href="#logo"/></svg><span>鲸渊</span></div><div class="who"><span id="hub-avatar" class="avatar hub-avatar" data-avatar="whale" aria-hidden="true">鲸</span><button id="account-open" type="button">账号中心</button></div></header>
 <div class="library-inner"><section class="libintro"><div><p class="micro">深海候航厅</p><h1 id="library-title" tabindex="-1">选择游戏</h1></div><span class="count"><b>02</b> 个入口</span></section>
 <section class="games" aria-label="游戏列表">
 <article class="game live" aria-labelledby="action-title">
@@ -1351,10 +1369,17 @@ h1[tabindex="-1"]:focus,h2[tabindex="-1"]:focus{outline:none}
 <dialog id="account-center" aria-labelledby="account-title"><div class="dlg-body">
 <div class="account-bar"><h2 id="account-title">账号中心</h2><button id="account-close" class="out" type="button">关闭</button></div>
 <div class="acc-summary"><div><small>当前账号</small><strong id="account-name"></strong></div></div>
+<section id="profile-panel" class="profile-panel" hidden aria-labelledby="profile-label"><h3 id="profile-label">头像</h3>
+<div class="avatar-list" aria-label="预设头像">
+<button type="button" class="avatar-option" data-avatar="whale" aria-pressed="true"><b>鲸</b><small>汐鲸</small></button>
+<button type="button" class="avatar-option" data-avatar="coral" aria-pressed="false"><b>✿</b><small>珊瑚</small></button>
+<button type="button" class="avatar-option" data-avatar="star" aria-pressed="false"><b>✧</b><small>星潮</small></button>
+<button type="button" class="avatar-option" data-avatar="moon" aria-pressed="false"><b>☽</b><small>月潜</small></button>
+</div></section>
 <p id="account-status" role="status"></p>
 <div id="discord-account-area" hidden><p id="discord-link-state"></p>
 <label class="field"><span class="label">再次输入原账号密码</span><input id="discord-password" type="password" autocomplete="current-password" maxlength="32"></label>
 <button class="out" id="discord-bind" type="button">绑定 Discord</button></div>
 <div class="dlg-actions"><button type="button" id="signOut" class="out">退出 / 换账号</button></div></div></dialog>
 <iframe hidden title="原账号服务" id="legacy-auth" src="/hub/account-bridge.html"></iframe>
-<script src="/hub/portal.js?v=discord-review-1218" defer></script></body></html>
+<script src="/hub/portal.js?v=discord-profile-r1218" defer></script></body></html>

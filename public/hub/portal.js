@@ -12,11 +12,34 @@
   callback={state:originalQuery.get('state'),code:originalQuery.get('code'),error:originalQuery.has('error')};
   history.replaceState(null,'','/hub/');
  }
- let discordStatusSequence=0,discordEnabled=false;
+ let discordStatusSequence=0,discordEnabled=false,canSignup=false,profileBusy=false;
+ const dregister=$('discord-register'), entry=$('discord-entry'), tip=$('discord-entry-tip'),profilePanel=$('profile-panel');
+ const avatars={whale:'鲸',coral:'✿',star:'✧',moon:'☽'};
+ function paintAvatar(id){
+  if(!Object.hasOwn(avatars,id))id='whale';
+  const face=$('hub-avatar');face.dataset.avatar=id;face.textContent=avatars[id];
+  for(const el of profilePanel.querySelectorAll('.avatar-option'))el.setAttribute('aria-pressed',String(el.dataset.avatar===id));
+ }
+ async function loadAvatar(owner,sequence){
+  try{const x=await api.discord('profile',{});if(sequence!==discordStatusSequence||api.status().username!==owner)return;profilePanel.hidden=false;paintAvatar(x.avatar);}
+  catch{if(sequence===discordStatusSequence)profilePanel.hidden=true;}
+ }
+ profilePanel.addEventListener('click',async e=>{
+  const choice=e.target.closest('.avatar-option'),owner=api?.status().username;
+  if(!choice||!owner||busy||profileBusy)return;
+  profileBusy=true;
+  const btns=Array.from(profilePanel.querySelectorAll('.avatar-option'));btns.forEach(b=>b.disabled=true);
+  try{const x=await api.discord('profile',{avatar:choice.dataset.avatar});if(api.status().username===owner){paintAvatar(x.avatar);$('account-status').textContent='头像已保存。';}}
+  catch(err){$('account-status').textContent=err.message||'头像暂未保存。';}
+  finally{profileBusy=false;btns.forEach(b=>b.disabled=false);}
+ });
  const dlogin=$('discord-login'), dbind=$('discord-bind'), dpass=$('discord-password');
  function paintDiscord(s){
-  dlogin.hidden=!discordEnabled||!!s.username;
-  dlogin.disabled=busy||!s.available;
+  entry.hidden=!discordEnabled||!!s.username||(mode==='register'&&!canSignup);
+  dlogin.hidden=entry.hidden||mode==='register';
+  dregister.hidden=entry.hidden||mode!=='register';
+  dlogin.disabled=dregister.disabled=busy||!s.available;
+  tip.textContent=mode==='register'?'填写上方账号名即可，不必设置密码。':'旧账号请先用密码登录，在账号中心绑定。';
   dbind.disabled=busy||!s.available;
  }
  async function refreshDiscord(){
@@ -25,14 +48,15 @@
   try{
     const info=await api.discord('status',{});
     if(n!==discordStatusSequence||api.status().username!==old.username)return;
-    discordEnabled=!!info.enabled;paintDiscord(api.status());
+    discordEnabled=!!info.enabled;canSignup=!!info.signup;paintDiscord(api.status());
+    if(old.username&&info.profiles)void loadAvatar(old.username,n);else{profilePanel.hidden=true;paintAvatar('whale');}
     $('discord-account-area').hidden=!discordEnabled||!old.username;
     $('discord-link-state').textContent=info.linked?'已绑定 Discord':info.bindAllowed===false?'当前账号不支持绑定':'尚未绑定 Discord';
     dbind.hidden=!!info.linked||info.bindAllowed===false;
     dpass.closest('label').hidden=dbind.hidden;
   }catch{
     if(n!==discordStatusSequence)return;
-    discordEnabled=false;paintDiscord(api.status());$('discord-account-area').hidden=true;
+    discordEnabled=false;canSignup=false;paintDiscord(api.status());$('discord-account-area').hidden=true;profilePanel.hidden=true;
   }
  }
  async function beginDiscord(action){
@@ -46,7 +70,9 @@
     // Fail before calling remote auth if private-mode storage prevents proof recovery.
     sessionStorage.setItem(pendingKey,'{}');
     const password=action==='bind'?dpass.value:undefined;dpass.value='';
-    const r=await api.discord('start',{action,challenge,password});
+    const username=action==='register'?nameInput.value.trim():undefined;
+    if(action==='register'&&(!username||username.length<2)){nameInput.focus();throw Error('先填一个新账号名，至少两个字符。');}
+    const r=await api.discord('start',{action,challenge,password,username});
     const u=new URL(r.authorize), current=api.status();
     if(u.origin!=='https://discord.com'||u.pathname!=='/oauth2/authorize'||u.searchParams.get('state')!==r.state||u.searchParams.get('redirect_uri')!==location.origin+'/hub/'||
        !/^[a-f0-9]{64}$/.test(r.state)||u.searchParams.get('scope')!=='identify'||u.searchParams.get('code_challenge')!==challenge||
@@ -73,6 +99,7 @@
   finally{busy=false;update(api.status());void refreshDiscord();}
  }
  dlogin.addEventListener('click',()=>void beginDiscord('login'));
+ dregister.addEventListener('click',()=>void beginDiscord('register'));
  dbind.addEventListener('click',()=>void beginDiscord('bind'));
 
  function setMode(next){
@@ -87,6 +114,7 @@
   passInput.placeholder=registering?'输入密码（4–32 位）':'输入原账号密码';
   passInput.value=confirmInput.value='';
   message.textContent='';
+  paintDiscord(api?.status()||{username:'',available:false});
  }
  const initialTimeout=setTimeout(()=>{if(!api)message.textContent='暂时打不开账号服务，可先用原入口。';},12000);
  submit.disabled=true;

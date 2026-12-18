@@ -505,6 +505,7 @@ const App = (() => {
 
     if(activeTab!=='museum'&&typeof Museum!=='undefined')Museum.hide();
     const panel = $('tabPanel');
+    const keepWarningOpen=panel.dataset.page===activeTab&&$('lobbyWarningDetails')?.open;
     panel.dataset.page=activeTab;
     if (activeTab === 'deploy') renderDeployTab(panel);
     else if (activeTab === 'coop') renderCoopTab(panel);
@@ -514,15 +515,12 @@ const App = (() => {
     else if (activeTab === 'honors') renderHonors(panel);
     else if (activeTab === 'museum') renderMuseumTab(panel);
     else if (activeTab === 'cloud') renderCloudTab(panel);
+    if(keepWarningOpen&&$('lobbyWarningDetails'))$('lobbyWarningDetails').open=true;
     if(activeTab==='deploy'){
       const banner=`<button type="button" class="eclipse-banner" id="eclipseBanner" onclick="App.openEclipse()" hidden><picture><source media="(min-width: 900px) and (min-height: 560px) and (hover: hover) and (pointer: fine)"><img alt=""></picture><span><small>限时武器外观</small><strong>深海日蚀</strong><em>开池即送 30 抽</em></span></button>`;
       const action=panel.querySelector?.('.tide-launch');
       if(action)action.insertAdjacentHTML('beforebegin',banner);
       else panel.insertAdjacentHTML?.('afterbegin',banner);
-    }
-    if(activeTab==='shop'&&shopPage==='weapon'){
-      const owned=eclipseTier()||eclipseState.copies||0;
-      panel.insertAdjacentHTML?.('afterbegin',`<section class="eclipse-weapon"><strong>终焉星炮外观 · 深海日蚀${owned?' · C'+owned:''}</strong><button type="button" id="eclipseWear" class="btn btn-sm" onclick="App.wearEclipse()">未获得</button></section>`);
     }
     if(activeTab==='stash'&&save.eclipseSupplies){
       const stacks=[['lamp','夜光鱼灯'],['flare','探潮灯']];
@@ -550,14 +548,17 @@ const App = (() => {
       <p>${on?`显示攻击范围和倒计时。随机掉落含至宝各保留 ${pct}%，普通箱可能为空。`:'不显示攻击范围和倒计时，保留当前难度的全部掉落。'}利维坦和开源肌肉战神各保底一件基础价大金。</p>
     </section>`;
   }
+  function warningDisclosure(){
+    return `<details class="launch-extra" id="lobbyWarningDetails"><summary>预警设置 <small style="float:right">${save.warnings===true?'已开启':'已关闭'}</small></summary>${warningOptions()}</details>`;
+  }
   function setWarnings(on){
     if(RaidEngine.isRunning()||save.warnings===on)return;
     save.warnings=on===true;
     SFX.uiClick();
     persist();
-    const panel=$('tabPanel'),scroll=panel.scrollTop,open=$('deployWarningDetails')?.open;
+    const panel=$('tabPanel'),scroll=panel.scrollTop,open=$('lobbyWarningDetails')?.open;
     renderLobby();
-    if(open&&$('deployWarningDetails'))$('deployWarningDetails').open=true;
+    if(open&&$('lobbyWarningDetails'))$('lobbyWarningDetails').open=true;
     panel.scrollTop=scroll;
   }
 
@@ -675,7 +676,7 @@ const App = (() => {
       claim.disabled=eclipseBusy;
     }
     const button=$('eclipseWear');
-    if(button){button.disabled=eclipseBusy||!state.copies;button.textContent=state.equipped?'脱下':state.copies?'穿戴':'未获得';}
+    if(button){button.disabled=eclipseBusy||!state.copies;button.textContent=state.equipped?'脱下':state.copies?'穿戴':'未获得';button.setAttribute('aria-pressed',String(!!state.equipped));}
     const banner=$('eclipseBanner');
     if(banner){
       banner.hidden=!opened;
@@ -1038,7 +1039,7 @@ const App = (() => {
       </div>
 
       </div></section>
-      <details class="launch-extra" id="deployWarningDetails"><summary>预警设置</summary>${warningOptions()}</details>
+      ${warningDisclosure()}
       <details class="launch-extra" id="dailyDungeon"><summary>每日限时副本 · 糯玉米空降谷 <small data-corn-window-label>${CornValley.windowLabel}</small></summary>
       ${cornEntrySection()}
       <div class="event-shortcuts">
@@ -1252,6 +1253,66 @@ const App = (() => {
     renderLobby();
     showToast(med.name+' +1','good',950);
   }
+  const gearTypeLabel={SMG:'冲锋枪',DUAL:'双枪',AR:'步枪',SG:'霰弹',SR:'狙击',MG:'机枪',FROST:'冰冻喷射',CHAIN:'电弧',SPLASH:'星光炮',BOOMERANG:'回旋',BEAM:'光束',NOVA:'榴弹炮',TRIDENT:'近战',OMEGA:'终极武器'};
+  const gearBrowseState={
+    weapon:{text:'',tier:'',type:'',owned:false,sort:'owned'},
+    armor:{text:'',tier:'',owned:false,sort:'owned'}
+  };
+  function gearBrowseTools(kind,list){
+    const tiers=[...new Set(list.map(x=>x.tier||0))].sort((a,b)=>b-a);
+    return `<div class="gear-browse-tools" role="search" aria-label="${kind==='weapon'?'查找武器':'查找防具'}">
+      <div class="gear-search-row">
+        <input type="search" data-gear-query aria-label="搜索名称" placeholder="${kind==='weapon'?'搜索武器名称或类型':'搜索防具名称'}" autocomplete="off">
+        ${kind==='weapon'?'<select data-gear-type aria-label="武器类型"><option value="">全部类型</option>'+[...new Set(list.map(w=>w.type))].map(k=>'<option value="'+k+'">'+(gearTypeLabel[k]||k)+'</option>').join('')+'</select>':''}
+      </div>
+      <div class="gear-filter-row">
+        <button type="button" class="btn btn-sm" data-gear-owned aria-pressed="false">仅看已拥有</button>
+        <select data-gear-tier aria-label="筛选阶级"><option value="">全部阶级</option>${tiers.map(t=>'<option value="'+t+'">'+t+' 阶</option>').join('')}</select>
+        <select data-gear-sort aria-label="装备排序"><option value="owned">已拥有优先</option><option value="tier">阶级从高到低</option><option value="price">价格从低到高</option></select>
+      </div>
+    </div>`;
+  }
+  function bindGearBrowse(panel,kind){
+    const mode=gearBrowseState[kind];
+    if(!mode)return;
+    const query=panel.querySelector('[data-gear-query]'), tier=panel.querySelector('[data-gear-tier]'), owned=panel.querySelector('[data-gear-owned]'), order=panel.querySelector('[data-gear-sort]');
+    const list=panel.querySelector('[data-gear-list]'), count=panel.querySelector('[data-gear-count]'), empty=panel.querySelector('[data-gear-empty]');
+    if(!list||!query||!count||!empty)return;
+    const all=[...list.children],type=panel.querySelector('[data-gear-type]');
+    const byId=new Map((kind==='weapon'?WEAPONS:ARMORS).map(x=>[x.id,x]));
+    const clean=x=>String(x).toLowerCase().replace(/\s+/g,'');
+    function update(filterOnly=false){
+      const q=clean(mode.text);
+      const cmp=(a,b)=>{
+        const da=byId.get(a.dataset.gearItem),db=byId.get(b.dataset.gearItem);
+        const equipped=Number(b.dataset.eq)-Number(a.dataset.eq), owns=Number(b.dataset.owned)-Number(a.dataset.owned);
+        if(mode.sort==='tier')return db.tier-da.tier||equipped||owns;
+        if(mode.sort==='price')return da.price-db.price||da.tier-db.tier;
+        return equipped||owns||da.tier-db.tier||da.price-db.price;
+      };
+      if(!filterOnly)for(const card of [...all].sort(cmp))list.append(card);
+      let n=0;
+      for(const card of all){
+        const d=byId.get(card.dataset.gearItem);
+        const found=!q||clean([d.name,d.tag??'',gearTypeLabel[d.type]??'',d.type??'',d.id,d.tier+'阶',d.id==='celestial_rail'?'深海日蚀':''].join(' ')).includes(q);
+        const visible=found&&(!mode.owned||card.dataset.owned==='1')&&(!mode.tier||String(d.tier)===mode.tier)&&(!type||!mode.type||d.type===mode.type);
+        card.hidden=!visible;
+        if(visible)n++;
+      }
+      owned.setAttribute('aria-pressed',String(mode.owned));count.textContent=n+' / '+all.length+' 件';empty.hidden=n!==0;
+    }
+    query.value=mode.text;tier.value=mode.tier;order.value=mode.sort;if(type)type.value=mode.type;
+    query.addEventListener('input',()=>{mode.text=query.value;update(true);});
+    tier.addEventListener('change',()=>{mode.tier=tier.value;update(true);});
+    type?.addEventListener('change',()=>{mode.type=type.value;update(true);});
+    owned.addEventListener('click',()=>{mode.owned=!mode.owned;update(true);});
+    order.addEventListener('change',()=>{mode.sort=order.value;update();});
+    panel.querySelector('[data-gear-clear]').addEventListener('click',()=>{
+      mode.text='';mode.tier='';mode.owned=false;mode.type='';mode.sort='owned';query.value='';tier.value='';order.value='owned';if(type)type.value='';update();query.focus({preventScroll:true});
+    });
+    update();
+  }
+
   function renderShopTab(panel) {
     const categories={med:'药品',repair:'维修',weapon:'武器',armor:'护甲',bags:'背包箱子'};
     const meds=()=>`<div class="section-h">随身药盒</div>
@@ -1297,10 +1358,11 @@ const App = (() => {
     }
     const renderGroup = (title, list, ownedArr, equippedId, kind, extraFn, hasDurability = false) => `
       <div class="section-h"><span>${title}</span>
-        ${hasDurability?`<button class="btn btn-sm" onclick="App.toggleOwned()">${ownedOnly?'显示全部':'只看已拥有'}</button>`:''}
+        ${hasDurability?`<small class="gear-browse-count" data-gear-count aria-live="polite"></small>`:''}
       </div>
-      <div class="shop-grid">
-        ${list.filter(x=>!ownedOnly || !hasDurability || ownedArr.includes(x.id)).sort((a,b)=>(a.tier||0)-(b.tier||0)).map(item => {
+      ${hasDurability?gearBrowseTools(kind,list):''}
+      <div class="shop-grid${hasDurability?' gear-browse-grid':''}" ${hasDurability?'data-gear-list':''}>
+        ${[...list].sort((a,b)=>(a.tier||0)-(b.tier||0)).map(item => {
           const owned = ownedArr.includes(item.id);
           const eq = equippedId === item.id;
           let durHtml = '';
@@ -1323,6 +1385,22 @@ const App = (() => {
                 repairBtn = `<button class="btn btn-sm btn-gold" ${save.money < minKit.price ? 'disabled' : ''} title="需${minKit.name}" onclick="App.buyAndRepair('${kind}','${item.id}','${minKit.id}')">🔧 ${formatMoney(minKit.price)}</button>`;
               }
             }
+          }
+          if(hasDurability){
+            const primary=item.requires?`<button class="btn btn-sm btn-primary" onclick="App.showDiva(${item.solo+1})">限定专柜</button>`:owned
+              ? `<button class="btn btn-sm ${eq?'':'btn-primary'}" ${eq?'disabled':''} onclick="App.equipItem('${kind}','${item.id}')">${eq?'装备中':'装备'}</button>`
+              : `<button class="btn btn-sm btn-gold" ${save.money<item.price?'disabled':''} onclick="App.buyItem('${kind}','${item.id}')">购买</button>`;
+            const key=kind==='weapon'?'伤害 '+item.damage+(item.pellets>1?'×'+item.pellets:'')+' · 弹匣 '+item.magSize:
+              '护盾 +'+item.maxShield+' · 减伤 '+Math.round(item.dmgReduce*100)+'%';
+            const dur=owned?getItemDurability(kind,item.id):null;
+            const wear=item.id==='celestial_rail'?`<div class="gear-skin-row"><span>外观 · 深海日蚀${eclipseTier()||eclipseState.copies?' · C'+(eclipseTier()||eclipseState.copies):''}</span><button type="button" id="eclipseWear" class="btn btn-sm" onclick="App.wearEclipse()">未获得</button></div>`:'';
+            return `<article class="shop-card gear-browse-card ${eq?'equipped':''}" data-gear-item="${item.id}" data-owned="${owned?1:0}" data-eq="${eq?1:0}">
+              <div class="gear-title-row"><strong>${item.icon?item.icon+' ':''}${item.name}</strong><span class="gear-chip">${item.tier} 阶${eq?' · 已装备':''}</span></div>
+              <div class="gear-keyline">${key}${dur?' · 耐久 '+dur.pct+'%':''}</div>
+              <div class="gear-card-actions"><strong>${owned?'已拥有':formatMoney(item.price)}</strong><div>${repairBtn} ${primary}</div></div>
+              ${wear}
+              <details class="gear-item-info"><summary>详情</summary><p>${item.desc}</p><p>${extraFn(item)}</p>${eq?'':gearPreview(kind,item,owned)}${durHtml}</details>
+            </article>`;
           }
           return `
             <div class="shop-card ${eq ? 'equipped' : ''}">
@@ -1350,19 +1428,20 @@ const App = (() => {
           `;
         }).join('')}
       </div>
+      ${hasDurability?`<div class="gear-empty" data-gear-empty hidden>没找到符合条件的装备 <button class="btn btn-sm" type="button" data-gear-clear>清除筛选</button></div>`:''}
     `;
 
     panel.innerHTML = `
       <div class="base-page-head"><div><small>战备整备</small><h2>补给</h2></div></div><div class="supply-nav">${Object.entries(categories).map(([id,label])=>
       `<button class="btn btn-sm ${id===shopPage?'btn-primary':''}" onclick="App.shopCategory('${id}')">${label}</button>`).join('')}</div>` +
-      (['weapon','armor'].includes(shopPage) ? readinessPanel(DIFFICULTIES.find(d=>d.id===save.selectedDifficultyId)||DIFFICULTIES[1]) : '') +
+      (['weapon','armor'].includes(shopPage) ? '<details class="gear-limit-info"><summary>战备说明</summary>'+readinessPanel(DIFFICULTIES.find(d=>d.id===save.selectedDifficultyId)||DIFFICULTIES[1])+'</details>' : '') +
       (shopPage==='med' ? meds() : shopPage==='repair' ? renderRepairSection() : shopPage==='weapon' ?
-      renderGroup(`🔫 卡通军火库（${WEAPONS.length}款）`, WEAPONS, save.ownedWeapons, save.equipped.weaponId, 'weapon',
+      renderGroup('武器库', WEAPONS, save.ownedWeapons, save.equipped.weaponId, 'weapon',
         w => {
           const spd = w.speedMod && w.speedMod !== 1 ? ` · 移速${w.speedMod > 1 ? '+' : '−'}${Math.abs(Math.round((w.speedMod - 1) * 100))}%` : '';
           return `伤害 ${w.damage}${w.pellets > 1 ? '×' + w.pellets : ''} · 弹匣 ${w.magSize}${spd} · ${w.tag || w.type}`;
         }, true) : shopPage==='armor' ?
-      renderGroup(`🛡️ 潮汐护甲（${ARMORS.length}款）`, ARMORS, save.ownedArmors, save.equipped.armorId, 'armor',
+      renderGroup('防具库', ARMORS, save.ownedArmors, save.equipped.armorId, 'armor',
         a => {
           const spd = a.speedMod && a.speedMod !== 1 ? ` · 移速${a.speedMod > 1 ? '+' : '−'}${Math.abs(Math.round((a.speedMod - 1) * 100))}%` : '';
           return `${a.tier}阶 · 护盾 +${a.maxShield}${a.hpBonus ? ' · 生命+' + a.hpBonus : ''} · 减伤 ${Math.round(a.dmgReduce * 100)}%${spd}${a.tier >= 4 ? ' · 自动回盾' : ''}`;
@@ -1371,6 +1450,7 @@ const App = (() => {
         b => `局内可携带 ${b.slots} 件战利品`) +
       renderGroup(`🔒 安全箱升级（${SAFEBOXES.length}款）`, SAFEBOXES, save.ownedSafeboxes, save.equipped.safeboxId, 'safebox',
         s => `安全保护 ${s.slots} 格`));
+    bindGearBrowse(panel,shopPage);
   }
 
   let previewFrame=0;
@@ -1758,12 +1838,10 @@ const App = (() => {
       <section class="duo-card">
         <div class="duo-title">八人双排 <small>4 队 × 2 人</small></div>
         <div>${mapObj.name} · ${diffObj.name} · ${mapObj.duration/60} 分 · 2 处撤离</div>
-        ${mapObj.cornOnly?cornGateMarkup():''}
-        <p>单人或双人匹配，15 秒后由随机难度人机补位。${mapObj.cornOnly?'敌方怪物只有糯玉米。':'小怪、豆包和利维坦同时出没，'}带回战利品仍需撤离。</p>
+        <p>单人或双人匹配，15 秒后由人机补位。带回战利品仍需撤离。</p>
         <button class="btn btn-gold" onclick="App.matchDuo()" ${st.inRoom && (!st.canStart || st.peers.length > 1) ? 'disabled' : ''}>${st.peers.length > 1 ? '双排最多两人' : st.inRoom && !st.isHost ? '等待房主匹配' : st.peers.length ? '双人组队匹配' : '单人匹配队友'}</button>
       </section>
-      ${cornEntrySection(true)}
-      ${warningOptions()}
+      ${warningDisclosure()}
       ${readinessPanel(diffObj)}
     `;
     const chat=$('roomChatInput');

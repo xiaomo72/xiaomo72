@@ -3793,3 +3793,42 @@ body.compact-landscape #lobbyView .trial-copy{flex-flow:row wrap;align-items:cen
 @media(max-height:450px){
   body.compact-landscape #lobbyView .ocean-floor-window{height:31px}
 }
+#lobbyView .gear-browse-tools{display:grid;gap:7px;padding:8px;border:1px solid var(--bay-line,#6faebd);border-radius:10px;color:#23506b;background:var(--bay-panel,#e7f6fa);margin:6px 0 3px}
+#lobbyView .gear-browse-tools input{width:100%;min-width:0;min-height:42px;padding:6px 10px;border:1px solid #8fb2c2;border-radius:7px;background:#fcffff;color:#1c3f56;font-size:14px}
+#lobbyView .gear-filter-row{display:grid;grid-template-columns:1.16fr .86fr 1.1fr;gap:5px;min-width:0}
+#lobbyView .gear-filter-row>*{width:100%;min-width:0;min-height:40px;padding:4px;border:1px solid #8fb2c2;border-radius:7px;background:#f5fdff;color:#1b435a;box-shadow:none;font-size:11px}
+#lobbyView .gear-filter-row button[aria-pressed=true]{background:#154f69;color:#e7fcff;border-color:#58acba}
+#lobbyView .gear-browse-count{color:#3e637b;font-size:12px;margin-left:auto;font-weight:700}
+#lobbyView .gear-browse-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#lobbyView .gear-browse-card{padding:8px;display:grid;gap:6px;align-content:start;min-width:0}
+#lobbyView .gear-browse-card[hidden],#lobbyView .gear-empty[hidden]{display:none!important}
+#lobbyView .gear-title-row{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}
+#lobbyView .gear-title-row strong{font-size:13px;overflow-wrap:anywhere}
+#lobbyView .gear-chip{font-size:10px;white-space:nowrap;flex:none;padding:2px 5px;border-radius:5px;border:1px solid #77a9b6;background:#d9eef5;color:#194d68}
+#lobbyView .gear-browse-card.equipped .gear-chip{border-color:#5bbbc1;background:#226b7c;color:#f0ffff}
+#lobbyView .gear-keyline{font-size:11px;font-weight:750;color:#235973;line-height:1.35}
+#lobbyView .gear-card-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:space-between}
+#lobbyView .gear-card-actions strong{font-size:11px;color:#785537}
+#lobbyView .gear-card-actions .btn{min-height:36px;padding:4px 6px;font-size:11px;box-shadow:none}
+#lobbyView .gear-item-info{border-top:1px solid #79a7b65c;padding-top:5px;font-size:11px;color:#416579}
+#lobbyView .gear-item-info summary{min-height:27px;align-content:center;cursor:pointer}
+#lobbyView .gear-item-info p{margin:3px 0;line-height:1.4}
+#lobbyView .gear-limit-info{margin:4px 0 8px;font-size:11px}
+#lobbyView .gear-limit-info summary{padding:5px;cursor:pointer}
+#lobbyView .gear-empty{margin:6px 0;padding:8px;border:1px dashed #78a4b7;border-radius:8px;font-size:12px}
+#lobbyView .gear-empty button{margin-left:6px}
+.moonsea #lobbyView :is(.gear-keyline,.gear-browse-count,.gear-item-info){color:#b7d5e8}
+.moonsea #lobbyView .gear-card-actions strong{color:#f6d6a0}
+.moonsea #lobbyView .gear-chip{background:#203e59;color:#dff4ff}
+.moonsea #lobbyView .gear-filter-row button[aria-pressed=true]{background:#1b7585;color:#fff}
+@media(max-width:530px){#lobbyView .gear-browse-grid{grid-template-columns:minmax(0,1fr)}}
+#lobbyView.sea-lobby .eclipse-weapon-card #weaponWearEclipse{background:#41314e!important;color:#ffe4b7!important;border-color:#d4a572!important;box-shadow:none}
+#lobbyView.sea-lobby .eclipse-weapon-card #weaponWearEclipse[aria-pressed=true]{background:#264c57!important;border-color:#8bbdc4!important;color:#d6fcff!important}
+
+#lobbyView .gear-search-row{display:flex;gap:6px;min-width:0}
+#lobbyView .gear-search-row input{flex:1;font-size:16px}
+#lobbyView .gear-search-row select{min-width:92px;max-width:42%;font-size:12px;background:#f5fdff;color:#1b435a;border:1px solid #8fb2c2;border-radius:7px}
+#lobbyView .gear-skin-row{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:5px 6px;color:#7a4d39;background:#fcf2dd;border:1px solid #cdb68199;border-radius:7px;font-size:12px}
+#lobbyView .gear-skin-row .btn{min-height:35px;margin:0}
+.moonsea #lobbyView .gear-skin-row{color:#f5dca9;background:#302b46}
+.moonsea #lobbyView :is(.gear-filter-row select,.gear-filter-row button[aria-pressed=false],.gear-search-row input,.gear-search-row select){color:#e2f6ff;background:#142b43;border-color:#648aa1}

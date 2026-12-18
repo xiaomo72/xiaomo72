@@ -3877,3 +3877,9 @@ body.compact-landscape #lobbyView .trial-copy{flex-flow:row wrap;align-items:cen
 .moonsea #resultModal .result-value{color:#ffdc9c}
 .moonsea #resultModal .result-reason{color:#d0e0f4}
 .moonsea #resultModalActions{background:#1b2c46;border-color:#517193}
+
+/* 同站平台返回键：跟账号工具同排，窄屏自然换行。 */
+#lobbyView #hubReturnLink {display:inline-flex;align-items:center;gap:4px;white-space:nowrap;text-decoration:none;min-height:32px;font-weight:800}
+#lobbyView #hubReturnLink[hidden] {display:none}
+#lobbyView #hubReturnLink:focus-visible {outline:2px solid #64f4df;outline-offset:2px}
+.moonsea #lobbyView #hubReturnLink {color:var(--foam);background:#22385b;border-color:#496f90;box-shadow:0 2px #091632}

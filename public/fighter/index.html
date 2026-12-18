@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'sha256-AEkA7PRE/ojKDAbRIhjZq5iu8KcGQ+fq0UzFYsk1TMs=' 'sha256-nrN+ahq7KIP9uR1uqtl+9UJWV+Hhyr5+VmgvZwjapls=' 'sha256-RszGGOqUf7E/zotgYekWPn+14jBMQtmBkKZWjnUHPrY=';style-src 'unsafe-inline';img-src data: blob:;media-src data: blob:;connect-src 'none';object-src 'none';base-uri 'none';form-action 'none'"><meta name="jingyuan-fighter-release" content="balance-r20261218">
+<head><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'sha256-3koYq+IWhI+vPl36TAA5uLEoiBPq5ufLav45aO8nqg8=' 'sha256-nrN+ahq7KIP9uR1uqtl+9UJWV+Hhyr5+VmgvZwjapls=' 'sha256-RszGGOqUf7E/zotgYekWPn+14jBMQtmBkKZWjnUHPrY=';style-src 'unsafe-inline';img-src data: blob:;media-src data: blob:;connect-src 'none';object-src 'none';base-uri 'none';form-action 'none'"><meta name="jingyuan-fighter-release" content="balance-scroll-r20261218">
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<meta name="whale-fighter-release" content="balance-r20261218"><title>鲸渊2026</title>
+<meta name="whale-fighter-release" content="balance-scroll-r20261218"><title>鲸渊2026</title>
 <meta name="theme-color" content="#070d1d" />
 <style>
 :root {
@@ -668,7 +668,17 @@ body.wf-landscape .hero-pick-card canvas,body.virtual-landscape .hero-pick-card 
 .hero-pick-card .h-title{font-size:13px;color:#fde68a}
 .hero-pick-card .h-style{font-size:12.5px;line-height:1.45;color:#e8f1ff}
 .hero-pick-card .h-stats{font-size:12px;color:#fff}
-.roster-hint{font-size:13px;color:#dbeafe;font-weight:800}
+.roster-hint{font-size:13px;color:#dbeafe;font-weight:800;margin:0}
+.roster-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 8px}
+.roster-nav .wf-btn{width:36px;min-height:32px;justify-content:center;font-size:21px;line-height:1;padding:4px;box-shadow:none}
+.roster-nav button:disabled{opacity:.35;cursor:default}
+.roster-mouse-hint{display:none}
+#rosterGrid.roster-dragging{scroll-snap-type:none!important;scroll-behavior:auto!important;cursor:grabbing}
+#rosterGrid.roster-dragging *{cursor:grabbing!important}
+@media (hover:hover) and (pointer:fine){
+#rosterGrid{cursor:grab;scroll-snap-type:none}
+.roster-mouse-hint{display:inline}.roster-touch-hint{display:none}
+}
 .mode-card small,.diff-card small{font-size:12px;color:#d7e3f8;line-height:1.45}
 .mode-card strong,.diff-card strong{color:#fff}
 .wf-sec-title{color:#fef08a;font-size:15px;flex-wrap:wrap}
@@ -1512,8 +1522,12 @@ body.wf-landscape.in-battle #trainDataReadout{max-height:54px}
 </div>
 </div>
 <button type="button" class="wf-btn wf-btn-ghost" id="btnFindWenchun" style="margin:0 0 5px;color:#ffe3a0">新角色 · 问春 ↗</button>
-<div class="roster-grid" id="rosterGrid" aria-label="人物选择，左右滑动"></div>
-<div class="roster-hint">◀ 左右滑动看四位英雄 · 点卡片选人 ▶</div>
+<div class="roster-grid" id="rosterGrid" tabindex="0" aria-label="选择出战英雄"></div>
+<div class="roster-nav" aria-label="浏览英雄">
+<button type="button" class="wf-btn wf-btn-ghost" id="rosterPrev" aria-label="上一张英雄卡" aria-controls="rosterGrid">‹</button>
+<span class="roster-hint"><span class="roster-touch-hint">左右滑动</span><span class="roster-mouse-hint">鼠标拖动 / 滚轮</span><span> · 点卡片选人</span></span>
+<button type="button" class="wf-btn wf-btn-ghost" id="rosterNext" aria-label="下一张英雄卡" aria-controls="rosterGrid">›</button>
+</div>
 <div class="team-preview">
 <div class="team-slot-list" id="p1Preview"></div>
 <div class="vs-badge">VS</div>
@@ -1679,7 +1693,11 @@ P2：方向键 + <code>1</code>轻 <code>2</code>重 <code>4</code>必杀 <code>
 <div class="wf-modal" style="max-width:520px;">
 <div class="wf-sec-title"><span>新手教学 · 30 秒上手</span>
 <button type="button" class="wf-btn wf-btn-rose" id="btnCloseTutorial">跳过</button></div>
-<div id="tutorialBody" style="color:#e2e8f0;font-size:14.5px;line-height:1.9;min-height:132px"></div>
+<div class="opt-row" role="group" aria-label="教学设备" style="margin:8px 0">
+<button type="button" id="tutKeyboard" class="wf-btn" aria-pressed="false">电脑键盘</button>
+<button type="button" id="tutTouch" class="wf-btn" aria-pressed="false">手机触屏</button>
+</div>
+<div id="tutorialBody" aria-live="polite" style="color:#e2e8f0;font-size:14.5px;line-height:1.8;min-height:116px"></div>
 <div class="opt-row" style="justify-content:space-between;margin-top:8px;">
 <button type="button" class="wf-btn" id="btnTutPrev">上一步</button>
 <span id="tutorialStep" style="color:#93c5fd;font-weight:800"></span>
@@ -8296,7 +8314,7 @@ $('pickSideP2').disabled = false;
 }
 $('pickSideP1').classList.toggle('active', pickSide === 1);
 $('pickSideP2').classList.toggle('active', pickSide === 2);
-$('pickTitle').textContent = `选择出战英雄（${format === '3v3' ? '左右滑动 · 按顺序选 3 人' : '左右滑动 · 点选 1 人'}）`;
+$('pickTitle').textContent = `选择出战英雄（${format === '3v3' ? '按顺序选 3 人' : '点选 1 人'}）`;
 // 四位英雄卡片（保留横向滑动位置，选人不跳回开头）
 const rosterScroll = $('rosterGrid').scrollLeft || 0;
 const rosterJump=$('btnFindWenchun'); if(rosterJump)rosterJump.onclick=()=>{
@@ -9291,20 +9309,73 @@ if (modal) modal.onclick = (e) => { if (e.target === modal) closeSettings(); };
 // 自定义按钮入口在设置面板内，点击先关面板再进编辑
 const cp = $('btnCustomPad');
 if (cp) { const old = cp.onclick; cp.onclick = (e) => { closeSettings(); if (old) old(e); }; }
-// 选人一列滑动：滚轮横移 + 拖动后防误点
+// 选人栏：原生触屏，桌面拖拽、滚轮、方向键与按钮。
 const roster = $('rosterGrid');
 if (roster) {
-roster.addEventListener('wheel', (e) => {
-if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { roster.scrollLeft += e.deltaY; e.preventDefault(); }
-}, { passive: false });
-let downX = 0, downY = 0, dragged = false;
-roster.addEventListener('pointerdown', (e) => { downX = e.clientX; downY = e.clientY; dragged = false; }, { passive: true });
-roster.addEventListener('pointermove', (e) => {
-if (Math.abs(e.clientX - downX) > 12 && Math.abs(e.clientX - downX) > Math.abs(e.clientY - downY)) dragged = true;
-}, { passive: true });
-roster.addEventListener('click', (e) => {
-if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = false; }
-}, true);
+const prev=$('rosterPrev'), next=$('rosterNext');
+const maxScroll=()=>Math.max(0,roster.scrollWidth-roster.clientWidth);
+const refresh=()=>{
+prev.disabled=roster.scrollLeft<=1;
+next.disabled=roster.scrollLeft>=maxScroll()-1;
+};
+const step=(dir)=>{
+const list=[...roster.querySelectorAll('[data-hero]')];
+const stride=list.length>1?list[1].offsetLeft-list[0].offsetLeft:160;
+roster.scrollBy({left:stride*dir,behavior:REDUCED_MOTION?'instant':'smooth'});
+};
+prev.onclick=()=>step(-1);next.onclick=()=>step(1);
+roster.addEventListener('scroll',refresh,{passive:true});
+if(typeof ResizeObserver!=='undefined')new ResizeObserver(refresh).observe(roster);
+new MutationObserver(refresh).observe(roster,{childList:true});
+refresh();
+roster.addEventListener('wheel',(e)=>{
+if(e.ctrlKey||e.metaKey||e.shiftKey||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;
+const unit=e.deltaMode===1?18:e.deltaMode===2?roster.clientWidth:1;
+const at=roster.scrollLeft, dest=Math.max(0,Math.min(maxScroll(),at+e.deltaY*unit));
+if(Math.abs(dest-at)<1)return;
+e.preventDefault();roster.scrollLeft=dest;
+},{passive:false});
+let drag=null, suppressUntil=0;
+roster.addEventListener('pointerdown',(e)=>{
+if(e.pointerType!=='mouse'||e.button!==0||!e.isPrimary)return;
+suppressUntil=0;
+drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:roster.scrollLeft,active:false};
+},{passive:true});
+window.addEventListener('pointermove',(e)=>{
+if(!drag||drag.id!==e.pointerId)return;
+const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+if(!drag.active){
+if(Math.abs(dy)>8&&Math.abs(dy)>Math.abs(dx)){drag=null;return;}
+if(Math.abs(dx)<7||maxScroll()<=1)return;
+drag.active=true;roster.classList.add('roster-dragging');
+try{roster.setPointerCapture(e.pointerId);}catch{}
+}
+roster.scrollLeft=drag.left-dx;
+e.preventDefault();
+},{passive:false});
+const stop=(e)=>{
+if(!drag||(e&&e.pointerId!==drag.id))return;
+const moved=drag.active;drag=null;
+if(moved){suppressUntil=performance.now()+300;roster.classList.remove('roster-dragging');}
+};
+window.addEventListener('pointerup',stop);
+window.addEventListener('pointercancel',stop);
+roster.addEventListener('lostpointercapture',stop);
+window.addEventListener('blur',()=>stop());
+roster.addEventListener('dragstart',e=>e.preventDefault());
+roster.addEventListener('click',(e)=>{
+if(e.detail>0&&performance.now()<suppressUntil){e.preventDefault();e.stopPropagation();}
+},true);
+roster.addEventListener('keydown',(e)=>{
+const dir=e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0;
+if(!dir||e.altKey||e.ctrlKey||e.metaKey)return;
+e.preventDefault();e.stopPropagation();
+const cards=[...roster.querySelectorAll('[data-hero]')];
+const at=cards.indexOf(document.activeElement);
+if(at<0){step(dir);return;}
+const card=cards[at+dir];
+if(card){card.focus({preventScroll:true});card.scrollIntoView({block:'nearest',inline:'nearest'});}
+});
 }
 // 角色平滑展示：rAF 交叉淡化+呼吸浮动+主题粒子+选中展示序列+滑动视差缩放
 if (!rosterAnimTimer) {
@@ -9467,21 +9538,36 @@ if (!match) return;
 match.p1.hp = Math.max(1, Math.round(match.p1.maxHp * 0.15));
 };
 // ---------- 新手教学（首次自动弹，可跳过可重看） ----------
-const TUT_STEPS = [
-'① <b>移动与防御</b>：摇杆/方向键移动；被打时<b>拉住后方向</b>就是防御，下段攻击要蹲防（后+下）。',
-'② <b>轻 / 重 / 必杀</b>：轻快、重痛、必杀配合方向出不同招（中立/前/后+必杀）。命中后连按可接连段，出现 CANCEL 时能取消。',
-'③ <b>滚与吹飞</b>：滚有无敌帧能穿招；CD 吹飞把人打飞撞墙；贴身前+重是投技，能抓防御的人。',
-'④ <b>气条</b>：1 格气放超杀，2 格气爆气（BC）强化；防御中耗 1 格气按 CD 可吹飞反击（GC）。',
-'⑤ <b>练习场</b>：选练习模式可调木桩站立/格挡/跳跃/反击/随机防御，还有连段数据面板。祝玩得开心！',
-];
-let tutIdx = 0;
+const TUT_STEPS = {
+keyboard:[
+'<b>移动和防御</b><br>A / D 左右移动，W 跳，S 蹲。防御时按住远离对手的方向；挡下段要同时按 S。',
+'<b>出招和超杀</b><br>J 轻击，K 重击，U 必杀（配合前、后方向有不同招），L 回避。I 吹飞，O 爆气，H 或空格放超杀。<br>普通超杀 1 格气。MAX 超杀可直接花 2 格，或先花 1 格爆气，再用 1 格释放。',
+'<b>去练习场试一招</b><br>选「招式练习场」，再选英雄开始；战斗菜单里可调整木桩或展开连段数据。电脑双人时，P2 用方向键移动，小键盘 1 / 2 / 4 出招，3 回避，5 吹飞，6 爆气，0 超杀。'
+],
+touch:[
+'<b>移动和防御</b><br>用左侧摇杆移动；上推跳，下拉蹲。防御时把摇杆拉向远离对手的一侧，挡下段要往斜后下拉。',
+'<b>认一下右侧按键</b><br>A 轻击，B 重击，S 必杀（配合前、后方向有不同招）。「滚」回避，「CD」吹飞，「BC」花 1 格气爆气。<br>星形「超杀」用 1 格气；有 2 格可直接放 MAX 超杀。',
+'<b>去练习场试一招</b><br>选「招式练习场」，再选英雄开始；战斗菜单里可以换木桩动作、看连段数据，也能调整触控按钮的位置和大小。'
+]};
+let tutIdx=0,tutDevice='keyboard',chosenTutDevice=null;
 function showTut() {
-$('tutorialBody').innerHTML = TUT_STEPS[tutIdx];
-$('tutorialStep').textContent = (tutIdx + 1) + ' / ' + TUT_STEPS.length;
-$('btnTutNext').textContent = tutIdx === TUT_STEPS.length - 1 ? '开始玩' : '下一步';
-$('btnTutPrev').disabled = tutIdx === 0;
+const steps=TUT_STEPS[tutDevice];
+$('tutorialBody').innerHTML=steps[tutIdx];
+$('tutorialStep').textContent=(tutIdx+1)+' / '+steps.length;
+$('btnTutNext').textContent=tutIdx===steps.length-1?'完成':'下一步';
+$('btnTutPrev').disabled=tutIdx===0;
+for(const [id,device] of [['tutKeyboard','keyboard'],['tutTouch','touch']]){
+const button=$(id), active=tutDevice===device;
+button.classList.toggle('active',active);
+button.setAttribute('aria-pressed',String(active));
 }
-function openTutorial() { tutIdx = 0; showTut(); $('tutorialModal').classList.remove('hidden'); const b = $('btnTutNext'); if (b) b.focus(); }
+}
+function openTutorial(){
+tutIdx=0;tutDevice=chosenTutDevice||(matchMedia('(pointer:coarse)').matches?'touch':'keyboard');
+showTut();$('tutorialModal').classList.remove('hidden');$('btnTutNext').focus();
+}
+$('tutKeyboard').onclick=()=>{chosenTutDevice=tutDevice='keyboard';showTut();};
+$('tutTouch').onclick=()=>{chosenTutDevice=tutDevice='touch';showTut();};
 function closeTutorial() {
 $('tutorialModal').classList.add('hidden');
 try { localStorage.setItem('jy2077_tutorial_done', '1'); } catch (e) {}
@@ -9489,7 +9575,7 @@ try { localStorage.setItem('jy2077_tutorial_done', '1'); } catch (e) {}
 $('btnTutorial').onclick = openTutorial;
 $('btnCloseTutorial').onclick = closeTutorial;
 $('btnTutPrev').onclick = () => { if (tutIdx > 0) { tutIdx--; showTut(); } };
-$('btnTutNext').onclick = () => { if (tutIdx < TUT_STEPS.length - 1) { tutIdx++; showTut(); } else closeTutorial(); };
+$('btnTutNext').onclick = () => { if (tutIdx < TUT_STEPS[tutDevice].length - 1) { tutIdx++; showTut(); } else closeTutorial(); };
 try { if (!localStorage.getItem('jy2077_tutorial_done')) setTimeout(() => { if (!match && !$('menuView').classList.contains('hidden') && !document.querySelector('.wf-modal-bg:not(.hidden)')) openTutorial(); }, 600); } catch (e) {} // 已开局/已开弹窗则不打断，下次再弹
 // ---------- 弹窗 Esc / 焦点陷阱（统一） ----------
 document.addEventListener('keydown', (e) => {

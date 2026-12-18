@@ -1,3 +1,5 @@
 .bundle-check.js
 node_modules/
 .DS_Store
+
+public/hub/account-bridge.html

@@ -5,6 +5,14 @@
  let api, readyAccount='',busy=false,mode='login';
  const nameInput=$('auth-name'),passInput=$('auth-password'), login=$('login'), library=$('library');
  const confirmInput=$('auth-confirm'), starter=$('auth-starter'), loginTab=$('auth-tab-login'),registerTab=$('auth-tab-register');
+ const hallKey='whale_hub_ready_v1';
+ let picker=false;
+ const plainVisit=!location.search && (!location.hash||location.hash==='#games');
+ const fromGame=plainVisit && (location.hash==='#games'||[location.origin+'/',location.origin+'/fighter/',location.origin+'/chaota/'].includes(document.referrer.split('?')[0]));
+ function remember(name){
+  try{if(name)sessionStorage.setItem(hallKey,name);else sessionStorage.removeItem(hallKey);}catch{}
+ }
+ function lastHall(){try{return sessionStorage.getItem(hallKey)||'';}catch{return '';}}
  const pendingKey='whale_hub_discord_pending_v1';
  const originalQuery=new URLSearchParams(location.search);
  let callback=null;
@@ -137,7 +145,7 @@
   message.textContent='';
   paintDiscord(api?.status()||{username:'',available:false});
  }
- const initialTimeout=setTimeout(()=>{if(!api)message.textContent='暂时打不开账号服务，可先用原入口。';},12000);
+ const initialTimeout=setTimeout(()=>{if(!api&&picker){picker=false;flip(false);}if(!api)message.textContent='暂时打不开账号服务，可先用原入口。';},12000);
  submit.disabled=true;
  function update(s){
   const found=!!s.username;
@@ -152,10 +160,12 @@
   $('account-open').disabled=busy||!s.available;
   $('account-name').textContent=s.username;
   paintDiscord(s);
+  if(picker){action.disabled=busy;$('account-open').disabled=busy;return;}
   action.disabled=busy||!s.available||s.username!==readyAccount||!readyAccount;
   $('session-label').textContent=found?'已识别 '+s.username:'';
  }
  function flip(inGameHall){
+  if(!picker)remember(inGameHall?readyAccount:'');
   login.hidden=inGameHall; library.hidden=!inGameHall;
   if(!inGameHall)readyAccount='';
   (inGameHall?$('library-title'):$('login-title')).focus({preventScroll:true});
@@ -191,29 +201,49 @@
   clearTimeout(initialTimeout);
   if(!api.status().available)message.textContent='此页面未连接正式账号，或账号连接已变化。请使用原入口。';
   if(api.status().username && mode==='register')setMode('login');
-  update(api.status());void refreshDiscord();void finishDiscord();
+  const s=api.status();
+  if(!callback&&plainVisit&&!busy&&!readyAccount){
+   if(s.available&&s.username&&s.username===lastHall()){
+    picker=false;readyAccount=s.username;flip(true);
+   }else{
+    if(!s.username||s.username!==lastHall())remember('');
+    if(fromGame){picker=true;flip(true);}else if(picker){picker=false;flip(false);}
+   }
+  }
+  update(s);void refreshDiscord();void finishDiscord();
  }
  loginTab.addEventListener('click',()=>setMode('login'));
  registerTab.addEventListener('click',()=>setMode('register'));
  setMode(new URLSearchParams(location.search).get('mode'));
+ if(fromGame||(plainVisit&&lastHall())){
+  picker=true;flip(true);action.disabled=true;$('account-open').disabled=true;
+ }
  frame.addEventListener('load',load);
  load();
  form.addEventListener('submit',e=>{e.preventDefault();if(!submit.disabled)void apply(mode);});
  resume.addEventListener('click',()=>void apply('resume'));
- $('account-open').addEventListener('click',()=>{account.showModal();void refreshDiscord();});
+ function showLogin(){picker=false;flip(false);update(api.status());}
+ $('account-open').addEventListener('click',()=>{if(picker)return showLogin();account.showModal();void refreshDiscord();});
  $('account-close').addEventListener('click',()=>account.close());
  $('signOut').addEventListener('click',()=>void apply('logout'));
  $('resume-logout').addEventListener('click',()=>{update(api.status());account.showModal();});
  action.addEventListener('click',()=>{
+  if(picker)return showLogin();
   const s=api?.status();
   if(!s?.available || s.username!==readyAccount || !readyAccount){
    flip(false);message.textContent='账号已变化，请刷新后重新核对。';return;
   }
   location.assign('/');
  });
+ window.addEventListener('pageshow',e=>{
+  if(e.persisted&&api&&readyAccount){
+   const s=api.status();
+   if(!s.available||s.username!==readyAccount){account.close();flip(false);update(s);}
+  }
+ });
  window.addEventListener('storage',e=>{
   if(e.key!=='whale_cloud_cfg_v1'||!api||busy)return;
-  const s=api.status();if(!s.available){if(account.open)account.close();flip(false);message.textContent='账号已在其他页面变化，请刷新后重试。';}
+  const s=api.status();if(!s.available){picker=false;if(account.open)account.close();flip(false);message.textContent='账号已在其他页面变化，请刷新后重试。';}
   update(s);
  });
 })();

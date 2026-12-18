@@ -226,7 +226,7 @@ function cabin(){modal('安全箱 · '+meta.bank+' 珍珠','<p>累计带回珍�
 function equip(j){meta.starter=j;close();render()}
 function title(){
  const h=heroes[sel];
- return `<div class="space"><button class="top" onclick="location.assign('/hub/')">‹ 平台</button><button class="top" onclick="cabin()">◈ 安全箱 · ${meta.bank}</button><div class="row">${tools()}</div></div>
+ return `<div class="space"><button class="top" onclick="location.assign('/hub/#games')">‹ 大厅</button><button class="top" onclick="cabin()">◈ 安全箱 · ${meta.bank}</button><div class="row">${tools()}</div></div>
  <div class="title"><strong>鲸 渊 行 动</strong><h1>潮塔回响</h1><span class="top">暗 海 童 话　·　二 十 一 层 潮 塔 · 约 20 分钟</span></div><div class="tower">${hero(sel)}</div>
  <div class="box stack"><div class="space"><h3>${h[0]}　<span class="hp">♥ ${h[1]}</span></h3>${btn(hard?'深渊'+['','Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ'][hard]+' ⇄':'普通难度 ⇄','hard=(hard+1)%6;render()','mini')}</div>
  <div class="choose">${heroes.map((v,i)=>btn(hero(i)+v[0],'sel='+i+';render()',i===sel?'on':'',false,'data-long="hero:'+i+'"')).join('')}</div>
@@ -243,7 +243,7 @@ function start(seed,daily){close();home=false;let h=heroes[sel];rngState=(seed??
  else if(g.blessGod===1){[880,1174,1568,2093].forEach((f,i)=>tone(f,f*1.4,.22,i*.11))}
  else{[392,494,587,784].forEach((f,i)=>tone(f,f*1.01,1.1,i*.16))}
  render()}
-function header(){return `<div class="space tools"><button onclick="home=true;render()">‹ 大厅</button><strong class="hp">♥ ${g.hp}/${g.max}</strong><b>● ${g.gold}</b><span>◈ ${g.pearl}</span>${btn('牌组 '+g.deck.length,'deck()')}${btn('补给 '+g.pot.length+'/2','potPanel()')}${btn('？','help()')}</div><div class="space"><span class="tag">第 ${g.floor} 层 · ${zones[act()]}</span>${btn('遗物 '+g.rel.length+'　›','relicPanel()','mini')}</div>`}
+function header(){return `<div class="space tools"><button onclick="home=true;render()">‹ 首页</button><strong class="hp">♥ ${g.hp}/${g.max}</strong><b>● ${g.gold}</b><span>◈ ${g.pearl}</span>${btn('牌组 '+g.deck.length,'deck()')}${btn('补给 '+g.pot.length+'/2','potPanel()')}${btn('？','help()')}</div><div class="space"><span class="tag">第 ${g.floor} 层 · ${zones[act()]}</span>${btn('遗物 '+g.rel.length+'　›','relicPanel()','mini')}</div>`}
 function relicPanel(){modal('本局遗物',g.rel.map(relicLine).join('')||'<p>击败精英、开启沉箱或在商船购买遗物。</p>')}
 function relicLine(i){let [n,a,d]=relics[i];return '<div class="row" data-long="relic:'+i+'">'+icon([4,2,21,12,14,11,22,17,23,0,18,16,2,8,11,12,9,13,6,11,1,22][i]??4)+'<div class="fill"><b>'+n+'</b><p>'+mark(d)+'</p></div></div>'}
 function newRel(){return pick(seq(16).filter(i=>!has(i)))??-1}
@@ -632,7 +632,7 @@ function scene(){
  case 'bossRelic':title='守关者的馈赠';pic=22;body='<p>三选一 Boss 遗物，强力但各有代价。</p>'+g.bossOffer.map((ri,i)=>relicLine(ri)+btn('选择「'+relics[ri][0]+'」','pickBoss('+i+')','teal')).join('');break;
  case 'box':title='失落的沉箱';body=(g.loot<0?loot:relicLine(g.loot))+(g.tide===2?'<p>退潮露出沉船残骸，额外 +20 金币。</p>':'')+btn('收下宝物','boxOpen()','cta');break;
  case 'port':title='撤离信标';pic=10;body='<p>携带 <b>'+g.pearl+' 颗珍珠</b>。如果继续，战败时只能保住 '+Math.floor(g.pearl/4)+' 颗。</p>'+btn('继续登塔 · 回复 20% 生命','next()','cta')+btn('携带全部珍珠撤离',"finish('撤离')",'teal');break;
- case 'end':title={战败:'沉入深海',登顶:'潮塔登顶',撤离:'平安返航'}[g.result];pic=g.result==='登顶'?103:13;body='<p>'+heroes[g.hero][0]+' · '+(g.hard?'深渊'+['','Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ'][g.hard]:'普通')+(g.daily?' · 每日挑战':'')+' · 第 '+g.floor+' 层</p><p>胜利 '+g.wins+' 场　复奏 '+g.echoes+' 次</p><b>评分 '+g.score+' · '+g.rank+' 级</b>'+(g.newAch&&g.newAch.length?'<p>🏆 新成就：'+g.newAch.join('、')+'</p>':'')+'<br><b>带回 '+g.bank+' 颗珍珠 · 累计 '+meta.bank+'</b>'+btn('再来一局','start()','cta')+btn('返回大厅','home=true;render()');break
+ case 'end':title={战败:'沉入深海',登顶:'潮塔登顶',撤离:'平安返航'}[g.result];pic=g.result==='登顶'?103:13;body='<p>'+heroes[g.hero][0]+' · '+(g.hard?'深渊'+['','Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ'][g.hard]:'普通')+(g.daily?' · 每日挑战':'')+' · 第 '+g.floor+' 层</p><p>胜利 '+g.wins+' 场　复奏 '+g.echoes+' 次</p><b>评分 '+g.score+' · '+g.rank+' 级</b>'+(g.newAch&&g.newAch.length?'<p>🏆 新成就：'+g.newAch.join('、')+'</p>':'')+'<br><b>带回 '+g.bank+' 颗珍珠 · 累计 '+meta.bank+'</b>'+btn('再来一局','start()','cta')+btn('潮塔首页','home=true;render()')+btn('返回大厅',"location.assign('/hub/#games')");break
  }
  return '<div class="box stack center solo pop">'+(pic>=100?'<img class="storyImg" src="'+STORYIMG[pic-100]+'">':icon(({19:11,18:21,17:19,7:12,27:24,10:9,28:2,13:4})[pic]??pic).replace('piece','piece big'))+'<h2>'+title+'</h2>'+body+'</div>'
 }

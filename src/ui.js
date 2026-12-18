@@ -4220,7 +4220,22 @@ const App = (() => {
     dlg.showModal();
   }
 
+  function canReturnToHub() {
+    if (localCloudBusy() || Cloud.getSession().syncing) {
+      showToast('正在处理存档或结算，请稍候再返回。','info');return false;
+    }
+    if (DuoQueue.busy() || Net.getStatus().inRoom) {
+      showToast('请先退出联机房间或取消匹配，再返回鲸渊。','info');return false;
+    }
+    if (localSyncConflict || localSyncDirty)
+      return confirm('本机还有未同步的进度。返回不会上传或替换云档；下次进入前请先核对两份进度。现在返回吗？');
+    return true;
+  }
+
   function init() {
+    const hubReturn=$('hubReturnLink');
+    if(hubReturn && window===window.top &&
+      (location.origin==='https://xiaomo72.cc.cd'||location.hostname==='127.0.0.1'))hubReturn.hidden=false;
     bindEclipse();
     Music.init();
     trial=createGuestTrial();
@@ -4865,6 +4880,7 @@ const App = (() => {
     resetSelectedHudBtn,
     normalizeHudLayout,
     testCloudApi,
+    canReturnToHub,
     openAccount,
     cloudRegister,
     cloudLogin,

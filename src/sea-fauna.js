@@ -144,6 +144,126 @@ const SeaFauna=(()=>{
   }
   sync();
  }
- addEventListener('DOMContentLoaded',init);
+ // Small marine encounters in the mast, on both margins and along the seabed.
+ // The combat art is rendered without health bars, attacks or simulation.
+ function marginAquarium(){
+  const lobby=$('#lobbyView'),nodes=['#oceanTopLife','#oceanSideLife','#oceanFloorLife'].map(sel=>$(sel)).filter(Boolean);
+  if(!lobby||!nodes.length)return;
+  const areas=nodes.map(n=>({n,g:n.getContext('2d'),w:0,h:0,d:1,visible:true}));
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+  const phase=(t,len,shift=0)=>((t+shift)%len)/len;
+  function creature(g,kind,x,y,scale,t,dir=1,angle=0){
+   const def=ENEMY_TYPES[kind];
+   if(!def)return;
+   g.save();g.translate(x,y);g.scale(scale*dir,scale);
+   Art.drawEnemy(g,{typeId:kind,x:0,y:0,radius:def.radius,angle,seed:.8,ambient:true,isBoss:kind==='boss',hp:def.hp,maxHp:def.hp},t);
+   g.restore();
+  }
+  function header(g,w,h,t,dark){
+   const color=dark?'#a7b4ff':'#7bf8de';
+   g.globalAlpha=.68;
+   for(let i=0;i<9;i++){
+    const x=(i*49+w*.08+t*(11+i%3)*2.1)%(w+50)-25;
+    const y=5+(i%3)*5+Math.sin(t*1.8+i)*2;
+    paintFish(g,x,y,i%3===0?.49:.37,t+i,dark?(i%3?'silver':'lantern'):(i%3?'silver':'clown'));
+   }
+   g.globalAlpha=.67;
+   const progress=phase(t,24,8);
+   ray(g,w+36-(w+72)*progress,Math.min(h-10,18)+4*Math.sin(t*.9),.46,t,-1);
+   for(let i=0;i<10;i++){
+    const x=(30+i*99+t*3)%w,y=h-3-phase(t,5,i*.47)*(h-2);
+    arc(g,x,y,1.3+i%3*.6,color,.6);
+   }
+  }
+  function margins(g,w,h,t,dark){
+   const f=w<480?12:w<900?17:29;
+   const glow=dark?'#c4d3ff':'#f2ffff';
+   const small=w<480?.43:.62,water=dark?'#7188cb':'#3d9c98';
+   const emerging=phase(t,26,4);
+   g.globalAlpha=dark?.29:.23;
+   creature(g,'boss',w+91-(w+182)*emerging,h*.64+24*Math.sin(t*.58),1.09,t,-1,-.12);
+   g.globalAlpha=.80;
+   for(const sign of [1,-1]){
+    const x=sign===1?f*.52:w-f*.52;
+    for(let i=0;i<7;i++){
+     const y=h-phase(t,12,i*1.7+(sign<0?3:0))*(h+12);
+     arc(g,x+Math.sin(t+i)*f*.28,y,1.15+i%3*.75,glow,.8);
+    }
+    const y=90+(h-165)*(1-phase(t,19,sign<0?9:3));
+    jelly(g,x+Math.sin(t*.64)*f*.16,y,small,t);
+    for(let i=0;i<3;i++){
+     const yy=155+phase(t,16,sign<0?10:0)*(h-109)-i*17;
+     g.save();g.translate(x,yy);g.rotate(sign*Math.PI*.47);paintFish(g,0,0,small*.66,t+i,'lantern');g.restore();
+    }
+    g.globalAlpha=.55;
+    for(let i=0;i<4;i++){
+     const k=x+sign*(i-1)*f*.19;
+     p(g,`M${k} ${h}Q${k+sign*13+Math.sin(t*1.4+i)*7} ${h-26-i*6} ${k+sign*5} ${h-50-i*10}`,null,water,1.2+i*.2);
+    }
+    g.globalAlpha=.80;
+   }
+  }
+  function floor(g,w,h,t,dark){
+   g.globalAlpha=.66;
+   const x=-50+(w+100)*phase(t,23,8);
+   creature(g,'boss',x,h*.47+Math.sin(t*.85)*2.4,.33,t);
+   for(let i=0;i<4;i++)paintFish(g,x+45+i*18,h*.34+i%2*6,.48,t+i,dark?'lantern':'silver');
+   g.globalAlpha=.92;
+   for(let i=0;i<2;i++){
+    const x2=(i?w*.79:w*.25)+Math.sin(t*.88+i*3)*Math.min(w*.12,51);
+    creature(g,'crab',x2,h*.80,.27,t+i,Math.cos(t*.88+i*3)>0?1:-1);
+   }
+   g.globalAlpha=.73;
+   const y=h-4;
+   p(g,`M0 ${y}Q${w*.24} ${y-8} ${w*.49} ${y-2}T${w} ${y-3}`,null,dark?'#9e94c6':'#e6edc1',1.35);
+   for(let i=0;i<8;i++){
+    const x3=(i*93+w*.13)%w,tip=x3+Math.sin(t*1.3+i)*5;
+    p(g,`M${x3} ${h}Q${x3-5} ${h-13} ${tip} ${h-21}M${x3} ${h}Q${x3+9} ${h-12} ${x3+9} ${h-15}`,null,dark?'#7672ac':'#508b78',1.6);
+    arc(g,x3+5+Math.sin(t+i)*2,h-phase(t,5,i*.65)*(h-3),1.5,dark?'#b6ccff':'#edffff',.7);
+   }
+  }
+  let job=0,frame=0;
+  const stillMode=()=>reduce.matches||document.body.classList.contains('perf-low');
+  const active=()=>!document.hidden&&!lobby.classList.contains('hidden')&&!lobby.classList.contains('museum-active')&&
+    !$('#settingsDialog')?.open&&!$('#heroPickModal:not(.hidden)');
+  const painters=[header,margins,floor];
+  function drawAll(t){
+   areas.forEach((area,i)=>{
+    const {n,g}=area;if(!g||!area.visible)return;
+    const w=n.clientWidth,h=n.clientHeight;
+    if(!w||!h)return;
+    const d=Math.min(1.35,devicePixelRatio||1,Math.sqrt(950000/(w*h)));
+    if(w!==area.w||h!==area.h||d!==area.d){
+     area.w=w;area.h=h;area.d=d;n.width=Math.max(1,Math.round(w*d));n.height=Math.max(1,Math.round(h*d));
+    }
+    g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);
+    g.save();painters[i](g,w,h,t,night());g.restore();
+   });
+  }
+  function next(){
+   job=0;if(!active()||stillMode()){sync();return;}
+   frame+=.056;drawAll(frame);
+   job=setTimeout(next,56);
+  }
+  function sync(){
+   if(!active()){clearTimeout(job);job=0;lobby.dataset.oceanMotion='paused';return;}
+   if(stillMode()){clearTimeout(job);job=0;drawAll(2.8);lobby.dataset.oceanMotion='still';return;}
+   lobby.dataset.oceanMotion='playing';
+   drawAll(frame);if(!job)job=setTimeout(next,56);
+  }
+  reduce.addEventListener?.('change',sync);
+  document.addEventListener('visibilitychange',sync);
+  window.addEventListener('pagehide',()=>{clearTimeout(job);job=0;});
+  const io=new IntersectionObserver(entries=>{
+   for(const e of entries){const a=areas.find(k=>k.n===e.target);if(a)a.visible=e.isIntersecting;}
+   sync();
+  });
+  const rs=new ResizeObserver(sync), mo=new MutationObserver(sync);
+  for(const area of areas){io.observe(area.n);rs.observe(area.n);}
+  for(const target of [lobby,document.body,document.documentElement,$('#settingsDialog'),$('#heroPickModal')])
+   if(target)mo.observe(target,{attributes:true,attributeFilter:['class','open']});
+  sync();
+ }
+ addEventListener('DOMContentLoaded',()=>{init();marginAquarium();});
  return {};
 })();

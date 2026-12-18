@@ -2060,7 +2060,7 @@ const Art = (() => {
     }
 
     // 血条（受伤或 Boss/精英 时显示）
-    if (!e.cast?.air && (e.hp < e.maxHp || e.isBoss || e.isElite)) {
+    if (!e.ambient && !e.cast?.air && (e.hp < e.maxHp || e.isBoss || e.isElite)) {
       const bw = e.isBoss ? 84 : e.isElite ? 56 : 38;
       const bh = e.isBoss ? 8 : 5.5;
       const by = e.typeId==='corn'?-46:-e.radius-16;

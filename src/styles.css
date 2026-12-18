@@ -3591,3 +3591,205 @@ body.compact-landscape #seaToggle span{display:none}
   .eclipse-banner strong{font-family:"Noto Serif CJK SC","Songti SC",SimSun,serif;font-size:clamp(33px,4vw,57px);line-height:1.2;margin:.13em 0 .25em;color:#ffe5b0;text-shadow:0 3px 13px #020716}
   .eclipse-banner em{display:inline-block;border:1px solid #cda566;padding:.34em .7em;border-radius:6px;background:#091426b8;color:#ffefcc;font-size:clamp(14px,1.4vw,18px)}
 }
+
+/* Room-ready panel and chat, sized for thumb input. */
+.room-ready-bar small,.room-chat-heading small{display:block;font-size:12px;font-weight:600;opacity:.78}
+.room-ready-actions{display:flex;flex-wrap:wrap;gap:6px}
+.peer-ready{color:#00735b;font-weight:850}
+.room-chat{border:1px solid #75b8ce;background:#f2fbff;border-radius:14px;padding:10px;min-width:0;color:#13354a}
+.room-chat-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px}
+#roomChatLog{height:130px;overflow:auto;overscroll-behavior:contain;margin:7px 0;padding:6px 8px;border-radius:8px;background:#e5f2fa;overflow-wrap:anywhere;line-height:1.55;font-size:13px}
+#roomChatLog>div{padding:.15em 0}
+#roomChatLog strong{color:#07597b}
+.room-chat-empty{opacity:.68}
+.room-chat-form{display:flex;gap:6px}
+.room-chat-form input{flex:1;min-width:0;min-height:42px;border:1px solid #78a9bf;border-radius:9px;padding:4px 8px;font-size:16px;background:#fff;color:#13354a}
+.room-chat-form button{flex:none}
+.moonsea .room-chat{background:#182d45;color:#e1f5ff;border-color:#526f8a}
+.moonsea #roomChatLog{background:#132439}
+.moonsea #roomChatLog strong{color:#8be8e1}
+
+/* Compact server-wide chat sits above activities, independent of room chat. */
+#worldChatBar{width:min(calc(100% - 18px),1180px);margin:6px auto;box-sizing:border-box;border:1px solid #76bccc;border-radius:12px;background:#ecfcff;color:#153e54;overflow:hidden}
+#worldChatBar summary{display:flex;align-items:center;gap:10px;padding:7px 11px;cursor:pointer;min-height:38px;list-style:none}
+#worldChatBar summary::-webkit-details-marker{display:none}
+#worldChatBar summary strong{white-space:nowrap;font-size:14px}
+#worldChatPreview{min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;opacity:.8}
+.world-chat-caret{font-size:18px}
+#worldChatBar[open] .world-chat-caret{transform:rotate(180deg)}
+.world-chat-body{padding:2px 10px 8px}
+#worldChatLog{height:clamp(65px,19vh,154px);overflow:auto;overscroll-behavior:contain;background:#dff3f9;border-radius:8px;margin-bottom:6px;padding:5px 8px;font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+#worldChatLog strong{color:#08647a}
+.world-chat-body>small{display:block;margin-top:5px;font-size:11px;opacity:.72}
+.moonsea #worldChatBar{background:#152c47;border-color:#426382;color:#def9ff}
+.moonsea #worldChatLog{background:#10233d}
+.moonsea #worldChatLog strong{color:#82e3d4}
+
+/* Command-deck layout: navigational hierarchy before decorative content. */
+#lobbyView .base-nav-shell{flex:none;min-width:0}
+#lobbyView .base-nav-shell .nav-tabs{position:static;display:grid;grid-template-columns:1.15fr repeat(4,minmax(0,1fr));gap:5px;padding:4px;background:#e7f8ff;border:1px solid #91c5d5;border-radius:12px}
+#lobbyView .base-nav-shell .tab-btn{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:42px;padding:4px 3px;white-space:nowrap;font-size:13px;border-radius:9px;box-shadow:none}
+#lobbyView .base-nav-shell .tab-btn [aria-hidden=true]{font-size:.9em}
+#lobbyView .base-subnav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:5px;margin-top:5px;background:#f1fbff;border:1px solid #92c5d5;border-radius:11px}
+#lobbyView .base-subnav[hidden],#lobbyView #stashItems>.loot-tile[hidden]{display:none!important}
+#coopTabBtn[data-rooms]:not([data-rooms=""])::after{content:attr(data-rooms);font-size:9px;color:#03475a;background:#9ff2e8;border-radius:12px;padding:2px 4px}
+#lobbyView .base-page-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 11px;margin:0 0 10px;border:1px solid #abd4e0;border-radius:12px;background:linear-gradient(110deg,#e2f8ff,#f7fcff)}
+.base-page-head h2{font-size:21px;margin:1px 0;line-height:1.05}
+.base-page-head small,.launch-kit small{display:block;font-size:11px;opacity:.77}
+.stash-totals{text-align:right;color:#124d64;font-variant-numeric:tabular-nums}
+#lobbyView .stash-searchbar{display:grid;grid-template-columns:minmax(0,1fr) max-content;align-items:center;gap:5px 7px}
+#lobbyView :is(.stash-searchbar input,.stash-searchbar select){width:100%;min-width:0;min-height:40px;padding:5px 8px;background:#fff;color:#173a52;border:1px solid #83b5c9;border-radius:9px;font-size:16px}
+#stashFilterCount{grid-column:1/-1;font-size:11px;color:#365c6d}
+#lobbyView .stash-tools{display:flex;flex-wrap:wrap;gap:7px;align-items:flex-start;margin:8px 0}
+.stash-tools details,.stash-accessory,.launch-extra{border:1px solid #94bbc9;border-radius:9px;background:#eefaff;min-width:0}
+#lobbyView :is(.stash-tools,.stash-accessory,.launch-extra) summary{cursor:pointer;padding:7px 9px;font-size:12px;font-weight:800}
+#lobbyView .stash-bulk{padding:5px;display:flex;flex-wrap:wrap;gap:5px}
+.stash-bulk small{flex:0 0 100%;font-size:11px;color:#456176}
+.stash-accessory{margin:0 0 9px}
+.stash-accessory .corn-shop{margin:0 5px 5px}
+.filter-empty{font-size:13px;text-align:center;padding:18px;color:#486878}
+.launch-kicker{display:block;color:#a1eaff;letter-spacing:.12em;font-size:11px}
+#lobbyView .launch-kit{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:5px;border:1px solid #b3d6df;background:#ecf9fd;border-radius:10px;padding:6px 8px;margin:8px 0}
+#lobbyView .launch-kit strong,#lobbyView .launch-kit small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lobbyView .launch-kit .btn{white-space:nowrap;min-width:47px}
+#lobbyView .expedition-picker{display:grid;gap:10px;margin-top:10px}
+.expedition-picker>div{min-width:0}
+#lobbyView .expedition-picker .section-h{margin:0 0 6px}
+#lobbyView .launch-extra{margin-top:9px}
+.launch-extra[open]{padding:0 5px 6px}
+#lobbyView .room-ready-bar{border:1px solid #91c5d5;padding:9px}
+#lobbyView .room-chat .room-chat-form,#lobbyView .world-chat-body .room-chat-form{margin:0}
+#lobbyView .world-chat-body>small{line-height:1.35}
+.moonsea #lobbyView :is(.base-subnav,.base-page-head,.stash-tools details,.stash-accessory,.launch-extra,.launch-kit){background:#172e48;border-color:#496582;color:#e0f4ff}
+.moonsea #lobbyView :is(.stash-totals,#stashFilterCount,.stash-bulk small,.filter-empty){color:#b8ddf2}
+.moonsea #lobbyView :is(.stash-searchbar input,.stash-searchbar select){background:#102741;color:#e4f8ff;border-color:#507997}
+@container (min-width:710px){
+  #lobbyView .expedition-picker{grid-template-columns:1fr 1fr;gap:13px}
+  #lobbyView .expedition-picker .map-grid{grid-template-columns:1fr}
+  #lobbyView .expedition-picker .diff-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:780px){
+  body:not(.compact-landscape) #lobbyView .main-col{order:-1}
+  body:not(.compact-landscape) #lobbyView .lobby-body{grid-template-columns:minmax(0,1fr);padding:5px 7px 13px}
+  body:not(.compact-landscape) #lobbyView .base-nav-shell{position:sticky;top:0;z-index:4;background:var(--bay-bg,#d6eff8);border-radius:12px}
+  body:not(.compact-landscape) #lobbyView .tide-launch{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;padding:8px}
+  body:not(.compact-landscape) #lobbyView .tide-launch .btn-deploy{font-size:13px;min-height:43px;min-width:0;padding:5px 9px;white-space:normal}
+  body:not(.compact-landscape) #lobbyView .tide-summary{font-size:14px}
+  body:not(.compact-landscape) #lobbyView .tide-return{font-size:10px}
+  body:not(.compact-landscape) #lobbyView .expedition-picker .map-grid{grid-template-columns:1fr}
+  body:not(.compact-landscape) #lobbyView .hero-col{overflow:visible}
+}
+@media(max-width:350px){
+  #lobbyView .base-nav-shell .tab-btn{font-size:11px}
+  #lobbyView .base-nav-shell .tab-btn span[aria-hidden=true]{display:none}
+}
+body.compact-landscape #lobbyView .base-nav-shell .tab-btn{min-height:35px;font-size:12px}
+@media (max-width:780px){
+  body:not(.compact-landscape) #lobbyView .lobby-body{display:flex;flex-direction:column;overflow-y:auto}
+  body:not(.compact-landscape) #lobbyView .lobby-body>:is(.main-col,.hero-col){flex:none;min-height:0;width:100%}
+  body:not(.compact-landscape) #lobbyView .main-col .tab-panel{height:auto;max-height:none;overflow:visible}
+  body:not(.compact-landscape) #lobbyView .base-nav-shell .nav-tabs{grid-template-columns:1.15fr repeat(4,minmax(0,1fr));position:static}
+  body:not(.compact-landscape) #lobbyView .tide-launch .btn-deploy{max-width:none;width:max-content;min-width:73px;white-space:nowrap}
+}
+body.compact-landscape #worldChatBar summary{min-height:32px;padding:4px 9px}
+body.compact-landscape #worldChatBar{margin-block:3px}
+body.compact-landscape #lobbyView .main-col:has(#tabPanel[data-page=deploy]) #lobbyBulletin{order:3}
+body.compact-landscape #lobbyView #coopReadyPreview{margin-block:3px;padding-block:3px}
+#lobbyView .tide-summary .launch-difficulty{color:#cef4ff;font-size:.88em;white-space:nowrap}
+@media(max-width:780px){
+  body:not(.compact-landscape) #lobbyView .top-stats button#eclipseMailButton{position:static;min-height:28px;font-size:11px;padding:3px 5px;white-space:nowrap}
+}
+
+/* Portrait returns the hero to the top while keeping the quick launch in view. */
+.hero-top-copy,.hero-top-actions{display:none}
+@media(max-width:780px){
+  body:not(.compact-landscape) #lobbyView .main-col{order:0}
+  body:not(.compact-landscape) #lobbyView.sea-lobby .hero-col{order:-1;gap:4px}
+  body:not(.compact-landscape) #lobbyView .hero-col .mascot-card{
+    display:grid;grid-template-columns:56px minmax(0,1fr) auto;grid-template-rows:min-content min-content;
+    align-items:center;gap:0 7px;min-height:65px;padding:3px 7px;
+  }
+  body:not(.compact-landscape) #lobbyView .hero-col #mascotStage{
+    width:54px;height:56px;grid-column:1;grid-row:1/3;z-index:1;
+  }
+  body:not(.compact-landscape) #lobbyView .hero-col .hero-top-copy{
+    display:block;grid-column:2;grid-row:1;min-width:0;z-index:1;color:var(--bay-ink);
+  }
+  .hero-top-copy small{display:block;font-size:10px;opacity:.76;line-height:1.1}
+  .hero-top-copy strong{display:block;font-size:15px;line-height:1.15}
+  body:not(.compact-landscape) #lobbyView .hero-col #mascotSpeech{
+    font-size:11px;padding:0;margin:0;background:none;border:0;box-shadow:none;color:inherit;grid-column:2;grid-row:2;
+    min-width:0;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;
+  }
+  body:not(.compact-landscape) #lobbyView .hero-col #mascotSpeech::before,
+  body:not(.compact-landscape) #lobbyView .hero-col #mascotSpeech::after{content:none}
+  body:not(.compact-landscape) #lobbyView .hero-col .hero-top-actions{
+    display:flex;gap:4px;grid-column:3;grid-row:1/3;z-index:1;
+  }
+  #lobbyView .hero-top-actions button{min-height:32px;white-space:nowrap;font-size:11px;padding:3px 6px}
+  body:not(.compact-landscape) #lobbyView #loadoutSummary:not(.mobile-kit-open){display:none}
+  body:not(.compact-landscape) #lobbyView [data-page=deploy]>.launch-kit{display:none}
+  body:not(.compact-landscape) #lobbyView .main-col:has(#tabPanel[data-page=deploy]) #lobbyBulletin{order:3}
+  body:not(.compact-landscape) #lobbyView .singerHome :is(.hero-top-copy,#mascotSpeech){color:#d3fff2}
+  .moonsea #lobbyView .hero-top-copy{color:#daf8ff}
+}
+@media(max-width:780px){
+  body:not(.compact-landscape) #lobbyView .hero-col .tide-habitat{z-index:-1;opacity:.54;pointer-events:none}
+  body:not(.compact-landscape) #lobbyView .hero-col .tide-school{opacity:.32}
+  body:not(.compact-landscape) #lobbyView .hero-col #mascotSpeech{z-index:1;color:#28526c}
+  .moonsea body:not(.compact-landscape) #lobbyView .hero-col #mascotSpeech{color:#c6e5f5}
+}
+
+@media(max-width:780px){
+  body:not(.compact-landscape) #lobbyView .hero-col .mascot-card{grid-template-columns:56px minmax(0,1fr);min-height:65px;padding:4px 9px;align-content:center}
+  body:not(.compact-landscape) #lobbyView .hero-col #mascotSpeech{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.4}
+  body:not(.compact-landscape) #lobbyView #loadoutSummary{display:none}
+}
+@media(max-width:780px){
+  body:not(.compact-landscape) #lobbyView:has(.event-rail:not([hidden])) .hero-col .mascot-card:not(.singerHome){min-height:66px}
+}
+@media(max-width:540px) and (max-height:700px){
+  #lobbyView .eclipse-banner{min-height:54px;padding:4px 9px;margin-bottom:6px;border-radius:11px}
+  #lobbyView .eclipse-banner>span{display:flex;flex-wrap:wrap;align-items:center;gap:3px 7px}
+  #lobbyView .eclipse-banner small{display:none}
+  #lobbyView .eclipse-banner strong{font-size:16px}
+  #lobbyView .eclipse-banner em{font-size:11px}
+}
+body.compact-landscape #lobbyView .eclipse-banner{aspect-ratio:auto;min-height:47px;padding:4px 9px;margin-bottom:5px;border-radius:10px}
+body.compact-landscape #lobbyView .eclipse-banner>span{display:flex;align-items:center;gap:5px 9px}
+body.compact-landscape #lobbyView .eclipse-banner small{display:none}
+body.compact-landscape #lobbyView .eclipse-banner strong{font-size:16px}
+body.compact-landscape #lobbyView .eclipse-banner em{font-size:11px}
+body.compact-landscape #lobbyView .main-col{gap:4px}
+body.compact-landscape #lobbyView .trial-strip{padding:2px 7px}
+body.compact-landscape #lobbyView .trial-strip button{min-height:29px}
+body.compact-landscape #lobbyView .trial-copy{flex-flow:row wrap;align-items:center;gap:2px 8px}
+@media(max-height:450px){
+  body.compact-landscape #lobbyView .base-nav-shell .tab-btn{min-height:32px}
+  body.compact-landscape #lobbyView .lobby-body{padding-top:4px}
+  body.compact-landscape #lobbyView .eclipse-banner{min-height:42px;margin-bottom:3px}
+}
+
+/* Living margins, under the cards; no pointer or keyboard targets. */
+.ocean-habitat{display:block;width:100%;height:100%;pointer-events:none!important;user-select:none}
+#oceanSideLife{position:absolute;inset:0;z-index:0}
+#lobbyView .topbar #oceanTopLife{position:absolute;inset:0;z-index:-1}
+#lobbyView > #worldChatBar{position:relative;z-index:2;flex:none}
+#lobbyView .ocean-floor-window{
+  height:44px;position:relative;isolation:isolate;overflow:hidden;flex:none;border-radius:13px 13px 6px 6px;
+  background:linear-gradient(180deg,#4b85931f,#44928b70 85%,#337c7f91);
+  box-shadow:inset 0 0 0 1px #73b4b75c;
+}
+#lobbyView .ocean-floor-window+.sea-shore{height:10px;margin-top:-2px}
+.moonsea #lobbyView .ocean-floor-window{background:linear-gradient(180deg,#2738522a,#4a507b8f 80%,#273351c7)}
+#lobbyView.museum-active :is(#oceanSideLife,#oceanTopLife){display:none}
+#dailyDungeon summary small{float:right;color:#176a77;font-size:11px}
+.moonsea #dailyDungeon summary small{color:#98ddeb}
+@media(min-width:1120px){#lobbyView .lobby-body{padding-inline:clamp(18px,2.3vw,34px)}}
+@media(max-width:780px){
+  body:not(.compact-landscape) #lobbyView .lobby-body{padding-inline:11px}
+  #lobbyView .ocean-floor-window{height:36px}
+}
+@media(max-height:450px){
+  body.compact-landscape #lobbyView .ocean-floor-window{height:31px}
+}

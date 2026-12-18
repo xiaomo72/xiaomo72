@@ -5,6 +5,7 @@ const Net = (() => {
     { name: 'HiveMQ 节点', url: 'wss://broker.hivemq.com:8884/mqtt' },
   ];
   const HALL_TOPIC = 'whale_extract_v1/lobby_hall/v1';
+  const WORLD_TOPIC = 'whale_extract_v1/world_chat/v1';
   const HALL_ROOM_TTL = 11500;
 
   const enc = new TextEncoder();
@@ -55,6 +56,44 @@ const Net = (() => {
 
   // 当前房间成员状态表 { [peerId]: { id, name, skinId, weaponId, isHost, ready, lastSeen } }
   const peers = new Map();
+  let prepEpoch='', prepSeq=0, prepRoster=[], selfReady=false, readyKit='';
+  let chatAt=-Infinity;
+  const ejected=new Set(), recentChat=new Map();
+  const isMemberId=id=>typeof id==='string'&&/^wh_[a-z0-9]{5,22}$/.test(id);
+  const ownRoster=()=>[myId,...peers.keys()].sort();
+  const kitKey=p=>JSON.stringify([p.weaponId,p.skinId,p.readiness,p.gearTotal,p.cornCharm,p.kit]);
+  function resetPrep(){
+    selfReady=false;readyKit='';
+    if(isHost){prepEpoch=myId+'_'+(++prepSeq);prepRoster=ownRoster();}
+    else{prepEpoch='';prepRoster=[];}
+  }
+  function resetRoomFeatures(){
+    resetPrep();chatAt=-Infinity;ejected.clear();recentChat.clear();
+  }
+  function canStart(){
+    if(!roomCode||!isHost||!prepEpoch||!selfReady||kitKey(localProfileGetter())!==readyKit||localProfileGetter().inRaid)return false;
+    return [...peers.values()].every(p=>p.prepEpoch===prepEpoch&&p.roomReady&&!p.inRaid&&Date.now()-p.helloAt<=8000);
+  }
+  function setReady(yes) {
+    if(!roomCode||!prepEpoch||!prepRoster.includes(myId)||localProfileGetter().inRaid)return false;
+    selfReady=yes===true;readyKit=selfReady?kitKey(localProfileGetter()):'';
+    sendHello(true);emitRoomChange();return true;
+  }
+  function clearReady(){
+    resetPrep();sendHello(true);
+  }
+  function sendRoomStart(data){
+    if(!canStart())return false;
+    sendRawJson({...data,t:'raid_start',prepEpoch,roomRoster:ownRoster()});
+    resetPrep();
+    return true;
+  }
+  const chatText=s=>typeof s==='string'?Array.from(s.replace(/[\p{C}\p{Zl}\p{Zp}]/gu,' ').trim()).slice(0,100).join(''):'';
+  function sendChat(text) {
+    const clean=chatText(text),now=Date.now();
+    if(!roomCode||!prepEpoch||!prepRoster.includes(myId)||localProfileGetter().inRaid||!clean||now-chatAt<900)return false;
+    chatAt=now;sendRawJson({t:'chat',text:clean,prepEpoch});listeners.onChat?.({sid:myId,sname:myName,text:clean});return true;
+  }
   // 联机厅在线房间表 { [roomId]: { roomId, name, hostId, hostName, hostSkinId, mapId, difficultyId, memberCount, maxMembers, inRaid, hasPassword, passHash, createdAt, lastSeen } }
   const hallRooms = new Map();
   let roomConfig = { mapId: 'shallow_station', difficultyId: 'normal' };
@@ -65,6 +104,7 @@ const Net = (() => {
     onJoinDenied: null,
     onGameMsg: null,
     onChat: null,
+    onWorldChat: null,
     onToast: null,
   };
 
@@ -180,7 +220,8 @@ const Net = (() => {
         bc = new BroadcastChannel('whale_extract_coop');
         bc.onmessage = (e) => {
           if (!e.data || !e.data.json) return;
-          if (e.data.room === '@hall') {
+          if(e.data.room==='@world-chat'){receiveWorld(e.data.json);}
+          else if (e.data.room === '@hall') {
             handleHallJson(e.data.json);
           } else if (roomCode && (e.data.room === roomCode || (extra && e.data.room === extra))) {
             handleIncomingJson(e.data.json, e.data.room);
@@ -229,6 +270,7 @@ const Net = (() => {
           }
         }
         if (roomChanged) {
+          resetPrep();sendHello(true);
           if (isHost && !roomMeta.hidden) announceHall();
           emitRoomChange();
         }
@@ -250,6 +292,34 @@ const Net = (() => {
     }
   }
 
+  // World chat is a separate transient lobby stream, never a room packet.
+  let worldSent=-Infinity, worldSequence=0, worldWindow=-Infinity, worldCount=0;
+  const worldRecent=new Map();
+  function receiveWorld(raw){
+    if(!hallActive||localProfileGetter().inRaid||typeof raw!=='string'||raw.length>1800)return;
+    let m;try{m=JSON.parse(raw);}catch{return;}
+    if(!m||m.type!=='world_chat'||!isMemberId(m.sid)||m.sid===myId||!Number.isSafeInteger(m.seq)||m.seq<1||!Number.isSafeInteger(m.ts))return;
+    const now=Date.now(),prev=worldRecent.get(m.sid),text=chatText(m.text);
+    if(!text||Math.abs(now-m.ts)>45000||(prev&&(m.seq<=prev.seq||now-prev.at<2200)))return;
+    if(now-worldWindow>=5000){worldWindow=now;worldCount=0;}
+    if(worldCount>=24)return;
+    worldCount++;worldRecent.set(m.sid,{seq:m.seq,at:now});
+    if(worldRecent.size>256)worldRecent.delete(worldRecent.keys().next().value);
+    listeners.onWorldChat?.({sid:m.sid,sname:Array.from(chatText(m.sname)).slice(0,12).join('')||'特工',text});
+  }
+  function sendWorldChat(value){
+    const text=chatText(value), now=Date.now();
+    if(!hallActive||localProfileGetter().inRaid||!text||now-worldSent<2600)return false;
+    const message={type:'world_chat',sid:myId,sname:myName,seq:++worldSequence,ts:now,text};
+    const json=JSON.stringify(message);
+    let sent=false;
+    if(ws&&connected&&ws.readyState===1&&ws.bufferedAmount<32768){
+      try{ws.send(pktPublish(WORLD_TOPIC,json));sent=true;}catch{}
+    }
+    if(bc){try{bc.postMessage({room:'@world-chat',json});sent=true;}catch{}}
+    if(!sent)return false;
+    worldSent=now;listeners.onWorldChat?.(message);return true;
+  }
   function sendHallRaw(obj) {
     const msg = { ...obj, sid: myId, ts: Date.now() };
     const json = JSON.stringify(msg);
@@ -391,7 +461,7 @@ const Net = (() => {
   function handleIncomingJson(json, channel) {
     let msg;
     try { msg = JSON.parse(json); } catch { return; }
-    if (!msg || !msg.sid || msg.sid === myId) return;
+    if (!msg || !isMemberId(msg.sid) || msg.sid === myId) return;
 
     if (channel !== roomCode && (!extra || channel !== extra)) return;
     // 同机广播与 MQTT 可能投递同一个包。
@@ -416,19 +486,45 @@ const Net = (() => {
     }
 
     if (msg.t === 'join_denied' || msg.t === 'kicked') {
-      if (msg.target === myId && (!hostId || msg.sid === hostId || msg.isHost)) {
+      const authority=hostId||(!isHost?hallRooms.get(roomCode)?.hostId:'');
+      if (msg.target === myId && !isHost &&
+          (msg.sid===authority || (!authority&&msg.t==='join_denied'&&msg.isHost===true))) {
         const reason = String(msg.reason || (msg.t === 'kicked' ? '你已被房主请出房间' : '密码错误或房间已满'));
         leaveRoom(false);
         if (listeners.onJoinDenied) listeners.onJoinDenied(reason);
         else if (listeners.onToast) listeners.onToast('🔒 ' + reason, 'warn', 2600);
+      } else if (msg.t==='kicked'&&msg.sid===hostId&&isMemberId(msg.target)&&msg.target!==hostId){
+        ejected.add(msg.target);peers.delete(msg.target);lastPos.delete(msg.target);
+        resetPrep();emitRoomChange();
       }
       return;
     }
 
+    if(ejected.has(msg.sid)){
+      if(isHost&&msg.t==='hello'&&msg.imm===true){
+        sendHello(true);sendRawJson({t:'join_denied',target:msg.sid,isHost:true,reason:'你已被该房间的房主移出'});
+      }
+      return;
+    }
     if ((msg.t === 'raid_start' || msg.t === 'cfg') && msg.sid !== hostId) return;
+    if(msg.t==='raid_start'){
+      if(!selfReady||!prepEpoch||msg.prepEpoch!==prepEpoch||kitKey(localProfileGetter())!==readyKit||
+         !Array.isArray(msg.roomRoster)||msg.roomRoster.length!==prepRoster.length||msg.roomRoster.some((id,i)=>id!==prepRoster[i]))return;
+      selfReady=false;readyKit='';listeners.onGameMsg?.(msg);return;
+    }
     // 房间成员心跳与房主协调
     if (msg.t === 'hello') {
       const prev = peers.get(msg.sid);
+      if(prev&&Number.isSafeInteger(msg.seq)&&msg.seq<=(prev.helloSeq||0))return;
+      if(msg.prepVersion!==1){
+        const reason='联机版本不同，请双方刷新页面后再组队。';
+        if(isHost&&!msg.isHost){
+          if(msg.imm!==false)sendRawJson({t:'join_denied',target:msg.sid,isHost:true,reason});
+        }else if(!isHost&&msg.isHost&&(!hostId||hostId===msg.sid)){
+          leaveRoom(false);listeners.onJoinDenied?.(reason);
+        }
+        return;
+      }
       // 房主对新加入成员进行密码和满员二次校验
       if (isHost && !prev && !msg.isHost) {
         if (roomMeta.hasPassword && String(msg.passHash || '') !== roomMeta.passHash) {
@@ -455,6 +551,9 @@ const Net = (() => {
         gearTotal: Number.isInteger(msg.gearTotal) ? msg.gearTotal : null,
         cornCharm: msg.cornCharm === true,
         readiness: Number.isInteger(msg.readiness) ? msg.readiness : null,
+        prepEpoch: typeof msg.prepEpoch==='string'?msg.prepEpoch:'',
+        roomReady: msg.roomReady===true,
+        helloAt:Date.now(),helloSeq:Number.isSafeInteger(msg.seq)?msg.seq:0,
         isHost: !!msg.isHost,
         inRaid: !!msg.inRaid,
         lastSeen: Date.now(),
@@ -465,6 +564,13 @@ const Net = (() => {
         if (isHost && msg.sid < myId) {
           isHost = false;
         }
+      }
+      if(beforeHost!==hostId||(!prev&&isHost))resetPrep();
+      const beforeEpoch=prepEpoch;
+      if (msg.sid===hostId&&!isHost&&typeof msg.prepEpoch==='string'&&msg.prepEpoch.startsWith(hostId+'_')&&
+          Array.isArray(msg.roomRoster)&&msg.roomRoster.length<=8&&msg.roomRoster.includes(hostId)&&msg.roomRoster.every(isMemberId)){
+        if(prepEpoch!==msg.prepEpoch){selfReady=false;readyKit='';}
+        prepEpoch=msg.prepEpoch;prepRoster=[...msg.roomRoster];
       }
       if (!prev) {
         sendHello(true);
@@ -489,17 +595,18 @@ const Net = (() => {
       if (beforeHost !== hostId || beforeConfig.mapId !== roomConfig.mapId ||
           beforeConfig.difficultyId !== roomConfig.difficultyId ||
           beforeMetaName !== roomMeta.name || beforeHasPass !== roomMeta.hasPassword ||
-          beforeMax !== roomMeta.maxMembers || !prev ||
-          ['name', 'skinId', 'weaponId', 'isHost', 'inRaid', 'readiness', 'gearTotal', 'cornCharm'].some(k => prev[k] !== next[k])) {
+          beforeMax !== roomMeta.maxMembers || beforeEpoch!==prepEpoch || !prev ||
+          ['name', 'skinId', 'weaponId', 'isHost', 'inRaid', 'readiness', 'gearTotal', 'cornCharm','roomReady','prepEpoch'].some(k => prev[k] !== next[k])) {
         emitRoomChange();
       }
       return;
     }
 
     if (msg.t === 'bye') {
+      const departedHost=msg.sid===hostId?hostId:null;
       const left = peers.get(msg.sid);
       peers.delete(msg.sid);
-      lastPos.delete(msg.sid);
+      lastPos.delete(msg.sid);recentChat.delete(msg.sid);
       if (msg.sid === hostId) {
         // 原房主退出，选举剩余最小 ID 为新房主并继承房间元数据
         const ids = [myId, ...peers.keys()].sort();
@@ -522,6 +629,7 @@ const Net = (() => {
           listeners.onToast(`👋 队友【${left.name}】离开了房间`, 'info', 1800);
         }
       }
+      if(isHost||prepRoster.includes(msg.sid)||msg.sid===departedHost) {resetPrep();sendHello(true);}
       emitRoomChange();
       return;
     }
@@ -543,7 +651,11 @@ const Net = (() => {
     }
 
     if (msg.t === 'chat') {
-      if (listeners.onChat) listeners.onChat(msg);
+      const who=peers.get(msg.sid), text=chatText(msg.text),now=Date.now();
+      if(who&&text&&!who.inRaid&&prepEpoch&&msg.prepEpoch===prepEpoch&&prepRoster.includes(myId)&&
+          prepRoster.includes(msg.sid)&&now-(recentChat.get(msg.sid)??-Infinity)>=750){
+        recentChat.set(msg.sid,now);listeners.onChat?.({sid:msg.sid,sname:who.name,text});
+      }
       return;
     }
 
@@ -590,6 +702,7 @@ const Net = (() => {
             if (isHost && !roomMeta.hidden) announceHall();
           }
           if (hallActive) {
+            try{ws.send(pktSubscribe(WORLD_TOPIC));}catch{}
             sendHallQuery();
           }
           emitRoomChange();
@@ -609,7 +722,8 @@ const Net = (() => {
           if (pStart <= body.length) {
             const text = dec.decode(body.slice(pStart));
             const topic = dec.decode(body.subarray(2, 2 + tLen));
-            if (topic === HALL_TOPIC) handleHallJson(text);
+            if(topic===WORLD_TOPIC)receiveWorld(text);
+            else if (topic === HALL_TOPIC) handleHallJson(text);
             else if (roomCode && topic === roomTopic(roomCode)) handleIncomingJson(text, roomCode);
             else if (extra && topic === roomTopic(extra)) handleIncomingJson(text, extra);
           }
@@ -662,6 +776,7 @@ const Net = (() => {
       clearTimeout(connectGuard);
       if (ws !== socket) return;
       ws = null;
+      if(connected&&roomCode){resetPrep();sendHello(true);}
       connected = false;
       connecting = false;
       emitRoomChange();
@@ -689,8 +804,13 @@ const Net = (() => {
   function sendHello(immediate = false) {
     if (!roomCode) return;
     const prof = localProfileGetter();
+    if(selfReady&&(prof.inRaid||kitKey(prof)!==readyKit)){selfReady=false;readyKit='';}
     sendRawJson({
       t: 'hello',
+      prepVersion:1,
+      prepEpoch,
+      roomReady:selfReady,
+      roomRoster:isHost?prepRoster:undefined,
       skinId: prof.skinId,
       weaponId: prof.weaponId,
       readiness: prof.readiness,
@@ -718,7 +838,7 @@ const Net = (() => {
     ensureBroadcastChannel();
     ensureTimers();
     if (ws && ws.readyState === 1 && connected) {
-      try { ws.send(pktSubscribe(HALL_TOPIC)); } catch {}
+      try { ws.send(pktSubscribe(HALL_TOPIC));ws.send(pktSubscribe(WORLD_TOPIC)); } catch {}
       sendHallQuery();
       if (roomCode && isHost && !roomMeta.hidden) announceHall();
       emitHallChange();
@@ -731,6 +851,7 @@ const Net = (() => {
 
   function stopHall() {
     hallActive = false;
+    if(ws&&connected){try{ws.send(pktUnsubscribe(WORLD_TOPIC));}catch{}}
     if (!roomCode) {
       manualClose = true;
       clearTimeout(retryTimer);
@@ -817,6 +938,7 @@ const Net = (() => {
 
     const opts = options || {};
     const hallEntry = hallRooms.get(clean);
+    if(!asHost&&isMemberId(hallEntry?.hostId))hostId=hallEntry.hostId;
     if (asHost) {
       const rawPass = String(opts.password || '').trim();
       const passHash = rawPass ? hashPassword(clean, rawPass) : '';
@@ -842,7 +964,7 @@ const Net = (() => {
       };
     }
 
-    peers.clear();
+    peers.clear();resetRoomFeatures();
     ensureBroadcastChannel();
     ensureTimers();
 
@@ -927,10 +1049,11 @@ const Net = (() => {
   }
 
   function kickPeer(peerId) {
-    if (!roomCode || !isHost || !peers.has(peerId)) return false;
+    if (!roomCode || !isHost || !isMemberId(peerId) || !peers.has(peerId) || localProfileGetter().inRaid) return false;
+    ejected.add(peerId);
     sendRawJson({ t: 'kicked', target: peerId, isHost: true, reason: '房主已将你请出房间' });
     peers.delete(peerId);
-    lastPos.delete(peerId);
+    lastPos.delete(peerId);recentChat.delete(peerId);resetPrep();sendHello(true);
     if (!roomMeta.hidden) announceHall();
     emitRoomChange();
     return true;
@@ -961,7 +1084,7 @@ const Net = (() => {
     hostId = '';
     myJoinPassHash = '';
     roomMeta = defaultRoomMeta();
-    peers.clear();
+    peers.clear();resetRoomFeatures();
     clearInterval(heartbeatTimer);
     heartbeatTimer = null;
 
@@ -1024,8 +1147,10 @@ const Net = (() => {
 
   function setConfig(cfg) {
     if (roomCode && !isHost) return;
+    const altered=Object.keys(cfg).some(k=>roomConfig[k]!==cfg[k]);
     roomConfig = { ...roomConfig, ...cfg };
     if (roomCode && isHost) {
+      if(altered){resetPrep();sendHello(true);}
       sendRawJson({ t: 'cfg', cfg: roomConfig });
       if (!roomMeta.hidden) announceHall();
     }
@@ -1062,7 +1187,10 @@ const Net = (() => {
       myId,
       myName,
       roomConfig,
-      peers: [...peers.values()],
+      admitted:!!prepEpoch&&prepRoster.includes(myId),
+      selfReady:selfReady&&kitKey(localProfileGetter())===readyKit,
+      canStart:canStart(),
+      peers: [...peers.values()].map(p=>({...p,roomReady:!!prepEpoch&&p.prepEpoch===prepEpoch&&p.roomReady&&!p.inRaid&&Date.now()-p.helloAt<=8000})),
     };
   }
 
@@ -1089,10 +1217,11 @@ const Net = (() => {
     sendParty(data) { sendRawJson({ ...data, t: 'duo_party' }); },
     sendPool(data, channel = extra) { if (channel) sendRawJson(data, channel); },
     sendGame(msg) {
+      if(msg.t==='raid_start')return false;
       if (arenaSeed) return sendRawJson({ ...msg, raidSeed: arenaSeed }, extra);
       if (roomCode) sendRawJson({ ...msg, raidSeed: msg.raidSeed || localProfileGetter().raidSeed });
     },
-    sendChat(text) { sendRawJson({ t: 'chat', text: String(text || '').slice(0, 60) }); },
+    setReady,clearReady,canStart,sendRoomStart,sendChat,sendWorldChat,
     getStatus,
     setProfileGetter(fn) { localProfileGetter = fn; },
     setListeners(cbs) { Object.assign(listeners, cbs || {}); },

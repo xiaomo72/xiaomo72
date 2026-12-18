@@ -29,6 +29,7 @@ const DuoQueue = (() => {
     const cornMap=typeof CornValley!=='undefined'&&mapId===CornValley.id;
     if(cornMap&&(!cornWorn||Net.getStatus().peers.some(p=>p.cornCharm!==true)))return toast('所有真人队员都需要佩戴玉米棒饰品','warn');
     soloRoom = !Net.getStatus().inRoom;
+    if(!soloRoom&&typeof Net.canStart==='function'&&!Net.canStart())return toast('全员准备后才能匹配','warn');
     if (soloRoom) Net.createRoom({mapId,difficultyId,hidden:true});
     const st = Net.getStatus();
     if (!st.isHost || st.peers.length > 1 || st.peers.some(p => p.inRaid)) {
@@ -40,18 +41,19 @@ const DuoQueue = (() => {
   }
   function begin(ticket,mapId,difficultyId) {
     const channel = '@queue4_' + mapId + '_' + difficultyId;
-    q = {ticket,mapId,difficultyId,channel,host:ticket.sid===Net.myId,started:performance.now(),count:ticket.ids.length};
+    q = {ticket,mapId,difficultyId,channel,host:ticket.sid===Net.myId,prepRequired:!soloRoom&&typeof Net.canStart==='function',started:performance.now(),count:ticket.ids.length};
     el('matchModal').classList.remove('hidden');
     if (q.host) Net.switchChannel(channel);
     timer = setInterval(tick,500);
     tick();
   }
+  function readyForQueue(st){return !q?.prepRequired||(q.host?Net.canStart():st.selfReady);}
   function tick() {
     if (!q) return;
     const {ticket,host,started} = q;
     const elapsed = (performance.now()-started)/1000;
     const st = Net.getStatus();
-    if (!st.inRoom || st.isHost !== host || elapsed > 32 ||
+    if (!readyForQueue(st) || !st.inRoom || st.isHost !== host || elapsed > 32 ||
         (host && ticket.ids.slice(1).some(id=>!st.peers.some(p=>p.id===id)))) return cancel();
     if(host&&typeof CornValley!=="undefined"&&q.mapId===CornValley.id&&ticket.ids.slice(1).some(id=>!st.peers.some(p=>p.id===id&&p.cornCharm===true)))return cancel();
     if (host) {
@@ -106,6 +108,7 @@ const DuoQueue = (() => {
     if (!q || !Array.isArray(roster) || roster.length!==8 || new Set(roster).size!==8 ||
         !roster.every((id,i)=>validId(id) || (typeof id==='string' && new RegExp('^bot_'+i+'_[012]$').test(id))) ||
         !/^duo_wh_[a-z0-9]+_[0-9]+$/.test(raidSeed)) return;
+    if(!readyForQueue(Net.getStatus()))return cancel();
     const {ticket,host,mapId,difficultyId}=q;
     const index=roster.indexOf(ticket.sid);
     if (index<0 || (ticket.ids.length===2 && (index%2 || roster[index+1]!==ticket.ids[1]))) return;

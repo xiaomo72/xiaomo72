@@ -15,21 +15,41 @@
  let discordStatusSequence=0,discordEnabled=false,canSignup=false,profileBusy=false;
  const dregister=$('discord-register'), entry=$('discord-entry'), tip=$('discord-entry-tip'),profilePanel=$('profile-panel');
  const avatars={whale:'鲸',coral:'✿',star:'✧',moon:'☽'};
- function paintAvatar(id){
-  if(!Object.hasOwn(avatars,id))id='whale';
-  const face=$('hub-avatar');face.dataset.avatar=id;face.textContent=avatars[id];
+ let avatarViewRevision=0;
+ function allowedDiscordAvatar(raw){
+  try{const u=new URL(raw);
+   return u.origin==='https://cdn.discordapp.com'&&!u.username&&!u.password&&!u.hash&&u.search==='?size=64'&&
+     /^\/avatars\/\d{17,20}\/(?:a_)?[a-f0-9]{32}\.png$/.test(u.pathname)?u.href:'';
+  }catch{return '';}
+ }
+ function avatarImage(node,url,fallback){
+  if(node.firstElementChild?.getAttribute('src')===url&&url)return;
+  node.textContent=fallback;
+  if(!url)return;
+  const img=document.createElement('img');img.alt='';img.referrerPolicy='no-referrer';img.decoding='async';
+  img.addEventListener('error',()=>{if(img.parentElement===node)node.textContent=fallback;},{once:true});
+  img.src=url;node.replaceChildren(img);
+ }
+ function paintAvatar(profile){
+  const x=typeof profile==='string'?{avatar:profile}:profile, url=allowedDiscordAvatar(x.discordAvatarUrl||'');
+  const preset=Object.hasOwn(avatars,x.presetAvatar)?x.presetAvatar:'whale';
+  const id=x.avatar==='discord'&&url?'discord':Object.hasOwn(avatars,x.avatar)?x.avatar:preset;
+  const face=$('hub-avatar');face.dataset.avatar=id;avatarImage(face,id==='discord'?url:'',avatars[id]||avatars[preset]);
+  $('avatar-discord').hidden=!url;
+  avatarImage($('avatar-discord-thumb'),url,'DC');
   for(const el of profilePanel.querySelectorAll('.avatar-option'))el.setAttribute('aria-pressed',String(el.dataset.avatar===id));
  }
  async function loadAvatar(owner,sequence){
-  try{const x=await api.discord('profile',{});if(sequence!==discordStatusSequence||api.status().username!==owner)return;profilePanel.hidden=false;paintAvatar(x.avatar);}
-  catch{if(sequence===discordStatusSequence)profilePanel.hidden=true;}
+  const revision=avatarViewRevision;
+  try{const x=await api.discord('profile',{});if(sequence!==discordStatusSequence||api.status().username!==owner||revision!==avatarViewRevision)return;profilePanel.hidden=false;paintAvatar(x);}
+  catch{if(sequence===discordStatusSequence&&revision===avatarViewRevision)profilePanel.hidden=true;}
  }
  profilePanel.addEventListener('click',async e=>{
   const choice=e.target.closest('.avatar-option'),owner=api?.status().username;
   if(!choice||!owner||busy||profileBusy)return;
-  profileBusy=true;
+  profileBusy=true;++avatarViewRevision;
   const btns=Array.from(profilePanel.querySelectorAll('.avatar-option'));btns.forEach(b=>b.disabled=true);
-  try{const x=await api.discord('profile',{avatar:choice.dataset.avatar});if(api.status().username===owner){paintAvatar(x.avatar);$('account-status').textContent='头像已保存。';}}
+  try{const x=await api.discord('profile',{avatar:choice.dataset.avatar});if(api.status().username===owner){paintAvatar(x);$('account-status').textContent='头像已保存。';}}
   catch(err){$('account-status').textContent=err.message||'头像暂未保存。';}
   finally{profileBusy=false;btns.forEach(b=>b.disabled=false);}
  });
@@ -54,6 +74,7 @@
     $('discord-link-state').textContent=info.linked?'已绑定 Discord':info.bindAllowed===false?'当前账号不支持绑定':'尚未绑定 Discord';
     dbind.hidden=!!info.linked||info.bindAllowed===false;
     dpass.closest('label').hidden=dbind.hidden;
+    $('discord-avatar-notice').hidden=dbind.hidden||!info.discordAvatarDefault;
   }catch{
     if(n!==discordStatusSequence)return;
     discordEnabled=false;canSignup=false;paintDiscord(api.status());$('discord-account-area').hidden=true;profilePanel.hidden=true;

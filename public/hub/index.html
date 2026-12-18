@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta name="referrer" content="no-referrer"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; media-src data: blob:; frame-src 'self'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: https://cdn.discordapp.com; media-src data: blob:; frame-src 'self'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>鲸渊 · 游戏大厅</title><meta name="whale-hub-registration" content="hub-register-r20261218"><meta name="robots" content="noindex,nofollow"><meta name="whale-hub-release" content="hub-parallel-r20261218">
 <style>
 :root{--ink:#eff6f1;--quiet:#9db9c1;--gold:#f0d5a3;--sea:#8fe8da;--line:#a6d4d52e;--base:#080f1a;--panel:#0d1822;--font:system-ui,-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;--serif:"Songti SC","Noto Serif CJK SC","STSong",serif}
@@ -590,6 +590,11 @@ h1[tabindex="-1"]:focus,h2[tabindex="-1"]:focus{outline:none}
 .avatar-option{min-height:63px;border:1px solid #65849a7a;border-radius:10px;background:#101c2e;color:#d9eef7;padding:4px 1px;display:grid;justify-items:center;align-content:center;gap:1px}.avatar-option[aria-pressed="true"]{border-color:#92e8f4;background:#204357}.avatar-option b{font-size:.98rem}.avatar-option small{font-size:.68rem;white-space:nowrap}
 [data-avatar=whale]{--icon:#91e6ff}[data-avatar=coral]{--icon:#ffadca}[data-avatar=star]{--icon:#d1b9ff}[data-avatar=moon]{--icon:#ffe0a0}
 .avatar-option b,#library .hub-avatar{color:var(--icon,#91e6ff)}
+#avatar-discord[hidden],#discord-avatar-notice[hidden]{display:none!important}
+.avatar-list:has(#avatar-discord:not([hidden])){grid-template-columns:repeat(5,minmax(0,1fr))}
+#avatar-discord-thumb,#hub-avatar[data-avatar=discord]{overflow:hidden;text-overflow:clip}
+#avatar-discord-thumb img,#hub-avatar img{display:block;width:100%;height:100%;aspect-ratio:1;object-fit:cover;border-radius:50%}
+#avatar-discord-thumb{display:block;width:25px;height:25px;line-height:25px;text-align:center}
 </style></head>
 <body>
 <svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -1370,16 +1375,18 @@ h1[tabindex="-1"]:focus,h2[tabindex="-1"]:focus{outline:none}
 <div class="account-bar"><h2 id="account-title">账号中心</h2><button id="account-close" class="out" type="button">关闭</button></div>
 <div class="acc-summary"><div><small>当前账号</small><strong id="account-name"></strong></div></div>
 <section id="profile-panel" class="profile-panel" hidden aria-labelledby="profile-label"><h3 id="profile-label">头像</h3>
-<div class="avatar-list" aria-label="预设头像">
+<div class="avatar-list" aria-label="选择账号头像">
 <button type="button" class="avatar-option" data-avatar="whale" aria-pressed="true"><b>鲸</b><small>汐鲸</small></button>
 <button type="button" class="avatar-option" data-avatar="coral" aria-pressed="false"><b>✿</b><small>珊瑚</small></button>
 <button type="button" class="avatar-option" data-avatar="star" aria-pressed="false"><b>✧</b><small>星潮</small></button>
 <button type="button" class="avatar-option" data-avatar="moon" aria-pressed="false"><b>☽</b><small>月潜</small></button>
+<button type="button" id="avatar-discord" class="avatar-option" data-avatar="discord" aria-pressed="false" hidden><b id="avatar-discord-thumb">DC</b><small>Discord</small></button>
 </div></section>
 <p id="account-status" role="status"></p>
 <div id="discord-account-area" hidden><p id="discord-link-state"></p>
 <label class="field"><span class="label">再次输入原账号密码</span><input id="discord-password" type="password" autocomplete="current-password" maxlength="32"></label>
+<p class="account-id-tip" id="discord-avatar-notice" hidden>绑定后会默认用你的 Discord 头像，可随时切回游戏头像。</p>
 <button class="out" id="discord-bind" type="button">绑定 Discord</button></div>
 <div class="dlg-actions"><button type="button" id="signOut" class="out">退出 / 换账号</button></div></div></dialog>
 <iframe hidden title="原账号服务" id="legacy-auth" src="/hub/account-bridge.html"></iframe>
-<script src="/hub/portal.js?v=discord-profile-r1218" defer></script></body></html>
+<script src="/hub/portal.js?v=discord-avatar-r1218" defer></script></body></html>

@@ -566,7 +566,7 @@ h1[tabindex="-1"]:focus,h2[tabindex="-1"]:focus{outline:none}
 
 .account-id-tip{margin-top:10px;font-size:12px;color:#b2d2db}
 
- .auth-tabs a{display:grid;place-items:center;color:#c2dbdb;text-decoration:none;border:1px solid #93bfc447;border-radius:8px;min-height:42px} .auth-tabs a:hover{text-decoration:underline} #resume-account{margin-top:12px;width:100%} .demo-action{display:block;text-align:center} #account-status:not(:empty){color:#ffd3ac;margin-top:12px} </style></head>
+ .auth-tabs a{display:grid;place-items:center;color:#c2dbdb;text-decoration:none;border:1px solid #93bfc447;border-radius:8px;min-height:42px} .auth-tabs a:hover{text-decoration:underline} #resume-account{margin-top:12px;width:100%} .demo-action{display:block;text-align:center} #account-status:not(:empty){color:#ffd3ac;margin-top:12px} </style><style>.fighter-trial .fighter-play{display:inline-flex;align-items:center;text-decoration:none;gap:12px}.fighter-trial .seam{position:absolute;inset:0;background:radial-gradient(ellipse at 75% 36%,#453481,transparent 58%),linear-gradient(135deg,#142c56,#171135)}.fighter-sigil{position:absolute;right:9%;top:31%;transform:rotate(-12deg);font:900 clamp(2.8rem,9vw,6rem) system-ui;color:#d8dbff;text-shadow:4px 4px #6556a7,0 0 25px #ad95ff;opacity:.68;pointer-events:none}.fighter-sigil svg{display:none}.fighter-trial .info{z-index:2}.fighter-trial .info h2{color:#f1f1ff;text-shadow:0 2px 8px #120c39}.fighter-trial .info .desc{color:#e1e0ff}</style></head>
 <body>
 <svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
 <symbol id="logo" viewBox="0 0 36 36"><path d="M4 23c4 1 7-1 9-5 1-2 2-4 5-6 3 2 4 4 5 6 2 4 5 6 9 5-1 5-6 7-10 4l-4-4-4 4c-4 3-9 1-10-4Z"/><path d="M11 12c3-4 11-4 14 0M18 3v3M7 8l2 2m20 0 2-2"/></symbol>
@@ -1328,18 +1328,11 @@ h1[tabindex="-1"]:focus,h2[tabindex="-1"]:focus{outline:none}
 <div class="info"><h2 id="action-title"><img class="game-mark" src="/hub/action-mark.svg" alt="鲸渊行动"></h2><p class="desc">原账号 · 原有进度</p>
 <button class="primary" id="action" type="button">进入游戏<svg class="icon arrow"><use href="#arrow"/></svg></button></div>
 </article>
-<article class="game locked" aria-labelledby="slot-title">
-<div class="seam" aria-hidden="true"><svg preserveAspectRatio="xMidYMid meet" viewBox="0 0 300 280" xmlns="http://www.w3.org/2000/svg">
-<defs><linearGradient id="shell-q" x2=".65" y2="1"><stop stop-color="#faf2ff"/><stop offset=".48" stop-color="#e0def6"/><stop offset="1" stop-color="#a0bcec"/></linearGradient></defs>
-<g class="shell-float"><g transform="translate(165 138)"><ellipse cy="58" rx="82" ry="20" fill="#96b7dd" opacity=".39"/>
-<path d="M-8 49c-8 6-25 4-34-6-18 0-33-12-32-25-13-9-15-25-6-37-7-17 2-35 19-37 0-13 19-21 31-15 9-13 24-13 34-3 13-6 29 0 34 10 15-1 28 8 31 22 17 5 24 17 18 29 4 15-5 30-16 34-5 14-20 24-33 22-12 9-27 12-46 6Z" fill="url(#shell-q)" stroke="#6787be" stroke-width="3" stroke-linejoin="round"/>
-<path d="M6 44C-1 25-11-43-29-70M5 43C-8 25-43-43-60-54m60 97C-17 31-64-3-78-19m80 66C-11 39-52 29-73 18m83 28c19-16 65-37 77-60M8 43c28-32 54-64 60-85M8 43c14-33 29-77 30-106M8 42c5-42 9-88-4-117" fill="none" stroke="#8ba7d4" stroke-width="2" opacity=".7"/>
-<path d="M-57-44c7-8 19-10 26-8m7-10c12-5 20-1 23 3" fill="none" stroke="#fff" stroke-opacity=".72" stroke-width="4" stroke-linecap="round"/>
-<circle cx="8" cy="24" r="14" fill="#e6fff4" stroke="#86bcd7" stroke-width="2"/><circle cx="3" cy="19" r="4" fill="white"/>
-</g></g><g fill="#f4feff" stroke="#95bed8" stroke-width="2"><circle cx="52" cy="104" r="8"/><circle cx="240" cy="75" r="12"/><circle cx="263" cy="53" r="5"/><circle cx="69" cy="64" r="4"/></g>
-</svg></div>
-<div class="tags"><span class="tag"><svg class="icon"><use href="#lock"/></svg>待接入</span><span class="id micro">GAME / 02</span></div>
-<div class="info"><h2 id="slot-title">第二款游戏</h2><p class="desc">新作入驻后开放</p></div>
+<article class="game locked fighter-trial" aria-labelledby="slot-title">
+<div class="seam"><div class="fighter-sigil" aria-hidden="true"><span>2026</span><svg class="icon"><use href="#arrow"/></svg></div></div><div class="forefade" aria-hidden="true"></div>
+<div class="tags"><span class="tag"><i class="dot"></i>公开试玩</span><span class="id micro">GAME / 02</span></div>
+<div class="info"><h2 id="slot-title">鲸渊2026</h2><p class="desc">像素格斗 · 公网联机测试中</p>
+<a class="primary fighter-play" href="/fighter/">开始试玩<svg class="icon arrow"><use href="#arrow"/></svg></a></div>
 </article></section></div>
 <footer class="dock"><span>鲸渊 · 游戏平台</span><span>同站入口</span></footer>
 </main>

@@ -12162,18 +12162,18 @@ const Cloud = (() => {
   }
 
   async function discord(action, data, adopt){
-    if(!['status','start','finish'].includes(action))throw Error('未知的 Discord 操作。');
+    if(!['status','start','finish','profile'].includes(action))throw Error('未知的 Discord 操作。');
     const id={...cfg};
     const request=async()=>{
       assertSame(id,false);
       if(id.apiUrl!==DEFAULT_API_URL)throw Error('请使用鲸渊官方账号服务。');
       const res=await req('/api/discord/'+action,{method:'POST',body:data||{}});
       assertSame(id,false);
-      if(action==='finish'&&data.action==='login'){
+      if(action==='finish'&&['login','register'].includes(data.action)){
         if(id.username||res.mode!=='login'||!res.username||!/^[a-f0-9]{48}$/.test(res.token||'')||!validSnapshot(res))
           throw Error('未收到完整原账号云档，未替换本机。');
         adopt(res);cfg.username=res.username;cfg.token=res.token;rememberRevision(res.updatedAt);conflict=false;lastError='';
-        return {ok:true,mode:'login',username:res.username};
+        return {ok:true,mode:'login',username:res.username,created:!!res.created};
       }
       return res;
     };
@@ -24572,7 +24572,7 @@ const App = (() => {
     cloudAuthBusy=true;
     try{
       clearTimeout(cloudSyncTimer);
-      const r=await Cloud.discord('finish',data,data.action==='login'?prepareCloudAdoption({ask:true,backup:true}):undefined);
+      const r=await Cloud.discord('finish',data,['login','register'].includes(data.action)?prepareCloudAdoption({ask:true,backup:true}):undefined);
       if(r.mode==='login'){
         skinViewHeroId=save.equipped.heroId||'whale';registerHeroId=skinViewHeroId;applyHudLayout();
         Net.setName(displayNickname(save.nickname,Cloud.getSession().username));renderLobby();

@@ -4690,7 +4690,7 @@ const App = (() => {
     cloudAuthBusy=true;
     try{
       clearTimeout(cloudSyncTimer);
-      const r=await Cloud.discord('finish',data,data.action==='login'?prepareCloudAdoption({ask:true,backup:true}):undefined);
+      const r=await Cloud.discord('finish',data,['login','register'].includes(data.action)?prepareCloudAdoption({ask:true,backup:true}):undefined);
       if(r.mode==='login'){
         skinViewHeroId=save.equipped.heroId||'whale';registerHeroId=skinViewHeroId;applyHudLayout();
         Net.setName(displayNickname(save.nickname,Cloud.getSession().username));renderLobby();

@@ -935,10 +935,127 @@ function newPlayer(input){
     heroPicked:true,equipped:{heroId,skinId},cornCashClaimedAt:0};
 }
 
+/* Optional Discord OAuth2 routes. No registration/autolink or game-save writes. */
+async function discordReadJSON(request){
+  if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||'')||!request.body||Number(request.headers.get('Content-Length')||0)>1024)return null;
+  const r=request.body.getReader(),buf=new Uint8Array(1024);let used=0;
+  try{for(;;){const step=await r.read();if(step.done)break;
+    if(used+step.value.length>buf.length){await r.cancel();return null;}
+    buf.set(step.value,used);used+=step.value.length;
+  }return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(buf.subarray(0,used)));}
+  catch{return null;}finally{r.releaseLock();}
+}
+async function discordHash(value){
+  const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)));
+  return btoa(String.fromCharCode(...bytes)).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
+}
+async function discordFetch(url,options){
+  const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),12000);
+  try{
+    const response=await fetch(url,{...options,headers:{...options.headers,'User-Agent':'DiscordBot (https://xiaomo72.cc.cd/, 1.0)'},redirect:'manual',signal:ac.signal});
+    const data=response.ok?await response.json():null;
+    return {ok:response.ok,json:async()=>data};
+  }finally{clearTimeout(timer);}
+}
+async function discordRoute(request,env,path){
+  const client=String(env.DISCORD_CLIENT_ID||''), secret=env.DISCORD_CLIENT_SECRET;
+  let redirect;
+  try{redirect=new URL(env.DISCORD_REDIRECT_URI);}catch{}
+  const stage=redirect?.hostname==='127.0.0.1'&&redirect?.protocol==='http:';
+  const enabled=env.DISCORD_OAUTH_ENABLED==='true'&&!!secret&&/^[0-9]{17,20}$/.test(client)&&redirect?.pathname==='/hub/'&&
+    (redirect?.protocol==='https:'||stage)&&!redirect.username&&!redirect.password&&!redirect.search&&!redirect.hash;
+  const origin=request.headers.get('Origin')||'';
+  const allowed=enabled&&origin===redirect.origin;
+  const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Vary':'Origin','Referrer-Policy':'no-referrer'};
+  if(allowed)Object.assign(headers,{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type, Authorization'});
+  const answer=(body,status=200)=>new Response(JSON.stringify(body),{status,headers});
+  const fail=(error,status=400)=>answer({ok:false,error},status);
+  if(!enabled)return fail('Discord 登录尚未开放。',503);
+  if(!allowed)return fail('请从鲸渊游戏厅进入。',403);
+  if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
+  if(request.method!=='POST')return fail('请求方法无效。',405);
+  if(!['/api/discord/status','/api/discord/start','/api/discord/finish'].includes(path))return fail('入口不存在。',404);
+  if(!stage){
+    if(!env.AUTH_LIMIT||!env.DB)return fail('Discord 登录保护未就绪。',503);
+    const limit=await env.AUTH_LIMIT.limit({key:'discord:'+String(request.headers.get('CF-Connecting-IP')||'unknown')}).catch(()=>null);
+    if(!limit?.success)return fail('请求太频繁，请稍后重试。',limit?429:503);
+  }
+  const body=await discordReadJSON(request);
+  if(!body||Array.isArray(body)||typeof body!=='object')return fail('请求无效。');
+  const db=env.DB, now=Date.now(), token=(request.headers.get('Authorization')||'').match(/^Bearer ([a-f0-9]{48})$/)?.[1]||'';
+  const deny=async p=>!p||p.username===OWNER||(guardActive(env)&&await frozen(db,p.username));
+  const player=()=>token?db.prepare('SELECT username,pass_salt,pass_hash FROM players WHERE token=?').bind(token).first():null;
+  try{
+    if(path==='/api/discord/status'){
+      if(!token)return answer({ok:true,enabled:true,linked:false});
+      const p=await player();if(await deny(p))return answer({ok:true,enabled:true,linked:false,bindAllowed:false});
+      const found=await db.prepare('SELECT discord_id FROM discord_identity_link WHERE username=?').bind(p.username).first();
+      return answer({ok:true,enabled:true,linked:!!found,bindAllowed:true});
+    }
+    if(path==='/api/discord/start'){
+      const action=body.action;
+      if(!['bind','login'].includes(action)||typeof body.challenge!=='string'||!/^[-_A-Za-z0-9]{43}$/.test(body.challenge))return fail('请求无效。');
+      let username='',tokenHash='';
+      if(action==='bind'){
+        const p=await player();
+        if(await deny(p))return fail('请用允许绑定的原账号登录。',401);
+        if(typeof body.password!=='string'||body.password.length<4||body.password.length>32||await hashPassword(body.password,p.pass_salt)!==p.pass_hash)
+          return fail('原账号密码不正确。',401);
+        const old=await db.prepare('SELECT discord_id FROM discord_identity_link WHERE username=?').bind(p.username).first();
+        if(old)return fail('这个鲸渊账号已绑定 Discord。',409);
+        username=p.username;tokenHash=await discordHash(token);
+      }else if(token)return fail('请先退出当前账号。',409);
+      const state=randomHex(32);
+      await db.batch([
+        db.prepare('DELETE FROM discord_oauth_intent WHERE expires_at<=?').bind(now),
+        db.prepare('INSERT INTO discord_oauth_intent(state_hash,action,username,token_hash,challenge,expires_at) VALUES(?,?,?,?,?,?)')
+          .bind(await discordHash(state),action,username,tokenHash,body.challenge,now+300000)
+      ]);
+      const u=new URL('https://discord.com/oauth2/authorize');
+      u.search=new URLSearchParams({client_id:client,redirect_uri:redirect.href,response_type:'code',scope:'identify',prompt:'consent',state,code_challenge:body.challenge,code_challenge_method:'S256'});
+      return answer({ok:true,authorize:u.href,state});
+    }
+    if(typeof body.state!=='string'||!(/^[a-f0-9]{64}$/).test(body.state) ||
+       typeof body.verifier!=='string'||!(/^[-_A-Za-z0-9]{43,96}$/).test(body.verifier) ||
+       typeof body.code!=='string'||!body.code||body.code.length>260)return fail('授权请求不完整，请重新开始。');
+    const intent=await db.prepare(
+      'DELETE FROM discord_oauth_intent WHERE state_hash=? AND expires_at>? AND challenge=? AND token_hash=? RETURNING action,username'
+    ).bind(await discordHash(body.state),now,await discordHash(body.verifier),token?await discordHash(token):'').first();
+    if(!intent)return fail('授权已过期、已使用，或不是在原页面发起。请重新开始。',409);
+    const p=intent.action==='bind'?await player():null;
+    if(intent.action==='bind'&&((await deny(p))||p.username!==intent.username))return fail('当前账号已变化，绑定取消。',401);
+    const tr=await discordFetch('https://discord.com/api/oauth2/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
+      body:new URLSearchParams({grant_type:'authorization_code',code:body.code,redirect_uri:redirect.href,client_id:client,client_secret:secret,code_verifier:body.verifier})});
+    if(!tr.ok)return fail('Discord 授权未通过，请重新开始。',401);
+    const tokenData=await tr.json();
+    if(typeof tokenData.access_token!=='string'||!tokenData.access_token||String(tokenData.scope||'').trim()!=='identify')return fail('未取得所需的 Discord 身份授权。',401);
+    const ur=await discordFetch('https://discord.com/api/v10/users/@me',{headers:{Authorization:'Bearer '+tokenData.access_token}});
+    if(!ur.ok)return fail('未能读取 Discord 身份，请重新授权。',502);
+    const identity=await ur.json();
+    if(typeof identity.id!=='string'||!/^[0-9]{17,20}$/.test(identity.id))return fail('Discord 身份无效。',502);
+    if(intent.action==='bind'){
+      const again=await player();if(await deny(again)||again.username!==p.username)return fail('当前账号已变化，绑定取消。',401);
+      const made=await db.prepare(`INSERT OR IGNORE INTO discord_identity_link(discord_id,username,linked_at)
+        SELECT ?,username,? FROM players WHERE username=? AND token=?`).bind(identity.id,now,p.username,token).run();
+      if(!made.meta?.changes)return fail('这个 Discord 或鲸渊账号已经绑定，原绑定未更改。',409);
+      return answer({ok:true,mode:'bind',linked:true,username:p.username});
+    }
+    const row=await db.prepare(`SELECT p.username,p.token,p.save_json,p.updated_at FROM players p
+      JOIN discord_identity_link d ON d.username=p.username WHERE d.discord_id=?`).bind(identity.id).first();
+    if(!row)return fail('这个 Discord 未绑定。请先用原鲸渊账号登录并绑定。',404);
+    if(await deny(row))return fail('这个账号暂不能用 Discord 登录。',403);
+    let saveData;try{saveData=JSON.parse(row.save_json);}catch{return fail('原云档目前不可读取，未替换本机进度。',503);}
+    return answer({ok:true,mode:'login',username:row.username,token:row.token,saveData,updatedAt:row.updated_at});
+  }catch{
+    return fail('Discord 登录服务暂不可用，原账号和云档未改动。',503);
+  }
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const path = url.pathname;
+    if(path.startsWith('/api/discord/'))return discordRoute(request,env,path);
     const guarded=guardActive(env);
     if(path.startsWith('/admin/'))return jsonRes({ok:false},404);
     // Browser preflights must succeed before the actual request reaches rate limits or D1.

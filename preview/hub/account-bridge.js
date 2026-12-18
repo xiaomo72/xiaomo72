@@ -59,5 +59,12 @@
       busy=false;
     }
   }
-  Object.defineProperty(window,'whaleHubBridge',{value:Object.freeze({status,run})});
+  async function discord(action,data){
+    if(!ok()||busy)throw Error('账号已变化，请重开鲸渊游戏厅。');
+    if(action==='status')return Cloud.discord(action,data);
+    busy=true;
+    try{return action==='finish'?await App.finishDiscordAccount(data):await Cloud.discord(action,data);}
+    finally{busy=false;}
+  }
+  Object.defineProperty(window,'whaleHubBridge',{value:Object.freeze({status,run,discord})});
 })();

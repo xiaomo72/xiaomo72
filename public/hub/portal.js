@@ -5,6 +5,76 @@
  let api, readyAccount='',busy=false,mode='login';
  const nameInput=$('auth-name'),passInput=$('auth-password'), login=$('login'), library=$('library');
  const confirmInput=$('auth-confirm'), starter=$('auth-starter'), loginTab=$('auth-tab-login'),registerTab=$('auth-tab-register');
+ const pendingKey='whale_hub_discord_pending_v1';
+ const originalQuery=new URLSearchParams(location.search);
+ let callback=null;
+ if(originalQuery.has('state')&&(originalQuery.has('code')||originalQuery.has('error'))){
+  callback={state:originalQuery.get('state'),code:originalQuery.get('code'),error:originalQuery.has('error')};
+  history.replaceState(null,'','/hub/');
+ }
+ let discordStatusSequence=0,discordEnabled=false;
+ const dlogin=$('discord-login'), dbind=$('discord-bind'), dpass=$('discord-password');
+ function paintDiscord(s){
+  dlogin.hidden=!discordEnabled||!!s.username;
+  dlogin.disabled=busy||!s.available;
+  dbind.disabled=busy||!s.available;
+ }
+ async function refreshDiscord(){
+  const n=++discordStatusSequence, old=api?.status();
+  if(!old?.available)return;
+  try{
+    const info=await api.discord('status',{});
+    if(n!==discordStatusSequence||api.status().username!==old.username)return;
+    discordEnabled=!!info.enabled;paintDiscord(api.status());
+    $('discord-account-area').hidden=!discordEnabled||!old.username;
+    $('discord-link-state').textContent=info.linked?'已绑定 Discord':info.bindAllowed===false?'当前账号不支持绑定':'尚未绑定 Discord';
+    dbind.hidden=!!info.linked||info.bindAllowed===false;
+    dpass.closest('label').hidden=dbind.hidden;
+  }catch{
+    if(n!==discordStatusSequence)return;
+    discordEnabled=false;paintDiscord(api.status());$('discord-account-area').hidden=true;
+  }
+ }
+ async function beginDiscord(action){
+  if(busy||!api?.status().available)return;
+  busy=true;update(api.status());paintDiscord(api.status());
+  const target=action==='bind'?$('account-status'):message;
+  try{
+    const bytes=crypto.getRandomValues(new Uint8Array(32));
+    const b64=a=>btoa(String.fromCharCode(...a)).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
+    const verifier=b64(bytes),challenge=b64(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));
+    // Fail before calling remote auth if private-mode storage prevents proof recovery.
+    sessionStorage.setItem(pendingKey,'{}');
+    const password=action==='bind'?dpass.value:undefined;dpass.value='';
+    const r=await api.discord('start',{action,challenge,password});
+    const u=new URL(r.authorize), current=api.status();
+    if(u.origin!=='https://discord.com'||u.pathname!=='/oauth2/authorize'||u.searchParams.get('state')!==r.state||u.searchParams.get('redirect_uri')!==location.origin+'/hub/'||
+       !/^[a-f0-9]{64}$/.test(r.state)||u.searchParams.get('scope')!=='identify'||u.searchParams.get('code_challenge')!==challenge||
+       (action==='bind'?!current.username:!!current.username))throw Error('授权链接或当前账号已变化。');
+    sessionStorage.setItem(pendingKey,JSON.stringify({state:r.state,verifier,username:current.username,action,until:Date.now()+300000}));
+    location.assign(u.href);return;
+  }catch(e){try{sessionStorage.removeItem(pendingKey);}catch{}target.textContent=e.message||'无法开始 Discord 授权。';}
+  finally{busy=false;update(api.status());paintDiscord(api.status());}
+ }
+ async function finishDiscord(){
+  if(!callback||busy||!api?.status().available)return;
+  const c=callback;callback=null;
+  try{
+    const pending=JSON.parse(sessionStorage.getItem(pendingKey)||'null');
+    sessionStorage.removeItem(pendingKey);
+    if(c.error){message.textContent='Discord 授权已取消，账号和本机进度未更改。';return;}
+    if(!pending||pending.state!==c.state||Date.now()>pending.until||api.status().username!==pending.username)
+      throw Error('这次授权不在原页面或已过期。请重新开始，原账号未更改。');
+    busy=true;update(api.status());paintDiscord(api.status());
+    const r=await api.discord('finish',{action:pending.action,code:c.code,state:c.state,verifier:pending.verifier});
+    if(r.mode==='login'){readyAccount=api.status().username;flip(true);}
+    else {message.textContent='Discord 已绑定到原账号，云档未更改。';}
+  }catch(e){message.textContent=e.message||'Discord 授权未完成。';}
+  finally{busy=false;update(api.status());void refreshDiscord();}
+ }
+ dlogin.addEventListener('click',()=>void beginDiscord('login'));
+ dbind.addEventListener('click',()=>void beginDiscord('bind'));
+
  function setMode(next){
   if(busy)return;
   mode=next==='register'?'register':'login';
@@ -32,6 +102,7 @@
   $('signOut').disabled=busy||!s.available;
   $('account-open').disabled=busy||!s.available;
   $('account-name').textContent=s.username;
+  paintDiscord(s);
   action.disabled=busy||!s.available||s.username!==readyAccount||!readyAccount;
   $('session-label').textContent=found?'已识别 '+s.username:'';
  }
@@ -63,7 +134,7 @@
    if(which==='logout'){account.close();flip(false);message.textContent='已退出账号，本机进度仍保留。';}
    else {readyAccount=s.username;flip(true);}
   }catch(e){(account.open?$('account-status'):message).textContent=e.message;}
-  finally{busy=false;update(api.status());}
+  finally{busy=false;update(api.status());void refreshDiscord();}
  }
  function load(){
   try{api=frame.contentWindow.whaleHubBridge;}catch{}
@@ -71,7 +142,7 @@
   clearTimeout(initialTimeout);
   if(!api.status().available)message.textContent='此页面未连接正式账号，或账号连接已变化。请使用原入口。';
   if(api.status().username && mode==='register')setMode('login');
-  update(api.status());
+  update(api.status());void refreshDiscord();void finishDiscord();
  }
  loginTab.addEventListener('click',()=>setMode('login'));
  registerTab.addEventListener('click',()=>setMode('register'));
@@ -80,7 +151,7 @@
  load();
  form.addEventListener('submit',e=>{e.preventDefault();if(!submit.disabled)void apply(mode);});
  resume.addEventListener('click',()=>void apply('resume'));
- $('account-open').addEventListener('click',()=>account.showModal());
+ $('account-open').addEventListener('click',()=>{account.showModal();void refreshDiscord();});
  $('account-close').addEventListener('click',()=>account.close());
  $('signOut').addEventListener('click',()=>void apply('logout'));
  $('resume-logout').addEventListener('click',()=>{update(api.status());account.showModal();});

@@ -1256,8 +1256,7 @@ const RaidEngine = (() => {
     canvas.style.width = vw + 'px';
     canvas.style.height = vh + 'px';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    input.joyMove.active = false; input.joyMove.dx = 0; input.joyMove.dy = 0;
-    input.joyAim.active = false; input.joyAim.dx = 0; input.joyAim.dy = 0;
+    resetHeldInput();
   }
 
   // ==================== 输入控制（PC 键鼠 + 手机触屏） ====================
@@ -1367,14 +1366,25 @@ const RaidEngine = (() => {
     triggerInteract(e.pointerId);
   }
   function releaseSearch(e) { cancelUnlock(e.pointerId); }
-  function blurSearch() { cancelUnlock(); }
+  function resetHeldInput() {
+    input.keys = {};
+    input.mouseDown = false;
+    input.touchFireBtn = false;
+    for (const stick of [input.joyMove,input.joyAim]) {
+      stick.active=false;stick.id=null;stick.dx=0;stick.dy=0;
+    }
+    cancelUnlock();
+  }
+  function releaseWhenHidden() { if (document.hidden) resetHeldInput(); }
   function bindInputs() {
     if (bound) return;
     bound = true;
     window.addEventListener('resize', resizeCanvas);
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
-    window.addEventListener('blur', blurSearch);
+    window.addEventListener('blur', resetHeldInput);
+    window.addEventListener('pagehide', resetHeldInput);
+    document.addEventListener('visibilitychange', releaseWhenHidden);
     const search = document.getElementById('interactBtn');
     search.addEventListener('pointerdown', pressSearch);
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
@@ -1395,7 +1405,9 @@ const RaidEngine = (() => {
     window.removeEventListener('resize', resizeCanvas);
     window.removeEventListener('keydown', onKeyDown);
     window.removeEventListener('keyup', onKeyUp);
-    window.removeEventListener('blur', blurSearch);
+    window.removeEventListener('blur', resetHeldInput);
+    window.removeEventListener('pagehide', resetHeldInput);
+    document.removeEventListener('visibilitychange', releaseWhenHidden);
     const search = document.getElementById('interactBtn');
     search.removeEventListener('pointerdown', pressSearch);
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
@@ -1410,11 +1422,7 @@ const RaidEngine = (() => {
       canvas.removeEventListener('touchend', onTouchEnd);
       canvas.removeEventListener('touchcancel', onTouchEnd);
     }
-    input.keys = {};
-    input.mouseDown = false;
-    input.touchFireBtn = false;
-    input.joyMove.active = false;
-    input.joyAim.active = false;
+    resetHeldInput();
   }
 
   // ==================== 主动技能与交互动作 ====================

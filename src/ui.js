@@ -3572,11 +3572,11 @@ const App = (() => {
     paintRaidReconnect({inRoom:false});
     const freshIds=new Set(res.keptItems.filter(it=>!save.discovered.includes(it.id)).map(it=>it.id));
     const highlights=[...res.keptItems].sort((a,b)=>b.value-a.value).slice(0,3);
-    const lootCards=items=>{
+    const lootCards=(items,showFirst=true)=>{
       const badgeIds=new Set();
       return items.map(it=>{
       const rar=itemRarity(it),r=lootStyle(it);
-      const fresh=freshIds.has(it.id)&&!badgeIds.has(it.id);
+      const fresh=showFirst&&freshIds.has(it.id)&&!badgeIds.has(it.id);
       if(fresh)badgeIds.add(it.id);
       return `<div class="loot-tile ${rar}" style="background:${r.bg};border-color:${r.border||r.color};">
         <div class="result-loot-art">${lootPicture(it)}<span class="loot-badge ${rar}" style="background:${r.color}">${r.name}</span></div>
@@ -3645,11 +3645,11 @@ const App = (() => {
       <div class="result-header ${res.success ? 'win' : 'lose'}">
         <div class="result-portrait">${Art.renderWhalePortraitSVG(save.equipped.skinId, mascotMood)}</div>
         <div style="flex:1;">
-          <div style="font-size:20px;font-weight:900;color:${res.success ? '#047857' : '#be123c'};">
+          <div id="resultTitle" class="result-title">
             ${res.success ? '撤离成功' : '撤离失败'}
           </div>
-          <div style="font-size:12.5px;color:#334155;margin-top:3px;">${res.reason}</div>
-          <div style="font-size:22px;font-weight:900;color:#b45309;margin-top:6px;">
+          <div class="result-reason">${res.reason}</div>
+          <div class="result-value">
             带回总值：${formatMoney(res.totalValue)}
           </div>
           ${isMillion ? '<span class="million-stamp">🏆 百万撤离达成！</span>' : ''}
@@ -3676,12 +3676,14 @@ const App = (() => {
       </section>
 
       ${res.lostItems.length > 0 ? `
-        <div class="section-h" style="margin-top:12px;color:#be123c;"><span>💨 遗憾遗失在海域（${res.lostItems.length} 件 · ${formatMoney(res.lostValue)}）</span></div>
-        <div style="font-size:12px;color:#64748b;">
-          ${res.lostItems.map(i => `${lootPicture(i,'lost')}${i.name}`).join('、')}
-        </div>
+        <details class="result-lost-list">
+          <summary>遗失 ${res.lostItems.length} 件 · ${formatMoney(res.lostValue)}</summary>
+          <div class="item-grid">${lootCards(res.lostItems,false)}</div>
+        </details>
       ` : ''}
-
+    `;
+    $('resultModalBody').scrollTop=0;
+    $('resultModalActions').innerHTML = `
       <div class="result-next">
         ${resultKit?`<p class="result-prep${resultKit.blocked?' blocked':''}">${resultKit.blocked||resultKit.note.join('；')||'沿用本局海域、难度与配装。'}</p>`:''}
         <div class="result-next-actions">
@@ -4289,7 +4291,7 @@ const App = (() => {
         onJoinDenied(reason) {
           hostPlainPassword = '';
           showToast('🔒 ' + (reason || '无法加入该房间'), 'warn', 2800);
-          if (!RaidEngine.isRunning() && !RaidEngine.isSettling()) {
+          if (!RaidEngine.isRunning() && !RaidEngine.isSettling() && $('resultModal').classList.contains('hidden')) {
             renderLobby();
           }
         },

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'sha256-3koYq+IWhI+vPl36TAA5uLEoiBPq5ufLav45aO8nqg8=' 'sha256-nrN+ahq7KIP9uR1uqtl+9UJWV+Hhyr5+VmgvZwjapls=' 'sha256-RszGGOqUf7E/zotgYekWPn+14jBMQtmBkKZWjnUHPrY=';style-src 'unsafe-inline';img-src data: blob:;media-src data: blob:;connect-src 'none';object-src 'none';base-uri 'none';form-action 'none'"><meta name="jingyuan-fighter-release" content="balance-scroll-r20261218">
+<head><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'sha256-ZLEZtaR1zaHHexd4/IMMShwsPuAtQVrcrJ1SM2/7fMM=' 'sha256-nrN+ahq7KIP9uR1uqtl+9UJWV+Hhyr5+VmgvZwjapls=' 'sha256-RszGGOqUf7E/zotgYekWPn+14jBMQtmBkKZWjnUHPrY=';style-src 'unsafe-inline';img-src data: blob:;media-src data: blob:;connect-src wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884;object-src 'none';base-uri 'none';form-action 'none'"><meta name="jingyuan-fighter-release" content="online-restore-r20261218">
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<meta name="whale-fighter-release" content="balance-scroll-r20261218"><title>鲸渊2026</title>
+<meta name="whale-fighter-release" content="online-restore-r20261218"><title>鲸渊2026</title>
 <meta name="theme-color" content="#070d1d" />
 <style>
 :root {
@@ -1405,9 +1405,9 @@ body.wf-landscape.in-battle #trainDataReadout{max-height:54px}
 <strong>◆ 人机对战</strong>
 <small>新手 / 标准 / 深渊大师三档 AI，从入门练到大师级博弈</small>
 </button>
-<button type="button" class="mode-card" data-mode="online" disabled title="离线版不连接公网">
-<strong>◎ 双标签对战 · 本地</strong>
-<small>仅供本机同一浏览器双标签测试</small>
+<button type="button" class="mode-card" data-mode="online">
+<strong>◎ 公网联机 · 测试</strong>
+<small>使用公共中转，仅发送对战昵称和对战数据</small>
 </button>
 <button type="button" class="mode-card" data-mode="local">
 <strong>◆ 同机双人 PVP</strong>
@@ -1429,7 +1429,7 @@ body.wf-landscape.in-battle #trainDataReadout{max-height:54px}
 <div class="wf-sec-title online-head">
 <span class="online-title-main">
 <span>◎ 在线联机对战房</span>
-<small>仅限同一浏览器的两个标签页，不会连接公网</small>
+<small>公网联机测试中 · 请勿把账号密码填作昵称</small>
 </span>
 <span id="onlineConnBadge" class="is-connecting" role="status" aria-live="polite">
 <span class="conn-dot" aria-hidden="true"></span><span id="onlineConnText">正在连接联机通道…</span>
@@ -1437,14 +1437,14 @@ body.wf-landscape.in-battle #trainDataReadout{max-height:54px}
 </div>
 <div class="online-box">
 <div class="online-name-row">
-<label for="playerNameInput">本地对战昵称</label>
+<label for="playerNameInput">联机对战昵称</label>
 <input id="playerNameInput" class="wf-input" maxlength="12" placeholder="输入昵称" value="格斗家" autocomplete="off" />
 </div>
 <div class="online-action-grid">
 <div class="online-action-card online-create-card">
 <div class="online-card-cap">创建房间</div>
 <h3>当擂主开房</h3>
-<p>房间仅在当前浏览器内可见。</p>
+<p>把 4 位房号发给刷新到同一版本的好友。</p>
 <div class="online-meta-chip" id="onlineCreateMeta">1v1 · 浅湾科研站</div>
 <button type="button" class="wf-btn wf-btn-gold" id="btnCreateRoom" data-ico="home">创建对战房</button>
 </div>
@@ -5852,9 +5852,9 @@ return { createController };
 // ----- fighter/net.js -----
 // ==================== 像素对战 · 零后端在线 PVP 联机模块（MQTT WSS + BroadcastChannel） ====================
 const FighterNet = (() => {
-const BROKERS = []; // Local-only test build
-const TOPIC_PREFIX = 'jingyuan2026_five_offline_v2/room/';
-const HALL_TOPIC = 'jingyuan2026_five_offline_v2/hall/v1';
+const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+const TOPIC_PREFIX = 'jingyuan2026_balance_v3/room/';
+const HALL_TOPIC = 'jingyuan2026_balance_v3/hall/v1';
 const myId = 'wf_' + Math.random().toString(36).slice(2, 9);
 let ws = null;
 let bc = null;
@@ -8510,7 +8510,7 @@ if (badge) {
 badge.classList.toggle('is-online', !!ns.connected);
 badge.classList.toggle('is-connecting', !ns.connected);
 }
-if ($('onlineConnText')) $('onlineConnText').textContent = ns.connected ? '公网中转已连接' : '本地试玩 · 不连接公网';
+if ($('onlineConnText')) $('onlineConnText').textContent = ns.connected ? '公网中转已连接' : '公网中转未连接，正在尝试连接…';
 const stage = STAGES.find(x => x.id === stageId);
 if ($('onlineCreateMeta')) {
 $('onlineCreateMeta').textContent = `${format} · ${stage ? stage.name : '浅湾科研站'} · ${roundSeconds ? roundSeconds + '秒' : '无限时间'} · 血量${hpScale * 100}%`;
@@ -8529,7 +8529,7 @@ status.classList.add('is-success');
 status.textContent = `对手「${ns.peerName || '挑战者'}」已进房。双方选好英雄后，由房主点下方开始联机对战。`;
 } else if (ns.isHost) {
 status.classList.add('is-waiting');
-status.textContent = '用同一浏览器的另一个标签页输入房号。';
+status.textContent = '让好友在「公网联机」输入上方房号。';
 } else if (ns.peerId) {
 status.classList.add('is-success');
 status.textContent = `已加入房主「${ns.peerName || '房主'}」的房间（${ns.roomFormat || format}）。选好 P2 英雄，等待房主开战。`;

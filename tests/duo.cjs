@@ -35,7 +35,8 @@ class Socket {
   }
   close(){this.topics.clear();this.readyState=3;}
 }
-function client(room,host) {
+function client(room,host,legacy=false) {
+  const code=legacy?js.replace('      safePurpleV1:true,','').replace('safePurpleV1:st.peers.every(p=>p.safePurpleV1===true)','safePurpleV1:undefined'):js;
   const state={matches:[],hits:[]};
   const context={WebSocket:Socket,TextEncoder,TextDecoder,ArrayBuffer,Uint8Array,
     performance:{now:()=>ms},Date:{now:()=>1700000000000+ms},
@@ -44,13 +45,13 @@ function client(room,host) {
     setTimeout:timer,clearTimeout:id=>jobs.delete(id),
     MAPS:[{id:'m'}],DIFFICULTIES:[{id:'d'}],RaidEngine:{isRunning:()=>false,isSettling:()=>false},
     App:{launchRaid:msg=>state.matches.push(msg)}};
-  const {Net,DuoQueue}=vm.runInNewContext(js+'\n;({Net,DuoQueue})',context);
+  const {Net,DuoQueue}=vm.runInNewContext(code+'\n;({Net,DuoQueue})',context);
   Net.setListeners({onParty:DuoQueue.party,onPool:DuoQueue.receive,onArena:m=>state.hits.push(m)});
   Net.joinRoom(room,host);
   return {...state,Net,DuoQueue};
 }
-function test(teams) {
-  const players=teams.flatMap((size,i)=>Array.from({length:size},(_,j)=>client('100'+i,j===0)));
+function test(teams,legacy=[]) {
+  const players=teams.flatMap((size,i)=>Array.from({length:size},(_,j)=>client('100'+i,j===0,legacy.includes(i+'_'+j))));
   run(200);
   players.forEach(c=>assert(c.Net.setReady(true)));run(150);
   const hosts=players.filter(c=>c.Net.getStatus().isHost);
@@ -62,6 +63,7 @@ function test(teams) {
   for(const c of players){
     assert.equal(c.matches.length,1);
     assert.equal(c.matches[0].raidSeed,raidSeed);
+    assert.equal(c.matches[0].safePurpleV1,legacy.length===0);
     assert(roster.includes(c.Net.myId));
     const partner=c.Net.getStatus().peers[0];
     if(partner) assert.equal(roster[roster.indexOf(c.Net.myId)^1],partner.id);
@@ -71,5 +73,5 @@ function test(teams) {
   players.forEach(c=>{c.DuoQueue.finish();c.Net.leaveRoom()});
   run(800);
 }
-test([2,2,2,2]);test([2,1,1,1]);test([1]);
+test([2,2,2,2]);test([2,1,1,1]);test([1]);test([2,1],['0_1']);test([1,2],['0_0']);
 console.log('duo MQTT simulation passed');

@@ -11,8 +11,8 @@ function load(code) {
 const {e,maps,diffs,red,types,song,warn,corn,seq}=load(read);
 // 允许与导出的上版原引擎并排验证；独立测试时用无容器加成的参照组。
 const oldSource=process.env.BASE_ENGINE?fs.readFileSync(process.env.BASE_ENGINE,'utf8'):null;
-const ref=load(oldSource?instrument(oldSource):read.replace('diffDef, null, false, type)','diffDef, null, false, null)'));
-assert.ok(oldSource||read.includes('diffDef, null, false, type)'));
+const ref=load(oldSource?instrument(oldSource):read.replace('diffDef, null, false, type, safePurpleV1)','diffDef, null, false, null, safePurpleV1)'));
+assert.ok(oldSource||read.includes('diffDef, null, false, type, safePurpleV1)'));
 const target='heart_of_whale';
 assert.equal(red.filter(i=>i.id===target).length,1);
 assert.equal(types.safe.items.join(','),'3,4');

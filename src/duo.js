@@ -36,7 +36,7 @@ const DuoQueue = (() => {
       toast('请由房主发起，队伍限 1～2 名在大厅的玩家','warn');
       return;
     }
-    const ticket = {sid:Net.myId, at:Date.now(), ids:[Net.myId,...st.peers.map(p=>p.id)],cornWorn:cornMap&&cornWorn};
+    const ticket = {sid:Net.myId, at:Date.now(), ids:[Net.myId,...st.peers.map(p=>p.id)],cornWorn:cornMap&&cornWorn,safePurpleV1:st.peers.every(p=>p.safePurpleV1===true)};
     begin(ticket,mapId,difficultyId);
   }
   function begin(ticket,mapId,difficultyId) {
@@ -59,12 +59,13 @@ const DuoQueue = (() => {
     if (host) {
       for (const [id,t] of tickets) if (performance.now()-t.seen>2600) tickets.delete(id);
       tickets.set(ticket.sid,{...ticket,seen:performance.now()});
-      Net.sendPool({t:'queue',at:ticket.at,ids:ticket.ids,cornWorn:ticket.cornWorn});
+      Net.sendPool({t:'queue',at:ticket.at,ids:ticket.ids,cornWorn:ticket.cornWorn,safePurpleV1:ticket.safePurpleV1});
       const group = lineup();
       q.count = group.reduce((n,t)=>n+t.ids.length,0);
       if (ticket.ids.length===2) Net.sendParty({op:'wait',ticket,mapId:q.mapId,difficultyId:q.difficultyId,count:q.count});
       if (group[0]?.sid===Net.myId && (elapsed>=15 || (q.count===8 && elapsed>=2))) {
         const msg = {t:'match',leader:Net.myId,roster:makeRoster(group),
+          safePurpleV1:group.every(t=>t.safePurpleV1===true),
           stamps:group.map(t=>t.at),raidSeed:'duo_'+Net.myId+'_'+Math.trunc(typeof CornValley==='undefined'?Date.now():CornValley.now())};
         const pool=q.channel;
         Net.sendPool(msg);
@@ -104,7 +105,7 @@ const DuoQueue = (() => {
     q=null;
     el('matchModal').classList.add('hidden');
   }
-  function accept({roster,raidSeed}) {
+  function accept({roster,raidSeed,safePurpleV1=false}) {
     if (!q || !Array.isArray(roster) || roster.length!==8 || new Set(roster).size!==8 ||
         !roster.every((id,i)=>validId(id) || (typeof id==='string' && new RegExp('^bot_'+i+'_[012]$').test(id))) ||
         !/^duo_wh_[a-z0-9]+_[0-9]+$/.test(raidSeed)) return;
@@ -113,13 +114,13 @@ const DuoQueue = (() => {
     const index=roster.indexOf(ticket.sid);
     if (index<0 || (ticket.ids.length===2 && (index%2 || roster[index+1]!==ticket.ids[1]))) return;
     if (host && ticket.ids.length===2) {
-      const play={op:'play',at:ticket.at,roster,raidSeed};
+      const play={op:'play',at:ticket.at,roster,raidSeed,safePurpleV1};
       Net.sendParty(play);
       setTimeout(()=>Net.sendParty(play),300);
     }
     clearQueue();
     Net.switchChannel('@'+raidSeed,raidSeed);
-    App.launchRaid({mapId,difficultyId,roster,raidSeed});
+    App.launchRaid({mapId,difficultyId,roster,raidSeed,safePurpleV1:safePurpleV1===true&&ticket.safePurpleV1===true});
   }
   function finish() {
     Net.switchChannel();

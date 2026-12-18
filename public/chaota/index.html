@@ -130,7 +130,12 @@ small,.muted,.hint,.last,dialog p{color:#f0ddbf}
 .cxBar{height:9px;border-radius:5px;background:#1a2f4d;overflow:hidden;margin:4px 0 10px}
 .cxBar i{display:block;height:100%;background:linear-gradient(90deg,#ffb52e,#ffd76a);border-radius:5px;transition:width .6s}
 .cxCell .mob{width:62px;height:62px}
-.storyImg{width:100%;max-height:300px;object-fit:cover;object-position:center 30%;border-radius:14px;border:1px solid #ad895a}
+.storyFrame{position:relative;isolation:isolate;overflow:hidden;width:100%;height:clamp(145px,40vh,360px);height:clamp(145px,40svh,360px);display:grid;place-items:center;padding:0;cursor:zoom-in;border:1px solid #ad895a;border-radius:14px;background:#08152b}
+.storyFrame:before{content:"";position:absolute;inset:-24px;z-index:-1;background:var(--scene) center/cover;filter:blur(16px) brightness(.53)}
+.storyFrame .storyImg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 10px #030e24)}
+.storyFrame span{position:absolute;bottom:7px;right:7px;background:#051325dc;padding:3px 8px;border-radius:8px;color:#ffe4aa;font-size:12px}
+.storyFull{display:block;margin:auto;width:100%;height:72vh;height:72svh;object-fit:contain}
+@media(max-height:480px){.storyFrame{height:32vh;min-height:0}.storyFull{height:60vh}}
 .god{display:grid;grid-template-columns:92px 1fr;gap:12px;text-align:left;align-items:center;width:100%}.god img{width:92px;height:128px;object-fit:contain;filter:drop-shadow(0 6px 6px #000a)}.god small{line-height:1.45}
 .field{min-height:212px;flex:0 0 auto;height:228px}
 .unit{width:34%}
@@ -611,6 +616,10 @@ const stories=[
 function eventPick(o){let opt=stories[g.event].opts[o];if(!opt||(opt[1]&&!opt[1]()))return;if(opt[2]()!==true)next()}
 function boxOpen(){gain(g.loot);if(g.tide===2)g.gold+=20;next()}
 function eventChange(i,a){if(a==='up')g.deck[i]+=100;else g.deck.splice(i,1);next()}
+function zoomStory(id){
+ const img=document.querySelector('.storyImg');
+ if(img&&STORYIMG[id])modal(img.alt,'<img class="storyFull" alt="'+img.alt+'" src="'+STORYIMG[id]+'">')
+}
 function scene(){
  let title='',pic=19,body='',offer=g.offer||[],loot=(g.loot==null||g.loot<0)?'遗物已集齐 · 45 金币':relics[g.loot][0];
  switch(g.mode){
@@ -634,7 +643,7 @@ function scene(){
  case 'port':title='撤离信标';pic=10;body='<p>携带 <b>'+g.pearl+' 颗珍珠</b>。如果继续，战败时只能保住 '+Math.floor(g.pearl/4)+' 颗。</p>'+btn('继续登塔 · 回复 20% 生命','next()','cta')+btn('携带全部珍珠撤离',"finish('撤离')",'teal');break;
  case 'end':title={战败:'沉入深海',登顶:'潮塔登顶',撤离:'平安返航'}[g.result];pic=g.result==='登顶'?103:13;body='<p>'+heroes[g.hero][0]+' · '+(g.hard?'深渊'+['','Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ'][g.hard]:'普通')+(g.daily?' · 每日挑战':'')+' · 第 '+g.floor+' 层</p><p>胜利 '+g.wins+' 场　复奏 '+g.echoes+' 次</p><b>评分 '+g.score+' · '+g.rank+' 级</b>'+(g.newAch&&g.newAch.length?'<p>🏆 新成就：'+g.newAch.join('、')+'</p>':'')+'<br><b>带回 '+g.bank+' 颗珍珠 · 累计 '+meta.bank+'</b>'+btn('再来一局','start()','cta')+btn('潮塔首页','home=true;render()')+btn('返回大厅',"location.assign('/hub/#games')");break
  }
- return '<div class="box stack center solo pop">'+(pic>=100?'<img class="storyImg" src="'+STORYIMG[pic-100]+'">':icon(({19:11,18:21,17:19,7:12,27:24,10:9,28:2,13:4})[pic]??pic).replace('piece','piece big'))+'<h2>'+title+'</h2>'+body+'</div>'
+ return '<div class="box stack center solo pop">'+(pic>=100?'<button type="button" class="storyFrame" onclick="zoomStory('+(pic-100)+')" style="--scene:url('+STORYIMG[pic-100]+')"><img class="storyImg" alt="'+title+'" src="'+STORYIMG[pic-100]+'"><span>放大</span></button>':icon(({19:11,18:21,17:19,7:12,27:24,10:9,28:2,13:4})[pic]??pic).replace('piece','piece big'))+'<h2>'+title+'</h2>'+body+'</div>'
 }
 function render(){
  if(g&&meta.seen){let fresh=null;let add=(arr,v,label)=>{if(v!=null&&!arr.includes(v)){arr.push(v);if(label&&!fresh&&!home)fresh=label}};

@@ -2975,10 +2975,11 @@ const App = (() => {
       if (remoteRaidCfg?.roster) DuoQueue.finish();
       return;
     }
+    const safePurpleV1=remoteRaidCfg?remoteRaidCfg.safePurpleV1===true:netSt.peers.every(p=>p.safePurpleV1===true);
     let roomRaidSeed='';
     if(!remoteRaidCfg&&netSt.inRoom){
       roomRaidSeed='coop_'+netSt.roomCode+'_'+startedAt+'_'+netSt.myId;
-      if(!Net.sendRoomStart({mapId:entryMap,difficultyId:save.selectedDifficultyId||'normal',raidSeed:roomRaidSeed}))return;
+      if(!Net.sendRoomStart({mapId:entryMap,difficultyId:save.selectedDifficultyId||'normal',raidSeed:roomRaidSeed,safePurpleV1}))return;
     }
     SFX.unlock();
     SFX.uiClick();
@@ -3028,6 +3029,7 @@ const App = (() => {
       raidSeed,
       roster: remoteRaidCfg?.roster,
       online: netSt.inRoom,
+      safePurpleV1,
       warnings:save.warnings===true,
       cornCharm:cornEquipped(),
       weaponId: save.equipped.weaponId,

@@ -63,9 +63,10 @@ const RaidEngine = (() => {
   function randInt(min, max) { return Math.floor(rand(min, max + 1)); }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
+  const looseEpics = LOOT_ITEMS.filter(i => i.rarity === 'epic' && !i.relic && !i.eventOnly);
   const looseMythics = LOOT_ITEMS.filter(i => i.rarity === 'mythic' && !i.relic && !i.eventOnly && i.id !== 'open_weights');
   // 按稀有度权重与当前难度爆率抽取战利品（进一步收紧大金/大红爆率，稀世感拉满！）
-  function rollLootItem(mapDef, tierBoost = 0, forceRarity = null, diffDef = DIFFICULTIES[1], specificId = null, monster = false, containerType = null) {
+  function rollLootItem(mapDef, tierBoost = 0, forceRarity = null, diffDef = DIFFICULTIES[1], specificId = null, monster = false, containerType = null, safePurpleV1 = false) {
     const d = diffDef || DIFFICULTIES[1];
     const totalMult = mapDef.lootMult * (d.valueMult || 1);
     if (specificId && LOOT_BY_ID[specificId]) {
@@ -106,12 +107,16 @@ const RaidEngine = (() => {
       if (r <= 0) { chosenRarity = rid; break; }
     }
     const pool = LOOT_ITEMS.filter(i => i.rarity === chosenRarity && i.id!=='songfish' && i.id!=='corn_cob' && !i.relic && !i.eventOnly && i.id !== 'open_weights');
-    const itemDef = pool[randInt(0, pool.length - 1)] || LOOT_ITEMS[0];
+    const pick = rnd();
+    const itemDef = pool[Math.floor(pick * pool.length)] || LOOT_ITEMS[0];
     // 蓝鲸保险柜：只从白色区间划出「鲸渊之心」原单格概率的 15%。
     // 保留上面的原池抽取，不占用额外随机数；同种子其他物品、估值浮动和地形不受影响。
     if (containerType === 'safe' && !monster && chosenRarity === 'common') {
       const budget = weights.mythic * .15 / looseMythics.length;
       if (ticket < budget) return makeLootInstance(LOOT_BY_ID.heart_of_whale, totalMult);
+      // 白色概率的 3 个百分点改为紫色；仍用同一张品质票和候选票。
+      if (safePurpleV1 && ticket < budget + total * .03 && looseEpics.length)
+        return makeLootInstance(looseEpics[Math.floor(pick * looseEpics.length)], totalMult);
     }
     return makeLootInstance(itemDef, totalMult);
   }
@@ -180,7 +185,7 @@ const RaidEngine = (() => {
   }
 
   // ==================== 建筑房间与走廊地图生成器（3张地图独立布局 + 4档难度动态地形） ====================
-  function buildMap(mapDef, diffDef = DIFFICULTIES[1]) {
+  function buildMap(mapDef, diffDef = DIFFICULTIES[1], safePurpleV1 = false) {
     const W = mapDef.worldW;
     const H = mapDef.worldH;
     const walls = [];
@@ -254,7 +259,7 @@ const RaidEngine = (() => {
         const count = randInt(def.items[0], def.items[1]) + extra;
         const items = [];
         for (let k = 0; k < count; k++) {
-          items.push(rollLootItem(mapDef, def.tierBoost, false, diffDef, null, false, type));
+          items.push(rollLootItem(mapDef, def.tierBoost, false, diffDef, null, false, type, safePurpleV1));
         }
         containers.push({
           id: 'cnt_' + containers.length,
@@ -890,7 +895,7 @@ const RaidEngine = (() => {
     itemSeq = 0;
     setSeed(raidSeed + '_' + mapDef.id + '_' + diffDef.id);
 
-    const map = buildMap(mapDef, diffDef);
+    const map = buildMap(mapDef, diffDef, !(config.online||config.roster)||config.safePurpleV1===true);
 
     // 敌人生成（根据难度缩放血量、伤害、移速、射速、弹速与刷怪数）
     const enemies = [];

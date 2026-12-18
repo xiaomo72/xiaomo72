@@ -556,6 +556,7 @@ const Net = (() => {
         weaponId: msg.weaponId || 'bubble_smg',
         gearTotal: Number.isInteger(msg.gearTotal) ? msg.gearTotal : null,
         cornCharm: msg.cornCharm === true,
+        safePurpleV1: msg.safePurpleV1 === true,
         readiness: Number.isInteger(msg.readiness) ? msg.readiness : null,
         prepEpoch: typeof msg.prepEpoch==='string'?msg.prepEpoch:'',
         roomReady: msg.roomReady===true,
@@ -817,6 +818,7 @@ const Net = (() => {
     sendRawJson({
       t: 'hello',
       prepVersion:1,
+      safePurpleV1:true,
       prepEpoch,
       roomReady:selfReady,
       roomRoster:isHost?prepRoster:undefined,

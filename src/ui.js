@@ -1601,7 +1601,7 @@ const App = (() => {
           <button type="button" class="hall-chip ${hallFilter === 'waiting' ? 'active' : ''}" onclick="App.setHallFilter('waiting')">⏳ 可加入 (${waitCount})</button>
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-          <span class="pill" style="background:#ffffff;font-size:11px;">${st.connected ? '已连接' : '连接中…'}</span>
+          <span class="pill" style="background:#ffffff;font-size:11px;">${st.connected ? '已连接' : st.reconnecting ? '重新连接中' : '连接中…'}</span>
           <button type="button" class="btn btn-sm" onclick="App.refreshHallRooms()">🔄 刷新</button>
         </div>
       </div>
@@ -1736,7 +1736,7 @@ const App = (() => {
     const readyCount=Number(!!st.selfReady)+st.peers.filter(p=>p.roomReady).length;
 
     const allMembers = [
-      { id: st.myId, name: st.myName + ' (我)', isSelf: true, roomReady:st.selfReady, readiness: currentReadiness(), gearTotal: gearTotal(), skinId: save.equipped.skinId, weaponId: save.equipped.weaponId, isHost: st.isHost, inRaid: RaidEngine.isRunning() },
+      { id: st.myId, name: st.myName + ' (我)', isSelf: true, reconnecting:st.reconnecting, roomReady:st.selfReady, readiness: currentReadiness(), gearTotal: gearTotal(), skinId: save.equipped.skinId, weaponId: save.equipped.weaponId, isHost: st.isHost, inRaid: RaidEngine.isRunning() },
       ...st.peers,
     ];
 
@@ -1767,7 +1767,7 @@ const App = (() => {
               ${st.connected ? '<span class="status-dot"></span>' : '<span class="status-dot wait"></span>'}
               <strong style="font-size:16.5px;color:#0369a1;">${nameText(st.roomName || (st.myName + '的小队'))}</strong>
               <span class="hall-badge ${st.hasPassword ? 'locked' : 'open'}">${st.hasPassword ? '🔒 密码房' : '🔓 公开房'}</span>
-              <span class="pill" style="background:#ffffff;">${st.connected ? '已连接' : '连接中…'}</span>
+              <span class="pill" style="background:#ffffff;">${st.connected ? '已连接' : st.reconnecting ? '重新连接中' : '连接中…'}</span>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
               ${st.isHost ? `<button type="button" class="btn btn-sm btn-primary" onclick="App.openCreateRoomModal(true)">⚙️ 房间设置</button>` : ''}
@@ -1807,7 +1807,7 @@ const App = (() => {
                     <div style="font-size:13.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
                       ${m.isHost ? '👑 ' : '🐳 '}${nameText(m.name)}
                     </div>
-                    <div style="font-size:11.5px;color:#475569;margin-top:2px;">战备 ${m.readiness ?? '待同步'}${m.gearTotal!=null && m.gearTotal!==m.readiness?'（原阶 '+m.gearTotal+'）':''} · ${m.inRaid ? '战斗中' : m.roomReady ? '<span class="peer-ready">已准备</span>' : '未准备'}</div>
+                    <div style="font-size:11.5px;color:#475569;margin-top:2px;">战备 ${m.readiness ?? '待同步'}${m.gearTotal!=null && m.gearTotal!==m.readiness?'（原阶 '+m.gearTotal+'）':''} · ${m.reconnecting ? '<span class="peer-reconnecting">重连中</span>' : m.inRaid ? '战斗中' : m.roomReady ? '<span class="peer-ready">已准备</span>' : '未准备'}</div>
                     <div style="font-size:11.5px;color:#0369a1;font-weight:800;margin-top:2px;">${w.icon} ${w.name} · 🎀 ${s.name.split('（')[0]}</div>
                     ${st.isHost && !m.isSelf ? `<div style="margin-top:5px;"><button type="button" class="btn btn-sm btn-pink" style="padding:2px 8px;font-size:11px;" onclick="App.kickCoopPeer('${m.id}')">请离</button></div>` : ''}
                   </div>
@@ -1820,7 +1820,7 @@ const App = (() => {
             <div><strong id="roomReadyCount">${readyCount} / ${allMembers.length} 已准备</strong>
             <small>${st.canStart?'全员就绪':st.isHost?'全员准备后才能开始':'准备后等待房主开局'}</small></div>
             <div class="room-ready-actions">
-              <button id="roomReadyBtn" type="button" class="btn ${st.selfReady?'':'btn-green'}" ${st.admitted?'':'disabled'} aria-pressed="${!!st.selfReady}" onclick="App.toggleRoomReady()">${st.selfReady?'取消准备':'准备就绪'}</button>
+              <button id="roomReadyBtn" type="button" class="btn ${st.selfReady?'':'btn-green'}" ${st.admitted&&!st.reconnecting?'':'disabled'} aria-pressed="${!!st.selfReady}" onclick="App.toggleRoomReady()">${st.selfReady?'取消准备':'准备就绪'}</button>
               ${st.isHost?`<button id="roomStartBtn" type="button" class="btn btn-primary" ${st.canStart?'':'disabled'} onclick="App.launchRaid()">开始游戏</button>`:''}
             </div>
           </div>
@@ -2926,7 +2926,38 @@ const App = (() => {
     if(duo){SFX.unlock();if(checkEntry(save.selectedDifficultyId))DuoQueue.start(CornValley.id,save.selectedDifficultyId||'normal',showToast,cornEquipped());}
     else launchRaid(null,CornValley.id);
   }
-  function launchRaid(remoteRaidCfg = null,specialMapId=null) {
+  let activeAttempt=null,retryPlan=null;
+  const replayKitKeys=['heroId','skinId','weaponId','armorId','backpackId','safeboxId'];
+  const readyKitSnapshot=()=>Object.fromEntries(replayKitKeys.map(k=>[k,save.equipped[k]]));
+  const readyLook=()=>[cornEquipped(),save.equipped.weaponId==='celestial_rail'?eclipseTier():0].join(':');
+  const readyMeds=()=>Object.fromEntries(MEDICINES.map(m=>[m.id,Math.min(2,Math.max(0,save.medicines[m.id]||0))]));
+  function retryProvision(plan){
+    const note=[],moved=replayKitKeys.some(k=>save.equipped[k]!==plan.kit[k])||(save.warnings===true)!==plan.warnings||readyLook()!==plan.look;
+    if(moved)return {blocked:'战备或预警已变更，请核对后再出击。',note};
+    if(Net.getStatus().inRoom)return {blocked:'联机出击需要回房全员准备。',note};
+    if(plan.mapId===CornValley.id&&(!CornValley.at().open||!cornEquipped()))
+      return {blocked:CornValley.at().open?'尚未佩戴玉米棒饰品。':CornValley.closedMessage,note};
+    const issue=gearIssue(plan.difficultyId,currentReadiness(),gearTotal());
+    if(issue)return {blocked:issue+'，请先整备。',note};
+    for(const [k,label,id] of [['weapon','武器',plan.kit.weaponId],['armor','护甲',plan.kit.armorId]]){
+      const d=getItemDurability(k,id);if(d.pct<=30)note.push(label+'耐久 '+d.pct+'%');
+    }
+    const meds=readyMeds();
+    const fewer=MEDICINES.filter(m=>meds[m.id]<plan.meds[m.id]);
+    if(fewer.length)note.push(fewer.map(m=>m.name+' ×'+meds[m.id]).join('、'));
+    return {blocked:'',note};
+  }
+  function retryLastRaid(){
+    if(!retryPlan||$('resultModal').classList.contains('hidden')||RaidEngine.isRunning()||RaidEngine.isSettling())return;
+    const plan=retryPlan,status=retryProvision(plan);
+    if(status.blocked){showToast(status.blocked,'warn',2600);return;}
+    if(status.note.length&&!confirm(status.note.join('；')+'。沿用当前库存出击？不会自动购买或维修。'))return;
+    launchRaid(null,plan.mapId,plan.difficultyId);
+  }
+  function leaveResult(tab){
+    returnLobby();if(tab)setTab(tab);
+  }
+  function launchRaid(remoteRaidCfg = null,specialMapId=null,retryDifficulty=null) {
     if(cornRedeeming)return;
     guardGear(save);
     if (DuoQueue.busy() || RaidEngine.isRunning() || RaidEngine.isSettling() || (!remoteRaidCfg && waitingForHost())) return;
@@ -2934,12 +2965,13 @@ const App = (() => {
     if(!remoteRaidCfg&&netSt.inRoom&&!Net.canStart()){showToast('全员准备后才能开始','warn',1800);return;}
     if (!allowGuestEntry()) {if(remoteRaidCfg?.roster) DuoQueue.finish();return;}
     const entryMap=remoteRaidCfg?.mapId||specialMapId||normalMap().id;
+    const entryDifficulty=remoteRaidCfg?.difficultyId||retryDifficulty||save.selectedDifficultyId||'normal';
     if(!cornAdmission(entryMap,!remoteRaidCfg)){if(remoteRaidCfg?.roster)DuoQueue.finish();return;}
     const startedAt=Math.trunc(entryMap===CornValley.id?CornValley.matchStart(remoteRaidCfg?.raidSeed):Date.now());
     if(entryMap===CornValley.id&&!CornValley.at(startedAt).open){
       showToast(CornValley.closedMessage,'info');if(remoteRaidCfg?.roster)DuoQueue.finish();return;
     }
-    if (!checkEntry(remoteRaidCfg?.difficultyId || save.selectedDifficultyId,!remoteRaidCfg)) {
+    if (!checkEntry(entryDifficulty,!remoteRaidCfg)) {
       if (remoteRaidCfg?.roster) DuoQueue.finish();
       return;
     }
@@ -2992,7 +3024,7 @@ const App = (() => {
     trialWithdrawal=false;
     const started=RaidEngine.startRaid({
       mapId: entryMap,
-      difficultyId: save.selectedDifficultyId || 'normal',
+      difficultyId: entryDifficulty,
       raidSeed,
       roster: remoteRaidCfg?.roster,
       online: netSt.inRoom,
@@ -3051,7 +3083,10 @@ const App = (() => {
       returnLobby();
       return;
     }
+    retryPlan=null;
+    activeAttempt={raidSeed,mapId:entryMap,difficultyId:entryDifficulty,kit:readyKitSnapshot(),look:readyLook(),meds:readyMeds(),warnings:save.warnings===true,online:!!netSt.inRoom||!!remoteRaidCfg?.roster};
     if(netSt.inRoom)Net.clearReady();
+    paintRaidReconnect(netSt);
     $('trialClock').classList.toggle('hidden',!guest);
     if (guest) {
       trialSecond=1201;
@@ -3410,6 +3445,27 @@ const App = (() => {
 
   // ==================== 撤离结算 ====================
   function handleRaidEnd(res) {
+    const attempt=activeAttempt?.raidSeed===res.raidSeed?activeAttempt:null;
+    retryPlan=attempt&&!attempt.online&&!res.duo?attempt:null;
+    activeAttempt=null;
+    paintRaidReconnect({inRoom:false});
+    const freshIds=new Set(res.keptItems.filter(it=>!save.discovered.includes(it.id)).map(it=>it.id));
+    const highlights=[...res.keptItems].sort((a,b)=>b.value-a.value).slice(0,3);
+    const lootCards=items=>{
+      const badgeIds=new Set();
+      return items.map(it=>{
+      const rar=itemRarity(it),r=lootStyle(it);
+      const fresh=freshIds.has(it.id)&&!badgeIds.has(it.id);
+      if(fresh)badgeIds.add(it.id);
+      return `<div class="loot-tile ${rar}" style="background:${r.bg};border-color:${r.border||r.color};">
+        <div class="result-loot-art">${lootPicture(it)}<span class="loot-badge ${rar}" style="background:${r.color}">${r.name}</span></div>
+        <strong class="loot-name">${nameText(it.name)}</strong>
+        <small>${formatMoney(it.value)}${fresh?' <b class="result-new">首次带回</b>':''}</small>
+      </div>`;
+      }).join('');
+    };
+    $('toastWrap')?.replaceChildren();
+
     if (hudEditing) closeHudCustomizer(false);
     bagModalOpen = false;
     $('bagModal').classList.add('hidden');
@@ -3462,13 +3518,14 @@ const App = (() => {
     }
     // 显示结算弹窗
     const isMillion = res.totalValue >= 1000000;
+    const resultKit=retryPlan?retryProvision(retryPlan):null;
     $('resultModalBody').innerHTML = `
       ${awards.length?`<div class="ocean-panel">🏆 新成就 · ${awards.map(g=>g.name).join('、')}</div>`:''}
       <div class="result-header ${res.success ? 'win' : 'lose'}">
         <div class="result-portrait">${Art.renderWhalePortraitSVG(save.equipped.skinId, mascotMood)}</div>
         <div style="flex:1;">
           <div style="font-size:20px;font-weight:900;color:${res.success ? '#047857' : '#be123c'};">
-            ${res.success ? '🎉 撤离成功！满载而归！' : '🫧 紧急鲸泡逃生'}
+            ${res.success ? '撤离成功' : '撤离失败'}
           </div>
           <div style="font-size:12.5px;color:#334155;margin-top:3px;">${res.reason}</div>
           <div style="font-size:22px;font-weight:900;color:#b45309;margin-top:6px;">
@@ -3491,21 +3548,11 @@ const App = (() => {
         ${reliefBonus ? `<span class="pill" style="background:#ecfdf5;color:#047857;">🐳 汐鲸低保 +${formatMoney(reliefBonus)}</span>` : ''}
       </div>
 
-      <div class="section-h"><span>✅ 已安全入库战利品（${res.keptItems.length} 件）</span></div>
-      ${res.keptItems.length === 0 ? '<div style="font-size:12.5px;color:#64748b;padding:8px 0;">本次未带回战利品，下次记得先塞安全箱哦～</div>' : `
-        <div class="item-grid">
-          ${res.keptItems.map(it => {
-            const rar = itemRarity(it), r = lootStyle(it);
-            return `
-              <div class="loot-tile ${rar}" style="background:${r.bg};border-color:${r.border || r.color};">
-                <div style="display:flex;justify-content:space-between;">${lootPicture(it)}<span class="loot-badge ${rar}" style="background:${r.color}">${r.name}</span></div>
-                <strong class="loot-name" style="font-size:12px;">${it.name}</strong>
-                <div class="loot-val" style="font-size:11.5px;font-weight:900;">${formatMoney(it.value)}</div>
-              </div>
-            `;
-          }).join('')}
-        </div>
-      `}
+      <section class="raid-highlights">
+        <div class="section-h"><span>本局亮点</span><small>已入库 ${res.keptItems.length} 件</small></div>
+        ${highlights.length?`<div class="result-loot-grid">${lootCards(highlights)}</div>`:'<p>本次未带回战利品。</p>'}
+        ${res.keptItems.length>0?`<details class="result-stash-list"><summary>查看全部入库战利品</summary><div class="item-grid">${lootCards(res.keptItems)}</div></details>`:''}
+      </section>
 
       ${res.lostItems.length > 0 ? `
         <div class="section-h" style="margin-top:12px;color:#be123c;"><span>💨 遗憾遗失在海域（${res.lostItems.length} 件 · ${formatMoney(res.lostValue)}）</span></div>
@@ -3514,9 +3561,14 @@ const App = (() => {
         </div>
       ` : ''}
 
-      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap;">
-        <button class="btn" onclick="App.returnLobby()">🏠 返回基地整理仓库</button>
-        <button class="btn btn-primary" onclick="${res.duo ? "App.setTab('coop')" : "App.launchRaid()"}">${res.duo ? "返回双排大厅" : "🐳 再来一局！"}</button>
+      <div class="result-next">
+        ${resultKit?`<p class="result-prep${resultKit.blocked?' blocked':''}">${resultKit.blocked||resultKit.note.join('；')||'沿用本局海域、难度与配装。'}</p>`:''}
+        <div class="result-next-actions">
+          <button class="btn" onclick="App.returnLobby()">返回基地</button>
+          ${res.keptItems.length?`<button class="btn" onclick="App.leaveResult('museum')">去收藏室</button>`:''}
+          ${resultKit?`<button class="btn btn-primary" id="retryLastRaidBtn" onclick="${resultKit.blocked?"App.leaveResult('shop')":"App.retryLastRaid()"}">${resultKit.blocked?'去整备':'一键再战'}</button>`:
+          `<button class="btn btn-primary" onclick="App.leaveResult('coop')">返回联机厅</button>`}
+        </div>
       </div>
     `;
     $('resultModal').classList.remove('hidden');
@@ -3540,6 +3592,13 @@ const App = (() => {
     renderLobby();
   }
 
+  function paintRaidReconnect(st){
+    const el=$('raidReconnectStatus');if(!el)return;
+    const peers=(st.peers||[]).filter(p=>p.reconnecting);
+    const show=st.inRoom&&RaidEngine.isRunning()&&(st.reconnecting||peers.length>0);
+    el.hidden=!show;
+    if(show)setText(el,st.reconnecting?'联机重连中 · 对局计时继续':peers.length+' 名队友正在重连 · 对局继续');
+  }
   function toggleRaidView(){
     const wide=RaidEngine.toggleWideView(),btn=$('raidViewBtn');
     btn.textContent=wide?'视野：宽':'视野：标准';
@@ -4107,6 +4166,7 @@ const App = (() => {
           }
         },
         onRoomChange(st) {
+          paintRaidReconnect(st);
           const changedChatRoom=chatRoom!==(st.roomCode||'');syncRoomChat(st.roomCode||'');
           const field=$('roomChatInput');
           const focusChat=document.activeElement===field&&!!field&&!changedChatRoom;
@@ -4609,7 +4669,7 @@ const App = (() => {
   }
 
   return {
-    init,toggleRaidView,redeemEclipseLamp,openEclipseMail,claimEclipse,openEclipse,closeEclipse,wearEclipse,
+    init,toggleRaidView,retryLastRaid,leaveResult,redeemEclipseLamp,openEclipseMail,claimEclipse,openEclipse,closeEclipse,wearEclipse,
     setTab,
     toggleMoreNav,filterStashView,selectMap,
     selectDifficulty,

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; media-src data: blob:; frame-src 'self'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
-<title>鲸渊 · 游戏大厅</title><meta name="robots" content="noindex,nofollow"><meta name="whale-hub-release" content="hub-parallel-r20261218">
+<title>鲸渊 · 游戏大厅</title><meta name="whale-hub-registration" content="hub-register-r20261218"><meta name="robots" content="noindex,nofollow"><meta name="whale-hub-release" content="hub-parallel-r20261218">
 <style>
 :root{--ink:#eff6f1;--quiet:#9db9c1;--gold:#f0d5a3;--sea:#8fe8da;--line:#a6d4d52e;--base:#080f1a;--panel:#0d1822;--font:system-ui,-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;--serif:"Songti SC","Noto Serif CJK SC","STSong",serif}
 *,*::before,*::after{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--base);font-family:var(--font);line-height:1.45}button,a{font:inherit}button{cursor:pointer}[hidden]{display:none!important}button:focus-visible,a:focus-visible,[tabindex="0"]:focus-visible{outline:2px solid var(--sea);outline-offset:5px}button,summary,a{-webkit-tap-highlight-color:#98ffee20}h1,h2,p{margin:0}a{color:inherit}
@@ -600,10 +600,15 @@ h1[tabindex="-1"]:focus,h2[tabindex="-1"]:focus{outline:none}
 <section class="login-side" aria-labelledby="login-title">
 <div class="login-header"><div class="mark"><svg class="icon"><use href="#logo"/></svg><span>鲸渊</span></div><span class="preview micro"><i class="dot"></i> 新入口</span></div>
 <div class="login-form"><p class="step micro">01 / 账号入口</p><h2 id="login-title" tabindex="-1">鲸渊通行证</h2>
-<div class="auth-tabs" aria-label="账号入口"><button type="button" id="auth-tab-login" aria-pressed="true">登录</button><a href="/" id="auth-tab-register">去原站注册</a></div>
+<div class="auth-tabs" aria-label="账号入口"><button type="button" id="auth-tab-login" aria-pressed="true">登录</button><button type="button" id="auth-tab-register" aria-pressed="false">注册</button></div>
 <form id="account-form" aria-label="鲸渊账号" autocomplete="off" novalidate>
  <label class="field"><span class="label">账号</span><div class="mockinput"><svg class="icon"><use href="#user"/></svg><input id="auth-name" type="text" spellcheck="false" autocapitalize="none" autocomplete="username" maxlength="16" placeholder="输入账号" required></div></label>
  <label class="field"><span class="label">密码</span><div class="mockinput"><svg class="icon"><use href="#lock"/></svg><input id="auth-password" type="password" autocomplete="current-password" maxlength="32" placeholder="输入原账号密码" required></div></label>
+ <div id="auth-extra" hidden>
+   <label class="field"><span class="label">确认密码</span><div class="mockinput"><input id="auth-confirm" type="password" autocomplete="new-password" maxlength="32" placeholder="再输入一次密码"></div></label>
+   <label class="field"><span class="label">初始特工</span><div class="mockinput"><select id="auth-starter"><option value="whale">汐鲸</option><option value="gpt">星龙</option><option value="gemini">星猫</option><option value="claude">绯语</option></select></div></label>
+   <p class="account-id-tip">新账号从 ¥15,000 开始。本机游客进度会先备份，不会带进新账号。</p>
+ </div>
  <p id="auth-message" role="status" aria-live="polite"></p>
  <div class="login-actions"><button class="primary" id="auth-submit" type="submit"><span id="auth-submit-label">登录</span><svg class="icon arrow"><use href="#arrow"/></svg></button></div>
 </form>
@@ -1344,4 +1349,4 @@ h1[tabindex="-1"]:focus,h2[tabindex="-1"]:focus{outline:none}
 <p id="account-status" role="status"></p>
 <div class="dlg-actions"><button type="button" id="signOut" class="out">退出 / 换账号</button></div></div></dialog>
 <iframe hidden title="原账号服务" id="legacy-auth" src="/hub/account-bridge.html"></iframe>
-<script src="/hub/portal.js" defer></script></body></html>
+<script src="/hub/portal.js?v=register-1218" defer></script></body></html>

@@ -479,8 +479,16 @@ const App = (() => {
     return false;
   }
 
+  function platformRegistration() {
+    return window===window.top&&(location.origin==='https://xiaomo72.cc.cd'||location.hostname==='127.0.0.1');
+  }
+
   function openAccount(mode) {
     if (RaidEngine.isRunning() || RaidEngine.isSettling() || cloudAuthBusy) return;
+    if (mode==='register' && platformRegistration()) {
+      if(canReturnToHub())location.assign('/hub/?mode=register');
+      return;
+    }
     if ($('trialGate').open) $('trialGate').close();
     $('heroPickModal').classList.add('hidden');
     if (!$('resultModal').classList.contains('hidden')) returnLobby();
@@ -2078,7 +2086,7 @@ const App = (() => {
           <div>本机资产 ${formatMoney(localSum.totalWealth)} · 撤离 ${localSum.extracts} 次 · 图鉴 ${localSum.discovered} 件</div>
           注册或登录前自动备份。退出账号后可「恢复注册前备份」，试玩时间不重置。</div>`
       : `<div class="cloud-guard-note is-info">新账号从 ¥15,000 起步，不继承游客进度。登录后自动同步。</div>`;
-    const retainedConnection = $('cloudOptions');
+    const retainedConnection = $('cloudOptions'), moveRegistration=platformRegistration();
     panel.innerHTML = `
       <div class="cloud-box" data-intent="${accountIntent}">
         <div class="tide-cloud-head"><strong>云端存档</strong>
@@ -2087,8 +2095,8 @@ const App = (() => {
         ${!cs.loggedIn ? `
           ${accountIntent ? `<div class="trial-mode" id="trialMode">${accountIntent==='login'?'登录已有账号':'注册新账号'} · 登录后不限时
             <button class="btn btn-sm" onclick="App.openAccount('${accountIntent==='login'?'register':'login'}')">${accountIntent==='login'?'去注册':'去登录'}</button></div>` : ''}
-          ${guardNotice}
-          <div class="for-register" style="font-size:12px;font-weight:900;color:#0369a1;">注册时选择初始特工</div>
+          ${!moveRegistration?guardNotice:''}
+          ${!moveRegistration?`<div class="for-register" style="font-size:12px;font-weight:900;color:#0369a1;">注册时选择初始特工</div>
           <div class="hero-mini-row for-register">
             ${HEROES.map(h => `
               <div class="hero-pick-card ${registerHeroId === h.id ? 'selected' : ''}" style="--hero-accent:${h.accent};padding:6px;" onclick="App.pickRegisterHero('${h.id}')">
@@ -2096,12 +2104,14 @@ const App = (() => {
                 <strong style="font-size:11.5px;">${h.badge} ${h.name}</strong>
               </div>
             `).join('')}
-          </div>
+          </div>`:''}
           <div id="trialAuth" class="trial-auth">
             <input id="cloudUserInput" class="cloud-input" aria-label="特工账号" autocomplete="username" placeholder="特工账号 (2~16位)" maxlength="16" />
             <input id="cloudPassInput" type="password" class="cloud-input" aria-label="密码" placeholder="密码 (4~32位)" maxlength="32" />
             <button id="cloudLoginBtn" class="btn btn-sm btn-primary" onclick="App.cloudLogin()">登录并读档</button>
-            <button id="cloudRegisterBtn" class="btn btn-sm btn-green" onclick="App.cloudRegister()">注册账号</button>
+            ${moveRegistration
+              ? (!accountIntent ? `<button id="platformRegisterBtn" type="button" class="btn btn-sm btn-green" onclick="App.openAccount('register')">去鲸渊注册</button>`:'')
+              : `<button id="cloudRegisterBtn" class="btn btn-sm btn-green" onclick="App.cloudRegister()">注册账号</button>`}
           </div>
         ` : `
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 10px;border-radius:12px;background:#ecfdf5;border:1.8px solid #6ee7b7;">

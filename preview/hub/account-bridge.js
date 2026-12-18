@@ -17,7 +17,7 @@
     if(!ok()) return {available:false,username:''};
     return {available:true, username:s.loggedIn?s.username:''};
   };
-  async function run(action, name, password) {
+  async function run(action, name, password, starter) {
     if(busy) throw Error('正在核对账号，请稍候。');
     if(!ok()) throw Error('账号或连接已在其他页面更改。请刷新后重试，或使用原入口。');
     const initial=status().username;
@@ -28,16 +28,20 @@
     busy=true;
     let u,p;
     try {
-      if(action==='login'){
+      if(action==='login'||action==='register'){
         if(initial) throw Error('已有账号登录。可继续当前账号，或先退出再换号。');
-        App.openAccount('login');
+        App.openAccount(action);
+        if(action==='register'){
+          if(!['whale','gpt','gemini','claude'].includes(starter))throw Error('请选择初始特工。');
+          App.pickRegisterHero(starter);
+        }
         u=$('cloudUserInput');p=$('cloudPassInput');
         if(!u||!p) throw Error('还没载入登录表单，请重试。');
         u.value=name;p.value=password;
-        const result=App.cloudLogin();
+        const result=action==='register'?App.cloudRegister():App.cloudLogin();
         p.value='';password=undefined;
         await result;
-        if(!status().username) fail('未登录，原有进度没有被替换。');
+        if(!status().username) fail(action==='register'?'未完成注册，原有进度没有被替换。':'未登录，原有进度没有被替换。');
       } else if(action==='resume'){
         if(!initial) throw Error('请先登录。');
         App.openAccount('login');

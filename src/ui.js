@@ -4685,6 +4685,19 @@ const App = (() => {
     }
   }
 
+  async function finishDiscordAccount(data){
+    if(cloudAuthBusy||RaidEngine.isRunning()||RaidEngine.isSettling()||DuoQueue.busy()) throw Error('请先回到游戏厅再完成授权。');
+    cloudAuthBusy=true;
+    try{
+      clearTimeout(cloudSyncTimer);
+      const r=await Cloud.discord('finish',data,data.action==='login'?prepareCloudAdoption({ask:true,backup:true}):undefined);
+      if(r.mode==='login'){
+        skinViewHeroId=save.equipped.heroId||'whale';registerHeroId=skinViewHeroId;applyHudLayout();
+        Net.setName(displayNickname(save.nickname,Cloud.getSession().username));renderLobby();
+      }
+      return r;
+    }finally{cloudAuthBusy=false;}
+  }
   let manualCloudBusy=false;
   const localCloudBusy=()=>manualCloudBusy||cloudAuthBusy||RaidEngine.isRunning()||RaidEngine.isSettling()||eclipseBusy||cornRedeeming;
   async function cloudPushNow() {
@@ -4893,7 +4906,7 @@ const App = (() => {
     canReturnToHub,
     openAccount,
     cloudRegister,
-    cloudLogin,
+    cloudLogin,finishDiscordAccount,
     cloudPushNow,saveRecoveryFile,
     cloudPullNow,
     cloudLogout,

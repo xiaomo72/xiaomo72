@@ -132,6 +132,24 @@ const Cloud = (() => {
     });
   }
 
+  async function discord(action, data, adopt){
+    if(!['status','start','finish'].includes(action))throw Error('未知的 Discord 操作。');
+    const id={...cfg};
+    const request=async()=>{
+      assertSame(id,false);
+      if(id.apiUrl!==DEFAULT_API_URL)throw Error('请使用鲸渊官方账号服务。');
+      const res=await req('/api/discord/'+action,{method:'POST',body:data||{}});
+      assertSame(id,false);
+      if(action==='finish'&&data.action==='login'){
+        if(id.username||res.mode!=='login'||!res.username||!/^[a-f0-9]{48}$/.test(res.token||'')||!validSnapshot(res))
+          throw Error('未收到完整原账号云档，未替换本机。');
+        adopt(res);cfg.username=res.username;cfg.token=res.token;rememberRevision(res.updatedAt);conflict=false;lastError='';
+        return {ok:true,mode:'login',username:res.username};
+      }
+      return res;
+    };
+    return action==='finish'?exclusive(request):request();
+  }
   // 同一条本机存档分支内允许连续上传；拉取、切账号、活动账本改档会终止旧分支。
   function pushSave(saveData,requireRevision=false) {
     if(barrier||conflict)return Promise.reject(Error(barrier?'云档正在读取，未上传。':lastError||holdMsg));
@@ -300,7 +318,7 @@ const Cloud = (() => {
     getSession,sessionChanged:()=>!isSame(loadCfg()),
     setApiUrl,
     checkHealth,
-    auth,
+    auth,discord,
     pushSave,
     redeemCornCash,eclipseAction,eclipseStatus:()=>req('/api/eclipse/status'),
     pullSave,expandCollection,

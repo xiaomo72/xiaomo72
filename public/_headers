@@ -1,0 +1,6 @@
+/chaota/
+  Cache-Control: no-cache, no-store, must-revalidate
+/chaota/index.html
+  Cache-Control: no-cache, no-store, must-revalidate
+/chaota/assets/*
+  Cache-Control: public, max-age=604800

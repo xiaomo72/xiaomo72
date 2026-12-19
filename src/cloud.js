@@ -190,7 +190,7 @@ const Cloud = (() => {
       if(id.apiUrl!==DEFAULT_API_URL)throw Error('请使用鲸渊官方账号服务。');
       const res=await req('/api/discord/'+action,{method:'POST',body:data||{}});
       assertSame(id,false);
-      if(action==='finish'&&['login','register'].includes(data.action)){
+      if(action==='finish'&&['login','register','migrate'].includes(data.action)){
         if(id.username||res.mode!=='login'||!res.username||!/^[a-f0-9]{48}$/.test(res.token||'')||!validSnapshot(res))
           throw Error('未收到完整原账号云档，未替换本机。');
         adopt(res);cfg.username=res.username;cfg.token=res.token;rememberRevision(res.updatedAt);conflict=false;lastError='';
@@ -204,7 +204,7 @@ const Cloud = (() => {
             discordAvatarUrl:res.discord.avatarUrl,
           },res.username);
         }
-        return {ok:true,mode:'login',username:res.username,created:!!res.created,discord:res.discord||null};
+        return {ok:true,mode:'login',username:res.username,created:!!res.created,migrated:!!res.migrated,discord:res.discord||null};
       }
       if(action==='profile'&&res.ok){
         saveDiscordProfileCache(res,cfg.username);

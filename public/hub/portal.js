@@ -3,6 +3,7 @@
  const resume=$('resume-account'), resumeLogout=$('resume-logout'), message=$('auth-message');
  const account=$('account-center'), action=$('action'), login=$('login'), library=$('library');
  const dlogin=$('discord-login'), entry=$('discord-entry'), tip=$('discord-entry-tip');
+ const migrateForm=$('discord-migrate-form'), migrateBtn=$('discord-migrate'), migrateName=$('migrate-name'), migratePass=$('migrate-password');
  const hubAvatar=$('hub-avatar'), accAvatar=$('account-avatar');
  const hallKey='whale_hub_ready_v1', pendingKey='whale_hub_discord_pending_v1';
  let api, readyAccount='', busy=false, picker=false;
@@ -60,6 +61,9 @@
   entry.hidden=loggedIn;
   dlogin.hidden=loggedIn;
   dlogin.disabled=busy||!s.available||!discordEnabled;
+  if(migrateBtn)migrateBtn.disabled=busy||!s.available||!discordEnabled;
+  if(migrateName)migrateName.disabled=busy||!s.available||loggedIn;
+  if(migratePass)migratePass.disabled=busy||!s.available||loggedIn;
   if(!loggedIn&&s.available&&!discordEnabled){
    tip.textContent='正在连接 Discord 登录服务…';
   }else if(!loggedIn){
@@ -88,7 +92,7 @@
   }
  }
 
- async function beginDiscord(){
+ async function beginDiscord(action='login'){
   if(busy||!api?.status().available||!discordEnabled)return;
   busy=true;update(api.status());paintDiscord(api.status());
   message.textContent='';
@@ -97,12 +101,20 @@
    const b64=a=>btoa(String.fromCharCode(...a)).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
    const verifier=b64(bytes),challenge=b64(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));
    sessionStorage.setItem(pendingKey,'{}');
-   const r=await api.discord('start',{action:'login',challenge});
+   const payload={action,challenge};
+   if(action==='migrate'){
+    const u=(migrateName?.value||'').trim(), p=migratePass?.value||'';
+    if(!u||!p)throw Error('请先输入旧账号名和密码，再点击迁入 Discord。');
+    payload.username=u;
+    payload.password=p;
+    if(migratePass)migratePass.value='';
+   }
+   const r=await api.discord('start',payload);
    const u=new URL(r.authorize), current=api.status();
    if(u.origin!=='https://discord.com'||u.pathname!=='/oauth2/authorize'||u.searchParams.get('state')!==r.state||u.searchParams.get('redirect_uri')!==location.origin+'/hub/'||
       !/^[a-f0-9]{64}$/.test(r.state)||u.searchParams.get('scope')!=='identify'||u.searchParams.get('code_challenge')!==challenge||!!current.username)
     throw Error('授权链接或当前账号已变化。');
-   sessionStorage.setItem(pendingKey,JSON.stringify({state:r.state,verifier,username:'',action:'login',until:Date.now()+300000}));
+   sessionStorage.setItem(pendingKey,JSON.stringify({state:r.state,verifier,username:'',action,until:Date.now()+300000}));
    location.assign(u.href);return;
   }catch(e){
    try{sessionStorage.removeItem(pendingKey);}catch{}
@@ -122,7 +134,7 @@
    if(!pending||pending.state!==c.state||Date.now()>pending.until||api.status().username!==pending.username)
     throw Error('这次授权不在原页面或已过期，请重新点击 Discord 登录。');
    busy=true;update(api.status());paintDiscord(api.status());
-   const r=await api.discord('finish',{action:'login',code:c.code,state:c.state,verifier:pending.verifier});
+   const r=await api.discord('finish',{action:pending.action||'login',code:c.code,state:c.state,verifier:pending.verifier});
    if(r.mode==='login'){
     const s=api.status();
     if(r.discord&&window.WhaleDC){
@@ -147,7 +159,8 @@
   }
  }
 
- dlogin.addEventListener('click',()=>void beginDiscord());
+ dlogin.addEventListener('click',()=>void beginDiscord('login'));
+ if(migrateForm)migrateForm.addEventListener('submit',e=>{e.preventDefault();void beginDiscord('migrate');});
 
  const initialTimeout=setTimeout(()=>{
   if(!api&&picker){picker=false;flip(false);}

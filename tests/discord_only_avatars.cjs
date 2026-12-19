@@ -179,7 +179,69 @@ async function req(p, { method = 'POST', body = {}, token = '', origin = site } 
   assert.equal(fin3.body.discord.name, 'noavatar_user');
   assert.match(fin3.body.discord.avatarUrl, /^https:\/\/cdn\.discordapp\.com\/embed\/avatars\/[0-5]\.png$/);
 
-  // 7. Leaderboard and Presence include discordAvatarUrl & discordName
+  // 7. Legacy password account one-shot migration into Discord (preserves full save + records DC name & avatar)
+  const legSalt = '00112233445566778899aabb';
+  const legPass = 'legacyPass99';
+  const legHash = crypto.createHash('sha256').update(`${legSalt}:${legPass}:whale_extract_v1`).digest('hex');
+  const legToken = 'a'.repeat(48);
+  const legSave = {
+    money: 4850000, stash: [], discovered: ['azure_teardrop'],
+    stats: { raids: 37, extracts: 24, kills: 120, bestRun: 950000 },
+    ownedHeroes: ['whale'], ownedSkins: ['azure', 'gem_star'],
+    heroPicked: true, equipped: { heroId: 'whale', skinId: 'azure' },
+    nickname: '老鲸特工', cornCashClaimedAt: 0,
+  };
+  sqlite.prepare(
+    `INSERT INTO players(username,pass_salt,pass_hash,token,save_json,skin_id,money,stash_value,total_wealth,best_run,extracts,kills,discovered_count,updated_at,last_seen_at)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
+  ).run('old_whale', legSalt, legHash, legToken, JSON.stringify(legSave), 'azure', 4850000, 0, 4850000, 950000, 24, 120, 1, 1797600000000, 1797600000000);
+
+  // Wrong legacy password rejected
+  const badMig = await req('/api/discord/start', { body: { action: 'migrate', username: 'old_whale', password: 'wrongPassword', challenge: challenge1 } });
+  assert.equal(badMig.status, 401);
+
+  // Already-linked Discord cannot hijack or overwrite another legacy account
+  const migConflictStart = await req('/api/discord/start', { body: { action: 'migrate', username: 'old_whale', password: legPass, challenge: challenge1 } });
+  assert.equal(migConflictStart.status, 200);
+  const migConflictCode = crypto.randomUUID();
+  pendingCodes.set(migConflictCode, { challenge: challenge1, dcId: dcId1 });
+  const migConflictFin = await req('/api/discord/finish', { body: { state: migConflictStart.body.state, code: migConflictCode, verifier: verifier1 } });
+  assert.equal(migConflictFin.status, 409);
+
+  // Unlinked Discord successfully migrates legacy account in one step & inherits full ¥4,850,000 save
+  const dcId3 = '300000000000000077';
+  const hash3 = '11223344556677889900aabbccddeeff';
+  mockUsers.set(dcId3, { id: dcId3, username: 'old_whale_dc', global_name: '回归老船长', avatar: hash3, discriminator: '0' });
+  const migStart = await req('/api/discord/start', { body: { action: 'migrate', username: 'old_whale', password: legPass, challenge: challenge1 } });
+  assert.equal(migStart.status, 200);
+  const migCode = crypto.randomUUID();
+  pendingCodes.set(migCode, { challenge: challenge1, dcId: dcId3 });
+  const migFin = await req('/api/discord/finish', { body: { state: migStart.body.state, code: migCode, verifier: verifier1 } });
+  assert.equal(migFin.status, 200);
+  assert.equal(migFin.body.mode, 'login');
+  assert.equal(migFin.body.migrated, true);
+  assert.equal(migFin.body.username, 'old_whale');
+  assert.equal(migFin.body.token, legToken);
+  assert.equal(migFin.body.saveData.money, 4850000);
+  assert.equal(migFin.body.saveData.stats.extracts, 24);
+  assert.ok(migFin.body.saveData.ownedSkins.includes('gem_star'));
+  assert.equal(migFin.body.discord.name, '回归老船长');
+  assert.equal(migFin.body.discord.avatarUrl, `https://cdn.discordapp.com/avatars/${dcId3}/${hash3}.png?size=64`);
+
+  // Second migration attempt for the same legacy account is rejected (already linked)
+  const migAgain = await req('/api/discord/start', { body: { action: 'migrate', username: 'old_whale', password: legPass, challenge: challenge1 } });
+  assert.equal(migAgain.status, 409);
+
+  // Subsequent normal Discord login directly loads the migrated legacy save
+  const relogStart = await req('/api/discord/start', { body: { action: 'login', challenge: challenge1 } });
+  const relogCode = crypto.randomUUID();
+  pendingCodes.set(relogCode, { challenge: challenge1, dcId: dcId3 });
+  const relogFin = await req('/api/discord/finish', { body: { state: relogStart.body.state, code: relogCode, verifier: verifier1 } });
+  assert.equal(relogFin.status, 200);
+  assert.equal(relogFin.body.username, 'old_whale');
+  assert.equal(relogFin.body.saveData.money, 4850000);
+
+  // 8. Leaderboard and Presence include discordAvatarUrl & discordName
   const lb = await req('/api/leaderboard?by=wealth', { method: 'GET', token: fin2.body.token });
   assert.equal(lb.status, 200);
   const top = lb.body.list.find(x => x.username === fin2.body.username);
@@ -196,10 +258,11 @@ async function req(p, { method = 'POST', body = {}, token = '', origin = site } 
 
   // 8. Verify all 4 frontend surfaces have Discord-only login + forced Discord avatar & CSP integrity
   const hubHtml = read('public/hub/index.html');
-  assert.ok(!hubHtml.includes('id="auth-password"'), 'Hub must not contain password input');
-  assert.ok(!hubHtml.includes('id="auth-name"'), 'Hub must not contain legacy username input');
+  assert.ok(!hubHtml.includes('id="auth-password"'), 'Hub must not contain password login input');
+  assert.ok(!hubHtml.includes('id="auth-name"'), 'Hub must not contain legacy login username input');
   assert.ok(!hubHtml.includes('data-avatar="coral"'), 'Hub must not contain preset avatar buttons');
   assert.ok(hubHtml.includes('id="discord-login"'), 'Hub must have Discord login button');
+  assert.ok(hubHtml.includes('id="discord-migrate"'), 'Hub must have collapsible legacy migrate button');
   assert.ok(hubHtml.includes('/hub/dc-profile.js'), 'Hub must load dc-profile.js');
 
   const actionHtml = read('public/index.html');

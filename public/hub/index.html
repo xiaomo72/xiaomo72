@@ -584,6 +584,19 @@ h1[tabindex="-1"]:focus,h2[tabindex="-1"]:focus{outline:none}
 .dc-entry .dc-button:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px)}
 .dc-entry .dc-button svg{width:20px;height:20px;flex:none;fill:currentColor}
 #discord-entry-tip{margin:10px 0 0;font-size:.78rem;color:#b8d7e4;line-height:1.55}
+.dc-migrate{margin-top:14px;border:1px solid #91c7d83d;border-radius:11px;background:#091f328c;padding:9px 12px}
+.dc-migrate summary{cursor:pointer;font-size:12.5px;font-weight:700;color:#bce8e4;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dc-migrate summary::-webkit-details-marker{display:none}
+.dc-migrate summary::after{content:"▾";font-size:12px;color:#8cc8cf;transition:transform .18s}
+.dc-migrate[open] summary::after{transform:rotate(180deg)}
+.dc-migrate-body{margin-top:10px;display:grid;gap:9px}
+.dc-migrate-note{font-size:11.5px;color:#9fc4d3;line-height:1.5}
+.dc-migrate-body .mockinput{height:42px;border-radius:9px;padding:0 11px}
+.dc-migrate-body input{width:100%;background:none;border:0;color:#eef8ff;font-size:13.5px;outline:none}
+.dc-migrate-body input::placeholder{color:#86aebf}
+.dc-migrate-btn{width:100%;min-height:42px;border:1px solid #7fe1d675;border-radius:9px;background:#133d4f;color:#e4fbf9;font-weight:750;font-size:13.5px}
+.dc-migrate-btn:hover:not(:disabled){filter:brightness(1.1)}
+.dc-migrate-btn:disabled{opacity:.55;cursor:not-allowed}
 .profile-panel{margin:14px 0;padding:14px;border:1px solid #7394a850;border-radius:12px;background:#132939}
 .profile-panel h3{font-size:.86rem;margin:0 0 10px;color:#b8dae5;font-weight:700}
 .dc-identity-card{display:flex;align-items:center;gap:13px}
@@ -725,6 +738,15 @@ h1[tabindex="-1"]:focus,h2[tabindex="-1"]:focus{outline:none}
 <section id="discord-entry" class="dc-entry" aria-label="Discord 账号入口">
  <button type="button" class="dc-button" id="discord-login" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg><span>用 Discord 登录</span></button>
  <p id="discord-entry-tip">首次使用 Discord 登录将自动创建鲸渊账号（¥15,000 起步）；已绑定账号直接恢复原云档。</p>
+ <details id="discord-migrate-box" class="dc-migrate">
+  <summary>旧密码账号还没绑定？点此一键迁入 Discord</summary>
+  <form id="discord-migrate-form" class="dc-migrate-body" autocomplete="off" novalidate>
+   <p class="dc-migrate-note">核对一次旧账号与密码，随后跳转 Discord 授权绑定并直接恢复原存档；迁入完成后永久仅用 Discord 登录。</p>
+   <div class="mockinput"><input id="migrate-name" type="text" spellcheck="false" autocapitalize="none" autocomplete="username" maxlength="16" placeholder="输入旧鲸渊账号名" aria-label="旧鲸渊账号名"></div>
+   <div class="mockinput"><input id="migrate-password" type="password" autocomplete="current-password" maxlength="32" placeholder="输入旧账号密码" aria-label="旧账号密码"></div>
+   <button type="submit" class="dc-migrate-btn" id="discord-migrate" disabled>验证旧账号并迁入 Discord</button>
+  </form>
+ </details>
 </section>
 <p id="session-label" aria-live="polite"></p><button class="out" id="resume-account" type="button" hidden>继续并核对云档</button><button class="out" id="resume-logout" type="button" hidden>切换 Discord 账号</button>
 <p class="notice">强制使用 Discord 头像并记录 Discord 名称，所有游戏共用同一身份。</p>
@@ -1449,4 +1471,4 @@ h1[tabindex="-1"]:focus,h2[tabindex="-1"]:focus{outline:none}
 <p id="account-status" role="status"></p>
 <div class="dlg-actions"><button type="button" id="signOut" class="out">退出 / 切换 Discord</button></div></div></dialog>
 <iframe hidden title="原账号服务" id="legacy-auth" src="/hub/account-bridge.html"></iframe>
-<script src="/hub/dc-profile.js?v=dc-only-r1219" defer></script><script src="/hub/portal.js?v=dc-only-r1219" defer></script><script src="/hub/five-crisp-scene-r1.js" defer></script></body></html>
+<script src="/hub/dc-profile.js?v=dc-only-r1219b" defer></script><script src="/hub/portal.js?v=dc-only-r1219b" defer></script><script src="/hub/five-crisp-scene-r1.js" defer></script></body></html>

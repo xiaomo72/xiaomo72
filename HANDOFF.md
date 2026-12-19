@@ -1,6 +1,6 @@
 ## 2026-12-19 鲸渊统一仅保留 Discord 登录、强制 DC 头像与记录 DC 名称
 
-- **仅保留 Discord 登录**：`cloudflare/worker.js` 在启用 Discord OAuth 时关闭密码登录/注册（`/api/auth` 返回 `403`）；`/api/discord/finish` 支持未绑定 Discord 首次一键自动建号（从 ¥15,000 起步，默认写入 Discord 名称）并绑定，已绑定账号直接恢复原云档。大厅 `/hub/` 与《鲸渊行动》移除所有账号密码输入框、旧注册/登录表单及绑定密码入口，统一走 Discord OAuth 登录。
+- **仅保留 Discord 登录 + 旧账号一键迁入**：`cloudflare/worker.js` 在启用 Discord OAuth 时关闭密码登录/注册（`/api/auth` 返回 `403`）；`/api/discord/finish` 支持未绑定 Discord 首次一键自动建号（从 ¥15,000 起步，默认写入 Discord 名称）并绑定，已绑定账号直接恢复原云档。大厅 `/hub/` 主入口只保留「用 Discord 登录」，下方提供默认折叠的「旧密码账号一键迁入 Discord」（`/api/discord/start` `action='migrate'` 验证一次旧号密码后跳转 Discord 授权绑定并直接恢复原存档，防止覆盖已绑定 Discord；迁入后永久仅用 Discord 登录）。
 - **记录 Discord 名称并强制使用 Discord 头像**：D1 `hub_discord_avatar` 新增 `discord_username`、`discord_global_name`、`updated_at` 并全量设为 `follow_discord = 1`。每次 Discord 登录自动刷新最新头像哈希与 Discord 显示名/用户名；未设置自定义头像的 Discord 账号自动回退到 Discord 官方默认头像（`cdn.discordapp.com/embed/avatars/N.png`）。`/api/discord/profile` 强制返回 `avatar: 'discord'` 并拒绝切回游戏内置头像。`/api/leaderboard` 与 `/api/presence` 同步附带 `discordAvatarUrl` 与 `discordName`。
 - **全平台每个游戏统一展示 DC 头像与名称**：新增共享脚本 `public/hub/dc-profile.js`（本地缓存 `whale_dc_profile_v1` 并静默校验刷新），并在全部 4 处页面落地：
   - 鲸渊大厅 `/hub/`：顶栏（桌面及手机端常驻）与账号中心仅显示强制 Discord 头像与 Discord 名称/用户名。

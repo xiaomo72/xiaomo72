@@ -1138,13 +1138,13 @@ async function discordRoute(request,env,path){
     if(path==='/api/discord/status'){
       if(!token){
         await db.prepare('SELECT discord_id FROM discord_identity_link LIMIT 0').all();
-        return answer({ok:true,enabled:true,linked:false,discordOnly,signup:true,profiles:true,discordAvatarDefault:true,forcedDiscordAvatar:true});
+        return answer({ok:true,enabled:true,linked:false,discordOnly,signup:true,migrateAllowed:true,profiles:true,discordAvatarDefault:true,forcedDiscordAvatar:true});
       }
       const p=await player();
-      if(await deny(p))return answer({ok:true,enabled:true,linked:false,bindAllowed:false,discordOnly,profiles:true,forcedDiscordAvatar:true});
+      if(await deny(p))return answer({ok:true,enabled:true,linked:false,bindAllowed:false,discordOnly,migrateAllowed:true,profiles:true,forcedDiscordAvatar:true});
       const link=await avatarLinkFor(p.username);
       return answer({
-        ok:true,enabled:true,linked:!!link,bindAllowed:false,discordOnly,signup:true,profiles:true,
+        ok:true,enabled:true,linked:!!link,bindAllowed:false,discordOnly,signup:true,migrateAllowed:true,profiles:true,
         discordAvatarDefault:true,forcedDiscordAvatar:true,
         discordName:cleanDiscordName(link?.discord_global_name,32)||cleanDiscordName(link?.discord_username,32)||'',
         discordAvatarUrl:buildDiscordAvatarUrl(link?.discord_id||'',link?.avatar_hash),
@@ -1152,10 +1152,24 @@ async function discordRoute(request,env,path){
     }
     if(path==='/api/discord/start'){
       const action=body.action;
-      if(!['login','register'].includes(action)||typeof body.challenge!=='string'||!/^[-_A-Za-z0-9]{43}$/.test(body.challenge))return fail('请求无效。');
+      if(!['login','register','migrate'].includes(action)||typeof body.challenge!=='string'||!/^[-_A-Za-z0-9]{43}$/.test(body.challenge))return fail('请求无效。');
       if(token)return fail('请先退出当前账号。',409);
       let username='';
-      if(action==='register'&&typeof body.username==='string'&&body.username.trim()){
+      let intentAction='login';
+      if(action==='migrate'){
+        const legacyName=normalizeUsername(body.username);
+        const legacyPass=typeof body.password==='string'?body.password:'';
+        if(!legacyName)return fail('请输入有效的旧账号名（2–16 位）。');
+        if(legacyPass.length<4||legacyPass.length>32)return fail('请输入旧账号密码（4–32 位）。');
+        const oldPlayer=await db.prepare('SELECT username,pass_salt,pass_hash FROM players WHERE username=?').bind(legacyName).first();
+        if(!oldPlayer)return fail('未找到该旧账号，请检查账号名拼写。',404);
+        if(await deny(oldPlayer))return fail('这个旧账号暂不支持迁入 Discord。',403);
+        if(await hashPassword(legacyPass,oldPlayer.pass_salt)!==oldPlayer.pass_hash)return fail('旧账号密码不正确，请重试。',401);
+        const alreadyLinked=await db.prepare('SELECT discord_id FROM discord_identity_link WHERE username=?').bind(oldPlayer.username).first();
+        if(alreadyLinked)return fail('这个旧账号已经绑定过 Discord，请直接点击上方「用 Discord 登录」。',409);
+        username=oldPlayer.username;
+        intentAction='bind';
+      }else if(action==='register'&&typeof body.username==='string'&&body.username.trim()){
         username=body.username.trim().normalize('NFKC');
         if(!validName(username))return fail('新账号需为 2–16 位中文、字母、数字、下划线或短横线。');
         if(await db.prepare('SELECT 1 AS taken FROM players WHERE username=?').bind(username).first())return fail('账号名已被使用，请换一个。',409);
@@ -1164,7 +1178,7 @@ async function discordRoute(request,env,path){
       await db.batch([
         db.prepare('DELETE FROM discord_oauth_intent WHERE expires_at<=?').bind(now),
         db.prepare('INSERT INTO discord_oauth_intent(state_hash,action,username,token_hash,challenge,expires_at) VALUES(?,?,?,?,?,?)')
-          .bind(await discordHash(state),'login',username,'',body.challenge,now+300000)
+          .bind(await discordHash(state),intentAction,username,'',body.challenge,now+300000)
       ]);
       const u=new URL('https://discord.com/oauth2/authorize');
       u.search=new URLSearchParams({client_id:client,redirect_uri:redirect.href,response_type:'code',scope:'identify',prompt:'consent',state,code_challenge:body.challenge,code_challenge_method:'S256'});
@@ -1191,6 +1205,32 @@ async function discordRoute(request,env,path){
     const dcGlobal=cleanDiscordName(identity.global_name,32);
     const dcName=dcGlobal||dcUser||'';
     const dcAvatarUrl=buildDiscordAvatarUrl(identity.id,avatarHash,identity.discriminator);
+    if(intent.action==='bind'){
+      if(!intent.username)return fail('迁入信息无效，请重新发起旧账号迁入。',400);
+      const existingByDc=await db.prepare('SELECT username FROM discord_identity_link WHERE discord_id=?').bind(identity.id).first();
+      if(existingByDc&&existingByDc.username!==intent.username){
+        return fail('这个 Discord 已经绑定了其他鲸渊账号，无法再迁入该旧账号。',409);
+      }
+      const target=await db.prepare('SELECT username,token,save_json,updated_at FROM players WHERE username=?').bind(intent.username).first();
+      if(!target||await deny(target))return fail('该旧账号不存在或暂不支持迁入。',403);
+      const made=await db.prepare('INSERT OR IGNORE INTO discord_identity_link(discord_id,username,linked_at) VALUES (?,?,?)')
+        .bind(identity.id,target.username,now).run();
+      if(!made.meta?.changes){
+        const curLink=await db.prepare('SELECT discord_id FROM discord_identity_link WHERE username=?').bind(target.username).first();
+        if(!curLink||curLink.discord_id!==identity.id){
+          return fail('这个旧账号或 Discord 已被其他账号绑定，原存档未改动。',409);
+        }
+      }
+      await db.batch([
+        avatarUpsert(target.username,avatarHash,dcUser,dcGlobal),
+        db.prepare('UPDATE players SET last_seen_at=? WHERE username=?').bind(now,target.username),
+      ]);
+      let saveData;try{saveData=JSON.parse(target.save_json);}catch{return fail('原云档目前不可读取，未替换本机进度。',503);}
+      return answer({
+        ok:true,mode:'login',migrated:true,username:target.username,token:target.token,saveData,updatedAt:target.updated_at,created:false,
+        discord:{id:identity.id,name:dcName,username:dcUser,globalName:dcGlobal,avatarUrl:dcAvatarUrl},
+      });
+    }
     let row=await db.prepare(`SELECT p.username,p.token,p.save_json,p.updated_at FROM players p
       JOIN discord_identity_link d ON d.username=p.username WHERE d.discord_id=?`).bind(identity.id).first();
     let created=false;

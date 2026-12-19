@@ -4646,7 +4646,7 @@ const App = (() => {
     cloudAuthBusy=true;
     try{
       clearTimeout(cloudSyncTimer);
-      const r=await Cloud.discord('finish',data,['login','register'].includes(data.action)?prepareCloudAdoption({ask:true,backup:true}):undefined);
+      const r=await Cloud.discord('finish',data,['login','register','migrate'].includes(data.action)?prepareCloudAdoption({ask:true,backup:true}):undefined);
       if(r.mode==='login'){
         skinViewHeroId=save.equipped.heroId||'whale';registerHeroId=skinViewHeroId;applyHudLayout();
         const dcName=r.discord?.name||'';

@@ -30,7 +30,7 @@ async function fighterRank(request,env) {
  UNION ALL SELECT p1,CASE v1 WHEN 2 THEN 2 ELSE 1-v1 END FROM fighter_games WHERE credited=1
  ), stats AS (SELECT username,COUNT(*) AS games,SUM(r=0) AS wins,SUM(r=1) AS losses,SUM(r=2) AS draws,
  SUM(CASE r WHEN 0 THEN 3 WHEN 2 THEN 1 ELSE 0 END) AS points FROM played GROUP BY username),
- board AS (SELECT stats.*,players.nickname,ROW_NUMBER() OVER(ORDER BY points DESC,wins DESC,losses,players.username) AS pos
+ board AS (SELECT stats.*,CASE WHEN json_valid(players.save_json) THEN json_extract(players.save_json,'$.nickname') END AS nickname,ROW_NUMBER() OVER(ORDER BY points DESC,wins DESC,losses,players.username) AS pos
  FROM stats JOIN players USING(username) ${scope(env)})
  SELECT * FROM board WHERE pos<=50 OR username=? ORDER BY pos`;
  const {results}=await db.prepare(sql).bind(user||'').all();

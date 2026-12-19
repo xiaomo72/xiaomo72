@@ -2,7 +2,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 const db=new DatabaseSync(':memory:');
-db.exec("CREATE TABLE players(username TEXT PRIMARY KEY,nickname TEXT,token TEXT);INSERT INTO players VALUES('a','甲','aaa'),('b','乙','bbb'),('c','丙','ccc');");
+db.exec("CREATE TABLE players(username TEXT PRIMARY KEY,save_json TEXT,token TEXT);INSERT INTO players VALUES('a','{\"nickname\":\"甲\"}','aaa'),('b','{\"nickname\":\"乙\"}','bbb'),('c','丙','ccc');");
 db.exec('CREATE TABLE guard_state(username TEXT,hidden INTEGER,review INTEGER,frozen INTEGER);');
 const env={GAME_GUARD:'true',DUEL_LIMIT:{limit:()=>({success:true})},DB:{batch:async a=>a.map(x=>x.bind().run()),prepare(sql){return {bind(...args){let s=db.prepare(sql);return {first:()=>s.get(...args),run:()=>s.run(...args),all:()=>({results:s.all(...args)})}}}}}};
 const src=readFileSync('fighter-worker.mjs','utf8');

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head><meta name="fighter-art" content="canonical-cels-r2"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'sha256-1/UgC+4zQIVFC8jg32wG7kiGR2t02rmiL5hdNxrZtOU=' 'sha256-nrN+ahq7KIP9uR1uqtl+9UJWV+Hhyr5+VmgvZwjapls=' 'sha256-F9DCTGShMCA9Hn1UkTMGioEENYdSg+Mtuhqzg+noxwA=';style-src 'unsafe-inline';img-src 'self' data: blob:;media-src data: blob:;connect-src wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884;object-src 'none';base-uri 'none';form-action 'none'"><meta name="jingyuan-fighter-release" content="hd-facing-combo-r20261219">
+<head><meta name="fighter-art" content="canonical-cels-r2"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'sha256-hBA2FdYWcv8LaGD2fjQLeMXiHNSLXVXPpcOtX3xWIIQ=' 'sha256-nrN+ahq7KIP9uR1uqtl+9UJWV+Hhyr5+VmgvZwjapls=' 'sha256-F9DCTGShMCA9Hn1UkTMGioEENYdSg+Mtuhqzg+noxwA=';style-src 'unsafe-inline';img-src 'self' data: blob:;media-src data: blob:;connect-src wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884;object-src 'none';base-uri 'none';form-action 'none'"><meta name="jingyuan-fighter-release" content="input-facing-r3">
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<meta name="whale-fighter-release" content="hd-facing-combo-r20261219"><title>鲸渊2026</title>
+<meta name="whale-fighter-release" content="input-facing-r3"><title>鲸渊2026</title>
 <meta name="theme-color" content="#070d1d" />
 <style>
 :root {
@@ -3163,7 +3163,7 @@ if(s==='block')return f.crouching?17:16;
 if(s==='roll')return t>18?21:t>6?19:21;
 if(s==='backdash')return t>6?23:2;
 if(s==='crouch')return (f._crouchT??8)<3?21:4;
-if(s==='attack'&&m){const G=f.heroId==='feiyu'?16:32;let M=(a,b,c)=>phase4(a,b,c,m,k);
+if(s==='attack'&&m){const G=32;let M=(a,b,c)=>phase4(a,b,c,m,k);
 if(m.id==='THROW')return M([G,16],[27],[16,G]);
 if(m.id==='BC')return M([G,24],[10,26],[24,G]);
 if(m.kind==='super'||m.kind==='max_super'){
@@ -3176,12 +3176,12 @@ let cast=f.heroId==='xinglong'&&m.id==='SP3';return upper?M([G,8],[25,22],[20,8,
 if(m.id==='AIR_LP'||m.id==='AIR_HP')return M([5,8],[22],[20,21]);
 if(m.id==='CR_LP'||m.id==='CR_HP')return M([4,17],[18],[17,4]);
 if(m.id==='CD'||m.id==='HP')return M([G,8],[9],[8,G]);
-return f.heroId==='feiyu'?M([G,6],[36],[6,G]):M([G,35],[36],[35,G]);}
+return M([G,35],[36],[35,G]);}
 if(!f.grounded)return f.vy<-2?5:f.vy>1?20:22;
 if(f.landTimer>3)return 21;
 const time=tick*1000/60;
 if(s==='walk'||s==='run'){const ph=f._gait??(tick*(s==='run'?.135:.083));return (Math.floor(ph)%2)===0?2:3;}
-if(f.heroId==='feiyu')return authoredTimeline([[16,600],[6,140],[16,470]],time+(f.slot||0)*130);
+// Directional breathing cels stay in profile. Crossed book stays in the blocking animation.
 return authoredTimeline([[32,360],[33,140],[34,330],[33,160]],time+(f.slot||0)*130);
 }
 
@@ -3254,7 +3254,7 @@ if (!g) { g = make(ctx); if (_gradCache.size > 64) _gradCache.delete(_gradCache.
 return g;
 }
 // 绘制动作帧本体（面朝右原图，dir=-1 时以脚底锚点为原点水平镜像，左右不偏移）
-function spriteLook(f){return (f.state==='idle'||f.state==='walk'||f.state==='run'||f.state==='jump'||f.state==='crouch')?(f._look||f.facing||1):(f.facing||1)}
+function spriteLook(f){return (f.state==='idle'||f.state==='walk'||f.state==='run'||f.state==='jump'||f.state==='crouch'||f.state==='roll'||f.state==='backdash')?(f._look||f.facing||1):(f.facing||1)}
 // 绯语的衣裙与持书姿势占屏较满。以脚底为原点调整外观，战斗逻辑不读取此倍率。
 function stageFigureScale(id){return id==='feiyu' ? .92 : 1;}
 function drawSpriteBody(ctx, f, tick, ghostAlpha, ghostTint, art, pickedIdx) {
@@ -7755,14 +7755,18 @@ function updateLook(f,opp,lockOn){
  if(lockOn){f._look=face;f._needsSideSettle=false;f._strafeAxis=0;}
  else if(st==='attack'||st==='block'){
     f._look=face;f._needsSideSettle=false;
-    if(axis)f._strafeAxis=axis;
+    // Only directions already present when an attack begins request a sustained strafe.
+    // Reversing/pressing during recovery is a fresh move, not a request to face the enemy.
+    if(st==='attack'&&!f._lookWasAttacking&&axis)f._strafeAxis=axis;
+ }else if(st==='roll'||st==='backdash'){
+   f._look=Math.sign(f.vx)||f._look||face;f._needsSideSettle=false;
  }else if(walk||air||st==='crouch'||st==='idle'){
    if(axis&&(walk||air||st==='crouch')){
      if(axis!==f._lastAxis)f._needsSideSettle=false;
      f._look=f._strafeAxis===axis?face:axis;
-   }else if(f._needsSideSettle||!f._look){f._look=face;f._needsSideSettle=false;}
+   }else if(st==='idle'&&axis){f._look=f._strafeAxis===axis?face:axis;f._needsSideSettle=false;}else if(f._needsSideSettle||!f._look){f._look=face;f._needsSideSettle=false;}
  }else{f._look=face;f._needsSideSettle=false;}
- f._lastAxis=axis;
+ f._lookWasAttacking=st==='attack';f._lastAxis=axis;
 }
 function updateCombatFacing(f,opp){
 // 立回自动面向对手：死区+持续确认+冷却，防贴身穿越中心时反复转身回身。
@@ -9649,7 +9653,7 @@ lookBtn.onclick=()=>{lockedLook=!lockedLook;if(match){match.lockLook=lockedLook;
 $('btnTrainReset').onclick = () => {
 if (!match) return;
 for (const [f, x, face] of [[match.p1, STAGE_W/2-86, 1],[match.p2, STAGE_W/2+86, -1]]) {
-f.x=x;f.y=GROUND_Y;f.vx=f.vy=0;f.facing=f._look=f._lastCombat=face;f._needsSideSettle=false;f._lastAxis=f._strafeAxis=0;
+f.x=x;f.y=GROUND_Y;f.vx=f.vy=0;f.facing=f._look=f._lastCombat=face;f._lookWasAttacking=false;f._needsSideSettle=false;f._lastAxis=f._strafeAxis=0;
 f.grounded=true;f.crouching=false;f.turnTimer=f.turnCd=f._wantedTicks=f._wantedLook=f._faceWant=f._faceWantT=f._gait=0;
 f.lastFwdTap=f.lastBackTap=-99;f.dirHistory=[];f.prevInp=FighterEngine.emptyInput();f.inputBuffer=null;f.afterimages=[];f._endPose=false;f.landTimer=f.landLock=0;
 f.state = 'idle'; f.stateTimer = 0; f.move = null; f.comboCount = 0; f.comboDisplay = 0; f.comboDamage = 0;

@@ -1,3 +1,12 @@
+## 2026-12-19 潮塔回响 · 全服排行榜与每日挑战今日榜上线
+
+- **D1 独立索引列与全服榜接口**（`cloudflare/chaota-leaderboard.sql`、`cloudflare/worker.js`）：
+  - 在 `chaota_saves` 扩展 `best_score`、`won_count`、`max_abyss`、`best_floor`、`bank_pearls`、`ach_count`、`best_hero` 及东八区当日每日挑战字段（`daily_key`、`daily_score`、`daily_hero`、`daily_floor`、`daily_result`）与三组复合索引，不修改主游戏表与其他游戏榜。
+  - 新增 `GET /api/chaota/leaderboard?by=score|abyss|daily`：限前 20 名 + 精确计算本人排名（前 20 外用 `ROW_NUMBER()` 窗口函数计算），自动附带强制 Discord 头像与显示名，尊重 `guard_state` 风控过滤。
+- **《潮塔回响》三榜 UI 与每日种子记分**（`public/chaota/index.html`，构建标记 `tower-leaderboard-r1`）：
+  - 首页整理为对称双列入口（成就·图鉴 / 全服排行榜、英雄专属牌册 / 潮塔绘本），结算页新增一键直达全服榜 / 今日每日榜；支持「最高评分 / 深渊登顶 / 每日挑战」三榜切换、顶部「我的当前排名」卡片、金银铜前 3 徽章与 S/A/B/C 评级展示，`finish()` 精确记录当日同一种子最佳成绩。
+- **验证与部署**：扩展 `tests/chaota_cloud.cjs`（24 人三榜截断、窗口函数精确排名、每日种子与风控过滤）并与 `tests/guard.cjs`、`tests/leaderboard.cjs`、`tests/discord_only_avatars.cjs` 全量通过；本地浏览器验收手机 `390×844` 与桌面 `1280×800` 均 0 报错、0 溢出。已迁移远程 D1 `jinyyh`、热部署 `whale-cloud`（保留全部 10 项绑定）并推送 `main`，实测线上 `https://xiaomo72.cc.cd/chaota/` 与 `/api/chaota/leaderboard` 生效。
+
 ## 2026-12-19 鲸渊2026 · 问春24帧全高清闭环与旧低清素材清理
 
 - **问春 8 帧高清收尾动作补齐**（`public/fighter/hd/wenchun/fin_0..7.png`、`public/fighter/index.html`）：

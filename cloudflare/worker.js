@@ -84,10 +84,50 @@ async function ensureSchema(db) {
       username TEXT PRIMARY KEY,
       save_json TEXT NOT NULL,
       updated_at INTEGER NOT NULL,
-      created_at INTEGER NOT NULL
+      created_at INTEGER NOT NULL,
+      best_score INTEGER NOT NULL DEFAULT 0,
+      won_count INTEGER NOT NULL DEFAULT 0,
+      max_abyss INTEGER NOT NULL DEFAULT 0,
+      best_floor INTEGER NOT NULL DEFAULT 0,
+      bank_pearls INTEGER NOT NULL DEFAULT 0,
+      ach_count INTEGER NOT NULL DEFAULT 0,
+      best_hero INTEGER NOT NULL DEFAULT 0,
+      daily_key INTEGER NOT NULL DEFAULT 0,
+      daily_score INTEGER NOT NULL DEFAULT 0,
+      daily_hero INTEGER NOT NULL DEFAULT 0,
+      daily_floor INTEGER NOT NULL DEFAULT 0,
+      daily_result TEXT NOT NULL DEFAULT ''
     )`
   ).run();
+  try {
+    const cCols = await db.prepare(`PRAGMA table_info(chaota_saves)`).all();
+    const existing = new Set((cCols.results || []).map(c => c?.name));
+    const extras = [
+      ['best_score', 'INTEGER NOT NULL DEFAULT 0'],
+      ['won_count', 'INTEGER NOT NULL DEFAULT 0'],
+      ['max_abyss', 'INTEGER NOT NULL DEFAULT 0'],
+      ['best_floor', 'INTEGER NOT NULL DEFAULT 0'],
+      ['bank_pearls', 'INTEGER NOT NULL DEFAULT 0'],
+      ['ach_count', 'INTEGER NOT NULL DEFAULT 0'],
+      ['best_hero', 'INTEGER NOT NULL DEFAULT 0'],
+      ['daily_key', 'INTEGER NOT NULL DEFAULT 0'],
+      ['daily_score', 'INTEGER NOT NULL DEFAULT 0'],
+      ['daily_hero', 'INTEGER NOT NULL DEFAULT 0'],
+      ['daily_floor', 'INTEGER NOT NULL DEFAULT 0'],
+      ['daily_result', "TEXT NOT NULL DEFAULT ''"],
+    ];
+    for (const [col, def] of extras) {
+      if (!existing.has(col)) {
+        try { await db.prepare(`ALTER TABLE chaota_saves ADD COLUMN ${col} ${def}`).run(); } catch {}
+      }
+    }
+  } catch {}
   await db.prepare('CREATE INDEX IF NOT EXISTS idx_chaota_saves_updated ON chaota_saves(updated_at DESC)').run();
+  try {
+    await db.prepare('CREATE INDEX IF NOT EXISTS idx_chaota_score ON chaota_saves(best_score DESC, won_count DESC, best_floor DESC, username ASC)').run();
+    await db.prepare('CREATE INDEX IF NOT EXISTS idx_chaota_abyss ON chaota_saves(max_abyss DESC, won_count DESC, best_score DESC, username ASC)').run();
+    await db.prepare('CREATE INDEX IF NOT EXISTS idx_chaota_daily ON chaota_saves(daily_key, daily_score DESC, daily_floor DESC, updated_at ASC)').run();
+  } catch {}
   schemaInitialized = true;
 }
 
@@ -1328,6 +1368,54 @@ function chaotaSummary(save) {
   };
 }
 
+const chaotaBoardCache = new Map();
+
+function chaotaTodayKey(nowMs = Date.now()) {
+  const d = new Date(nowMs + 8 * 3600 * 1000);
+  return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate();
+}
+
+function clampInt(v, min, max) {
+  const n = Math.floor(Number(v) || 0);
+  if (!Number.isFinite(n)) return min;
+  return Math.max(min, Math.min(max, n));
+}
+
+function chaotaRankStats(save) {
+  const m = isPlainObj(save?.meta) ? save.meta : {};
+  const g = isPlainObj(save?.g) ? save.g : null;
+  const abyssList = Array.isArray(m.abyssWins) ? m.abyssWins.map(x => clampInt(x, 0, 5)) : [];
+  const maxAbyss = abyssList.length ? Math.max(...abyssList) : 0;
+  let bestHero = clampInt(m.bestHero, 0, 3);
+  if (m.bestHero === undefined) {
+    const hw = Array.isArray(m.heroWins) ? m.heroWins.map(x => Number(x) || 0) : [];
+    const maxW = hw.length ? Math.max(...hw) : 0;
+    if (maxW > 0) bestHero = clampInt(hw.indexOf(maxW), 0, 3);
+    else if (g) bestHero = clampInt(g.hero, 0, 3);
+  }
+  const rawDailyKey = clampInt(m.dailyDate, 0, 29991231);
+  const dailyKey = rawDailyKey >= 20240101 && rawDailyKey <= 20991231 ? rawDailyKey : 0;
+  const dailyScore = dailyKey ? clampInt(m.dailyTodayBest, 0, 15000) : 0;
+  const dailyHero = dailyKey ? clampInt(m.dailyTodayHero, 0, 3) : 0;
+  const dailyFloor = dailyKey ? clampInt(m.dailyTodayFloor, 0, 21) : 0;
+  const rawRes = String(m.dailyTodayResult || '');
+  const dailyResult = ['登顶', '撤离', '战败'].includes(rawRes) ? rawRes : '';
+  return {
+    bestScore: clampInt(m.bestScore, 0, 15000),
+    wonCount: clampInt(m.won, 0, 99999),
+    maxAbyss,
+    bestFloor: clampInt(m.best, 0, 21),
+    bankPearls: clampInt(m.bank, 0, 999999),
+    achCount: clampInt(Array.isArray(m.ach) ? m.ach.length : 0, 0, 30),
+    bestHero,
+    dailyKey,
+    dailyScore,
+    dailyHero,
+    dailyFloor,
+    dailyResult,
+  };
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -1376,8 +1464,9 @@ export default {
         ok: true,
         service: '鲸渊搜打撤 Cloud API',
         protection:guarded?'phase1':'off',
-        release: 'cloud-save-r20261219-chaota',
+        release: 'cloud-save-r20261219-chaota-lb',
         chaotaCloud: true,
+        chaotaLeaderboard: true,
         eclipse: eclipseSchedule(env),
         collectionRoom: COLLECTION_REVISION,
         serverNow: Date.now(),
@@ -1491,12 +1580,23 @@ export default {
           'SELECT updated_at FROM chaota_saves WHERE username = ?'
         ).bind(player.username).first();
 
+        const rk = chaotaRankStats(normalized);
+
         if (!existing) {
           if (expected > 0) return await conflictRes();
           const ins = await env.DB.prepare(
-            'INSERT OR IGNORE INTO chaota_saves (username, save_json, updated_at, created_at) VALUES (?, ?, ?, ?)'
-          ).bind(player.username, saveJson, now, now).run();
+            `INSERT OR IGNORE INTO chaota_saves (
+               username, save_json, updated_at, created_at,
+               best_score, won_count, max_abyss, best_floor, bank_pearls, ach_count, best_hero,
+               daily_key, daily_score, daily_hero, daily_floor, daily_result
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          ).bind(
+            player.username, saveJson, now, now,
+            rk.bestScore, rk.wonCount, rk.maxAbyss, rk.bestFloor, rk.bankPearls, rk.achCount, rk.bestHero,
+            rk.dailyKey, rk.dailyScore, rk.dailyHero, rk.dailyFloor, rk.dailyResult
+          ).run();
           if (!ins?.meta?.changes) return await conflictRes();
+          chaotaBoardCache.clear();
           return jsonRes({
             ok: true,
             username: player.username,
@@ -1511,12 +1611,20 @@ export default {
 
         const saved = await env.DB.prepare(
           `UPDATE chaota_saves
-           SET save_json = ?, updated_at = MAX(?, updated_at + 1)
+           SET save_json = ?, updated_at = MAX(?, updated_at + 1),
+               best_score = ?, won_count = ?, max_abyss = ?, best_floor = ?, bank_pearls = ?, ach_count = ?, best_hero = ?,
+               daily_key = ?, daily_score = ?, daily_hero = ?, daily_floor = ?, daily_result = ?
            WHERE username = ? AND updated_at = ?
            RETURNING updated_at`
-        ).bind(saveJson, now, player.username, expected).first();
+        ).bind(
+          saveJson, now,
+          rk.bestScore, rk.wonCount, rk.maxAbyss, rk.bestFloor, rk.bankPearls, rk.achCount, rk.bestHero,
+          rk.dailyKey, rk.dailyScore, rk.dailyHero, rk.dailyFloor, rk.dailyResult,
+          player.username, expected
+        ).first();
 
         if (!saved) return await conflictRes();
+        chaotaBoardCache.clear();
 
         return jsonRes({
           ok: true,
@@ -1524,6 +1632,115 @@ export default {
           updatedAt: saved.updated_at,
           summary: chaotaSummary(normalized),
         });
+      }
+
+      // 《潮塔回响》全服排行榜接口（支持 score 最高评分 / abyss 深渊登顶 / daily 每日挑战今日榜，限前 20 名 + 返回本人排名）
+      if (request.method === 'GET' && path === '/api/chaota/leaderboard') {
+        const now = Date.now();
+        const LB_LIMIT = 20;
+        const reqBy = url.searchParams.get('by');
+        const by = ['score', 'abyss', 'daily'].includes(reqBy) ? reqBy : 'score';
+        const reqDay = clampInt(url.searchParams.get('day'), 0, 29991231);
+        const todayKey = reqDay >= 20240101 && reqDay <= 20991231 ? reqDay : chaotaTodayKey(now);
+        const cacheKey = by === 'daily' ? `${by}:${todayKey}` : by;
+        const cacheable = !request.headers.has('Authorization');
+        const cached = cacheable && chaotaBoardCache.get(cacheKey);
+        if (cached && cached.expires > now) return jsonRes(cached.data);
+
+        const guardCond = guarded
+          ? 'AND NOT EXISTS (SELECT 1 FROM guard_state gs WHERE gs.username = cs.username AND (gs.hidden = 1 OR gs.frozen = 1 OR gs.review = 1))'
+          : '';
+        const whereSql = by === 'daily'
+          ? `WHERE cs.daily_key = ? AND cs.daily_score > 0 ${guardCond}`
+          : by === 'abyss'
+            ? `WHERE cs.won_count > 0 ${guardCond}`
+            : `WHERE cs.best_score > 0 ${guardCond}`;
+        const orderSql = by === 'daily'
+          ? 'cs.daily_score DESC, cs.daily_floor DESC, cs.updated_at ASC, cs.username ASC'
+          : by === 'abyss'
+            ? 'cs.max_abyss DESC, cs.won_count DESC, cs.best_score DESC, cs.username ASC'
+            : 'cs.best_score DESC, cs.won_count DESC, cs.best_floor DESC, cs.username ASC';
+        const bindArgs = by === 'daily' ? [todayKey] : [];
+
+        const formatRow = (row, rank) => ({
+          rank,
+          username: row.username,
+          nickname: displayNickname(row.nickname, row.username),
+          bestScore: Number(row.best_score) || 0,
+          wonCount: Number(row.won_count) || 0,
+          maxAbyss: Number(row.max_abyss) || 0,
+          bestFloor: Number(row.best_floor) || 0,
+          bankPearls: Number(row.bank_pearls) || 0,
+          achCount: Number(row.ach_count) || 0,
+          bestHero: clampInt(row.best_hero, 0, 3),
+          dailyKey: Number(row.daily_key) || 0,
+          dailyScore: Number(row.daily_score) || 0,
+          dailyHero: clampInt(row.daily_hero, 0, 3),
+          dailyFloor: Number(row.daily_floor) || 0,
+          dailyResult: String(row.daily_result || ''),
+          updatedAt: Number(row.updated_at) || 0,
+        });
+
+        const baseSelect = `
+          SELECT cs.username, cs.best_score, cs.won_count, cs.max_abyss, cs.best_floor,
+                 cs.bank_pearls, cs.ach_count, cs.best_hero,
+                 cs.daily_key, cs.daily_score, cs.daily_hero, cs.daily_floor, cs.daily_result, cs.updated_at,
+                 CASE WHEN json_valid(p.save_json) THEN json_extract(p.save_json, '$.nickname') END AS nickname
+          FROM chaota_saves cs
+          LEFT JOIN players p ON p.username = cs.username`;
+
+        const listStmt = env.DB.prepare(`${baseSelect} ${whereSql} ORDER BY ${orderSql} LIMIT ${LB_LIMIT}`);
+        const listRes = bindArgs.length ? await listStmt.bind(...bindArgs).all() : await listStmt.all();
+        const list = (listRes.results || []).map((row, idx) => formatRow(row, idx + 1));
+
+        const countStmt = env.DB.prepare(`SELECT COUNT(*) AS cnt FROM chaota_saves cs ${whereSql}`);
+        const countRes = bindArgs.length ? await countStmt.bind(...bindArgs).first() : await countStmt.first();
+        const totalCount = Number(countRes?.cnt) || list.length;
+
+        let me = null;
+        const authHeader = request.headers.get('Authorization') || '';
+        const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+        if (token) {
+          const selfAcc = await env.DB.prepare(
+            `SELECT username, CASE WHEN json_valid(save_json) THEN json_extract(save_json, '$.nickname') END AS nickname FROM players WHERE token = ?`
+          ).bind(token).first();
+          if (selfAcc) {
+            const inTop = list.find(r => r.username === selfAcc.username);
+            if (inTop) {
+              me = inTop;
+            } else {
+              const rankStmt = env.DB.prepare(
+                `SELECT * FROM (
+                   SELECT ROW_NUMBER() OVER (ORDER BY ${orderSql}) AS rank,
+                          cs.username, cs.best_score, cs.won_count, cs.max_abyss, cs.best_floor,
+                          cs.bank_pearls, cs.ach_count, cs.best_hero,
+                          cs.daily_key, cs.daily_score, cs.daily_hero, cs.daily_floor, cs.daily_result, cs.updated_at,
+                          CASE WHEN json_valid(p.save_json) THEN json_extract(p.save_json, '$.nickname') END AS nickname
+                   FROM chaota_saves cs
+                   LEFT JOIN players p ON p.username = cs.username
+                   ${whereSql}
+                 ) ranked
+                 WHERE username = ?`
+              );
+              const rankedRow = await rankStmt.bind(...bindArgs, selfAcc.username).first();
+              if (rankedRow) {
+                me = formatRow(rankedRow, Number(rankedRow.rank) || null);
+              } else {
+                const rawSelf = await env.DB.prepare(
+                  `${baseSelect} WHERE cs.username = ?`
+                ).bind(selfAcc.username).first();
+                me = rawSelf
+                  ? { ...formatRow(rawSelf, null), unranked: true }
+                  : { ...formatRow({ username: selfAcc.username, nickname: selfAcc.nickname }, null), unranked: true };
+              }
+            }
+          }
+        }
+
+        await attachDiscordProfiles(env.DB, me ? [...list, me] : list);
+        const data = { ok: true, by, todayKey, limit: LB_LIMIT, totalCount, serverNow: now, list, me };
+        if (cacheable) chaotaBoardCache.set(cacheKey, { data, expires: now + 10000 });
+        return jsonRes(data);
       }
 
       // 只公开仓库中明确上架的实物，不公开仓库其余内容和图鉴。

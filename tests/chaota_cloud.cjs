@@ -9,7 +9,8 @@ const mem = new DatabaseSync(':memory:');
 mem.exec(read('cloudflare/schema.sql'));
 mem.exec(read('cloudflare/guard.sql'));
 mem.exec(read('cloudflare/chaota-save.sql'));
-// Ensure migration is idempotent
+mem.exec(read('cloudflare/chaota-leaderboard.sql'));
+// Ensure migration is idempotent via ensureSchema
 mem.exec(read('cloudflare/chaota-save.sql'));
 
 function wrapper(sql, args = []) {
@@ -73,6 +74,7 @@ const call = (path, body, token, customEnv = env) =>
     for (const [route, method] of [
       ['/api/chaota/load', 'GET'],
       ['/api/chaota/save', 'POST'],
+      ['/api/chaota/leaderboard', 'GET'],
     ]) {
       const res = await cx.worker.fetch(
         new Request(origin + route, {
@@ -97,6 +99,7 @@ const call = (path, body, token, customEnv = env) =>
   const health = await healthRes.json();
   assert.equal(health.ok, true);
   assert.equal(health.chaotaCloud, true);
+  assert.equal(health.chaotaLeaderboard, true);
 
   // Seed a regular player in players table (representing unified Discord-logged-in user)
   const mainSaveJson = JSON.stringify({ money: 123456, stash: [{ uid: 'u1', id: 'gold_whale', value: 185000 }], stats: { raids: 3, extracts: 2, kills: 12, bestRun: 185000 }, discovered: ['gold_whale'] });
@@ -197,19 +200,84 @@ const call = (path, body, token, customEnv = env) =>
   const rateRes = await call('/api/chaota/save', { saveData: resolvedSave, expectedUpdatedAt: resolved.updatedAt }, 'tok_valid_1', limitedEnv);
   assert.equal(rateRes.status, 429);
 
-  // 13. Frontend HTML static & JS syntax check
+  // 13. Leaderboard tests: 24 players -> Top 20 cap, exact rank for #23 outside Top 20, score/abyss/daily boards, hidden guard_state filter
+  const todayKey = 20261219;
+  for (let i = 1; i <= 24; i++) {
+    const u = 'tower_u_' + String(i).padStart(2, '0');
+    const tok = 'tok_lb_' + i;
+    mem.prepare(`INSERT INTO players(username, pass_salt, pass_hash, token, save_json, updated_at) VALUES(?, '', '', ?, ?, 5000)`).run(
+      u, tok, JSON.stringify({ nickname: '旅人' + i })
+    );
+    const score = 5000 - i * 100; // u_01 = 4900 ... u_24 = 2600
+    const abyss = i <= 5 ? 6 - i : 0; // u_01 = 5 ... u_05 = 1
+    const won = i <= 12 ? 15 - i : 0;
+    const isToday = i <= 10;
+    const sv = {
+      meta: {
+        bank: i * 10,
+        won,
+        best: Math.min(21, 10 + i),
+        bestScore: score,
+        bestHero: i % 4,
+        ach: Array.from({ length: Math.min(20, i) }, (_, k) => 'a' + k),
+        abyssWins: abyss ? [abyss] : [],
+        dailyDate: isToday ? todayKey : 20261218,
+        dailyTodayBest: isToday ? 4200 - i * 80 : 3999,
+        dailyTodayHero: (i + 1) % 4,
+        dailyTodayFloor: 21,
+        dailyTodayResult: i <= 6 ? '登顶' : '撤离',
+      },
+      g: null,
+    };
+    const r = await call('/api/chaota/save', { saveData: sv, expectedUpdatedAt: 0 }, tok);
+    assert.equal(r.status, 200, 'seed ' + u);
+  }
+  // Hide u_01 via guard_state and verify it is excluded from all boards when guarded
+  mem.prepare("INSERT INTO guard_state(username, hidden) VALUES('tower_u_01', 1)").run();
+
+  // Score board: top 20 capped, u_02 is #1 (u_01 hidden), u_24 is rank 24 (outside Top 20)
+  const scRes = await (await call('/api/chaota/leaderboard?by=score', null, 'tok_lb_24')).json();
+  assert.equal(scRes.ok, true);
+  assert.equal(scRes.by, 'score');
+  assert.equal(scRes.list.length, 20);
+  assert.equal(scRes.list[0].username, 'tower_u_02');
+  assert.equal(scRes.list[0].rank, 1);
+  assert.equal(scRes.list[0].bestScore, 4800);
+  assert.ok(!scRes.list.some(x => x.username === 'tower_u_01'), 'hidden player excluded');
+  assert.equal(scRes.me.username, 'tower_u_24');
+  assert.equal(scRes.me.rank, 24); // 23 non-hidden tower_u_02..24 + dc_player_1 (bestScore=3420) => u_24 (2600) is #24
+
+  // Abyss board: ordered by max_abyss DESC, won_count DESC
+  const abRes = await (await call('/api/chaota/leaderboard?by=abyss', null, 'tok_lb_24')).json();
+  assert.equal(abRes.ok, true);
+  assert.equal(abRes.list[0].username, 'tower_u_02');
+  assert.equal(abRes.list[0].maxAbyss, 4);
+  assert.equal(abRes.me.unranked, true, 'u_24 has 0 wins so unranked on abyss board');
+
+  // Daily board for todayKey: only players with dailyDate === todayKey (u_02..u_10 = 9 players, u_01 hidden)
+  const dyRes = await (await call('/api/chaota/leaderboard?by=daily&day=' + todayKey, null, 'tok_lb_10')).json();
+  assert.equal(dyRes.ok, true);
+  assert.equal(dyRes.todayKey, todayKey);
+  assert.equal(dyRes.totalCount, 9);
+  assert.equal(dyRes.list.length, 9);
+  assert.equal(dyRes.list[0].username, 'tower_u_02');
+  assert.equal(dyRes.list[0].dailyScore, 4040);
+  assert.equal(dyRes.me.username, 'tower_u_10');
+  assert.equal(dyRes.me.rank, 9);
+
+  // 14. Frontend HTML static & JS syntax check
   const chaotaHtml = read('public/chaota/index.html');
-  assert.ok(chaotaHtml.includes('content="tower-cloud-sync-r1"'), 'build tag updated');
+  assert.ok(chaotaHtml.includes('content="tower-leaderboard-r1"'), 'build tag updated');
   assert.ok(chaotaHtml.includes("key='whale.spire.story.02'"), 'local save key preserved');
   assert.ok(chaotaHtml.includes('function dcPill()'), 'Discord pill preserved');
-  assert.ok(chaotaHtml.includes('/api/chaota/load') && chaotaHtml.includes('/api/chaota/save'), 'cloud endpoints wired');
+  assert.ok(chaotaHtml.includes('/api/chaota/load') && chaotaHtml.includes('/api/chaota/save') && chaotaHtml.includes('/api/chaota/leaderboard'), 'cloud & leaderboard endpoints wired');
   const scripts = [...chaotaHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
   assert.ok(scripts.length >= 2);
   for (const sc of scripts) {
     new vm.Script(sc);
   }
 
-  console.log('Chaota cloud tests passed: OPTIONS 204, auth 401, validation/413, isolated D1 table, 409 conflict guard, frozen 423, rate-limit 429, and frontend JS syntax');
+  console.log('Chaota cloud & leaderboard tests passed: OPTIONS 204, auth 401, validation/413, isolated D1 table, 409 conflict guard, 3-board leaderboard Top-20 + ROW_NUMBER rank + guard filter, and frontend JS syntax');
 })().catch((e) => {
   console.error(e);
   process.exitCode = 1;

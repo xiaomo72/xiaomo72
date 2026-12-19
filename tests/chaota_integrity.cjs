@@ -12,7 +12,7 @@ const {chromium}=require('playwright');
   }
   if(pth.startsWith('/chaota/assets/')){
    const fp=path.join(__dirname,'../public',pth);
-   if(fs.existsSync(fp)){res.setHeader('Content-Type',fp.endsWith('.mp3')?'audio/mpeg':'image/webp');return res.end(fs.readFileSync(fp))}
+   if(fs.existsSync(fp)){res.setHeader('Content-Type',fp.endsWith('.mp3')?'audio/mpeg':fp.endsWith('.jpg')?'image/jpeg':'image/webp');return res.end(fs.readFileSync(fp))}
   }
   res.setHeader('Content-Type','text/html;charset=utf-8');res.end(data)});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));

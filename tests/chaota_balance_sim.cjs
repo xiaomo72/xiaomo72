@@ -36,7 +36,7 @@ function simulate(N){
      if(g.mode==='battle')endTurn();continue
     }
     if(g.mode==='reward'){let i=rank(g.offer,id=>val(id));if(g.deck.length>=18||val(g.offer[i])<(g.deck.length>=14?13:8))i=-2;reward(i);continue}
-    if(g.mode==='event'){let preferred=[[0,1],[0,1],[1,0],[0,2],[1,0],[1,0],[0,1],[1,0],[2,1,0]][g.event];
+    if(g.mode==='event'){let preferred=[[0,1],[0,1],[1,0],[0,2],[1,0],[1,0],[0,1],[1,0],[2,1,0],[2,0,1],[1,0,2],[0,1,2],[0,1,2],[1,0,2],[0,1,2]][g.event]||[0,1,2];
      let i=preferred.find(i=>{let f=stories[g.event].opts[i][1];return !f||f()});eventPick(i);continue}
     if(g.mode==='fire'||g.mode==='eventUp'){
      const idx=rank(g.deck,id=>id<100&&id!==50?Math.max(val(id+100),val(id+200))-val(id):-Infinity);

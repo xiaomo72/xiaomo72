@@ -1137,7 +1137,8 @@ async function discordRoute(request,env,path){
   const body=await discordReadJSON(request);
   if(!body||Array.isArray(body)||typeof body!=='object')return fail('请求无效。');
   const db=env.DB, now=Date.now(), token=(request.headers.get('Authorization')||'').match(/^Bearer ([a-f0-9]{48})$/)?.[1]||'';
-  const deny=async p=>!p||p.username===OWNER||(guardActive(env)&&await frozen(db,p.username));
+  const ownerDiscordId=/^[0-9]{17,20}$/.test(env.OWNER_DISCORD_ID||'')?env.OWNER_DISCORD_ID:'';
+  const deny=async(p,discordId='')=>!p||(p.username===OWNER&&discordId!==ownerDiscordId)||(guardActive(env)&&await frozen(db,p.username));
   const player=()=>token?db.prepare('SELECT username,pass_salt,pass_hash FROM players WHERE token=?').bind(token).first():null;
   const validName=name=>typeof name==='string'&&/^[\u4e00-\u9fa5a-zA-Z0-9_-]{2,16}$/.test(name)&&name!==OWNER;
   const discordOnly=env.ALLOW_PASSWORD_AUTH!=='true';
@@ -1191,7 +1192,10 @@ async function discordRoute(request,env,path){
         return answer({ok:true,enabled:true,linked:false,discordOnly,signup:true,migrateAllowed:true,profiles:true,discordAvatarDefault:true,forcedDiscordAvatar:true});
       }
       const p=await player();
-      if(await deny(p))return answer({ok:true,enabled:true,linked:false,bindAllowed:false,discordOnly,migrateAllowed:true,profiles:true,forcedDiscordAvatar:true});
+      if(p?.username===OWNER){
+        const ownerLink=await avatarLinkFor(p.username);
+        if(!ownerDiscordId||ownerLink?.discord_id!==ownerDiscordId)return answer({ok:true,enabled:true,linked:false,bindAllowed:false,discordOnly,migrateAllowed:true,profiles:true,forcedDiscordAvatar:true});
+      }else if(await deny(p))return answer({ok:true,enabled:true,linked:false,bindAllowed:false,discordOnly,migrateAllowed:true,profiles:true,forcedDiscordAvatar:true});
       const link=await avatarLinkFor(p.username);
       return answer({
         ok:true,enabled:true,linked:!!link,bindAllowed:false,discordOnly,signup:true,migrateAllowed:true,profiles:true,
@@ -1213,7 +1217,7 @@ async function discordRoute(request,env,path){
         if(legacyPass.length<4||legacyPass.length>32)return fail('请输入旧账号密码（4–32 位）。');
         const oldPlayer=await db.prepare('SELECT username,pass_salt,pass_hash FROM players WHERE username=?').bind(legacyName).first();
         if(!oldPlayer)return fail('未找到该旧账号，请检查账号名拼写。',404);
-        if(await deny(oldPlayer))return fail('这个旧账号暂不支持迁入 Discord。',403);
+        if(await deny(oldPlayer,ownerDiscordId))return fail('这个旧账号暂不支持迁入 Discord。',403);
         if(await hashPassword(legacyPass,oldPlayer.pass_salt)!==oldPlayer.pass_hash)return fail('旧账号密码不正确，请重试。',401);
         const alreadyLinked=await db.prepare('SELECT discord_id FROM discord_identity_link WHERE username=?').bind(oldPlayer.username).first();
         if(alreadyLinked)return fail('这个旧账号已经绑定过 Discord，请直接点击上方「用 Discord 登录」。',409);
@@ -1262,7 +1266,7 @@ async function discordRoute(request,env,path){
         return fail('这个 Discord 已经绑定了其他鲸渊账号，无法再迁入该旧账号。',409);
       }
       const target=await db.prepare('SELECT username,token,save_json,updated_at FROM players WHERE username=?').bind(intent.username).first();
-      if(!target||await deny(target))return fail('该旧账号不存在或暂不支持迁入。',403);
+      if(!target||await deny(target,identity.id))return fail('该旧账号不存在或暂不支持迁入。',403);
       const made=await db.prepare('INSERT OR IGNORE INTO discord_identity_link(discord_id,username,linked_at) VALUES (?,?,?)')
         .bind(identity.id,target.username,now).run();
       if(!made.meta?.changes){
@@ -1321,7 +1325,7 @@ async function discordRoute(request,env,path){
         if(!row)return fail('账号创建冲突，请重新点击 Discord 登录。',409);
       }
     }
-    if(await deny(row))return fail('这个账号暂不能用 Discord 登录。',403);
+    if(await deny(row,identity.id))return fail('这个账号暂不能用 Discord 登录。',403);
     if(!created){
       await avatarUpsert(row.username,avatarHash,dcUser,dcGlobal).run();
       await db.prepare('UPDATE players SET last_seen_at=? WHERE username=?').bind(now,row.username).run();

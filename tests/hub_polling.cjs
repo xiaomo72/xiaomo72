@@ -3,7 +3,7 @@ const {chromium}=require('playwright');
 (async()=>{
  const b=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,args:['--no-sandbox','--disable-gpu']});
  try{
- for(const entry of ['/hub/','/']){
+ for(const [entry,redirect] of [['/hub/',true],['/hub/',false],['/',false]]){
  const p=await b.newPage({viewport:{width:390,height:844}});
  const calls=[],errors=[];
  p.on('pageerror',e=>errors.push(e.message));
@@ -14,12 +14,18 @@ const {chromium}=require('playwright');
     return route.fulfill({json:{ok:true,enabled:true,onlineCount:1,list:[],recent:[],open:false},headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*'}});
    }
    if(url.hostname!=='127.0.0.1')return route.abort();
+   if(redirect&&url.pathname==='/hub/'){
+     const body=fs.readFileSync(path.join(__dirname,'../public/hub/index.html'),'utf8').replace('/hub/account-bridge.html','/hub/account-bridge');
+     return route.fulfill({contentType:'text/html',body});
+   }
+   if(url.pathname==='/hub/account-bridge')url.pathname+='.html';
    const file=path.join(__dirname,'../public',url.pathname+(url.pathname.endsWith('/')?'index.html':''));
    return fs.existsSync(file)?route.fulfill({path:file}):route.abort()
  });
  await p.goto('http://127.0.0.1:8100'+entry);
  if(entry==='/hub/'){
    await p.waitForFunction(()=>document.querySelector('#discord-login:enabled'),null,{timeout:6000});
+   assert(p.frames().some(f=>f.url().endsWith(redirect?'/hub/account-bridge':'/hub/account-bridge.html')));
    assert(await p.locator('#discord-migrate').isEnabled());
    assert(calls.includes('/api/discord/status'));
  }

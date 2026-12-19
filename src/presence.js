@@ -481,14 +481,14 @@ const Presence = (() => {
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('pagehide', onLeave);
     window.addEventListener('beforeunload', onLeave);
-    window.addEventListener('online', () => pulse(false));
+    window.addEventListener('online', onVisibility);
 
     pingCloud(false);
     cloudTimer = setInterval(() => {
       if (document.hidden) return;
       if (cloudSupported) pingCloud(false);
       else broadcastRelay('p');
-    }, 20000);
+    }, 30000);
   }
 
   function pulse(includeRecent = false) {
@@ -532,6 +532,7 @@ const Presence = (() => {
   function stop() {
     started = false;
     document.removeEventListener('visibilitychange', onVisibility);
+    window.removeEventListener('online', onVisibility);
     window.removeEventListener('pagehide', onLeave);
     window.removeEventListener('beforeunload', onLeave);
     clearInterval(cloudTimer); cloudTimer = null;

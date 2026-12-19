@@ -59,6 +59,7 @@ async function ensureSchema(db) {
       if(!(latest.results||[]).some(c=>c?.name==='corn_cash_claimed_at'))throw err;
     }
   }
+  await db.prepare(`CREATE INDEX IF NOT EXISTS idx_players_token ON players(token)`).run();
   await db.prepare(`CREATE INDEX IF NOT EXISTS idx_players_wealth ON players(total_wealth DESC)`).run();
   await db.prepare(`CREATE INDEX IF NOT EXISTS idx_players_best_run ON players(best_run DESC)`).run();
   await db.prepare(`CREATE INDEX IF NOT EXISTS idx_players_discovered ON players(discovered_count DESC)`).run();
@@ -1408,12 +1409,13 @@ export default {
           const authHeader = request.headers.get('Authorization') || '';
           const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
           if (token) {
-            const row = await env.DB.prepare(`SELECT username, save_json FROM players WHERE token = ?`).bind(token).first();
+            // Presence only needs identity. Avoid transferring the inventory on every heartbeat.
+            const lookup=body?.nickname ? 'SELECT username FROM players WHERE token=?' :
+              `SELECT username,CASE WHEN json_valid(save_json) THEN json_extract(save_json,'$.nickname') END AS nick FROM players WHERE token=?`;
+            const row = await env.DB.prepare(lookup).bind(token).first();
             if (row) {
               username = row.username;
-              let savedNick = '';
-              try { savedNick = JSON.parse(row.save_json)?.nickname || ''; } catch {}
-              nickname = displayNickname(body?.nickname || savedNick, row.username);
+              nickname = displayNickname(body?.nickname || row.nick, row.username);
               await env.DB.prepare(`UPDATE players SET last_seen_at = ? WHERE username = ?`).bind(now, row.username).run();
             }
           }

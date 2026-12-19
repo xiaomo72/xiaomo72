@@ -16,6 +16,14 @@ function scope(env){
 async function frozen(db,user){
   return !!(await db.prepare('SELECT frozen FROM guard_state WHERE username=?').bind(user).first())?.frozen;
 }
+// Read the original ledger while the atomic projection migration is unavailable.
+const ledger=`WITH played AS (
+ SELECT p0 AS username,v0 AS r FROM fighter_games WHERE credited=1
+ UNION ALL SELECT p1,CASE v1 WHEN 2 THEN 2 ELSE 1-v1 END FROM fighter_games WHERE credited=1
+ ), stats AS (SELECT username,COUNT(*) AS games,SUM(r=0) AS wins,SUM(r=1) AS losses,SUM(r=2) AS draws,
+ SUM(CASE r WHEN 0 THEN 3 WHEN 2 THEN 1 ELSE 0 END) AS points FROM played GROUP BY username),
+ `;
+const projection='WITH stats AS (SELECT * FROM fighter_totals_v1),';
 // One immutable vote per authenticated seat. Only identical final votes count.
 async function fighterRank(request,env) {
  const db=env.DB, now=Date.now(), auth=request.headers.get('Authorization')||'';
@@ -25,14 +33,12 @@ async function fighterRank(request,env) {
  const user=token?(await db.prepare('SELECT username FROM players WHERE token=?').bind(token).first())?.username:null;
  if(auth&&!user)return fail('请重新登录鲸渊账号',401);
  if(request.method==='GET'){
- const sql=`WITH played AS (
- SELECT p0 AS username,v0 AS r FROM fighter_games WHERE credited=1
- UNION ALL SELECT p1,CASE v1 WHEN 2 THEN 2 ELSE 1-v1 END FROM fighter_games WHERE credited=1
- ), stats AS (SELECT username,COUNT(*) AS games,SUM(r=0) AS wins,SUM(r=1) AS losses,SUM(r=2) AS draws,
- SUM(CASE r WHEN 0 THEN 3 WHEN 2 THEN 1 ELSE 0 END) AS points FROM played GROUP BY username),
- board AS (SELECT stats.*,CASE WHEN json_valid(players.save_json) THEN json_extract(players.save_json,'$.nickname') END AS nickname,ROW_NUMBER() OVER(ORDER BY points DESC,wins DESC,losses,players.username) AS pos
- FROM stats JOIN players USING(username) ${scope(env)})
- SELECT * FROM board WHERE pos<=50 OR username=? ORDER BY pos`;
+ const sql=`${ready?projection:ledger} board AS (
+ SELECT stats.*,ROW_NUMBER() OVER(ORDER BY points DESC,wins DESC,losses,stats.username) AS pos
+ FROM stats JOIN players USING(username) ${scope(env)}
+ ), page AS (SELECT * FROM board WHERE pos<=50 OR username=?)
+ SELECT page.*,CASE WHEN json_valid(p.save_json) THEN json_extract(p.save_json,'$.nickname') END AS nickname
+ FROM page JOIN players p USING(username) ORDER BY pos`;
  const {results}=await db.prepare(sql).bind(user||'').all();
  const dcMap=new Map();
  if(results.length){
@@ -98,7 +104,36 @@ async function fighterRank(request,env) {
 }
 
 const jsonRes=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
-let ready;
+
+// D1 batch is transactional. Cold starts skip the historical scan after the marker.
+// Count only new credited results; retries and mismatched votes cannot increment totals.
+const tally=(seat,sign)=>{
+ const row=sign===1?'NEW':'OLD',won=seat,lost=1-seat;
+ return `INSERT INTO fighter_totals_v1(username,games,wins,losses,draws,points)
+ VALUES(${row}.p${seat},${sign},${sign}*(${row}.v0=${won}),${sign}*(${row}.v0=${lost}),
+ ${sign}*(${row}.v0=2),${sign}*(CASE ${row}.v0 WHEN ${won} THEN 3 WHEN 2 THEN 1 ELSE 0 END))
+ ON CONFLICT(username) DO UPDATE SET games=games+excluded.games,wins=wins+excluded.wins,
+ losses=losses+excluded.losses,draws=draws+excluded.draws,points=points+excluded.points;`;
+};
+const addBoth=tally(0,1)+tally(1,1);
+const removeBoth=tally(0,-1)+tally(1,-1)+
+ 'DELETE FROM fighter_totals_v1 WHERE username IN(OLD.p0,OLD.p1) AND games=0;';
+const schema=[...['CREATE TABLE IF NOT EXISTS fighter_games(\n id TEXT PRIMARY KEY, started INTEGER NOT NULL,\n paired INTEGER,a0 INTEGER,a1 INTEGER,firstVote INTEGER,ended INTEGER,credited INTEGER, p0 TEXT,p1 TEXT,v0 INTEGER CHECK(v0 IN(0,1,2)),v1 INTEGER CHECK(v1 IN(0,1,2)),\n CHECK(p0 IS NULL OR p1 IS NULL OR p0<>p1)\n)', '\nCREATE INDEX IF NOT EXISTS fighter_games_started ON fighter_games(started)', '\nCREATE INDEX IF NOT EXISTS fighter_games_end ON fighter_games(ended)'],
+ 'CREATE INDEX IF NOT EXISTS idx_players_token ON players(token)',
+ 'CREATE TABLE IF NOT EXISTS fighter_totals_v1(username TEXT PRIMARY KEY,games INTEGER,wins INTEGER,losses INTEGER,draws INTEGER,points INTEGER)',
+ 'CREATE TABLE IF NOT EXISTS fighter_meta(name TEXT PRIMARY KEY)',
+ `CREATE TRIGGER IF NOT EXISTS fighter_v1_insert AFTER INSERT ON fighter_games WHEN NEW.credited=1 BEGIN ${addBoth} END`,
+ `CREATE TRIGGER IF NOT EXISTS fighter_v1_credit AFTER UPDATE OF credited ON fighter_games WHEN OLD.credited IS NOT 1 AND NEW.credited=1 BEGIN ${addBoth} END`,
+ `CREATE TRIGGER IF NOT EXISTS fighter_v1_revoke AFTER UPDATE OF credited ON fighter_games WHEN OLD.credited=1 AND NEW.credited IS NOT 1 BEGIN ${removeBoth} END`,
+ `CREATE TRIGGER IF NOT EXISTS fighter_v1_delete AFTER DELETE ON fighter_games WHEN OLD.credited=1 BEGIN ${removeBoth} END`,
+ `INSERT INTO fighter_totals_v1
+ SELECT username,COUNT(*),SUM(r=0),SUM(r=1),SUM(r=2),SUM(CASE r WHEN 0 THEN 3 WHEN 2 THEN 1 ELSE 0 END)
+ FROM (SELECT p0 AS username,v0 AS r FROM fighter_games WHERE credited=1 AND NOT EXISTS(SELECT 1 FROM fighter_meta WHERE name='v1')
+ UNION ALL SELECT p1,CASE v1 WHEN 2 THEN 2 ELSE 1-v1 END FROM fighter_games WHERE credited=1 AND NOT EXISTS(SELECT 1 FROM fighter_meta WHERE name='v1'))
+ GROUP BY username`,
+ "INSERT OR IGNORE INTO fighter_meta VALUES('v1')"
+];
+let ready=false,retryAfter=0;
 export default {async fetch(request,env){
  const u=new URL(request.url);
  if(u.pathname!=='/api/fighter/rank')return env.ASSETS.fetch(request);
@@ -106,8 +141,19 @@ export default {async fetch(request,env){
  try{
  const key=request.headers.get('CF-Connecting-IP')||'unknown';
  if(!(await env.DUEL_LIMIT.limit({key})).success)return jsonRes({ok:false},429);
- ready??=env.DB.batch(['CREATE TABLE IF NOT EXISTS fighter_games(\n id TEXT PRIMARY KEY, started INTEGER NOT NULL,\n paired INTEGER,a0 INTEGER,a1 INTEGER,firstVote INTEGER,ended INTEGER,credited INTEGER, p0 TEXT,p1 TEXT,v0 INTEGER CHECK(v0 IN(0,1,2)),v1 INTEGER CHECK(v1 IN(0,1,2)),\n CHECK(p0 IS NULL OR p1 IS NULL OR p0<>p1)\n)', '\nCREATE INDEX IF NOT EXISTS fighter_games_started ON fighter_games(started)', '\nCREATE INDEX IF NOT EXISTS fighter_games_end ON fighter_games(ended)'].map(q=>env.DB.prepare(q))).catch(e=>{ready=null;throw e});
- await ready;
- return await fighterRank(request,env);
+ if(!ready&&Date.now()>=retryAfter){
+  try{
+   const installed=await env.DB.prepare("SELECT 1 AS ok FROM sqlite_master WHERE type='table' AND name=?").bind('fighter_meta').first();
+   if(!installed)await env.DB.batch(schema.map(q=>env.DB.prepare(q)));
+   ready=true;
+  }catch(error){
+   // D1 rolls back the whole batch. Existing games remain playable.
+   retryAfter=Date.now()+60000;
+   console.warn('duel.migration.deferred',error.name);
+  }
+ }
+ const response=await fighterRank(request,env);
+ if(request.method==='GET')response.headers.set('X-Duel-Read',ready?'totals-v1':'ledger');
+ return response;
  }catch(e){console.error('duel',e.name);return jsonRes({ok:false,error:'榜单暂不可用'},503)}
 }};

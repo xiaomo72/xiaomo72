@@ -843,7 +843,10 @@ const App = (() => {
     eclipsePost({type:'official-eclipse-state',state:{...state,open:opened}});
     eclipsePost({type:'eclipse-wear-state',owned:state.copies||0,equipped:state.equipped===true});
   }
+  // The hub embeds a hidden account bridge. It has no event panel or news feed.
+  const bridgeOnly = typeof location!=='undefined' && location.pathname === '/hub/account-bridge.html' && window.parent!==window;
   async function refreshEclipse(force=false){
+    if(bridgeOnly)return;
     if(!Cloud.eclipseStatus||!$('eclipseMailButton'))return;
     const who=eclipseAccount();
     if(eclipseWho!==who){
@@ -2297,7 +2300,7 @@ const App = (() => {
   let readingNews=false;
   const notices=new Map();
   async function readNews() {
-    if(document.hidden || readingNews) return;
+    if(bridgeOnly || document.hidden || readingNews) return;
     readingNews=true;
     try {
       const {list}=await Cloud.arrivals();

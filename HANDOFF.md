@@ -1,3 +1,10 @@
+## 2026-12-19 鲸渊减负与真人榜容错
+
+- 大厅隐藏账号页不再反复拉取活动、入场公告。实际游戏页照常读取，在线心跳 30 秒，进入战斗、返回大厅等仍主动更新。图片、音频、战斗和存档写入逻辑未改。
+- fighter-worker.mjs 首次用 D1 原子批处理填充 fighter_totals_v1，触发器跟踪入账、撤分、删除。保留 fighter_games 和原有反刷规则。初始化失败使用原始记录查询，当前实例延后 60 秒再尝试。GET /api/fighter/rank 的 X-Duel-Read 为 totals-v1 或 ledger。若需更正已计分记录，先撤分，修正后再授分。
+- 独立的 cloudflare/worker.js 在昵称已随心跳提供时只读取账号，新增登录令牌索引。与根站分开部署，需保留原有 D1 和限流绑定。旧版本可继续使用原始战绩。
+- 运行 node build.js 后验收。新增 tests/fighter_totals.mjs、tests/fighter_d1.mjs（本地 miniflare@4）、tests/hub_polling.cjs（需 Playwright）。Discord 登录使用 tests/discord_only_avatars.cjs；旧密码登录的两套脚本与现行入口不兼容。
+
 ## 2026-12-19 鲸渊统一仅保留 Discord 登录、强制 DC 头像与记录 DC 名称
 
 - **仅保留 Discord 登录 + 旧账号一键迁入**：`cloudflare/worker.js` 在启用 Discord OAuth 时关闭密码登录/注册（`/api/auth` 返回 `403`）；`/api/discord/finish` 支持未绑定 Discord 首次一键自动建号（从 ¥15,000 起步，默认写入 Discord 名称）并绑定，已绑定账号直接恢复原云档。大厅 `/hub/` 主入口只保留「用 Discord 登录」，下方提供默认折叠的「旧密码账号一键迁入 Discord」（`/api/discord/start` `action='migrate'` 验证一次旧号密码后跳转 Discord 授权绑定并直接恢复原存档，防止覆盖已绑定 Discord；迁入后永久仅用 Discord 登录）。

@@ -4,7 +4,12 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),http=require('n
 const {chromium}=require('playwright');
 (async()=>{
  const data=fs.readFileSync(path.join(__dirname,'../public/chaota/index.html'));
- const server=http.createServer((req,res)=>{res.setHeader('Content-Type','text/html;charset=utf-8');res.end(data)});
+ const server=http.createServer((req,res)=>{
+  if(req.url.split('?')[0]==='/hub/dc-profile.js'){
+   res.setHeader('Content-Type','text/javascript;charset=utf-8');
+   return res.end(fs.readFileSync(path.join(__dirname,'../public/hub/dc-profile.js')));
+  }
+  res.setHeader('Content-Type','text/html;charset=utf-8');res.end(data)});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  let browser;
  try{

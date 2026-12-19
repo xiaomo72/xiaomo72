@@ -1,3 +1,11 @@
+## 2026-12-19 鲸渊2026 · 问春24帧全高清闭环与旧低清素材清理
+
+- **问春 8 帧高清收尾动作补齐**（`public/fighter/hd/wenchun/fin_0..7.png`、`public/fighter/index.html`）：
+  - 新增胜利起手比耶（`fin_0`）、胜利欢呼大笑（`fin_1`）、半空击飞（`fin_2`）、战败单膝跪地（`fin_3`）、战败坐地（`fin_4`）、前翻滚团身（`fin_5`）、升龙飞膝 SP3（`fin_6`）与必杀蓄力架势（`fin_7`），按 `idleH=260` 与躯干中心锚点精准对齐。
+  - 修复 `pickSpriteIdx` 中问春站立轻拳/重踢/必杀此前仍回退旧图集的问题，全面切至 24 帧高清 PNG（含胜利/战败结算立绘联动）；同步清理全部 9 个无引用的旧低清遗留文件（`battle-wenchun-r2.webp` 及 `hd/wenchun/orig_52..63.png`，净释放约 720 KB）。
+  - 核查其余四位角色（绯语、汐鲸、星猫、星龙）均已为完整 36–41 帧高清像素图集，至此全 5 角色与 7 座舞台完成 100% 高清收尾；正式标记升至 `hd-wenchun-complete-r20261219`，三段内联脚本 CSP SHA-256 哈希同步更新（LF 行尾归一化）。
+- **验证与部署**：`tests/discord_only_avatars.cjs` 全量通过；本地 Chromium 实测桌面 `1280×800`、手机竖屏 `390×844`、手机横屏 `844×390`（`24/24` 问春高清帧 HTTP `200`，0 控制台报错、0 本地 404）；推送 `main` 后实测线上 `https://xiaomo72.cc.cd/fighter/` 验证生效。
+
 ## 2026-12-19 潮塔回响 · 跨设备云存档上线（Discord 统一账号 + 独立 D1 存表）
 
 - **云端独立存表与乐观锁接口**（`cloudflare/chaota-save.sql`、`cloudflare/worker.js`）：

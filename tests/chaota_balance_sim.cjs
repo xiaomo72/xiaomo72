@@ -56,7 +56,7 @@ function simulate(N){
 }
 function run(file,n){let src=read(file).match(/<script>\s*const \$=id=>[\s\S]*?<\/script>/)[0].replace(/^<script>/,'').split('let lpTimer=')[0].replace(/data:[^'";]*?;base64,[A-Za-z0-9+/=]+/g,'');
  // The engine is executed verbatim. Graphics, DOM I/O, persistence and achievement presentation are unnecessary in a model.
- const pre="const localStorage={getItem(){return null}},document={getElementById:()=>({paused:true,close(){}})},window={addEventListener(){}};function tone(){};"; 
+ const pre="const localStorage={getItem(){return null},setItem(){}},location={protocol:'file:'},document={getElementById:()=>({paused:true,close(){}}),addEventListener(){},querySelectorAll:()=>[]},window={addEventListener(){}};function tone(){};"; 
  return new Function(pre+src+"\nrender=ring=impact=toast=confetti=()=>{};return ("+simulate.toString()+")("+n+");")()
 }
 const n=Number(process.argv[2])||50, files=[...(process.argv[3]?[process.argv[3]]:[]),path.join(__dirname,'../public/chaota/index.html')];

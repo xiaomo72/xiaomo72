@@ -1,3 +1,13 @@
+## 2026-12-19 鲸渊行动夜间模式全弹窗字体修复 & 鲸渊2026问春16帧表情精修
+
+- **《鲸渊行动》夜间模式（`.moonsea`）全量对比度修复**（`src/styles.css` + 重新构建 `index.html`、`public/index.html`）：
+  - 统一补全 7 个遗漏弹窗（`#onlineDialog`、`#galleryDialog`、`#createRoomDialog`、`#roomPassDialog`、`#renameDialog`、`#cornCashDialog`、`#matchModal .modal-card`）的夜间深海背景、输入框与按钮配色；
+  - 修复在线玩家列表 `.online-name` 黑字压深蓝底、联机厅 `#coopOnlineBadge` 暗绿字压深底、云档排行 `.lb-my-head`、改名弹窗提示色，以及 `src/ui.js` 中 40+ 处内联暗色字与纯白背景块；保留战利品卡片品阶底色与所有数值/云档/后端逻辑不变。
+  - 验证：`node build.js`、`node --check .bundle-check.js`、`tests/presence.cjs`、`tests/leaderboard.cjs`、`tests/lobby_hall.cjs`、`tests/guard.cjs`、`tests/gallery.cjs` 全部通过；本地 Chromium 实机逐弹窗验收通过。
+- **《鲸渊2026》问春 16 帧表情与眼神精修**（`public/fighter/hd/wenchun/{move,atk}_0..7.png`、`public/fighter/index.html`）：
+  - 身材、尺寸、锚点 0 像素变动，将原本直盯镜头与呆板一字嘴全部精修为自然看向右侧对手的灵动元气微笑与出招喊招神情；资源缓存后缀升至 `?v=r1219c`，正式标记 `hd-allstages-wenchunface-r20261219`，三段内联脚本 CSP SHA-256 哈希同步更新。
+- **部署**：推送 `main` 后实测 `https://xiaomo72.cc.cd/` 与 `https://xiaomo72.cc.cd/fighter/` 验证生效。
+
 ## 2026-12-19 鲸渊2026 · 全7大高清舞台、问春完整战斗动作与手机端细节优化
 
 - **全 7 张格斗舞台 100% 高清化**：新增 6 张 `1280×720` 高清重绘舞台至 `public/fighter/hd/stages/`（`feiyu_library_hd.jpg`、`xijing_cafe_hd.jpg`、`xingmao_observatory_hd.jpg`、`xinglong_palace_hd.jpg`、`shuangjing_hd.jpg`、`shenyuan_hd.jpg`），并彻底补画修复了「海底咖啡厅」与「霜鲸港」旧图底部损坏的纯灰块。

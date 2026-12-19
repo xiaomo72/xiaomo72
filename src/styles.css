@@ -3899,3 +3899,65 @@ body.compact-landscape #lobbyView .trial-copy{flex-flow:row wrap;align-items:cen
 .dc-login-cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(110deg,#5865f2,#4752c4)!important;color:#fff!important;border-color:#818cf8!important;font-weight:900;min-height:40px;padding:6px 16px}
 .dc-name-sub{font-size:11px;font-weight:700;color:#475569}
 .moonsea .dc-name-sub{color:#94a3b8}
+
+/* 月光海夜间模式 · 全弹窗/列表/内联文字高对比度完整修复 */
+.moonsea :is(#onlineDialog,#galleryDialog,#createRoomDialog,#roomPassDialog,#renameDialog,#cornCashDialog,#matchModal .modal-card){
+  background:linear-gradient(170deg,#122543 0%,#0d1b33 100%)!important;
+  color:var(--foam)!important;
+  border:2px solid var(--wave)!important;
+  box-shadow:0 12px 36px rgba(2,8,24,.72)!important;
+  --bay-ink:var(--foam);
+}
+.moonsea :is(#onlineDialog,#galleryDialog,#createRoomDialog,#roomPassDialog,#renameDialog,#cornCashDialog,#matchModal .modal-card) :is(h1,h2,h3,strong,.section-h,.room-field,.rename-bill){
+  color:var(--foam);
+}
+.moonsea :is(#onlineDialog,#galleryDialog,#createRoomDialog,#roomPassDialog,#renameDialog,#cornCashDialog,#matchModal .modal-card) :is(.btn,.visit-btn,.room-cap-btn):not(.btn-primary,.btn-green,.btn-gold,.btn-pink,.btn-deploy,.btn-red,.active){
+  background:#224066;color:#e6f6ff;border-color:#547da3;box-shadow:0 2px #08152b;
+}
+.moonsea :is(#onlineDialog,#galleryDialog,#createRoomDialog,#roomPassDialog,#renameDialog,#cornCashDialog) :is(input,select,textarea){
+  background:#102540!important;color:#e8f7ff!important;border-color:#537da1!important;
+}
+.moonsea :is(#onlineDialog,#galleryDialog,#createRoomDialog,#roomPassDialog,#renameDialog,#cornCashDialog) input::placeholder{color:#9cb9d4}
+.moonsea .online-name{color:#f0f9ff!important}
+.moonsea .online-sub{color:#b6d2eb!important}
+.moonsea .online-item.is-me{background:linear-gradient(90deg,#1a3d63,#133d4e)!important;border-color:#55dfda!important}
+.moonsea .presence-tag{background:#213a5a;color:#cde4f7;border-color:#4b6e94}
+.moonsea .presence-tag.is-online{background:#10464f;color:#8efce2;border-color:#2f948a}
+.moonsea .presence-tag.is-raid{background:#4b1f36;color:#ffb4c6;border-color:#b35076}
+.moonsea .presence-tag.is-offline{background:#1f3450;color:#c2daf0;border-color:#4b6d8f}
+.moonsea .visit-btn{background:#22446a;color:#e6f6ff;border-color:#5b87ad}
+.moonsea .server-live-bar{background:linear-gradient(90deg,#11333d,#153052);border-color:#35968d;color:#b8fff0}
+.moonsea .room-field small,.moonsea #renameDialog p{color:var(--mist)}
+.moonsea .room-mode-hint.is-open{background:#11363d;color:#8efce2;border-color:#2e8f85}
+.moonsea .room-mode-hint.is-locked{background:#3e2f1d;color:#fde68a;border-color:#b58638}
+.moonsea .rename-bill{background:#162e4e;border:1px solid var(--wave)}
+.moonsea .rename-bill div:last-child{border-top-color:#46698c}
+.moonsea .corn-daily,.moonsea .corn-route{color:#f5e6c8}
+.moonsea .corn-daily strong{background:#4f3c2d;color:#ffe2b0}
+.moonsea .corn-daily strong[data-corn-status="open"]{background:#17473c;color:#9effdf}
+.moonsea .peer-ready{color:#6ee7b7}
+.moonsea .peer-reconnecting{color:#fcd34d}
+.moonsea #lobbyView .pill-online,.moonsea #coopOnlineBadge{color:#91ffdf!important;background:#10464f!important;border-color:#2f948a!important}
+.moonsea .lb-my-head{color:#8beeff!important}
+.moonsea #renameDialog #namePreview{color:#7dd3fc!important}
+.moonsea #renameDialog .rename-bill+div,.moonsea #renameDialog #nameError,.moonsea #renameDialog #nameFee{color:#fda4af!important}
+.moonsea :is(#lobbyView,dialog,.modal-backdrop) :not(.loot-tile):not(.loot-tile *)[style*="color:#64748b"],
+.moonsea :is(#lobbyView,dialog,.modal-backdrop) :not(.loot-tile):not(.loot-tile *)[style*="color:#475569"],
+.moonsea :is(#lobbyView,dialog,.modal-backdrop) :not(.loot-tile):not(.loot-tile *)[style*="color:#334155"]{color:#b8d4ec!important}
+.moonsea :is(#lobbyView,dialog,.modal-backdrop) :not(.loot-tile):not(.loot-tile *)[style*="color:#0f172a"],
+.moonsea :is(#lobbyView,dialog,.modal-backdrop) :not(.loot-tile):not(.loot-tile *)[style*="color:#1e293b"],
+.moonsea :is(#lobbyView,dialog,.modal-backdrop) :not(.loot-tile):not(.loot-tile *)[style*="color:#103358"]{color:#e8f6ff!important}
+.moonsea :is(#lobbyView,dialog,.modal-backdrop) :not(.loot-tile):not(.loot-tile *)[style*="color:#0369a1"],
+.moonsea :is(#lobbyView,dialog,.modal-backdrop) :not(.loot-tile):not(.loot-tile *)[style*="color:#1d4ed8"],
+.moonsea :is(#lobbyView,dialog,.modal-backdrop) :not(.loot-tile):not(.loot-tile *)[style*="color:#0284c7"]{color:#7dd3fc!important}
+.moonsea :is(#lobbyView,dialog,.modal-backdrop) :not(.loot-tile):not(.loot-tile *)[style*="color:#065f46"],
+.moonsea :is(#lobbyView,dialog,.modal-backdrop) :not(.loot-tile):not(.loot-tile *)[style*="color:#047857"]{color:#6ee7b7!important}
+.moonsea :is(#lobbyView,dialog,.modal-backdrop) :not(.loot-tile):not(.loot-tile *)[style*="color:#b45309"],
+.moonsea :is(#lobbyView,dialog,.modal-backdrop) :not(.loot-tile):not(.loot-tile *)[style*="color:#92400e"]{color:#fde68a!important}
+.moonsea :is(#lobbyView,dialog,.modal-backdrop) :not(.loot-tile):not(.loot-tile *)[style*="color:#be123c"],
+.moonsea :is(#lobbyView,dialog,.modal-backdrop) :not(.loot-tile):not(.loot-tile *)[style*="color:#b91c1c"]{color:#fda4af!important}
+.moonsea :is(#lobbyView,dialog,.modal-backdrop) :not(.loot-tile):not(.loot-tile *)[style*="background:#ffffff"],
+.moonsea :is(#lobbyView,dialog,.modal-backdrop) :not(.loot-tile):not(.loot-tile *)[style*="background:#f8fafc"]{background:#1c3556!important;color:#e3f6ff!important;border-color:#4f779c!important}
+.moonsea :is(#lobbyView,dialog,.modal-backdrop) :not(.loot-tile):not(.loot-tile *)[style*="background:#fff1f2"],
+.moonsea :is(#lobbyView,dialog,.modal-backdrop) :not(.loot-tile):not(.loot-tile *)[style*="background:#fef2f2"]{background:#3d1c2e!important;border-color:#a84768!important;color:#fecdd3!important}
+.moonsea :is(#lobbyView,dialog,.modal-backdrop) :not(.loot-tile):not(.loot-tile *)[style*="background:#ecfdf5"]{background:#123638!important;border-color:#2f9488!important;color:#a7f3d0!important}

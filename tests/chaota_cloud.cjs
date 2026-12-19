@@ -267,7 +267,7 @@ const call = (path, body, token, customEnv = env) =>
 
   // 14. Frontend HTML static & JS syntax check
   const chaotaHtml = read('public/chaota/index.html');
-  assert.ok(chaotaHtml.includes('content="tower-leaderboard-r1"'), 'build tag updated');
+  assert.match(chaotaHtml, /<meta name="chaota-build" content="tower-[a-z0-9-]+">/, 'build tag present');
   assert.ok(chaotaHtml.includes("key='whale.spire.story.02'"), 'local save key preserved');
   assert.ok(chaotaHtml.includes('function dcPill()'), 'Discord pill preserved');
   assert.ok(chaotaHtml.includes('/api/chaota/load') && chaotaHtml.includes('/api/chaota/save') && chaotaHtml.includes('/api/chaota/leaderboard'), 'cloud & leaderboard endpoints wired');

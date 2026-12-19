@@ -431,7 +431,7 @@ function surge(){
  modal('珍珠共鸣','<p>消耗 1 颗本局珍珠，将蓄潮补满。下一张牌免费复奏。每场战斗限一次。</p>'+btn('消耗 1 颗 · 共鸣','usePearl()','cta'))
 }
 function usePearl(){let f=g.f;close();if(!f||(f.used||0)>=(g.blessRes||1)||g.pearl<1)return;g.pearl--;g.usedPearl=true;f.used=(f.used||0)+1;f.charge=g.echoNeed-1;f.log='珍珠共鸣 · 下一张牌将复奏';ring(860);render()}
-function turn(){let f=g.f;f.turn++;f.triadMask=0;f.sang=false;f.played=0;f.hit=false;f.catUsed=false;f.weak=0;if(f.sub)f.sub.weak=0;
+function turn(){let f=g.f;f.turn++;f.triadMask=0;f.sang=false;f.played=0;f.hit=false;f.catUsed=false;f.echoDecodeUsed=false;f.weak=0;if(f.sub)f.sub.weak=0;
  f.shield=(f.carry||0)+(f.turn===1&&has(0)?9:0)+(f.turn===1?(g.blessShield||0)+(g.blessStartShield||0)+(g.node==='boss'?(g.blessBossShield||0):0):0)+(has(20)?6:0);f.carry=0;f.retainShield=false;
  f.energy=3+(has(4)&&f.turn===1?1:0)+(has(16)?1:0);
  draw(Math.max(3,(f.m===7&&f.turn%3===0?4:5)-(has(16)?1:0)+(f.turn===1&&has(10)?1:0)))}
@@ -465,6 +465,7 @@ if(x.heal)a.push('回复 '+x.heal+' 生命');
 if(x.draw)a.push('抽 '+x.draw+' 张牌');
 if(x.charge)a.push('蓄潮 +'+x.charge);
 if(x.firstDraw)a.push('本回合首张打出：另抽 '+x.firstDraw+' 张');
+if(x.echoDecode)a.push('绯语专属：若并非首张，复奏副本也享受首张加成（每回合一次）');
 if(x.firstShield)a.push('本回合首张打出：额外获得 '+x.firstShield+' 护盾');
 if(x.retain)a.push('剩余护盾保留至下回合');
 if(x.ex)a.push('消耗');
@@ -492,6 +493,7 @@ function spec(id){
   if(cost>0)cost--;else x.draw=(x.draw||0)+1;
   if(cardArtId(id)===17)x.ex=1; // 深潜✦：一张牌每战只能打出一次，复奏仍然有效。
  }
+ if(u===1&&name==='绯红索引')x.echoDecode=1;
  let desc=[x.d?x.d+(x.n?'×'+x.n:'')+' 伤害':'',x.b?x.b+' 护盾':'',x.shield?'追加等盾伤害（上限14）':'',x.venom?'追加侵蚀层数伤害（上限20）':'',x.w?'本轮减攻 '+x.w:'',x.p?'侵蚀 +'+x.p:'',x.th?'反伤 +'+x.th:'',x.power?'力量 +'+x.power:'',x.heal?'回血 '+x.heal:'',x.en?'回能 1':'',x.draw?'抽 '+x.draw:'',x.charge?'蓄潮 +'+x.charge:'',x.burst?'造成等于侵蚀层数的伤害，侵蚀减半':'',x.firstDraw?'若为本回合首张牌，抽 '+x.firstDraw:'',x.firstShield?'若为本回合首张牌，额外 +'+x.firstShield+' 护盾':'',x.retain?'本回合护盾保留到下回合':'',x.ex?'消耗':''].filter(Boolean).join(' · ');
  return {name:name+(u===1?'+':u===2?'✦':''),cost,type,pic:[...seq(25),8,12,6,3,12,1,18,16,2,8,21,8,3,12,21,21,12,18,16,18,24,1,24,18,18,9,18,20,22,13,7,7,19,22,21,14,1,18,1,18,8,13,7,14][cardArtId(id)],x,desc:folioHero(id)>=0?inkDesc(x):desc,rar:rar[id%100]}
 }
@@ -535,8 +537,10 @@ function play(i){
  if(echo){f.sang=true;f.charge=0;g.echoes++;if([10,20,30,40,50].includes(g.echoes))toast('✦ 复奏 '+g.echoes+' 次！','#ffd76a');f.shield+=g.blessEchoShield||0;if(!g.hero)f.shield+=6;if(g.hero===2&&!f.catUsed){f.energy++;f.catUsed=true}if(has(5))f.hp-=5}
  if(has(6)&&f.played===2)f.shield+=3;
  if(has(9)&&cost===2)f.shield+=5;
- let bonus=g.hero===3&&f.played===1?2:0;
+ const first=f.played===1, decoded=!!(g.hero===3&&x.echoDecode&&echo&&!first&&!f.echoDecodeUsed);
+ if(decoded)f.echoDecodeUsed=true;
  for(let j=0;j<1+echo;j++){
+ const countsAsFirst=first||(j===1&&decoded), bonus=g.hero===3&&countsAsFirst?2:0;
  if(x.d){for(let z=0;z<(x.n||1);z++){
  damage(x.d+f.power+bonus+(x.shield?Math.min(f.shield,14):0)+(x.venom?Math.min(f.poison,20):0)+(!f.hit&&has(1)?4:0)+(z===0&&cost===2&&has(12)?5:0));
  if(!f.hit&&g.hero===1){f.poison+=2;f.shield+=3}f.hit=true}}
@@ -544,12 +548,12 @@ function play(i){
  if(x.p){f.poison+=x.p+(!f.pinUsed&&has(11)?3:0);f.pinUsed=true}
  if(x.burst){damage(f.poison+f.power);f.poison=Math.floor(f.poison/2);f.hit=true}
  if(x.charge)f.charge=Math.min(g.echoNeed-1,f.charge+x.charge);
- if(x.firstDraw&&f.played===1)draw(x.firstDraw);
- if(x.firstShield&&f.played===1)f.shield+=x.firstShield;
+ if(x.firstDraw&&countsAsFirst)draw(x.firstDraw);
+ if(x.firstShield&&countsAsFirst)f.shield+=x.firstShield;
  if(x.retain)f.retainShield=true;f.weak+=x.w||0;f.thorn+=x.th||0;f.power+=x.power||0;f.energy+=x.en||0;if(x.heal)heal(x.heal);if(x.draw)draw(x.draw);
  }
  if(!x.ex)f.discard.push(id);else if(has(21))draw(1);
- f.log=(echo?'✦ 鲸歌复奏 · ':'')+name+'　'+(before>f.hp?'伤害 '+(before-f.hp)+' ':'')+(f.shield>block?'护盾 +'+(f.shield-block):'');
+ f.log=(echo?'✦ 鲸歌复奏 · ':'')+name+(decoded?' · 译码':'')+'　'+(before>f.hp?'伤害 '+(before-f.hp)+' ':'')+(f.shield>block?'护盾 +'+(f.shield-block):'');
  ring(echo?970:x.b?448:623);
  if(g.hp<=0){g.hp=0;return finish('战败')}
  if(foeDown())return;

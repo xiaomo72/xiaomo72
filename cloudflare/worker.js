@@ -1397,16 +1397,16 @@ function chaotaRankStats(save) {
   const dailyKey = rawDailyKey >= 20240101 && rawDailyKey <= 20991231 ? rawDailyKey : 0;
   const dailyScore = dailyKey ? clampInt(m.dailyTodayBest, 0, 15000) : 0;
   const dailyHero = dailyKey ? clampInt(m.dailyTodayHero, 0, 3) : 0;
-  const dailyFloor = dailyKey ? clampInt(m.dailyTodayFloor, 0, 21) : 0;
+  const dailyFloor = dailyKey ? clampInt(m.dailyTodayFloor, 0, 22) : 0;
   const rawRes = String(m.dailyTodayResult || '');
   const dailyResult = ['登顶', '撤离', '战败'].includes(rawRes) ? rawRes : '';
   return {
     bestScore: clampInt(m.bestScore, 0, 15000),
     wonCount: clampInt(m.won, 0, 99999),
     maxAbyss,
-    bestFloor: clampInt(m.best, 0, 21),
+    bestFloor: clampInt(m.best, 0, 22),
     bankPearls: clampInt(m.bank, 0, 999999),
-    achCount: clampInt(Array.isArray(m.ach) ? m.ach.length : 0, 0, 30),
+    achCount: clampInt(Array.isArray(m.ach) ? m.ach.length : 0, 0, 40),
     bestHero,
     dailyKey,
     dailyScore,

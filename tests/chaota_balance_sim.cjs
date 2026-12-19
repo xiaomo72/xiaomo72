@@ -46,7 +46,8 @@ function simulate(N){
      const i=rank(g.offer,id=>id!=null&&cardPrice(id)<=g.gold?val(id):-Infinity);if(i>=0&&val(g.offer[i])>13&&g.deck.length<18)buy(i);next();continue}
     if(g.mode==='box'){boxOpen();continue}
     if(g.mode==='bossRelic'){pickBoss(rank(g.bossOffer,i=>[4,6,5,0,3,2][i-16]));continue}
-    if(g.mode==='port'){next();continue}throw Error(g.mode)
+    if(g.mode==='port'){next();continue}
+    if(g.mode==='godGate'){finish('登顶');continue}throw Error(g.mode)
    }
    if(!Number.isFinite(g.hp)||!Number.isFinite(g.score))throw Error('non-finite');
    wins+=g.result==='登顶';first+=g.floor>7;eliteDeaths+=g.result!=='登顶'&&g.node==='elite';finite++;

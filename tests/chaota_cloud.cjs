@@ -216,7 +216,7 @@ const call = (path, body, token, customEnv = env) =>
       meta: {
         bank: i * 10,
         won,
-        best: Math.min(21, 10 + i),
+        best: i === 2 ? 22 : Math.min(21, 10 + i),
         bestScore: score,
         bestHero: i % 4,
         ach: Array.from({ length: Math.min(20, i) }, (_, k) => 'a' + k),

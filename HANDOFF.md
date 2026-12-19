@@ -1,3 +1,11 @@
+## 2026-12-19 鲸渊2026 · 全7大高清舞台、问春完整战斗动作与手机端细节优化
+
+- **全 7 张格斗舞台 100% 高清化**：新增 6 张 `1280×720` 高清重绘舞台至 `public/fighter/hd/stages/`（`feiyu_library_hd.jpg`、`xijing_cafe_hd.jpg`、`xingmao_observatory_hd.jpg`、`xinglong_palace_hd.jpg`、`shuangjing_hd.jpg`、`shenyuan_hd.jpg`），并彻底补画修复了「海底咖啡厅」与「霜鲸港」旧图底部损坏的纯灰块。
+- **问春 8 帧高清战斗动作补齐**：新增 `public/fighter/hd/wenchun/atk_0..7.png`（格挡、起手、直拳、高踢、蹲扫腿、空踢、受击、气功双掌），按 `idleH=260` 与躯干中心锚点对齐，保留 `battle-wenchun-r2.webp`（80–87 帧）不变。
+- **战斗表现与 UI 细节**：为 `f.callout`（`FIRST ATTACK!` / `COUNTER!` / `书页标记×N`）增加深海半透明高对比底板与亮蓝顶边；重绘绯语 `page_beam` 星芒光束与问春 `wenchun_q` 气弹光效；修复 390px 手机竖屏右上角 `Discord 登录` 截断与触控区留白；补齐绯语/问春被动图标并移除 `★ 开始格斗！` 重复火焰伪影；正式标记更新为 `hd-allstages-r20261219`，三段内联脚本 CSP SHA-256 哈希同步更新。
+- **仓库瘦身**：核查全仓库零引用后清理已废弃的 `public/fighter/roster-cels-r1218.js` 与 `public/fighter/hd/{feiyu,xijing,xingmao,xinglong}`（88 张旧散图，共释放约 12.4 MB），`public/fighter/index.html` 精简至 `1.02 MB`。未改动角色数值、判定、Discord 登录、真人榜 Worker/D1 及其他游戏。
+- **测试与部署**：本地 Chromium 实测桌面 `1280×800`、手机竖屏 `390×844`、手机横屏 `844×390`（问春 vs 绯语 @ 海底咖啡厅），0 控制台报错、0 本地 404；推送 `main` 后实测 `https://xiaomo72.cc.cd/fighter/` 验证生效。
+
 ## 2026-12-19 鲸渊减负与真人榜容错
 
 - 大厅隐藏账号页不再反复拉取活动、入场公告。实际游戏页照常读取，在线心跳 30 秒，进入战斗、返回大厅等仍主动更新。图片、音频、战斗和存档写入逻辑未改。

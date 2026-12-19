@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'sha256-MSr8vNq78MQ4eDBYuMEYD8RPQTbdA3J5ILZyda2icA4=' 'sha256-nrN+ahq7KIP9uR1uqtl+9UJWV+Hhyr5+VmgvZwjapls=' 'sha256-F9DCTGShMCA9Hn1UkTMGioEENYdSg+Mtuhqzg+noxwA=';style-src 'unsafe-inline';img-src 'self' data: blob:;media-src data: blob:;connect-src wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884;object-src 'none';base-uri 'none';form-action 'none'"><meta name="jingyuan-fighter-release" content="hd-visual-r20261219">
+<head><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'sha256-Pyti7O7v91BRTBaA3nkEhYwMy6oG4zOPcVqVR2wbsN0=' 'sha256-nrN+ahq7KIP9uR1uqtl+9UJWV+Hhyr5+VmgvZwjapls=' 'sha256-F9DCTGShMCA9Hn1UkTMGioEENYdSg+Mtuhqzg+noxwA=';style-src 'unsafe-inline';img-src 'self' data: blob:;media-src data: blob:;connect-src wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884;object-src 'none';base-uri 'none';form-action 'none'"><meta name="jingyuan-fighter-release" content="hd-facing-combo-r20261219">
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<meta name="whale-fighter-release" content="hd-visual-r20261219"><title>鲸渊2026</title>
+<meta name="whale-fighter-release" content="hd-facing-combo-r20261219"><title>鲸渊2026</title>
 <meta name="theme-color" content="#070d1d" />
 <style>
 :root {
@@ -1654,6 +1654,7 @@ P2：方向键 + <code>1</code>轻 <code>2</code>重 <code>4</code>必杀 <code>
 <button type="button" class="wf-btn wf-btn-ghost hidden" id="btnTrainP2Meter">木桩满气:关</button>
 <button type="button" class="wf-btn wf-btn-ghost hidden" id="btnTrainNoRegen">木桩不回血:关</button>
 <button type="button" class="wf-btn wf-btn-ghost hidden" id="btnTrainLowHp">自己残血</button>
+<button type="button" class="wf-btn wf-btn-ghost" id="btnLookMode" aria-pressed="false">朝向：随方向键</button>
 <button type="button" class="wf-btn wf-btn-ghost" id="btnCustomPadBattle" data-ico="pad">自定义按钮</button>
 <button type="button" class="wf-btn wf-btn-ghost" id="btnTogglePad" data-ico="pad">触控键:开</button>
 <button type="button" class="wf-btn wf-btn-ghost" id="btnRestart" data-ico="refresh">重开本局</button>
@@ -3076,7 +3077,7 @@ const im = new Image();
 if (!fr.uri) return im; // 已删未用帧（15/27）占位，索引不变
 im.decoding = 'async';
 im.onload = () => {
-im._ready = true;
+if(im._ready)return; im._ready = true;
 _loadDone++; _showProgress();
 if (idx === 0 && typeof document !== 'undefined' && document.querySelectorAll) {
 document.querySelectorAll('canvas[data-portrait]').forEach((cv, i) => {
@@ -3116,7 +3117,7 @@ const pack = SPRITE_FRAMES[hid];
 const imgs = spriteFrameImg[hid];
 if (!pack || !imgs) return null;
 // 某帧未加载完时先用已加载的待机帧，避免闪回程序小人/部位消失
-const useIdx = (imgs[idx] && imgs[idx]._ready) ? idx : 0;
+const rest=battleStance[hid]||0;const useIdx=imgs[idx]?._ready?idx:(imgs[rest]?._ready?rest:0);
 if (!imgs[useIdx] || !imgs[useIdx]._ready) return null;
 return { img: imgs[useIdx], simg: imgs[useIdx]._scaled || null, meta: pack.frames[useIdx], idleH: pack.idleH };
 }
@@ -3145,43 +3146,55 @@ const pp=Math.max(0,Math.min(0.999,(k-off)/Math.max(1,duration)));
 const eased=phase===0?pp*pp*(3-2*pp):phase===2?1-(1-pp)*(1-pp):pp;
 return list[Math.min(list.length-1,Math.floor(eased*list.length))];
 }
+const battleStance={xijing:17,xingmao:17,xinglong:17,feiyu:16,wenchun:0};
+const stepPair={xijing:[1,12],xingmao:[1,12],xinglong:[0,17],feiyu:[2,3],wenchun:[2,3]};
 function pickSpriteIdx(f,tick){
 const art=USER_CELS[f.heroId], p=ANIM_PROFILES[f.heroId==='feiyu'?'book':f.heroId==='wenchun'?'spring':'classic'];
 if(!art)return 0;
 const st=f.state||'idle',t=f.stateTimer||0,k=f.moveFrame||0,m=f.move;
 if(st==='win')return authoredTimeline(art.win,(f.winTick||0)*1000/60);
-if(st==='ko')return f.grounded?authoredTimeline(art.lose,(f.loseTick||0)*1000/60,false):p.ko[0];
+if(st==='ko'||st==='knockdown'&&f._endPose)return f.grounded?authoredTimeline(art.lose,(f.loseTick||0)*1000/60,false):p.ko[0];
 if(st==='knockdown')return !f.grounded?p.ko[0]:t>7?p.ko[1]:p.ko[2];
 if(st==='hitstun'||st==='guard_crush')return p.hit[Math.min(3,Math.floor(Math.max(0,16-t)/4))]; // 后仰->回正四段均分
 if(st==='block')return f.crouching?p.crouch[1]:p.guard[t>10?2:t>5?1:t>1?1:0];
 if(st==='crouch')return (f._crouchT===undefined?99:f._crouchT)<4?p.crouch[0]:p.crouch[1];
-if(st==='walk')return authoredTimeline(art.walk,tick*1000/60*0.62); // 180ms authored 时长*0.62≈112ms/帧, 步频与移速贴合
-if(st==='run')return p.run[Math.floor(tick/2.5)%p.run.length];
+if(st==='walk'||st==='run'){const pair=stepPair[f.heroId];return pair[Math.floor(f._gait??(tick*(st==='run'?.135:.083)))%2];}
 if(st==='backdash')return p.dash;
 if(st==='roll')return art.roll[Math.min(art.roll.length-1,Math.floor(Math.max(0,24-t)*art.roll.length/24))][0];
 if(st==='attack'&&m){
+const choose=(seq,mv,tm)=>{const id=phasedCel(seq,mv,tm);return id===0&&tm>=mv.startup+mv.active?battleStance[f.heroId]:id;};
+const g=battleStance[f.heroId],airOrLow=/^(AIR|CR)_/.test(m.id);
+if(!airOrLow&&(k<=0||k>=m.startup+m.active+m.recovery-2))return g;
+if(f.heroId==='wenchun'){
+ const M=(a,b,c)=>phasedCel([a,b,c],m,k),id=m.id;
+ if(['LP','HP','CD','SP1','SP2','SP3','THROW'].includes(id)||m.kind==='super'||m.kind==='max_super'){
+  if(id==='LP'||id==='THROW')return M([g,24],[4],[24,g]);
+  if(id==='HP'||id==='CD')return M([g,24],[5],[24,g]);
+  if(id==='SP3')return M([g,8],[5,4],[35,g]);
+  return M([g,24],[4,5],[24,g]);}
+}
 if(m.id==='THROW')return p.throw;
 if(m.id==='BC')return p.max;
 if(m.kind==='super'||m.kind==='max_super'){
 if(m.superKind==='page_rush'&&k>m.startup+3&&f.rushConfirmed===false&&k<m.startup+m.active)
 return p.super[2][0];
-return phasedCel(p.super,m,k);
+return choose(p.super,m,k);
 }
-if(m.id==='SP1')return phasedCel(p.SP1,m,k);
+if(m.id==='SP1')return choose(p.SP1,m,k);
 if(m.id==='SP2'||m.id==='SP3'){
 const r=f.heroId==='feiyu'||f.heroId==='wenchun'?(m.id==='SP2'?p.lunge:p.upper):
 f.heroId==='xijing'?(m.id==='SP2'?p.upper:p.lunge):
 f.heroId==='xinglong'?(m.id==='SP2'?p.upper:p.cast):p.lunge;
-return phasedCel(r,m,k);
+return choose(r,m,k);
 }
-if(m.id==='AIR_HP'||m.id==='AIR_LP')return phasedCel(p.air,m,k);
-if(m.id==='CR_HP'||m.id==='CR_LP')return phasedCel(p.sweep,m,k);
-return phasedCel(m.id==='HP'||m.id==='CD'?p.kicks:p.punches,m,k);
+if(m.id==='AIR_HP'||m.id==='AIR_LP')return choose(p.air,m,k);
+if(m.id==='CR_HP'||m.id==='CR_LP')return choose(p.sweep,m,k);
+const v=m.id==='HP'||m.id==='CD'?p.kicks:p.punches;const G=battleStance[f.heroId];return choose([[G,...v[0]],v[1],[v[2][0],G]],m,k);
 }
 if(!f.grounded)return p.jump[f.vy< -3.2?0:f.vy>1.6?3:f.vy>0.4?2:1];
 if(f.landTimer>3)return p.crouch[0];
 // Only side-on guard cels on the battlefield; front-facing flourishes belong to the gallery.
-return p.idle[Math.floor((tick+(f.slot||0)*17)/10)%p.idle.length]; // 呼吸 13->10 tick/帧, 待机更活
+return battleStance[f.heroId]; // 呼吸 13->10 tick/帧, 待机更活
 }
 const spriteBlend = {};
 const _gradCache = new Map();
@@ -3191,12 +3204,13 @@ if (!g) { g = make(ctx); if (_gradCache.size > 64) _gradCache.delete(_gradCache.
 return g;
 }
 // 绘制动作帧本体（面朝右原图，dir=-1 时以脚底锚点为原点水平镜像，左右不偏移）
+function spriteLook(f){return (f.state==='idle'||f.state==='walk'||f.state==='run'||f.state==='jump'||f.state==='crouch')?(f._look||f.facing||1):(f.facing||1)}
 function drawSpriteBody(ctx, f, tick, ghostAlpha, ghostTint, art, pickedIdx) {
 const idx = pickedIdx !== undefined ? pickedIdx : pickSpriteIdx(f, tick);
 const fr = spriteFrame(f.heroId, idx);
 if (!fr) return false;
 const st = f.state || 'idle';
-const dir = f.facing || 1;
+const dir = spriteLook(f);
 const dx=0,dy=0,rot=0,sqx=1,sqy=1;
 const sc = 112 / fr.idleH; // 待机高度112px=站立受击框高，占画面高约41%，与舞台比例更贴、视觉判定一致
 const flashWhite = f.flashTimer > 0 && (f.flashTimer % 2 === 1);
@@ -3236,12 +3250,13 @@ _ox += (Math.round(_tm.a * _ox + _tm.e) - (_tm.a * _ox + _tm.e)) / _tm.a;
 _oy += (Math.round(_tm.d * _oy + _tm.f) - (_tm.d * _oy + _tm.f)) / _tm.d;
 }
 ctx.save();
-ctx.translate(_ox, _oy);
+const breath=st==="idle"&&ghostAlpha>=.99&&!REDUCED_MOTION?Math.round(Math.sin((tick+(f.slot||0)*17)*.067)*Math.min(1,_devY*.52))/_devY:0;
+ctx.translate(_ox, _oy+breath);
 ctx.scale(dir, 1); // 左边面朝右(dir=1原图)，右边面朝左(dir=-1镜像)，锚点在原点不偏移
 ctx.translate(dx, dy);
 ctx.rotate(rot);
 ctx.scale(sqx, sqy);
-ctx.imageSmoothingEnabled = (fr.img && fr.img.naturalHeight >= 200); if (ctx.imageSmoothingEnabled && ctx.imageSmoothingQuality) ctx.imageSmoothingQuality = 'high';
+ctx.imageSmoothingEnabled=false;
 if (prevFr) {
 const k = easeInOut((blendAge + 1) / 2);
 drawOne(prevFr, (1 - k) * 0.22);
@@ -4578,7 +4593,7 @@ const drawY = (ghostAlpha >= 0.99 && f._py !== undefined && Math.abs(f.y - f._py
 f._drawX = drawX; f._drawY = drawY;
 const sx = drawX - camX;
 const sy = drawY;
-const dir = f.facing || 1;
+const dir = spriteLook(f);
 // 地面投影：按状态贴合本体宽度，倒地宽扁淡、跳跃小而淡，只画一层柔影+淡接触影（旧版双层叠加过黑）
 const _pickedIdx = pickSpriteIdx(f, tick);
 if (ghostAlpha >= 0.99) {
@@ -5346,6 +5361,7 @@ ctx.restore();
 ctx.save();
 ctx.imageSmoothingEnabled = true;
 if (ctx.imageSmoothingQuality) ctx.imageSmoothingQuality = 'high';
+if((opts.facing||1)<0){ctx.translate(w,0);ctx.scale(-1,1)}
 ctx.drawImage(im, (w - dw) / 2, h - dh - 2 + bob, dw, dh);
 ctx.restore();
 return true;
@@ -5368,7 +5384,7 @@ ctx.fillStyle = i % 3 ? 'rgba(255,255,255,0.5)' : p.accent;
 ctx.fillRect(sx, sy, 2, 2);
 }
 // 待机帧头像（左边朝右、右边朝左，facing=-1 镜像）
-if (frameIdx === 0 || frameIdx >= 80) { if (drawHDPortrait(canvas, heroId, {})) return; }
+if (frameIdx === 0 || frameIdx >= 80) { if (drawHDPortrait(canvas, heroId, {facing})) return; }
 const pFr = spriteFrame(heroId, frameIdx);
 if (pFr) {
 const sc3 = (h * 0.98) / pFr.idleH;
@@ -5402,7 +5418,7 @@ ctx.drawImage(spriteBuf, w / 2 - (OX / SS) * (dh / (BUF_H / SS)), h - dh * (OY /
 function drawPortraitSmooth(canvas, heroId, facing = 1, opts = {}) {
 if(USER_CELS[heroId]){
 const art=USER_CELS[heroId], pose=opts.pose||'idle';
-if(pose==='idle'){ drawHDPortrait(canvas,heroId,opts); return; }
+if(pose==='idle'){ drawHDPortrait(canvas,heroId,{...opts,facing}); return; }
 const seq=pose==='win'?art.win:art.lose;
 drawPortrait(canvas,heroId,facing,authoredTimeline(seq,opts.time||0,pose!=='lose'));return;
 }
@@ -6370,7 +6386,7 @@ x,
 y: GROUND_Y,
 vx: 0,
 vy: 0,
-facing: slot === 0 ? 1 : -1,
+facing: slot === 0 ? 1 : -1, _look:slot===0?1:-1, _lastCombat:slot===0?1:-1, _gait:0,
 grounded: true,
 maxHp: scaledMaxHp,
 hp: scaledMaxHp,
@@ -6594,6 +6610,7 @@ f.meter -= 60;
 isEx = false;
 }
 }
+if(f.grounded&&opp&&['idle','walk','run','crouch'].includes(f.state)&&Math.abs(opp.x-f.x)>26)f.facing=Math.sign(opp.x-f.x);
 f.state = 'attack';
 f.move = mv;
 f.moveFrame = 0;
@@ -6698,7 +6715,8 @@ opp.vx = (opp.x >= f.x ? 1 : -1) * 4.2;
 return true;
 }
 function handlePlayerInput(match, f, opp, rawInp) {
-const inp = rawInp || emptyInput();
+const raw = rawInp || emptyInput();
+const inp = raw.left && raw.right ? {...raw,left:false,right:false} : raw;
 const prev = f.prevInp;
 const jp = {
 left: inp.left && !prev.left,
@@ -6745,6 +6763,7 @@ f.inputBuffer = null;
 }
 const fwdTap = f.facing === 1 ? jp.right : jp.left;
 const backTap = f.facing === 1 ? jp.left : jp.right;
+if(fwdTap)f.lastBackTap=-99;else if(backTap)f.lastFwdTap=-99;
 // 1. 倒地瞬间受身（Quick Recovery）
 if (f.state === 'knockdown' && f.grounded && f.stateTimer < 16 && (jp.roll || jp.lp)) {
 f.state = 'roll';
@@ -7461,7 +7480,7 @@ else f.hpTrail = f.hp;
 // 残影记录（疾跑 / 回避 / 必杀 / 爆气 — 保留当时完整动作姿态）
 if ((f.state === 'roll' || f.state === 'run' || f.maxTimer > 0 || (f.state === 'attack' && f.move && f.move.kind !== 'normal')) && match.tick % 3 === 0) {
 f.afterimages.push({
-x: f.x, y: f.y, vx: f.vx, vy: f.vy, facing: f.facing, grounded: f.grounded,
+x: f.x, y: f.y, vx: f.vx, vy: f.vy, facing: f.facing, look:f._look, gait:f._gait, grounded: f.grounded,
 state: f.state, stateTimer: f.stateTimer, crouching: f.crouching,
 move: f.move, moveFrame: f.moveFrame, tick: match.tick,
 alpha: 0.44, tint: f.maxTimer > 0 ? '#fde047' : def.palette.fx,
@@ -7664,6 +7683,29 @@ spawnParticles(match, STAGE_W - 28, f.y - 30, '#fef08a', 12, 'spark');
 try { FighterSprites.stageEvent(match.stageId, 'wall', STAGE_W - 28, Math.min(f.y, GROUND_Y), -1, 1.2); } catch (e) {}
 }
 }
+}
+function updateLook(f,opp,lockOn){
+ const face=f.facing<0?-1:1, old=f._lastCombat||face, axis=(+!!f.prevInp?.right)-(+!!f.prevInp?.left);
+ const st=f.state, walk=st==='walk'||st==='run', air=st==='jump';
+ if(walk&&f.grounded)f._gait=(f._gait||0)+Math.min(Math.abs(f.x-f._px),8)/(st==='run'?22:20);else f._gait=0;
+ if(old!==face) f._needsSideSettle=true;
+ f._lastCombat=face;
+ // A held retreat is one command, not a new request to turn away after each jab.
+ // Clear the strafe latch on release, on deliberate reversal, or on reset.
+ if(f._strafeAxis!==axis)f._strafeAxis=0;
+ if(lockOn){f._look=face;f._needsSideSettle=false;f._strafeAxis=0;}
+ else if(st==='attack'||st==='block'){
+    f._look=face;f._needsSideSettle=false;
+    if(axis)f._strafeAxis=axis;
+ }else if(walk||air||st==='crouch'||st==='idle'){
+   if(axis&&(walk||air||st==='crouch')){
+     if(axis!==f._lastAxis)f._needsSideSettle=false;
+     f._look=f._strafeAxis===axis?face:axis;
+   }else if(f._needsSideSettle||!f._look){f._look=face;f._needsSideSettle=false;}
+ }else{f._look=face;f._needsSideSettle=false;}
+ f._lastAxis=axis;
+}
+function updateCombatFacing(f,opp){
 // 立回自动面向对手：死区+持续确认+冷却，防贴身穿越中心时反复转身回身。
 // 仅地面立回状态可转身；攻击/受击/格挡/超杀/倒地/胜利/空中一律保持朝向。
 if (opp && f.grounded && ['idle', 'walk', 'crouch', 'run'].includes(f.state)
@@ -7675,6 +7717,7 @@ if (f._faceWant === nf) f._faceWantT = (f._faceWantT || 0) + 1;
 else { f._faceWant = nf; f._faceWantT = 1; }
 if (f._faceWantT >= 3 && (f.turnCd || 0) <= 0) {
 f.facing = nf; f.turnTimer = 6; f.turnCd = 14;
+f.lastFwdTap=f.lastBackTap=-99;f.dirHistory.length=0;
 f._faceWant = 0; f._faceWantT = 0;
 }
 } else { f._faceWant = 0; f._faceWantT = 0; }
@@ -7763,7 +7806,7 @@ const dx = p2.x - p1.x;
 const absDx = Math.abs(dx);
 if (absDx < minDist) {
 // 按当前左右顺序分离并整体平移贴墙，绝不因 clamp 把一方挤过中心造成朝向抖动
-const sign = dx === 0 ? (p1.facing === 1 ? 1 : -1) : Math.sign(dx);
+const sign = dx === 0 ? (Math.sign(p2._px-p1._px)||p1.facing||1) : Math.sign(dx);
 const left = sign > 0 ? p1 : p2;
 const right = sign > 0 ? p2 : p1;
 const mid = (p1.x + p2.x) / 2;
@@ -7772,7 +7815,7 @@ right.x = left.x + minDist;
 }
 }
 function startWinCelebration(match) {
-const w = match.p1.hp > match.p2.hp ? match.p1 : (match.p2.hp > match.p1.hp ? match.p2 : null);
+const r1=match.p1.hp/match.p1.maxHp,r2=match.p2.hp/match.p2.maxHp;const w=r1>r2?match.p1:r2>r1?match.p2:null;
 const l = w === match.p1 ? match.p2 : (w === match.p2 ? match.p1 : null);
 if (w) {
 w.state = 'win'; w.vx = 0; w.move = null; w.winTick = 0;
@@ -7786,6 +7829,7 @@ spawnParticles(match, w.x, w.y - 70, wd.palette.fx, 26, 'spark', w.heroId);
 spawnParticles(match, w.x, w.y - 40, '#fef08a', 4, 'ring', w.heroId);
 }
 if (l) {
+l._endPose=true;
 if (l.state !== 'ko') l.state = 'knockdown';
 l.stateTimer = 999; l.move = null; l.loseTick = 0;
 const ld = FIGHTER_BY_ID[l.heroId];
@@ -7970,6 +8014,8 @@ handlePlayerInput(match, match.p2, match.p1, actualP2Inp);
 updateFighterPhysics(match, match.p1, match.p2);
 updateFighterPhysics(match, match.p2, match.p1);
 resolvePushbox(match.p1, match.p2);
+updateCombatFacing(match.p1,match.p2);updateCombatFacing(match.p2,match.p1);
+updateLook(match.p1,match.p2,match.lockLook);updateLook(match.p2,match.p1,match.lockLook);
 updateProjectiles(match);
 // 限制双方最大拉距不超过视野宽 - 44（防止出屏）
 const maxSpan = VIEW_W - 56;
@@ -8037,7 +8083,7 @@ const _ghostF = render._ghostF || (render._ghostF = {});
 for (const f of [match.p1, match.p2]) {
 for (const img of f.afterimages) {
 FighterSprites.drawFighter(ctx, Object.assign(_ghostF, f, {          x: img.x, y: img.y, vx: img.vx || 0, vy: img.vy || 0,
-facing: img.facing, grounded: img.grounded !== undefined ? img.grounded : true,
+facing: img.facing, _look:img.look||img.facing, _gait:img.gait||0, grounded: img.grounded !== undefined ? img.grounded : true,
 state: img.state, stateTimer: img.stateTimer || 0, crouching: !!img.crouching,
 move: img.move, moveFrame: img.moveFrame || 0, landTimer: 0,
 flashTimer: 0, maxTimer: 0, frostTimer: 0, breakTimer: 0,
@@ -8080,7 +8126,7 @@ return [
 f.heroId, Math.round(f.x), Math.round(f.y), f.facing, f.state,
 f.move ? f.move.id : null, f.moveFrame, Math.round(f.hp), Math.round(f.guard),
 Math.round(f.meter), f.maxTimer, f.frostTimer, f.breakTimer, f.flashTimer,
-f.comboDisplay, f.comboDamage, f.comboFade, f.callout, f.calloutTimer, f.crouching ? 1 : 0, f.maxHp, f.cloudStacks || 0, f.pageMarks || 0, f.echoStacks||0, f.echoSpent||0, f.rushConfirmed?1:0,
+f.comboDisplay, f.comboDamage, f.comboFade, f.callout, f.calloutTimer, f.crouching ? 1 : 0, f.maxHp, f.cloudStacks || 0, f.pageMarks || 0, f.echoStacks||0, f.echoSpent||0, f.rushConfirmed?1:0, f._look||f.facing, Math.round((f._gait||0)*16)/16, f._endPose?1:0,
 ];
 }
 function unpackF(f, a) {
@@ -8089,7 +8135,7 @@ f.grounded = f.y >= GROUND_Y - 0.5;
 f.move = a[5] ? FIGHTER_BY_ID[f.heroId]?.moves[a[5]] || null : null;
 f.moveFrame = a[6]; f.hp = a[7]; f.guard = a[8];
 f.meter = a[9]; f.maxTimer = a[10]; f.frostTimer = a[11]; f.breakTimer = a[12]; f.flashTimer = a[13];
-f.comboDisplay = a[14]; f.comboDamage = a[15]; f.comboFade = a[16]; f.callout = a[17]; f.calloutTimer = a[18]; f.crouching = !!a[19]; if (a[20]) f.maxHp = a[20]; f.cloudStacks = a[21] || 0; f.pageMarks = a[22] || 0; f.echoStacks=a[23]||0; f.echoSpent=a[24]||0; f.rushConfirmed=!!a[25];
+f.comboDisplay = a[14]; f.comboDamage = a[15]; f.comboFade = a[16]; f.callout = a[17]; f.calloutTimer = a[18]; f.crouching = !!a[19]; if (a[20]) f.maxHp = a[20]; f.cloudStacks = a[21] || 0; f.pageMarks = a[22] || 0; f.echoStacks=a[23]||0; f.echoSpent=a[24]||0; f.rushConfirmed=!!a[25];f._look=a[26]===-1||a[26]===1?a[26]:f.facing;f._gait=Number.isFinite(a[27])?a[27]:0;f._endPose=!!a[28]||(f.state==='knockdown'&&f.hp<=0);
 if (f.hpTrail > f.hp) f.hpTrail = Math.max(f.hp, f.hpTrail - 8); else f.hpTrail = f.hp;
 }
 function exportSnapshot(match) {
@@ -8182,7 +8228,7 @@ let showPad = true;
 let padUserToggled = false;
 let orientMode = 'auto';   // 'auto' | 'landscape' | 'portrait'
 const ORIENT_KEY = 'xijing_fighter_orient_v1';
-let match = null;
+let match = null,lockedLook=false;
 let rafId = null;
 let lastTs = 0;
 let accMs = 0;
@@ -8691,7 +8737,7 @@ roundSeconds: opts.roundSeconds,
 hpScale: opts.hpScale,
 });
 }
-match = FighterEngine.createMatch(opts);
+match = FighterEngine.createMatch(opts);match.lockLook=lockedLook;
 try { FighterSprites.prioritizeSprites([...(opts.p1Team || []), ...(opts.p2Team || [])]); } catch (e) {}
 resultShown = false;
 remoteP2Mask = 0;
@@ -8728,6 +8774,7 @@ cancelAnimationFrame(rafId);
 rafId = requestAnimationFrame(loop);
 }
 function backToMenu() {
+clearHeldInput();
 _startGuardUntil = 0; // 返回选人后可立即开新局，不被防连点误伤
 cancelAnimationFrame(rafId);
 rafId = null;
@@ -8926,48 +8973,18 @@ Numpad5: 'cd', Digit5: 'cd',
 Numpad6: 'bc', Digit6: 'bc',
 Numpad0: 'superBtn', Enter: 'superBtn',
 };
-function bindKeyboard() {
-window.addEventListener('keydown', (e) => {
-if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
-if (e.code === 'F2') { // 判定框可视化开关（默认关，方便验证所见即所得）
-e.preventDefault();
-if (match) {
-match.showBoxes = !match.showBoxes;
-const b = $('btnTrainBoxes');
-if (b) b.textContent = match.showBoxes ? '▦ 判定框:开' : '▦ 判定框:关';
-}
-return;
-}
-const a1 = P1_KEYS[e.code];
-if (a1) {
-e.preventDefault();
-FighterAudio.unlock();
-kbP1[a1] = true;
-}
-// 单人模式也允许用方向键操控 P1，本地双人时方向键专属 P2
-if (match && match.mode !== 'local') {
-if (e.code === 'ArrowLeft') { e.preventDefault(); kbP1.left = true; }
-else if (e.code === 'ArrowRight') { e.preventDefault(); kbP1.right = true; }
-else if (e.code === 'ArrowUp') { e.preventDefault(); kbP1.up = true; }
-else if (e.code === 'ArrowDown') { e.preventDefault(); kbP1.down = true; }
-} else {
-const a2 = P2_KEYS[e.code];
-if (a2) {
-e.preventDefault();
-kbP2[a2] = true;
-}
-}
-}, { passive: false });
-window.addEventListener('keyup', (e) => {
-const a1 = P1_KEYS[e.code];
-if (a1) kbP1[a1] = false;
-if (e.code === 'ArrowLeft') { kbP1.left = false; kbP2.left = false; }
-else if (e.code === 'ArrowRight') { kbP1.right = false; kbP2.right = false; }
-else if (e.code === 'ArrowUp') { kbP1.up = false; kbP2.up = false; }
-else if (e.code === 'ArrowDown') { kbP1.down = false; kbP2.down = false; }
-const a2 = P2_KEYS[e.code];
-if (a2) kbP2[a2] = false;
-});
+const heldPhysical=new Map();
+function rebuildKeys(){for(const z of [kbP1,kbP2])for(const k in z)z[k]=false;
+ for(const [key,[n,act]] of heldPhysical){const obj=n===1?kbP1:kbP2;if(act==='left')obj.right=false;if(act==='right')obj.left=false;obj[act]=true;}}
+function bindKeyboard(){
+ window.addEventListener('keydown',e=>{
+ if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName||''))return;
+ if(!match||battleMenuOpen||padEditing)return;
+ if(e.code==='F2'){e.preventDefault();if(e.repeat)return;match.showBoxes=!match.showBoxes;const b=$('btnTrainBoxes');if(b)b.textContent=match.showBoxes?'▦ 判定框:开':'▦ 判定框:关';return;}
+ const arrows=/^Arrow/.test(e.code),p1=P1_KEYS[e.code]||(match.mode!=='local'&&arrows?P2_KEYS[e.code]:null),p2=match.mode==='local'?P2_KEYS[e.code]:null;
+ if(!p1&&!p2)return;e.preventDefault();if(e.repeat||heldPhysical.has(e.code))return;
+ heldPhysical.set(e.code,[p1?1:2,p1||p2]);rebuildKeys();FighterAudio.unlock();},{passive:false});
+ window.addEventListener('keyup',e=>{if(heldPhysical.delete(e.code))rebuildKeys()});
 }
 // ---- 自定义按钮布局（拖动/大小/透明度，横竖屏分别保存） ----
 const PAD_LAYOUT_KEY = 'jingyuan_duizhan_pad_layout_v1';
@@ -9052,6 +9069,7 @@ applyPadLayout();
 if (padEditFromMenu) { padEditFromMenu = false; backToMenu(); }
 }
 function openBattleMenu() {
+clearHeldInput();
 battleMenuOpen = true;
 document.body.classList.add('battle-menu-open');
 const panel=$('battleToolsPanel');
@@ -9122,12 +9140,14 @@ if (!b.id.startsWith('btnTrain')) closeBattleMenu();
 }));
 }
 // ---- 多点触控 8 向摇杆 + 街机 7 键 ----
+let resetTouchOwned=()=>{};
+function clearHeldInput(){heldPhysical.clear();rebuildKeys();resetTouchOwned();for(const z of [touchP1,padP1,padP2])for(const k in z)z[k]=false;}
 function bindTouchControls() {
 const zone = $('dpadZone');
 const knob = $('dpadKnob');
-let stickPtr = null;
+let stickPtr = null;let sxLatch=0,syLatch=0;
 function resetStick() {
-stickPtr = null;
+stickPtr=null;sxLatch=0;syLatch=0;
 touchP1.left = touchP1.right = touchP1.up = touchP1.down = false;
 knob.style.transform = 'translate(calc(-50% + 0px), calc(-50% + 0px))';
 }
@@ -9150,11 +9170,10 @@ dx = (dx / dist) * maxR;
 dy = (dy / dist) * maxR;
 }
 knob.style.transform = `translate(calc(-50% + ${Math.round(dx)}px), calc(-50% + ${Math.round(dy)}px))`;
-const dead = 10;
-touchP1.left = dx < -dead;
-touchP1.right = dx > dead;
-touchP1.up = dy < -dead * 1.1;
-touchP1.down = dy > dead;
+const enter=Math.max(10,maxR*.23),leave=enter*.57;
+const latched=(v,old)=>v>enter?1:v< -enter?-1:old&&v*old>leave?old:0;
+sxLatch=latched(dx,sxLatch);syLatch=latched(dy,syLatch);
+touchP1.left=sxLatch<0;touchP1.right=sxLatch>0;touchP1.up=syLatch<0;touchP1.down=syLatch>0;
 }
 zone.addEventListener('pointerdown', (e) => {
 if (padEditing) return;
@@ -9172,10 +9191,11 @@ updateStick(e.clientX, e.clientY);
 });
 zone.addEventListener('pointerup', (e) => { if (e.pointerId === stickPtr) resetStick(); });
 zone.addEventListener('pointercancel', (e) => { if (e.pointerId === stickPtr) resetStick(); });
-zone.addEventListener('lostpointercapture', () => { if (stickPtr !== null) resetStick(); });
+zone.addEventListener('lostpointercapture', e=>{if(e.pointerId===stickPtr)resetStick()});
 // 攻击键：手指可在按钮间滑动切换，多点触控互不干扰、不粘键
 const padBtns = [...document.querySelectorAll('.pad-btn[data-act]')];
 const padPtr = new Map(); // pointerId -> btn
+resetTouchOwned=()=>{resetStick();padPtr.clear();for(const k in touchP1)touchP1[k]=false;padBtns.forEach(b=>b.classList.remove('pressed'))};
 function setPadBtn(btn, on) {
 if (!btn) return;
 touchP1[btn.dataset.act] = on;
@@ -9231,6 +9251,7 @@ btn.addEventListener('lostpointercapture', up);
 document.addEventListener('contextmenu', (e) => { if (document.body.classList.contains('in-battle')) e.preventDefault(); });
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 window.addEventListener('blur', () => {
+clearHeldInput();
 for (const inp of [kbP1, kbP2, touchP1, padP1, padP2]) for (const k in inp) inp[k] = false;
 document.querySelectorAll('.pad-btn.pressed').forEach(b => b.classList.remove('pressed'));
 });
@@ -9564,14 +9585,18 @@ match.trainingData = !match.trainingData;
 $('btnTrainData').textContent = match.trainingData ? '数据面板:开' : '数据面板:关';
 $('trainDataPanel').classList.toggle('hidden', !match.trainingData);
 };
+const lookBtn=$('btnLookMode');
+lookBtn.onclick=()=>{lockedLook=!lockedLook;if(match){match.lockLook=lockedLook;for(const f of [match.p1,match.p2]){f._look=f.facing;f._lastAxis=f._strafeAxis=0;f._needsSideSettle=false;}}lookBtn.textContent='朝向：'+(lockedLook?'锁定对手':'随方向键');lookBtn.setAttribute('aria-pressed',String(lockedLook));};
 $('btnTrainReset').onclick = () => {
 if (!match) return;
 for (const [f, x, face] of [[match.p1, STAGE_W/2-86, 1],[match.p2, STAGE_W/2+86, -1]]) {
-f.x = x; f.y = GROUND_Y; f.vx = 0; f.vy = 0; f.facing = face;
+f.x=x;f.y=GROUND_Y;f.vx=f.vy=0;f.facing=f._look=f._lastCombat=face;f._needsSideSettle=false;f._lastAxis=f._strafeAxis=0;
+f.grounded=true;f.crouching=false;f.turnTimer=f.turnCd=f._wantedTicks=f._wantedLook=f._faceWant=f._faceWantT=f._gait=0;
+f.lastFwdTap=f.lastBackTap=-99;f.dirHistory=[];f.prevInp=FighterEngine.emptyInput();f.inputBuffer=null;f.afterimages=[];f._endPose=false;f.landTimer=f.landLock=0;
 f.state = 'idle'; f.stateTimer = 0; f.move = null; f.comboCount = 0; f.comboDisplay = 0; f.comboDamage = 0;
 f.hp = f.maxHp; f.guard = MAX_GUARD; f._px = x; f._py = GROUND_Y;
 }
-match.projectiles = []; match.phase = 'fight';
+clearHeldInput();match.hitstop=match.superFreeze=0;match.cutIn=null;match.projectiles = []; match.phase = 'fight';
 };
 $('btnTrainP2Meter').onclick = () => {
 if (!match) return;
@@ -9828,6 +9853,7 @@ const unlockAudioOnce = () => { FighterAudio.unlock(); FighterAudio.setMusic(mat
 document.addEventListener('visibilitychange', () => {
 FighterAudio.setMusicPaused(document.hidden);
 if (document.hidden) {
+clearHeldInput();
 if (match && (match.mode === 'online_host' || match.mode === 'online_guest')) {
 FighterNet.sendPause(true);
 match.banner = '已切到后台'; match.subBanner = '已通知对手暂停等待'; match.bannerTimer = 120;

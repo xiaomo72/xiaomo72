@@ -1,9 +1,31 @@
-name = "whale-extract-cloud"
+name = "whale-cloud"
 main = "worker.js"
 compatibility_date = "2026-01-01"
 
-# 在 Cloudflare 控制台绑定 D1 数据库时，变量名称填写为 DB
 [[d1_databases]]
 binding = "DB"
-database_name = "whale_extract_db"
-database_id = "替换为你的D1数据库ID"
+database_name = "jinyyh"
+database_id = "e9eb673e-df47-4637-b0c4-d043e19db6e2"
+
+[[ratelimits]]
+name = "AUTH_LIMIT"
+namespace_id = "7201"
+simple = { limit = 120, period = 60 }
+
+[[ratelimits]]
+name = "WRITE_LIMIT"
+namespace_id = "7202"
+simple = { limit = 120, period = 60 }
+
+[[ratelimits]]
+name = "READ_LIMIT"
+namespace_id = "7203"
+simple = { limit = 120, period = 60 }
+
+[vars]
+ANTI_CHEAT_MODE = "observe"
+DISCORD_CLIENT_ID = "1582594398300938362"
+DISCORD_OAUTH_ENABLED = "true"
+ECLIPSE_START_UTC = "2026-12-17T17:53:00Z"
+GAME_GUARD = "true"
+OWNER_DISCORD_ID = "1509581853827268608"

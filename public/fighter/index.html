@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head><meta name="fighter-art" content="canonical-cels-r2"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' 'sha256-6OQjpCjiIA+OaQPzbuvkz0/177XZ+qaJu0UIhdP1qhw=' 'sha256-nrN+ahq7KIP9uR1uqtl+9UJWV+Hhyr5+VmgvZwjapls=' 'sha256-kdPYUCNaLG2y/RXt+wtyBMQZrRZnZoVJMTFfm6+5pCU=';style-src 'unsafe-inline';img-src 'self' data: blob: https://cdn.discordapp.com;media-src data: blob:;connect-src 'self' wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 https://whale-cloud.2441736283bb.workers.dev;object-src 'none';base-uri 'none';form-action 'none'"><meta name="jingyuan-fighter-release" content="hd-wenchun-complete-r20261219">
+<head><meta name="fighter-art" content="canonical-cels-r2"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' https://static.cloudflareinsights.com 'sha256-1J8ceYFyRax0BFX51lShrhiXNLmi52+Y2zP9HdhCYZ8=' 'sha256-nrN+ahq7KIP9uR1uqtl+9UJWV+Hhyr5+VmgvZwjapls=' 'sha256-kdPYUCNaLG2y/RXt+wtyBMQZrRZnZoVJMTFfm6+5pCU=';style-src 'unsafe-inline';img-src 'self' data: blob: https://cdn.discordapp.com;media-src data: blob:;connect-src 'self' wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 https://whale-cloud.2441736283bb.workers.dev https://cloudflareinsights.com;object-src 'none';base-uri 'none';form-action 'none'"><meta name="jingyuan-fighter-release" content="hd-all10stages-csp-r20261220">
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="whale-fighter-release" content="input-facing-r3"><title>鲸渊2026</title>
@@ -1909,6 +1909,9 @@ const STAGES = [
 id: 'harbor',
 name: '浅湾霓虹夜港',
 subtitle: 'SHALLOW BAY HARBOR',
+badge: '港',
+img: 'harbor',
+fx: 'glow',
 skyTop: '#0b1838',
 skyBot: '#1d4c7a',
 accent: '#38bdf8',
@@ -1919,6 +1922,9 @@ floorB: '#1b283d',
 id: 'frost',
 name: '霜鲸极光船坞',
 subtitle: 'FROST DOCKYARD',
+badge: '极',
+img: 'frost',
+fx: 'snow',
 skyTop: '#0d1533',
 skyBot: '#29396d',
 accent: '#a5b4fc',
@@ -1929,6 +1935,9 @@ floorB: '#222d47',
 id: 'abyss',
 name: '深渊星海祭坛',
 subtitle: 'ABYSSAL STAR SANCTUM',
+badge: '星',
+img: 'abyss',
+fx: 'stars',
 skyTop: '#160b2c',
 skyBot: '#391b58',
 accent: '#f472b6',
@@ -2931,6 +2940,9 @@ getScene: () => curScene || desiredScene,
 };
 })();
 const STAGE_BG_URIS = {
+harbor: "./hd/stages/harbor_hd.jpg?v=r1220",
+frost: "./hd/stages/frost_hd.jpg?v=r1220",
+abyss: "./hd/stages/abyss_hd.jpg?v=r1220",
 feiyu_library: "./hd/stages/feiyu_library_hd.jpg?v=r1219b",
 xijing_cafe: "./hd/stages/xijing_cafe_hd.jpg?v=r1219b",
 xingmao_observatory: "./hd/stages/xingmao_observatory_hd.jpg?v=r1219b",

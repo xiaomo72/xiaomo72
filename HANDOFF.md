@@ -1,3 +1,10 @@
+## 2026-12-20 鲸渊2026 · 全10座舞台100%高清闭环与CSP统计报错修复
+
+- **补齐前 3 座经典舞台高清重绘**（`public/fighter/hd/stages/{harbor,frost,abyss}_hd.jpg`、`public/fighter/index.html`）：
+  - 为原先回退程序像素块的 3 座经典舞台（`harbor` 浅湾霓虹夜港 `148 KB`、`frost` 霜鲸极光船坞 `171 KB`、`abyss` 深渊星海祭坛 `173 KB`）补绘 `1280×720` 高清舞台图并接入 `STAGE_BG_URIS` 与环境粒子（`glow` / `snow` / `stars`），至此 **全 10 座舞台 × 全 5 位角色实现 100% 全高清无遗漏**。
+- **线上 CSP 0 报错收口**：在 CSP `script-src` 与 `connect-src` 中放行 Cloudflare Web Analytics（`https://static.cloudflareinsights.com` / `https://cloudflareinsights.com`），正式标记升至 `hd-all10stages-csp-r20261220`，三段内联脚本 SHA-256 哈希同步更新。
+- **验证与部署**：`tests/discord_only_avatars.cjs` 全量通过；本地 Chromium 实测桌面 `1280×800`、手机竖屏 `390×844`、手机横屏 `844×390`（`10/10` 舞台图 HTTP `200`，0 控制台报错、0 本地 404、0 溢出）；推送 `main` 后实测线上 `https://xiaomo72.cc.cd/fighter/` 确认 0 报错生效。
+
 ## 2026-12-19 潮塔回响 · 全服排行榜与每日挑战今日榜上线
 
 - **D1 独立索引列与全服榜接口**（`cloudflare/chaota-leaderboard.sql`、`cloudflare/worker.js`）：

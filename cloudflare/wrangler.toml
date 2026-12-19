@@ -10,17 +10,17 @@ database_id = "e9eb673e-df47-4637-b0c4-d043e19db6e2"
 [[ratelimits]]
 name = "AUTH_LIMIT"
 namespace_id = "7201"
-simple = { limit = 120, period = 60 }
+simple = { limit = 12, period = 60 }
 
 [[ratelimits]]
 name = "WRITE_LIMIT"
 namespace_id = "7202"
-simple = { limit = 120, period = 60 }
+simple = { limit = 60, period = 60 }
 
 [[ratelimits]]
 name = "READ_LIMIT"
 namespace_id = "7203"
-simple = { limit = 120, period = 60 }
+simple = { limit = 180, period = 60 }
 
 [vars]
 ANTI_CHEAT_MODE = "observe"

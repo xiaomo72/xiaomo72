@@ -1,3 +1,13 @@
+## 2026-12-19 潮塔回响 · 跨设备云存档上线（Discord 统一账号 + 独立 D1 存表）
+
+- **云端独立存表与乐观锁接口**（`cloudflare/chaota-save.sql`、`cloudflare/worker.js`）：
+  - 在 D1 `jinyyh` 新增独立表 `chaota_saves(username, save_json, updated_at, created_at)`（与《鲸渊行动》`players.save_json` 及《鲸渊2026》`fighter-worker.mjs` 完全隔离，互不干扰）。
+  - 新增 `GET /api/chaota/load` 与 `POST /api/chaota/save`：复用平台统一 Discord Bearer 登录凭证，接入 `OPTIONS 204` 跨域预检、`WRITE_LIMIT` 限流与 `250 KB` 存档体积校验；采用 `expectedUpdatedAt` 乐观锁，跨设备版本冲突返回 HTTP `409` 并附带最新云端快照，绝不静默覆盖。
+- **《潮塔回响》前端同步与本机防覆盖保护**（`public/chaota/index.html`，构建标记 `tower-cloud-sync-r1`）：
+  - 保留原本地存档键 `whale.spire.story.02`、首页只读浏览与多标签 `lastRaw` 保护，游客/离线访问零报错且不发冗余请求。
+  - 登录 Discord 后自动同步安全箱珍珠、登顶/最高层、成就、图鉴与当前航程；航程推进与结算自动防抖上传（切后台/关页 `keepalive` 补传）；若本机与云端均产生改动，暂停自动覆盖并在顶部展示 `云档冲突` 胶囊，弹出双栏对比面板手动选择保留版本；每次采用云档替换本机前自动保留最近 3 份安全备份（`whale.spire.story.02.backups`），支持弹窗内一键恢复。
+- **测试与部署**：新增 `tests/chaota_cloud.cjs`，与 `tests/guard.cjs`、`tests/presence.cjs`、`tests/leaderboard.cjs`、`tests/gallery.cjs` 全部通过；本地浏览器完整验收桌面 `1280×800` 及手机 `390×844`、`320×692`、`844×390` 全流程（0 控制台报错）。已迁移远程 D1 `jinyyh` 并热部署 `whale-cloud`（全部 10 项绑定保持完整），推送 `main` 后实测线上 `https://xiaomo72.cc.cd/chaota/` 生效。
+
 ## 2026-12-19 鲸渊行动夜间模式全弹窗字体修复 & 鲸渊2026问春16帧表情精修
 
 - **《鲸渊行动》夜间模式（`.moonsea`）全量对比度修复**（`src/styles.css` + 重新构建 `index.html`、`public/index.html`）：

@@ -79,6 +79,15 @@ async function ensureSchema(db) {
     )`
   ).run();
   await db.prepare('CREATE INDEX IF NOT EXISTS idx_presence_last_seen ON presence(last_seen DESC)').run();
+  await db.prepare(
+    `CREATE TABLE IF NOT EXISTS chaota_saves (
+      username TEXT PRIMARY KEY,
+      save_json TEXT NOT NULL,
+      updated_at INTEGER NOT NULL,
+      created_at INTEGER NOT NULL
+    )`
+  ).run();
+  await db.prepare('CREATE INDEX IF NOT EXISTS idx_chaota_saves_updated ON chaota_saves(updated_at DESC)').run();
   schemaInitialized = true;
 }
 
@@ -866,7 +875,7 @@ async function frozen(db,user){
 }
 async function throttle(request,env,path){
   const ip=request.headers.get('CF-Connecting-IP')||'unknown';
-  const bucket=path==='/api/auth'?'AUTH_LIMIT':path==='/api/save'||path==='/api/corn/redeem'||path==='/api/collection-room/expand'||path.startsWith('/api/eclipse/')&&request.method==='POST'?'WRITE_LIMIT':'READ_LIMIT';
+  const bucket=path==='/api/auth'?'AUTH_LIMIT':path==='/api/save'||path==='/api/chaota/save'||path==='/api/corn/redeem'||path==='/api/collection-room/expand'||path.startsWith('/api/eclipse/')&&request.method==='POST'?'WRITE_LIMIT':'READ_LIMIT';
   const limit=env[bucket];
   if(!limit)return jsonRes({ok:false,error:'请求保护尚未就绪'},503);
   const check=await limit.limit({key:ip});
@@ -1287,6 +1296,38 @@ async function discordRoute(request,env,path){
   }
 }
 
+function isPlainObj(v) {
+  return !!v && typeof v === 'object' && !Array.isArray(v);
+}
+
+function normalizeChaotaSave(raw) {
+  if (!isPlainObj(raw) || !isPlainObj(raw.meta)) return null;
+  if (raw.g !== null && raw.g !== undefined && !isPlainObj(raw.g)) return null;
+  const meta = raw.meta;
+  if (meta.bank !== undefined && (!Number.isFinite(Number(meta.bank)) || Number(meta.bank) < 0)) return null;
+  return { meta, g: raw.g ?? null };
+}
+
+function chaotaSummary(save) {
+  const m = isPlainObj(save?.meta) ? save.meta : {};
+  const g = isPlainObj(save?.g) ? save.g : null;
+  const seen = isPlainObj(m.seen) ? m.seen : {};
+  return {
+    bank: Math.max(0, Math.floor(Number(m.bank) || 0)),
+    won: Math.max(0, Math.floor(Number(m.won) || 0)),
+    best: Math.max(0, Math.floor(Number(m.best) || 0)),
+    bestScore: Math.max(0, Math.floor(Number(m.bestScore) || 0)),
+    achCount: Array.isArray(m.ach) ? m.ach.length : 0,
+    cardCount: Array.isArray(seen.c) ? seen.c.length : 0,
+    relicCount: Array.isArray(seen.r) ? seen.r.length : 0,
+    foeCount: Array.isArray(seen.f) ? seen.f.length : 0,
+    inRun: !!(g && g.mode && g.mode !== 'end'),
+    runFloor: g ? Math.max(0, Math.floor(Number(g.floor) || 0)) : 0,
+    runHero: g ? Math.max(0, Math.floor(Number(g.hero) || 0)) : 0,
+    runHard: g ? (g.hard === true ? 2 : Math.max(0, Math.floor(Number(g.hard) || 0))) : 0,
+  };
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -1304,7 +1345,7 @@ export default {
         if(limited)return limited;
 
         if(request.method==='POST'&&request.body){
-          const cap=path==='/api/auth'||path==='/api/save'?1250000:16384;
+          const cap=path==='/api/auth'||path==='/api/save'?1250000:path==='/api/chaota/save'?300000:16384;
           const reader=request.body.getReader(),parts=[];
           let n=0;
           for(;;){
@@ -1335,7 +1376,8 @@ export default {
         ok: true,
         service: '鲸渊搜打撤 Cloud API',
         protection:guarded?'phase1':'off',
-        release: 'cloud-save-r20261218-eclipse',
+        release: 'cloud-save-r20261219-chaota',
+        chaotaCloud: true,
         eclipse: eclipseSchedule(env),
         collectionRoom: COLLECTION_REVISION,
         serverNow: Date.now(),
@@ -1361,6 +1403,128 @@ export default {
       if(request.method==='POST'&&path==='/api/eclipse/wear')return await eclipseRequest(request,env,'wear');
 
       if(request.method==='POST'&&path==='/api/collection-room/expand')return await expandCollectionRoom(request,env);
+
+      // 《潮塔回响》独立云存档读取接口（与主游戏 players.save_json 完全隔离）
+      if (request.method === 'GET' && path === '/api/chaota/load') {
+        const authHeader = request.headers.get('Authorization') || '';
+        const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : (url.searchParams.get('token') || '').trim();
+        if (!token) return jsonRes({ ok: false, error: '未登录，请先在大厅使用 Discord 登录' }, 401);
+
+        const player = await env.DB.prepare('SELECT username FROM players WHERE token = ?').bind(token).first();
+        if (!player) return jsonRes({ ok: false, error: '登录凭证无效或已过期，请重新登录' }, 401);
+
+        const row = await env.DB.prepare(
+          'SELECT save_json, updated_at, created_at FROM chaota_saves WHERE username = ?'
+        ).bind(player.username).first();
+        if (!row) {
+          return jsonRes({
+            ok: true,
+            username: player.username,
+            exists: false,
+            saveData: null,
+            updatedAt: 0,
+            createdAt: 0,
+            summary: null,
+          });
+        }
+        let parsed = null;
+        try { parsed = JSON.parse(row.save_json); } catch {}
+        if (!normalizeChaotaSave(parsed)) {
+          return jsonRes({ ok: false, error: '云端潮塔存档格式异常，暂未替换本机存档' }, 500);
+        }
+        return jsonRes({
+          ok: true,
+          username: player.username,
+          exists: true,
+          saveData: parsed,
+          updatedAt: row.updated_at,
+          createdAt: row.created_at,
+          summary: chaotaSummary(parsed),
+        });
+      }
+
+      // 《潮塔回响》独立云存档保存接口（乐观锁版本校验，遇冲突返回 409 与云端快照，绝不静默覆盖）
+      if (request.method === 'POST' && path === '/api/chaota/save') {
+        const authHeader = request.headers.get('Authorization') || '';
+        const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+        const body = await request.json().catch(() => null);
+        if (!isPlainObj(body)) return jsonRes({ ok: false, error: '请求格式错误' }, 400);
+
+        const token = bearerToken || String(body.token || '').trim();
+        if (!token) return jsonRes({ ok: false, error: '未登录或登录凭证缺失' }, 401);
+
+        const player = await env.DB.prepare('SELECT username FROM players WHERE token = ?').bind(token).first();
+        if (!player) return jsonRes({ ok: false, error: '登录凭证无效或已过期，请重新登录' }, 401);
+
+        if (guarded && await frozen(env.DB, player.username)) return blocked();
+
+        const normalized = normalizeChaotaSave(body.saveData);
+        if (!normalized) return jsonRes({ ok: false, error: '潮塔存档结构无效' }, 400);
+
+        const saveJson = JSON.stringify(normalized);
+        if (saveJson.length > 250000) {
+          return jsonRes({ ok: false, error: '潮塔存档体积超出限制' }, 413);
+        }
+
+        const expected = Number.isSafeInteger(body.expectedUpdatedAt) && body.expectedUpdatedAt >= 0
+          ? body.expectedUpdatedAt
+          : -1;
+        const now = Date.now();
+
+        const conflictRes = async () => {
+          const latest = await env.DB.prepare(
+            'SELECT save_json, updated_at, created_at FROM chaota_saves WHERE username = ?'
+          ).bind(player.username).first();
+          let cloudSaveData = null;
+          try { cloudSaveData = latest ? JSON.parse(latest.save_json) : null; } catch {}
+          return jsonRes({
+            ok: false,
+            code: 'CONFLICT',
+            error: '云端已有更新的潮塔存档，请先拉取对比，未覆盖云端进度。',
+            cloudUpdatedAt: latest?.updated_at || 0,
+            cloudSaveData,
+            cloudSummary: cloudSaveData ? chaotaSummary(cloudSaveData) : null,
+          }, 409);
+        };
+
+        const existing = await env.DB.prepare(
+          'SELECT updated_at FROM chaota_saves WHERE username = ?'
+        ).bind(player.username).first();
+
+        if (!existing) {
+          if (expected > 0) return await conflictRes();
+          const ins = await env.DB.prepare(
+            'INSERT OR IGNORE INTO chaota_saves (username, save_json, updated_at, created_at) VALUES (?, ?, ?, ?)'
+          ).bind(player.username, saveJson, now, now).run();
+          if (!ins?.meta?.changes) return await conflictRes();
+          return jsonRes({
+            ok: true,
+            username: player.username,
+            updatedAt: now,
+            summary: chaotaSummary(normalized),
+          });
+        }
+
+        if (expected !== existing.updated_at) {
+          return await conflictRes();
+        }
+
+        const saved = await env.DB.prepare(
+          `UPDATE chaota_saves
+           SET save_json = ?, updated_at = MAX(?, updated_at + 1)
+           WHERE username = ? AND updated_at = ?
+           RETURNING updated_at`
+        ).bind(saveJson, now, player.username, expected).first();
+
+        if (!saved) return await conflictRes();
+
+        return jsonRes({
+          ok: true,
+          username: player.username,
+          updatedAt: saved.updated_at,
+          summary: chaotaSummary(normalized),
+        });
+      }
 
       // 只公开仓库中明确上架的实物，不公开仓库其余内容和图鉴。
       if (request.method==='GET' && path==='/api/gallery') {

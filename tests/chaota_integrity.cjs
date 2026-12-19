@@ -5,9 +5,14 @@ const {chromium}=require('playwright');
 (async()=>{
  const data=fs.readFileSync(path.join(__dirname,'../public/chaota/index.html'));
  const server=http.createServer((req,res)=>{
-  if(req.url.split('?')[0]==='/hub/dc-profile.js'){
+  const pth=req.url.split('?')[0];
+  if(pth==='/hub/dc-profile.js'){
    res.setHeader('Content-Type','text/javascript;charset=utf-8');
    return res.end(fs.readFileSync(path.join(__dirname,'../public/hub/dc-profile.js')));
+  }
+  if(pth.startsWith('/chaota/assets/')){
+   const fp=path.join(__dirname,'../public',pth);
+   if(fs.existsSync(fp)){res.setHeader('Content-Type',fp.endsWith('.mp3')?'audio/mpeg':'image/webp');return res.end(fs.readFileSync(fp))}
   }
   res.setHeader('Content-Type','text/html;charset=utf-8');res.end(data)});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -45,7 +50,10 @@ const {chromium}=require('playwright');
   eq(spec(145).x.p,3,'dragon burst+ applies 3 erosion');eq(spec(145).desc.includes('施加 3 层侵蚀'),true,'dragon burst+ desc');
   fightAt();g.f.hand=[145];g.f.energy=1;g.f.charge=0;g.f.poison=4;play(0);eq(g.f.hp,53,'dragon burst+ deals 4+3 before halving');eq(g.f.poison,3,'dragon burst+ halves 7 to 3');
   g.deck=[217,217,60,60,60];Object.assign(g.f,{hand:[217,217],draw:[60,60,60],discard:[],energy:0,charge:g.echoNeed-1});
-  play(0);eq(g.f.shield,14,'echoed dive shield');eq(g.f.hand.length,4,'echo draws available cards');play(0);eq(g.f.hand.includes(217)||g.f.draw.includes(217)||g.f.discard.includes(217),false,'neither copy can redraw');eq(g.deck.filter(v=>v===217).length,2,'deck ownership unchanged');fight('fight');eq([...g.f.hand,...g.f.draw,...g.f.discard].filter(v=>v===217).length,2,'returns next battle');
+  play(0);eq(g.f.shield,10,'echoed dive shield');eq(g.f.hand.length,4,'echo draws available cards');play(0);eq(g.f.hand.includes(217)||g.f.draw.includes(217)||g.f.discard.includes(217),false,'neither copy can redraw');eq(g.deck.filter(v=>v===217).length,2,'deck ownership unchanged');fight('fight');eq([...g.f.hand,...g.f.draw,...g.f.discard].filter(v=>v===217).length,2,'returns next battle');
+  eq(spec(149).x.d,5,'multi-hit + gains +2 per hit');eq(spec(249).x.d,3,'multi-hit * keeps base per hit');eq(spec(249).cost,0,'multi-hit * reduces cost');
+  fightAt();g.f.armor=20;g.f.hand=[20];g.f.energy=3;g.f.charge=0;play(0);eq(g.f.armor,20,'harpoon pierce leaves armor untouched');eq(g.f.hp,32,'harpoon pierce deals full 28 to hp');
+  fightAt();g.rel=[11];fight('fight');eq(g.f.poison,3,'erosion pin applies 3 on battle start');
   for(const [id,en,n] of [[14,1,0],[114,2,0],[214,1,1]]){Object.assign(g.f,{hand:[id],draw:[60,60,60],discard:[],charge:0,energy:0});play(0);eq(g.f.energy,en,'battery gives energy');eq(g.f.hand.length,n,'battery actual draw');eq(g.f.discard.includes(id),false,'battery exhausts')}
   Object.assign(g.f,{hand:[114],draw:[60,60,60],discard:[],energy:0,charge:g.echoNeed-1});play(0);eq(g.f.energy,4,'battery+ echo energy');eq(g.f.hand.length,0,'battery+ echo draw');groups.push('draw and exhaust branches, echo, combat-only removal');
   for(const swapped of [0,1])for(const dead of [null,'primary','secondary']){setup();fightAt();Object.assign(g.f,{m:0,hp:60,turn:1,weak:0,sub:{m:1,hp:60,max:60,amp:0,armor:0,weak:0,poison:0,affix:-1,angry:false},hand:[9,9],charge:0,energy:3});play(0);swapTarget();play(0);if(swapped)swapTarget();eq(g.f.weak,4,'active weakened');eq(g.f.sub.weak,4,'inactive weakened');if(dead){let v=dead==='primary'?g.f:g.f.sub;v.hp=1;v.poison=1}let expected=predictedLoss(g.f),h=g.hp;endTurn();eq(h-g.hp,expected,'weak applies to this attack');eq(g.f.weak,0,'target reset');if(dead)eq(g.f.sub,null,'only survivor');else eq(g.f.sub.weak,0,'sub reset');}groups.push('one-round debuffs expire regardless of target order and poison promotion');

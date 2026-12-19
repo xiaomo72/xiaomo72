@@ -935,7 +935,111 @@ function newPlayer(input){
     heroPicked:true,equipped:{heroId,skinId},cornCashClaimedAt:0};
 }
 
-/* Optional Discord OAuth2 routes. No registration/autolink or game-save writes. */
+let discordProfileSchemaReady = false;
+function validDiscordAvatarHash(h) {
+  return typeof h === 'string' && /^(?:a_)?[a-f0-9]{32}$/.test(h);
+}
+function cleanDiscordName(raw, maxLen = 32) {
+  const s = typeof raw === 'string' ? raw.trim().normalize('NFC') : '';
+  if (!s) return '';
+  return Array.from(s.replace(/[<>\p{C}\p{Zl}\p{Zp}]/gu, '')).slice(0, maxLen).join('').trim();
+}
+function buildDiscordAvatarUrl(discordId, avatarHash, discriminator) {
+  if (typeof discordId !== 'string' || !/^[0-9]{17,20}$/.test(discordId)) return null;
+  if (validDiscordAvatarHash(avatarHash)) {
+    return `https://cdn.discordapp.com/avatars/${discordId}/${avatarHash}.png?size=64`;
+  }
+  let idx = 0;
+  try {
+    if (discriminator && discriminator !== '0' && /^\d+$/.test(String(discriminator))) {
+      idx = Number(discriminator) % 5;
+    } else {
+      idx = Number((BigInt(discordId) >> 22n) % 6n);
+    }
+  } catch {}
+  return `https://cdn.discordapp.com/embed/avatars/${idx}.png`;
+}
+async function ensureDiscordProfileSchema(db) {
+  if (discordProfileSchemaReady) return;
+  try {
+    await db.prepare(
+      `CREATE TABLE IF NOT EXISTS hub_discord_avatar (
+        username TEXT PRIMARY KEY NOT NULL REFERENCES discord_identity_link(username) ON DELETE CASCADE,
+        avatar_hash TEXT,
+        follow_discord INTEGER NOT NULL DEFAULT 1 CHECK (follow_discord IN (0,1)),
+        discord_username TEXT NOT NULL DEFAULT '',
+        discord_global_name TEXT NOT NULL DEFAULT '',
+        updated_at INTEGER NOT NULL DEFAULT 0
+      )`
+    ).run();
+    const cols = await db.prepare(`PRAGMA table_info(hub_discord_avatar)`).all();
+    const names = new Set((cols.results || []).map(c => c?.name));
+    if (!names.has('discord_username')) {
+      try { await db.prepare(`ALTER TABLE hub_discord_avatar ADD COLUMN discord_username TEXT NOT NULL DEFAULT ''`).run(); } catch {}
+    }
+    if (!names.has('discord_global_name')) {
+      try { await db.prepare(`ALTER TABLE hub_discord_avatar ADD COLUMN discord_global_name TEXT NOT NULL DEFAULT ''`).run(); } catch {}
+    }
+    if (!names.has('updated_at')) {
+      try { await db.prepare(`ALTER TABLE hub_discord_avatar ADD COLUMN updated_at INTEGER NOT NULL DEFAULT 0`).run(); } catch {}
+    }
+    discordProfileSchemaReady = true;
+  } catch {}
+}
+async function attachDiscordProfiles(db, rows) {
+  if (!Array.isArray(rows) || rows.length === 0) return;
+  const names = [...new Set(rows.map(r => r && r.username).filter(Boolean))];
+  if (!names.length) return;
+  try {
+    const placeholders = names.map(() => '?').join(',');
+    let res;
+    try {
+      res = await db.prepare(
+        `SELECT i.username, i.discord_id, a.avatar_hash, a.discord_username, a.discord_global_name
+         FROM discord_identity_link i
+         LEFT JOIN hub_discord_avatar a ON a.username = i.username
+         WHERE i.username IN (${placeholders})`
+      ).bind(...names).all();
+    } catch {
+      res = await db.prepare(
+        `SELECT i.username, i.discord_id, a.avatar_hash
+         FROM discord_identity_link i
+         LEFT JOIN hub_discord_avatar a ON a.username = i.username
+         WHERE i.username IN (${placeholders})`
+      ).bind(...names).all();
+    }
+    const map = new Map();
+    for (const r of (res.results || [])) {
+      const dcGlobal = cleanDiscordName(r.discord_global_name, 32);
+      const dcUser = cleanDiscordName(r.discord_username, 32);
+      map.set(r.username, {
+        discordAvatarUrl: buildDiscordAvatarUrl(r.discord_id, r.avatar_hash),
+        discordName: dcGlobal || dcUser || '',
+        discordUsername: dcUser,
+        discordGlobalName: dcGlobal,
+      });
+    }
+    for (const row of rows) {
+      if (!row || !row.username) continue;
+      const info = map.get(row.username);
+      if (info) {
+        row.discordAvatarUrl = info.discordAvatarUrl;
+        if (info.discordName) row.discordName = info.discordName;
+      }
+    }
+  } catch {}
+}
+function deriveBaseUsername(dcGlobal, dcUser, discordId) {
+  const tryClean = (raw) => {
+    const cleaned = String(raw || '').normalize('NFKC').replace(/[^\u4e00-\u9fa5a-zA-Z0-9_-]/g, '');
+    return cleaned.slice(0, 14);
+  };
+  let base = tryClean(dcGlobal) || tryClean(dcUser);
+  if (base.length < 2 || base === OWNER) base = 'dc_' + String(discordId || '').slice(-8);
+  return base.slice(0, 16);
+}
+
+/* Discord-only OAuth2 routes with forced Discord avatar and Discord display name recording. */
 async function discordReadJSON(request){
   if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||'')||!request.body||Number(request.headers.get('Content-Length')||0)>1024)return null;
   const r=request.body.getReader(),buf=new Uint8Array(1024);let used=0;
@@ -960,9 +1064,9 @@ async function discordFetch(url,options){
 async function discordRoute(request,env,path){
   const client=String(env.DISCORD_CLIENT_ID||''), secret=env.DISCORD_CLIENT_SECRET;
   let redirect;
-  try{redirect=new URL(env.DISCORD_REDIRECT_URI);}catch{}
+  try{redirect=new URL(env.DISCORD_REDIRECT_URI||'https://xiaomo72.cc.cd/hub/');}catch{}
   const stage=redirect?.hostname==='127.0.0.1'&&redirect?.protocol==='http:';
-  const enabled=env.DISCORD_OAUTH_ENABLED==='true'&&!!secret&&/^[0-9]{17,20}$/.test(client)&&redirect?.pathname==='/hub/'&&
+  const enabled=env.DISCORD_OAUTH_ENABLED==='true'&&typeof secret==='string'&&secret.length>=20&&/^[0-9]{17,20}$/.test(client)&&redirect?.pathname==='/hub/'&&
     (redirect?.protocol==='https:'||stage)&&!redirect.username&&!redirect.password&&!redirect.search&&!redirect.hash;
   const origin=request.headers.get('Origin')||'';
   const allowed=enabled&&origin===redirect.origin;
@@ -974,7 +1078,7 @@ async function discordRoute(request,env,path){
   if(!allowed)return fail('请从鲸渊游戏厅进入。',403);
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
   if(request.method!=='POST')return fail('请求方法无效。',405);
-  if(!['/api/discord/status','/api/discord/start','/api/discord/finish'].includes(path))return fail('入口不存在。',404);
+  if(!['/api/discord/status','/api/discord/start','/api/discord/finish','/api/discord/profile'].includes(path))return fail('入口不存在。',404);
   if(!stage){
     if(!env.AUTH_LIMIT||!env.DB)return fail('Discord 登录保护未就绪。',503);
     const limit=await env.AUTH_LIMIT.limit({key:'discord:'+String(request.headers.get('CF-Connecting-IP')||'unknown')}).catch(()=>null);
@@ -985,31 +1089,82 @@ async function discordRoute(request,env,path){
   const db=env.DB, now=Date.now(), token=(request.headers.get('Authorization')||'').match(/^Bearer ([a-f0-9]{48})$/)?.[1]||'';
   const deny=async p=>!p||p.username===OWNER||(guardActive(env)&&await frozen(db,p.username));
   const player=()=>token?db.prepare('SELECT username,pass_salt,pass_hash FROM players WHERE token=?').bind(token).first():null;
+  const validName=name=>typeof name==='string'&&/^[\u4e00-\u9fa5a-zA-Z0-9_-]{2,16}$/.test(name)&&name!==OWNER;
+  const discordOnly=env.ALLOW_PASSWORD_AUTH!=='true';
+  await ensureDiscordProfileSchema(db);
+  const avatarLinkFor=username=>db.prepare(
+    `SELECT i.discord_id, a.avatar_hash, a.follow_discord, a.discord_username, a.discord_global_name
+     FROM discord_identity_link i
+     LEFT JOIN hub_discord_avatar a ON a.username=i.username
+     WHERE i.username=?`
+  ).bind(username).first();
+  const avatarUpsert=(username,avatarHash,dcUser,dcGlobal)=>db.prepare(
+    `INSERT INTO hub_discord_avatar(username,avatar_hash,follow_discord,discord_username,discord_global_name,updated_at)
+     VALUES (?,?,1,?,?,?)
+     ON CONFLICT(username) DO UPDATE SET
+       avatar_hash=excluded.avatar_hash,
+       follow_discord=1,
+       discord_username=excluded.discord_username,
+       discord_global_name=excluded.discord_global_name,
+       updated_at=excluded.updated_at`
+  ).bind(username,avatarHash,dcUser,dcGlobal,now);
+  const profilePayload=(username,link)=>{
+    const dcId=link?.discord_id||'';
+    const dcUser=cleanDiscordName(link?.discord_username,32);
+    const dcGlobal=cleanDiscordName(link?.discord_global_name,32);
+    const dcName=dcGlobal||dcUser||'';
+    const dcAvatarUrl=buildDiscordAvatarUrl(dcId,link?.avatar_hash);
+    return {
+      ok:true,
+      avatar:'discord',
+      forced:true,
+      linked:!!dcId,
+      username,
+      discordId:dcId,
+      discordUsername:dcUser,
+      discordGlobalName:dcGlobal,
+      discordName:dcName,
+      discordAvatarUrl:dcAvatarUrl,
+    };
+  };
   try{
+    if(path==='/api/discord/profile'){
+      const p=await player();
+      if(!p||(guardActive(env)&&await frozen(db,p.username)))return fail('请先使用 Discord 登录。',401);
+      if(body.avatar!==undefined&&body.avatar!=='discord')return fail('已锁定使用 Discord 头像，无法切换其他头像。',400);
+      const link=await avatarLinkFor(p.username);
+      return answer(profilePayload(p.username,link));
+    }
     if(path==='/api/discord/status'){
-      if(!token)return answer({ok:true,enabled:true,linked:false});
-      const p=await player();if(await deny(p))return answer({ok:true,enabled:true,linked:false,bindAllowed:false});
-      const found=await db.prepare('SELECT discord_id FROM discord_identity_link WHERE username=?').bind(p.username).first();
-      return answer({ok:true,enabled:true,linked:!!found,bindAllowed:true});
+      if(!token){
+        await db.prepare('SELECT discord_id FROM discord_identity_link LIMIT 0').all();
+        return answer({ok:true,enabled:true,linked:false,discordOnly,signup:true,profiles:true,discordAvatarDefault:true,forcedDiscordAvatar:true});
+      }
+      const p=await player();
+      if(await deny(p))return answer({ok:true,enabled:true,linked:false,bindAllowed:false,discordOnly,profiles:true,forcedDiscordAvatar:true});
+      const link=await avatarLinkFor(p.username);
+      return answer({
+        ok:true,enabled:true,linked:!!link,bindAllowed:false,discordOnly,signup:true,profiles:true,
+        discordAvatarDefault:true,forcedDiscordAvatar:true,
+        discordName:cleanDiscordName(link?.discord_global_name,32)||cleanDiscordName(link?.discord_username,32)||'',
+        discordAvatarUrl:buildDiscordAvatarUrl(link?.discord_id||'',link?.avatar_hash),
+      });
     }
     if(path==='/api/discord/start'){
       const action=body.action;
-      if(!['bind','login'].includes(action)||typeof body.challenge!=='string'||!/^[-_A-Za-z0-9]{43}$/.test(body.challenge))return fail('请求无效。');
-      let username='',tokenHash='';
-      if(action==='bind'){
-        const p=await player();
-        if(await deny(p))return fail('请用允许绑定的原账号登录。',401);
-        if(typeof body.password!=='string'||body.password.length<4||body.password.length>32||await hashPassword(body.password,p.pass_salt)!==p.pass_hash)
-          return fail('原账号密码不正确。',401);
-        const old=await db.prepare('SELECT discord_id FROM discord_identity_link WHERE username=?').bind(p.username).first();
-        if(old)return fail('这个鲸渊账号已绑定 Discord。',409);
-        username=p.username;tokenHash=await discordHash(token);
-      }else if(token)return fail('请先退出当前账号。',409);
+      if(!['login','register'].includes(action)||typeof body.challenge!=='string'||!/^[-_A-Za-z0-9]{43}$/.test(body.challenge))return fail('请求无效。');
+      if(token)return fail('请先退出当前账号。',409);
+      let username='';
+      if(action==='register'&&typeof body.username==='string'&&body.username.trim()){
+        username=body.username.trim().normalize('NFKC');
+        if(!validName(username))return fail('新账号需为 2–16 位中文、字母、数字、下划线或短横线。');
+        if(await db.prepare('SELECT 1 AS taken FROM players WHERE username=?').bind(username).first())return fail('账号名已被使用，请换一个。',409);
+      }
       const state=randomHex(32);
       await db.batch([
         db.prepare('DELETE FROM discord_oauth_intent WHERE expires_at<=?').bind(now),
         db.prepare('INSERT INTO discord_oauth_intent(state_hash,action,username,token_hash,challenge,expires_at) VALUES(?,?,?,?,?,?)')
-          .bind(await discordHash(state),action,username,tokenHash,body.challenge,now+300000)
+          .bind(await discordHash(state),'login',username,'',body.challenge,now+300000)
       ]);
       const u=new URL('https://discord.com/oauth2/authorize');
       u.search=new URLSearchParams({client_id:client,redirect_uri:redirect.href,response_type:'code',scope:'identify',prompt:'consent',state,code_challenge:body.challenge,code_challenge_method:'S256'});
@@ -1022,30 +1177,70 @@ async function discordRoute(request,env,path){
       'DELETE FROM discord_oauth_intent WHERE state_hash=? AND expires_at>? AND challenge=? AND token_hash=? RETURNING action,username'
     ).bind(await discordHash(body.state),now,await discordHash(body.verifier),token?await discordHash(token):'').first();
     if(!intent)return fail('授权已过期、已使用，或不是在原页面发起。请重新开始。',409);
-    const p=intent.action==='bind'?await player():null;
-    if(intent.action==='bind'&&((await deny(p))||p.username!==intent.username))return fail('当前账号已变化，绑定取消。',401);
     const tr=await discordFetch('https://discord.com/api/oauth2/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
       body:new URLSearchParams({grant_type:'authorization_code',code:body.code,redirect_uri:redirect.href,client_id:client,client_secret:secret,code_verifier:body.verifier})});
     if(!tr.ok)return fail('Discord 授权未通过，请重新开始。',401);
     const tokenData=await tr.json();
-    if(typeof tokenData.access_token!=='string'||!tokenData.access_token||String(tokenData.scope||'').trim()!=='identify')return fail('未取得所需的 Discord 身份授权。',401);
+    if(typeof tokenData?.access_token!=='string'||!tokenData.access_token||String(tokenData.scope||'').trim()!=='identify')return fail('未取得所需的 Discord 身份授权。',401);
     const ur=await discordFetch('https://discord.com/api/v10/users/@me',{headers:{Authorization:'Bearer '+tokenData.access_token}});
     if(!ur.ok)return fail('未能读取 Discord 身份，请重新授权。',502);
     const identity=await ur.json();
-    if(typeof identity.id!=='string'||!/^[0-9]{17,20}$/.test(identity.id))return fail('Discord 身份无效。',502);
-    if(intent.action==='bind'){
-      const again=await player();if(await deny(again)||again.username!==p.username)return fail('当前账号已变化，绑定取消。',401);
-      const made=await db.prepare(`INSERT OR IGNORE INTO discord_identity_link(discord_id,username,linked_at)
-        SELECT ?,username,? FROM players WHERE username=? AND token=?`).bind(identity.id,now,p.username,token).run();
-      if(!made.meta?.changes)return fail('这个 Discord 或鲸渊账号已经绑定，原绑定未更改。',409);
-      return answer({ok:true,mode:'bind',linked:true,username:p.username});
-    }
-    const row=await db.prepare(`SELECT p.username,p.token,p.save_json,p.updated_at FROM players p
+    if(typeof identity?.id!=='string'||!/^[0-9]{17,20}$/.test(identity.id))return fail('Discord 身份无效。',502);
+    const avatarHash=validDiscordAvatarHash(identity.avatar)?identity.avatar:null;
+    const dcUser=cleanDiscordName(identity.username,32);
+    const dcGlobal=cleanDiscordName(identity.global_name,32);
+    const dcName=dcGlobal||dcUser||'';
+    const dcAvatarUrl=buildDiscordAvatarUrl(identity.id,avatarHash,identity.discriminator);
+    let row=await db.prepare(`SELECT p.username,p.token,p.save_json,p.updated_at FROM players p
       JOIN discord_identity_link d ON d.username=p.username WHERE d.discord_id=?`).bind(identity.id).first();
-    if(!row)return fail('这个 Discord 未绑定。请先用原鲸渊账号登录并绑定。',404);
+    let created=false;
+    if(!row){
+      const candidates=[];
+      if(intent.username&&validName(intent.username))candidates.push(intent.username);
+      const base=deriveBaseUsername(dcGlobal,dcUser,identity.id);
+      candidates.push(base);
+      for(let i=1;i<=6;i++){
+        const suffix='_'+identity.id.slice(-3-Math.min(i,3));
+        candidates.push((base.slice(0,16-suffix.length)+suffix).slice(0,16));
+      }
+      candidates.push('dc_'+randomHex(4));
+      let chosenName='';
+      for(const c of candidates){
+        if(!validName(c))continue;
+        const exists=await db.prepare('SELECT 1 AS taken FROM players WHERE username=?').bind(c).first();
+        if(!exists){chosenName=c;break;}
+      }
+      if(!chosenName)return fail('无法分配新账号名，请重试。',409);
+      const init=newPlayer({});
+      if(dcName)init.nickname=displayNickname(dcName,chosenName);
+      const blob=JSON.stringify(init), st=extractStats(init), salt=randomHex(12), gameToken=randomHex(24);
+      const passHash=await hashPassword(randomHex(16),salt);
+      try{
+        await db.batch([
+          db.prepare('INSERT INTO players(username,pass_salt,pass_hash,token,save_json,skin_id,money,stash_value,total_wealth,best_run,extracts,kills,discovered_count,updated_at,last_seen_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+            .bind(chosenName,salt,passHash,gameToken,blob,st.skinId,st.money,st.stashValue,st.totalWealth,st.bestRun,st.extracts,st.kills,st.discoveredCount,now,now),
+          db.prepare('INSERT INTO discord_identity_link(discord_id,username,linked_at) VALUES (?,?,?)').bind(identity.id,chosenName,now),
+          avatarUpsert(chosenName,avatarHash,dcUser,dcGlobal),
+        ]);
+        row={username:chosenName,token:gameToken,save_json:blob,updated_at:now};
+        created=true;
+      }catch(e){
+        if(!String(e?.message).includes('UNIQUE constraint'))throw e;
+        row=await db.prepare(`SELECT p.username,p.token,p.save_json,p.updated_at FROM players p
+          JOIN discord_identity_link d ON d.username=p.username WHERE d.discord_id=?`).bind(identity.id).first();
+        if(!row)return fail('账号创建冲突，请重新点击 Discord 登录。',409);
+      }
+    }
     if(await deny(row))return fail('这个账号暂不能用 Discord 登录。',403);
+    if(!created){
+      await avatarUpsert(row.username,avatarHash,dcUser,dcGlobal).run();
+      await db.prepare('UPDATE players SET last_seen_at=? WHERE username=?').bind(now,row.username).run();
+    }
     let saveData;try{saveData=JSON.parse(row.save_json);}catch{return fail('原云档目前不可读取，未替换本机进度。',503);}
-    return answer({ok:true,mode:'login',username:row.username,token:row.token,saveData,updatedAt:row.updated_at});
+    return answer({
+      ok:true,mode:'login',username:row.username,token:row.token,saveData,updatedAt:row.updated_at,created,
+      discord:{id:identity.id,name:dcName,username:dcUser,globalName:dcGlobal,avatarUrl:dcAvatarUrl},
+    });
   }catch{
     return fail('Discord 登录服务暂不可用，原账号和云档未改动。',503);
   }
@@ -1198,11 +1393,13 @@ export default {
           await env.DB.prepare(`DELETE FROM presence WHERE last_seen < ${expireBefore}`).run();
 
           const snap = await queryOnlineSnapshot(env.DB, now);
+          await attachDiscordProfiles(env.DB, snap.list);
           return jsonRes({ ok: true, serverNow: now, onlineCount: snap.onlineCount, list: snap.list });
         }
 
         if (request.method === 'GET') {
           const snap = await queryOnlineSnapshot(env.DB, now);
+          await attachDiscordProfiles(env.DB, snap.list);
           const publicScope=scope(env);
           const recentRes = await env.DB.prepare(
             `SELECT username, skin_id, updated_at, COALESCE(last_seen_at, 0) AS last_seen_at,
@@ -1225,6 +1422,7 @@ export default {
               status: live ? live.status : 'offline',
             };
           });
+          await attachDiscordProfiles(env.DB, recent);
           return jsonRes({ ok: true, serverNow: now, onlineCount: snap.onlineCount, list: snap.list, recent });
         }
       }
@@ -1247,8 +1445,11 @@ export default {
         return jsonRes({ ok: true, serverNow: now });
       }
 
-      // 1. 注册 / 登录接口
+      // 1. 注册 / 登录接口（启用 Discord 登录后默认仅允许 Discord 登录）
       if (request.method === 'POST' && path === '/api/auth') {
+        if (env.DISCORD_OAUTH_ENABLED === 'true' && env.ALLOW_PASSWORD_AUTH !== 'true') {
+          return jsonRes({ ok: false, error: '鲸渊现已仅支持 Discord 登录，请前往鲸渊大厅使用 Discord 登录。' }, 403);
+        }
         const body = await request.json().catch(() => null);
         if (!body) return jsonRes({ ok: false, error: '请求格式错误' }, 400);
 
@@ -1514,6 +1715,7 @@ export default {
           }
         }
 
+        await attachDiscordProfiles(env.DB, me ? [...list, me] : list);
         const data={ok:true,by,limit:LB_LIMIT,totalCount,serverNow:now,onlineCount:snap.onlineCount,list,me};
         if(cacheable)boardCache.set(by,{data,expires:now+10000});
         return jsonRes(data);

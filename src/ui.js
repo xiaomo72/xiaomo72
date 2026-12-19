@@ -485,17 +485,34 @@ const App = (() => {
 
   function openAccount(mode) {
     if (RaidEngine.isRunning() || RaidEngine.isSettling() || cloudAuthBusy) return;
-    if (mode==='register' && platformRegistration()) {
-      if(canReturnToHub())location.assign('/hub/?mode=register');
+    if (platformRegistration()) {
+      if (canReturnToHub()) location.assign('/hub/');
       return;
     }
     if ($('trialGate').open) $('trialGate').close();
     $('heroPickModal').classList.add('hidden');
     if (!$('resultModal').classList.contains('hidden')) returnLobby();
-    accountIntent=mode==='login'?'login':'register';
+    accountIntent = 'login';
     setTab('cloud');
-    const anchor=$('trialMode') || $('cloudUserInput');
-    anchor?.scrollIntoView?.({block:'start'});
+  }
+
+  function safeDiscordAvatarUrl(raw) {
+    return typeof Cloud !== 'undefined' && Cloud.allowedDiscordAvatarUrl ? Cloud.allowedDiscordAvatarUrl(raw) : '';
+  }
+
+  function currentDiscordProfile() {
+    return typeof Cloud !== 'undefined' && Cloud.getDiscordProfile ? Cloud.getDiscordProfile() : null;
+  }
+
+  function myDiscordLabel() {
+    const dc = currentDiscordProfile();
+    return (dc && dc.discordName) || Net.myName;
+  }
+
+  function renderAvatarHtml(dcUrl, fallbackHtml, cls = 'dc-list-avatar') {
+    const safe = safeDiscordAvatarUrl(dcUrl);
+    if (!safe) return fallbackHtml;
+    return `<img class="${cls}" src="${safe}" alt="" referrerpolicy="no-referrer" decoding="async" />`;
   }
 
   function checkTrialFrame(t=trial.tick()) {
@@ -613,8 +630,19 @@ const App = (() => {
     if (cloudSt.loggedIn || activeTab!=='cloud') accountIntent='';
     const cloudTop = $('cloudTopBtn');
     if (cloudTop) {
-      cloudTop.textContent = cloudSt.loggedIn ? `☁️ ${Net.myName}` : '注册 / 登录';
-      cloudTop.classList.toggle('btn-green', cloudSt.loggedIn);
+      if (cloudSt.loggedIn) {
+        const dc = currentDiscordProfile();
+        const label = myDiscordLabel();
+        const dcUrl = safeDiscordAvatarUrl(dc?.discordAvatarUrl || '');
+        cloudTop.classList.add('btn-green');
+        cloudTop.classList.toggle('has-dc-avatar', !!dcUrl);
+        cloudTop.innerHTML = dcUrl
+          ? `<img class="dc-top-avatar" src="${dcUrl}" alt="" referrerpolicy="no-referrer" decoding="async" /><span>${nameText(label)}</span>`
+          : `☁️ ${nameText(label)}`;
+      } else {
+        cloudTop.classList.remove('btn-green', 'has-dc-avatar');
+        cloudTop.textContent = 'Discord 登录';
+      }
     }
 
     // 页签按钮状态 & 联机人数/房间数角标
@@ -2047,6 +2075,9 @@ const App = (() => {
         ? `图鉴 ${row.discoveredCount} / ${LOOT_ITEMS.length}`
         : `总资产 ${formatMoney(row.totalWealth)}`;
 
+    const myDc = currentDiscordProfile();
+    const myDcUrl = safeDiscordAvatarUrl(row.discordAvatarUrl || myDc?.discordAvatarUrl || '');
+    const myDisplay = (myDc && myDc.discordName) || Net.myName;
     return `
       <div class="lb-my-card">
         <div class="lb-my-head">
@@ -2055,9 +2086,9 @@ const App = (() => {
         </div>
         <div class="lb-row me">
           <div class="lb-rank">${rankBadge}</div>
-          <div style="width:44px;height:46px;flex-shrink:0;">${Art.renderWhalePortraitSVG(row.skinId || save.equipped.skinId || 'azure', 'happy')}</div>
+          <div style="width:44px;height:46px;flex-shrink:0;display:grid;place-items:center;">${renderAvatarHtml(myDcUrl, Art.renderWhalePortraitSVG(row.skinId || save.equipped.skinId || 'azure', 'happy'))}</div>
           <div style="flex:1;min-width:0;">
-            <div class="lb-name">${nameText(Net.myName)} (我)</div>
+            <div class="lb-name">${nameText(myDisplay)} (我)</div>
             <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:2px 0;">
               ${renderPresenceBadge(cs.username, row.lastSeenAt || row.updatedAt || Date.now(), true, RaidEngine.isRunning() ? 'raid' : 'lobby')}
               <button class="visit-btn" onclick="App.setTab('museum')">我的展柜 ›</button>
@@ -2076,47 +2107,36 @@ const App = (() => {
   function renderCloudTab(panel) {
     const cs = typeof Cloud !== 'undefined' ? Cloud.getSession() : { apiUrl: '', loggedIn: false };
     const syncTimeText=syncLineText(),recovery=localBackups();
-    const localFresh = isFreshLocalSave(save);
-    const localSum = localSaveSummary(save);
-    // 异步榜单刷新和选英雄时保留同一表单节点，避免用户输入被重绘吞掉。
-    const retained=!cs.loggedIn && $('trialAuth');
-    const focused=document.activeElement;
-    const guardNotice = !localFresh
-      ? `<div class="cloud-guard-note"><strong>新账号从 ¥15,000 起步，不继承游客进度。</strong>
-          <div>本机资产 ${formatMoney(localSum.totalWealth)} · 撤离 ${localSum.extracts} 次 · 图鉴 ${localSum.discovered} 件</div>
-          注册或登录前自动备份。退出账号后可「恢复注册前备份」，试玩时间不重置。</div>`
-      : `<div class="cloud-guard-note is-info">新账号从 ¥15,000 起步，不继承游客进度。登录后自动同步。</div>`;
-    const retainedConnection = $('cloudOptions'), moveRegistration=platformRegistration();
+    const dc = cs.loggedIn ? currentDiscordProfile() : null;
+    const dcUrl = safeDiscordAvatarUrl(dc?.discordAvatarUrl || '');
+    const dcLabel = (dc && dc.discordName) || Net.myName;
+    const dcSub = dc?.discordUsername ? `Discord: @${dc.discordUsername} · 档案 ${cs.username}` : `档案 ${cs.username}`;
+    const retainedConnection = $('cloudOptions');
     panel.innerHTML = `
-      <div class="cloud-box" data-intent="${accountIntent}">
-        <div class="tide-cloud-head"><strong>云端存档</strong>
+      <div class="cloud-box" data-intent="discord-only">
+        <div class="tide-cloud-head"><strong>Discord 云端账号</strong>
           <button class="btn btn-sm" onclick="App.testCloudApi()">检查连接</button>
         </div>
         ${!cs.loggedIn ? `
-          ${accountIntent ? `<div class="trial-mode" id="trialMode">${accountIntent==='login'?'登录已有账号':'注册新账号'} · 登录后不限时
-            <button class="btn btn-sm" onclick="App.openAccount('${accountIntent==='login'?'register':'login'}')">${accountIntent==='login'?'去注册':'去登录'}</button></div>` : ''}
-          ${!moveRegistration?guardNotice:''}
-          ${!moveRegistration?`<div class="for-register" style="font-size:12px;font-weight:900;color:#0369a1;">注册时选择初始特工</div>
-          <div class="hero-mini-row for-register">
-            ${HEROES.map(h => `
-              <div class="hero-pick-card ${registerHeroId === h.id ? 'selected' : ''}" style="--hero-accent:${h.accent};padding:6px;" onclick="App.pickRegisterHero('${h.id}')">
-                <div style="width:52px;height:54px;">${Art.renderWhalePortraitSVG(h.defaultSkin, 'default')}</div>
-                <strong style="font-size:11.5px;">${h.badge} ${h.name}</strong>
-              </div>
-            `).join('')}
-          </div>`:''}
-          <div id="trialAuth" class="trial-auth">
-            <input id="cloudUserInput" class="cloud-input" aria-label="特工账号" autocomplete="username" placeholder="特工账号 (2~16位)" maxlength="16" />
-            <input id="cloudPassInput" type="password" class="cloud-input" aria-label="密码" placeholder="密码 (4~32位)" maxlength="32" />
-            <button id="cloudLoginBtn" class="btn btn-sm btn-primary" onclick="App.cloudLogin()">登录并读档</button>
-            ${moveRegistration
-              ? (!accountIntent ? `<button id="platformRegisterBtn" type="button" class="btn btn-sm btn-green" onclick="App.openAccount('register')">去鲸渊注册</button>`:'')
-              : `<button id="cloudRegisterBtn" class="btn btn-sm btn-green" onclick="App.cloudRegister()">注册账号</button>`}
+          <div class="dc-login-only">
+            <div style="font-size:13px;font-weight:900;">鲸渊现已统一仅支持 Discord 登录</div>
+            <div style="font-size:12px;line-height:1.55;">首次登录自动创建云端档案（¥15,000 起步），强制同步你的 Discord 头像与名称，全平台游戏共用。</div>
+            <div>
+              <button id="discordOnlyGoBtn" type="button" class="btn btn-sm dc-login-cta" onclick="App.openAccount('login')">前往鲸渊大厅 · 用 Discord 登录</button>
+            </div>
           </div>
         ` : `
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 10px;border-radius:12px;background:#ecfdf5;border:1.8px solid #6ee7b7;">
-            <div style="font-size:12.5px;font-weight:800;color:#065f46;">
-              已登录：<strong>${nameText(Net.myName)}</strong> · <span id="cloudSyncLine" role="status">${syncTimeText}</span>
+          <div class="dc-cloud-card">
+            <div class="dc-cloud-user">
+              ${dcUrl
+                ? `<img class="dc-cloud-avatar" src="${dcUrl}" alt="" referrerpolicy="no-referrer" decoding="async" />`
+                : `<span class="dc-cloud-avatar-fb" aria-hidden="true">${nameText(dcLabel.slice(0,2))}</span>`}
+              <div style="min-width:0;">
+                <div style="font-size:13px;font-weight:900;color:#065f46;">
+                  ${nameText(dcLabel)} · <span id="cloudSyncLine" role="status">${syncTimeText}</span>
+                </div>
+                <div class="dc-name-sub">${nameText(dcSub)}（头像锁定使用 Discord）</div>
+              </div>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
               <button class="btn btn-sm btn-green" onclick="App.cloudPushNow()">☁️ 立即上传</button>
@@ -2171,7 +2191,8 @@ const App = (() => {
                 const rankNum = Number.isFinite(r.rank) ? r.rank : (index + 1);
                 const medal = rankNum === 1 ? '🥇' : rankNum === 2 ? '🥈' : rankNum === 3 ? '🥉' : `#${rankNum}`;
                 const isMe = cs.loggedIn && cs.username === r.username;
-                const displayName = isMe ? Net.myName : displayNickname(r.nickname,r.username);
+                const displayName = isMe ? myDiscordLabel() : (r.discordName || displayNickname(r.nickname,r.username));
+                const rowAvatarUrl = safeDiscordAvatarUrl(r.discordAvatarUrl || (isMe ? dc?.discordAvatarUrl : ''));
                 const mainStat = lbSortBy === 'bestRun'
                   ? `单局最高 ${formatMoney(r.bestRun)}`
                   : lbSortBy === 'discovered'
@@ -2180,8 +2201,8 @@ const App = (() => {
                 return `
                   <div class="lb-row ${isMe ? 'me' : ''}">
                     <div class="lb-rank">${medal}</div>
-                    <div style="width:44px;height:46px;flex-shrink:0;">
-                      ${Art.renderWhalePortraitSVG(r.skinId || 'azure', 'happy')}
+                    <div style="width:44px;height:46px;flex-shrink:0;display:grid;place-items:center;">
+                      ${renderAvatarHtml(rowAvatarUrl, Art.renderWhalePortraitSVG(r.skinId || 'azure', 'happy'))}
                     </div>
                     <div style="flex:1;min-width:0;">
                       <div class="lb-name">${nameText(displayName)}${isMe ? ' (我)' : ''}</div>
@@ -2203,13 +2224,7 @@ const App = (() => {
     `;
     if (retainedConnection) {
       $('cloudOptions').replaceWith(retainedConnection);
-      if (retainedConnection.contains(focused)) focused.focus({preventScroll:true});
     }
-    if (retained) {
-      $('trialAuth').replaceWith(retained);
-      if (retained.contains(focused)) focused.focus({preventScroll:true});
-    }
-    if (!cs.loggedIn) $('cloudPassInput').autocomplete=accountIntent==='register'?'new-password':'current-password';
   }
 
   function renderHonors(panel) {
@@ -2507,7 +2522,7 @@ const App = (() => {
     body.innerHTML = `
       ${!allowClose && !Cloud.getSession().loggedIn ? `<div class="trial-intro">
         <span>试玩 20 分钟，仅对局计时。</span>
-        <button class="trial-secondary" onclick="App.openAccount('register')">注册 / 登录</button></div>` : ''}
+        <button class="trial-secondary" onclick="App.openAccount('login')">用 Discord 登录</button></div>` : ''}
       <div class="hero-pick-grid">
         ${HEROES.map(h => {
           const isCur = save.equipped.heroId === h.id;
@@ -4260,8 +4275,17 @@ const App = (() => {
     syncAudioSettings();
     renderBulletin();
     const account=Cloud.getSession();
-    const initialName=displayNickname(save.nickname,account.loggedIn?account.username:Net.myName);
+    const initialDc=currentDiscordProfile();
+    const initialName=displayNickname((initialDc&&initialDc.discordName)||save.nickname,account.loggedIn?account.username:Net.myName);
     if (initialName!==Net.myName) Net.setName(initialName);
+    if (account.loggedIn && window === window.top && Cloud.refreshDiscordProfile) {
+      Cloud.refreshDiscordProfile().then(dc => {
+        if (!dc) return;
+        const dcName = dc.discordName ? displayNickname(dc.discordName, account.username) : '';
+        if (dcName && dcName !== Net.myName && !save.nickname) Net.setName(dcName);
+        if (!RaidEngine.isRunning()) renderLobby();
+      }).catch(() => {});
+    }
     // A secondary touch during a joystick drag usually has no synthetic click.
     // Cancel only this button's native tap and reuse its keyboard/mouse handler.
     for(const id of ['dose0','dose1','dose2','healBtn','dashBtn','skillBtn','reloadBtn','quickArmor']){
@@ -4501,13 +4525,14 @@ const App = (() => {
         <div class="online-list">
           ${liveList.map(u => {
             const isMe = u.isSelf || (cs.loggedIn && u.username && cs.username === u.username);
-            const showName = isMe ? Net.myName : displayNickname(u.nickname, u.username || '游客特工');
+            const showName = isMe ? myDiscordLabel() : (u.discordName || displayNickname(u.nickname, u.username || '游客特工'));
+            const uAvatar = safeDiscordAvatarUrl(u.discordAvatarUrl || (isMe ? currentDiscordProfile()?.discordAvatarUrl : ''));
             const badge = u.status === 'raid'
               ? '<span class="presence-tag is-raid">⚔️ 战斗中</span>'
               : '<span class="presence-tag is-online">🟢 大厅中</span>';
             return `
               <div class="online-item ${isMe ? 'is-me' : ''}">
-                <div class="online-avatar">${Art.renderWhalePortraitSVG(u.skinId || 'azure', 'happy')}</div>
+                <div class="online-avatar">${renderAvatarHtml(uAvatar, Art.renderWhalePortraitSVG(u.skinId || 'azure', 'happy'), 'dc-online-avatar-img')}</div>
                 <div class="online-info">
                   <div class="online-name">${nameText(showName)}${isMe ? ' (我)' : ''}${!u.username ? ' <small style="color:#64748b;font-weight:700;">游客</small>' : ''}</div>
                   ${badge}
@@ -4524,11 +4549,12 @@ const App = (() => {
         <div class="online-list">
           ${recentList.map(u => {
             const isMe = cs.loggedIn && cs.username === u.username;
-            const showName = isMe ? Net.myName : u.nickname;
+            const showName = isMe ? myDiscordLabel() : (u.discordName || u.nickname);
+            const uAvatar = safeDiscordAvatarUrl(u.discordAvatarUrl || (isMe ? currentDiscordProfile()?.discordAvatarUrl : ''));
             const exact = typeof Presence !== 'undefined' && Presence.formatExactTime ? Presence.formatExactTime(u.lastSeenAt) : '';
             return `
               <div class="online-item ${isMe ? 'is-me' : ''}">
-                <div class="online-avatar">${Art.renderWhalePortraitSVG(u.skinId || 'azure', 'default')}</div>
+                <div class="online-avatar">${renderAvatarHtml(uAvatar, Art.renderWhalePortraitSVG(u.skinId || 'azure', 'default'), 'dc-online-avatar-img')}</div>
                 <div class="online-info">
                   <div class="online-name">${nameText(showName)}${isMe ? ' (我)' : ''}</div>
                   <div>${renderPresenceBadge(u.username, u.lastSeenAt, u.online, u.status)}</div>
@@ -4605,84 +4631,14 @@ const App = (() => {
 
   async function cloudRegister() {
     SFX.uiClick();
-    if (cloudAuthBusy || RaidEngine.isRunning() || RaidEngine.isSettling() || DuoQueue.busy()) return;
-    syncApiUrlFromInput();
-    const u = ($('cloudUserInput')?.value || '').trim();
-    const p = $('cloudPassInput')?.value || '';
-    if (!u || !p) { showToast('请输入账号和密码～', 'warn'); return; }
-    if(Cloud.getSession().loggedIn)return showToast('请先退出当前账号。','warn');
-    const localSum = localSaveSummary(save);
-    const confirmMsg = isFreshLocalSave(save)
-      ? `确认注册新账号【${u}】？新账号将从 ¥15,000 初始档开始。`
-      : `🛡️ 存档提示：\n新注册账号【${u}】将从 ¥15,000 初始档开始，不会继承当前本地游客进度（总资产 ${formatMoney(localSum.totalWealth)} · 撤离 ${localSum.extracts} 次）。\n\n系统会先将当前本地进度自动备份到本机，退出云档后点「恢复注册前备份」可恢复本地进度，不重置试玩时间。是否继续注册？`;
-    if(!confirm(confirmMsg))return;
-    try{localStorage.setItem(SAVE_KEY+'_before_register',JSON.stringify(save))}
-    catch{return showToast('本地备份失败，注册已取消','warn')}
-    const chosenHero=registerHeroId || save.equipped.heroId || 'whale';
-    cloudAuthBusy = true;
-    try {
-      clearTimeout(cloudSyncTimer);
-      const res = await Cloud.auth('register', u, p, {equipped:{heroId:chosenHero}},prepareCloudAdoption({backup:true}));
-      skinViewHeroId = save.equipped.heroId || 'whale';
-      registerHeroId = skinViewHeroId;
-      applyHudLayout();
-      if (typeof Net !== 'undefined') {
-        Net.setName(displayNickname(save.nickname,res.username));
-        Net.sendHello(true);
-      }
-      const h = getCurrentHero();
-      mascotMood = 'default';
-      mascotLine = (h.lines && h.lines[0]) || WHALE_LINES.lobby[0];
-      announceEntry();
-      if (typeof Presence !== 'undefined' && Presence.pulse) Presence.pulse(false);
-      showToast(`🎉 注册成功！特工【${Net.myName}】携手【${h.name}】开启征程！`, 'good', 3000);
-      renderLobby();
-      loadLeaderboard(lbSortBy, true);
-    } catch (err) {
-      showToast('❌ 注册失败：' + err.message, 'warn', 3000);
-    } finally {
-      cloudAuthBusy = false;
-    }
+    showToast('鲸渊现已仅支持 Discord 登录，请前往鲸渊大厅登录。', 'info', 2600);
+    openAccount('login');
   }
 
   async function cloudLogin() {
     SFX.uiClick();
-    if (cloudAuthBusy || RaidEngine.isRunning() || RaidEngine.isSettling() || DuoQueue.busy()) return;
-    syncApiUrlFromInput();
-    const u = ($('cloudUserInput')?.value || '').trim();
-    const p = $('cloudPassInput')?.value || '';
-    if (!u || !p) { showToast('请输入账号和密码～', 'warn'); return; }
-    const hasLocalProgress = !isFreshLocalSave(save);
-    if (hasLocalProgress) {
-      const localSum = localSaveSummary(save);
-      const ok = confirm(
-        `当前本机有本地进度（总资产 ${formatMoney(localSum.totalWealth)} · 撤离 ${localSum.extracts} 次）。\n\n登录账号【${u}】将读取云端存档覆盖当前显示，系统会先自动将当前本地进度保存到本机备份（退出云档后可点「恢复注册前备份」找回）。是否继续登录？`
-      );
-      if (!ok) return;
-      try { localStorage.setItem(SAVE_KEY + '_before_register', JSON.stringify(save)); }
-      catch {return showToast('本地备份失败，登录已取消','warn');}
-    }
-    cloudAuthBusy = true;
-    try {
-      clearTimeout(cloudSyncTimer);
-      const res=await Cloud.auth('login',u,p,undefined,prepareCloudAdoption({backup:true}));
-      skinViewHeroId=save.equipped.heroId||'whale';
-      registerHeroId=skinViewHeroId;
-      applyHudLayout();
-      if (typeof Net !== 'undefined') {
-        Net.setName(displayNickname(save.nickname,res.username));
-        Net.sendHello(true);
-      }
-      announceEntry();
-      if (typeof Presence !== 'undefined' && Presence.pulse) Presence.pulse(false);
-      showToast(`☁️ 登录成功！已恢复【${Net.myName}】的云端存档`, 'good', 2800);
-      renderLobby();
-      loadLeaderboard(lbSortBy, true);
-    } catch (err) {
-      showToast('❌ 登录失败：' + err.message, 'warn', 3000);
-    } finally {
-      cloudAuthBusy = false;
-    }
+    showToast('鲸渊现已仅支持 Discord 登录，请前往鲸渊大厅登录。', 'info', 2600);
+    openAccount('login');
   }
 
   async function finishDiscordAccount(data){
@@ -4693,7 +4649,8 @@ const App = (() => {
       const r=await Cloud.discord('finish',data,['login','register'].includes(data.action)?prepareCloudAdoption({ask:true,backup:true}):undefined);
       if(r.mode==='login'){
         skinViewHeroId=save.equipped.heroId||'whale';registerHeroId=skinViewHeroId;applyHudLayout();
-        Net.setName(displayNickname(save.nickname,Cloud.getSession().username));renderLobby();
+        const dcName=r.discord?.name||'';
+        Net.setName(displayNickname(dcName||save.nickname,Cloud.getSession().username));renderLobby();
       }
       return r;
     }finally{cloudAuthBusy=false;}

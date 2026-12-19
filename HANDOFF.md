@@ -1,3 +1,14 @@
+## 2026-12-19 鲸渊统一仅保留 Discord 登录、强制 DC 头像与记录 DC 名称
+
+- **仅保留 Discord 登录**：`cloudflare/worker.js` 在启用 Discord OAuth 时关闭密码登录/注册（`/api/auth` 返回 `403`）；`/api/discord/finish` 支持未绑定 Discord 首次一键自动建号（从 ¥15,000 起步，默认写入 Discord 名称）并绑定，已绑定账号直接恢复原云档。大厅 `/hub/` 与《鲸渊行动》移除所有账号密码输入框、旧注册/登录表单及绑定密码入口，统一走 Discord OAuth 登录。
+- **记录 Discord 名称并强制使用 Discord 头像**：D1 `hub_discord_avatar` 新增 `discord_username`、`discord_global_name`、`updated_at` 并全量设为 `follow_discord = 1`。每次 Discord 登录自动刷新最新头像哈希与 Discord 显示名/用户名；未设置自定义头像的 Discord 账号自动回退到 Discord 官方默认头像（`cdn.discordapp.com/embed/avatars/N.png`）。`/api/discord/profile` 强制返回 `avatar: 'discord'` 并拒绝切回游戏内置头像。`/api/leaderboard` 与 `/api/presence` 同步附带 `discordAvatarUrl` 与 `discordName`。
+- **全平台每个游戏统一展示 DC 头像与名称**：新增共享脚本 `public/hub/dc-profile.js`（本地缓存 `whale_dc_profile_v1` 并静默校验刷新），并在全部 4 处页面落地：
+  - 鲸渊大厅 `/hub/`：顶栏（桌面及手机端常驻）与账号中心仅显示强制 Discord 头像与 Discord 名称/用户名。
+  - 《鲸渊行动》`/`：顶栏账号胶囊、云端账号卡、全服排行榜与在线名单均优先展示 Discord 头像与名称。
+  - 《鲸渊2026》`/fighter/`：顶栏新增 `#wfDcBadge` 展示 Discord 头像与名称（同步扩展 CSP 允许 `'self'`、`cdn.discordapp.com` 与云端 API，三段内联脚本 SHA-256 校验保持完整），联机房昵称默认自动带入 Discord 名称。
+  - 《潮塔回响》`/chaota/`：首页与航程顶栏新增紧凑 Discord 头像与名称胶囊。
+- 验证：`node build.js`、`node --check`、新增 `tests/discord_only_avatars.cjs` 及全量 30 项非浏览器回归测试全部通过；已同步迁移远程 D1 `jinyyh` 并热部署 `whale-cloud` Worker（全部 10 项绑定保持完整），实测线上 `/api/discord/status` 返回 `discordOnly: true, forcedDiscordAvatar: true` 且 `/api/auth` 返回 `403`。
+
 ## 2026-12-19 潮塔回响 · 四英雄牌册与三相回潮
 
 - 正式入口 `/chaota/`，构建标记 `tower-folio-triad-r1`。保留正式存档键 `whale.spire.story.02`、多标签保护和首页/结算返回大厅；未变更其他游戏、账号或 Worker。

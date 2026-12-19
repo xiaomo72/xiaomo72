@@ -34,7 +34,27 @@ async function fighterRank(request,env) {
  FROM stats JOIN players USING(username) ${scope(env)})
  SELECT * FROM board WHERE pos<=50 OR username=? ORDER BY pos`;
  const {results}=await db.prepare(sql).bind(user||'').all();
- const rows=results.map(({username,nickname,...r})=>({...r,name:displayNickname(nickname,username),me:user===username}));
+ const dcMap=new Map();
+ if(results.length){
+  try{
+   const names=[...new Set(results.map(r=>r.username).filter(Boolean))];
+   const ph=names.map(()=>'?').join(',');
+   const dcRes=await db.prepare(`SELECT i.username,i.discord_id,a.avatar_hash,a.discord_username,a.discord_global_name FROM discord_identity_link i LEFT JOIN hub_discord_avatar a ON a.username=i.username WHERE i.username IN (${ph})`).bind(...names).all();
+   for(const d of (dcRes.results||[])){
+    const dcName=String(d.discord_global_name||d.discord_username||'').trim();
+    const idOk=/^\d{17,20}$/.test(String(d.discord_id||''));
+    const hOk=/^(?:a_)?[a-f0-9]{32}$/.test(String(d.avatar_hash||''));
+    let dcAvatar=null;
+    if(idOk&&hOk)dcAvatar=`https://cdn.discordapp.com/avatars/${d.discord_id}/${d.avatar_hash}.png?size=64`;
+    else if(idOk){try{dcAvatar=`https://cdn.discordapp.com/embed/avatars/${Number((BigInt(d.discord_id)>>22n)%6n)}.png`;}catch{}}
+    dcMap.set(d.username,{dcName,dcAvatar});
+   }
+  }catch{}
+ }
+ const rows=results.map(({username,nickname,...r})=>{
+  const dc=dcMap.get(username);
+  return {...r,name:displayNickname((dc&&dc.dcName)||nickname,username),discordAvatarUrl:dc?.dcAvatar||null,me:user===username};
+ });
  return out({ok:true,rows:rows.slice(0,50),mine:rows.find(r=>r.me)||null});
  }
  if(request.method!=='POST')return fail('请求方法错误',405);

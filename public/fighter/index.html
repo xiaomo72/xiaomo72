@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head><meta name="fighter-art" content="canonical-cels-r2"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'sha256-7EWqkHcHjU94ZU/VE1Q19wbQEPVAPmzfPjhJ2BPo5u4=' 'sha256-nrN+ahq7KIP9uR1uqtl+9UJWV+Hhyr5+VmgvZwjapls=' 'sha256-kdPYUCNaLG2y/RXt+wtyBMQZrRZnZoVJMTFfm6+5pCU=';style-src 'unsafe-inline';img-src 'self' data: blob:;media-src data: blob:;connect-src 'self' wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884;object-src 'none';base-uri 'none';form-action 'none'"><meta name="jingyuan-fighter-release" content="input-facing-r3">
+<head><meta name="fighter-art" content="canonical-cels-r2"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' 'sha256-7EWqkHcHjU94ZU/VE1Q19wbQEPVAPmzfPjhJ2BPo5u4=' 'sha256-nrN+ahq7KIP9uR1uqtl+9UJWV+Hhyr5+VmgvZwjapls=' 'sha256-kdPYUCNaLG2y/RXt+wtyBMQZrRZnZoVJMTFfm6+5pCU=';style-src 'unsafe-inline';img-src 'self' data: blob: https://cdn.discordapp.com;media-src data: blob:;connect-src 'self' wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 https://whale-cloud.2441736283bb.workers.dev;object-src 'none';base-uri 'none';form-action 'none'"><meta name="jingyuan-fighter-release" content="input-facing-r3">
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="whale-fighter-release" content="input-facing-r3"><title>鲸渊2026</title>
@@ -1441,6 +1441,15 @@ body.wf-landscape #touchDeck {
 #settingsPanelBody .settings-row .wf-btn.active{box-shadow:inset 0 -2px #55e7ff}
 #duelNote:empty{display:none}
 #duelNote{color:#88edfd}
+.wf-dc-badge{display:inline-flex;align-items:center;gap:6px;margin-left:auto;margin-right:4px;padding:3px 9px 3px 4px;border-radius:999px;border:1px solid rgba(125,211,252,.45);background:rgba(15,28,60,.82);color:#eef8ff;text-decoration:none;font-size:12px;font-weight:800;max-width:136px;min-height:32px;flex-shrink:1}
+.wf-dc-badge:hover{border-color:#facc15;filter:brightness(1.08)}
+.wf-dc-av{width:22px;height:22px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#5865f2;color:#fff;font-size:10px;font-weight:900;flex:none;border:1px solid rgba(255,255,255,.55)}
+.wf-dc-av img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
+.wf-dc-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#rankTools{margin-left:0!important}
+@media(max-width:540px){.wf-dc-badge{max-width:96px;padding:2px 7px 2px 3px;font-size:11px;min-height:28px}.wf-dc-av{width:20px;height:20px}}
+body.wf-landscape.in-battle .wf-dc-badge{min-height:24px;padding:2px 7px 2px 3px;font-size:11px}
+body.wf-landscape.in-battle .wf-dc-av{width:18px;height:18px}
 </style></head>
 <body>
 <div id="wfApp">
@@ -1452,6 +1461,7 @@ body.wf-landscape #touchDeck {
 <small>五位英雄 · 霓虹像素格斗</small>
 </div>
 </div>
+<a id="wfDcBadge" class="wf-dc-badge" data-whale-dc-badge href="/hub/" title="Discord 账号"><span class="wf-dc-av" data-dc-avatar aria-hidden="true">DC</span><span class="wf-dc-name" data-dc-name>Discord 登录</span></a>
 <div id="rankTools"><button id="duelOpen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12v5a6 6 0 0 1-12 0zM6 6H2q0 6 5 6m11-6h4q0 6-5 6M12 15v5M8 21h8"/></svg>真人榜</button><button id="quickSettings" aria-label="设置"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4m4 0h10M3 17h10m4 0h4M7 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M13 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg><span>设置</span></button></div><button type="button" class="wf-btn drawer-toggle" id="btnTopDrawer" aria-expanded="false" aria-controls="topDrawerPanel" aria-label="展开或收起功能按键"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h16"/><path d="m17 10 3 3-3 3" transform="rotate(90 18.5 12)"/></svg><span>收纳</span></button>
 <div class="wf-top-actions top-drawer" id="topDrawerPanel" role="menu" aria-label="功能按键收纳">
 <div class="drawer-cap">功能按键</div>
@@ -10359,5 +10369,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 else init();
 })();
 </script>
+<script src="/hub/dc-profile.js?v=dc-only-r1219" defer></script>
 </body>
 </html>

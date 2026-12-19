@@ -240,9 +240,8 @@
         </div>
 
         <aside id="trialStrip" class="trial-strip hidden" aria-label="游客试玩">
-          <div class="trial-copy"><strong id="trialTitle">游客试玩</strong><span id="trialHint">仅对局计时，注册后不限时</span></div>
-          <button class="trial-primary" onclick="App.openAccount('register')">去注册</button>
-          <button class="trial-secondary" onclick="App.openAccount('login')">登录</button>
+          <div class="trial-copy"><strong id="trialTitle">游客试玩</strong><span id="trialHint">仅对局计时，用 Discord 登录后不限时</span></div>
+          <button class="trial-primary" onclick="App.openAccount('login')">用 Discord 登录</button>
         </aside>
         <details id="lobbyBulletin" class="lobby-bulletin" hidden ontoggle="this.querySelector('summary').setAttribute('aria-expanded',String(this.open))">
           <summary aria-controls="bulletinNotes" aria-expanded="false">
@@ -703,10 +702,9 @@
     <div class="trial-detail">
       <h2 id="trialGateTitle">20 分钟试玩已结束</h2>
       <p id="trialGateNote"></p>
-      <p class="trial-rule">新账号从 ¥15,000 起步，不继承游客资产。注册前会在本机保留备份。</p>
+      <p class="trial-rule">鲸渊统一使用 Discord 登录，新账号从 ¥15,000 起步，自动同步 Discord 头像与名称。</p>
       <div class="trial-actions">
-        <button class="trial-primary" onclick="App.openAccount('register')" autofocus>注册新账号</button>
-        <button class="trial-secondary" onclick="App.openAccount('login')">已有账号登录</button>
+        <button class="trial-primary" onclick="App.openAccount('login')" autofocus>用 Discord 登录</button>
       </div>
       <button id="trialClose" onclick="document.getElementById('trialGate').close()">稍后再说</button>
     </div>

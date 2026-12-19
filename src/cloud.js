@@ -1,8 +1,58 @@
 // ==================== 《鲸渊搜打撤》云端存档 & 全服排行榜客户端 ====================
 const Cloud = (() => {
   const CLOUD_CFG_KEY = 'whale_cloud_cfg_v1';
+  const DC_PROFILE_KEY = 'whale_dc_profile_v1';
   const DEFAULT_API_URL = 'https://whale-cloud.2441736283bb.workers.dev';
   const OLD_DEFAULT_URL = 'https://shrill-grass-d0c7.2441736283bb.workers.dev';
+
+  function allowedDiscordAvatarUrl(raw) {
+    if (typeof raw !== 'string' || !raw) return '';
+    try {
+      const u = new URL(raw);
+      if (u.origin !== 'https://cdn.discordapp.com' || u.username || u.password || u.hash) return '';
+      if (/^\/avatars\/\d{17,20}\/(?:a_)?[a-f0-9]{32}\.png$/.test(u.pathname) && (u.search === '' || u.search === '?size=64' || u.search === '?size=128')) return u.href;
+      if (/^\/embed\/avatars\/[0-5]\.png$/.test(u.pathname) && u.search === '') return u.href;
+      return '';
+    } catch { return ''; }
+  }
+
+  function saveDiscordProfileCache(raw, fallbackUser) {
+    if (!raw || typeof raw !== 'object') return null;
+    const username = String(raw.username || fallbackUser || cfg.username || '');
+    if (!username) return null;
+    const discordGlobalName = String(raw.discordGlobalName || raw.globalName || '').trim();
+    const discordUsername = String(raw.discordUsername || '').trim();
+    const discordName = String(raw.discordName || raw.name || discordGlobalName || discordUsername || '').trim();
+    const discordAvatarUrl = allowedDiscordAvatarUrl(raw.discordAvatarUrl || raw.avatarUrl || '');
+    const discordId = /^\d{17,20}$/.test(String(raw.discordId || raw.id || '')) ? String(raw.discordId || raw.id) : '';
+    const profile = { username, discordId, discordUsername, discordGlobalName, discordName, discordAvatarUrl, forced: true, updatedAt: Date.now() };
+    try { localStorage.setItem(DC_PROFILE_KEY, JSON.stringify(profile)); } catch {}
+    return profile;
+  }
+
+  function getDiscordProfile() {
+    if (!cfg.username || !cfg.token) return null;
+    try {
+      const raw = localStorage.getItem(DC_PROFILE_KEY);
+      if (!raw) return null;
+      const p = JSON.parse(raw);
+      if (!p || p.username !== cfg.username) return null;
+      return {
+        username: p.username,
+        discordId: String(p.discordId || ''),
+        discordUsername: String(p.discordUsername || ''),
+        discordGlobalName: String(p.discordGlobalName || ''),
+        discordName: String(p.discordName || p.discordGlobalName || p.discordUsername || ''),
+        discordAvatarUrl: allowedDiscordAvatarUrl(p.discordAvatarUrl || ''),
+        forced: true,
+        updatedAt: Number(p.updatedAt) || 0,
+      };
+    } catch { return null; }
+  }
+
+  function clearDiscordProfileCache() {
+    try { localStorage.removeItem(DC_PROFILE_KEY); } catch {}
+  }
 
   let cfg = loadCfg();
   let syncing = false;
@@ -144,11 +194,34 @@ const Cloud = (() => {
         if(id.username||res.mode!=='login'||!res.username||!/^[a-f0-9]{48}$/.test(res.token||'')||!validSnapshot(res))
           throw Error('未收到完整原账号云档，未替换本机。');
         adopt(res);cfg.username=res.username;cfg.token=res.token;rememberRevision(res.updatedAt);conflict=false;lastError='';
-        return {ok:true,mode:'login',username:res.username,created:!!res.created};
+        if(res.discord){
+          saveDiscordProfileCache({
+            username:res.username,
+            discordId:res.discord.id,
+            discordName:res.discord.name,
+            discordUsername:res.discord.username,
+            discordGlobalName:res.discord.globalName,
+            discordAvatarUrl:res.discord.avatarUrl,
+          },res.username);
+        }
+        return {ok:true,mode:'login',username:res.username,created:!!res.created,discord:res.discord||null};
+      }
+      if(action==='profile'&&res.ok){
+        saveDiscordProfileCache(res,cfg.username);
       }
       return res;
     };
     return action==='finish'?exclusive(request):request();
+  }
+
+  async function refreshDiscordProfile() {
+    if (!cfg.token || !cfg.username || cfg.apiUrl !== DEFAULT_API_URL) return getDiscordProfile();
+    try {
+      const res = await discord('profile', {});
+      return saveDiscordProfileCache(res, cfg.username) || getDiscordProfile();
+    } catch {
+      return getDiscordProfile();
+    }
   }
   // 同一条本机存档分支内允许连续上传；拉取、切账号、活动账本改档会终止旧分支。
   function pushSave(saveData,requireRevision=false) {
@@ -298,6 +371,7 @@ const Cloud = (() => {
     cfg.lastSyncAt = 0;
     lastError = '';
     persistCfg();
+    clearDiscordProfileCache();
     return true;
   }
 
@@ -318,7 +392,7 @@ const Cloud = (() => {
     getSession,sessionChanged:()=>!isSame(loadCfg()),
     setApiUrl,
     checkHealth,
-    auth,discord,
+    auth,discord,getDiscordProfile,refreshDiscordProfile,allowedDiscordAvatarUrl,
     pushSave,
     redeemCornCash,eclipseAction,eclipseStatus:()=>req('/api/eclipse/status'),
     pullSave,expandCollection,

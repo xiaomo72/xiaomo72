@@ -3883,3 +3883,19 @@ body.compact-landscape #lobbyView .trial-copy{flex-flow:row wrap;align-items:cen
 #lobbyView #hubReturnLink[hidden] {display:none}
 #lobbyView #hubReturnLink:focus-visible {outline:2px solid #64f4df;outline-offset:2px}
 .moonsea #lobbyView #hubReturnLink {color:var(--foam);background:#22385b;border-color:#496f90;box-shadow:0 2px #091632}
+
+/* Discord-only login & forced Discord avatar styles */
+#cloudTopBtn.has-dc-avatar{display:inline-flex;align-items:center;gap:6px;padding-left:5px}
+.dc-top-avatar{width:22px;height:22px;border-radius:50%;object-fit:cover;border:1.5px solid rgba(255,255,255,.72);flex:none;display:block;background:#1e3a5f}
+.dc-cloud-card{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 12px;border-radius:12px;background:#ecfdf5;border:1.8px solid #6ee7b7}
+.moonsea .dc-cloud-card{background:#122d37;border-color:#2d8b7d;color:#dff8f2}
+.dc-cloud-user{display:flex;align-items:center;gap:10px;min-width:0}
+.dc-cloud-avatar{width:40px;height:40px;border-radius:50%;object-fit:cover;border:2px solid #10b981;background:#1e293b;flex:none;display:block}
+.dc-cloud-avatar-fb{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#5865f2;color:#fff;font-weight:900;font-size:13px;flex:none}
+.dc-list-avatar{width:40px;height:40px;border-radius:50%;object-fit:cover;border:2px solid #7dd3fc;background:#0f172a;display:block;margin:auto}
+.dc-online-avatar-img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+.dc-login-only{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:12px;background:#eef2ff;border:1.6px solid #a5b4fc}
+.moonsea .dc-login-only{background:#192342;border-color:#5865f2;color:#e0e7ff}
+.dc-login-cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(110deg,#5865f2,#4752c4)!important;color:#fff!important;border-color:#818cf8!important;font-weight:900;min-height:40px;padding:6px 16px}
+.dc-name-sub{font-size:11px;font-weight:700;color:#475569}
+.moonsea .dc-name-sub{color:#94a3b8}

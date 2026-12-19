@@ -12,3 +12,16 @@ CREATE TABLE IF NOT EXISTS discord_oauth_intent (
   expires_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_discord_oauth_exp ON discord_oauth_intent(expires_at);
+CREATE TABLE IF NOT EXISTS hub_avatar (
+  username TEXT PRIMARY KEY NOT NULL REFERENCES players(username) ON DELETE CASCADE,
+  avatar TEXT NOT NULL CHECK (avatar IN ('whale','coral','star','moon')),
+  updated_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS hub_discord_avatar (
+  username TEXT PRIMARY KEY NOT NULL REFERENCES discord_identity_link(username) ON DELETE CASCADE,
+  avatar_hash TEXT,
+  follow_discord INTEGER NOT NULL DEFAULT 1 CHECK (follow_discord IN (0,1)),
+  discord_username TEXT NOT NULL DEFAULT '',
+  discord_global_name TEXT NOT NULL DEFAULT '',
+  updated_at INTEGER NOT NULL DEFAULT 0
+);

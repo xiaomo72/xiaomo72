@@ -1,7 +1,18 @@
 name = "curly-meadow-222d"
+main = "fighter-worker.mjs"
 compatibility_date = "2026-01-01"
-
 [assets]
 directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/fighter/rank"]
+[[d1_databases]]
+binding = "DB"
+database_name = "jinyyh"
+database_id = "e9eb673e-df47-4637-b0c4-d043e19db6e2"
 
-[previews]
+[[ratelimits]]
+name = "DUEL_LIMIT"
+namespace_id = "7216"
+simple = {limit = 120, period = 60}
+[vars]
+GAME_GUARD = "true"

@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#071c36"><meta name="chaota-build" content="tower-daily-qol-r1"><title>鲸渊 · 潮塔回响</title>
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#071c36"><meta name="chaota-build" content="tower-ux-audit-r1"><title>鲸渊 · 潮塔回响</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html{background:#031323;color:#ecfcff;font:15px/1.48 system-ui,"Microsoft Yahei",sans-serif;--gold:#ffe39b;--aqua:#83ffed;--sea:none}body{margin:0;background:linear-gradient(#051c3dd6,#021129f7),var(--sea) center/cover fixed}button{font:inherit;font-weight:750;color:inherit;border:1px solid #80dbec69;background:linear-gradient(#19476aeb,#102944f5);border-radius:13px;cursor:pointer;min-height:40px;padding:8px 13px;box-shadow:0 3px 0 #02102566;touch-action:manipulation}button:hover:not(:disabled){border-color:var(--gold);filter:brightness(1.13)}button:active:not(:disabled){transform:translateY(2px)}button:disabled{opacity:.48;cursor:default}button.on,.cta{color:#392414;background:linear-gradient(#ffefb2,#f6b754);border-color:#ffecb4;box-shadow:0 3px #975629,inset 0 1px #fff9}.cta{width:100%;font-size:18px;letter-spacing:2px;min-height:50px}.teal{background:linear-gradient(135deg,#168b92,#126178);border-color:#60e6d8}.red{color:#ffafa0}b,em{color:var(--gold);font-style:normal}small,.muted{color:#abd0e4;font-size:12px}h1,h2,h3,p{margin:0}h2{font:900 25px serif;letter-spacing:2px}h3{font-size:17px}.row,.space{display:flex;gap:7px;align-items:center}.space{justify-content:space-between}.row{justify-content:center}.stack{display:grid;gap:10px}.fill{flex:1;min-width:0}.tag{font-size:11px;font-weight:800;letter-spacing:3px;color:var(--aqua)}#app{margin:auto;position:relative;isolation:isolate;max-width:680px;min-height:100dvh;box-shadow:0 0 80px #001028;overflow:hidden;background:#082746}#app:before{content:"";position:absolute;inset:0;z-index:-2;background:url(assets/bg.webp) center/100% 100% no-repeat}#app:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#061b31b5,#05234264 23%,#061933df 74%,#06192f)}#app.home:after{background:linear-gradient(#00234211,#02335825 30%,#051d37 80%)}.screen{padding:12px 15px max(14px,env(safe-area-inset-bottom));min-height:100dvh;display:flex;flex-direction:column;gap:12px}.box{background:linear-gradient(145deg,#103659f7,#081c39f7);border:1px solid #76cee764;border-radius:19px;box-shadow:0 9px 26px #020d204d,inset 0 1px #85f7ff16;padding:15px}.tools button,.mini{font-size:12px;padding:6px 10px;min-height:34px}.tools{background:#061d38de;margin:-12px -15px 0;padding:10px 14px;border-bottom:1px solid #99def447}.hp{color:#ffb1a9}.hero{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 7px 4px #04153366)}.title{text-align:center;margin-top:2vh;text-shadow:0 4px 0 #0d456c,0 0 18px #052147}.title h1{font:1000 clamp(42px,12vw,71px)/1.28 serif;color:#fff6d4;letter-spacing:.08em}.title strong{letter-spacing:7px}.tower{position:relative;flex:1;min-height:154px;display:grid;place-items:center}.tower:after{content:"";width:52%;height:20%;bottom:2%;position:absolute;background:radial-gradient(ellipse,#9fffff91,transparent 70%);border:1px solid #c4fffe88;border-radius:100%;z-index:-1}.tower img{position:absolute;height:100%;max-height:300px;animation:bob 3s ease-in-out infinite}.specks{position:absolute;z-index:-1;inset:0;overflow:hidden;pointer-events:none}.specks i{position:absolute;bottom:-20px;border:1px solid #bbffffaa;background:radial-gradient(circle at 30% 25%,white,transparent 29%);border-radius:50%;animation:rise 9s linear infinite}@keyframes rise{to{translate:18px -115vh;opacity:.1}}@keyframes bob{50%{transform:translateY(-7px) rotate(2deg)}}.choose{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.choose button{padding:3px;font-size:13px}.choose img{height:clamp(44px,7vh,69px);display:block}.intro{text-align:center;font-size:13px}.home .box{max-width:530px;width:100%;margin:0 auto}.top{background:#092444b0;border:1px solid #bdf6ff63;border-radius:22px;padding:6px 12px;font-size:13px}.piece{display:inline-block;vertical-align:middle;width:48px;aspect-ratio:1;background-size:400% 200%;flex-shrink:0;filter:drop-shadow(0 3px 4px #0003)}.pop{animation:pop .24s ease-out}@keyframes pop{from{opacity:0;translate:0 8px}}.map{position:relative;flex:1;min-height:430px;margin:4px 0}.map svg{position:absolute;width:100%;height:100%;inset:0}.node{position:absolute;translate:-50% -50%;padding:4px;width:29%;max-width:128px;display:grid;justify-items:center;gap:1px;font-size:12px;border-radius:17px;background:#082749ed}.node span{font-size:22px;line-height:1.3}.node.ready{border:2px solid #ffdc86;background:linear-gradient(145deg,#285972,#232e52);box-shadow:0 0 18px #ffd47a55;color:#ffebae}.node.done{opacity:1;color:#acffee;border-color:#6dedce}.node.lock{opacity:.77}.node.off{opacity:.3}.node.boss{width:40%;max-width:174px;background:linear-gradient(#762e4d,#301e40);color:#ffe0b1}.hint{font-size:13px;color:#c5e9f7}.center{text-align:center}.compact{padding:10px 12px}.portrait{width:46px;height:46px}.gauge{height:8px;background:#03172e;border-radius:9px;margin-top:4px;overflow:hidden}.gauge i{display:block;height:100%;background:linear-gradient(90deg,#1ac4bb,#a0ffd1);border-radius:10px}.foe .gauge i{background:linear-gradient(90deg,#ff6572,#ffcd88)}.field{position:relative;display:flex;align-items:flex-end;justify-content:space-around;flex:1;min-height:145px}.unit{width:44%;height:100%;position:absolute;bottom:0;display:flex;align-items:center;flex-direction:column;justify-content:end}.unit:first-child{left:1%}.unit:last-child{right:1%}.unit img,.mob{width:100%;max-height:calc(100% - 48px);aspect-ratio:1;animation:bob 3s infinite ease-in-out;object-fit:contain}.mob{clip-path:inset(0 0 6% 0);background:url(assets/mobs.webp);background-size:300% 300%;max-width:min(30vh,42vw);width:auto;height:100%;animation-delay:-1s;filter:drop-shadow(0 4px 5px #0006)}.bar{width:100%;background:#051c38ec;border-radius:11px;padding:6px 9px;font-size:12px;white-space:nowrap}.battle .screen{gap:8px}.intent{font-size:13px;background:#351e36e8;border-color:#ec9c7985}.pips{display:flex;gap:4px}.pips i{width:19px;height:12px;background:#0a142d;border:1px solid #5296bb;border-radius:8px}.pips i.lit{background:#58fadc;box-shadow:0 0 9px #55ffdb9c}.pips i:last-child{border:1px solid #ffc65e}.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.card{--edge:#76e8ef;--deep:#125d7c;position:relative;background:linear-gradient(160deg,var(--deep),#0a203d 77%);padding:6px 4px 7px;border:1px solid var(--edge);border-radius:13px;text-align:center;min-height:124px;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:inset 0 0 0 3px #fff1,0 3px #030f22;gap:2px}.card.A{--edge:#ffaf86;--deep:#974053}.card.C{--edge:#d8a9ff;--deep:#68478e}.card .piece{width:clamp(39px,6.4vh,62px)}.card strong{font-size:14px;color:#ffedbb}.card small{font-weight:500;color:#d9f3ff;font-size:12px;line-height:1.32}.cost{position:absolute;left:5px;top:5px;color:#fff4c2;border-radius:50%;border:1px solid #ffd985;background:#10213e;width:22px;height:22px;line-height:20px}.card.echo{box-shadow:0 0 12px #ffc557,inset 0 0 0 2px #ffe095}.hand{min-height:255px;align-content:start}.last{min-height:25px;color:#d8f6ff;text-align:center;font-size:12px}.action{display:flex;align-items:center;gap:6px}.action .cta{flex:1;min-height:43px;font-size:15px}.energy{background:#123954;border-radius:24px;padding:6px 11px;color:#ffe789;font-weight:bold}.solo{margin:auto 0}.big{width:118px;margin:auto}.list{max-height:56vh;overflow:auto}.list button{width:100%;text-align:left}.list .piece{width:36px}.relic{font-weight:700;color:var(--aqua)}dialog{margin:auto;width:min(92%,490px);background:#0d2948;color:white;border:1px solid #79e0e8;border-radius:20px;padding:18px;max-height:90dvh}dialog::backdrop{background:#011024c9;backdrop-filter:blur(4px)}dialog p{font-size:14px;color:#c9e5f6}.pulse{animation:strike .26s}@keyframes strike{50%{transform:translateX(9px);filter:brightness(1.8)}}.fly{position:absolute;font-weight:1000;font-size:30px;top:25%;color:#fff0a4;text-shadow:0 2px 4px #220819;animation:fly .75s both;pointer-events:none}@keyframes fly{to{translate:0 -42px;opacity:0}}
 @media(max-height:740px){.screen{gap:7px}.tower{min-height:115px}.title{margin:0}.home .box{padding:10px}.battle .screen{gap:5px}.field{min-height:125px}.card{min-height:104px}.hand{min-height:215px}.card .piece{width:33px}.card small{font-size:11px}.box.compact{padding:7px}.last{min-height:17px}.map{min-height:325px}}@media(min-width:580px){.cards.hand{grid-template-columns:repeat(5,1fr);min-height:138px}.field{min-height:220px}.screen{padding-inline:24px}.tools{margin-inline:-24px}.unit img{max-width:240px}.card{min-height:138px}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}
@@ -380,6 +380,11 @@ dialog .stack>.space:first-child{position:sticky;top:-18px;margin:-18px -18px 0;
 .moveBadge{display:inline-block;padding:0 6px;border-radius:999px;font-size:10.5px;font-weight:800;margin-right:5px}
 .moveRow.cur .moveBadge{background:#ffd76a;color:#331e09}
 .moveRow.nxt .moveBadge{background:#21597a;color:#ccf3ff}
+.lethalWarn{color:#ff5b74;text-shadow:0 0 10px #ff2648aa;animation:lethalPulse 1.1s ease-in-out infinite alternate}
+@keyframes lethalPulse{0%{opacity:.78}100%{opacity:1}}
+.cxFilter{display:flex;flex-wrap:wrap;gap:5px}
+.cxFilter button{min-height:28px;padding:3px 9px;font-size:11.5px;border-radius:999px}
+.cxCell.clickable{cursor:pointer}.cxCell.clickable:hover{border-color:var(--gold)!important;filter:brightness(1.1)}
 @media(max-width:365px){.dc-pill{max-width:86px}.cloud-pill{padding:3px 7px;font-size:11px}.rk-row{gap:6px;padding:6px 7px}}
 </style><body><main id="app"><div style="padding:40px 20px;text-align:center;font-size:18px">潮塔回响加载中…<br><small>若长时间停在这里，把本页截图发回。</small></div></main>
 <script>window.addEventListener('error',function(e){var a=document.getElementById('app');if(a&&!a.querySelector('.screen'))a.innerHTML='<div style="padding:40px 20px;font-size:16px;line-height:1.7">游戏启动出错，请截图发回：<br>'+(e.message||'未知错误')+'</div>'})</script><dialog id="panel"></dialog><audio id="music" src="assets/bgm.mp3" preload="none" loop></audio>
@@ -578,7 +583,9 @@ const GLOSS={
 '反伤':['#ffb27a','敌人每次攻击你时受到的反击伤害，多段攻击会多次触发。持续本场战斗。'],
 '力量':['#ff9a8a','所有攻击牌伤害提高，持续本场战斗。多段牌每一段都吃力量加成。'],
 '护盾':['#8fe8ff','抵挡本轮攻击，下一轮清空（有保留效果时除外）。'],
-'中毒':['#a8e07a','你身上的持续伤害：回合结束扣血，层数每回合减 1。净化瓶可清除。'],
+'中毒':['#a8e07a','你身上的持续伤害：回合结束扣血，层数每回合减 1。净化瓶或「盐晶护膜」可清除。'],
+'无视护盾':['#ff9a8a','穿透敌人护盾，直接扣除敌人生命。'],
+'保留':['#8fe8ff','本回合剩余护盾不会在回合结束清空，可带入下一回合。'],
 '能量':['#ffe789','每回合 3 点，打牌消耗。没用完不保留到下回合。'],
 '珍珠':['#ffd9ec','本局货币。撤离或登顶带回全部，战败只保住四分之一。累计带回可解锁初始遗物，也能在战斗中共鸣。'],
 '金币':['#ffe39b','在商船买卡牌、遗物、补给瓶，或移除卡牌。本局结束清零。'],
@@ -591,10 +598,10 @@ const GLOSS={
 '寒狱':['#a8dcff','霜海龙王的机制：每逢第 3 回合少抽一张牌。'],
 '深海压强':['#9ab8ff','利维坦的机制：每轮失去递增的生命，本轮打出复奏可抵消。'],
 '撤离':['#a8ffd8','击败守关者后可选择带全部珍珠撤离，或继续登塔赌登顶。'],
-'安全箱':['#ffd9ec','累计带回的珍珠存放在这里，达到 12/35/70 颗解锁可选初始遗物。'],
+'安全箱':['#ffd9ec','累计带回的珍珠存放在这里，达到 12/35/70/120/200 颗永久解锁五档可选初始遗物，也可花 10 颗珍珠发动神明祈愿。'],
 '温泉':['#a8ffd8','鲸落温泉：休息回复 32% 生命，或锻造升级一张卡牌，二选一。'],
 '沉箱':['#ffdb91','失落的沉箱：直接获得一件遗物。'],
-'商船':['#ffe39b','漂流商船：买卡牌、遗物、补给瓶，或付费移除一张卡牌（越删越贵）。'],
+'商船':['#ffe39b','漂流商船：买卡牌、遗物、补给瓶，每间商船还可花 20 金币刷新一次货架，或付费移除一张卡牌（越删越贵）。'],
 '精英':['#ff9a8a','比普通遭遇强得多，带随机词缀，胜利必掉遗物和更多珍珠。'],
 '守关':['#ff8a7a','每段最后一层的首领。胜利后三选一 Boss 遗物，并可选择撤离。'],
 '补给瓶':['#a8ffd8','一次性道具，最多带 2 瓶。战斗掉落或商船购买，战斗中点按钮使用。'],
@@ -607,7 +614,7 @@ const mark=t=>String(t).replace(kwRe,k=>'<span class="kw" data-k="'+k+'" style="
 function showGloss(k){let g=GLOSS[k];if(g)modal('<span style="color:'+g[0]+'">'+k+'</span>','<p>'+mark(g[1])+'</p>')}
 function modal(title,body){panel.innerHTML='<div class="stack"><div class="space"><h3>'+title+'</h3>'+btn('关闭','closePanel()','mini')+'</div>'+body+'</div>';if(!panel.open)panel.showModal()}
 function closePanel(){panel.close()}
-function help(){modal('航海手册',mark(`<p><b>登顶或撤离</b>　每段七层、共二十一层。选亮起的节点，之后只能走相邻路线。击败守关者后可以撤离，或携带全部珍珠继续。</p><p><b>鲸歌复奏</b>　每回合有 3 能量，抽 5 张。打出的第 4 张牌免费再结算一次，蓄潮跨回合、每战清零。战斗中花一颗本局珍珠可立即蓄满，每场限一次。金边手牌表示下一张会复奏。</p><p><b>隐藏流派 · 三相回潮</b>　本航程击败 3 场精英、获得一件守关遗物。牌组须同时有一张已升级的稀有牌，以及牌名不同的「强化 +」和「灵巧 ✦」各一张（稀有牌可兼任）。下场战斗起，同一回合手动打齐锋、守、术三相，即可花珍珠，把弃牌堆一张仍需能量的已升级非消耗牌取回，回复 1 能量。三相清空后可再组；每战费用从 1 颗逐次递增，跨回合不降价。每回合开始清空未兑三相。</p><p><b>神明祝福</b>　启航时随机一位神明现身（糯玉米、妻管严男猫神或鲸鱼之神），从他的三份赐福里选一份。第 22 层终幕神域坐镇的则是男猫神的妻子「猫神夫人」。</p><p><b>双怪战斗</b>　中后期遭遇可能出现双怪，点击小怪切换目标。先集火一只，奖励也更高。</p><p><b>潮汐与海域</b>　每个节点有潮汐：涨潮战斗开战蓄潮 +1、温泉多回复；退潮战斗敌人攻击 +1 但胜利珍珠 +1、商船打折。霜鲸回廊的敌人开战自带护盾，日蚀之顶每 3 回合有深海压强，复奏可抵消。</p><p><b>角色流派</b>　汐鲸护盾潮汐、星龙侵蚀霜冻、星猫多段复奏、绯语首张抽牌。每位角色有专属普攻、防御与 6 张专属牌，只会出现在自己的奖励池里。</p><p><b>稀有度与补给</b>　卡牌分普通/罕见/稀有，精英与守关掉稀有牌概率更高，久未出稀有会自动提高概率。战斗有概率掉补给瓶（最多带 2 瓶），精英带随机词缀。深渊难度共五阶，逐阶增强。</p><p><b>敌人行动</b>　回合结束弃掉手牌。侵蚀先穿盾扣血，随后层数减 1。护盾抵挡本轮攻击，下一轮清空。减攻只影响本轮，反伤与力量持续本场。消耗牌本场移除。</p><p><b>安全箱</b>　撤离与登顶保留全部珍珠，战败仅保住四分之一。累计带回 12 / 35 / 70 / 120 / 200 颗，永久开放五种可选初始遗物（不消耗珍珠）；也可消耗 10 颗珍珠发动「神明祈愿」，指定下局开局赐福神明。击败守关者后三选一 Boss 遗物（强力但带代价）。</p><small>登录 Discord 后可跨设备同步潮塔云档，独立存表不改动主游戏存档<br>音乐 Aurora · Cal McEachern · CC0</small>`)+'<p><b>查看说明</b>　点带点下划线的彩色词看词条解释；长按卡牌、遗物、节点、敌人或角色看详情。电脑端战斗支持快捷键：数字键 1–8 出牌、空格结束回合、E 键珍珠共鸣。</p>')}
+function help(){modal('航海手册',mark(`<p><b>登顶或撤离</b>　每段七层、共二十一层（深渊Ⅴ通关后可进第 22 层终幕神域挑战三位真神）。选亮起的节点，之后只能走相邻路线。击败守关者后可以撤离，或携带全部珍珠继续。</p><p><b>鲸歌复奏</b>　每回合有 3 能量，抽 5 张。打出的第 4 张牌免费再结算一次，蓄潮跨回合、每战清零。战斗中花一颗本局珍珠可立即蓄满，每场限一次。金边手牌表示下一张会复奏。</p><p><b>每日挑战（高难）</b>　每日挑战统一锁定为深渊Ⅲ高难、全服同一种子，并按日期轮换「1 条变局异象 + 1 条高难增压异象」，登顶额外 +300 分，计入全服每日榜单。</p><p><b>隐藏流派 · 三相回潮</b>　本航程击败 3 场精英、获得一件守关遗物。牌组须同时有一张已升级的稀有牌，以及牌名不同的「强化 +」和「灵巧 ✦」各一张（稀有牌可兼任）。下场战斗起，同一回合手动打齐锋、守、术三相，即可花珍珠，把弃牌堆一张仍需能量的已升级非消耗牌取回，回复 1 能量。三相清空后可再组；每战费用从 1 颗逐次递增，跨回合不降价。每回合开始清空未兑三相。</p><p><b>神明祝福</b>　启航时随机一位神明现身（糯玉米、妻管严男猫神或鲸鱼之神），从他的三份赐福里选一份。第 22 层终幕神域坐镇的则是男猫神的妻子「猫神夫人」。</p><p><b>双怪战斗</b>　中后期遭遇可能出现双怪，点击小怪切换目标。先集火一只，奖励也更高。</p><p><b>潮汐与海域</b>　每个节点有潮汐：涨潮战斗开战蓄潮 +1、温泉多回复；退潮战斗敌人攻击 +1 但胜利珍珠 +1、商船打折。霜鲸回廊的敌人开战自带护盾，日蚀之顶每 3 回合有深海压强，复奏可抵消。</p><p><b>角色流派</b>　汐鲸护盾潮汐、星龙侵蚀霜冻、星猫多段复奏、绯语首张抽牌。每位角色有专属普攻、防御与 6 张专属牌，只会出现在自己的奖励池里。</p><p><b>稀有度、补给与商船</b>　卡牌分普通/罕见/稀有，精英与守关掉稀有牌概率更高，久未出稀有会自动提高概率。战斗有概率掉 10 种战术补给瓶（最多带 2 瓶），商船每间可花 20 金币刷新一次货架。深渊难度共五阶，逐阶增强。</p><p><b>敌人行动</b>　点击或右键敌人可查看完整招式循环表（标出本回合与下回合预告）及首领狂暴/黑化血线。回合结束弃掉手牌。侵蚀先穿盾扣血，随后层数减 1。护盾抵挡本轮攻击，下一轮清空（除非有保留效果）。减攻只影响本轮，反伤与力量持续本场。消耗牌本场移除。</p><p><b>安全箱</b>　撤离与登顶保留全部珍珠，战败仅保住四分之一。累计带回 12 / 35 / 70 / 120 / 200 颗，永久开放五种可选初始遗物（不消耗珍珠）；也可消耗 10 颗珍珠发动「神明祈愿」，指定下局开局赐福神明。击败守关者后从 12 件 Boss 遗物中三选一（强力但带代价）。</p><small>登录 Discord 后可跨设备同步潮塔云档，独立存表不改动主游戏存档<br>音乐 Aurora · Cal McEachern · CC0</small>`)+'<p><b>查看说明</b>　点带点下划线的彩色词看词条解释；点击敌人看完整招式表；长按或右键卡牌、遗物、节点或角色看详情。电脑端战斗支持快捷键：数字键 1–8 出牌、空格结束回合、E 键珍珠共鸣。</p>')}
 function ring(n=550){if(music.paused)return;try{const a=window.snd??=new AudioContext(),o=a.createOscillator(),v=a.createGain();o.frequency.value=n;v.gain.setValueAtTime(.05,a.currentTime);v.gain.exponentialRampToValueAtTime(.001,a.currentTime+.23);o.connect(v).connect(a.destination);o.start();o.stop(a.currentTime+.25)}catch{}}
 function sound(){music.volume=(!home&&g&&g.mode==='battle'&&g.f&&g.f.m>=9)?.08:.18;if(music.paused)music.play().then(()=>{if(typeof syncGodAmbience==='function')syncGodAmbience();render()}).catch(()=>{});else{music.pause();if(typeof syncGodAmbience==='function')syncGodAmbience();render()}}
 const tools=()=>btn(music.paused?'♫ 关':'♫ 开','sound()','mini')+btn('玩法','help()','mini');
@@ -1587,10 +1594,11 @@ function battle(){
  const gk=f.m>=9?godKey(f.m):'';
  const pvBar=previewMode?'<div class="box compact stack" style="border-color:#ff546e88"><div class="space"><small>✦ 真神形态与特效预览（不计存档与成绩）</small><div class="row">'+btn(music.paused?'♫ 开氛围音效':'♫ 关音效','sound()','mini')+btn('‹ 正式游戏',"location.assign('/chaota/')",'mini')+'</div></div><div class="row">'+btn('🔥 糯玉米','openPreviewGod(0)',f.m===9?'on mini fill':'mini fill')+btn('🌙 猫神夫人','openPreviewGod(1)',f.m===10?'on mini fill':'mini fill')+btn('🩸 鲸鱼之神','openPreviewGod(2)',f.m===11?'on mini fill':'mini fill')+'</div><div class="row">'+btn(f.angry?'⇄ 切回一阶段':'⇄ 切换黑化二阶段','togglePreviewPhase()','mini fill')+btn('🎭 切彩蛋对话','cyclePreviewCast()','mini fill')+btn('⚡ 黑化过场','godTransformFx(g.f.m)','teal mini fill')+'</div><div class="row">'+btn('💥 演示技能特效','cast(-1)','mini fill')+btn('🏆 真神战败CG','previewGodCg(g.f.m-9,true)','mini fill')+btn('💀 真神凯旋CG','previewGodCg(g.f.m-9,false)','mini fill')+'</div></div>':'';
  const sayHtml=f.m>=9&&f.say?`<div class="godSay ${gk}${f.angry?' dark':''}"><b>${f.angry?godDarkBadge(f.m):names[f.m]}：</b><span>「${f.say}」</span></div>`:'';
+ const loss=predictedLoss(f),lossHtml=loss>=g.hp?'<b class="lethalWarn">☠ 致命 '+loss+'</b>':loss>0?'<b class="red">'+loss+'</b>':'<b>0</b>';
  return `${pvBar}<div class="box compact intent space"><b>回合 ${f.turn}${g.tide?' · '+tideName[g.tide]:''}</b><span>${f.angry?mark(f.m>=9?'黑化':'狂暴')+' · ':''}${mark(m.txt)}${ms?'<br><small>'+names[f.sub.m]+'：'+mark(ms.txt)+' · 点击小怪切换目标</small>':''}</span></div>${f.affix>=0?'<div class="last">'+mark('精英词缀')+' · '+mark(affixes[f.affix])+'</div>':''}
  ${mechanic(f)?'<div class="last">'+mark(mechanic(f))+'</div>':''}${sayHtml}<div class="field">${godArenaFx(f)}<div class="unit heroUnit ${f.shield?"guarded":""}">${hero(g.hero,0)}${meter(heroes[g.hero][0],g.hp,g.max,f.shield)}</div>
  <div class="unit foe ${f.armor?"guarded":""}" data-long="foe" onclick="showLong('foe')" style="cursor:pointer" title="点击查看完整招式循环">${f.m>=9?(f.angry?'<span class="godBadge '+gk+'">'+godDarkBadge(f.m)+'</span>':'')+'<div class="mob godMob god-'+gk+(f.angry?' enraged':'')+'"><img src="'+godBossArt(f.m,f.angry)+'" alt="'+names[f.m]+'"></div>':'<div class="mob" style="'+sprite(f.m)+'"></div>'}${meter((f.sub?'▼ ':'')+names[f.m],f.hp,f.max,f.armor)}</div>${f.sub?'<div class="unit foe sub" data-long="sub" onclick="swapTarget()"><div class="mob" style="'+sprite(f.sub.m)+'"></div>'+meter(names[f.sub.m],f.sub.hp,f.sub.max,f.sub.armor)+'</div>':''}</div>
- <div class="space hint"><span>${mark([f.thorn?'反伤 '+f.thorn:'',f.power?'力量 '+f.power:'',f.rot?'中毒 '+f.rot:''].filter(Boolean).join(' · ')||heroes[g.hero][2])}</span><span>敌方${mark('侵蚀')} ${f.poison} · 预计掉血 <b>${predictedLoss(f)}</b></span></div>
+ <div class="space hint"><span>${mark([f.thorn?'反伤 '+f.thorn:'',f.power?'力量 '+f.power:'',f.rot?'中毒 '+f.rot:''].filter(Boolean).join(' · ')||heroes[g.hero][2])}</span><span>敌方${mark('侵蚀')} ${f.poison} · 预计掉血 ${lossHtml}</span></div>
  <div class="space box compact"><span class="energy">ϟ ${f.energy} 能量</span><div class="pips">${seq(g.echoNeed).map(i=>'<i class="'+(i<f.charge?'lit':'')+'"></i>').join('')}</div><b>${ready?'下张复奏':'还差'+(g.echoNeed-f.charge)+'张'}</b>${btn((f.used||0)>=(g.blessRes||1)?'已共鸣':has(26)?'✦ 免费共鸣':'◈ 共鸣','surge()','mini',(f.used||0)>=(g.blessRes||1)||(!g.pearl&&!has(26))||ready)}</div>
  ${triadRow(f)}${g.pot.length?'<div class="pots">'+g.pot.map((pi,i)=>btn('🧪 '+pots[pi][0],'usePot('+i+')','',has(22))).join('')+'</div>':''}<div class="last">${f.log}</div>
  <div class="cards hand">${f.hand.map((v,i)=>card(v,'cast('+i+')',true,false,i<8?i+1:0)).join('')}</div>
@@ -1738,7 +1746,9 @@ const ACH=[
 ['slayWhale','弑神 · 沧溟','在第 22 层终幕神域击败深海之神·鲸鱼之神'],
 ['book15','绘本旅人','解锁 15 幅潮塔绘本插画'],
 ['bookGods','神明见证者','集齐绘本神明卷全部插画'],
-['bookAll','暗海全卷','集齐全部 36 幅潮塔绘本插画']];
+['bookAll','暗海全卷','集齐全部 36 幅潮塔绘本插画'],
+['dailyWin','逆潮破局','完成高难每日挑战（深渊Ⅲ）并登顶'],
+['bossRelic8','禁忌收藏','累计点亮 8 件不同 Boss 遗物']];
 function confetti(n){let cols=['#ffd76a','#7fd4ff','#ff9ad5','#a8ffd8','#c99aff'];
  for(let i=0;i<(n||36);i++){let e=document.createElement('i');e.className='pt coin';e.textContent='●';
   e.style.left=Math.random()*100+'%';e.style.top='-20px';e.style.position='fixed';e.style.zIndex=99;
@@ -1770,6 +1780,7 @@ function checkAch(reason){
   if(g.deck.length>=30)unlock('bigDeck');
   if(g.rel.length<=1)unlock('noRelic');
   if(g.blessGod===0&&(g.hard||0)>=3)unlock('cornAbyss');
+  if(g.daily)unlock('dailyWin');
   if(g.godSlain===0)unlock('slayCorn');
   if(g.godSlain===1)unlock('slayCat');
   if(g.godSlain===2)unlock('slayWhale');
@@ -1778,6 +1789,7 @@ function checkAch(reason){
  else if(reason==='战败')meta.winStreak=0;
  if(collectibleCards().every(v=>meta.seen.c.includes(v)))unlock('allCards');
  if(meta.seen.r.length>=relics.length)unlock('allRelics');
+ if(meta.seen.r.filter(i=>i>=16).length>=8)unlock('bossRelic8');
  if(seq(9).every(i=>meta.seen.f.includes(i)))unlock('allFoes');
  if(g.echoes>=60)unlock('echo60');
  if(g.echoes>=40)unlock('echo40');
@@ -1789,6 +1801,10 @@ function checkAch(reason){
  if(g.score>=3800)unlock('rankS');
  checkBookAch();
 }
+let cxCardFilter=0,cxRelFilter=0;
+function cardOwner(id){if(id>=4&&id<=7)return id-4;if(id>=60&&id<=67)return Math.floor((id-60)/2);if(id===69)return 2;if(id>=36&&id<60&&id!==50)return Math.floor((id-36)/6);return -1}
+function setCxCardFilter(f){cxCardFilter=f;codex(1)}
+function setCxRelFilter(f){cxRelFilter=f;codex(2)}
 function codex(tab){
  tab=tab||0;
  let cardIds=collectibleCards();
@@ -1798,12 +1814,18 @@ function codex(tab){
  if(tab===0){body=prog('成就',meta.ach.length,ACH.length)+'<div class="cxGrid">'
   +ACH.map(a=>{let on=meta.ach.includes(a[0]);
    return '<div class="cxCell '+(on?'gold':'locked')+'"><b>'+(on?'🏆':'🔒')+' '+a[1]+'</b><small>'+a[2]+'</small></div>'}).join('')+'</div>'}
- else if(tab===1){body=prog('卡牌图鉴',cardIds.filter(id=>meta.seen.c.includes(id)).length,cardIds.length)+'<div class="cxGrid">'
-  +cardIds.map(id=>{let on=meta.seen.c.includes(id),c=spec(id);
-   return '<div class="cxCell '+(on?'':'locked')+'" style="border-color:'+(['#3d5878','#7fb2ff','#ffd76a'][c.rar])+'">'+(on?skillInk(id):'<i aria-hidden="true" class="inkUnknown">◇</i>')+'<b>'+(on?c.name:'？？？')+'</b><small>'+(on?c.cost+' 费 · '+['普通','罕见','稀有'][c.rar]:'尚未遇见')+'</small></div>'}).join('')+'</div>'}
- else if(tab===2){body=prog('遗物图鉴',meta.seen.r.length,relics.length)+'<div class="cxGrid">'
-  +relics.map((r,i)=>{let on=meta.seen.r.includes(i);
-   return '<div class="cxCell '+(on?'gold':'locked')+'">'+icon(relicIcon(i))+'<b>'+(on?r[0]:'？？？')+'</b><small>'+(on?r[2]:'尚未遇见')+'</small></div>'}).join('')+'</div>'}
+ else if(tab===1){
+  const shown=cardIds.filter(id=>cxCardFilter===0?true:cxCardFilter===1?cardOwner(id)===-1:cxCardFilter===6?!meta.seen.c.includes(id):cardOwner(id)===cxCardFilter-2);
+  const fbar='<div class="cxFilter">'+['全部','中立','汐鲸','星龙','星猫','绯语','未解锁'].map((lb,i)=>btn(lb,'setCxCardFilter('+i+')',cxCardFilter===i?'on':'mini')).join('')+'</div>';
+  body=prog('卡牌图鉴',cardIds.filter(id=>meta.seen.c.includes(id)).length,cardIds.length)+fbar+'<div class="cxGrid">'
+   +(shown.map(id=>{let on=meta.seen.c.includes(id),c=spec(id);
+    return '<div class="cxCell '+(on?'clickable':'locked')+'" '+(on?'onclick="showLong(\'card:'+id+'\')"':'')+' style="border-color:'+(['#3d5878','#7fb2ff','#ffd76a'][c.rar])+'">'+(on?skillInk(id):'<i aria-hidden="true" class="inkUnknown">◇</i>')+'<b>'+(on?c.name:'？？？')+'</b><small>'+(on?c.cost+' 费 · '+['普通','罕见','稀有'][c.rar]:'尚未遇见')+'</small></div>'}).join('')||'<div class="bookEmpty"><span>该分类已全部点亮！</span></div>')+'</div>'}
+ else if(tab===2){
+  const rIdx=seq(relics.length).filter(i=>cxRelFilter===0?true:cxRelFilter===1?i<16:i>=16);
+  const fbar='<div class="cxFilter">'+['全部 ('+relics.length+')','普通 (16)','Boss 遗物 ('+(relics.length-16)+')'].map((lb,i)=>btn(lb,'setCxRelFilter('+i+')',cxRelFilter===i?'on':'mini')).join('')+'</div>';
+  body=prog('遗物图鉴',meta.seen.r.length,relics.length)+fbar+'<div class="cxGrid">'
+   +rIdx.map(i=>{let r=relics[i],on=meta.seen.r.includes(i);
+    return '<div class="cxCell '+(on?'gold':'locked')+'">'+icon(relicIcon(i))+'<b>'+(on?r[0]:'？？？')+'</b><small>'+(on?r[2]:'尚未遇见')+'</small></div>'}).join('')+'</div>'}
  else if(tab===3){body=prog('敌人图鉴',meta.seen.f.length,names.length)+'<div class="cxGrid">'
   +names.map((n,i)=>{let on=meta.seen.f.includes(i);
    const art=i>=9?(on?'<div class="mob godMob god-'+godKey(i)+' enraged"><img src="'+godBossArt(i,true)+'" alt=""></div>':'<div class="cxGodLock" aria-hidden="true">🔒</div>'):'<div class="mob" style="'+sprite(i)+'"></div>';
@@ -2020,7 +2042,7 @@ async function buildShareCard(){
  ctx.fillStyle=pal[2];ctx.font='700 18px system-ui,"Microsoft Yahei",sans-serif';
  ctx.fillText('鲸 渊　·　潮 塔 回 响',52,68);
  const resTxt=(g.result==='登顶'&&g.godSlain!=null)?('✦ 弑神 · '+names[9+g.godSlain]):({登顶:'♛ 潮塔登顶',撤离:'⚓ 平安返航',战败:'🌊 沉入深海'}[g.result]||'航程战报');
- const diffTxt=(g.hard?'深渊'+['','Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ'][g.hard]:'普通难度')+(g.daily?' · 每日挑战':'');
+ const diffTxt=(g.hard?'深渊'+['','Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ'][g.hard]:'普通难度')+(g.daily?(Array.isArray(g.dailyMod)?' · 每日：'+DAILY_BOONS[g.dailyMod[0]][0]+' / '+DAILY_CURSES[g.dailyMod[1]][0]:' · 每日挑战'):'');
  // Result pill
  ctx.font='800 20px system-ui,"Microsoft Yahei",sans-serif';
  const pillW=ctx.measureText(resTxt).width+34;
@@ -2528,9 +2550,16 @@ function godTransformFx(m){
   }
  });
 }
-function cast(i){
+function cast(i,force){
  if(busy||g.mode!=='battle')return;
  const f=g.f,enemy=i<0,cardEl=document.querySelectorAll('.hand button')[i],x=enemy?{}:spec(f.hand[i]).x;
+ if(enemy&&!force&&!previewMode){
+  const loss=predictedLoss(f),canPlay=f.hand.some(id=>{let c=spec(id);return !c.x.curse&&c.cost<=f.energy});
+  if(loss>=g.hp&&canPlay){
+   modal('☠ 致命预警','<p>本回合预计受到 <b class="red">'+loss+'</b> 点伤害，将导致直接战败（当前生命 <b>'+g.hp+'</b>）！</p><p>手牌中仍有可打出的卡牌，确定现在结束回合吗？</p>'+btn('返回继续出牌','closePanel()','cta')+btn('确认结束回合','closePanel();cast(-1,true)','mini'));
+   return;
+  }
+ }
  if(!enemy&&(!cardEl||cardEl.disabled))return;
  const multi=!enemy&&f.charge===g.echoNeed-1,attack=enemy?intent().d>0:!!(x.d||x.p||x.w),guard=enemy?intent().b>0:!!(x.b||x.heal);
  const godBoss=enemy&&f.m>=9,godDark=godBoss&&f.angry;

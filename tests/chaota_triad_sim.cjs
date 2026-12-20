@@ -44,12 +44,12 @@ function simulate(N){
      let i=preferred.find(i=>{let f=stories[g.event].opts[i][1];return !f||f()});eventPick(i);continue}
     if(g.mode==='fire'||g.mode==='eventUp'){
      const idx=rank(g.deck,id=>id<100&&id!==50?Math.max(val(id+100),val(id+200))-val(id):-Infinity);
-     if(g.mode==='fire'&&(idx<0||g.hp<g.max*.73)){heal(Math.ceil(g.max*(has(15)?.47:.32))+(g.tide===1?8:0)+(g.blessSpa||0));next();continue}
-     if(idx<0)throw Error('no legal upgrade');let id=g.deck[idx];pickUp(idx,val(id+200)>val(id+100)?200:100);continue}
+     if(g.mode==='fire'&&!has(23)&&(idx<0||g.hp<g.max*.73)){heal(Math.ceil(g.max*(has(15)?.47:.32))+(g.tide===1?8:0)+(g.blessSpa||0));next();continue}
+     if(idx<0){if(g.mode==='fire'){next();continue}throw Error('no legal upgrade')}let id=g.deck[idx];pickUp(idx,val(id+200)>val(id+100)?200:100);continue}
     if(g.mode==='shop'){if(g.loot>=0&&g.gold>=shopPrice(75))buy(3);
      const i=rank(g.offer,id=>id!=null&&cardPrice(id)<=g.gold?val(id):-Infinity);if(i>=0&&val(g.offer[i])>13&&g.deck.length<18)buy(i);next();continue}
     if(g.mode==='box'){boxOpen();continue}
-    if(g.mode==='bossRelic'){pickBoss(rank(g.bossOffer,i=>[4,6,5,0,3,2][i-16]));continue}
+    if(g.mode==='bossRelic'){pickBoss(rank(g.bossOffer,i=>([4,6,5,0,3,2,5,4,5,3,4,3][i-16]??2)));continue}
     if(g.mode==='port'){next();continue}
     if(g.mode==='godGate'){finish('登顶');continue}throw Error(g.mode)
    }

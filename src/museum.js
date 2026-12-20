@@ -16,11 +16,11 @@ const Museum=(()=>{
  const symbol=r=>marks[r]?'<svg viewBox="0 0 20 20" aria-hidden="true" class="mu-grade-mark" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">'+marks[r]+'</svg>':'';
  const key=()=>mode==='case'?'case':filter;
  const stash=()=>Array.isArray(current?.stash)?current.stash:[];
- const owned=id=>stash().filter(it=>it.id===id);
+ const owned=id=>id===QueenEdition.id?[QueenEdition.owned()].filter(Boolean):stash().filter(it=>it.id===id);
  const history=id=>!!current?.discovered?.includes(id)||owned(id).length>0;
- const caption=(it,def)=>def.name;
- const group=def=>ids[def.id]?'event':def.rarity;
- const stamp=def=>ids[def.id]||names[def.rarity]||'藏品';
+const caption=(it,def)=>QueenEdition.is(it)?QueenEdition.numberName(it):def.name;
+const group=def=>def.limitedEdition?'limited':ids[def.id]?'event':def.rarity;
+const stamp=def=>def.limitedEdition?'限量编号':ids[def.id]||names[def.rarity]||'藏品';
  const label=(def,it,extra='')=>it?(it.exhibited?'展在柜中':'已拥有'):history(def.id)?'已收录 · 未持有':'未收录';
  function remember(){
   const el=$('muScroll'),root=$('museumScreen');
@@ -33,7 +33,7 @@ const Museum=(()=>{
  }
  const tier=def=>esc(group(def));
  const chip=def=>{
-  const extra=ids[def.id];
+const extra=def.limitedEdition||ids[def.id];
   if(marks[def.rarity])return '<span class="mu-chip '+esc(def.rarity)+'">'+symbol(def.rarity)+names[def.rarity]+'</span>'+
    (extra?'<span class="mu-chip '+tier(def)+'">'+esc(stamp(def))+'</span>':'');
   return '<span class="mu-chip '+tier(def)+'">'+esc(stamp(def))+'</span>';
@@ -46,20 +46,28 @@ const Museum=(()=>{
   return '<button class="mu-card tier-'+tier(def)+' grade-'+esc(def.rarity)+(found?'':' unfound')+'" type="button" data-mu="item" data-key="'+k+'" data-item="'+esc(def.id)+'" data-rarity="'+esc(def.rarity)+'" aria-label="'+esc((hidden?'未收录的极秘藏品':caption(it,def))+'，'+(names[def.rarity]||'藏品')+'，'+status)+'">'+
    '<span class="mu-meta">'+chip(def)+'<span class="mu-status '+(it?'owned':'')+'">'+esc(status)+'</span></span>'+
    '<span class="mu-art">'+bridge.art(it||def,hidden?'locked':'museum')+'</span>'+
-   '<b>'+esc(hidden?'？？？极秘藏品':caption(it,def))+'</b><span class="mu-money">'+money(it?.value??def.value)+' 金币</span></button>';
+'<b>'+esc(hidden?'？？？极秘藏品':def.name)+'</b>'+QueenEdition.serialBadge(it)+'<span class="mu-money">'+money(it?.value??def.value)+' 金币</span></button>';
+}
+function feature(def){
+const it=owned(def.id)[0],k=entry(def,it);
+return '<button type="button" class="mu-feature" data-rarity="'+esc(def.rarity)+'" data-mu="item" data-key="'+k+'" data-item="'+def.id+'" aria-label="'+esc(caption(it,def)+'，'+label(def,it))+'">'+
+'<span class="mu-place">'+bridge.art(it||def,'museum')+'</span>'+
+'<span class="mu-copy">'+chip(def)+' <span class="mu-status '+(it?'owned':'')+'">'+label(def,it)+'</span><b>'+esc(def.name)+'</b>'+
+'<p><strong>10,000</strong> 金币</p><p>'+ (it?QueenEdition.serialBadge(it):'发行编号 01 至 10')+'</p></span><span class="mu-arrow" aria-hidden="true">›</span></button>';
  }
  function catalog(){
-  const rank=x=>marks[x.rarity]?1:ids[x.id]?2:3;
-  const defs=[...LOOT_ITEMS].sort((a,b)=>rank(a)-rank(b)||(RARITY_ORDER[b.rarity]||0)-(RARITY_ORDER[a.rarity]||0)||b.value-a.value);
-  const matching=defs.filter(d=>filter==='event'?!!ids[d.id]:filter==='owned'?owned(d.id).length>0:marks[filter]?d.rarity===filter:true);
-  const list=matching;
-  const title={all:'藏品图鉴',event:'活动与兑换',owned:'现在拥有',prismatic:'幻彩藏品',mythic:'大红藏品',legend:'大金藏品'}[filter];
+const rank=x=>x.limitedEdition?0:marks[x.rarity]?1:ids[x.id]?2:3;
+  const defs=[LOOT_BY_ID.tide_queen_memento,...LOOT_ITEMS].sort((a,b)=>rank(a)-rank(b)||(RARITY_ORDER[b.rarity]||0)-(RARITY_ORDER[a.rarity]||0)||b.value-a.value);
+const matching=defs.filter(d=>filter==='limited'?d.limitedEdition:filter==='event'?!!ids[d.id]:filter==='owned'?owned(d.id).length>0:marks[filter]?d.rarity===filter:true);
+const front=LOOT_BY_ID[QueenEdition.id],lead=filter==='all'&&front?feature(front):'';
+const list=matching.filter(d=>!lead||d.id!==front.id);
+const title={all:'藏品图鉴',limited:'限量发行',event:'活动与兑换',owned:'现在拥有',prismatic:'幻彩藏品',mythic:'大红藏品',legend:'大金藏品'}[filter];
   const gradeNav=filter==='all'||marks[filter]?gradeStrip():'';
   const head='<div class="mu-section-title"><h2>'+title+'</h2><small>'+matching.length+' 种 · 点图看详情</small></div>';
   if(!matching.length)return head+'<div class="mu-emptiness"><mark>◇</mark><h2>'+ (filter==='owned'?'这里还没有实物':'此分类暂时空着') +'</h2><p>成功带出的藏品会在这里出现。</p><button type="button" class="mu-secondary" data-mu="filter" data-filter="all">查看全部藏品</button></div>';
-  return gradeNav+head+'<div class="mu-grid">'+list.map(d=>{
+return gradeNav+lead+head+'<div class="mu-grid">'+list.map(d=>{
    const copies=owned(d.id);
-   return card(d,copies[0]);
+return filter==='owned'&&d.limitedEdition?copies.map(it=>card(d,it)).join(''):card(d,copies[0]);
   }).join('')+'</div>';
  }
  let roomBuying=false;
@@ -114,13 +122,13 @@ const Museum=(()=>{
  function draw(){
   const pane=$('muContent');if(!pane||!current)return;
   shown.clear();
-  $('muArchiveCount').textContent=LOOT_ITEMS.filter(x=>history(x.id)).length+'/'+LOOT_ITEMS.length;
+  $('muArchiveCount').textContent=(LOOT_ITEMS.filter(x=>history(x.id)).length+Number(!!QueenEdition.owned()))+'/'+(LOOT_ITEMS.length+1);
   $('muCaseCount').textContent=RoomSlots.resolve(current).filter(Boolean).length+'/'+RoomSlots.count(current);
   for(const b of $('muModes').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
   for(const b of $('muFilters').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.filter===filter));
   $('muFilters').hidden=mode==='case';
   $('museumScreen').dataset.roomMode=mode;
-  pane.innerHTML=mode==='case'?RoomView.view(current,bridge):catalog();
+  pane.innerHTML=mode==='case'?RoomView.view(current,bridge)+(QueenEdition.owned()?feature(LOOT_BY_ID[QueenEdition.id]):''):catalog();
   if(mode==='case')RoomView.attach();
   $('muScroll').scrollTop=scrolls.get(key())||0;
  }
@@ -137,17 +145,19 @@ const Museum=(()=>{
   const it=copies.find(x=>x.uid===detail.uid)||copies[0];
   detail.uid=it?.uid;
   const hidden=def.id==='open_weights'&&!history(def.id);
+const info=def.limitedEdition?'<p class="mu-edition">'+(it?QueenEdition.serialBadge(it):'<b>发行编号 01 至 10</b><br>当前未持有')+'<br>成功撤离后在收藏室专柜展出。</p>':'';
   const opt=copies.length>1?'<label class="mu-note" for="muCopy">选择实物</label><select id="muCopy" aria-label="选择实物">'+copies.map((x,i)=>'<option value="'+i+'" '+(x===it?'selected':'')+'>'+esc(caption(x,def)+(x.exhibited?' · 展柜':' · 仓库')+(x.edition?'':' '+(i+1)))+'</option>').join('')+'</select>':'';
   const change=Number.isInteger(detail.slot)?'<button type="button" class="mu-secondary" data-mu="room-swap">换一件</button>':'';
-  const action=it?'<button type="button" class="mu-primary" data-mu="exhibit">'+(it.exhibited?'取回仓库':'摆进展柜')+'</button>':'<p class="mu-note">尚无可上架的实物。</p>';
+  const action=def.limitedEdition?'':it?'<button type="button" class="mu-primary" data-mu="exhibit">'+(it.exhibited?'取回仓库':'摆进展柜')+'</button>':'<p class="mu-note">尚无可上架的实物。</p>';
   const fx= MuseumFX.names[def.id];
   const fxButton=fx?'<button type="button" class="mf-replay" data-mu="replay" title="重看藏品特效">重看 · '+fx+'</button>':'';
   $('muDetail').dataset.rarity=def.rarity;
   $('muDetailBody').innerHTML='<div class="mu-detail-image'+(fx?' mf-vivid':'')+'">'+MuseumFX.art(bridge.art(it||def,hidden?'locked':'large'),def.id)+'</div><div><div>'+chip(def)+' <span class="mu-status '+(it?'owned':'')+'">'+label(def,it)+'</span></div>'+
-   '<h2 id="muDetailTitle">'+esc(hidden?'？？？极秘藏品':caption(it,def))+'</h2>'+(ids[def.id]?'<span class="mu-actual">实际稀有度：'+names[def.rarity]+'</span>':'')+'<span class="mu-money">'+money(it?.value??def.value)+' 金币</span>'+
-   '<p class="mu-desc">'+esc(hidden?'成功带出后查看详情。':def.desc.replace(/^【[^】]*】\s*/,''))+'</p>'+
+   '<h2 id="muDetailTitle">'+esc(hidden?'？？？极秘藏品':caption(it,def))+'</h2>'+(def.limitedEdition||ids[def.id]?'<span class="mu-actual">实际稀有度：'+names[def.rarity]+'</span>':'')+'<span class="mu-money">'+money(it?.value??def.value)+' 金币</span>'+
+   '<p class="mu-desc">'+esc(hidden?'成功带出后查看详情。':def.desc.replace(/^【[^】]*】\s*/,''))+'</p>'+info+
    (lore(def)?'<p class="mu-desc">'+esc(lore(def))+'</p>':'')+'<div class="mu-actions">'+opt+action+change+fxButton+'</div><p id="muNotice" class="mu-alert" role="status"></p></div>';
   MuseumFX.show($('muDetail'),def.id);
+if(def.limitedEdition)QueenEdition.replay($('muDetail'));
   $('muCopy')?.addEventListener('change',e=>{detail.uid=copies[Number(e.target.value)]?.uid;describe();$('muCopy')?.focus();});
  }
  async function command(event){
@@ -251,4 +261,3 @@ const Museum=(()=>{
  }
  return {show,hide};
 })();
-

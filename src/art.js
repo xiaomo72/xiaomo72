@@ -1632,12 +1632,14 @@ const Art = (() => {
     const bob = Math.sin(time * 9 + e.seed) * 2.2;
 
     // 软阴影
+if(CourtArt.bar(e)===undefined){
     ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
     ctx.beginPath();
     ctx.ellipse(0, e.radius * 0.85, e.radius * 0.9, e.radius * 0.38, 0, 0, Math.PI * 2);
     ctx.fill();
 
     // 冰霜减速视觉环（被霜鲸极寒喷射器命中时）
+}
     if (e.slowTimer > 0) {
       ctx.save();
       ctx.strokeStyle = '#7dd3fc';
@@ -1651,7 +1653,7 @@ const Art = (() => {
     }
 
     // Boss 二阶段狂暴猩红光环
-    if (e.isBoss && e.enraged) {
+if (e.isBoss && e.enraged && e.typeId!=='tide_queen') {
       ctx.save();
       ctx.strokeStyle = 'rgba(239, 68, 68, 0.72)';
       ctx.lineWidth = 4;
@@ -1675,11 +1677,11 @@ const Art = (() => {
     }
 
     ctx.save();
-    ctx.translate(0, bob);
+ctx.translate(0, CourtArt.bar(e)!==undefined?0:bob);
     ctx.strokeStyle = '#182442';
     ctx.lineWidth = e.isBoss ? 3.6 : 2.6;
-
-    if(e.typeId==='corn')CornArt.render(ctx,e,time);
+if(e.typeId.startsWith('tide_')){if(!CourtArt.actor(ctx,e,time))DeepTide.draw(ctx,e,time);}
+else if(e.typeId==='corn')CornArt.render(ctx,e,time);
     else if(e.typeId==='catgod')Diva.catGod(ctx,e,time);
     else if (['eel','jelly','ray'].includes(e.typeId)) {
       const def=ENEMY_TYPES[e.typeId], flash=e.hitFlash>0;
@@ -2060,10 +2062,10 @@ const Art = (() => {
     }
 
     // 血条（受伤或 Boss/精英 时显示）
-    if (!e.ambient && !e.cast?.air && (e.hp < e.maxHp || e.isBoss || e.isElite)) {
+    if (!(e.typeId==='tide_queen'&&e.tideAwake&&!document.getElementById('courtFocusHUD')?.hidden) && !e.ambient && !e.cast?.air && (e.hp < e.maxHp || e.isBoss || e.isElite)) {
       const bw = e.isBoss ? 84 : e.isElite ? 56 : 38;
       const bh = e.isBoss ? 8 : 5.5;
-      const by = e.typeId==='corn'?-46:-e.radius-16;
+const by=e.typeId.startsWith('tide_')?(CourtArt.bar(e)??DeepTide.barY(e)):e.typeId==='corn'?-46:-e.radius-16;
       ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
       roundRect(ctx, -bw / 2 - 1.5, by - 1.5, bw + 3, bh + 3, 4);
       ctx.fill();

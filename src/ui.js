@@ -346,6 +346,7 @@ const App = (() => {
       cloudSyncTimer=setTimeout(retryDirtyCloud,650);
     }
     paintSyncLine();
+    if(window===window.top)void CourtAccount.retry();
     return result;
   }
   async function retryDirtyCloud(){
@@ -577,9 +578,11 @@ const App = (() => {
 
   // ==================== 大厅渲染 ====================
   function renderLobby() {
+    if(window===window.top)void CourtAccount.refresh();
     guardGear(save);
     $('lobbyView').classList.remove('hidden');
     $('raidView').classList.add('hidden');
+    if($('courtQuickSettings')&&!$('courtQuickSettings').hidden)courtControls(false);
     $('resultModal').classList.add('hidden');
     $('bagModal').classList.add('hidden');
 
@@ -681,6 +684,7 @@ const App = (() => {
       const stacks=[['lamp','夜光鱼灯'],['flare','探潮灯']];
       panel.insertAdjacentHTML?.('afterbegin',`<details class="eclipse-weapon"><summary>深海日蚀补给 · 不可售</summary><ul>${stacks.map(([id,name])=>`<li>${name} ×${Number(save.eclipseSupplies[id])||0}</li>`).join('')}</ul><button type="button" class="btn btn-sm" onclick="App.redeemEclipseLamp()" ${(save.eclipseSupplies.lamp||0)<3?'disabled':''}>3 盏夜光鱼灯换 1 枚探潮灯</button><p>探潮灯持续 6 秒，只显示附近未开箱中最高估值物品的品阶色，不透墙。</p></details>`);
     }
+    if(activeTab==='deploy'){const img=$('tideSigil');if(img)CourtArt.portraitInto(img,'queen');}
     refreshEclipse();
   }
 
@@ -690,7 +694,7 @@ const App = (() => {
   let hostPlainPassword = '';
   let pendingPassRoomId = '';
   let pendingUrlJoinRoom = '';
-
+const warningsOn=()=>save.warnings===true;
   function warningOptions(){
     const on=save.warnings===true;
     const pct=Math.round(WARNING_DROP_RATE*100);
@@ -1144,6 +1148,10 @@ const App = (() => {
     const netSt = typeof Net !== 'undefined' ? Net.getStatus() : { inRoom: false, peers: [] };
     const cobCount = save.stash.filter(i=>!i.exhibited&&i.id==='corn_cob').length;
     panel.innerHTML = `
+<button type="button" id="royalBanner" onclick="PearlEcho.deck()">
+ <span class="tideSeal"><img id="tideSigil" alt="" draggable="false"></span>
+ <span class="royalTitle"><small>深海远征　·　超难</small><b>珊瑚王廷</b></span>
+ <span class="royalEnter">前往王廷 <b>›</b></span></button>
       <div class="deploy-bar tide-launch">
         <div>
           <div class="tide-summary">
@@ -1227,6 +1235,8 @@ const App = (() => {
     shell_stub:'<svg viewBox="0 0 80 80"><rect width="80" height="80" rx="16" fill="#173951"/><path d="m14 34 47-13 7 25-47 13z" fill="#efcf8b" stroke="#f9ece0" stroke-width="3"/><path d="m51 24 7 25m-33-9 18-5m-16 12 15-4" stroke="#836456" stroke-width="3" stroke-dasharray="3 2"/></svg>'
   });
   function lootPicture(item,mode='thumb') {
+if(isDusk(item))return CourtAdornment.picture(mode);
+if(QueenEdition.is(item))return QueenEdition.picture(item,mode);
     const cell=artCells.get(item.id), legacy=Object.hasOwn(legacyMaterialArt,item.id)?legacyMaterialArt[item.id]:null, def=LOOT_BY_ID[item.id];
     if(!cell&&!legacy) return '<span>◇</span>';
     const locked=mode==='locked';
@@ -1247,26 +1257,71 @@ const App = (() => {
   function lootStyle(it) {
     return RARITIES[itemRarity(it)] || RARITIES.common;
   }
-
-  function inspectArt(id,value) {
-    if((!artCells.has(id)&&!Object.hasOwn(legacyMaterialArt,id)) || RaidEngine.isRunning()) return;
+const gradeName=(it,r=lootStyle(it))=>isDusk(it)?'女王饰品':QueenEdition.is(it)?'限定红':r.name;
+function inspectArt(id,value,edition=0) {
+if((id!=='songfish'&&id!=='corn_cob'&&id!==QueenEdition.id&&!artCells.has(id)) || RaidEngine.isRunning()) return;
     const def=LOOT_BY_ID[id], rar=itemRarity(def), r=lootStyle(def);
     const dlg=$('artDialog');
     dlg.dataset.rarity=rar;
-    $('artImage').innerHTML=MuseumFX.art(lootPicture(def,'large'),id);
+QueenEdition.stopMotion(dlg);
+const actual=QueenEdition.is(def)?QueenEdition.owned():null;
+const displayed=actual||def;
+    $('artImage').innerHTML=MuseumFX.art(lootPicture(displayed,'large'),id);
     const replay=$('artReplay'),fx=MuseumFX.names[id];
     replay.hidden=!fx;replay.textContent=fx?'重看 · '+fx:'';
     replay.onclick=fx?()=>MuseumFX.show(dlg,id,true):null;
-    $('artGrade').textContent=def.relic ? '🌈 幻彩·鲸渊至宝' : r.name;
+    $('artGrade').textContent=def.relic ? '🌈 幻彩·鲸渊至宝' : gradeName(def,r);
     $('artGrade').className='loot-badge ' + rar;
     $('artGrade').style.background=r.color;
-    $('artValue').textContent='估值 '+formatMoney(value||def.value);
-    $('artName').textContent=def.name;
+    $('artValue').textContent='估值 '+formatMoney(value||displayed.value);
+$('artName').textContent=QueenEdition.numberName(displayed);
     $('artLore').textContent=def.desc;
+dlg.onclose=()=>QueenEdition.stopMotion(dlg);
     dlg.showModal();
+if(QueenEdition.is(def))QueenEdition.replay(dlg);else 
     MuseumFX.show(dlg,id,true);
   }
-
+function isDusk(it){return typeof CourtAdornment!=='undefined'&&CourtAdornment.is(it);}
+const adornmentValue=it=>isDusk(it)?'撤离登记':formatMoney(it.value);
+const wornAdornment=()=>cornEquipped()?CourtAdornment.corn:save.equipped?.accessoryId===CourtAdornment.queen&&CourtAccount.status().charm?CourtAdornment.queen:null;
+function adornmentName(id){return id===CourtAdornment.queen?CourtAdornment.name:id===CourtAdornment.corn?'玉米棒饰品':'未佩戴';}
+function adornmentArt(id){return id===CourtAdornment.queen?CourtAdornment.picture('thumb'):id===CourtAdornment.corn?lootPicture(LOOT_BY_ID.corn_cob,'thumb'):'<span class="adornment-empty" aria-hidden="true">◇</span>';}
+function openAdornments(){
+if(RaidEngine.isRunning()||RaidEngine.isSettling()||DuoQueue.busy())return;
+const d=$('adornmentDialog');if(!d)return;
+renderAdornments();CourtAccount.refresh(true).then(()=>{if(d.open)renderAdornments()});
+if(!d.open)d.showModal();
+}
+function renderAdornments(){
+const worn=wornAdornment(),A=CourtAdornment,cobs=save.stash.filter(i=>i.id==='corn_cob'&&!i.exhibited).length;
+const rows=[
+{id:A.queen,owned:CourtAccount.status().charm,desc:A.effect,need:'从潮冠王匣带出 · 每个账号限一件'},
+{id:A.corn,owned:save.cornCharmOwned,desc:'糯玉米空降命中有 50% 概率免伤并回血。',need:'玉米棒 '+Math.min(cobs,CORN_COST)+' / '+CORN_COST}
+].map(o=>{
+const active=worn===o.id,redeem=!o.owned&&o.id===A.corn&&cobs>=CORN_COST;
+const action=o.owned?"App.wearAdornment('"+o.id+"')":redeem?"App.cornAction('redeem')":'';
+return '<article class="adornment-row'+(active?' active':'')+'">'+adornmentArt(o.id)+
+'<div><b>'+adornmentName(o.id)+'</b><p>'+o.desc+'</p>'+
+(o.owned?'<small>'+(active?'已佩戴':'已拥有')+'</small>':'<small>'+o.need+'</small>')+'</div>'+
+'<button type="button" data-wear="'+o.id+'" aria-pressed="'+active+'" '+(!action?'disabled':'onclick="'+action+'"')+'>'+(active?'卸下':o.owned?(worn?'换上':'佩戴'):redeem?'兑换并戴上':'未获得')+'</button></article>';
+}).join('');
+$('adornmentRows').innerHTML=rows;const target=$('adornmentFoldRows');if(target){target.innerHTML=rows;$('adornmentFoldName').textContent=adornmentName(worn);}
+$('adornmentStatus').textContent='当前：'+adornmentName(worn);
+$('adornmentLocal').textContent='每次只能佩戴一件饰品，换上时会自动卸下原有饰品。';
+}
+function wearAdornment(id){
+if(RaidEngine.isRunning()||RaidEngine.isSettling()||DuoQueue.busy()||cornRedeeming)return;
+if(id===CourtAdornment.corn){if(save.cornCharmOwned)cornAction('toggle');return;}
+if(id!==CourtAdornment.queen||!CourtAccount.status().charm)return;
+const old=save,worn=wornAdornment()===id?null:id;
+save=CourtAdornment.apply({...save},worn);
+if(!persist()){save=old;return showToast('保存失败，未切换饰品','warn');}
+Net.sendHello(true);SFX.uiClick();renderLobby();
+if($('adornmentDialog')?.open){renderAdornments();$('adornmentRows').querySelector('[data-wear="'+id+'"]')?.focus({preventScroll:true});}
+}
+function duskDrop(it){
+return '<button type="button" class="btn btn-sm btn-pink dusk-drop" aria-label="长按丢弃暮潮回响" onpointerdown="CourtAdornment.beginHold(event,\''+it.uid+'\')" onpointermove="CourtAdornment.moveHold(event)" onpointerup="CourtAdornment.endHold(event)" onpointercancel="CourtAdornment.endHold(event)" onlostpointercapture="CourtAdornment.endHold(event)" oncontextmenu="event.preventDefault()" onclick="CourtAdornment.keyDrop(event,\''+it.uid+'\')">长按丢弃</button>';
+}
   const isMaterial=it=>it.id==='songfish'||it.id==='corn_cob';
   const cornEquipped=()=>CornValley.charmEquipped(save);
   const canCashIn=()=>Cloud.getSession().loggedIn===true;
@@ -1282,8 +1337,9 @@ const App = (() => {
     }else if(save.cornCharmOwned && action==='toggle'){
       save={...save,equipped:{...save.equipped,cornCharm:!cornEquipped()}};
     }else return;
+CourtAdornment.apply(save,save.equipped.cornCharm?CourtAdornment.corn:null);
     if(!persist()){save=old;return showToast('保存失败，未扣除材料','warn')}
-    Net.sendHello(true);SFX.pickup();renderLobby();
+Net.sendHello(true);SFX.pickup();renderLobby();if($('adornmentDialog')?.open){renderAdornments();$('adornmentRows')?.querySelector('[data-wear=corn_charm]')?.focus({preventScroll:true});}
     showToast(action==='redeem'?'已兑换并佩戴玉米棒饰品':cornEquipped()?'已佩戴玉米棒饰品':'已摘下玉米棒饰品','good');
   }
 
@@ -1364,14 +1420,7 @@ const App = (() => {
           <button class="btn btn-sm" onclick="App.sellAllStash()" ${sorted.length?'':'disabled'}>出售未展出物品</button>
         </div></details>
       </div>
-      <details class="stash-accessory"><summary>饰品 · 玉米棒　${owned?(cornEquipped()?'已佩戴':'已拥有'):cobs+' / '+CORN_COST}</summary>
-        <section class="corn-shop">
-          ${lootPicture(LOOT_BY_ID.corn_cob,'thumb')}
-          <div><strong>玉米棒饰品</strong><div>${owned?(cornEquipped()?'已佩戴':'已拥有'):'可用 '+cobs+' / '+CORN_COST+' 根'}</div></div>
-          <button class="btn btn-sm btn-gold" onclick="App.cornAction('${owned?'toggle':'redeem'}')" ${!owned&&cobs<CORN_COST?'disabled':''}>${owned?(cornEquipped()?'摘下':'佩戴'):'兑换并佩戴'}</button>
-          <p>佩戴时，糯玉米空降或坠机命中有 50% 概率免伤并等量回血。挥拍不触发。展柜中的玉米棒不计入兑换。</p>
-        </section>
-      </details>
+<button type="button" class="btn btn-sm" id="stashAdorn" onclick="App.openAdornments()">饰品栏 · ${adornmentName(wornAdornment())}　›</button>
       <div id="stashNoMatches" class="filter-empty" hidden>没找到符合条件的藏品</div>
       ${sorted.length === 0 ? `
         ${tideEmpty('仓库空空，撤离后再来看看吧。')}
@@ -2399,6 +2448,7 @@ const App = (() => {
     $('moreNavBtn').setAttribute('aria-expanded',String(!menu.hidden));
   }
   function setTab(t) {
+    PearlEcho.menu();
     SFX.uiClick();
     activeTab = t;
     toggleMoreNav(false);
@@ -3073,6 +3123,10 @@ const App = (() => {
     if(duo){SFX.unlock();if(checkEntry(save.selectedDifficultyId))DuoQueue.start(CornValley.id,save.selectedDifficultyId||'normal',showToast,cornEquipped());}
     else launchRaid(null,CornValley.id);
   }
+function enterDeepTide(){
+if(Net.getStatus().inRoom)return showToast('珊瑚王廷只支持单人，请先退出房间。','info');
+launchRaid(null,'deep_tide');
+}
   let activeAttempt=null,retryPlan=null;
   const replayKitKeys=['heroId','skinId','weaponId','armorId','backpackId','safeboxId'];
   const readyKitSnapshot=()=>Object.fromEntries(replayKitKeys.map(k=>[k,save.equipped[k]]));
@@ -3104,7 +3158,8 @@ const App = (() => {
   function leaveResult(tab){
     returnLobby();if(tab)setTab(tab);
   }
-  function launchRaid(remoteRaidCfg = null,specialMapId=null,retryDifficulty=null) {
+  let courtStarting=false;
+  async function launchRaid(remoteRaidCfg = null,specialMapId=null,retryDifficulty=null) {
     if(cornRedeeming)return;
     guardGear(save);
     if (DuoQueue.busy() || RaidEngine.isRunning() || RaidEngine.isSettling() || (!remoteRaidCfg && waitingForHost())) return;
@@ -3112,15 +3167,34 @@ const App = (() => {
     if(!remoteRaidCfg&&netSt.inRoom&&!Net.canStart()){showToast('全员准备后才能开始','warn',1800);return;}
     if (!allowGuestEntry()) {if(remoteRaidCfg?.roster) DuoQueue.finish();return;}
     const entryMap=remoteRaidCfg?.mapId||specialMapId||normalMap().id;
-    const entryDifficulty=remoteRaidCfg?.difficultyId||retryDifficulty||save.selectedDifficultyId||'normal';
+    const isCourtDive=entryMap==='deep_tide';
+    if(courtStarting)return;
+    if(isCourtDive&&(remoteRaidCfg||netSt.inRoom)){showToast('王廷只支持单人挑战','warn');return;}
+    if(isCourtDive&&!Cloud.getSession().loggedIn){PearlEcho.menu();openAccount('login');return;}
+    const entryDifficulty=isCourtDive?'extreme':(remoteRaidCfg?.difficultyId||retryDifficulty||save.selectedDifficultyId||'normal');
     if(!cornAdmission(entryMap,!remoteRaidCfg)){if(remoteRaidCfg?.roster)DuoQueue.finish();return;}
     const startedAt=Math.trunc(entryMap===CornValley.id?CornValley.matchStart(remoteRaidCfg?.raidSeed):Date.now());
     if(entryMap===CornValley.id&&!CornValley.at(startedAt).open){
       showToast(CornValley.closedMessage,'info');if(remoteRaidCfg?.roster)DuoQueue.finish();return;
     }
     if (!checkEntry(entryDifficulty,!remoteRaidCfg)) {
+      if(isCourtDive&&!$('echoHome').classList.contains('hidden'))$('courtSaveHint').textContent='当前战备 '+currentReadiness()+' · 需要 10–14 分';
       if (remoteRaidCfg?.roster) DuoQueue.finish();
       return;
+    }
+    if(isCourtDive){
+      const btn=$('deepTideEntryBtn'),onDeck=!$('echoHome').classList.contains('hidden');
+      const attempt=retryPlan;
+      courtStarting=true;btn.disabled=true;btn.textContent='正在下潜…';SFX.unlock();Music.unlock();
+      try{
+        checkLocalBeforeUpload();
+        if(localSyncDirty){clearTimeout(cloudSyncTimer);await uploadLocalSave(true);}
+        if(Cloud.getSession().conflict||Cloud.getSession().syncing)throw Error('请先完成云档同步');
+        await CourtAccount.begin(save.stats.raids);
+        if(Net.getStatus().inRoom||DuoQueue.busy()||RaidEngine.isRunning()||retryPlan!==attempt||
+          (onDeck&&$('echoHome').classList.contains('hidden'))||(!onDeck&&$('resultModal').classList.contains('hidden'))||!checkEntry('extreme',false))return;
+      }catch(e){showToast(e.name==='AbortError'?'王廷连接超时，请重试':e.message,'warn',3800);return}
+      finally{btn.disabled=false;btn.textContent='开始下潜　›';courtStarting=false;}
     }
     const safePurpleV1=remoteRaidCfg?remoteRaidCfg.safePurpleV1===true:netSt.peers.every(p=>p.safePurpleV1===true);
     let roomRaidSeed='';
@@ -3129,11 +3203,21 @@ const App = (() => {
       if(!Net.sendRoomStart({mapId:entryMap,difficultyId:save.selectedDifficultyId||'normal',raidSeed:roomRaidSeed,safePurpleV1}))return;
     }
     SFX.unlock();
+if(isCourtDive)Music.unlock?.();
     SFX.uiClick();
     if ($('renameDialog').open) $('renameDialog').close();
     if ($('settingsDialog')?.open) $('settingsDialog').close();
     $('lobbyView').classList.add('hidden');
     $('raidView').classList.remove('hidden');
+courtControls(isCourtDive);
+$('raidView').classList.toggle('courtComfort',isCourtDive);
+$('courtQuickSettings').open=false;
+$('courtQuickSettings').dataset.exitHint='';
+$('echoPanel').classList.add('hidden');
+$('dashBtn').classList.remove('goldFlash');
+$('cfDetails').hidden=true;$('cfToggle').setAttribute('aria-expanded','false');
+$('courtFocusHUD').hidden=true;
+
     $('resultModal').classList.add('hidden');
     $('helpModal').classList.add('hidden');
     $('lootDrawer').classList.add('hidden');
@@ -3178,7 +3262,7 @@ const App = (() => {
       online: netSt.inRoom,
       safePurpleV1,
       warnings:save.warnings===true,
-      cornCharm:cornEquipped(),
+      cornCharm:cornEquipped(),accessoryId:wornAdornment(),
       weaponId: save.equipped.weaponId,
       armorId: save.equipped.armorId,
       eclipseFlare:!netSt.inRoom&&Cloud.getSession().loggedIn&&(save.eclipseSupplies?.flare||0)>0,
@@ -3208,7 +3292,11 @@ const App = (() => {
       onContainerProgress: updateLootDrawerProgress,
       onRareDrop(item) {
         const rar = itemRarity(item);
-        if (rar === 'prismatic') {
+if (item.courtFirstRed) {
+ showToast('首胜保底 · '+item.name+'，记得带走','mythic',4200);
+} else if (QueenEdition.is(item)) {
+showToast('限定红 · '+QueenEdition.numberName(item)+' · 须成功撤离才登记','mythic',4200);
+} else if (rar === 'prismatic') {
           showToast(`🌈✨ 奇迹降临！摸出幻彩至宝【${item.name}】(${formatMoney(item.value)})！！立刻锁进安全箱！！`, 'prismatic', 6000);
         } else if (rar === 'mythic') {
           showToast(`🔥 欧皇降临！摸出大红【${item.name}】(${formatMoney(item.value)})！快塞安全箱！`, 'mythic', 4400);
@@ -3344,7 +3432,18 @@ const App = (() => {
         ulEl.classList.add('hidden');
       }
     }
-
+if(h.tide?.echo){PearlEcho.present(h.tide.echo);CourtFocusHUD.sync(h.tide.echo);}
+const hint=$('courtExitHint');
+hint.classList.toggle('hidden',!h.tide?.defeated||h.extracting||h.unlocking);
+const tide=$('deepTideHud');
+const ct=$('courtStatus'),mb=$('courtMusicRaid');
+const co=$('courtOrder'),aid=h.tide?.aid;if(co){co.classList.toggle('hidden',!h.tide);if(h.tide)setText(co,(!aid?'':!aid.total?'四角未响应':aid.coming||aid.arrived?'援令 '+aid.total+' · 在途 '+aid.coming+' · 到场 '+aid.arrived:'援军已拦截')+(h.warnings?' · 预警开':' · 预警关'));}
+if(mb)mb.classList.toggle('hidden',!h.tide);
+if(ct){const q=h.tide?.shieldLock>0?'碎盾 · 暂停自然回盾 '+h.tide.shieldLock.toFixed(1)+'s':h.tide?.crown?'王珠潮膜':h.tide?.venom>0?'中毒':'';ct.classList.toggle('hidden',!q);if(q)setText(ct,q);}
+if(tide){
+const b=h.tide?.boss;tide.classList.toggle('hidden',!b);
+if(b){setText($('deepTideHudName'),'潮冠人鱼女王 · '+b.phase);$('deepTideFill').style.width=(Math.max(0,b.hp/b.max)*100).toFixed(2)+'%';}
+}
     const waveEl=$('cornWaveHud');
     if(waveEl){
       waveEl.classList.toggle('hidden',!h.corn);
@@ -3357,7 +3456,7 @@ const App = (() => {
       if (h.inBush) {
         stEl.classList.remove('hidden');
         stEl.classList.toggle('exposed', !h.concealed);
-        setText(stEl, h.concealed ? '🌿 草丛隐匿 · 怪物不可见' : `👁️ 动作暴露 · ${h.bushRevealLeft.toFixed(1)}s`);
+setText(stEl, h.concealed ? (h.tide?'🫧 海草隐匿 · 怪物不可见':'🌿 草丛隐匿 · 怪物不可见') : `👁️ 动作暴露 · ${h.bushRevealLeft.toFixed(1)}s`);
       } else {
         stEl.classList.add('hidden');
       }
@@ -3388,11 +3487,10 @@ const App = (() => {
 
     // 附近有箱子时高亮搜刮按钮
     const interBtn = $('interactBtn');
-    interBtn.classList.toggle('interact', (h.canInteract||h.canWingTouch) && !h.unlocking);
+    interBtn.classList.toggle('interact', (h.canInteract||h.canWingTouch||h.annexTouch||h.wreckTouch) && !h.unlocking);
     interBtn.classList.toggle('unlocking', !!h.unlocking);
     interBtn.style.setProperty('--unlock', (h.unlockRatio * 360) + 'deg');
-    setText($('interactBtnLabel'), h.unlocking ? `${h.unlockLeft}s` : h.locked ? '按住3s' : h.canInteract ? '搜刮!' : h.canWingTouch ? '触碰' : '搜刮');
-
+    setText($('interactBtnLabel'), h.unlocking ? `${h.unlockLeft}s` : h.wreckTouch ? '绞盘' : h.locked ? '按住3s' : h.canInteract ? (h.courtShell?'拾取':'搜刮!') : (h.canWingTouch||h.annexTouch) ? '触碰' : '搜刮');
     setText($('autoAimBtn'), h.autoAim ? '🎯锁敌:开' : '🎯锁敌:关');
 
     if (bagModalOpen) renderBagModal(h);
@@ -3408,7 +3506,7 @@ const App = (() => {
       return;
     }
     drawer.classList.remove('hidden');
-    const def = CONTAINER_TYPES[c.type] || CONTAINER_TYPES.crate;
+const def = (c.courtVault&&CourtVault.meta(c)) || CONTAINER_TYPES[c.type] || CONTAINER_TYPES.crate;
     drawer.style.borderColor = def.accent || '';
     $('lootDrawerTitle').textContent = `${def.badge || '📦'} ${def.name} (${c.items.length})`;
 
@@ -3451,10 +3549,10 @@ const App = (() => {
         <div class="loot-slot-card ${rar}" style="background:${r.bg};border-color:${r.border || r.color};">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:2px;">
             ${lootPicture(it,'slot')}
-            <span class="loot-badge ${rar}" style="background:${r.color};font-size:9px;padding:1px 5px;">${r.name}</span>
+            <span class="loot-badge ${rar}" style="background:${r.color};font-size:9px;padding:1px 5px;">${gradeName(it,r)}</span>
           </div>
-          <strong class="loot-name" style="font-size:10.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${it.name}">${it.name}</strong>
-          <div class="loot-val" style="font-size:10px;font-weight:900;">${formatMoney(it.value)}</div>
+          <strong class="loot-name" style="font-size:10.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${QueenEdition.numberName(it)}">${it.name||""}</strong>${QueenEdition.serialBadge(it)}
+          <div class="loot-val" style="font-size:10px;font-weight:900;">${adornmentValue(it)}</div>
           <div style="display:flex;gap:3px;margin-top:2px;">
             <button class="btn btn-sm btn-primary" style="flex:1;padding:2px 3px;font-size:10px;border-radius:7px;" onclick="RaidEngine.lootItemFromContainer('${c.id}','${it.uid}',false)">拿</button>
             <button class="btn btn-sm btn-gold" style="padding:2px 5px;font-size:10px;border-radius:7px;" title="存入安全箱" onclick="RaidEngine.lootItemFromContainer('${c.id}','${it.uid}',true)">🔒</button>
@@ -3517,10 +3615,10 @@ const App = (() => {
     if (!h) return;
     const wKit = findUsableRepairKit(h.weaponTier || 1);
     const aKit = findUsableRepairKit(h.armorTier || 1);
-    const gear = [h.weaponDurability, h.armorDurability, wKit?.id, aKit?.id].join('/');
+const gear = [h.weaponDurability, h.armorDurability, wKit?.id, aKit?.id,h.accessoryId,h.adornmentSpent].join('/');
     if (gear !== equipmentKey) {
       equipmentKey = gear;
-      $('bagEquipment').innerHTML = `
+$('bagEquipment').innerHTML = `${typeof CourtAdornment!=='undefined'&&h.accessoryId?'<p id="adornmentReadout">饰品 · '+adornmentName(h.accessoryId)+(h.accessoryId===CourtAdornment.queen?(h.adornmentSpent?' · 本局已触发':' · 就绪'):'')+'</p>':''}
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-bottom:10px;">
         <div style="padding:8px 10px;border-radius:12px;border:2px solid var(--ink);background:#f8fafc;">
           <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;">
@@ -3550,7 +3648,7 @@ const App = (() => {
     inventoryKey = key;
     $('bagModalBody').innerHTML = `
       <div class="section-h">
-        <span>🔒 安全箱（${h.safeCount}/${h.safeSlots} · 阵亡绝不掉落 · ${formatMoney(h.safeValue)}）</span>
+        <span>🔒 安全箱（${h.safeCount}/${h.safeSlots} · ${h.safe.some(it=>QueenEdition.is(it)||isDusk(it))?'专属物须撤离':'阵亡绝不掉落'} · ${formatMoney(h.safeValue)}）</span>
       </div>
       ${h.safe.length === 0 ? '<div style="font-size:12px;color:#64748b;padding:8px 0;">还没有放入安全箱的宝贝，快把最贵的大金大红锁进来！</div>' : `
         <div class="item-grid">
@@ -3558,9 +3656,9 @@ const App = (() => {
             const rar = itemRarity(it), r = lootStyle(it);
             return `
               <div class="loot-tile ${rar}" style="background:${r.bg};border-color:${r.border || r.color};">
-                <div style="display:flex;justify-content:space-between;">${lootPicture(it)}<span class="loot-badge ${rar}" style="background:${r.color}">${r.name}</span></div>
-                <strong class="loot-name" style="font-size:12px;">${it.name}</strong>
-                <div class="loot-val" style="font-size:11.5px;font-weight:900;">${formatMoney(it.value)}</div>
+                <div style="display:flex;justify-content:space-between;">${lootPicture(it)}<span class="loot-badge ${rar}" style="background:${r.color}">${gradeName(it,r)}</span></div>
+                <strong class="loot-name" style="font-size:12px;">${it.name||""}</strong>${QueenEdition.serialBadge(it)}
+                <div class="loot-val" style="font-size:11.5px;font-weight:900;">${adornmentValue(it)}</div>
                 <button class="btn btn-sm" onclick="RaidEngine.moveBagSafe('${it.uid}',true)">移回背包</button>
               </div>
             `;
@@ -3577,12 +3675,12 @@ const App = (() => {
             const rar = itemRarity(it), r = lootStyle(it);
             return `
               <div class="loot-tile ${rar}" style="background:${r.bg};border-color:${r.border || r.color};">
-                <div style="display:flex;justify-content:space-between;">${lootPicture(it)}<span class="loot-badge ${rar}" style="background:${r.color}">${r.name}</span></div>
-                <strong class="loot-name" style="font-size:12px;">${it.name}</strong>
-                <div class="loot-val" style="font-size:11.5px;font-weight:900;">${formatMoney(it.value)}</div>
+                <div style="display:flex;justify-content:space-between;">${lootPicture(it)}<span class="loot-badge ${rar}" style="background:${r.color}">${gradeName(it,r)}</span></div>
+                <strong class="loot-name" style="font-size:12px;">${it.name||""}</strong>${QueenEdition.serialBadge(it)}
+                <div class="loot-val" style="font-size:11.5px;font-weight:900;">${adornmentValue(it)}</div>
                 <div style="display:flex;gap:4px;">
                   <button class="btn btn-sm btn-gold" style="flex:1;" onclick="RaidEngine.moveBagSafe('${it.uid}',false)">存入安全箱</button>
-                  <button class="btn btn-sm btn-pink" onclick="RaidEngine.dropItem('${it.uid}',false)">丢弃</button>
+                  ${isDusk(it)?duskDrop(it):`<button class="btn btn-sm btn-pink" onclick="RaidEngine.dropItem('${it.uid}',false)">丢弃</button>`}
                 </div>
               </div>
             `;
@@ -3607,8 +3705,8 @@ const App = (() => {
       const fresh=showFirst&&freshIds.has(it.id)&&!badgeIds.has(it.id);
       if(fresh)badgeIds.add(it.id);
       return `<div class="loot-tile ${rar}" style="background:${r.bg};border-color:${r.border||r.color};">
-        <div class="result-loot-art">${lootPicture(it)}<span class="loot-badge ${rar}" style="background:${r.color}">${r.name}</span></div>
-        <strong class="loot-name">${nameText(it.name)}</strong>
+        <div class="result-loot-art">${lootPicture(it)}<span class="loot-badge ${rar}" style="background:${r.color}">${gradeName(it,r)}</span></div>
+        <strong class="loot-name">${nameText(QueenEdition.numberName(it))}</strong>
         <small>${formatMoney(it.value)}${fresh?' <b class="result-new">首次带回</b>':''}</small>
       </div>`;
       }).join('');
@@ -3618,6 +3716,7 @@ const App = (() => {
     if (hudEditing) closeHudCustomizer(false);
     bagModalOpen = false;
     $('bagModal').classList.add('hidden');
+const court=res.mapDef?.id==='deep_tide';
     if (res.duo) DuoQueue.finish();
     const previous=Honors.earned(save);
     Honors.record(save,res);
@@ -3660,10 +3759,11 @@ const App = (() => {
 
     persist();
 
+    const receipt=court?CourtAccount.finish(res):null;
     const awards=Honors.earned(save).filter(g=>!previous.includes(g));
-    if(awards.some(g=>g.top) && Cloud.getSession().loggedIn){
+    if((receipt||awards.some(g=>g.top)) && Cloud.getSession().loggedIn){
       clearTimeout(cloudSyncTimer);
-      uploadLocalSave().then(announceEntry).catch(()=>showToast('请同步云档以启用全服公告','warn'));
+      uploadLocalSave().then(()=>{if(awards.some(g=>g.top))announceEntry()}).catch(()=>showToast(receipt?'请同步云档后确认王廷奖励':'请同步云档以启用全服公告','warn'));
     }
     // 显示结算弹窗
     const isMillion = res.totalValue >= 1000000;
@@ -3689,11 +3789,13 @@ const App = (() => {
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
         <span class="pill">🗺️ ${res.mapDef.name}</span>
         <span class="pill">${res.warnings?`预警开启 · 爆率 ×${WARNING_DROP_RATE}`:'预警关闭 · 正常爆率'}</span>
-        ${res.diffDef ? `<span class="pill" style="background:${res.diffDef.bg};color:${res.diffDef.color};border-color:${res.diffDef.color};">${res.diffDef.icon} ${res.diffDef.name}难度</span>` : ''}
+        ${res.diffDef ? `<span class="pill" style="background:${res.diffDef.bg};color:${res.diffDef.color};border-color:${res.diffDef.color};">${res.diffDef.icon} ${court?res.diffDef.name:res.diffDef.name+"难度"}</span>` : ''}
         <span class="pill">🎯 击败怪物：${res.kills}</span>
         ${res.duo ? `<span class="pill">${res.duo}</span>` : ''}
         <span class="pill">⏱️ 用时：${res.timeUsed}秒</span>
-        ${res.bossKilled ? '<span class="pill" style="background:#fef2f2;color:#b91c1c;">👑 击破利维坦</span>' : ''}
+        ${res.bossKilled ? '<span class="pill" style="background:#fef2f2;color:#b91c1c;">👑 '+(court?'击败人鱼女王':'击破利维坦')+'</span>' : ''}
+${court?'<span class="pill">破域 '+res.courtCleared+'/4</span>':''}
+${receipt?'<span id="courtReceipt" class="pill" data-run="'+receipt+'">正在确认王廷奖励…</span>':''}
         ${reliefBonus ? `<span class="pill" style="background:#ecfdf5;color:#047857;">🐳 汐鲸低保 +${formatMoney(reliefBonus)}</span>` : ''}
       </div>
 
@@ -3728,8 +3830,20 @@ const App = (() => {
       if (trialWithdrawal || t.expired || t.failed) showTrialGate(t,trialWithdrawal);
     }
   }
+function openQueenEdition(dest){
+if(RaidEngine.isRunning()||RaidEngine.isSettling())return;
 
+returnLobby();PearlEcho.menu();setTab(dest==='stash'?'stash':'museum');
+}
+  function courtControls(on){
+    const box=$('courtQuickSettings'),buttons=$('courtQuickPanel');
+    box.open=false;box.hidden=!on;
+    if(on)box.append(buttons);
+    else if(buttons.parentNode===box)box.after(buttons);
+    $('hudEditRaidBtn').textContent=on?'按键':'🎛️';
+  }
   function returnLobby() {
+    courtControls(false);
     Music.play("harbor");
     SFX.uiClick();
     if (typeof Presence !== 'undefined' && Presence.pulse) Presence.pulse(false);
@@ -3740,6 +3854,8 @@ const App = (() => {
         if (Net.announceHall) Net.announceHall();
       }
     }
+PearlEcho.menu();$('courtQuickSettings').open=false;CourtFocusHUD.sync(null);
+$('raidView').classList.remove('courtComfort','court-focus-on');
     renderLobby();
   }
 
@@ -4266,6 +4382,7 @@ const App = (() => {
       (location.origin==='https://xiaomo72.cc.cd'||location.hostname==='127.0.0.1'))hubReturn.hidden=false;
     bindEclipse();
     Music.init();
+    if(window===window.top)void CourtAccount.retry();
     trial=createGuestTrial();
     bindTrial();
     window.addEventListener('online',retryDirtyCloud);
@@ -4302,11 +4419,19 @@ const App = (() => {
     // 绑定手机开火按钮按住/松开事件
     const fireBtn = $('fireBtn');
     if (fireBtn) {
-      const down = (e) => { e.preventDefault(); SFX.unlock(); RaidEngine.setTouchFire(true); };
-      const up = (e) => { e.preventDefault(); RaidEngine.setTouchFire(false); };
-      fireBtn.addEventListener('touchstart', down, { passive: false });
-      fireBtn.addEventListener('touchend', up);
-      fireBtn.addEventListener('touchcancel', up);
+const down=e=>{
+ if(hudEditing||!RaidEngine.isRunning()||fireBtn.disabled)return;
+ e.preventDefault();SFX.unlock();
+ if(e.type!=='touchstart'||!RaidEngine.courtFireContact(e))RaidEngine.setTouchFire(true);
+};
+const up=e=>{if(e.cancelable)e.preventDefault();if(!RaidEngine.courtFireContact(e))RaidEngine.setTouchFire(false);};
+fireBtn.addEventListener('touchstart',down,{passive:false});
+fireBtn.addEventListener('touchmove',e=>{
+ if(!hudEditing&&RaidEngine.courtFireContact(e)&&e.cancelable)e.preventDefault();
+},{passive:false});
+fireBtn.addEventListener('touchend',up,{passive:false});
+fireBtn.addEventListener('touchcancel',up,{passive:false});
+
       fireBtn.addEventListener('mousedown', down);
       window.addEventListener('mouseup', () => RaidEngine.setTouchFire(false));
     }
@@ -4793,7 +4918,7 @@ const App = (() => {
     setTab,
     toggleMoreNav,filterStashView,selectMap,
     selectDifficulty,
-    setWarnings,
+setWarnings,warningsOn,enterDeepTide,
     pokeMascot,
     focusHeroTab,
     pickRegisterHero,
@@ -4875,6 +5000,7 @@ const App = (() => {
     restoreLocalBackup,importSaveCode,
     returnLobby,
     toggleMute,
+    openQueenEdition,openAdornments,wearAdornment,
     toggleLandscape,
   };
 })();

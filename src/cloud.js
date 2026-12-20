@@ -375,6 +375,22 @@ const Cloud = (() => {
     return true;
   }
 
+  async function court(action,body={}) {
+    const id={...cfg};
+    assertSame(id,false);
+    if(!id.token||id.apiUrl!==DEFAULT_API_URL||location.origin!=='https://xiaomo72.cc.cd')throw Error('请从鲸渊游戏厅登录后进入');
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),9000);
+    try {
+      const response=await fetch('/api/court',{method:'POST',cache:'no-store',redirect:'error',credentials:'omit',
+        headers:{'Content-Type':'application/json',Authorization:'Bearer '+id.token},
+        body:JSON.stringify({...body,action}),signal:controller.signal});
+      const data=await response.json().catch(()=>null);
+      assertSame(id,false);
+      if(!response.ok||data?.ok!==true)throw Object.assign(Error(data?.error||'王廷暂时无法连接'),{status:response.status});
+      return data;
+    } finally{clearTimeout(timer)}
+  }
   function getSession() {
     return {
       apiUrl: cfg.apiUrl,
@@ -389,7 +405,7 @@ const Cloud = (() => {
 
   return {
     DEFAULT_API_URL,
-    getSession,sessionChanged:()=>!isSame(loadCfg()),
+    getSession,court,sessionChanged:()=>!isSame(loadCfg()),
     setApiUrl,
     checkHealth,
     auth,discord,getDiscordProfile,refreshDiscordProfile,allowedDiscordAvatarUrl,

@@ -1,3 +1,4 @@
+import {court} from './court-worker.mjs';
 function displayNickname(nickname,username) {
   const n=typeof nickname==='string' ? nickname.trim().normalize('NFC') : '';
   const valid=n && !/[<>\p{C}\p{Zl}\p{Zp}]/u.test(n) && /[\p{L}\p{N}\p{S}]/u.test(n);
@@ -136,6 +137,10 @@ const schema=[...['CREATE TABLE IF NOT EXISTS fighter_games(\n id TEXT PRIMARY K
 let ready=false,retryAfter=0;
 export default {async fetch(request,env){
  const u=new URL(request.url);
+ if(u.pathname==='/api/court'){
+   try{return await court(request,env,frozen)}
+   catch(e){console.error('court',e.name);return jsonRes({ok:false,error:'王廷暂时无法连接，请稍后重试'},503)}
+ }
  if(u.pathname!=='/api/fighter/rank')return env.ASSETS.fetch(request);
  if(u.hostname!=='xiaomo72.cc.cd'||(request.method==='POST'&&request.headers.get('Origin')!==u.origin))return jsonRes({ok:false},403);
  try{

@@ -241,7 +241,18 @@ const SFX = (() => {
       tone(293.66, 0.45, 'sawtooth', 0.10, 220, 0.45);
       tone(220, 0.65, 'sawtooth', 0.12, 110, 0.72);
     },
-
+shellBreak(hero){
+ tone(hero?1137:972,.093,'sine',.043,hero?381:506);
+ tone(1555,.16,'sine',.026,1128,.024);
+ tone(2210,.105,'sine',.014,1840,.049);
+ noise(.066,.045,1940,.012);
+},
+tidalChime(phase){
+ const base=phase===2?196:phase===1?246.94:329.63;
+ tone(base,.39,'triangle',.053,base*.98);
+ tone(base*1.5,.46,'sine',.044,base*1.51,.057);
+ tone(base*2,.57,'sine',.031,base*1.99,.113);
+},
     resonance(boss){
       tone(boss?108:315,.34,'sine',boss ? .095:.046,boss?49:180);
       if(boss)tone(73,.45,'sine',.055,45,.1);
@@ -283,7 +294,12 @@ const SFX = (() => {
         tone(680, 0.035, 'sine', 0.045, 740);
       }
     },
-
+shellNote(i=0) {
+const notes=[392,493.88,587.33];
+const strike=(f,d=0)=>{tone(f,.24,'sine',.095,f*.997,d);tone(f*2,.31,'sine',.034,f*1.99,d+.026);};
+if(i===3)notes.forEach((f,j)=>strike(f,j*.14));
+else strike(notes[Math.min(2,Math.max(0,i))]);
+},
     safeTick(ratio = 0) {
       const f = 560 + Math.min(1, Math.max(0, ratio)) * 460;
       tone(f, 0.045, 'triangle', 0.075, f * 1.12);

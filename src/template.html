@@ -13,6 +13,7 @@
   <meta name="safe-purple-release" content="safe-purple-r20261218" />
   <meta name="cloud-sync-release" content="cloud-sync-protect-r20261218" />
   <meta name="controls-result-release" content="controls-result-r20261218" />
+  <meta name="court-release" content="coral-20261221" />
   <title>🐳 鲸渊行动</title>
   <meta name="theme-color" content="#103858">
   <script>
@@ -54,6 +55,50 @@
 
   <!-- ==================== 基地大厅界面 ==================== -->
   <div id="lobbyView" class="sea-lobby">
+<section id="echoHome" class="hidden" aria-label="珊瑚王廷">
+ <div class="echoStage">
+  <header class="echoBanner">
+   <div class="echoBrand"><svg viewBox="0 0 74 46" aria-hidden="true" width="37"><path d="M37 38Q27 23 11 23Q1 19 3 4Q26 3 37 21Q50 3 71 4Q73 19 63 23Q45 25 37 38Z" fill="#a8f8eb" /><path fill="#ffeca9" d="M37 16L32 9L37 1L42 9Z"/></svg>鲸渊行动</div>
+   <div class="qc-controls"><button class="court-music" id="deckNews" type="button" aria-label="游戏公告" aria-controls="courtNews" aria-haspopup="dialog">公告<i class="cnDot" hidden></i></button><button class="court-music" type="button" onclick="App.toggleHelpModal()">指南</button><button class="court-music" type="button" onclick="Music.toggle()">♫ 配乐</button><button class="court-music" type="button" onclick="App.openQueenEdition('museum')">收藏柜</button></div>
+  </header>
+  <div class="echoSpread">
+    <div class="echoArt">
+      <svg class="echoSky" viewBox="0 0 440 430" aria-hidden="true">
+       <defs>
+        <linearGradient id="dawn" x2=".3" y2=".98"><stop stop-color="#c7fff7"/><stop offset="1" stop-color="#6bc4f3" stop-opacity="0"/></linearGradient>
+        <linearGradient id="inkCoral" x2="0" y2="1"><stop stop-color="#9187c9"/><stop offset="1" stop-color="#1a4263"/></linearGradient>
+        <g id="column"><path fill="#25506c" stroke="#51899b" stroke-width="2" d="M-13 0h26l-4 14v119l12 24h-42l12-24V14Z"/><path d="M0 16v117M-5 10h10" stroke="#4d849d" stroke-width="2"/><path d="M-16 0Q0 -19 16 0L0 16Z" fill="#7ec9c8"/><path d="M0 -26l5 20L0 3l-5-9Z" fill="#e4e4b0"/></g>
+        <g id="reed"><path fill="url(#inkCoral)" d="M0 0Q3-25-10-46Q-35-52-45-84Q-25-60-16-63Q-30-89-23-107Q-12-82-8-70Q9-76 6-102Q18-80 1-59L12-35Q21-45 17-64Q32-52 18-17L19 0Z"/></g>
+        <g id="spark" fill="#e9fff1"><path d="M0-8Q0 0 6 0Q0 0 0 8Q0 0-6 0Q0 0 0-8Z"/></g>
+       </defs>
+       <g fill="url(#dawn)" opacity=".2"><path d="M95 0H153L291 406H84Z"/><path d="M164 0H179L321 406H254Z"/><path d="M314 0H341L446 406H405Z"/></g>
+       <g stroke="#a2eced" stroke-width="1.1" fill="none" opacity=".42">
+        <circle cx="220" cy="213" r="175"/><circle cx="220" cy="213" r="168" stroke-dasharray="3 8"/><circle cx="220" cy="213" r="142" opacity=".5"/>
+        <path d="M36 388V144Q105 146 220 13Q335 146 404 144V388M51 362V165Q143 137 220 39Q297 137 389 165V362" stroke="#d0c09a" stroke-width="2"/>
+       </g>
+       <g opacity=".63"><use href="#column" transform="translate(47 181) scale(1.28)"/><use href="#column" transform="translate(395 181) scale(1.28)"/><use href="#column" transform="translate(87 236) scale(.94)"/><use href="#column" transform="translate(354 236) scale(.94)"/></g>
+       <g fill="none" stroke="#b1fdf3" stroke-width="1.4" opacity=".53"><circle cx="97" cy="110" r="4"/><circle cx="82" cy="197" r="8"/><circle cx="70" cy="214" r="3"/><circle cx="370" cy="87" r="6"/><circle cx="362" cy="55" r="2"/><circle cx="333" cy="227" r="6"/><circle cx="346" cy="215" r="3"/></g>
+       <g opacity=".93"><use href="#spark" transform="translate(109 165) scale(1.3)"/><use href="#spark" transform="translate(375 129)"/><use href="#spark" transform="translate(71 125) scale(.7)"/><use href="#spark" transform="translate(314 80) scale(1.5)"/><use href="#spark" transform="translate(67 278) scale(1.2)"/></g>
+       <ellipse cx="220" cy="358" rx="170" ry="25" fill="#5ce8de" fill-opacity=".12" stroke="#80d3ce" stroke-opacity=".55"/>
+       <ellipse cx="220" cy="358" rx="121" ry="19" fill="#1b3b66" stroke="#ffefc2" stroke-opacity=".63"/>
+       <g opacity=".8"><use href="#reed" transform="translate(61 390) scale(1.2)"/><use href="#reed" transform="translate(107 391) scale(-.57 .65)"/><use href="#reed" transform="translate(388 392) scale(-1.2 1.2)"/><use href="#reed" transform="translate(354 392) scale(.86)"/></g>
+      </svg>
+      <img alt="潮冠人鱼女王" id="qLead" draggable="false"><canvas id="throne" aria-hidden="true" hidden></canvas>
+      <div class="echoSig"><span>潮冠人鱼女王</span></div>
+    </div>
+    <div class="echoCopy">
+      <div class="echoMeta"><span>单人挑战</span><i>超难</i></div>
+      <h1>珊瑚王廷</h1><p class="court-loot-note">战备 10–14 分 · 7 分 30 秒内从北岩壁潜水钟撤离。</p>
+      <div id="echoGuardList" role="group" aria-label="四域守卫"></div>
+      <div class="echoBrief"><strong>首胜奖励</strong><i></i><span id="firstCatch">王匣额外保底一件大红，带出后入库</span></div>
+      <div class="echoActions"><button id="deepTideEntryBtn" class="echoLaunch" onclick="PearlEcho.start()">开始下潜　›</button><button type="button" id="enterGear" onclick="PearlEcho.menu();App.setTab('deploy')">前往基地</button></div>
+
+      <button id="echoWarning" type="button" aria-pressed="false" onclick="App.setWarnings(!App.warningsOn());PearlEcho.warning()"></button>
+    </div>
+  </div>
+  <footer><button type="button" id="echoAdornmentBtn" onclick="App.openAdornments()">饰品栏 ›</button><button type="button" onclick="App.openQueenEdition('stash')">仓库 ›</button><span id="courtSaveHint">战备 10–14 · 单人</span></footer>
+ </div>
+</section>
     <!-- SEA_ROOM -->
     <canvas id="oceanSideLife" class="ocean-habitat" aria-hidden="true"></canvas>
     <header class="topbar">
@@ -146,7 +191,18 @@
       <span id="eventRailAnnouncement" class="event-rail-sr" aria-live="polite"></span>
     </section>
 
-    <div id="seaFaunaLane" aria-hidden="true"><canvas></canvas></div>
+    <div id="courtWire">
+      <div id="seaFaunaLane" aria-hidden="true"><canvas></canvas></div>
+      <button id="wireOpen" type="button" aria-haspopup="dialog" aria-controls="courtNews">
+        <span class="wireBadge"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h5L18 4v15L8 15H3a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1ZM8 9v6m-4 0 1.5 5h3L7 15m14-6q2 3 0 6"/></svg>公告<i class="cnDot" hidden></i></span>
+        <span id="wireText">珊瑚王廷 · 潮冠一令，四卫归来</span>
+        <svg class="wireNext" viewBox="0 0 20 20" aria-hidden="true" width="16" fill="none"><path d="M7 4l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button id="wirePlay" type="button" aria-label="暂停公告轮播" title="暂停公告轮播">
+       <svg viewBox="0 0 20 20" aria-hidden="true" fill="currentColor"><path d="M5.5 4h3v12h-3zm6 0h3v12h-3z"/><path d="M6 3.5 16 10 6 16.5z"/></svg>
+      </button>
+    </div>
+
     <main class="lobby-body">
       <!-- 左侧：鲸鱼娘看板与当前整备 -->
       <section class="hero-col">
@@ -232,6 +288,7 @@
             <button type="button" class="tab-btn" id="moreNavBtn" aria-expanded="false" aria-controls="moreNav" onclick="App.toggleMoreNav()">更多<span aria-hidden="true">⌄</span></button>
           </nav>
           <nav id="moreNav" class="base-subnav" aria-label="更多功能" hidden>
+<button type="button" class="tab-btn" id="royalEntry" onclick="PearlEcho.deck()">珊瑚王廷</button>
             <button class="tab-btn" data-tab="skins" onclick="App.setTab('skins')">换装</button>
             <button class="tab-btn" data-tab="museum" onclick="App.setTab('museum')">收藏室</button>
             <button class="tab-btn" data-tab="honors" onclick="App.setTab('honors')">成就</button>
@@ -272,7 +329,14 @@
     <button type="button" id="mapActionBtn" hidden title="地图互动（G）" onclick="RaidEngine.mapAction()"></button>
 
     <!-- 顶部 HUD -->
-    <div class="hud-top">
+    <section id="courtFocusHUD" hidden aria-label="王廷首领状态">
+ <button id="cfToggle" type="button" aria-label="展开四守卫状态" aria-controls="cfDetails" aria-expanded="false">
+  <span id="cfStage">一阶段</span><span id="cfPct">100%</span><span id="cfRevive">回生 10.0秒</span><span class="cf-chevron" aria-hidden="true">▾</span>
+  <span class="cf-track" aria-hidden="true"><span id="cfFill"></span></span>
+ </button>
+ <div id="cfDetails" hidden><b id="cfDetailTitle">守卫增益 4/4</b><div class="cf-guards"><span id="cfG0"></span><span id="cfG1"></span><span id="cfG2"></span><span id="cfG3"></span></div><span id="cfDetailHint"></span></div>
+</section>
+<div id="courtExitHint" class="hidden">撤离点 · 北岩壁潜水钟</div><div id="echoPanel" class="quiet"><b id="echoBoss"></b><div class="e-track"><i id="echoHealth"></i></div><b id="echoCast"></b><i id="echoTiming"></i><div id="echoTeam"><b id="eg0"></b><b id="eg1"></b><b id="eg2"></b><b id="eg3"></b></div><div id="echoRite"><b id="echoLinks"></b><span id="echoBeat"></span><i id="echoRiteBar"></i></div></div><div class="hud-top">
       <div class="hud-box bars-wrap">
         <div class="bar-row">
           <span>❤️</span>
@@ -298,6 +362,7 @@
           <div id="fpsPill" class="fps-pill hidden">60 FPS</div>
         </div>
         <div id="trialClock" class="trial-clock hidden" role="timer" aria-label="游客试玩剩余时间"></div>
+        <button type="button" id="courtMusicRaid" class="court-music hidden" onclick="Music.toggle()">♫ 配乐</button><div id="courtStatus" class="hidden"></div><div id="courtOrder" class="hidden" role="status"></div><div id="deepTideHud" class="deep-tide-hud hidden"><b id="deepTideHudName"></b><div><i id="deepTideFill"></i></div></div>
         <div id="cornWaveHud" class="corn-wave-hud hidden"></div>
         <div id="stealthPill" class="stealth-pill hidden">🌿 草丛隐匿中</div>
         <div id="squadHud" class="hidden"></div>
@@ -314,13 +379,16 @@
       <div class="hud-right">
         <canvas id="minimapCanvas" width="132" height="100"></canvas>
         <button type="button" id="raidViewBtn" class="btn btn-sm" aria-pressed="true" onclick="App.toggleRaidView()">视野：宽</button>
-        <div class="mini-actions">
+        <details id="courtQuickSettings" hidden>
+          <summary aria-label="局内设置">⚙ 设置</summary></details>
+          <div class="mini-actions" id="courtQuickPanel">
           <button id="autoAimBtn" class="btn btn-sm" onclick="RaidEngine.toggleAutoAim()">🎯锁敌:开</button>
           <button id="landscapeRaidBtn" class="btn btn-sm btn-primary" onclick="App.toggleLandscape()">📱横屏</button>
           <button id="muteRaidBtn" class="btn btn-sm" onclick="App.toggleMute()">🔊</button>
-          <button id="hudEditRaidBtn" class="btn btn-sm" title="自定义战斗按键" onclick="App.openHudCustomizer()">🎛️</button>
-          <button class="btn btn-sm btn-pink" onclick="RaidEngine.abortToLobby()">撤退</button>
-        </div>
+          <button type="button" class="btn btn-sm" onclick="Music.toggle()">♫ 配乐</button>
+          <button id="hudEditRaidBtn" class="btn btn-sm" title="自定义战斗按键" onclick="document.getElementById('courtQuickSettings').open=false;App.openHudCustomizer()">按键</button>
+          <button class="btn btn-sm btn-pink" onclick="if(confirm('确定结束本次下潜？背包里的战利品不会带回。')){document.getElementById('courtQuickSettings').open=false;RaidEngine.abortToLobby()}">撤退</button>
+          </div>
         <div id="coopCalloutBar" class="mini-actions hidden">
           <button class="btn btn-sm btn-gold" onclick="RaidEngine.sendCallout('🔥这里有大红!')">🔥出红</button>
           <button class="btn btn-sm btn-green" onclick="RaidEngine.sendCallout('🐳快去撤离点!')">🐳撤离</button>
@@ -720,6 +788,87 @@
     <header><strong>深海日蚀</strong><button type="button" class="btn btn-sm" onclick="App.closeEclipse()">返回大厅</button></header>
     <iframe id="eclipseFrame" title="深海日蚀卡池与试射场" sandbox="allow-scripts"></iframe>
   </dialog>
+<dialog id="courtAudioDialog" aria-labelledby="courtAudioTitle">
+ <div class="courtAudioTop"><p>珊瑚王廷 · 原创配乐</p><button aria-label="关闭配乐设置" onclick="this.closest('dialog').close()">✕</button></div>
+  <h2 id="courtAudioTitle">配乐与音效</h2>
+ <p>循三声空贝，听远处海螺作答。觐见女王时，独奏换成三拍行进的弦乐与低声合唱。</p>
+
+ <div class="courtAudioLevel"><label for="courtAudioLevel">配乐音量</label><output id="courtAudioValue">62%</output>
+ <input type="range" min="0" max="100" id="courtAudioLevel" value="62" oninput="Music.level(this.value)"></div>
+ <div class="courtAudioButtons"><button id="courtAudioMute" onclick="App.toggleMute()">静音游戏</button></div>
+ <small id="courtAudioNote" role="status"></small>
+</dialog>
+<dialog id="adornmentDialog" aria-labelledby="adornmentTitle">
+ <header><div><small>整备 · 最多佩戴一件</small><h2 id="adornmentTitle">饰品栏</h2></div><button type="button" aria-label="关闭饰品栏" onclick="document.getElementById('adornmentDialog').close()" autofocus>×</button></header>
+ <div id="adornmentStatus" role="status"></div><div id="adornmentRows"></div><p id="adornmentLocal"></p>
+</dialog>
+<dialog id="courtFinale" aria-label="残冠谢幕">
+ <header class="finale-top"><span id="finaleLabel">裂珠</span><button type="button" id="finaleSkip" onclick="document.getElementById('courtFinale').close()">跳过</button></header>
+ <div class="finale-stage"><img id="finaleStill" alt="" width="960" height="1200" hidden></div>
+</dialog>
+<dialog id="courtNews" aria-labelledby="newsTitle">
+ <div class="cnFrame">
+  <header class="cnHead">
+    <svg viewBox="0 0 56 44" width="32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+     <path d="M28 39Q23 26 13 26Q2 24 2 8Q21 9 28 23Q35 9 54 8Q54 24 43 26Q33 26 28 39Z"/><path d="M7 14Q9 20 16 21Q22 22 28 29Q34 22 40 21Q47 20 49 14M28 2l4 6-4 6-4-6Z"/>
+    </svg>
+    <h2 id="newsTitle">游戏公告</h2>
+    <time datetime="2026-12-21">2026.12.21</time>
+    <button id="newsClose" type="button" aria-label="关闭公告"><svg width="21" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+  </header>
+  <button id="newsArt" type="button" aria-label="查看完整海报">
+   <img id="newsPoster" alt="珊瑚王廷。潮冠人鱼女王手托明珠，四域守卫分列两侧。" data-poster="/court/poster.webp" decoding="async" width="1024" height="1536" draggable="false">
+   <span class="cnExpand"><svg width="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></span>
+   <span class="cnBack">‹　返回公告</span>
+  </button>
+  <nav class="cnTabs" role="tablist" aria-label="公告栏目">
+   <button type="button" role="tab" id="nt0" aria-selected="true" aria-controls="np0">王廷远征</button>
+   <button type="button" role="tab" id="nt1" aria-selected="false" aria-controls="np1" tabindex="-1">王匣奖励</button>
+   <button type="button" role="tab" id="nt2" aria-selected="false" aria-controls="np2" tabindex="-1">撤离须知</button>
+  </nav>
+  <section class="cnBody" id="np0" role="tabpanel" aria-labelledby="nt0" tabindex="0">
+    <div class="cnInside">
+      <div class="cnTitle"><h3>珊瑚王廷</h3><span>单人挑战</span><b>超难</b></div>
+      <p class="cnTag">「谁准你们退下了？」</p>
+      <p>穿过珊瑚拱廊，迎战潮冠人鱼女王。战斗分为三个阶段，即便四卫全部倒下，女王也能将她们唤回。</p>
+      <div id="newsGuards" aria-label="四域守卫"></div>
+      <dl class="cnDetail"><div><dt>行动时限</dt><dd>7 分 30 秒</dd></div><div><dt>唯一撤离点</dt><dd>北岩壁潜水钟</dd></div></dl>
+    </div>
+  </section>
+  <section class="cnBody" id="np1" role="tabpanel" aria-labelledby="nt1" tabindex="0" hidden>
+    <div class="cnInside">
+      <div class="cnTitle"><h3>潮冠王匣</h3></div>
+      <p>击败女王后，王匣会留在原地。编号藏品和女王饰品需拾取并成功撤离才能获得。</p>
+      <div class="cnLoot">
+       <div><canvas id="newsVault" width="200" height="200" aria-hidden="true"></canvas></div>
+       <div><h4>首胜大红 <span id="newsWon" hidden>已触发</span></h4>
+       <p id="newsFirst">首次击败女王，王匣额外保底一件大红。每个账号仅一次。</p></div>
+      </div>
+      <div class="cnLoot"><div id="newsRelic" aria-hidden="true"></div>
+       <div><h4>潮冠留影 <span>编号藏品</span></h4>
+       <p>刻有女王身影的朱砂扇贝浮雕。全服仅 10 件，编号 01–10。成功撤离并确认后按顺序发放，在收藏室展出。</p></div>
+      </div>
+      <div class="cnLoot"><div id="newsCharm" aria-hidden="true"></div>
+       <div><h4>暮潮回响 <span>专属饰品</span></h4>
+       <p>佩戴后，每局可抵消一次破盾溢伤的 40%，最多 30 点。每个账号限一件。</p></div>
+      </div>
+    </div>
+  </section>
+  <section class="cnBody" id="np2" role="tabpanel" aria-labelledby="nt2" tabindex="0" hidden>
+   <div class="cnInside">
+    <div class="cnTitle"><h3>带着珍宝回港</h3></div>
+    <div class="cnLog"><h4>出发前</h4><p>登录后单人挑战，战备要求 10–14 分。每局 7 分 30 秒，唯一撤离点在北岩壁潜水钟。</p></div>
+    <div class="cnLog"><h4>别把珍宝留在王匣里</h4><p>「潮冠留影」与「暮潮回响」都要亲手拾取并成功撤离。撤离失败，即使放进安全箱也会丢失。</p></div>
+    <div class="cnLog"><h4>回港后</h4><p>到收藏室查看珍藏编号，在仓库的饰品栏佩戴「暮潮回响」。一次只能佩戴一件饰品。</p></div>
+   </div>
+  </section>
+  <footer class="cnFoot">
+    <button type="button" id="newsView">查看海报</button>
+    <button type="button" id="newsGo"><span>前往王廷</span><svg width="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
+  </footer>
+ </div>
+</dialog>
+
   <script>
     /*__INLINE_JS__*/
   </script>

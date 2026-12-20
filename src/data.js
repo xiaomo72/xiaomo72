@@ -735,6 +735,7 @@ const DIVA_GEAR=[
 }));
 WEAPONS.push(...DIVA_GEAR);
 const LOOT_BY_ID = Object.fromEntries(LOOT_ITEMS.map(i => [i.id, i]));
+LOOT_BY_ID.tide_queen_memento={id:'tide_queen_memento',name:'潮冠留影',value:10000,rarity:'mythic',icon:'◆',limitedEdition:true,desc:'潮冠王匣里的朱砂扇贝浮雕，珊瑚冠、潮珠和双瓣鱼尾留住了女王的身影。'};
 
 // Corn Valley uses one UTC+8 admission clock, not the device's local timezone.
 const CornValley=(()=>{
@@ -856,6 +857,13 @@ const MAPS = [
 ];
 
 // 只为联机生成扩展地图，不改写单机的共享定义。
+const DEEP_TIDE_MAP = {
+id:'deep_tide',name:'珊瑚王廷',tag:'超难 · 人鱼女王',tagColor:'#8055b3',deepTide:true,armorReductionScale:.90,
+worldW:2910,worldH:2210,duration:450,lootMult:1.40,enemyCount:19,hasBoss:true,
+rarityBias:{common:41,uncommon:31,rare:17,epic:8.5,legend:2.15,mythic:0.35},
+palette:{floor:'#194b62',floorGrid:'#21556b',roomFloor:'#3a5671',wall:'#45728d',wallTop:'#76b6c0',wallStroke:'#123048',accent:'#83f6dd',water:'#102743'},
+desc:'从南侧潜水钟下潜，穿过沉船、珊瑚拱廊与能潜伏的长海草。中央贝殿里，人鱼女王会三次改变潮流。',
+};
 function raidMap(base, online) {
   if (!online) return base;
   return { ...base, online:true, worldW:Math.round(base.worldW*1.3),
@@ -872,8 +880,15 @@ function gearIssue(id,score,total) {
 function gearScore(weaponTier, armorTier, weaponDur, armorDur) {
   return (weaponDur>0 ? weaponTier : 0) + (armorDur>0 ? armorTier : 0);
 }
-
+const CourtRewardStats=Object.freeze({tide_shark:{hp:960,damage:53},tide_lion:{hp:740,damage:47},tide_clam:{hp:760,damage:54},tide_eel:{hp:825,damage:58},tide_queen:{hp:6900,damage:91}});
 const ENEMY_TYPES = {
+tide_shark:{id:'tide_shark',name:'锚牙鲨卫',hp:CourtRewardStats.tide_shark.hp,radius:29,speed:159,damage:CourtRewardStats.tide_shark.damage,fireRate:1.40,bulletSpeed:0,range:410,sight:435,idealDist:115,lootRolls:3,color:'#fcb47b',score:480},
+tide_lion:{id:'tide_lion',name:'绯针狮鱼',hp:CourtRewardStats.tide_lion.hp,radius:26,speed:165,damage:CourtRewardStats.tide_lion.damage,fireRate:1.39,bulletSpeed:0,range:345,sight:400,idealDist:185,lootRolls:3,color:'#fa8db7',score:470},
+tide_clam:{id:'tide_clam',name:'珠盾砗磲',hp:CourtRewardStats.tide_clam.hp,radius:33,speed:132,damage:CourtRewardStats.tide_clam.damage,fireRate:1.49,bulletSpeed:0,range:250,sight:365,idealDist:130,lootRolls:4,color:'#ffdb91',score:500},
+tide_eel:{id:'tide_eel',name:'蓝弧电鳗',hp:CourtRewardStats.tide_eel.hp,radius:28,speed:178,damage:CourtRewardStats.tide_eel.damage,fireRate:1.42,bulletSpeed:0,range:360,sight:410,idealDist:153,lootRolls:4,color:'#80f7ef',score:500},
+tide_shrimp:{id:'tide_shrimp',name:'虾兵',hp:177,radius:24,speed:183,damage:31,fireRate:1.30,bulletSpeed:0,range:244,sight:410,idealDist:105,lootRolls:2,color:'#fa9975',score:195},
+tide_crab:{id:'tide_crab',name:'蟹将',hp:316,radius:36,speed:126,damage:39,fireRate:1.48,bulletSpeed:0,range:153,sight:400,idealDist:79,armorReduce:.45,lootRolls:3,color:'#8795e9',score:285},
+tide_queen:{id:'tide_queen',name:'潮冠人鱼女王',hp:CourtRewardStats.tide_queen.hp,radius:55,speed:168,damage:CourtRewardStats.tide_queen.damage,fireRate:1.76,bulletSpeed:0,range:560,sight:640,idealDist:185,armorReduce:.12,isBoss:true,guaranteedGold:true,bossMythicChance:.62,lootRolls:6,color:'#d08be1',score:1650},
   corn:{id:'corn',name:'糯玉米',hp:100,speed:122,radius:21,fireRate:.84,damage:16,
     bulletSpeed:0,range:71,idealDist:61,sight:415,color:'#ffce45',accent:'#94ce64',lootRolls:2,score:240},
   eel: {

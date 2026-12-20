@@ -1,4 +1,156 @@
 // ==================== 《鲸渊搜打撤》局内核心战斗与搜刮引擎 ====================
+const CourtFocusHUD=(()=>{
+ const $=id=>document.getElementById(id), media=matchMedia('(max-width:780px), (orientation:landscape) and (max-height:540px)');
+ const guard=['鲨卫','狮鱼','砗磲','电鳗'], tags=['tide_shark','tide_lion','tide_clam','tide_eel'];
+ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), put=(e,s)=>{if(e&&e.textContent!==s)e.textContent=s;};
+ let latest=null,heroWrap=null,root=null,raid=null,lastMode=null,ro=null;
+ function orientation(){
+  const forced=document.body.classList.contains('virtual-landscape');
+  return forced||innerWidth>innerHeight;
+ }
+ function compact(){
+  return media.matches||document.body.classList.contains('virtual-landscape');
+ }
+ function layout(){
+  if(!raid||!root||raid.classList.contains('hidden'))return;
+  const east=orientation();root.classList.toggle('wide',east);
+  const top=raid.querySelector('.hud-top'), b=heroWrap||raid.querySelector('.bars-wrap');
+  if(top&&b)root.style.setProperty('--cf-top',Math.max(67,top.offsetTop+b.offsetTop+b.offsetHeight+5)+'px');
+ }
+ function mode(){
+  if(!raid||!root)return false;
+  const on=compact()&&raid.classList.contains('courtComfort');
+  if(on!==lastMode){lastMode=on;raid.classList.toggle('court-focus-on',on);}
+  return on;
+ }
+ function sync(m){
+  latest=m;
+  if(!mode()||!latest){if(root)root.hidden=true;return;}
+  const k=latest;
+  const open=k.queenAlive&&!k.exiting&&(k.active||k.seconds!==null||k.recovering||k.grace!==null);
+  root.hidden=!open;
+  if(!open){$('cfToggle').setAttribute('aria-expanded','false');$('cfDetails').hidden=true;return;}
+  const time=k.castFlash?'已回生':k.seconds!==null?'回生 '+k.seconds.toFixed(1)+'秒':'未回生';
+  const state=k.recovering?'回血中':k.grace!==null?'离殿 '+k.grace.toFixed(1)+'秒':
+    k.light?'破绽':['一','二','三'][k.stage]+'阶段';
+  put($('cfStage'),state);put($('cfPct'),k.percent+'%');put($('cfRevive'),time);
+  root.dataset.urgent=k.seconds!==null&&k.seconds<2&&!k.castFlash?'1':'0';
+  root.dataset.opening=k.light?'1':'0';
+  const fill=$('cfFill');fill.style.transform='scaleX('+pct(k.percent)+')';
+  if(!$('cfDetails').hidden)details(k);
+ }
+ const pct=v=>clamp(v/100,0,1);
+ function details(m){
+  if(!m)return;
+  put($('cfDetailTitle'),'守卫增益 '+m.boosts+'/4');
+  for(let i=0;i<4;i++){
+   const el=$('cfG'+i),line=m.order[i],r=TideCourt.rite[tags[i]];
+   put(el,guard[i]+' '+(line==='破'?'已击倒':r.word+' · '+({战:'交战',援:'应援',守:'在位'}[line]||line)));
+   el.dataset.broken=line==='破'?'1':'0';
+  }
+  put($('cfDetailHint'),m.hint);
+ }
+ function setup(){
+  raid=$('raidView');root=$('courtFocusHUD');if(!raid||!root)return;
+  heroWrap=raid.querySelector('.bars-wrap');
+  $('cfToggle').addEventListener('click',()=>{
+    const d=$('cfDetails');d.hidden=!d.hidden;$('cfToggle').setAttribute('aria-expanded',String(!d.hidden));
+    if(!d.hidden)details(latest);
+  });
+  if('ResizeObserver' in window){ro=new ResizeObserver(layout);ro.observe(raid);if(heroWrap)ro.observe(heroWrap);}
+  window.addEventListener('resize',()=>{layout();mode();sync();},{passive:true});
+  const change=()=>{layout();mode();sync()};if(media.addEventListener)media.addEventListener('change',change);else media.addListener?.(change);
+  new MutationObserver(layout).observe(document.body,{attributes:true,attributeFilter:['class']});
+ }
+
+ window.addEventListener('DOMContentLoaded',setup);
+ return Object.freeze({sync});
+})();
+
+const WreckPassage=(()=>{
+ const X0=214,X1=320,Y0=541,Y1=567,END=697, LEFT=194, RIGHT=340;
+ const wheel={x:305,y:672};
+ const delay=.72;
+ const tau=2*Math.PI;
+ const smooth=p=>p*p*(3-2*p);
+ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+ function install(walls){
+   // Only carve the west end of the actual ship wall; the old south door and the whole palace are untouched.
+   const i=walls.findIndex(w=>w.tideKind==='wreck'&&w.y===Y0&&w.h===26&&w.x<X0&&w.x+w.w>X1&&w.x+w.w<400);
+   if(i<0)return null;
+   const host=walls[i], gate={...host,x:X0,w:X1-X0,wreckHatch:true};
+   walls.splice(i,1,{...host,w:X0-host.x},gate,{...host,x:X1,w:host.x+host.w-X1});
+   walls.push({x:LEFT,y:Y1,w:X0-LEFT,h:END-Y1,tideKind:'wreck',wreckRail:true});
+   walls.push({x:X1,y:Y1,w:RIGHT-X1,h:END-Y1,tideKind:'wreck',wreckRail:true});
+   return {gate,begin:null,open:false};
+ }
+ function nearby(s,sight){
+   const a=s?.map?.wreckPassage,p=s?.player;
+   return !!(a&&!a.open&&a.begin===null&&!s.ended&&p&&p.hp>0&&Math.hypot(wheel.x-p.x,wheel.y-p.y)<54&&sight(p.x,p.y,wheel.x,wheel.y,s.map.walls));
+ }
+ function begin(s,sight){
+   if(!nearby(s,sight))return false;
+   s.map.wreckPassage.begin=s.time;return true;
+ }
+ function tick(s){
+   const a=s?.map?.wreckPassage;
+   if(!a||a.open||a.begin===null||s.time-a.begin+1e-7<delay||s.ended)return false;
+   const walls=s.map.walls,i=walls.indexOf(a.gate);
+   if(i>=0)walls.splice(i,1);
+   a.open=true;return true;
+ }
+ function floor(c,s,l,t,r,b){
+   const a=s.map.wreckPassage;
+   if(!a||r<LEFT-34||l>RIGHT+34||b<Y0-12||t>END+46)return;
+   const progress=a.begin===null?0:smooth(clamp((s.time-a.begin)/delay,0,1));
+   c.save();
+   // Narrow ship service passage. Once the gate is lifted, a cold trail shows the open route.
+   c.fillStyle=a.open?'#173d48':'#193441';
+   c.fillRect(X0,Y0,X1-X0,END-Y0+8);
+   c.strokeStyle=a.open?'#659d9399':'#557d7f66';c.lineWidth=1.3;
+   for(let y=Y0+11;y<END+10;y+=17){
+    c.beginPath();c.moveTo(X0+3,y);c.lineTo(X1-3,y+2);c.stroke();
+   }
+   c.fillStyle='#132c41';c.fillRect(261,Y0,13,END-Y0);
+   for(let y=Y1+9;y<END;y+=18){c.fillStyle=a.open?'#93c5aa99':'#547c7a70';c.fillRect(265,y,4,6);}
+   if(a.open){
+    c.strokeStyle='#8edfd399';c.lineWidth=2;c.lineCap='round';
+    for(const y of [571,611,651]){c.beginPath();c.moveTo(259,y+5);c.lineTo(267,y-2);c.lineTo(275,y+5);c.stroke();}
+    c.fillStyle='#94d1c679';c.fillRect(X0+5,Y0+3,X1-X0-10,3);
+   }
+   c.translate(wheel.x,wheel.y);
+   c.beginPath();c.ellipse(0,7,19,10,0,0,tau);c.fillStyle='#102d40b7';c.fill();
+   c.beginPath();c.roundRect(-14,-9,29,18,5);c.fillStyle='#355567';c.fill();c.strokeStyle='#111f33';c.lineWidth=2;c.stroke();
+   c.save();c.translate(-1,-5);c.rotate(progress*tau*.37);
+   c.strokeStyle=a.open?'#b7ded5':'#b09565';c.lineWidth=2.4;c.beginPath();c.arc(0,0,8,0,tau);c.stroke();
+   for(let j=0;j<3;j++){c.rotate(tau/3);c.beginPath();c.moveTo(0,0);c.lineTo(7,0);c.stroke();}
+   c.restore();
+   c.fillStyle=a.open?'#96efcc':a.begin===null?'#c3a66b':'#f8d999';c.beginPath();c.arc(10,4,2.6,0,tau);c.fill();
+   c.restore();
+ }
+ function gate(c,w,s){
+   const a=s.map.wreckPassage;if(!a)return;
+   const p=a.begin===null?0:smooth(clamp((s.time-a.begin)/delay,0,1));
+   const part=w.w*.5;
+   c.save();c.translate(w.x,w.y);
+   // The two slatted plates slide into the original hull instead of disappearing mid-frame.
+   c.beginPath();c.rect(0,-8,w.w,w.h+9);c.clip();
+   for(let i=0;i<2;i++){
+    const x=i*part+(i?1:-1)*p*part;c.save();c.translate(x,0);
+    c.fillStyle='#413f49';c.strokeStyle='#222d3b';c.lineWidth=2;
+    c.beginPath();c.roundRect(1,-6,part-2,w.h+4,3);c.fill();c.stroke();
+    c.fillStyle='#69606a';c.fillRect(4,-4,part-8,6);
+    for(let j=0;j<3;j++){
+     c.strokeStyle='#a58c697a';c.lineWidth=1;
+     c.beginPath();c.moveTo(6,5+j*5);c.lineTo(part-6,4+j*5);c.stroke();
+    }
+    c.fillStyle='#bba878';c.beginPath();c.arc(i?6:part-6,14,2,0,tau);c.fill();c.restore();
+   }
+   c.restore();
+ }
+ return Object.freeze({install,nearby,begin,tick,floor,gate,wheel});
+})();
+
 const RaidEngine = (() => {
   let canvas = null;
   let ctx = null;
@@ -62,14 +214,42 @@ const RaidEngine = (() => {
   function rand(min, max) { return min + rnd() * (max - min); }
   function randInt(min, max) { return Math.floor(rand(min, max + 1)); }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
-
-  const looseEpics = LOOT_ITEMS.filter(i => i.rarity === 'epic' && !i.relic && !i.eventOnly);
-  const looseMythics = LOOT_ITEMS.filter(i => i.rarity === 'mythic' && !i.relic && !i.eventOnly && i.id !== 'open_weights');
+  const looseEpics = LOOT_ITEMS.filter(i => i.rarity === 'epic' && !i.limitedEdition && !i.relic && !i.eventOnly);
+  const looseMythics = LOOT_ITEMS.filter(i => i.rarity === 'mythic' && !i.limitedEdition && !i.relic && !i.eventOnly && i.id !== 'open_weights');
   // 按稀有度权重与当前难度爆率抽取战利品（进一步收紧大金/大红爆率，稀世感拉满！）
+function rollCourtLoot(mapDef, tierBoost = 0, forceRarity = null, diffDef = DIFFICULTIES[1], specificId = null, monster = false, quality = null) {
+const d = diffDef || DIFFICULTIES[1];
+const totalMult = mapDef.lootMult * (d.valueMult || 1);
+if (specificId && LOOT_BY_ID[specificId] && !LOOT_BY_ID[specificId].limitedEdition) {
+return makeLootInstance(LOOT_BY_ID[specificId], totalMult);
+}
+if (forceRarity === true || forceRarity === 'mythic') {
+const mythics = LOOT_ITEMS.filter(i => i.rarity === 'mythic' && !i.relic && !i.eventOnly && !i.limitedEdition && i.id !== 'open_weights');
+return makeLootInstance(mythics[randInt(0, mythics.length - 1)], totalMult);
+}
+if (forceRarity === 'legend') {
+const legs = LOOT_ITEMS.filter(i => i.rarity === 'legend');
+return makeLootInstance(legs[randInt(0, legs.length - 1)], totalMult);
+}
+const weights=CourtRewards.weights(quality?.bias||mapDef.rarityBias,tierBoost,d,monster);
+if(quality?.guard)CourtRewards.bump(weights);
+const entries = Object.entries(weights);
+const total = entries.reduce((s, [, w]) => s + w, 0);
+let r = rnd() * total;
+let chosenRarity = 'common';
+for (const [rid, w] of entries) {
+r -= w;
+if (r <= 0) { chosenRarity = rid; break; }
+}
+const pool = LOOT_ITEMS.filter(i => i.rarity === chosenRarity && i.id!=='songfish' && i.id!=='corn_cob' && !i.relic && !i.eventOnly && !i.limitedEdition && i.id !== 'open_weights');
+const itemDef = pool[randInt(0, pool.length - 1)] || LOOT_ITEMS[0];
+return makeLootInstance(itemDef, totalMult);
+}
   function rollLootItem(mapDef, tierBoost = 0, forceRarity = null, diffDef = DIFFICULTIES[1], specificId = null, monster = false, containerType = null, safePurpleV1 = false) {
+if(mapDef.deepTide)return rollCourtLoot(...arguments);
     const d = diffDef || DIFFICULTIES[1];
     const totalMult = mapDef.lootMult * (d.valueMult || 1);
-    if (specificId && LOOT_BY_ID[specificId]) {
+if (specificId && LOOT_BY_ID[specificId] && !LOOT_BY_ID[specificId].limitedEdition) {
       return makeLootInstance(LOOT_BY_ID[specificId], totalMult);
     }
     if (forceRarity === true || forceRarity === 'mythic') {
@@ -106,7 +286,7 @@ const RaidEngine = (() => {
       r -= w;
       if (r <= 0) { chosenRarity = rid; break; }
     }
-    const pool = LOOT_ITEMS.filter(i => i.rarity === chosenRarity && i.id!=='songfish' && i.id!=='corn_cob' && !i.relic && !i.eventOnly && i.id !== 'open_weights');
+    const pool = LOOT_ITEMS.filter(i => i.rarity === chosenRarity && i.id!=='songfish' && i.id!=='corn_cob' && !i.limitedEdition && !i.relic && !i.eventOnly && i.id !== 'open_weights');
     const pick = rnd();
     const itemDef = pool[Math.floor(pick * pool.length)] || LOOT_ITEMS[0];
     // 蓝鲸保险柜：只从白色区间划出「鲸渊之心」原单格概率的 15%。
@@ -281,7 +461,19 @@ const RaidEngine = (() => {
     let spawn = { x: 260, y: H - 140 };
     let extractZones = [];
     let doubaoSpots = [], cornHomes, cornPlaza;
-    if (mapDef.cornOnly) {
+if(mapDef.deepTide){
+for(const [x,y,w,h,label,kind,doors,safes,boxes] of [...DeepTide.rooms,...(typeof CourtAnnex!=='undefined'?CourtAnnex.rooms:[])]){
+const start=walls.length;
+addRoom(x,y,w,h,label,doors,safes,boxes);
+Object.assign(rooms[rooms.length-1],{tideKind:kind});
+for(const v of walls.slice(start))v.tideKind=kind;
+}
+for(const [x,y,w,h,tideKind] of [...DeepTide.cover,...(typeof CourtAnnex!=='undefined'?CourtAnnex.cover:[])])walls.push({x,y,w,h,tideKind,isCrateWall:true});
+spawn={x:1160,y:1636};
+extractZones=[{id:'deep_tide_north',name:'北岩壁潜水钟',x:1158,y:154,radius:87}];
+spawnContainerInRect(1015,1550,93,84,'medbox');
+spawnContainerInRect(1216,1487,108,84,'gunbox');
+}else if (mapDef.cornOnly) {
       // Hand-authored 2000×1500 farm plan, scaled to expanded co-op.
       const sx=W/2000,sy=H/1500,xy=(x,y)=>({x:x*sx,y:y*sy});
       const room=(x,y,w,h,label,doors,safes,boxes)=>addRoom(x*sx,y*sy,w*sx,h*sy,label,doors,safes,boxes);
@@ -399,7 +591,7 @@ const RaidEngine = (() => {
 
     // 南侧碉堡占用原掩体区域，清出内部和出入口。
     // ===== 按难度动态改造地图结构（困难增设防线碉堡；高难新增戒严迷宫 + 秘密禁区金库！） =====
-    if (!mapDef.cornOnly && (did === 'hard' || did === 'extreme')) {
+if (!mapDef.cornOnly && !mapDef.deepTide && (did === 'hard' || did === 'extreme')) {
       for (let i = walls.length - 1; i >= 0; i--) {
         const w = walls[i];
         if (w.isCrateWall && w.y >= H - 455 && w.x < cx + 250 && w.x + w.w > cx - 250) walls.splice(i,1);
@@ -409,7 +601,7 @@ const RaidEngine = (() => {
       walls.push({ x: cx + 200, y: H - 310, w: 120, h: 36, isCrateWall: true });
       addRoom(cx - 180, H - 455, 360, 210, did === 'extreme' ? '戒严秘密禁区金库' : '前线警戒碉堡', ['top', 'left', 'right', 'bottom'], did === 'extreme' ? 2 : 1, 3);
     }
-    if (!mapDef.cornOnly && did === 'extreme') {
+if (!mapDef.cornOnly && !mapDef.deepTide && did === 'extreme') {
       // 高难专属：东西通道增设封锁集装箱迷宫掩体
       walls.push({ x: cx - 540, y: cy - 110, w: 38, h: 220, isCrateWall: true });
       walls.push({ x: cx + 502, y: cy - 110, w: 38, h: 220, isCrateWall: true });
@@ -417,7 +609,7 @@ const RaidEngine = (() => {
     }
 
     // 联机专属侧翼与中继站，避开四队出生线、撤离点和中央通道。
-    if (mapDef.online && !mapDef.cornOnly) {
+if (mapDef.online && !mapDef.cornOnly && !mapDef.deepTide) {
       const names = mapDef.id === 'shallow_station'
         ? ['海草温室','潮间带样本库','浮标观测站','珊瑚育苗舱']
         : mapDef.id === 'frost_dock'
@@ -440,7 +632,7 @@ const RaidEngine = (() => {
     }
 
     // 地表卡通装饰（随地图风格变化：浅湾浪泡珊瑚 / 霜鲸冰晶雪花 / 深渊星阵符文）
-    for (let i = 0; i < 46; i++) {
+for (let i = 0; !mapDef.deepTide && i < 46; i++) {
       decors.push({
         x: rand(90, W - 90),
         y: rand(90, H - 90),
@@ -451,11 +643,10 @@ const RaidEngine = (() => {
     }
 
     // 按关卡种子选两处，保证同局队伍看到的撤离点一致。
-    extractZones.splice(randInt(0,extractZones.length-1),1);
-
+if(!mapDef.deepTide)extractZones.splice(randInt(0,extractZones.length-1),1);
     // 战术隐匿草丛（按关卡种子确定性分布，联机双方草丛位置完全一致）
     const bushes = [];
-    const targetBushes = mapDef.online ? 24 : 16;
+const targetBushes = mapDef.deepTide ? 22 : mapDef.online ? 24 : 16;
     const isInsideRoom = (x, y, pad = 26) => rooms.some(rm =>
       x > rm.x - pad && x < rm.x + rm.w + pad && y > rm.y - pad && y < rm.y + rm.h + pad
     );
@@ -467,6 +658,7 @@ const RaidEngine = (() => {
       if (Math.hypot(bx - spawn.x, by - spawn.y) < r + 95) continue;
       if (Math.hypot(bx - cx, by - cy) < r + 135) continue;
       if (doubaoSpots.some(sp => Math.hypot(bx - sp.x, by - sp.y) < r + 85)) continue;
+if(mapDef.deepTide&&DeepTide.homes.some(([,x,y])=>Math.hypot(bx-x,by-y)<r+24))continue;
       if (cornHomes?.some(sp => Math.hypot(bx - sp.x, by - sp.y) < r + 60)) continue;
       if (containers.some(c => Math.hypot(bx - c.x, by - c.y) < r + 42)) continue;
       if (extractZones.some(z => Math.hypot(bx - z.x, by - z.y) < z.radius + r + 24)) continue;
@@ -504,7 +696,43 @@ const RaidEngine = (() => {
         clumps, blades,
       });
     }
-
+if(mapDef.deepTide){
+const wreckPassage=mapDef.deepTide?WreckPassage.install(walls):null;
+// Resolve placement only after pillars, electrified reefs and ship rails exist. No RNG or loot changes.
+if(mapDef.deepTide) {
+ const roomAt=(x,y)=>rooms.find(q=>x>=q.x&&x<q.x+q.w&&y>=q.y&&y<q.y+q.h);
+ const annex=typeof CourtAnnex!=='undefined'?CourtAnnex:null;
+ const quietPoints=annex?[...annex.nodes.map(n=>[n.x,n.y,82]),[annex.perch.x,annex.perch.y,65]]:[];
+ if(wreckPassage)quietPoints.push([WreckPassage.wheel.x,WreckPassage.wheel.y,80]);
+ const open=(x,y)=>!circleHitsWalls(x,y,34,walls)&&!quietPoints.some(([a,b,r])=>(x-a)**2+(y-b)**2<r*r)
+    &&!(wreckPassage&&x>184&&x<350&&y>520&&y<739);
+ const settled=containers.filter(c=>open(c.x,c.y));
+ const pending=containers.filter(c=>!open(c.x,c.y));
+ const sample=(c,switchRoom,nearBush)=>{
+   const own=roomAt(c.x,c.y);
+   const good=(x,y)=>x>60&&x<W-60&&y>60&&y<H-60&&open(x,y)
+     &&(switchRoom||roomAt(x,y)===own)
+     &&!settled.some(v=>(v.x-x)**2+(v.y-y)**2<74*74)
+     &&(nearBush||!bushes.some(v=>(v.x-x)**2+(v.y-y)**2<(v.r+38)**2));
+   for(let step=16;step<=Math.hypot(W,H);step+=16){
+     if(!switchRoom&&own&&step>Math.hypot(own.w,own.h))break;
+     // A bounded, deterministic radial search favours the nearest usable section of the same room.
+     const count=Math.ceil(2*Math.PI*step/20),phase=(containers.indexOf(c)*2.3999632297)%(2*Math.PI);
+     for(let j=0;j<count;j++){
+       const a=phase+j*2*Math.PI/count,x=Math.round(c.x+Math.cos(a)*step),y=Math.round(c.y+Math.sin(a)*step);
+       if(good(x,y))return {x,y};
+     }
+   }
+   return null;
+ };
+ for(const c of pending){
+   const point=sample(c,false,false)||sample(c,false,true)||sample(c,true,false);
+   if(point)Object.assign(c,point);
+   settled.push(c);
+ }
+}
+return { W, H, coreW:W, wing:null, walls, rooms, decors, containers, extractZones, spawn, doubaoSpots, bushes, cornHomes, cornPlaza,wreckPassage };
+}
     const wing=typeof MapWings!=='undefined'&&!mapDef.online?MapWings.add(mapDef.id,W,H,walls,rooms):null;
     return { W:wing?.W||W, H, coreW:W, wing, walls, rooms, decors, containers, extractZones, spawn, doubaoSpots, bushes, cornHomes, cornPlaza };
   }
@@ -874,19 +1102,20 @@ const RaidEngine = (() => {
 
   // ==================== 启动一局搜打撤 ====================
   function startRaid(config, cbs) {
-    const baseMap=MAPS.find(m=>m.id===config.mapId)||MAPS[0];
+const baseMap=config.mapId==='deep_tide'?DEEP_TIDE_MAP:(MAPS.find(m=>m.id===config.mapId)||MAPS[0]);
     const raidSeed=config.raidSeed||('solo_'+Math.trunc(CornValley.now()));
+if(baseMap.deepTide&&(config.online||config.roster)){cbs?.onToast?.('珊瑚王廷只支持单人。','info');return false;}
     const cornWindow=baseMap.cornOnly?CornValley.at(CornValley.matchStart(raidSeed)):null;
     if(cornWindow&&!cornWindow.open){cbs?.onToast?.(CornValley.closedMessage,'info');return false;}
-    if(baseMap.cornOnly&&config.cornCharm!==true){cbs?.onToast?.('要佩戴玉米棒饰品才能进入糯玉米空降谷。','info');return false;}
+const accessoryId=typeof CourtAdornment!=='undefined'?CourtAdornment.raidSlot(config):config.cornCharm===true?'corn_charm':null;
+if(baseMap.cornOnly&&accessoryId!=='corn_charm'){cbs?.onToast?.('要佩戴玉米棒饰品才能进入糯玉米空降谷。','info');return false;}
     callbacks = cbs || {};
     canvas = document.getElementById('gameCanvas');
-    ctx = canvas.getContext('2d');
+ctx = canvas.getContext('2d',{alpha:false,willReadFrequently:CourtVisuals.software()});
     miniCanvas = document.getElementById('minimapCanvas');
-    miniCtx = miniCanvas.getContext('2d');
-
+miniCtx = miniCanvas.getContext('2d',{willReadFrequently:true});
     const mapDef = raidMap(baseMap, config.online || config.roster);
-    const diffDef = DIFFICULTIES.find(d => d.id === config.difficultyId) || DIFFICULTIES[1];
+const diffDef = mapDef.deepTide ? {...DIFFICULTIES.find(d=>d.id==='extreme'),name:'超难'} : DIFFICULTIES.find(d => d.id === config.difficultyId) || DIFFICULTIES[1];
     const weapon = WEAPONS.find(w => w.id === config.weaponId && (!w.requires||w.requires===config.skinId)) || WEAPONS[0];
     const armor = ARMORS.find(a => a.id === config.armorId) || ARMORS[0];
     const backpack = BACKPACKS.find(b => b.id === config.backpackId) || BACKPACKS[0];
@@ -970,8 +1199,30 @@ const RaidEngine = (() => {
     function spawnEnemy(typeId, x, y) {
       enemies.push(makeEnemyObj(typeId, x, y, String(enemies.length)));
     }
-
-    if (mapDef.cornOnly) {
+if(mapDef.deepTide){
+const a=DeepTide.arena;
+spawnEnemy('tide_queen',a.cx,a.cy);
+Object.assign(enemies[0],{tidePhase:0,tideBeat:0,tideIdx:0,tideFx:0});
+for(const [kind,c] of Object.entries(TideCourt.role)){
+spawnEnemy(kind,c.x,c.y);Object.assign(enemies[enemies.length-1],{courtBeat:0,courtOpen:0,courtX:c.x,courtY:c.y});
+}
+for(const [type,x,y] of DeepTide.homes){
+const r=ENEMY_TYPES[type].radius;
+let place=[x,y];
+const blocked=(a,b)=>circleHitsWalls(a,b,r+3,map.walls)||enemies.some(e=>Math.hypot(e.x-a,e.y-b)<r+e.radius+12);
+if(blocked(x,y)){
+place=null;
+for(const dist of [36,64,92,128]){
+for(let k=0;k<12;k++){
+const q=k*Math.PI/6,px=x+Math.cos(q)*dist,py=y+Math.sin(q)*dist;
+if(!blocked(px,py)){place=[px,py];break;}
+}
+if(place)break;
+}
+}
+if(place)spawnEnemy(type,...place);
+}
+}else if (mapDef.cornOnly) {
       for (const home of map.cornHomes) {
         const e=makeEnemyObj('corn',home.x,home.y,'corn_'+home.slot+'_0');
         enemies.push(Object.assign(e,{home,lifeNo:0}));
@@ -1073,12 +1324,12 @@ const RaidEngine = (() => {
 
     state = {
       eclipseFlareReady:config.eclipseFlare===true&&!config.online,eclipseLight:null,
-      raidSeed, warnings, makeEnemyObj, cornRespawns:[], cornCharm:config.cornCharm===true, cornClosesAt:cornWindow?.end, cornPlazaAt:null,
+raidSeed, warnings, makeEnemyObj, cornRespawns:[], cornCharm:accessoryId==='corn_charm', accessoryId, adornmentSpent:false, adornmentProof:null, cornClosesAt:cornWindow?.end, cornPlazaAt:null,
       mapDef,
       diffDef,
       heroDef:activeSkin.id==='diva'?{...heroDef,skillName:'深海总谱',skillIcon:'♫'}:heroDef,
       map,
-      mapFeature:typeof MapEvents==='undefined'||map.wing?.k==='rail'?null:MapEvents.create(mapDef.id,{...map,W:map.coreW},false),
+      mapFeature:mapDef.deepTide||typeof MapEvents==='undefined'||map.wing?.k==='rail'?null:MapEvents.create(mapDef.id,{...map,W:map.coreW},false),
       mapSync:null,
       skinId: activeSkin.id,
       time: 0,
@@ -1171,7 +1422,12 @@ const RaidEngine = (() => {
       navPlayerCell: -1,
       navVersion: 0,
     };
+if(mapDef.deepTide && !config.online && !config.roster){
 
+state.courtReturns=0;
+state.courtRegistry=state.enemies.filter(e=>TideCourt.type(e)).map(e=>({id:e.id,typeId:e.typeId,x:e.x,y:e.y}));
+
+}
     if (config.roster) {
       state.arena = createArena(state, config.roster, {damagePlayer,damageEnemy,moveWithSlide,
         getFlowStep,computeFlowField,hasLineOfSight,isConcealedFrom,spawnFloatText,onToast:callbacks.onToast});
@@ -1197,12 +1453,11 @@ const RaidEngine = (() => {
     running = true;
     lastTs = performance.now();
     SFX.unlock();
-    Music.play(mapDef.id);
-
+Music.play(mapDef.id, -1);
     if (callbacks.onToast) {
       const mode=warnings?"预警开 · 掉落 ×"+WARNING_DROP_RATE:"预警关 · 正常掉落";
       if (state.arena) callbacks.onToast(`${mode}｜第 ${state.player.team+1} 队 · ${config.roster.filter(x=>x.startsWith('wh_')).length} 真人 · ${config.roster.filter(x=>x.startsWith('bot_')).length} 人机 · 青色队友免伤 · 前5秒免怪伤`, 'good',3200);
-      else callbacks.onToast(`🐳 已空降【${mapDef.name} · ${diffDef.icon}${diffDef.name}】 · ${mode}`, 'info');
+      else if(!mapDef.deepTide)callbacks.onToast(`🐳 已空降【${mapDef.name} · ${diffDef.icon}${diffDef.name}】 · ${mode}`, 'info');
     }
     if (callbacks.onHUDUpdate) callbacks.onHUDUpdate(getHUDState());
 
@@ -1212,6 +1467,7 @@ const RaidEngine = (() => {
   }
 
   function stopRaid() {
+if(typeof CourtFinale!=='undefined')CourtFinale.endRaid();
     Music.play("harbor");
     running = false;
     cancelAnimationFrame(rafId);
@@ -1228,8 +1484,16 @@ const RaidEngine = (() => {
     }
     return { vw: window.innerWidth, vh: window.innerHeight };
   }
-
+function royalScale(w,h){
+return state?.mapDef.deepTide?Math.min(1,Math.max(.55,Math.min(w/550,h/685))):1;
+}
   function raidCameraZoom(w,h){
+if(state?.mapDef.deepTide){
+ const wide=royalScale(w,h);
+ if(wideMobileView)return wide;
+ const slack=w<=h?h-Math.min(190,w*.46,h*.284)-112:h-104;
+ return Math.max(wide,Math.min(1,wide*1.18,slack/430));
+}
     // Phone landscape (including the game's rotated viewport): reveal more
     // ahead and above/below without shrinking the touch HUD.
     if(w>h && h<=560)return wideMobileView?Math.max(.80,Math.min(.90,.77+(h-320)/1550)):1;
@@ -1251,12 +1515,14 @@ const RaidEngine = (() => {
     if (!canvas) return;
     const dpr = Math.min(window.devicePixelRatio || 1, getPerfLimits().dprCap);
     const { vw, vh } = getViewportSize();
+const keep=state?.mapDef.deepTide&&input.aimMode==='touch'&&state.touchSize&&Math.abs(vw-state.touchSize.vw)<2&&Math.abs(vh-state.touchSize.vh)<156&&((vw>vh)===(state.touchSize.vw>state.touchSize.vh));
+if(state?.mapDef.deepTide)state.touchSize={vw,vh};
     canvas.width = Math.round(vw * dpr);
     canvas.height = Math.round(vh * dpr);
     canvas.style.width = vw + 'px';
     canvas.style.height = vh + 'px';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    resetHeldInput();
+    if(!keep)resetHeldInput();
   }
 
   // ==================== 输入控制（PC 键鼠 + 手机触屏） ====================
@@ -1285,13 +1551,54 @@ const RaidEngine = (() => {
     input.keys[e.key.toLowerCase()] = false;
     if (e.key.toLowerCase() === 'f') cancelUnlock('key');
   }
+function courtFireContact(ev){
+ if(!state?.mapDef.deepTide||state.ended||!running)return false;
+ let grip=input.courtGrip;
+ if(ev.type==='touchstart'){
+  const pt=ev.changedTouches[0];
+  if(!grip&&pt){
+   const g=toGamePoint(pt.clientX,pt.clientY);
+   input.courtGrip={id:pt.identifier,x:g.x,y:g.y,drag:false};
+   input.aimMode='touch';input.touchFireBtn=true;
+  }
+ }else if(grip){
+  for(const pt of ev.changedTouches)if(pt.identifier===grip.id){
+   if(ev.type==='touchmove'){
+    const g=toGamePoint(pt.clientX,pt.clientY),dx=g.x-grip.x,dy=g.y-grip.y;
+    if(Math.hypot(dx,dy)>(grip.drag?7:15)){
+     grip.drag=true;grip.dir=Math.atan2(dy,dx);
+    }else grip.drag=false;
+   }else{input.touchFireBtn=false;input.courtGrip=null;}
+   break;
+  }
+ }
+ return true;
+}
+function courtAim(p,walls,held){
+ const heldTarget=state.aimTarget,depth=tideArenaDepth(p),range=p.weapon.range+48;
+ let winner=null,score=Infinity;
+ for(const e of state.enemies){
+  if(e.hp<=0||e.retired||e.cast?.air)continue;
+  if(e.typeId==='tide_queen'&&(depth<=0||e.courtLeash?.healing&&depth<COURT_REJOIN_DEPTH))continue;
+  const x=e.x-p.x,y=e.y-p.y,d=Math.hypot(x,y);
+  if(d>range||isConcealedFrom(p,e,state.map.bushes))continue;
+  const sticky=heldTarget===e&&held&&d<p.weapon.range?clamp(.17*d,10,37):0;
+  const cost=d-sticky-(d<e.radius+32?27:0);
+  if(cost<score&&hasLineOfSight(p.x,p.y,e.x,e.y,walls)){winner=e;score=cost;}
+ }
+ state.aimTarget=winner;
+ if(winner)p.angle=Math.atan2(winner.y-p.y,winner.x-p.x);
+ else if(Math.hypot(p.vx,p.vy)>20&&p.dashTimer<=0)p.angle=Math.atan2(p.vy,p.vx);
+}
   function onMouseMove(e) {
+if(state?.mapDef.deepTide&&(input.joyMove.active||input.joyAim.active||input.courtGrip||e.sourceCapabilities?.firesTouchEvents))return;
     const pt = toGamePoint(e.clientX, e.clientY);
     input.mouseX = pt.x;
     input.mouseY = pt.y;
     input.aimMode = 'mouse';
   }
   function onMouseDown(e) {
+if(state?.mapDef.deepTide&&(e.sourceCapabilities?.firesTouchEvents||input.courtGrip))return;
     if (e.button !== 0) return;
     if (e.target !== canvas) return;
     SFX.unlock();
@@ -1309,6 +1616,7 @@ const RaidEngine = (() => {
   function onTouchStart(e) {
     if (!running || !state || state.ended) return;
     if (e.target !== canvas) return;
+if(state.mapDef.deepTide&&e.cancelable)e.preventDefault();
     SFX.unlock();
     input.aimMode = 'touch';
     const { vw } = getViewportSize();
@@ -1370,6 +1678,7 @@ const RaidEngine = (() => {
     input.keys = {};
     input.mouseDown = false;
     input.touchFireBtn = false;
+input.courtGrip=null;if(state)state.aimTarget=null;
     for (const stick of [input.joyMove,input.joyAim]) {
       stick.active=false;stick.id=null;stick.dx=0;stick.dy=0;
     }
@@ -1444,6 +1753,12 @@ const RaidEngine = (() => {
     const len = Math.hypot(dx, dy) || 1;
     p.dashDx = dx / len;
     p.dashDy = dy / len;
+if(state.mapDef.deepTide){
+const q=state.enemies.find(e=>e.typeId==='tide_queen'&&e.hp>0),c=q?.cast;
+if(c?.key==='prism'&&c.remaining>0&&c.remaining<=.19&&insideTideArena(p)&&castHits(c,p)){
+c.counter={x:p.x,y:p.y};
+}
+}
     p.dashTimer = 0.22;
     p.dashCd = +(2.3 * (state.heroDef?.dashCdMult || 1)).toFixed(2);
     SFX.dash();
@@ -1670,7 +1985,7 @@ const RaidEngine = (() => {
   }
 
   function checkSecretBossTrigger(remote=null) {
-    if (!state || state.ended || state.secretBossSpawned || state.mapDef.cornOnly) return;
+if (!state || state.ended || state.secretBossSpawned || state.mapDef.cornOnly || state.mapDef.deepTide) return;
     // 双排请求和首领广播都沿用达标者的同一份进度；不接受缺少房间数的旧版包。
     const progress=remote ? remote.progress : {
       kills:state.kills, safes:state.searchedSafes, safeRooms:state.searchedSafeRooms?.size || 0,
@@ -1818,6 +2133,7 @@ const RaidEngine = (() => {
     return yes;
   }
   const wingFeedback={note:n=>n===3?SFX.sonar():SFX.safeTick?.(n/2),toast:(...a)=>callbacks.onToast?.(...a)};
+const annexFeedback={note:n=>SFX.shellNote?.(n),toast:(...args)=>callbacks.onToast?.(...args)};
   function triggerInteract(source) {
     if (!state || state.ended) return;
     if (state.openContainerId) {
@@ -1826,7 +2142,16 @@ const RaidEngine = (() => {
     }
     const c = state.nearestContainer;
     if(state.unlock||!document.getElementById('bagModal').classList.contains('hidden'))return;
+if(WreckPassage.begin(state,hasLineOfSight)){
+ SFX.shellNote?.(1);
+ callbacks.onToast?.('绞盘咬住了，暗门正在打开…','info',1100);
+ callbacks.onHUDUpdate?.(getHUDState());return;
+}
     if(!searchable(c)){
+if(state.mapDef.deepTide&&typeof CourtAnnex!=='undefined'){
+const n=CourtAnnex.nearby(state,hasLineOfSight);
+if(CourtAnnex.interact(state,n,annexFeedback))callbacks.onHUDUpdate?.(getHUDState());
+}
       if(state.map.wing&&MapWings.interact(state,MapWings.nearby(state,hasLineOfSight),wingFeedback,circleHitsWalls))callbacks.onHUDUpdate?.(getHUDState());
       return;
     }
@@ -1887,7 +2212,7 @@ const RaidEngine = (() => {
   // ==================== 背包 & 安全箱操作 ====================
   // Shared loot IDs give each chest one independent roll on all clients.
   function catEncounter(c,it){
-    if(state.mapDef.cornOnly||it?.id!=='songfish'||c.catChecked||state.ended||!divaActive())return;
+if(state.mapDef.cornOnly||state.mapDef.deepTide||it?.id!=='songfish'||c.catChecked||state.ended||!divaActive())return;
     c.catChecked=true;
     setSeed(state.raidSeed+'|catgod|'+c.id);
     try {
@@ -1957,7 +2282,7 @@ const RaidEngine = (() => {
       .sort((a, b) => ((RARITY_ORDER[b.it.rarity] || 0) - (RARITY_ORDER[a.it.rarity] || 0)) || (b.it.value - a.it.value));
     const takenSet = new Set();
     for (const { it, idx } of indices) {
-      if ((it.rarity === 'prismatic' || it.rarity === 'mythic' || it.rarity === 'legend') && state.safe.length < state.safeboxSlots) {
+if (!it.limitedEdition && (it.rarity === 'prismatic' || it.rarity === 'mythic' || it.rarity === 'legend') && state.safe.length < state.safeboxSlots) {
         state.safe.push(it);
         takenUids.push(it.uid);
         takenSet.add(idx);
@@ -2007,12 +2332,12 @@ const RaidEngine = (() => {
     SFX.pickup();
     if (callbacks.onHUDUpdate) callbacks.onHUDUpdate(getHUDState());
   }
-
-  function dropItem(uid, fromSafe) {
+function dropItem(uid, fromSafe, held=false) {
     if (!state) return;
     const list = fromSafe ? state.safe : state.bag;
     const idx = list.findIndex(x => x.uid === uid);
     if (idx === -1) return;
+if(typeof CourtAdornment!=='undefined'&&CourtAdornment.is(list[idx])&&(!held||state.ended))return;
     list.splice(idx, 1);
     SFX.uiClick();
     if (callbacks.onHUDUpdate) callbacks.onHUDUpdate(getHUDState());
@@ -2041,16 +2366,341 @@ const RaidEngine = (() => {
       }
     }
   }
+const CourtPulse=(()=>{
+ const quiet=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const tau=Math.PI*2,stop=(v,l=0,h=1)=>Math.max(l,Math.min(v,h));
+ function fracture(e,who){
+  e.shatter={at:state.time,x:e.x,y:e.y,who};
+  if(Math.hypot(state.player.x-e.x,state.player.y-e.y)<660&&state.time-(state.crackTone??-20)>.18){
+   state.crackTone=state.time;SFX.shellBreak(who==='hero');
+  }
+ }
+ function impact(e,damage,crit){
+  const q=e.typeId==='tide_queen';
+  if(!q&&!TideCourt.type(e))return;
+  const t=state.time;
+  if(e.hp<=0){
+   if(!q&&state.courtRite){
+    const queen=state.enemies.find(a=>a.typeId==='tide_queen'&&a.hp>0);
+    if(queen){
+     const color=TideCourt.type(e).color;
+     queen.royalBeat={kind:'loss',at:t,color};
+     const trail=state.lastTributes??=[];
+     if(trail.length>=4)trail.shift();
+     trail.push({x:e.x,y:e.y-33,at:t,color});
+    }
+   }
+   return;
+  }
+  if((e.surgeAt??-5)+.085>t&&!crit)return;
+  e.surgeAt=t;e.surgePower=stop((crit?.85:.43)+damage/(q?430:235),.28,1.13);
+  e.surgeAngle=Math.atan2(e.y-state.player.y,e.x-state.player.x);
+ }
+ function seal(e,t){
+  if(e.hp<=0)return;
+  if(e.typeId==='tide_queen'){
+   const film=!!(e.courtCrown?.active&&!e.courtOpen);
+   if(!film&&e.hadFilm)fracture(e,'queen');
+   e.hadFilm=film;
+  }else if(e.typeId==='tide_clam'){
+   if(e.courtOpen>0&&!e.wasOpen)fracture(e,'clam');
+   e.wasOpen=e.courtOpen>0;
+  }
+ }
+ function flecks(c,x,y,u,radius,color,low){
+  const count=low?5:10;
+  c.save();c.translate(x,y);c.globalAlpha*=Math.pow(1-u,1.2);c.lineJoin='round';
+  for(let j=0;j<count;j++){
+   const ang=j*tau/count+.36,len=radius*(.78+(j%3)*.1+u*(1.4+(j%4)*.19));
+   c.save();c.translate(Math.cos(ang)*len,Math.sin(ang)*len*.74+u*u*21-u*9);
+   c.rotate(ang+u*((j%2)?2:-2.7));
+   const v=radius*.095*(1+(j%3)*.21);
+   c.beginPath();c.moveTo(-v,-v*.56);c.lineTo(v*.6,-v*.72);c.lineTo(v*.86,.17*v);c.lineTo(-v*.14,v*1.77);c.closePath();
+   c.fillStyle=color;c.fill();c.strokeStyle='#f8ffff';c.lineWidth=1.28;c.stroke();
+   c.beginPath();c.moveTo(-v,-v*.56);c.lineTo(v*.86,.17*v);c.strokeStyle='#597fbe';c.lineWidth=1;c.stroke();
+   c.restore();
+  }
+  c.restore();
+ }
+ function bursts(c,s,low){
+  if(quiet)return;
+  const t=s.time;
+  function emit(e){
+   const h=e?.shatter;if(!h)return;
+   const u=(t-h.at)/.42;
+   if(u>=1||u<0){e.shatter=null;return;}
+   const hero=h.who==='hero',shell=h.who==='clam';
+   flecks(c,h.x,h.y-(hero?13:shell?38:57),u,hero?23:shell?34:53,shell?'#ffcfa3':'#86dcf4',low);
+  }
+  emit(s.player);
+  for(const e of s.enemies)if(e.shatter)emit(e);
+ }
+ // Luminous beads arc just above the paving. Contact and warning zones
+ // are painted after this pass, so these never hide a hit area.
+ function beads(c,x0,y0,x1,y1,age,color,low){
+  const dx=x1-x0,dy=y1-y0,len=Math.hypot(dx,dy)||1;
+  if(len<12||len>615)return;
+  const tx=-dy/len,ty=dx/len;
+  for(let i=0;i<(low?3:7);i++){
+   const k=age-.043*i;
+   if(k<0||k>=1)continue;
+   const a=k*k*(3-2*k),s=Math.sin(Math.PI*k);
+   const x=x0+dx*a+tx*s*22,y=y0+dy*a+ty*s*22-s*18;
+   c.globalAlpha=stop((1-i*.135)*Math.min(1,s*4));
+   c.beginPath();c.arc(x,y,4.2-.42*i,0,tau);c.fillStyle=color;c.fill();
+   if(i===0){c.lineWidth=1.16;c.strokeStyle='#ffffe7';c.stroke()}
+  }
+ }
+ function tide(c,s,low){
+  if(!s.courtRite||s.bossKilled)return;
+  const q=s.enemies.find(e=>e.typeId==='tide_queen'&&e.hp>0);
+  if(!q||Math.abs(q.x-s.camera.x)>920||Math.abs(q.y-s.camera.y)>790)return;
+  c.save();
+  const t=s.time,epoch=q.tidePhase||0,amount=epoch?stop((t-(q.phaseAt??-1))/.9)+epoch-1:0;
+  const intensity=stop(amount*.5)*(q.courtLeash?.healing?.52:1);
+  if(intensity>.005){
+   c.save();c.translate(1160,777);c.scale(1,.83);
+   const pool=c.createRadialGradient(0,0,36,0,0,378);
+   pool.addColorStop(0,'#9c4d8712');pool.addColorStop(.48,'#47215846');pool.addColorStop(.74,'#25134499');pool.addColorStop(1,'#20113900');
+   c.globalAlpha=intensity;c.fillStyle=pool;c.fillRect(-380,-380,760,760);
+   if(!quiet&&!low){
+    c.lineCap='round';
+    for(let i=0;i<10;i++){
+     const a=t*(.24+.24*intensity)+i*2.4,phase=(i*.137+t*(.21+.017*(i%3)))%1;
+     const radius=113+139*phase;
+     c.globalAlpha=intensity*Math.sin(phase*Math.PI)*.52;
+     c.beginPath();c.arc(0,0,radius,a,a+.46);c.strokeStyle=i%2?'#ffbeab':'#eb9fea';c.lineWidth=1.4;c.stroke();
+     c.beginPath();c.arc(Math.cos(a+.46)*radius,Math.sin(a+.46)*radius,2.35,0,tau);c.fillStyle='#fff0cf';c.fill();
+    }
+   }
+   c.restore();
+  }
+  if(!quiet){
+   for(const f of s.lastTributes||[]){const k=(t-f.at)/.77;if(k<1.3)beads(c,f.x,f.y,q.x,q.y-35,k,f.color,low)}
+   const since=t-s.courtRite.last;
+   if(since<1){
+    for(const g of s.courtRite.glows){
+     const a=TideCourt.role[g.type];
+     const gx=g.raised?courtReliefSlots[g.type][0]:g.x,gy=g.raised?courtReliefSlots[g.type][1]:g.y;
+     beads(c,q.x,q.y-36,gx,gy-18,since/.76,a.color,low);
+    }
+   }
+  }
+  c.restore();
+ }
+ return {impact,seal,fracture,tide,bursts};
+})();
+function courtCrownMult(e,p){
+if(e.courtOpen>0){e.courtCrown=null;return 1.38;}
+const t=state.time,m=e.courtCrown;
+if(!m||Math.hypot(p.x-m.x,p.y-m.y)>105||t-m.hit>1.55){
+e.courtCrown={x:p.x,y:p.y,start:t,hit:t,n:1,active:false};return .92;
+}
+if(t-m.hit>.125){m.n++;m.hit=t;}
+if(t-m.start>=.43&&m.n>=3){
 
+m.active=true;return .13;
+}
+return .92;
+}
+const courtReliefSlots={
+tide_shark:[996,741,'西北沉船'],tide_lion:[1324,741,'东北珊瑚'],
+tide_clam:[1003,859,'西南贝库'],tide_eel:[1317,859,'东南化石礁']
+};
+function courtPathClear(x,y,a,b,r,walls){
+const n=Math.max(1,Math.ceil(Math.hypot(a-x,b-y)/8));
+for(let j=0;j<=n;j++){
+const k=j/n;
+if(circleHitsWalls(x+(a-x)*k,y+(b-y)*k,r,walls))return false;
+}
+return true;
+}
+function planCourtReliefRoute(e,goal){
+const {map}=state,w=map.walls,r=e.radius, field=buildNavField(map.W,map.H,w,r+4);
+computeFlowField(field,goal[0],goal[1],w);
+const {cols,rows,dist}=field, nearestX=Math.floor(e.x/NAV_CELL), nearestY=Math.floor(e.y/NAV_CELL);
+const coord=i=>[(i%cols+.5)*NAV_CELL,((i/cols|0)+.5)*NAV_CELL];
+let best=-1,bestScore=Infinity;
+for(let ring=0;ring<=4&&best<0;ring++){
+for(let y=nearestY-ring;y<=nearestY+ring;y++)for(let x=nearestX-ring;x<=nearestX+ring;x++){
+if(x<0||y<0||x>=cols||y>=rows||Math.max(Math.abs(x-nearestX),Math.abs(y-nearestY))!==ring)continue;
+const idx=y*cols+x;if(dist[idx]<0)continue;
+const [a,b]=coord(idx), d=Math.hypot(a-e.x,b-e.y);
+if(d>=bestScore||!courtPathClear(e.x,e.y,a,b,r,w))continue;
+best=idx;bestScore=d;
+}
+}
+if(best<0)return null;
+const raw=[coord(best)];let at=best;
+while(dist[at]>0&&raw.length<cols*rows){
+const x=at%cols,y=at/cols|0;
+const options=[x>0?at-1:-1,x+1<cols?at+1:-1,y>0?at-cols:-1,y+1<rows?at+cols:-1];
+const next=options.find(i=>i>=0&&dist[i]===dist[at]-1);
+if(next==null)return null;
+at=next;raw.push(coord(at));
+}
+let from=[e.x,e.y], length=0,path=[];
+for(let j=0;j<raw.length;){
+let k=j;
+for(let n=Math.min(raw.length-1,j+8);n>j;n--){
+if(courtPathClear(from[0],from[1],raw[n][0],raw[n][1],r+1,w)){k=n;break;}
+}
+const p=raw[k];length+=Math.hypot(p[0]-from[0],p[1]-from[1]);path.push(p);from=p;j=k+1;
+}
+if(courtPathClear(from[0],from[1],goal[0],goal[1],r,w)){
+ const gap=Math.hypot(goal[0]-from[0],goal[1]-from[1]);
+ if(gap>1.4){length+=gap;path.push([goal[0],goal[1]])}
+}
+return {path,length};
+}
+const courtRitePeriod=10;
+function courtLink(type){
+return state.enemies.some(e=>e.typeId===type&&e.hp>0);
+}
+function beginCourtRite(queen){
+if(state.courtRite||state.ended||queen.hp<=0)return;
+state.courtRite={next:state.time+courtRitePeriod,casts:0,last:-Infinity,revived:0,restored:0,glows:[]};
+}
+function tickCourtRite(dt){
+const r=state.courtRite;
+if(!r||state.ended)return;
+const q=state.enemies.find(e=>e.typeId==='tide_queen'&&e.hp>0);
+if(!q||state.bossKilled)return;
+if(courtLink('tide_clam'))q.hp=Math.min(q.maxHp,q.hp+q.maxHp*TideCourt.rite.tide_clam.factor*dt);
+if(state.time+1e-7<r.next)return;
+r.next+=courtRitePeriod;r.casts++;r.last=state.time;r.revived=0;r.restored=0;r.glows=[];
+const raised=[];
+for(const seed of state.courtRegistry){
+const i=state.enemies.findIndex(e=>e.id===seed.id);
+let guard=state.enemies[i];
+const alive=guard?.hp>0;
+if(alive){
+if(guard.hp<guard.maxHp-1e-7)r.restored++;
+guard.hp=guard.maxHp;
+}else{
+guard=state.makeEnemyObj(seed.typeId,seed.x,seed.y,seed.id.slice(3));
+Object.assign(guard,{courtBeat:0,courtOpen:0,courtX:seed.x,courtY:seed.y});
+if(i<0)state.enemies.push(guard);else state.enemies[i]=guard;
+if(state.courtFallen)state.courtFallen=state.courtFallen.filter(f=>f.id!==seed.id);
+raised.push(guard);r.revived++;
+guard.raisedAt=state.time;
+
+}
+r.glows.push({x:guard.x,y:guard.y,type:guard.typeId,raised:!alive});
+state.shockwaves.push({x:guard.x,y:guard.y,r:6,maxR:94,life:.72,maxLife:.72,color:TideCourt.role[guard.typeId].color});
+}
+if(state.courtAid&&raised.length)queueCourtRelief(state.courtAid,raised);
+if(r.revived||r.restored){
+ q.royalBeat={kind:'rise',at:state.time};
+ if(r.revived&&Math.hypot(state.player.x-q.x,state.player.y-q.y)<620)SFX.tidalChime(0);
+}
+state.shockwaves.push({x:q.x,y:q.y,r:24,maxR:205,life:.9,maxLife:.9,color:'#d3adff'});
+if((r.revived||r.restored)&&Math.hypot(state.player.x-q.x,state.player.y-q.y)<620)SFX.resonance(true);
+
+}
+function orderCourtRelief(queen){
+if(!state.mapDef.deepTide||state.courtAid)return;
+const t=state.time, standing=state.enemies.filter(e=>e.hp>0&&courtReliefSlots[e.typeId]);
+const relay=state.courtAid={time:t,responders:[],nextArrival:t,nextCast:t};
+if(!standing.length){
+spawnFloatText(queen.x,queen.y-125,'四域暂破','#b8ffd8',true);
+return;
+}
+queueCourtRelief(relay,standing);
+spawnFloatText(queen.x,queen.y-128,'潮冠援令 · '+standing.length+' 位应援','#ffd798',true);
+
+relay.color='#ffd08d';
+SFX.sonar();
+}
+function queueCourtRelief(relay,standing){
+const t=state.time;
+for(const e of standing)if(!relay.responders.includes(e.id))relay.responders.push(e.id);
+const plans=standing.map(e=>{
+const target=courtReliefSlots[e.typeId],route=planCourtReliefRoute(e,target);
+const speed=Math.min(286,e.speed*1.80);
+return {e,target,route,speed,eta:route?route.length/speed:999};
+}).sort((a,b)=>a.eta-b.eta);
+let previous=t-1;
+for(const {e,target,route,speed,eta} of plans){
+const arrival=Math.max(t+.78+eta,previous+1.35);previous=arrival;
+e.courtAid={phase:'queued',goal:target,path:route?.path||null,started:t,speed,i:0,depart:route?arrival-eta:t+.8,retry:0,source:[e.x,e.y],distance:0};
+e.courtPosts=null;
+e.cast=null;e.courtQueue='';e.courtCharge=null;e.vx=e.vy=0;
+
+}
+}
+function marchCourtRelief(e,dt,walls){
+const a=e.courtAid, aid=state.courtAid;
+if(!a||!aid||a.phase==='joined')return false;
+const t=state.time;
+e.vx=e.vy=0;
+if(t<a.depart)return true;
+if(e.stunTimer>0){e.stunTimer=Math.max(0,e.stunTimer-dt);return true;}
+if(!a.path){
+if(t<(a.retry||0))return true;
+const next=planCourtReliefRoute(e,a.goal);
+if(!next){a.retry=t+.75;return true;}
+a.i=0;a.path=next.path;
+}
+a.phase='march';
+const route=a.path;
+while(a.i<route.length&&Math.hypot(e.x-route[a.i][0],e.y-route[a.i][1])<1.6)a.i++;
+if(a.i>=route.length){
+a.phase='hold';
+if(t+1e-6<aid.nextArrival)return true;
+aid.nextArrival=t+1.26;
+a.phase='joined';a.joinedAt=t;
+e.courtX=e.x;e.courtY=e.y;e.courtAwake=false;e.state='chase';e.fireCd=.46;
+
+state.shockwaves.push({x:e.x,y:e.y,r:8,maxR:58,life:.35,maxLife:.35,color:'#ffcc8a'});
+return true;
+}
+const [tx,ty]=route[a.i],dx=tx-e.x,dy=ty-e.y,m=Math.hypot(dx,dy)||1;
+const step=Math.min(m,dt*a.speed*((e.slowTimer||0)>0?.64:1));
+if(e.slowTimer>0)e.slowTimer=Math.max(0,e.slowTimer-dt);
+const fromX=e.x,fromY=e.y;
+moveWithSlide(e,dx/m*step,dy/m*step,walls);
+e.vx=(e.x-fromX)/dt;e.vy=(e.y-fromY)/dt;e.angle=Math.atan2(dy,dx);
+const did=Math.hypot(e.x-fromX,e.y-fromY);a.distance+=did;
+a.stalled=step>.1&&did<step*.31?(a.stalled||0)+dt:0;
+if(a.stalled>.24){a.path=null;a.retry=t+.12;a.stalled=0;}
+return true;
+}
+function enemyDeathboxDrops(e,raidSeed,deathId) {
+if(e.typeId==='corn'||e.isBoss||e.isElite||e.isSecretBoss||TideCourt.type(e))return true;
+const oldState=prngState,wasSeeded=seededMode;
+setSeed((raidSeed||'solo')+'|ordinary-deathbox|'+deathId);
+const allowed=rnd()<.50;
+prngState=oldState;
+seededMode=wasSeeded;
+return allowed;
+}
   function damageEnemy(e, dmg, isSkill = false, fromRemote = false, source = null) {
+const direct=source!==false;
     if (e.hp <= 0 || e.cast?.air) return;
+if(e.typeId==='tide_queen'){
+if(!(dmg>0)||state.ended)return;
+const depth=tideArenaDepth(state.player),recovering=e.courtLeash?.healing;
+if(depth<=0||(recovering&&depth<COURT_REJOIN_DEPTH)){
+if((e.tideGateAt??-10)+3<state.time){
+e.tideGateAt=state.time;
+spawnFloatText(e.x,e.y-61,'免疫','#b7f7f1');
+}
+return;
+}
+if(recovering)resumeCourtCombat(e);
+}
     let finalDmg;
     let crit = false;
     if (fromRemote || source==='rail') {
       finalDmg = Math.max(1, Math.round(dmg));
     } else {
       crit = !isSkill && Math.random() < 0.16;
-      const armorMult = isSkill ? 1 : (1 - (e.armorReduce || 0));
+const p=state.player;
+const facing=e.typeId==='tide_crab'&&!e.tideOpen&&Math.cos(Math.atan2(p.y-e.y,p.x-e.x)-e.angle)>.05;
+const court=state.mapDef.deepTide&&TideCourt.type(e);
+const cue=t=>spawnFloatText(e.x+(p.x>=e.x?-58:58),e.y-e.radius-15,t,'#9df7e3');
+const armorMult=court?(TideCourt.damageMult(e,p,state.time,cue)??1):e.typeId==='tide_queen'?courtCrownMult(e,p)*(isSkill?1:.88)*(courtLink('tide_shark')?TideCourt.rite.tide_shark.factor:1):isSkill?1:e.typeId==='tide_crab'?(facing?.48:1):(1-(e.armorReduce||0));
       const vulnMult = (e.vulnTimer || 0) > 0 ? 1.25 : 1;
       finalDmg = Math.max(4, Math.round(dmg * armorMult * vulnMult * (crit ? 1.45 : 1)));
       if (typeof Net !== 'undefined') {
@@ -2058,6 +2708,11 @@ const RaidEngine = (() => {
       }
     }
     e.hp -= finalDmg;
+if(state.mapDef.deepTide&&finalDmg>0)CourtPulse.impact(e,finalDmg,crit);
+if(e.typeId==='tide_queen'&&e.hp>0&&finalDmg>0&&!fromRemote){
+beginCourtRite(e);
+if(direct&&!state.courtAid)orderCourtRelief(e);
+}
     e.hitFlash = 0.12;
     e.bushRevealTimer = Math.max(e.bushRevealTimer || 0, 1.45);
     e.state = 'chase';
@@ -2065,6 +2720,18 @@ const RaidEngine = (() => {
     // 呼叫附近队友协同包抄！
     alertNearbyEnemies(e.x, e.y, 340);
     if (!fromRemote) SFX.hit(crit);
+if(state.mapDef.deepTide&&(TideCourt.type(e)||e.typeId==='tide_queen')){
+ const sign=e.x<state.player.x?-1:1, big=e.typeId==='tide_queen';
+ const now=state.time,ft=e.impactText;
+ if(ft&&now-ft.first<.165&&ft.life>0){
+  ft.total+=finalDmg;ft.big=ft.big||crit;ft.color=ft.big?'#ffe396':ft.color;
+  ft.text='−'+ft.total+(ft.big?'!':'');
+ }else{
+  const c=e.courtCrown?.active?'#a3eaff':crit?'#ffe396':'#fffaf1';
+  const v={x:e.x+sign*(big?72:53),y:e.y-(big?72:41),color:c,big:crit,text:'−'+finalDmg+(crit?'!':''),life:.69,maxLife:.69,total:finalDmg,first:now};
+  e.impactText=v;state.floatTexts.push(v);
+ }
+}else{
     spawnFloatText(
       e.x + rand(-10, 10),
       e.y - e.radius - 6,
@@ -2072,9 +2739,13 @@ const RaidEngine = (() => {
       source==='rail' ? '#ff767e' : fromRemote ? '#7dd3fc' : crit ? '#fde047' : '#ffffff',
       crit
     );
+}
 
     // Boss 50% 血量触发二阶段狂暴 + 召唤支援！
-    if (e.isBoss && !e.enraged && e.hp > 0 && e.hp <= e.maxHp * 0.52) {
+if(e.typeId==='tide_queen'&&e.hp>0)queenPhase(e);
+if(state.mapDef.deepTide&&e.hp<=0&&(e.typeId==='tide_queen'||TideCourt.type(e)))
+(state.courtFallen||=([])).push({id:e.id,x:e.x,y:e.y,typeId:e.typeId,time:state.time,angle:e.angle});
+if (e.isBoss && e.typeId!=='tide_queen' && !e.enraged && e.hp > 0 && e.hp <= e.maxHp * 0.52) {
       e.enraged = true;
       e.speed *= 1.24;
       e.fireRate *= 0.72;
@@ -2141,6 +2812,7 @@ const RaidEngine = (() => {
       }
       SFX.enemyKill(state.killCombo || 1);
       if (e.isBoss&&e.typeId!=='catgod') state.bossKilled = true;
+if(e.typeId==='tide_queen'&&state.mapDef.deepTide)endCourtEncounter(e);
       if (e.typeId==='muscle_liang') state.secretBossKilled = true;
       if (e.typeId === 'doubao') state.doubaoKilled = true;
       state.camera.shake = Math.max(state.camera.shake, e.isBoss ? 12 : 4.5);
@@ -2166,26 +2838,33 @@ const RaidEngine = (() => {
         return;
       }
       const deathId = 'death_' + e.id;
-      if (!state.map.containers.some(c => c.id === deathId)) {
+if (!state.map.containers.some(c => c.id === deathId) && enemyDeathboxDrops(e,state.raidSeed,deathId)) {
         setSeed((state.raidSeed || 'solo') + '_' + deathId);
         const def = ENEMY_TYPES[e.typeId];
         const d = state.diffDef || DIFFICULTIES[1];
+const isQueen=e.typeId==='tide_queen'&&state.mapDef.deepTide;
+const fullWin=isQueen&&CourtRewards.full(state,fromRemote);
+const rewardStatus=fullWin?CourtRewards.status():null;
+const firstRed=!!(rewardStatus&&!rewardStatus.red);
+const lootDef=isQueen?ENEMY_TYPES.boss:def;
+const queenBias=isQueen?MAPS.find(m=>m.id==='abyss_ruins').rarityBias:null;
+const guard=state.mapDef.deepTide&&CourtRewards.guardIds.has(e.typeId);
+const quality=isQueen?{bias:queenBias}:guard?{guard:true}:null;
         const items = [];
         // 首格固定大金。沿用原格位编号，联机拾取仍按同一 UID 去重。
-        const protectedSlots = def.guaranteedGold ? 1 : 0;
+const protectedSlots = lootDef.guaranteedGold ? 1 : 0;
         if (protectedSlots) {
           const gold = rollLootItem(state.mapDef, 0, 'legend', d);
           gold.value = LOOT_BY_ID[gold.id].value; // 固定基础价，不叠加地图和难度倍率。
           items.push(gold);
         }
         const extraRoll = rnd() < (d.id === 'extreme' ? .5 : d.id === 'hard' ? .2 : 0) ? 1 : 0;
-        for (let k = 0; k < Math.max(1,def.lootRolls-1) + extraRoll; k++) {
-          // 第一随机格有机会变成大红，照常参与鱼干替换和预警判定。
-          if (k === 0 && def.bossMythicChance && rnd() < def.bossMythicChance) {
+for (let k = 0; k < Math.max(1,lootDef.lootRolls-1) + extraRoll; k++) {
+if (k === 0 && lootDef.bossMythicChance && rnd() < lootDef.bossMythicChance) {
             items.push(rollLootItem(state.mapDef, 0, 'mythic', d, def.secretRewardId));
             continue;
           }
-          items.push(rollLootItem(state.mapDef, e.isBoss ? 1.15 : e.isElite ? 0.85 : e.typeId === 'crab' ? 0.65 : 0.30, false, d, null, true));
+items.push(rollLootItem(state.mapDef, e.isBoss ? 1.15 : e.isElite ? 0.85 : e.typeId === 'crab' ? 0.65 : 0.30, false, d, null, true, quality));
         }
         // 各端击杀顺序可能不同。战利品编号只依赖敌人和格位。
         songfishSlots(items,state.raidSeed+'|'+deathId,protectedSlots);
@@ -2197,29 +2876,92 @@ const RaidEngine = (() => {
           type: e.isSecretBoss ? 'secretbox' : e.isBoss ? 'bossbox' : e.isElite ? 'elitebox' : 'deathbox',
           x: e.x,
           y: e.y,
+...(state.mapDef.deepTide&&(e.typeId==='tide_queen'||TideCourt.type(e))?{courtVault:e.typeId}:{}),
           items, searched:false,
         };
         applyWarningDrops(chest,state.raidSeed,state.warnings,protectedSlots);
         applyCornValleyDrops(chest,state.mapDef,state.raidSeed);
         // A guaranteed quest material, separate from randomized loot and warning rolls.
         if(e.typeId==='corn')chest.items.unshift({...LOOT_BY_ID.corn_cob,uid:deathId+'_cob',revealed:false,revealProgress:0});
+if(firstRed){
+ setSeed(state.raidSeed+'|'+deathId+'|court-first-red-v2');
+ const red=rollLootItem(state.mapDef,0,'mythic',d);
+ clearSeed();Object.assign(red,{uid:deathId+'_first_red',courtFirstRed:true});
+ chest.items.unshift(red);
+}
+if(fullWin&&!rewardStatus.memorial&&typeof QueenEdition!=='undefined'){
+const memorial=QueenEdition.offer(state.raidSeed);
+if(memorial)chest.items.unshift(memorial);
+}
+const adornment=typeof CourtAdornment!=='undefined'?CourtAdornment.make(state,e,fromRemote,chest):null;
+if(adornment)chest.items.splice(QueenEdition.is(chest.items[0])?1:0,0,adornment);
         chest.items=chest.items.filter(it=>!state.pendingLoot.has(it.uid));
         for(const it of items)state.pendingLoot.delete(it.uid);
         state.map.containers.push(chest);
+if(fullWin)CourtAccount.defeat();
+if(firstRed&&chest.items.some(it=>it.courtFirstRed===true)){
+
+ callbacks.onToast?.('女王首胜 · 王匣额外保底一件大红','mythic',4400);
+}
       }
 
       if((e.isBoss||e.isElite)&&state.warnings&&!state.map.containers.find(c=>c.id===deathId)?.items.length){
         callbacks.onToast?.('已击败'+e.name+'，本次没有可拾取的战利品','info');
       } else if (e.isSecretBoss && callbacks.onToast) {
         callbacks.onToast('⚡ 传奇成就！你击败了隐藏强敌【？？？ · 开源肌肉战神】！请查看极秘圣匣。', 'mythic', 5200);
+} else if(e.typeId==='tide_queen'){
+callbacks.onToast?.('深潮平息！女王已败，潮冠王匣落在原地。','mythic',4800);
       } else if (e.isBoss && callbacks.onToast) {
         callbacks.onToast('🏆 击破【深渊鲸影·利维坦】！金冠宝箱已掉落！', 'mythic');
       } else if (e.typeId === 'doubao' && callbacks.onToast) {
         callbacks.onToast('🎧 击败精英【豆包 · 语音精英】！快去拾取高价值礼盒～', 'good', 2600);
       }
-
+if(e.typeId==='tide_queen'&&state.mapDef.deepTide&&!fromRemote&&!state.courtFinaleShown)state.courtFinaleQueued=true;
       checkSecretBossTrigger();
     }
+}
+// End this encounter only. Other enemies, unopened loot and the settlement use their usual rules.
+function endCourtEncounter(queen){
+if(state.courtVictory)return;
+state.courtVictory={id:'death_'+queen.id,at:state.time,seenAt:null};
+state.courtAid=null;
+state.escort=null;state.lastTributes=null;state.aimTarget=null;
+if(state.courtRite)state.courtRite.glows=[];
+state.courtReflection=null;
+state.courtPoisons=[];
+state.impacts=state.impacts.filter(c=>!c.royal&&!c.court);
+const p=state.player;
+p.courtVenom=0;p.courtTick=0;p.courtShieldLockUntil=0;
+queen.courtLeash=null;queen.cast=null;queen.tideNext=null;queen.mirrorPoint=null;queen.courtCrown=null;
+for(const g of state.enemies){
+if(!TideCourt.type(g))continue;
+g.courtAid=null;g.cast=null;g.courtQueue='';g.courtCharge=null;g.courtPosts=null;CourtStrike.clear(g);
+g.vx=0;g.vy=0;
+g.fireCd=Math.max(g.fireCd||0,.65);
+}
+}
+function drawCourtVictoryChest(ctx,chest,match){
+const won=match.courtVictory;
+if(!won||won.id!==chest.id||chest.searched||!searchable(chest)||match.courtFinaleQueued||CourtFinale.inRaid())return;
+if(won.seenAt===null){
+ if(match.time-won.at>4)return;
+ won.seenAt=match.time;
+}
+const age=match.time-won.seenAt, span=2.3;
+if(age<0||age>=span)return;
+const mild=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rate=age/span, power=Math.min(1,.48+age*4)*(1-rate)**1.25;
+ctx.save();ctx.translate(chest.x,chest.y);
+ctx.globalAlpha=power*(mild?.66:.85);
+ctx.strokeStyle='#ffe8a4';ctx.lineWidth=2;
+const spread=mild?0:rate*11;
+ctx.beginPath();ctx.ellipse(0,14,64+spread,18+spread*.45,0,0,2*Math.PI);ctx.stroke();
+const bloom=ctx.createRadialGradient(0,-59,1,0,-59,27);
+bloom.addColorStop(0,'#fff4bdab');bloom.addColorStop(1,'#ffecac00');
+ctx.fillStyle=bloom;ctx.fillRect(-27,-86,54,54);
+const y=-66-(mild?0:rate*10);
+ctx.fillStyle='#fff1b8';ctx.beginPath();ctx.moveTo(0,y-8);ctx.lineTo(4,y);ctx.lineTo(0,y+8);ctx.lineTo(-4,y);ctx.closePath();ctx.fill();
+ctx.restore();
   }
 
   function cornRespawnAllowed(){return !state.mapDef.cornOnly||CornValley.now()<state.cornClosesAt;}
@@ -2259,7 +3001,7 @@ const RaidEngine = (() => {
         e.cast=null;e.hasLanded=true;
       }
     }
-    if(age<.8)callbacks.onToast?.('🌽 踏入空降坪！8 只糯玉米正在空降，快躲落点！','warn',2600);
+    if(age<.8)callbacks.onToast?.('🌽 踏入空降坪！8 只糯玉米正在空降！','warn',2600);
     return true;
   }
 
@@ -2274,14 +3016,22 @@ const RaidEngine = (() => {
       performance.now()-(p.lastSeen||0)<3000&&inside(p,p.tx??p.x,p.ty??p.y)))return;
     if(startCornPlazaWave()&&net?.inRoom)Net.sendGame({t:'corn_plaza_wave',cornWaveAge:0});
   }
-
-  function damagePlayer(rawDmg, source, cornLanding=false) {
+function damagePlayer(rawDmg, source, cornLanding=false, courtEffect=null) {
     const p = state.player;
     if (p.dashTimer > 0 || (p.invulnTimer || 0) > 0 || state.ended || (state.arena && !source && state.time < 5)) return;
-
+const shellWasUp=state.mapDef.deepTide&&p.shield>0;
     // 防具耐久折算减伤与盾限
+if(courtEffect==='breakPearl'&&state.mapDef.deepTide){
+if(p.shield<=0)return false;
+p.shield=0;p.courtShieldLockUntil=state.time+2.5;p.hurtFlash=.20;
+CourtPulse.fracture(p,'hero');
+state.camera.shake=Math.max(state.camera.shake,5.3);
+spawnFloatText(p.x+43,p.y-51,'碎盾','#ffe6a0');
+state.shockwaves.push({x:p.x,y:p.y,r:13,maxR:59,life:.35,maxLife:.35,color:'#fff0a2'});
+SFX.resonance(true);return true;
+}
     const aRatio = p.armorMaxDurability > 0 ? p.armorDurability / p.armorMaxDurability : 1;
-    const effReduce = aRatio <= 0 ? 0 : (aRatio <= 0.30 ? p.armor.dmgReduce * 0.55 : p.armor.dmgReduce);
+const effReduce = (aRatio <= 0 ? 0 : (aRatio <= 0.30 ? p.armor.dmgReduce * 0.55 : p.armor.dmgReduce)) * (state.mapDef.deepTide ? state.mapDef.armorReductionScale : 1);
     const heroDmgMult = (state.heroDef && state.heroDef.dmgTakenMult) || 1;
     let dmg = Math.max(2, Math.round(rawDmg * (1 - effReduce) * heroDmgMult));
     if(cornLanding && state.cornCharm && Math.random()<.5){
@@ -2308,18 +3058,20 @@ const RaidEngine = (() => {
         }
       }
     }
-
+const barrierBefore=p.shield;
     if (p.shield > 0) {
       const absorb = Math.min(p.shield, dmg);
       p.shield -= absorb;
       dmg -= absorb;
     }
+if(shellWasUp&&p.shield<=0)CourtPulse.fracture(p,'hero');
+const blocked=typeof CourtAdornment!=='undefined'?CourtAdornment.buffer(state,barrierBefore>0&&p.shield<=0,dmg):0;
+if(blocked){dmg-=blocked;spawnFloatText(p.x,p.y-53,'暮潮回响 · 抵挡 '+blocked,'#9bffe2',true);state.shockwaves.push({x:p.x,y:p.y,r:9,maxR:44,life:.31,maxLife:.31,color:'#a3ecd6'});}
     if (dmg > 0) p.hp = Math.max(0, p.hp - dmg);
     p.hurtFlash = 0.22;
     state.camera.shake = Math.max(state.camera.shake, 5.5);
     SFX.playerHurt();
-    spawnFloatText(p.x, p.y - 30, `-${Math.round(rawDmg)}`, '#fb7185');
-
+    spawnFloatText(p.x+(state.mapDef.deepTide?34:0), p.y - 30, `-${Math.round(rawDmg)}`, '#fb7185');
     if (p.hp <= 0) {
       finishRaid(false, source ? '被对手击败，仅保留安全箱物品。' : '生命值归零，触发紧急鲸泡逃生！',source);
     }
@@ -2636,9 +3388,13 @@ const RaidEngine = (() => {
     callbacks.onRaidStop?.();
     state.arena?.exit(source);
     closeOpenContainer();
-
-    const keptItems = success ? [...state.safe, ...state.bag] : [...state.safe];
-    const lostItems = success ? [] : [...state.bag];
+const token=it=>typeof CourtAdornment!=='undefined'&&CourtAdornment.is(it);
+const carry=[...state.safe,...state.bag];
+const queenAdornment=CourtAdornment.settle(state,carry,success);
+const queenMemorial=state.mapDef.deepTide&&QueenEdition.settle(state.raidSeed,carry,success&&state.bossKilled);
+const special=it=>token(it)||QueenEdition.is(it);
+const keptItems=(success?carry:state.safe).filter(it=>!special(it));
+const lostItems=success?[]:[...state.bag,...state.safe.filter(special)];
     const totalValue = keptItems.reduce((s, i) => s + i.value, 0);
     const lostValue = lostItems.reduce((s, i) => s + i.value, 0);
     const finalWeaponId = state.player.weapon.id;
@@ -2661,11 +3417,14 @@ const RaidEngine = (() => {
           warnings:state.warnings,raidSeed:state.raidSeed,
           keptItems,
           lostItems,
+queenMemorial,queenAdornment,
           totalValue,
           lostValue,
           kills: state.kills,
           duo: state.arena?.result(), frags:state.arena?.frags(),
           searchedSafes:state.searchedSafes,ownBoss:!!state.ownBoss,ownSecret:!!state.ownSecret,
+courtReturns:state.courtReturns||0,courtRiteCasts:state.courtRite?.casts||0,
+courtCleared:state.mapDef.deepTide?4-state.enemies.filter(e=>e.hp>0&&TideCourt.type(e)).length:0,
           bossKilled: state.bossKilled,
           timeUsed: Math.round(state.time),
           weaponId: finalWeaponId,
@@ -2744,6 +3503,7 @@ const RaidEngine = (() => {
   }
   function insideZone(z,p){
     const dx=p.x-z.x,dy=p.y-z.y,d=Math.hypot(dx,dy);
+if(z.shape==='rect')return dx>=0&&dy>=0&&dx<=z.w&&dy<=z.h;
     if(z.shape==='disc')return d>=z.inner&&d<=z.r;
     const forward=dx*Math.cos(z.ang)+dy*Math.sin(z.ang);
     if(z.shape==='fan')return d<=z.r&&forward>=d*Math.cos(z.half);
@@ -2805,9 +3565,530 @@ const RaidEngine = (() => {
       if(crash)spawnFloatText(e.x,e.y-69,'哎哟！断伞了！','#ffae59');
     }
   }
+function queenPhase(e){
+const phase=e.hp<=e.maxHp*.24?2:e.hp<=e.maxHp*.52?1:0;
+if(phase<=(e.tidePhase||0))return;
+e.tidePhase=phase;e.tideIdx=0;e.tideNext=null;e.enraged=true;
+e.phaseAt=state.time;e.royalBeat={kind:'phase',at:state.time};SFX.tidalChime(phase);
+e.cast=null;e.fireCd=.33;e.tideFx=.38;e.courtCrown=null;e.mirrorPoint=null;e.reverseQueued=false;
+state.camera.shake=Math.max(state.camera.shake,8);
+state.shockwaves.push({x:e.x,y:e.y,r:16,maxR:195,life:.55,maxLife:.55,color:'#cf9efc'});
+
+SFX.resonance(true);
+}
+// Identity-bound to this local raid's player; a replacement pawn cannot inherit a mark.
+const courtPearlMarks=new WeakMap();
+function validPearlTarget(q,p){
+ return !!(q&&p&&q.typeId==='tide_queen'&&q.hp>0&&!q.retired&&!(q.stunTimer>0)&&!(q.courtOpen>0)&&!q.courtLeash?.healing&&
+  !state.ended&&!state.bossKilled&&p===state.player&&p.hp>0&&insideTideArena(p)&&Math.hypot(p.x-q.x,p.y-q.y)<=411);
+}
+function startTideCast(e,key,p,dir){
+const [label,duration,color]=DeepTide.move[key],ang=dir??Math.atan2(p.y-e.y,p.x-e.x);
+const c={key,label,tide:true,royal:e.typeId==='tide_queen',color,duration,remaining:duration,ox:e.x,oy:e.y,ang,zones:[]};
+if(key==='tail'||key==='tailBack'){
+c.zones.push({shape:'fan',x:e.x,y:e.y,r:key==='tailBack'?302:293,ang,half:key==='tailBack'?1.16:1.42});
+}else if(key==='needle'){
+for(const off of [-72,0,72]){
+const x=e.x-Math.sin(ang)*off,y=e.y+Math.cos(ang)*off;
+if(!hasLineOfSight(e.x,e.y,x,y,state.map.walls))continue;
+let len=500;for(let m=16;m<len;m+=12)if(!hasLineOfSight(x,y,x+Math.cos(ang)*m,y+Math.sin(ang)*m,state.map.walls)){len=m-12;break;}
+c.zones.push({shape:'line',x,y,ang,len,width:18});
+}
+}else if(key==='pillarWeave'||key==='pillarReturn'){
+const vert=key==='pillarWeave'?((e.pillarBeat=(e.pillarBeat||0)+1)%2===1):!e.pillarVert;
+if(key==='pillarWeave'){e.pillarVert=vert;e.pillarClipped=false;}
+c.pillar=DeepTide.pillarLayout(vert,p);c.zones=[c.pillar.zone];
+}else if(key==='breakPearl'){
+// No fan, collision proxy, or traveling projectile. Merely sidestepping does not lose the mark.
+if(!validPearlTarget(e,p)||Math.hypot(p.x-e.x,p.y-e.y)>361||!hasLineOfSight(e.x,e.y,p.x,p.y,state.map.walls))return;
+courtPearlMarks.set(c,p);c.court=true;c.lockX=p.x;c.lockY=p.y;c.lockCover=false;c.lockHit=false;
+}else if(key==='crownSeal'){
+c.court=true;c.zones.push({shape:'disc',x:p.x,y:p.y,r:108,inner:0});
+}else if(key==='huntPearl'){
+c.court=true;
+const side=(e.tideIdx||0)%2?1:-1;
+for(const off of [0,side*68]){
+const x=e.x-Math.sin(ang)*off,y=e.y+Math.cos(ang)*off;
+if(hasLineOfSight(e.x,e.y,x,y,state.map.walls))
+c.zones.push({shape:'line',x,y,ang,len:465,width:25});
+}
+c.safe={shape:'line',x:e.x+Math.sin(ang)*side*68,y:e.y-Math.cos(ang)*side*68,ang,len:440,width:18};
+}else if(key==='echoRing'){
+const pt=e.mirrorPoint||{x:p.x,y:p.y};e.mirrorPoint=null;
+c.court=true;c.zones.push({shape:'disc',x:pt.x,y:pt.y,r:180,inner:72});
+}else if(key==='prism'){
+c.court=true;
+const side=(e.tideIdx||0)%2?1:-1;
+const lateral=[p.x-Math.sin(ang)*94*side,p.y+Math.cos(ang)*94*side];
+c.zones.push({shape:'disc',x:p.x,y:p.y,r:68,inner:0});
+if(hasLineOfSight(e.x,e.y,lateral[0],lateral[1],state.map.walls))
+c.zones.push({shape:'disc',x:lateral[0],y:lateral[1],r:59,inner:0});
+}else if(key==='mirror'){
+c.court=true;
+c.ghost={shape:'line',x:e.x,y:e.y,ang,len:340,width:24};
+const side=(e.tideIdx||0)%2?1:-1,off=50*side;
+for(let i=0;i<2;i++){
+const n=i?off:-off,a=ang+side*(i?.30:-.18);
+const x=e.x-Math.sin(ang)*n,y=e.y+Math.cos(ang)*n;
+if(hasLineOfSight(e.x,e.y,x,y,state.map.walls))c.zones.push({shape:'line',x,y,ang:a,len:365,width:19});
+}
+}else if(key==='current'){
+c.zones.push({shape:'disc',x:p.x,y:p.y,r:156,inner:0});
+}else if(key==='crabTap'){
+c.zones.push({shape:'fan',x:e.x,y:e.y,r:140,ang,half:.78});
+}else if(key==='crabPin'){
+c.zones.push({shape:'fan',x:e.x,y:e.y,r:201,ang,half:1.03});
+}else if(key==='crabGrip'){
+c.zones.push({shape:'fan',x:e.x,y:e.y,r:155,ang,half:1.12});
+}else if(key==='crabQuake'){
+c.zones.push({shape:'disc',x:e.x,y:e.y,r:183,inner:43});
+}else if(key==='shrimp'||key==='shrimpReprise'||key==='shrimpFlank'){
+let actual=key==='shrimp'?258:key==='shrimpFlank'?273:202;
+const ux=Math.cos(ang),uy=Math.sin(ang);
+for(let k=8;k<=actual;k+=8)if(circleHitsWalls(e.x+ux*k,e.y+uy*k,e.radius,state.map.walls)){actual=k-8;break;}
+c.zones.push({shape:'line',x:e.x,y:e.y,ang,len:actual,width:e.radius+8});c.tideLen=actual;
+}else{
+c.wave=DeepTide.waveLayout(Number(key.slice(-1)),e.tideBeat||0,p);c.zones=c.wave.zones;
+}
+e.cast=c;e.angle=ang;e.vx=e.vy=0;
+e.bushRevealTimer=Math.max(e.bushRevealTimer||0,duration+.4);
+if(e.typeId==='tide_queen'&&Math.hypot(state.player.x-e.x,state.player.y-e.y)<650){
+Music.duck?.(key);
+SFX.sonar();
+}
+}
+const COURT_LEASH_DELAY=3,COURT_HEAL_RATE=.14,COURT_REJOIN_DEPTH=24,COURT_REJOIN_HOLD=.55;
+function tideArenaDepth(p){
+const a=DeepTide.arena;
+return Math.min(p.x-(a.x-23),p.y-(a.y-23),a.x+a.w+23-p.x,a.y+a.h+23-p.y);
+}
+function insideTideArena(p){return tideArenaDepth(p)>0;}
+function resumeCourtCombat(q){
+const l=q.courtLeash;if(!l)return;
+const was=l.healing;
+l.outside=0;l.stay=0;l.healing=false;
+
+}
+function tickCourtLeash(p,dt){
+if(!state.courtRite||state.ended||state.bossKilled)return;
+const q=state.enemies.find(e=>e.typeId==='tide_queen'&&e.hp>0);
+if(!q)return;
+const l=q.courtLeash||=( {outside:0,stay:0,healing:false} ),depth=tideArenaDepth(p);
+let elapsed=dt;
+if(depth>0){
+if(!l.outside&&!l.healing)return;
+l.stay+=dt;
+if(depth>=COURT_REJOIN_DEPTH||l.stay+1e-7>=COURT_REJOIN_HOLD){
+resumeCourtCombat(q);return;
+}
+}else{
+l.stay=0;
+const prior=l.outside;
+l.outside=Math.min(COURT_LEASH_DELAY,prior+dt);
+if(!l.healing&&l.outside+1e-7>=COURT_LEASH_DELAY){
+l.healing=true;
+q.cast=null;q.tideNext=null;q.mirrorPoint=null;q.reverseQueued=false;
+q.fireCd=Math.max(.45,q.fireCd);
+elapsed=Math.max(0,prior+dt-COURT_LEASH_DELAY);
+
+
+}
+}
+if(l.healing)q.hp=Math.min(q.maxHp,q.hp+q.maxHp*COURT_HEAL_RATE*elapsed);
+}
+function tideQueenStep(e,p,dt,walls){
+const a=DeepTide.arena,inside=insideTideArena(p);
+const d=Math.hypot(p.x-e.x,p.y-e.y),visible=inside&&hasLineOfSight(e.x,e.y,p.x,p.y,walls);
+e.tideFx=Math.max(0,(e.tideFx||0)-dt);e.vx=e.vy=0;
+if(e.courtCrown&&Math.hypot(p.x-e.courtCrown.x,p.y-e.courtCrown.y)>105)e.courtCrown=null;
+if(e.courtOpen>0){e.courtOpen-=dt;e.fireCd=Math.max(e.fireCd,.12);return;}
+if(!visible&&!e.tideAwake)return;
+if(!e.tideAwake){
+e.tideAwake=true;e.fireCd=.72;e.state='chase';beginCourtRite(e);
+
+}
+if(e.courtLeash?.healing)return;
+if(!inside){
+if(e.tideNext==='echoRing'||e.tideNext==='pillarReturn'){e.tideNext=null;e.mirrorPoint=null;}
+if(e.tideNext==='wave1'||e.tideNext==='wave2')cancelCourtWaves(e);
+e.fireCd=Math.max(.45,e.fireCd-dt);return;
+}
+const ang=Math.atan2(p.y-e.y,p.x-e.x);
+e.angle=ang;
+e.fireCd-=dt/(.88*(courtLink('tide_eel')?TideCourt.rite.tide_eel.factor:1));
+const phase=e.tidePhase||0;
+if(e.fireCd<=0&&(visible||e.tideNext==='echoRing'||e.tideNext==='pillarReturn'||(phase===2&&e.tideNext?.startsWith('wave')))&&(e.tideNext==='pillarReturn'||d<(phase===0?500:610))){
+let key=e.tideNext;
+if(!key&&e.courtCrown?.active&&state.time-e.courtCrown.start>=.78&&(e.courtCrownCounterAt||0)<=state.time){
+key='crownSeal';e.courtCrownCounterAt=state.time+3.35;
+}
+if(!key)key=DeepTide.moveList[phase][e.tideIdx++%DeepTide.moveList[phase].length];
+e.tideNext=null;
+let heading=ang;
+if((key==='tail'||key==='tailBack')&&d>316&&!e.reverseQueued){key=phase===2?'wave0':phase===1?'current':'needle';}
+if(phase>0&&key==='breakPearl'&&d>361)key='prism';
+if(key==='current'){
+e.reverseQueued=true;e.tideNext='tailBack';e.reverseAngle=ang+((e.tideIdx%2)?-.68:.68);
+}else if(key==='tailBack'&&e.reverseQueued){
+heading=e.reverseAngle;e.reverseQueued=false;
+}else if(key==='tail'){
+const sign=e.tideIdx%2?1:-1;heading=ang+sign*.23;
+}else if(key==='wave0'){
+e.tideNext='wave1';
+}else if(key==='wave1'){
+e.tideNext='wave2';
+}
+startTideCast(e,key,p,heading);
+if(key==='wave2')e.tideBeat=(e.tideBeat||0)+1;
+e.fireCd=e.tideNext?(key.startsWith('wave')?.14:.15):phase===2?.17:phase===1?.25:.37;
+return;
+}
+if(visible&&(d>184||d<105||phase>0)){
+const s=e.speed*(phase===2?1.26:1.06),sign=d>184?1:d<105?-.43:0;
+const x=clamp(e.x+(Math.cos(ang)*sign+Math.sin(ang)*.29)*s*dt,a.x+70,a.x+a.w-70);
+const y=clamp(e.y+(Math.sin(ang)*sign-Math.cos(ang)*.29)*s*dt,a.y+66,a.y+a.h-66);
+e.vx=(x-e.x)/dt;e.vy=(y-e.y)/dt;moveWithSlide(e,x-e.x,y-e.y,walls);
+}
+}
+function tideMotion(e,dt,p,walls){
+if(e.tideOpen>0){e.tideOpen=Math.max(0,e.tideOpen-dt);e.vx=e.vy=0;return true;}
+const m=e.tideMove;if(!m)return false;
+if(e.stunTimer>0){e.tideMove=null;return false;}
+m.left-=dt;
+if(m.left<=0){
+if(m.key==='dart'){
+e.tideMove={key:'settle',left:m.reprise?.24:.19,ang:m.ang,
+follow:!m.reprise&&!m.hit&&Math.hypot(p.x-e.x,p.y-e.y)<248&&!isConcealedFrom(e,p,state.map.bushes)&&hasLineOfSight(e.x,e.y,p.x,p.y,walls)};
+}
+else if(m.key==='settle'){
+if(m.follow&&Math.hypot(p.x-e.x,p.y-e.y)<250&&!isConcealedFrom(e,p,state.map.bushes)&&hasLineOfSight(e.x,e.y,p.x,p.y,walls)){
+e.tideMove=null;startTideCast(e,'shrimpReprise',p);
+}else e.tideMove={key:'spring',left:.24,ang:m.ang};
+}
+else e.tideMove=null;
+e.vx=e.vy=0;return true;
+}
+if(m.key==='settle'){e.vx=e.vy=0;return true;}
+const distance = m.key==='dart'?Math.min(m.dist,m.speed*dt):110*dt;
+const v=m.key==='spring'?-1:1, dx=Math.cos(m.ang)*distance*v,dy=Math.sin(m.ang)*distance*v;
+const sx=e.x,sy=e.y;
+moveWithSlide(e,dx,dy,walls);e.vx=(e.x-sx)/dt;e.vy=(e.y-sy)/dt;
+if(m.key==='dart'){
+m.dist-=distance;
+if(!m.hit&&Math.hypot(e.x-p.x,e.y-p.y)<e.radius+p.radius+7&&hasLineOfSight(e.x,e.y,p.x,p.y,walls)){
+m.hit=true;damagePlayer(Math.round(e.damage*(m.flank?1.52:1)));
+}
+if(m.dist<1||Math.hypot(e.x-sx,e.y-sy)<distance*.22)m.left=0;
+if(Math.random()<.32)spawnParticle(e.x,e.y,-e.vx*.14,-e.vy*.14,3,'#a0eee4',.21,'bubble');
+}
+return true;
+}
+function cancelCourtWaves(e){
+if(e.cast?.wave)e.cast=null;
+if(e.tideNext==='wave1'||e.tideNext==='wave2')e.tideNext=null;
+e.tideWaveClipped=false;
+e.fireCd=Math.max(.45,e.fireCd||0);
+}
+function advanceTideCast(e,c,dt){
+const p=state.player,w=state.map.walls;
+if(e.cast!==c)return false;
+if(e.hp<=0||e.stunTimer>0){e.cast=null;courtPearlMarks.delete(c);return false;}
+if(c.key==='breakPearl'){
+ if(!validPearlTarget(e,p)||courtPearlMarks.get(c)!==p){e.cast=null;courtPearlMarks.delete(c);e.fireCd=Math.max(.52,e.fireCd||0);return false;}
+ c.lockX=p.x;c.lockY=p.y;c.lockCover=!hasLineOfSight(e.x,e.y,p.x,p.y,w);
+ // The gaze follows through preparation; the last pose holds its bearing for the gesture.
+ if(c.remaining>.23){c.ang=Math.atan2(p.y-e.y,p.x-e.x);e.angle=c.ang;}
+}
+if(c.wave&&!insideTideArena(p)){cancelCourtWaves(e);return false;}
+c.remaining-=dt;
+if(c.key==='prism')c.canCounter=insideTideArena(p)&&castHits(c,p);
+if(c.key==='current'&&c.remaining<c.duration*.63&&!p.dashTimer){
+const z=c.zones[0],d=Math.hypot(z.x-p.x,z.y-p.y);
+if(d>12&&d<z.r+61&&hasLineOfSight(z.x,z.y,p.x,p.y,w)){
+const force=142+87*(1-Math.min(1,d/(z.r+61)));
+moveWithSlide(p,(z.x-p.x)/d*force*dt,(z.y-p.y)/d*force*dt,w);
+}
+}
+if(c.remaining>0)return true;
+e.cast=null;
+CourtStrike.note(e,c,state.time);
+if(c.key==='shrimp'||c.key==='shrimpReprise'||c.key==='shrimpFlank'){
+e.tideMove={key:'dart',left:.33,speed:Math.max(130,c.tideLen/.31),dist:c.tideLen,ang:c.ang,hit:false,reprise:c.key!=='shrimp',flank:c.key==='shrimpFlank'};
+return true;
+}
+if(c.pillar){
+const inside=insideTideArena(p);
+if(inside&&insideZone(c.pillar.zone,p)&&(p.dashTimer||0)<=0&&(p.invulnTimer||0)<=0){
+const prev=p.hp;
+const shield=p.shield;
+damagePlayer(Math.round(e.damage*(courtLink('tide_lion')?1.2:1)*(c.key==='pillarReturn'?1.22:1.05)));
+if(p.hp<prev||p.shield<shield)e.pillarClipped=true;
+}
+if(inside&&p.hp>0){
+if(c.key==='pillarWeave'){e.tideNext='pillarReturn';e.fireCd=.25;}
+else if(!e.pillarClipped){
+e.courtOpen=1.46;e.courtCrown=null;
+spawnFloatText(e.x,e.y-99,'镜柱失衡','#baffdb',true);
+}
+}
+state.impacts.push({...c,remaining:.23});
+state.shockwaves.push({x:e.x,y:e.y,r:8,maxR:58,life:.27,maxLife:.27,color:c.color});
+SFX.resonance(true);
+return true;
+}
+if(c.key==='breakPearl'){
+const marked=courtPearlMarks.get(c)===p;courtPearlMarks.delete(c);
+const broken=marked&&!c.lockCover&&damagePlayer(0,undefined,false,'breakPearl')===true;c.lockHit=broken;
+if(broken){
+e.tideNext='huntPearl';e.fireCd=.18;
+
+}else{
+e.courtOpen=1.16;e.courtCrown=null;e.tideNext=null;
+spawnFloatText(e.x,e.y-107,'碎盾落空','#b3ffcf');
+}
+e.tideFx=.28;
+state.impacts.push({...c,remaining:.24});
+return true;
+}
+if(c.court&&e.typeId!=='tide_queen'){
+if(c.queue)e.courtQueue=c.queue;
+if(c.posts)e.courtPosts=c.posts;
+if(e.courtQueue)e.fireCd=.16;
+if(c.key==='steelRush'){e.courtCharge={left:.61,dist:c.run,a:c.ang,blocked:c.blocked,hit:false};return true;}
+if(c.pods){const list=state.courtPoisons||(state.courtPoisons=[]);
+for(const [x,y] of c.pods)list.push({x,y,arm:state.time+.72,end:state.time+2.55,hitAt:0,owner:e.id,damage:e.damage});}
+const reached=z=>{
+if(!insideZone(z,p))return false;
+if(!c.conductive)return hasLineOfSight(c.ox,c.oy,p.x,p.y,w);
+if(z.shape==='line')return true;
+const dx=p.x-z.x,dy=p.y-z.y,dd=Math.hypot(dx,dy)||1;
+const edge=c.palace?32*dd/Math.max(1,Math.abs(dx),Math.abs(dy)):30;
+return hasLineOfSight(z.x+edge*dx/dd,z.y+edge*dy/dd,p.x,p.y,w);
+};
+const hit=!c.pods&&c.zones.some(reached)&&p.dashTimer<=0&&(p.invulnTimer||0)<=0;
+if(hit){
+damagePlayer(Math.round(e.damage*(c.power||1)));
+if(c.dot){p.courtVenom=2.45;p.courtTick=.43;}
+const chain={steelCross:'steelPin',venomFan:'venomReprise',venomReprise:'venomBloom',pearlReflect:'pearlRing',voltChain:'voltLeap',voltLeap:'voltGround'}[c.key];
+if(chain){e.courtQueue=chain;e.fireCd=.21;}
+}
+if((c.key==='pearlClamp'||c.key==='pearlReflect')&&!hit){
+e.courtOpen=c.key==='pearlReflect'?1.25:1.49;spawnFloatText(e.x,e.y-62,'珠盾开启','#9ff7b6');
+}
+if(c.key==='voltLeap'&&!hit){e.courtOpen=.55;spawnFloatText(e.x,e.y-60,'断流','#a8fff4');}
+state.impacts.push({...c,remaining:.22});
+return true;
+}
+if(c.key==='prism'&&e.typeId==='tide_queen'){
+if(c.counter){
+state.courtReturns=(state.courtReturns||0)+1;
+e.courtOpen=1.22;e.courtCrown=null;e.tideNext=null;e.mirrorPoint=null;
+state.courtReflection={x:c.counter.x,y:c.counter.y,toX:e.x,toY:e.y-64,at:state.time};
+spawnFloatText(e.x,e.y-93,'碎镜','#aeffe9');
+state.shockwaves.push({x:e.x,y:e.y,r:6,maxR:106,life:.43,maxLife:.43,color:'#81ffe3'});
+SFX.resonance(true);return true;
+}else{
+const pt=c.zones[0];e.mirrorPoint={x:pt.x,y:pt.y};
+e.tideNext='echoRing';e.fireCd=.16;
+}
+}
+const hit=c.wave?c.zones.some(z=>insideZone(z,p)):castHits(c,p);
+if(c.wave){
+if(c.key==='wave0')e.tideWaveClipped=false;
+if(hit&&(p.dashTimer||0)<=0&&(p.invulnTimer||0)<=0)e.tideWaveClipped=true;
+if(c.key==='wave2'){
+if(!e.tideWaveClipped){
+e.courtOpen=1.13;e.courtCrown=null;
+spawnFloatText(e.x,e.y-103,'王冠失衡','#d0fca2');
+}
+
+
+}
+}
+if(hit)damagePlayer(Math.round(e.damage*(e.typeId==='tide_queen'&&courtLink('tide_lion')?TideCourt.rite.tide_lion.factor:1)*(c.key==='crownSeal'?1.77:c.key==='huntPearl'?2.17:c.key==='current'?.80:c.wave?1.30:c.key==='tailBack'?1.24:c.key==='prism'?1.18:c.key==='crabPin'?1.38:c.key==='crabQuake'?1.14:1)));
+if(c.key==='crabPin'&&state.courtSquad?.crab===e.id)state.courtSquad.ready=state.time+.19;
+if((c.key==='crabGrip'||c.key==='crabPin')&&!hit){e.tideOpen=1.04;spawnFloatText(e.x,e.y-42,'落空','#8bffce');}
+if(c.key.startsWith('crab'))SFX.heavySlam();
+else{e.tideFx=.38;SFX.resonance(true);}
+state.impacts.push({...c,remaining:.22});
+const epic=e.typeId==='tide_queen';
+if(epic){
+const v=c.zones[0];const impactX=c.key==='current'?v.x:e.x,impactY=c.key==='current'?v.y:e.y;
+for(let j=0;j<12;j++)spawnParticle(impactX,impactY,rand(-125,125),rand(-125,125),3,c.color,.35,'bubble');
+if(Math.hypot(p.x-impactX,p.y-impactY)<510)state.camera.shake=Math.max(state.camera.shake,3);
+}
+return true;
+}
+// The arrival path ends at a real game-space post. Each guard then steers to its
+// own side of the queen. Casting, knockdown and rush positions stay authoritative.
+const escortRoles={
+ tide_shark:[-1,-1,156,1.00],tide_lion:[1,-1,163,.71],
+ tide_clam:[-1,1,158,.58],tide_eel:[1,1,161,.82]
+};
+function courtRoster(){
+ let r=state.escort;
+ if(!r)r=state.escort={tick:-1,list:[]};
+ if(r.tick!==state.time){
+  r.tick=state.time;r.list.length=0;r.q=null;
+  for(const a of state.enemies)if(a.hp>0){
+   if(a.typeId==='tide_queen')r.q=a;
+   else if(a.courtAid?.phase==='joined')r.list.push(a);
+  }
+ }
+ return r;
+}
+function escortStep(e,p,dt,walls,engaged,canSee){
+ const a=e.courtAid,r=courtRoster(),q=r.q;
+ if(!q)return false;
+ const [side,band,span,pace]=escortRoles[e.typeId],ideal=ENEMY_TYPES[e.typeId].idealDist;
+ const gap=Math.hypot(p.x-e.x,p.y-e.y),t=state.time;
+ const see=engaged&&canSee;
+ // Cover an arc of the arena on recovery. The shark cuts in to reach melee;
+ // the other guards hold the corners of their own attack envelope.
+ const need=see?clamp((gap-ideal-27)/(e.typeId==='tide_shark'?147:256),0,1):0;
+ const urgency=see&&gap>TideCourt.type(e).range-22;
+ const crowded=Math.abs(q.x-e.x)<117&&q.y-e.y<197&&q.y-e.y>-65;
+ const anchorX=clamp(q.x+side*span,923,1397);
+ const anchorY=clamp(803+.32*(q.y-777)+band*64,732,878);
+ const flank=side*(e.typeId==='tide_shark'?103:e.typeId==='tide_lion'?156:127);
+ const targetX=clamp(anchorX+(p.x+flank-anchorX)*need*(urgency?.83:.29),909,1411);
+ const targetY=clamp(anchorY+(p.y+band*ideal*.58-anchorY)*need*(urgency?.84:.49),586,986);
+ const back=see&&gap<(e.typeId==='tide_lion'?132:70);
+ // Score a few short, collision-tested steps at ten Hz, then ease the velocity.
+ if(!a.move||a.move.until<=t||a.move.see!==see){
+  const old=a.move,dx=targetX-e.x,dy=targetY-e.y,dist=Math.hypot(dx,dy);
+  const reach=clamp(dist,22,54);
+  let best=Infinity,vx=0,vy=0;
+  const base=Math.atan2(dy,dx);
+  for(let i=-1;i<12;i++){
+   const angle=base+Math.PI*i/6,ux=i<0?0:Math.cos(angle),uy=i<0?0:Math.sin(angle);
+   const x=e.x+reach*ux,y=e.y+reach*uy;
+   if(i>=0&&(x<885||x>1435||y<567||y>1000||circleHitsWalls(x,y,e.radius+1,walls)||circleHitsWalls((x+e.x)*.5,(y+e.y)*.5,e.radius,walls)))continue;
+   let score=Math.hypot(x-targetX,y-targetY);
+   if(i>=0)score+=6+(old?4*(1-(old.x*ux+old.y*uy)):0);
+   if(see){
+    const projected=Math.hypot(x-p.x,y-p.y);
+    score+=Math.max(0,projected-ideal-18)*(urgency?2.04:.37)+Math.max(0,ideal*.62-projected)*(back?1.6:.64);
+    if(!hasLineOfSight(x,y,p.x,p.y,walls))score+=28;
+   }
+   const ax=Math.abs(q.x-x),ay=q.y-y;
+   // The tall crown is well above the queen's feet. Reserve space for her
+   // portrait as well as the collision circle, especially on a vertical screen.
+   const queenGap=Math.hypot(ax/140,(ay-65)/170);
+   score+=Math.max(0,1-queenGap)*377+Math.max(0,110-Math.hypot(ax,ay))*2.6;
+   for(const g of r.list)if(g!==e&&g.hp>0){
+    const sx=x-g.x,sy=y-g.y;
+    score+=Math.max(0,1-Math.hypot(sx/117,sy/133))*310;
+   }
+   if(score<best){best=score;vx=ux;vy=uy;}
+  }
+  a.move={x:vx,y:vy,until:t+.095,see,speed:Math.min(e.speed*(urgency?.82:crowded?.79:.69*pace),Math.max(51,dist*3.1))};
+ }
+ const v=a.move,blend=1-Math.exp(-16*dt),slow=e.slowTimer>0?.55:1;
+ let x=(e.vx||0),y=(e.vy||0);
+ x+=(v.x*v.speed*slow-x)*blend;y+=(v.y*v.speed*slow-y)*blend;
+ if(Math.abs(x)+Math.abs(y)<2){x=0;y=0}
+ const sx=e.x,sy=e.y;
+ // Sliding along a pillar must not snap the guard to the far edge of a corner.
+ if(x&&!circleHitsWalls(e.x+x*dt,e.y,e.radius,walls))e.x+=x*dt;
+ if(y&&!circleHitsWalls(e.x,e.y+y*dt,e.radius,walls))e.y+=y*dt;
+ e.vx=(e.x-sx)/Math.max(dt,.0001);e.vy=(e.y-sy)/Math.max(dt,.0001);
+ if(!see&&Math.abs(e.vx)+Math.abs(e.vy)>12)e.angle=Math.atan2(e.vy,e.vx);
+ if(!see&&Math.abs(e.vx)+Math.abs(e.vy)<12)e.angle=Math.atan2(1044-e.y,1160-e.x);
+ if(see&&(crowded||r.list.some(g=>g!==e&&g.hp>0&&Math.abs(g.x-e.x)<83&&Math.abs(g.y-e.y)<92))&&(a.weaveUntil||0)<t-.8)a.weaveUntil=t+.31;
+ return true;
+}
+function courtStep(e,p,dt,walls,canSee){
+const cfg=TideCourt.type(e),mx=Math.hypot(p.x-e.x,p.y-e.y);
+const turn=a=>e.angle=a, face=Math.atan2(p.y-e.y,p.x-e.x);
+const pos=(x,y,v)=>{
+const sx=e.x,sy=e.y,d=Math.hypot(x-sx,y-sy)||1;
+moveWithSlide(e,(x-sx)*v*dt/d,(y-sy)*v*dt/d,walls);
+e.vx=(e.x-sx)/dt;e.vy=(e.y-sy)/dt;
+};
+if(e.courtCharge){
+const z=e.courtCharge,ox=e.x,oy=e.y,d=Math.min(z.dist,751*dt);
+moveWithSlide(e,Math.cos(z.a)*d,Math.sin(z.a)*d,walls);
+e.vx=(e.x-ox)/dt;e.vy=(e.y-oy)/dt;z.dist-=d;z.left-=dt;
+if(!z.hit&&Math.hypot(e.x-p.x,e.y-p.y)<e.radius+p.radius+10&&hasLineOfSight(e.x,e.y,p.x,p.y,walls)&&p.dashTimer<=0){z.hit=true;damagePlayer(Math.round(e.damage*1.16));}
+const stop=Math.hypot(e.x-ox,e.y-oy)<d*.44;
+if(z.dist<=.01||stop||z.left<=0){
+e.courtCharge=null;e.vx=e.vy=0;
+if(z.blocked||stop){
+e.courtOpen=1.36;e.courtQueue='';spawnFloatText(e.x,e.y-63,'背甲打开','#99efc3');
+state.shockwaves.push({x:e.x,y:e.y,r:9,maxR:62,life:.33,maxLife:.33,color:'#f8cd8b'});
+}else{e.courtQueue='steelCross';e.fireCd=.18;}
+}
+return;
+}
+if(e.courtOpen>0){e.courtOpen-=dt;e.vx=e.vy=0;return;}
+e.fireCd=Math.max(0,e.fireCd-dt);
+const joining=e.courtAid?.phase==='joined';
+const inCourt=joining?insideTideArena(p):TideCourt.roomed(cfg,p,41);
+if(!inCourt){
+if(joining&&escortStep(e,p,dt,walls,false,false)){e.courtAwake=false;e.courtQueue='';return;}
+if(Math.hypot(e.courtX-e.x,e.courtY-e.y)>10){turn(Math.atan2(e.courtY-e.y,e.courtX-e.x));pos(e.courtX,e.courtY,e.speed*.55);}
+else e.vx=e.vy=0;
+e.courtAwake=false;e.courtQueue='';return;
+}
+if(!canSee){
+if(joining&&!isConcealedFrom(e,p,state.map.bushes)){const f=getFlowStep(e,getNavFieldFor(e));if(f){turn(Math.atan2(f.y,f.x));pos(e.x+f.x*25,e.y+f.y*25,e.speed*.59);return;}}
+e.vx=e.vy=0;return;
+}
+if(!e.courtAwake){
+e.courtAwake=true;
+
+}
+turn(face);
+const escort=joining&&!e.courtQueue&&escortStep(e,p,dt,walls,true,true);
+if(escort&&e.courtAid.move&&e.courtAid.weaveUntil>state.time)return;
+const timeToCast=!joining||(state.courtAid?.nextCast||0)<=state.time;
+if(timeToCast&&e.fireCd<=0&&(mx<cfg.range||e.courtQueue)){
+e.cast=TideCourt.choose(e,p,walls,hasLineOfSight,circleHitsWalls);
+if(joining)e.courtAid.move=null;
+if(joining)state.courtAid.nextCast=state.time+Math.max(.43,e.cast.duration*.67);
+e.fireCd=cfg.tag==='lion'?.34:cfg.tag==='eel'?.38:.41;e.vx=e.vy=0;
+e.bushRevealTimer=Math.max(e.bushRevealTimer||0,e.cast.duration+.3);
+return;
+}
+if(escort)return; if(joining&&e.courtQueue){e.vx=e.vy=0;return;}
+if(mx>ENEMY_TYPES[e.typeId].idealDist&&(joining?insideTideArena(e):TideCourt.roomed(cfg,e,8)))pos(p.x,p.y,e.speed*.87);else if(cfg.tag==='lion'&&mx<118)pos(e.x-(p.x-e.x),e.y-(p.y-e.y),e.speed*.53);else e.vx=e.vy=0;
+}
+function courtFormation(p,walls){
+const s=state,t=s.time;
+if(!s.mapDef.deepTide||t<4.4||p.hp<=0)return;
+const gap=e=>Math.hypot(e.x-p.x,e.y-p.y);
+const visible=e=>gap(e)<258&&!isConcealedFrom(e,p,s.map.bushes)&&hasLineOfSight(e.x,e.y,p.x,p.y,walls);
+const find=id=>s.enemies.find(e=>e.id===id&&e.hp>0);
+if(s.courtSquad){
+const f=s.courtSquad,c=find(f.crab),shr=find(f.shrimp);
+if(!c||!shr||t>f.until||gap(shr)>320){s.courtSquad=null;return;}
+if(f.ready&&t>=f.ready){
+s.courtSquad=null;
+if(shr.cast||shr.tideMove||shr.stunTimer>0||!visible(shr))return;
+startTideCast(shr,'shrimpFlank',p);
+shr.fireCd=Math.max(shr.fireCd,1.17);
+
+}
+return;
+}
+if((s.courtSquadAt||0)>t)return;
+if(s.enemies.some(e=>e.typeId==='tide_queen'&&e.hp>0&&e.tideAwake&&gap(e)<455))return;
+const regular=e=>e.hp>0&&!e.cast&&!e.tideMove&&!(e.tideOpen>0)&&!(e.stunTimer>0)&&visible(e);
+const crab=s.enemies.find(e=>e.typeId==='tide_crab'&&gap(e)<195&&regular(e));
+if(!crab)return;
+const shrimp=s.enemies.find(e=>e.typeId==='tide_shrimp'&&Math.hypot(e.x-crab.x,e.y-crab.y)>75&&regular(e));
+if(!shrimp)return;
+s.courtSquad={crab:crab.id,shrimp:shrimp.id,until:t+1.55,ready:0};
+s.courtSquadAt=t+5.25;
+startTideCast(crab,'crabPin',p);
+crab.fireCd=Math.max(crab.fireCd,1.36);shrimp.fireCd=Math.max(shrimp.fireCd,1.22);
+
+}
   function advanceCast(e,dt){
     const c=e.cast;
     if(!c)return false;
+if(c.tide)return advanceTideCast(e,c,dt);
     if(e.hp<=0||(e.stunTimer>0&&(!state.arena||state.arena.owns()))){
       if(state.arena?.owns())Net.sendGame({t:'telegraph',eid:e.id,key:'cancel'});
       e.cast=null;return false;
@@ -2832,6 +4113,8 @@ const RaidEngine = (() => {
   }
   function paintCast(c,impact=false){
     const k=impact?1:1-c.remaining/c.duration;
+if(c.court&&CourtArt.danger(ctx,c,k,impact))return;
+if(c.tide&&DeepTide.danger(ctx,c,k,impact))return;
     ctx.save();
     ctx.fillStyle=ctx.strokeStyle=c.color;
     for(const z of c.zones){
@@ -2861,6 +4144,11 @@ const RaidEngine = (() => {
     if(state.musicTick>0)return;
     state.musicTick=.2;
     const p=state.player;
+if(state.mapDef.deepTide&&Music.queen){
+const q=state.enemies.find(e=>e.typeId==='tide_queen'&&e.hp>0);
+Music.queen(q&&state.courtRite&&!q.courtLeash?.healing&&!state.ended?q.tidePhase||0:-1);
+return;
+}
     let priority=0;
     for(const e of state.enemies){
       if(e.hp<=0||(!e.isBoss&&!e.isElite))continue;
@@ -2882,7 +4170,7 @@ const RaidEngine = (() => {
     if (!running || !state) return;
     const rawDt = (ts - lastTs) / 1000;
     const dt = Math.min(0.05, Math.max(0, rawDt));
-    lastTs = ts;
+lastTs = ts;if(state.mapDef.deepTide)CourtVisuals.cadence(rawDt);
     if (rawDt > 0 && rawDt < 1) {
       fpsCount++;
       fpsElapsed += rawDt;
@@ -2892,12 +4180,25 @@ const RaidEngine = (() => {
         fpsElapsed = 0;
       }
     }
-
-    // 先检查试玩截止，再推进世界；限时结束仍走原有的紧急撤退和安全箱结算。
     if (!state.ended && callbacks.beforeRaidFrame?.()===false) {
       rafId=requestAnimationFrame(loop);
       return;
     }
+if(state.mapDef.deepTide&&!state.ended){
+if((document.hidden||document.getElementById('courtQuickSettings')?.open)){
+if(bound){resetHeldInput();unbindInputs();}
+rafId=requestAnimationFrame(loop);return;
+}
+}
+if(typeof CourtFinale!=='undefined'&&state.courtFinaleQueued){
+state.courtFinaleQueued=false;
+if(!state.ended&&!state.courtFinaleShown){
+state.courtFinaleShown=true;
+if(CourtFinale.start(true)){unbindInputs();render();rafId=requestAnimationFrame(loop);return;}
+}
+}
+if(typeof CourtFinale!=='undefined'&&CourtFinale.inRaid()){rafId=requestAnimationFrame(loop);return;}
+if(!bound&&!state.ended)bindInputs();
     update(dt);
     render();
 
@@ -2945,6 +4246,11 @@ const RaidEngine = (() => {
   function update(dt) {
     if (state.ended) return;
     state.time += dt;
+if(state.mapDef.deepTide)tickCourtRite(dt);
+if(state.mapDef.deepTide&&state.player.courtVenom>0){
+const p=state.player;p.courtVenom=Math.max(0,p.courtVenom-dt);p.courtTick-=dt;
+if(p.courtTick<=0&&p.courtVenom>0){p.courtTick+=.46;damagePlayer(4);}
+}
     if(state.mapSync)MapSync.tick(state.mapSync);
     const mapEvent=mapFeatureView();
     respawnCorn();
@@ -2952,7 +4258,7 @@ const RaidEngine = (() => {
       const v=state.echoes[j],e=v.target;
       if(e.hp<=0){state.echoes.splice(j,1);continue}
       if(state.time>=v.at){
-        damageEnemy(e,v.damage);
+damageEnemy(e,v.damage,false,false,false);
         for(let k=0;k<5;k++)spawnParticle(e.x,e.y,Math.cos(k*1.257)*90,Math.sin(k*1.257)*90,4,v.left===2?'#b6a4ff':'#77eedf',.24,'star');
         v.at+=.16;
         if(--v.left===0)state.echoes.splice(j,1)
@@ -2997,7 +4303,16 @@ const RaidEngine = (() => {
     }
 
     // 高阶护甲自动回盾（受当前护甲耐久影响）
-    if (p.armor.tier >= 4 && p.armorDurability > 0 && p.shield < p.maxShield && p.hurtFlash <= 0) {
+if(state.courtPoisons?.length){
+state.courtPoisons=state.courtPoisons.filter(o=>state.time<o.end);
+for(const o of state.courtPoisons){
+if(state.time<o.arm||state.time<o.hitAt||Math.hypot(o.x-p.x,o.y-p.y)>51||p.dashTimer>0||(p.invulnTimer||0)>0||
+!hasLineOfSight(o.x,o.y,p.x,p.y,walls))continue;
+o.hitAt=state.time+.57;damagePlayer(Math.round(o.damage*.72));
+p.courtVenom=Math.max(p.courtVenom||0,1.58);p.courtTick=Math.max(p.courtTick||0,.35);
+}
+}
+if (p.armor.tier >= 4 && p.armorDurability > 0 && p.shield < p.maxShield && p.hurtFlash <= 0 && (p.courtShieldLockUntil||0)<=state.time) {
       const aRatio = p.armorDurability / p.armorMaxDurability;
       const baseRegen = p.armor.tier >= 7 ? 12 : p.armor.tier >= 6 ? 8.5 : p.armor.tier >= 5 ? 6 : 3.5;
       const regenRate = aRatio <= 0.30 ? baseRegen * 0.5 : baseRegen;
@@ -3016,6 +4331,7 @@ const RaidEngine = (() => {
     const heroSpd = (state.heroDef && state.heroDef.speedBonus) || 1;
     const boostSpd = p.speedBoostTimer > 0 ? 1.32 : 1;
     const baseSpeed = 235 * heroSpd * p.armor.speedMod * (p.weapon.speedMod || 1) * boostSpd;
+const freeSwim=p.dashTimer<=0;
     if (p.dashTimer > 0) {
       p.dashTimer -= dt;
       p.vx = p.dashDx * 560;
@@ -3040,9 +4356,22 @@ const RaidEngine = (() => {
       p.vx = mx * baseSpeed * fx;
       p.vy = my * baseSpeed * fy;
     }
-
+if(freeSwim&&state.mapDef.deepTide&&p.hp>0){
+const flow=DeepTide.streamVector(p,state.time);
+if(flow){p.vx+=flow.x;p.vy+=flow.y;}
+}
     if(state.map.wing&&p.dashTimer<=0){const v=MapWings.current(state);if(v){p.vx+=v.x;p.vy+=v.y;}}
     moveWithSlide(p, p.vx * dt, p.vy * dt, walls);
+if(state.mapDef.deepTide&&typeof CourtAnnex!=='undefined')CourtAnnex.tick(state,dt,annexFeedback);
+if(WreckPassage.tick(state)){
+ const m=state.map;
+ state.navSmall=buildNavField(m.W,m.H,m.walls,22);
+ state.navMid=buildNavField(m.W,m.H,m.walls,28);
+ state.navBig=buildNavField(m.W,m.H,m.walls,44);
+ state.navTimer=0;state.navPlayerCell=-1;state.navVersion++;miniBgKey='';miniNextAt=0;
+ SFX.shellNote?.(2);
+ callbacks.onToast?.('暗门开了 · 沿船腹走，可从侧面进入断帆沉船','good',2400);
+}
     if(state.map.wing){MapWings.tick(state,dt,{hit:damagePlayer,hitEnemy:(e,x,y)=>{
       for(let i=0;i<6;i++)spawnParticle(e.x,e.y,x*.8+rand(-48,48),y*.8+rand(-48,48),rand(2,4),i%2?'#bd405b':'#ff7b86',rand(.18,.36));
       damageEnemy(e,e.isBoss?65:115,true,false,'rail');
@@ -3104,7 +4433,7 @@ const RaidEngine = (() => {
             if (se.ownerSide === 'self') {
               state.enemies.forEach(e => {
                 if (e.hp > 0 && !e.cast?.air && Math.hypot(e.x - se.x, e.y - se.y) <= 150) {
-                  damageEnemy(e, 34, true);
+damageEnemy(e, 34, true, false, false);
                 }
               });
               state.arena?.hitArea(se, 150, 34);
@@ -3141,12 +4470,18 @@ const RaidEngine = (() => {
     checkCornPlazaWave();
 
     // 瞄准与射击
+if(state.mapDef.deepTide)tickCourtLeash(p,dt);
     let wantFire = input.mouseDown || input.touchFireBtn;
     if (input.aimMode === 'touch') {
       const aimLen = Math.hypot(input.joyAim.dx, input.joyAim.dy);
-      if (input.joyAim.active && aimLen > 0.18) {
+if(state.mapDef.deepTide&&input.courtGrip?.drag){
+ p.angle=input.courtGrip.dir; state.aimTarget=null;
+}else if(input.joyAim.active && aimLen > .18){
+ if(state.mapDef.deepTide)state.aimTarget=null;
         p.angle = Math.atan2(input.joyAim.dy, input.joyAim.dx);
         if (aimLen > 0.42) wantFire = true;
+}else if(state.mapDef.deepTide&&input.autoAim){
+ courtAim(p,walls,wantFire);
       } else if (input.autoAim) {
         // 智能辅助锁定视野内最近敌人
         let best = null, bestD = p.weapon.range + 60;
@@ -3176,7 +4511,23 @@ const RaidEngine = (() => {
 
     // 相机平滑跟随
     state.camera.x += (p.x - state.camera.x) * Math.min(1, dt * 8.5);
-    state.camera.y += (p.y - state.camera.y) * Math.min(1, dt * 8.5);
+let lift=0;
+if(state.mapDef.deepTide){
+ const depth=tideArenaDepth(p);
+ const q=depth>-315&&state.enemies.find(e=>e.typeId==='tide_queen'&&e.hp>0);
+ if(q&&(depth>-300||q.tideAwake||state.courtRite)){
+  const {vw:w,vh:h}=getViewportSize(),z=raidCameraZoom(w,h),portrait=w<=h;
+  const edge=clamp((depth+300)/165,0,1),mix=edge*edge*(3-2*edge);
+  // Preserve room for the player's feet above the controls, then frame the crown below the HUD.
+  const top=portrait?143:h<=560?58:126;
+  const bottom=portrait?Math.min(190,w*.46,h*.284):h<=560?Math.min(58,h*.15):106;
+  const maxLift=Math.max(0,(h*.5-bottom-17)/z),dy=p.y-q.y;
+  const crown=dy+224-(h*.5-top)/z;
+  const center=(dy+127)*.48;
+  lift=clamp(Math.max(Math.min(center,180),crown),-60,Math.min(maxLift,305))*mix;
+ }
+}
+state.camera.y += (p.y - lift - state.camera.y) * Math.min(1, dt * (lift>0 && state.camera.y>p.y-lift ? 12 : 8.5));
     if (state.camera.shake > 0) state.camera.shake = Math.max(0, state.camera.shake - dt * 26);
 
     // 检测附近可搜刮容器
@@ -3218,7 +4569,7 @@ const RaidEngine = (() => {
         let changed = false;
         for (const it of oc.items) {
           if (!it.revealed) {
-            const need = (RARITIES[it.rarity] || RARITIES.common).inspectTime / (state.heroDef?.inspectMult || 1);
+const need = (RARITIES[it.limitedEdition?'epic':it.rarity] || RARITIES.common).inspectTime / (state.heroDef?.inspectMult || 1);
             const prevStep = Math.floor(it.revealProgress * 4);
             it.revealProgress += dt / need;
             if (Math.floor(it.revealProgress * 4) > prevStep && it.revealProgress < 1) {
@@ -3257,7 +4608,7 @@ const RaidEngine = (() => {
                     const spd = rand(80, 190);
                     spawnParticle(fx, fy, Math.cos(ang) * spd, Math.sin(ang) * spd, rand(4, 7.5), k % 3 === 0 ? '#fde047' : '#fb7185', rand(0.55, 0.9), 'star');
                   }
-                  spawnFloatText(fx, fy - 44, `🔥 出大红 · ${it.name}!`, '#fb7185');
+spawnFloatText(fx,fy-44,(it.limitedEdition?'限定红 · ':'🔥 出大红 · ')+it.name,'#fb7185');
                 } else {
                   state.shockwaves.push({ x: fx, y: fy, r: 10, maxR: 115, life: 0.36, maxLife: 0.36, color: '#fbbf24' });
                   for (let k = 0; k < 12; k++) {
@@ -3283,16 +4634,19 @@ const RaidEngine = (() => {
     if (!arena || arena.owns()) updateNavFields(dt, p);
     arena?.step(dt);
     const simulate = !arena || arena.owns();
-
+if(simulate&&state.mapDef.deepTide)courtFormation(p,walls);
     for (let i = state.enemies.length - 1; i >= 0; i--) {
       const e = state.enemies[i];
       if (e.hp <= 0) { state.enemies.splice(i, 1); continue; }
       if (e.hitFlash > 0) e.hitFlash -= dt;
+if(state.mapDef.deepTide&&(e.typeId==='tide_queen'||e.typeId==='tide_clam'))CourtPulse.seal(e,state.time);
       if(e.typeId==='corn'){
         if(e.sayTimer>0)e.sayTimer-=dt;
         if(e.cornAnim>0)e.cornAnim-=dt;
         if(e.cornRest>0){e.cornRest-=dt;continue}
       }
+if(simulate&&e.courtAid&&marchCourtRelief(e,dt,walls))continue;
+if(e.typeId.startsWith('tide_')&&tideMotion(e,dt,state.player,walls))continue;
       if(advanceCast(e,dt))continue;
       if (!simulate) continue;
       const pReal = arena ? arena.nearest(e) : state.player;
@@ -3325,7 +4679,8 @@ const RaidEngine = (() => {
       const canSee = !concealed && distToP < e.sight && hasLineOfSight(e.x, e.y, p.x, p.y, walls);
       // 近身感知：就算被墙角挡住视线，贴脸也会被惊动并绕过来查看（玩家躲在草丛隐匿时不会触发索敌）
       const nearSense = !concealed && distToP < Math.min(e.sight, e.isBoss ? 260 : 150);
-
+if(e.typeId==='tide_queen'){tideQueenStep(e,p,dt,walls);continue;}
+if(state.mapDef.deepTide&&TideCourt.type(e)){courtStep(e,p,dt,walls,canSee);continue;}
       if(e.typeId==='corn'&&cornAttack(e,p,distToP,canSee))continue;
       if (canSee || nearSense) {
         e.alertMem = 5.0;
@@ -3529,7 +4884,12 @@ const RaidEngine = (() => {
         }
 
         // Replace a normal attack slot. No overlapping burst during a tell.
-        if(e.typeId!=='corn' && e.fireCd<=0 && canSee && distToP<e.range && !(e.lungeTimer>0) && !e.burstLeft){
+if((e.typeId==='tide_shrimp'||e.typeId==='tide_crab')&&e.fireCd<=0&&canSee&&distToP<e.range){
+if(e.typeId==='tide_shrimp')startTideCast(e,'shrimp',p);
+else{const n=e.tideIdx||0;e.tideIdx=n+1;startTideCast(e,['crabGrip','crabQuake','crabTap'][n%3],p);}
+e.fireCd=e.fireRate;
+}
+if(!e.typeId.startsWith('tide_')&&e.typeId!=='corn' && e.fireCd<=0 && canSee && distToP<e.range && !(e.lungeTimer>0) && !e.burstLeft){
           const cycle=patterns[e.typeId]||['shot'];
           const index=e.moveIndex||0;
           let key=cycle[index%cycle.length];
@@ -3616,8 +4976,8 @@ const RaidEngine = (() => {
           const push = (minD - d) * 0.08;
           const nx = dx / d;
           const ny = dy / d;
-          moveWithSlide(a, -nx * push, -ny * push, walls);
-          moveWithSlide(b, nx * push, ny * push, walls);
+if(!a.courtAid||a.courtAid.phase==='joined')moveWithSlide(a, -nx * push, -ny * push, walls);
+if(!b.courtAid||b.courtAid.phase==='joined')moveWithSlide(b, nx * push, ny * push, walls);
         }
       }
     }
@@ -3733,7 +5093,7 @@ const RaidEngine = (() => {
                   if (!nextE) break;
                   visited.add(nextE.id);
                   state.lightningArcs.push({ x1: curr.x, y1: curr.y, x2: nextE.x, y2: nextE.y, life: 0.22, maxLife: 0.22 });
-                  damageEnemy(nextE, Math.round(b.damage * 0.65), true);
+damageEnemy(nextE, Math.round(b.damage * 0.65), true, false, false);
                   SFX.chainZap();
                   curr = nextE;
                 }
@@ -3814,7 +5174,7 @@ const RaidEngine = (() => {
         SFX.sonar();
         // 撤离声呐会惊动周边 720px 内的巡逻敌人赶来拦截！
         alertNearbyEnemies(insideZone.x, insideZone.y, 720);
-        if (callbacks.onToast) callbacks.onToast(`🐳 潜艇上浮中！周边巡逻队听到了声呐，坚持 5 秒！`, 'good');
+if (callbacks.onToast) callbacks.onToast(state.mapDef.deepTide?'潜水钟已启动，留在绿圈内。':'潜艇上浮中！周边巡逻队听到了声呐，坚持 5 秒！','good');
       }
       state.extractTimer += dt;
       state.extractSonarTick += dt;
@@ -3827,6 +5187,7 @@ const RaidEngine = (() => {
         return;
       }
     } else {
+if(state.mapDef.deepTide&&state.activeExtractZone)callbacks.onToast?.('已离开绿圈，返回可继续撤离。','info',1300);
       state.activeExtractZone = null;
       state.extractTimer = Math.max(0, state.extractTimer - dt * 2.5);
     }
@@ -3989,7 +5350,7 @@ function drawEclipseTwins(ctx,x,y,time,level,still,x0,x1,y0,y1){
     ctx.fillStyle='#fff5dc';ctx.beginPath();ctx.arc(-10,-1,1.25,0,Math.PI*2);ctx.fill();ctx.restore();
   }
 }
-
+const courtCalm=matchMedia('(prefers-reduced-motion: reduce)');
   function render() {
     const {vw:displayW,vh:displayH}=getViewportSize();
     const zoom=raidCameraZoom(displayW,displayH),vw=displayW/zoom,vh=displayH/zoom;
@@ -3998,9 +5359,8 @@ function drawEclipseTwins(ctx,x,y,time,level,still,x0,x1,y0,y1){
     const night = document.documentElement?.classList.contains('moonsea');
     ctx.fillStyle = night ? '#091934' : pal.water;
     ctx.fillRect(0, 0, displayW, displayH);
-
-    const shakeX = state.camera.shake > 0 ? rand(-state.camera.shake, state.camera.shake) : 0;
-    const shakeY = state.camera.shake > 0 ? rand(-state.camera.shake, state.camera.shake) : 0;
+const kick=state.mapDef.deepTide?(courtCalm.matches?0:Math.min(5.1,state.camera.shake*.76)):state.camera.shake;
+const shakeX=kick>0?rand(-kick,kick):0,shakeY=kick>0?rand(-kick,kick):0;
 
     ctx.save();
     const camX = state.camera.x, camY = state.camera.y;
@@ -4014,7 +5374,7 @@ function drawEclipseTwins(ctx,x,y,time,level,still,x0,x1,y0,y1){
     ctx.fillStyle = pal.floor;
     const fL = Math.max(0, vLeft - 16), fT = Math.max(0, vTop - 16);
     const fR = Math.min(state.map.W, vRight + 16), fB = Math.min(state.map.H, vBottom + 16);
-    const mapArt=typeof MapAtelier!=='undefined'&&MapAtelier.has(state.mapDef.id);
+    const mapArt=!state.mapDef.deepTide&&typeof MapAtelier!=='undefined'&&MapAtelier.has(state.mapDef.id);
     const frameBounds={l:fL,t:fT,r:fR,b:fB};
     if (mapArt) {
       MapAtelier.fringe(ctx,state.map,state.mapDef.id,night,vLeft,vTop,vRight,vBottom);
@@ -4023,6 +5383,7 @@ function drawEclipseTwins(ctx,x,y,time,level,still,x0,x1,y0,y1){
     else if (fR > fL && fB > fT) ctx.fillRect(fL, fT, fR - fL, fB - fT);
 
     // 清新网格砖纹（仅绘制视野内线段）
+if(state.mapDef.deepTide){DeepTide.floor(ctx,state.map,state.time,state.camera,vw,vh);CourtArt.texture(ctx,state.camera.x-vw/2,state.camera.y-vh/2,vw,vh);} else 
     if (!mapArt && (perfMode !== 'low' || !state.mapDef.cornOnly)) {
       ctx.strokeStyle = pal.floorGrid;
       ctx.lineWidth = 1.5;
@@ -4047,8 +5408,11 @@ function drawEclipseTwins(ctx,x,y,time,level,still,x0,x1,y0,y1){
     // 房间地板与动漫风房间地标文字（视口剔除）
     if (!mapArt) for (const r of state.map.rooms) {
       if (r.x + r.w < vLeft - 24 || r.x > vRight + 24 || r.y + r.h < vTop - 24 || r.y > vBottom + 24) continue;
+if(state.mapDef.deepTide){
+CourtStonework.plate(ctx,r);} else {
       ctx.fillStyle = night ? '#305173' : pal.roomFloor;
       ctx.fillRect(r.x, r.y, r.w, r.h);
+}
       // 双箭头沿门洞中线指向室内。
       for (const side of r.doors) {
         const horizontal = side === 'left' || side === 'right';
@@ -4069,12 +5433,13 @@ function drawEclipseTwins(ctx,x,y,time,level,still,x0,x1,y0,y1){
         }
         ctx.stroke();
         ctx.restore();
+if(state.mapDef.deepTide)DeepTide.arch(ctx,x,y-10,.65,r.tideKind==='coral'?'#d391ae':'#82b8bf');
       }
-      ctx.fillStyle = night ? '#adf2ff99' : state.mapDef.cornOnly ? '#fbdf99b8' : state.mapDef.id === 'abyss_ruins' ? 'rgba(94, 234, 212, 0.33)' : 'rgba(30, 58, 95, 0.25)';
+      ctx.fillStyle = state.mapDef.deepTide ? '#d5eee48c' : night ? '#adf2ff99' : state.mapDef.cornOnly ? '#fbdf99b8' : state.mapDef.id === 'abyss_ruins' ? 'rgba(94, 234, 212, 0.33)' : 'rgba(30, 58, 95, 0.25)';
       ctx.font = '900 22px "PingFang SC", "Microsoft YaHei", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(r.label, r.x + r.w / 2, r.y + r.h / 2);
+if(state.mapDef.deepTide)CourtStonework.label(ctx,r);else ctx.fillText(r.label, r.x + r.w / 2, r.y + r.h / 2);
     }
 
     // 地表卡通海洋装饰（流畅模式跳过零碎装饰，其余模式做视口剔除）
@@ -4105,7 +5470,15 @@ function drawEclipseTwins(ctx,x,y,time,level,still,x0,x1,y0,y1){
         ctx.restore();
       }
     }
-
+if(state.mapDef.deepTide){
+CourtArt.postFloor(ctx,state.camera,vw,vh,state);
+PearlEcho.floor(ctx,state,vw,vh,perfMode==='low'||CourtVisuals.throttled());
+CourtPulse.tide(ctx,state,perfMode==='low'||CourtVisuals.throttled());
+DeepTide.flowFloor(ctx,state.time,state.camera,vw,vh);
+DeepTide.drift(ctx,state.time,state.camera,vw,vh);
+if(typeof CourtAnnex!=='undefined')CourtAnnex.draw(ctx,state,vLeft,vTop,vRight,vBottom);
+ WreckPassage.floor(ctx,state,vLeft,vTop,vRight,vBottom);
+}
     const event=mapFeatureView();
     if(event.active)MapEvents.ground(ctx,state.mapFeature,event.t,frameBounds);
     if(state.map.wing)MapWings.paint(ctx,state,vLeft,vTop,vRight,vBottom);
@@ -4115,17 +5488,26 @@ function drawEclipseTwins(ctx,x,y,time,level,still,x0,x1,y0,y1){
       if (z.x + zr < vLeft || z.x - zr > vRight || z.y + zr < vTop || z.y - zr > vBottom) continue;
       const ratio = state.activeExtractZone && state.activeExtractZone.id === z.id
         ? state.extractTimer / state.extractDuration : 0;
+if(state.mapDef.deepTide) DeepTide.bell(ctx,z,state.time,ratio);else 
       Art.drawExtractZone(ctx, z, state.time, ratio, !mapArt);
     }
-
-    for(const e of state.enemies)if(e.cast&&e.hp>0&&(state.warnings||(state.mapDef.cornOnly&&e.cast.air)))paintCast(e.cast);
+for(const e of state.enemies)if(e.cast&&e.hp>0&&(state.warnings||
+(e.typeId==='tide_queen'&&e.cast.tide)||(state.mapDef.cornOnly&&e.cast.air))&&e.cast.key!=='breakPearl')paintCast(e.cast);
     for(const impact of state.impacts)paintCast(impact,true);
 
     // 建筑墙体与卡通集装箱掩体（带立体顶面 + 粗描边，视口剔除）
+if(state.courtFallen)for(const f of state.courtFallen)CourtArt.fallen(ctx,f,state.time);
+if(state.courtPoisons)CourtArt.poisons(ctx,state.courtPoisons,state.time,vLeft,vTop,vRight,vBottom);
+const courtDepth=state.mapDef.deepTide?[]:null;
+const atDepth=(y,layer,draw)=>{if(courtDepth)courtDepth.push({y,layer,draw});else draw();};
     if (mapArt) MapAtelier.layer(ctx,state.map,state.mapDef.id,night,frameBounds,'geometry');
     else for (const w of state.map.walls) {
       if (w.x + w.w + 10 < vLeft || w.x - 10 > vRight || w.y + w.h + 12 < vTop || w.y - 10 > vBottom) continue;
       // 投影
+if(state.mapDef.deepTide){
+atDepth(w.y+w.h,1,()=>w.wreckHatch?WreckPassage.gate(ctx,w,state):w.tideKind==='pillar'?CourtStonework.pillar(ctx,w,state.time):DeepTide.wall(ctx,w));
+continue;
+}
       ctx.fillStyle = 'rgba(15, 23, 42, 0.18)';
       ctx.fillRect(w.x + 6, w.y + 8, w.w, w.h);
 
@@ -4148,15 +5530,18 @@ function drawEclipseTwins(ctx,x,y,time,level,still,x0,x1,y0,y1){
     for (const c of state.map.containers) {
       const isNear = state.nearestContainer && state.nearestContainer.id === c.id;
       if (Math.abs(c.x - state.camera.x) > vw/2 + 160 || Math.abs(c.y - state.camera.y) > vh/2 + 110) continue;
-      Art.drawContainer(ctx, c, state.time, isNear && !state.openContainerId);
-      if(flare){const rarity=eclipseFlareGrade(c,flare);if(rarity)drawEclipseChestTint(ctx,c,rarity);}
+atDepth(courtDepth&&c.type==='deathbox'?c.y-86:c.y+8,1,()=>{
+if(!c.courtVault||!CourtVault.draw(ctx,c,state.time,isNear&&!state.openContainerId,!searchable(c)))
+if(!courtDepth||c.courtVault||!CourtStonework.container(ctx,c,state.time,isNear&&!state.openContainerId,!searchable(c)))Art.drawContainer(ctx, c, state.time, isNear && !state.openContainerId);
+if(c.courtVault==='tide_queen')drawCourtVictoryChest(ctx,c,state);
+});
     }
 
     // 草丛底影（位于角色下方，先画阴影再画角色与草冠）
     const bushes = state.map.bushes || [];
     for (const b of bushes) {
       if (Math.abs(b.x - state.camera.x) > vw/2 + b.r + 40 || Math.abs(b.y - state.camera.y) > vh/2 + b.r + 40) continue;
-      Art.drawBushBase(ctx, b, state.mapDef.id);
+if(state.mapDef.deepTide)DeepTide.kelp(ctx,b,state.time,true);else Art.drawBushBase(ctx, b, state.mapDef.id);
     }
 
     // 持续技能领域与召唤物绘制（霜龙核领域 / 绯语真理穹顶 / 星猫幻影分身）
@@ -4243,10 +5628,13 @@ function drawEclipseTwins(ctx,x,y,time,level,still,x0,x1,y0,y1){
 
     // 敌人（视口剔除 + 躲进草丛中的怪物对草外玩家完全隐匿，直到被探出/开火/受击）
     for (const e of state.enemies) {
-      const pad = e.cast?.air ? 320 : e.radius + 95;
+const pad = courtDepth? Math.max(225,e.radius+100):e.cast?.air ? 320 : e.radius + 95;
       if (e.x + pad < vLeft || e.x - pad > vRight || e.y + pad < vTop || e.y - pad > vBottom) continue;
       if (isConcealedFrom(state.player, e, bushes)) continue;
       const inBush = !!getBushAt(e.x, e.y, bushes);
+if(courtDepth&&CourtArt.bar(e)!==undefined)CourtArt.floorShadow(ctx,e,state.time);
+const hero=state.player, closeGuard=courtDepth&&e.typeId.startsWith('tide_')&&e.y>hero.y&&e.y-hero.y<(e.typeId==='tide_queen'?103:e.courtAid?87:58)&&Math.abs(e.x-hero.x)<(e.typeId==='tide_queen'?52:41);
+atDepth(closeGuard?hero.y-.25:e.y,2,()=>{
       if (inBush) {
         ctx.save();
         ctx.globalAlpha = 0.72;
@@ -4267,12 +5655,13 @@ function drawEclipseTwins(ctx,x,y,time,level,still,x0,x1,y0,y1){
         ctx.fillText('🎯破防 +25%', e.x, vy);
         ctx.restore();
       }
-      if(state.warnings&&e.cast&&(e.isElite||e.isBoss||e.cast.air)){
+if(!state.mapDef.deepTide&&e.cast&&e.typeId!=='tide_queen'&&state.warnings&&(e.cast.tide||e.isElite||e.isBoss||e.cast.air)){
         ctx.save();ctx.font='bold 14px sans-serif';ctx.textAlign='center';
         ctx.strokeStyle='#081633';ctx.lineWidth=4;ctx.fillStyle='#fff';
         const y=e.y+e.radius+23;
         ctx.strokeText(e.cast.label,e.x,y);ctx.fillText(e.cast.label,e.x,y);ctx.restore();
       }
+});
     }
 
     // 远程联机队友/对手鲸鱼娘渲染（视口剔除 + 敌对玩家躲草丛同样隐匿；友方半透明可见）
@@ -4327,12 +5716,13 @@ function drawEclipseTwins(ctx,x,y,time,level,still,x0,x1,y0,y1){
     }
 
     // 主角鲸鱼娘（进草后半透明表示已隐匿，开火暴露时微微提高透明度提示）
+    const eclipseLevel=state.player.hp>0?state.player.eclipseTier:0;
+    const eclipseStill=document.body?.classList?.contains('perf-low')||globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+atDepth(state.player.y,3,()=>{
     ctx.save();
     if (state.player.inBush) {
       ctx.globalAlpha = (state.player.bushRevealTimer || 0) > 0 ? 0.78 : 0.48;
     }
-    const eclipseLevel=state.player.hp>0?state.player.eclipseTier:0;
-    const eclipseStill=document.body?.classList?.contains('perf-low')||globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if(eclipseLevel===4)drawEclipseHalo(ctx,state.player.x,state.player.y,state.time,eclipseStill);
     Art.drawChibiWhalePlayer(ctx, state.player, state.skinId, state.time);
     if(state.cornCharm)CornArt.charm(ctx,state.player,state.time);
@@ -4351,10 +5741,31 @@ function drawEclipseTwins(ctx,x,y,time,level,still,x0,x1,y0,y1){
     ctx.restore();
 
     // 草丛叶冠（盖在角色上方营造藏身感；玩家所在的草丛自动半透明透视）
+});
+if(courtDepth&&input.courtGrip?.drag){
+ const p=state.player;
+ atDepth(p.y-.1,2,()=>{
+  ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.angle);ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(54,-6);ctx.lineTo(61,0);ctx.lineTo(54,6);
+  ctx.strokeStyle='#192e49';ctx.lineWidth=5;ctx.stroke();
+  ctx.strokeStyle='#fff0b1';ctx.lineWidth=2.4;ctx.stroke();ctx.restore();
+ });
+}
+if(courtDepth){
+courtDepth.sort((a,b)=>a.y-b.y||a.layer-b.layer);
+for(const item of courtDepth)item.draw();
+}
     for (const b of bushes) {
       if (Math.abs(b.x - state.camera.x) > vw/2 + b.r + 40 || Math.abs(b.y - state.camera.y) > vh/2 + b.r + 40) continue;
-      Art.drawBushCanopy(ctx, b, state.time, state.mapDef.id, state.player.bushId === b.id);
+if(state.mapDef.deepTide)DeepTide.kelp(ctx,b,state.time,false,state.player.bushId===b.id);
+else Art.drawBushCanopy(ctx, b, state.time, state.mapDef.id, state.player.bushId === b.id);
     }
+if(state.mapDef.deepTide){
+ const marked=state.enemies.find(e=>e.typeId==='tide_queen'&&e.hp>0&&e.cast?.key==='breakPearl');
+ if(marked)paintCast(marked.cast); // Draw after the pawn and foliage: no costume, model scale or shrub can obscure the lock.
+CourtPulse.bursts(ctx,state,perfMode==='low');
+ PearlEcho.focus(ctx,state,zoom);
+}
     if(eclipseLevel>=3)drawEclipseTwins(ctx,state.player.x,state.player.y,state.time,eclipseLevel,eclipseStill,vLeft,vRight,vTop,vBottom);
     let danger=null;
     if(state.warnings)for(const e of state.enemies){
@@ -4363,9 +5774,9 @@ function drawEclipseTwins(ctx,x,y,time,level,still,x0,x1,y0,y1){
     if(danger){
       ctx.save();ctx.translate(state.player.x,state.player.y+39);
       ctx.fillStyle='#621731';ctx.strokeStyle='#ffd6bb';ctx.lineWidth=1.5;
-      Art.roundRect(ctx,-41,-11,82,22,10);ctx.fill();ctx.stroke();
+Art.roundRect(ctx,state.mapDef.deepTide?-23:-41,-11,state.mapDef.deepTide?46:82,22,10);ctx.fill();ctx.stroke();
       ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 13px sans-serif';ctx.fillStyle='#fff3cf';
-      ctx.fillText('快躲 '+(Math.ceil(danger.remaining*10)/10).toFixed(1)+'s',0,0);
+ctx.fillText((Math.ceil(danger.remaining*10)/10).toFixed(1)+'s',0,0);
       ctx.restore();
     }
     if (state.calloutTimer > 0 && state.calloutText) {
@@ -4612,8 +6023,7 @@ function drawEclipseTwins(ctx,x,y,time,level,still,x0,x1,y0,y1){
     }
 
     // 屏幕边缘：最近撤离点方向指针
-    drawExtractPointer(displayW, displayH);
-
+    if(!state.mapDef.deepTide)drawExtractPointer(displayW, displayH);
     // 绘制虚拟摇杆视觉反馈（仅触摸时显示）
     drawTouchJoysticks();
 
@@ -4689,19 +6099,19 @@ function drawEclipseTwins(ctx,x,y,time,level,still,x0,x1,y0,y1){
   }
 
   function ensureMinimapBg(mw, mh, sx, sy) {
-    const key = `${state.raidSeed}|${mw}x${mh}`;
+const key = `${state.raidSeed}|${mw}x${mh}|${state.map.wreckPassage?.open?'tunnel-open':''}`;
     if (miniBgCanvas && miniBgKey === key) return miniBgCanvas;
     if (typeof document === 'undefined' || !document.createElement) return null;
     const off = document.createElement('canvas');
     off.width = mw; off.height = mh;
-    const g = off.getContext('2d');
+const g = off.getContext('2d',{willReadFrequently:true});
     if (!g) return null;
     g.fillStyle = 'rgba(15, 23, 42, 0.88)';
     g.fillRect(0, 0, mw, mh);
     g.fillStyle = 'rgba(56, 189, 248, 0.16)';
     for (const r of state.map.rooms) g.fillRect(r.x * sx, r.y * sy, r.w * sx, r.h * sy);
     g.fillStyle = 'rgba(148, 163, 184, 0.55)';
-    for (const w of state.map.walls) g.fillRect(w.x * sx, w.y * sy, Math.max(1.5, w.w * sx), Math.max(1.5, w.h * sy));
+for (const w of state.map.walls) if(!w.wreckRail||state.map.wreckPassage?.open)g.fillRect(w.x * sx, w.y * sy, Math.max(1.5, w.w * sx), Math.max(1.5, w.h * sy));
     if (state.map.bushes) {
       g.fillStyle = 'rgba(52, 211, 153, 0.48)';
       for (const b of state.map.bushes) {
@@ -4744,7 +6154,7 @@ function drawEclipseTwins(ctx,x,y,time,level,still,x0,x1,y0,y1){
     if(state.map.wing)MapWings.mini(miniCtx,state.map.wing,state.time,sx,sy);
     // 未开启的高级蓝鲸保险柜
     for (const c of state.map.containers) {
-      const accent = CONTAINER_TYPES[c.type]?.accent;
+const accent = (c.courtVault&&CourtVault.meta(c)?.accent)||CONTAINER_TYPES[c.type]?.accent;
       if (accent && c.items.length) {
         miniCtx.save();
         miniCtx.translate(c.x * sx, c.y * sy);
@@ -4772,11 +6182,19 @@ function drawEclipseTwins(ctx,x,y,time,level,still,x0,x1,y0,y1){
     }
 
     // 撤离点（绿色闪点）
+if(state.courtAid)for(const e of state.enemies){
+if(e.hp<=0||!e.courtAid)continue;
+miniCtx.save();miniCtx.translate(e.x*sx,e.y*sy);miniCtx.rotate(Math.PI/4);
+miniCtx.fillStyle=e.courtAid.phase==='joined'?'#ff986e':'#ffd08b';miniCtx.strokeStyle='#281b3e';miniCtx.lineWidth=1.2;
+miniCtx.fillRect(-3.55,-3.55,7.1,7.1);miniCtx.strokeRect(-3.55,-3.55,7.1,7.1);miniCtx.restore();
+}
+if(state.mapDef.deepTide)PearlEcho.routes(miniCtx,state,sx,sy);
     miniCtx.fillStyle = '#4ade80';
     for (const z of state.map.extractZones) {
       miniCtx.beginPath();
-      miniCtx.arc(z.x * sx, z.y * sy, 4, 0, Math.PI * 2);
+miniCtx.arc(z.x * sx, z.y * sy, state.mapDef.deepTide&&state.bossKilled?5.2:4, 0, Math.PI * 2);
       miniCtx.fill();
+if(state.mapDef.deepTide&&state.bossKilled){miniCtx.strokeStyle='#e7ffdd';miniCtx.lineWidth=1.4;miniCtx.stroke();}
     }
 
     // 联机队友小地图标记（翠青色双环点）
@@ -4834,6 +6252,8 @@ function drawEclipseTwins(ctx,x,y,time,level,still,x0,x1,y0,y1){
       dashCd: Math.max(0, p.dashCd),
       skillCd: Math.max(0, p.skillCd),
       skillMaxCd: p.skillMaxCd,
+warnings:state.warnings,
+accessoryId:state.accessoryId,adornmentSpent:state.adornmentSpent,
       timeLeft: Math.ceil(state.timeLeft),
       kills: state.kills,
       bagCount: state.bag.length,
@@ -4849,7 +6269,10 @@ function drawEclipseTwins(ctx,x,y,time,level,still,x0,x1,y0,y1){
       locked: state.nearestContainer?.type === 'safe' && !state.nearestContainer.searched,
       canInteract: searchable(state.nearestContainer),
       canWingTouch: !!state.map.wing&&!searchable(state.nearestContainer)&&!!MapWings.nearby(state,hasLineOfSight),
-      nearestName: state.nearestContainer ? (CONTAINER_TYPES[state.nearestContainer.type]?.name || '容器') : '',
+wreckTouch:WreckPassage.nearby(state,hasLineOfSight),
+annexTouch: state.mapDef.deepTide&&!searchable(state.nearestContainer)&&typeof CourtAnnex!=='undefined'&&!!CourtAnnex.nearby(state,hasLineOfSight),
+nearestName: state.nearestContainer ? ((state.nearestContainer.courtVault&&CourtVault.meta(state.nearestContainer)?.name)||CONTAINER_TYPES[state.nearestContainer.type]?.name || '容器') : '',
+      courtShell:!!(state.mapDef.deepTide&&state.nearestContainer?.type==='deathbox'),
       mapFeature:(()=>{const e=mapFeatureView();return e.active?MapEvents.hud(state.mapFeature,e.t,p):e.waiting?{line:e.waiting,warn:false,button:''}:null;})(),
       extracting: !!state.activeExtractZone,
       extractPct: state.extractTimer / state.extractDuration,
@@ -4861,6 +6284,15 @@ function drawEclipseTwins(ctx,x,y,time,level,still,x0,x1,y0,y1){
       inBush: !!p.inBush,
       concealed: !!p.inBush && (p.bushRevealTimer || 0) <= 0,
       bushRevealLeft: Math.max(0, p.bushRevealTimer || 0),
+tide:state.mapDef.deepTide?(()=>{const b=state.enemies.find(e=>e.typeId==='tide_queen');return {
+boss:b&&b.hp>0&&b.tideAwake?{phase:DeepTide.phaseNames[b.tidePhase||0]+(b.courtOpen>0?' · 破绽':' '),hp:b.hp,max:b.maxHp}:null,
+venom:state.player.courtVenom||0,shieldLock:Math.max(0,(state.player.courtShieldLockUntil||0)-state.time),crown:!!b?.courtCrown?.active,squad:!!state.courtSquad,
+aid:state.courtAid?{total:state.courtAid.responders.length,coming:state.enemies.filter(e=>e.hp>0&&e.courtAid&&e.courtAid.phase!=='joined').length,
+arrived:state.enemies.filter(e=>e.hp>0&&e.courtAid?.phase==='joined').length}:null,
+elite:state.enemies.find(e=>e.courtAwake&&TideCourt.type(e))?.typeId||null,
+echo:typeof PearlEcho!=='undefined'?PearlEcho.readout(state,b,insideTideArena(state.player),COURT_LEASH_DELAY):null,
+defeated:state.bossKilled===true
+};})():null,
       diffDef: state.diffDef,
       heroDef: state.heroDef,
       duo: state.arena?.status(),
@@ -4919,7 +6351,8 @@ function drawEclipseTwins(ctx,x,y,time,level,still,x0,x1,y0,y1){
       return perfMode;
     },
     getPerfMode() { return perfMode; },
-    setTouchFire(v) { input.touchFireBtn = !!v; if (v) input.aimMode = 'touch'; },
+courtFireContact,
+    setTouchFire(v) { if(!v&&input.courtGrip)return;input.touchFireBtn = !!v; if (v) input.aimMode = 'touch'; },
     setSwapStick(v) { input.swapStick = !!v; },
     getSwapStick() { return input.swapStick; },
     onTouchStart,

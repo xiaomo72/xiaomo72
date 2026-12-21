@@ -1380,11 +1380,36 @@ Net.sendHello(true);SFX.pickup();renderLobby();if($('adornmentDialog')?.open){re
       <span>${label}</span></div>`;
   }
 
+  // Keep inventory filters out of the password manager's unowned login fields.
+  // A sale or repair rebuilds the panel. Only edits of the focused field may
+  // replace the stored query, including IME, paste and the native clear button.
+  const searchAttrs='type="search" autocomplete="off" inputmode="search" enterkeyhint="search" autocapitalize="none" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore';
+  function bindInventorySearch(input,read,edit){
+    const restore=()=>{
+      if(input.isConnected&&input.value!==read())input.value=read();
+    };
+    input.form.addEventListener('submit',e=>e.preventDefault());
+    input.addEventListener('input',e=>{
+      const implicit=!e.inputType||e.inputType==='insertReplacementText';
+      const account=implicit&&input.value&&input.value===Cloud.getSession().username;
+      if(document.activeElement!==input||account||input.matches(':is(:autofill, :-webkit-autofill)')){
+        restore();
+        return;
+      }
+      if(input.value!==read())edit(input.value);
+    });
+    // Some mobile browsers restore a saved field without dispatching input.
+    for(const name of ['focus','blur','change'])input.addEventListener(name,restore);
+    restore();
+    requestAnimationFrame(restore);
+  }
+
   let stashQuery='',stashRarity='all';
   function filterStashView(){
     const input=$('stashSearch'), select=$('stashRarity');
     if(!input||!select)return;
-    stashQuery=input.value;stashRarity=select.value;
+    if(input.value!==stashQuery)input.value=stashQuery;
+    stashRarity=select.value;
     const term=stashQuery.trim().toLocaleLowerCase();
     let shown=0,count=0;
     for(const t of document.querySelectorAll('#stashItems .loot-tile')){
@@ -1405,13 +1430,13 @@ Net.sendHello(true);SFX.pickup();renderLobby();if($('adornmentDialog')?.open){re
       <div class="base-page-head"><div><small>后勤中心</small><h2>仓库</h2></div>
         <div class="stash-totals"><strong>${formatMoney(total)}</strong><small>仓库估值 · ${sorted.length} 件</small></div>
       </div>
-      <div class="stash-searchbar">
-        <input id="stashSearch" type="search" placeholder="搜索藏品" aria-label="按名称搜索库存" oninput="App.filterStashView()">
+      <form class="stash-searchbar" role="search" autocomplete="off">
+        <input id="stashSearch" name="loot-filter" ${searchAttrs} placeholder="搜索藏品" aria-label="按名称搜索库存">
         <select id="stashRarity" aria-label="按品阶筛选" onchange="App.filterStashView()">
           <option value="all">全部品阶</option><option value="common">白</option><option value="uncommon">绿</option><option value="rare">蓝</option><option value="epic">紫</option><option value="legend">大金</option><option value="mythic">大红</option><option value="prismatic">幻彩</option>
         </select>
         <span id="stashFilterCount" aria-live="polite"></span>
-      </div>
+      </form>
       <div class="stash-tools">
         <button class="btn btn-sm" onclick="App.setTab('museum')">收藏室 · ${Cabinet.placed(save).length} 件</button>
         <details><summary>批量出售</summary><div class="stash-bulk">
@@ -1444,7 +1469,8 @@ Net.sendHello(true);SFX.pickup();renderLobby();if($('adornmentDialog')?.open){re
         </div>
       `}
     `;
-    $('stashSearch').value=stashQuery;$('stashRarity').value=stashRarity;filterStashView();
+    bindInventorySearch($('stashSearch'),()=>stashQuery,value=>{stashQuery=value;filterStashView();});
+    $('stashRarity').value=stashRarity;filterStashView();
   }
 
   function buyMedicine(id) {
@@ -1464,9 +1490,9 @@ Net.sendHello(true);SFX.pickup();renderLobby();if($('adornmentDialog')?.open){re
   };
   function gearBrowseTools(kind,list){
     const tiers=[...new Set(list.map(x=>x.tier||0))].sort((a,b)=>b-a);
-    return `<div class="gear-browse-tools" role="search" aria-label="${kind==='weapon'?'查找武器':'查找防具'}">
+    return `<form class="gear-browse-tools" role="search" autocomplete="off" aria-label="${kind==='weapon'?'查找武器':'查找防具'}">
       <div class="gear-search-row">
-        <input type="search" data-gear-query aria-label="搜索名称" placeholder="${kind==='weapon'?'搜索武器名称或类型':'搜索防具名称'}" autocomplete="off">
+        <input ${searchAttrs} name="${kind}-filter" data-gear-query aria-label="搜索名称" placeholder="${kind==='weapon'?'搜索武器名称或类型':'搜索防具名称'}">
         ${kind==='weapon'?'<select data-gear-type aria-label="武器类型"><option value="">全部类型</option>'+[...new Set(list.map(w=>w.type))].map(k=>'<option value="'+k+'">'+(gearTypeLabel[k]||k)+'</option>').join('')+'</select>':''}
       </div>
       <div class="gear-filter-row">
@@ -1474,7 +1500,7 @@ Net.sendHello(true);SFX.pickup();renderLobby();if($('adornmentDialog')?.open){re
         <select data-gear-tier aria-label="筛选阶级"><option value="">全部阶级</option>${tiers.map(t=>'<option value="'+t+'">'+t+' 阶</option>').join('')}</select>
         <select data-gear-sort aria-label="装备排序"><option value="owned">已拥有优先</option><option value="tier">阶级从高到低</option><option value="price">价格从低到高</option></select>
       </div>
-    </div>`;
+    </form>`;
   }
   function bindGearBrowse(panel,kind){
     const mode=gearBrowseState[kind];
@@ -1505,8 +1531,8 @@ Net.sendHello(true);SFX.pickup();renderLobby();if($('adornmentDialog')?.open){re
       }
       owned.setAttribute('aria-pressed',String(mode.owned));count.textContent=n+' / '+all.length+' 件';empty.hidden=n!==0;
     }
-    query.value=mode.text;tier.value=mode.tier;order.value=mode.sort;if(type)type.value=mode.type;
-    query.addEventListener('input',()=>{mode.text=query.value;update(true);});
+    tier.value=mode.tier;order.value=mode.sort;if(type)type.value=mode.type;
+    bindInventorySearch(query,()=>mode.text,value=>{mode.text=value;update(true);});
     tier.addEventListener('change',()=>{mode.tier=tier.value;update(true);});
     type?.addEventListener('change',()=>{mode.type=type.value;update(true);});
     owned.addEventListener('click',()=>{mode.owned=!mode.owned;update(true);});

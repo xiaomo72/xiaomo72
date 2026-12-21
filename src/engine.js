@@ -168,7 +168,8 @@ const RaidEngine = (() => {
   let miniBgCanvas = null, miniBgKey = '', miniNextAt = 0;
 
   function getPerfLimits() {
-    const mobile = typeof window !== 'undefined' && Math.min(window.innerWidth || 999, window.innerHeight || 999) <= 780;
+    const mobile = state?.touchSize?Math.min(state.touchSize.vw,state.touchSize.vh)<=780:
+      typeof window !== 'undefined' && Math.min(window.innerWidth || 999, window.innerHeight || 999) <= 780;
     if (perfMode === 'low') return { dprCap: 1.15, maxParticles: 85, miniInterval: 115, navInterval: 0.36 };
     if (perfMode === 'high') return { dprCap: 2, maxParticles: 220, miniInterval: 65, navInterval: 0.24 };
     return { dprCap: mobile ? 1.5 : 1.75, maxParticles: 145, miniInterval: 85, navInterval: 0.28 };
@@ -1445,6 +1446,7 @@ state.courtRegistry=state.enemies.filter(e=>TideCourt.type(e)).map(e=>({id:e.id,
       if(!f.mapSync)f.mapFeature=null;
     }
     // 绑定窗口尺寸与输入
+    if(mapDef.deepTide)CourtVisuals.reset();
     resizeCanvas();
     bindInputs();
     miniBgKey = '';
@@ -1467,6 +1469,7 @@ Music.play(mapDef.id, -1);
   }
 
   function stopRaid() {
+    if(state?.mapDef.deepTide)CourtVisuals.reset();
 if(typeof CourtFinale!=='undefined')CourtFinale.endRaid();
     Music.play("harbor");
     running = false;
@@ -1501,7 +1504,7 @@ if(state?.mapDef.deepTide){
     return wideMobileView?Math.max(.63,Math.min(.77,w/585)):Math.max(.80,Math.min(.87,w/465));
   }
   function raidScreenToWorld(x,y){
-    const {vw,vh}=getViewportSize(),z=raidCameraZoom(vw,vh);
+    const {vw,vh}=state.touchSize||getViewportSize(),z=raidCameraZoom(vw,vh);
     return {x:(x-vw/2)/z+state.camera.x,y:(y-vh/2)/z+state.camera.y};
   }
   function toGamePoint(clientX, clientY) {
@@ -1511,18 +1514,19 @@ if(state?.mapDef.deepTide){
     return { x: clientX, y: clientY };
   }
 
-  function resizeCanvas() {
+  function resizeCanvas(qualityOnly=false) {
     if (!canvas) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, getPerfLimits().dprCap);
     const { vw, vh } = getViewportSize();
 const keep=state?.mapDef.deepTide&&input.aimMode==='touch'&&state.touchSize&&Math.abs(vw-state.touchSize.vw)<2&&Math.abs(vh-state.touchSize.vh)<156&&((vw>vh)===(state.touchSize.vw>state.touchSize.vh));
 if(state?.mapDef.deepTide)state.touchSize={vw,vh};
-    canvas.width = Math.round(vw * dpr);
-    canvas.height = Math.round(vh * dpr);
+    const budget=state?.mapDef.deepTide&&CourtVisuals.throttled()&&perfMode!=='high'?1.15:getPerfLimits().dprCap;
+    const dpr = Math.min(window.devicePixelRatio || 1, budget);
+    if(canvas.width!==Math.round(vw*dpr))canvas.width=Math.round(vw*dpr);
+    if(canvas.height!==Math.round(vh*dpr))canvas.height=Math.round(vh*dpr);
     canvas.style.width = vw + 'px';
     canvas.style.height = vh + 'px';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if(!keep)resetHeldInput();
+    if(!keep&&qualityOnly!==true)resetHeldInput();
   }
 
   // ==================== 输入控制（PC 键鼠 + 手机触屏） ====================
@@ -2451,6 +2455,8 @@ const CourtPulse=(()=>{
    if(i===0){c.lineWidth=1.16;c.strokeStyle='#ffffe7';c.stroke()}
   }
  }
+ // Only the opacity of this broad wash changes between attacks.
+ let poolTile;
  function tide(c,s,low){
   if(!s.courtRite||s.bossKilled)return;
   const q=s.enemies.find(e=>e.typeId==='tide_queen'&&e.hp>0);
@@ -2460,9 +2466,13 @@ const CourtPulse=(()=>{
   const intensity=stop(amount*.5)*(q.courtLeash?.healing?.52:1);
   if(intensity>.005){
    c.save();c.translate(1160,777);c.scale(1,.83);
-   const pool=c.createRadialGradient(0,0,36,0,0,378);
-   pool.addColorStop(0,'#9c4d8712');pool.addColorStop(.48,'#47215846');pool.addColorStop(.74,'#25134499');pool.addColorStop(1,'#20113900');
-   c.globalAlpha=intensity;c.fillStyle=pool;c.fillRect(-380,-380,760,760);
+   if(!poolTile){
+    poolTile=document.createElement('canvas');poolTile.width=poolTile.height=380;
+    const g=poolTile.getContext('2d'),pool=g.createRadialGradient(190,190,18,190,190,189);
+    pool.addColorStop(0,'#9c4d8712');pool.addColorStop(.48,'#47215846');pool.addColorStop(.74,'#25134499');pool.addColorStop(1,'#20113900');
+    g.fillStyle=pool;g.fillRect(0,0,380,380);
+   }
+   c.globalAlpha=intensity;c.drawImage(poolTile,-380,-380,760,760);
    if(!quiet&&!low){
     c.lineCap='round';
     for(let i=0;i<10;i++){
@@ -4170,7 +4180,7 @@ return;
     if (!running || !state) return;
     const rawDt = (ts - lastTs) / 1000;
     const dt = Math.min(0.05, Math.max(0, rawDt));
-lastTs = ts;if(state.mapDef.deepTide)CourtVisuals.cadence(rawDt);
+    lastTs = ts;
     if (rawDt > 0 && rawDt < 1) {
       fpsCount++;
       fpsElapsed += rawDt;
@@ -4199,6 +4209,12 @@ if(CourtFinale.start(true)){unbindInputs();render();rafId=requestAnimationFrame(
 }
 if(typeof CourtFinale!=='undefined'&&CourtFinale.inRaid()){rafId=requestAnimationFrame(loop);return;}
 if(!bound&&!state.ended)bindInputs();
+    if(state.mapDef.deepTide&&!state.ended){
+      const wasLimited=CourtVisuals.throttled();
+      CourtVisuals.cadence(rawDt);
+      // A render-only resize must not cancel held movement, aim or fire.
+      if(wasLimited!==CourtVisuals.throttled()&&perfMode==='balanced')resizeCanvas(true);
+    }
     update(dt);
     render();
 
@@ -4516,7 +4532,7 @@ if(state.mapDef.deepTide){
  const depth=tideArenaDepth(p);
  const q=depth>-315&&state.enemies.find(e=>e.typeId==='tide_queen'&&e.hp>0);
  if(q&&(depth>-300||q.tideAwake||state.courtRite)){
-  const {vw:w,vh:h}=getViewportSize(),z=raidCameraZoom(w,h),portrait=w<=h;
+  const {vw:w,vh:h}=state.touchSize||getViewportSize(),z=raidCameraZoom(w,h),portrait=w<=h;
   const edge=clamp((depth+300)/165,0,1),mix=edge*edge*(3-2*edge);
   // Preserve room for the player's feet above the controls, then frame the crown below the HUD.
   const top=portrait?143:h<=560?58:126;
@@ -5352,7 +5368,7 @@ function drawEclipseTwins(ctx,x,y,time,level,still,x0,x1,y0,y1){
 }
 const courtCalm=matchMedia('(prefers-reduced-motion: reduce)');
   function render() {
-    const {vw:displayW,vh:displayH}=getViewportSize();
+    const {vw:displayW,vh:displayH}=state.touchSize||getViewportSize();
     const zoom=raidCameraZoom(displayW,displayH),vw=displayW/zoom,vh=displayH/zoom;
     const pal = state.mapDef.palette;
 
@@ -5380,11 +5396,11 @@ const shakeX=kick>0?rand(-kick,kick):0,shakeY=kick>0?rand(-kick,kick):0;
       MapAtelier.fringe(ctx,state.map,state.mapDef.id,night,vLeft,vTop,vRight,vBottom);
       MapAtelier.layer(ctx,state.map,state.mapDef.id,night,frameBounds,'ground');
     }
-    else if (fR > fL && fB > fT) ctx.fillRect(fL, fT, fR - fL, fB - fT);
+    else if (!state.mapDef.deepTide && fR > fL && fB > fT) ctx.fillRect(fL, fT, fR - fL, fB - fT);
 
     // 清新网格砖纹（仅绘制视野内线段）
-if(state.mapDef.deepTide){DeepTide.floor(ctx,state.map,state.time,state.camera,vw,vh);CourtArt.texture(ctx,state.camera.x-vw/2,state.camera.y-vh/2,vw,vh);} else 
-    if (!mapArt && (perfMode !== 'low' || !state.mapDef.cornOnly)) {
+    if(state.mapDef.deepTide)DeepTide.floor(ctx,state.map,state.time,state.camera,vw,vh);
+    else if (!mapArt && (perfMode !== 'low' || !state.mapDef.cornOnly)) {
       ctx.strokeStyle = pal.floorGrid;
       ctx.lineWidth = 1.5;
       const step = 64;
@@ -5628,7 +5644,9 @@ if(state.mapDef.deepTide)DeepTide.kelp(ctx,b,state.time,true);else Art.drawBushB
 
     // 敌人（视口剔除 + 躲进草丛中的怪物对草外玩家完全隐匿，直到被探出/开火/受击）
     for (const e of state.enemies) {
-const pad = courtDepth? Math.max(225,e.radius+100):e.cast?.air ? 320 : e.radius + 95;
+      const pad = courtDepth
+        ? (e.typeId==='tide_queen'?275:TideCourt.type(e)?185:e.radius+95)
+        : e.cast?.air ? 320 : e.radius + 95;
       if (e.x + pad < vLeft || e.x - pad > vRight || e.y + pad < vTop || e.y - pad > vBottom) continue;
       if (isConcealedFrom(state.player, e, bushes)) continue;
       const inBush = !!getBushAt(e.x, e.y, bushes);

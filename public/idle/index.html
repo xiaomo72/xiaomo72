@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#081426">
-<meta name="whale-idle-release" content="idle-launch-r20261221b">
+<meta name="whale-idle-release" content="idle-endless-duet-r20261222">
 <title>鲸渊 · 鲸渊远征记</title>
 <style>
 :root{
@@ -227,6 +227,73 @@ body.moonsea #app{background:linear-gradient(180deg,#080d26 0%,#12153b 100%)}
 .prog-fill{height:100%;background:linear-gradient(90deg,#38bdf8,#2dd4bf);transition:width .2s}
 .bounty-card.ready .prog-fill{background:linear-gradient(90deg,#f59e0b,#fde047)}
 
+#app .swellConsole{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;padding:5px 7px;background:#21393e;border:1px solid #678284;border-left:3px solid var(--swell-ink);color:#e7ecdb}
+.swellConsole[hidden],.swellConsole button[hidden]{display:none!important}
+.swellConsole>div{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 6px;min-width:0}
+.swellConsole>div>b{font-size:11px;color:var(--swell-ink);line-height:1.2}
+.swellConsole>div>span{font-size:10px;color:#eee8d6;font-weight:720}
+.swellConsole p{grid-column:1;font-size:10px;line-height:1.26;color:#d6e3da;margin:0}
+.swellConsole button{grid-column:2;grid-row:1 / span 2;align-self:center;white-space:nowrap;color:#eef0df;background:#3a5756;border:1px solid var(--swell-ink);border-radius:2px;padding:4px 8px;min-height:32px;font:750 11px system-ui;cursor:pointer;touch-action:manipulation}
+.swellConsole button:disabled{opacity:.58}
+.swellConsole[data-phase=rising] button,.swellConsole[data-phase=link] button{background:#d9c295;color:#203639}
+#app .swellBook{margin:5px 0;padding:7px 8px;background:#263d3d;border-left-color:#d7bf88}
+.swellBook>div:first-child{display:flex;align-items:baseline;gap:5px 8px;flex-wrap:wrap;font-size:11px}
+.swellBook>div:first-child>span{font-size:10px;color:#b8d0c4}
+.swellBook small{display:block;color:#d5e2d3;font-size:10px;line-height:1.3}
+.swellCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:6px 0}
+.swellCards article{display:grid;gap:3px;padding:4px 5px;border:1px solid #68877d;border-left:2px solid var(--swell-ink);background:#21373c;font-size:10px}
+.swellCards article b{color:var(--swell-ink);font-size:12px}
+.swellCards article p{margin:0;color:#dbe7d9}
+
+@media (max-height:455px) and (orientation:landscape){
+ #app .swellConsole{padding:3px 5px;gap:2px 4px}
+ .swellConsole button{min-height:29px;padding:2px 5px}
+ .swellConsole p{font-size:9px}
+}
+@media (max-width:350px){.swellCards{grid-template-columns:minmax(0,1fr)}}
+
+#app .sequelConsole{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;padding:6px 8px;border:1px solid #60757a;border-left:3px solid var(--sequel-ink);background:#263b45;color:#e8f0e7}
+.sequelConsole[hidden],.sequelConsole [hidden]{display:none!important}
+.sequelConsole .sequelText{min-width:0}
+.sequelConsole b{display:block;color:var(--sequel-ink);font:750 11px/1.2 system-ui}
+.sequelConsole p{margin:2px 0 0;font:500 10px/1.33 system-ui;color:#dfebe0}
+.sequelScale{display:flex;align-items:center;gap:4px;margin-top:4px;font:700 10px/1.2 system-ui;color:#f3d7ab}
+.sequelScale i{display:block;width:8px;height:5px;border:1px solid #6f8583;background:#304750}
+.sequelScale i.on{background:#ddbb7e;border-color:#edce99}
+.sequelConsole[data-phase=heatlock] .sequelScale i.on{background:#db8f78;border-color:#ecc2b0}
+.sequelChoices{display:flex;align-items:center;justify-content:flex-end;gap:4px}
+.sequelChoices:has(button:not([hidden])){min-width:0}
+.sequelChoices button{display:inline-flex;align-items:center;justify-content:center;gap:2px;background:#25313d;color:#fff1d4;border:1px solid #997e82;border-bottom:2px solid var(--sequel-ink);padding:3px 7px;min-height:36px;font:720 11px/1 system-ui;white-space:nowrap;touch-action:manipulation}
+.sequelChoices button:disabled{background:#253740;color:#a7b3ac;border-color:#69817e}
+.sequelChoices button:focus-visible{outline:2px solid #fde4ab;outline-offset:1px}
+.sequelChoices svg{display:block;width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.45;stroke-linecap:round;stroke-linejoin:round}
+.sequelConsole[data-kind=mech_duck] .sequelChoices button:not(:disabled){border-color:#afd8ce;color:#ccf0e6}
+.sequelEntries{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:7px 0}
+.sequelEntries>span{grid-column:1/-1;font-size:10px;font-weight:700;color:#dbe3d5}
+.sequelEntries article{padding:4px 5px;border:1px solid #6b7784;border-top:2px solid #a995b7;background:#283941;line-height:1.33;font-size:10px}
+.sequelEntries article:last-child{border-top-color:#cfa971}
+.sequelEntries article b{color:#edcee9}.sequelEntries article:last-child b{color:#eed5aa}
+.sequelEntries article p{margin:2px 0;color:#dce7dd}
+@media (max-height:455px) and (orientation:landscape){
+ #app .sequelConsole{padding:4px 5px;gap:2px 5px}
+ .sequelChoices button{min-height:31px;padding:2px 5px}
+}
+@media (max-width:350px){.sequelEntries{grid-template-columns:1fr}.sequelChoices button{padding-left:4px;padding-right:4px}}
+
+#app .swellBook{border:1px solid #607782;border-left:3px solid #d7bf88;border-radius:6px}
+@media (max-height:465px) and (orientation:landscape) and (min-width:600px){
+ #app.idleEndless{max-width:890px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto}
+ #app.idleEndless>.topbar{grid-column:1/-1;grid-row:1}
+ #app.idleEndless>.arena-wrap{grid-column:1;grid-row:2/5;min-height:0;overflow:auto}
+ #app.idleEndless>.stats-bar{grid-column:2;grid-row:2}
+ #app.idleEndless>.skills-row{grid-column:2;grid-row:3}
+ #app.idleEndless>.panel-body{grid-column:2;grid-row:4;min-height:0;border-left:1px solid #355571}
+ #app.idleEndless>.tabs{grid-column:1/-1;grid-row:5}
+ #app.idleEndless .canvas-box{width:min(100%,81dvh);margin-inline:auto}
+ #app.idleEndless .arena-wrap:has(.sequelConsole:not([hidden])) .canvas-box{width:min(100%,73dvh)}
+ #app.idleEndless .arena-wrap:has(.sequelConsole:not([hidden])) #swellConsole:is([data-phase=clear],[data-phase=spent],[data-phase=left]) p{display:none}
+}
+
 </style>
 </head>
 <body>
@@ -289,6 +356,8 @@ body.moonsea #app{background:linear-gradient(180deg,#080d26 0%,#12153b 100%)}
       <div class="fever-bar" id="feverBar">✨ 狂热中</div>
       <div class="loot-toast" id="lootToast"></div>
     </div>
+  <div id="swellConsole" class="swellConsole" hidden><div><b></b><span class="swellState"></span></div><p class="swellNote"></p><button type="button" id="swellUse" hidden></button></div>
+  <div id="sequelConsole" class="sequelConsole" hidden><div class="sequelText"><b></b><p></p><div class="sequelScale" role="group" hidden><span></span><i></i><i></i><i></i><i></i><i></i></div></div><div class="sequelChoices"><button type="button" data-action="0" hidden></button><button type="button" data-action="1" hidden></button><button type="button" data-action="vent" hidden></button></div></div>
   </section>
 
   <!-- Stats & Skills -->
@@ -2517,12 +2586,517 @@ const MODEL_BUILDERS = {
   }
 };
 
+const reefIndex={
+ reef_prism:{name:'折光钳虾',zone:'shallow_station',where:'浅湾科研站',floor:3,ink:'#edb287',tag:'护钳',rule:'合钳挡住一部分普攻，短时间后自己散开。此时点战场，可用声呐立刻打开护钳。',proof:'用声呐点开护钳'},
+ reef_frost:{name:'霜鸣水母',zone:'frost_dock',where:'霜鲸港船坞',floor:12,ink:'#a7d7e8',tag:'干扰',rule:'脉冲内技能不能发动，也不消耗冷却；普攻照常。白环散去再放自己的技能。',proof:'避开脉冲后施放技能'},
+ reef_sand:{name:'潮砂伏鳐',zone:'corn_valley',where:'糯玉米空降谷 · 灌渠',floor:23,ink:'#e0c58c',tag:'潜伏',rule:'埋在砂里时点按效果弱，自动攻击不变。鳐翼掀开后的短窗口才有强声呐回响。',proof:'出砂窗口命中声呐'},
+ reef_core:{name:'灯芯海葵',zone:'abyss_ruins',where:'深渊潮汐遗迹',floor:33,ink:'#edabb3',tag:'回血',rule:'只扎根一次，短时回少量血。灯芯泛白后用任一英雄技能可打断，包括初始汐鲸。',proof:'用技能打断扎根'}
+};
+const reefBuilders={
+ reef_prism(f){
+  const g=createPixelGrid(43,34),a=f===2?-1:f||0,ink='#252633',wine='#70454d',red='#bc695d',peach='#e69c79',sun='#f7c59c',grey='#57585e',jade='#76b7ae';
+  // Fan tail, six walking legs, interlocking exoskeletal segments and two unequal claws.
+  g.tri(33,14,42,10,39,21,wine);g.tri(34,15,42,19,37,26,wine);
+  g.line(36,15,41,11,peach);g.line(36,19,40,22,red);g.px(40,18,sun);
+  for(let i=0;i<6;i++){
+   const x=13+i*4,y=24-Math.floor(i/4);
+   g.line(x,y,x-2+(i%2?1:0),31-a,wine);g.line(x-2,31-a,x-5,31-a,ink);g.px(x,26,peach);
+  }
+  for(let i=0;i<5;i++){
+   const x=33-i*4,y=17+(i>2?1:0);
+   g.ell(x,y,4.5,5.8-i%2*.4,ink);g.ell(x,y-1,3.4,4.3,red);
+   g.line(x-1,y-4,x+1,y-3,peach);g.px(x-1,y+3,wine);
+  }
+  g.ell(13,18,8.6,6.7,ink);g.ell(13,17,7.2,5.5,wine);g.ell(16,15,5.9,3.8,red);
+  g.line(9,16,16,13,peach);g.px(15,13,sun);
+  g.line(11,14,9,8,ink);g.line(9,8,6,4,grey);g.line(13,13,13,7,grey);g.px(6,4,sun);
+  g.ell(10,16,1.9,1.8,'#303a3a');g.px(10,15,'#f1f1dc');g.px(11,16,jade);
+  const y=20-a;
+  g.line(12,21,7,y+2,wine);g.ell(6,y+2,5.6,5.3,ink);
+  g.ell(5,y+1,4.6,4.2,red);g.line(2,y+1,5,y-1,peach);g.px(4,y,sun);
+  g.tri(5,y-2,1,y-7,0,y-1,peach);g.tri(5,y+2,0,y+5,0,y+2,red);
+  g.line(17,19,18,26+a,wine);g.ell(18,27+a,3.6,3.1,red);g.line(17,26+a,14,26+a,peach);
+  for(let k=0;k<4;k++)g.px(18+k*4,16+(k%2),k%2?jade:'#c5ab9c');
+  g.outline(ink);
+  return g;
+ },
+ reef_frost(f){
+  const g=createPixelGrid(38,43),ink='#222a46',dark='#3a4167',pine='#506287',mid='#697bad',light='#90a9d1',foam='#cce1e0',mint='#82cdd2',amber='#ecc890',a=f===2?1:f||0;
+  // Five discrete filaments, frosted bell with two small light sacs.
+  for(let i=0;i<6;i++){
+   const x=6+i*5,y=37-(i%3);
+   g.line(x,20,x+(i%2?2:-2),30+i%3,dark);
+   g.line(x+(i%2?2:-2),30+i%3,x+(i%2?-1:1)+a,y,pine);
+   g.px(x+(i%2?-1:1)+a,y,mint);
+  }
+  for(const [x,y,d] of [[7,30,1],[30,30,-1]]){
+   g.line(x,21,x+d*a,y-1,light);g.ell(x+d*a,y,3,3,ink);g.ell(x+d*a,y,2,2.4,mint);g.px(x+d*a-1,y-1,foam);g.px(x+d*a,y+1,amber);
+  }
+  g.ell(19,18,16.2,6.0,ink);g.ell(19,17,14.4,5.4,mid);
+  g.ell(19,13,14.5,10.5,ink);g.ell(19,12,13.4,9.1,mid);
+  g.ell(18,10,11.8,7.1,pine);g.ell(17,8,8.7,5.1,light);g.ell(15,6,6.7,3.2,'#b3c6dd');
+  g.line(8,16,13,9,foam);g.line(14,8,19,6,foam);g.px(20,6,foam);
+  g.line(26,7,28,12,mid);g.line(28,12,32,17,dark);
+  for(let x=7;x<=31;x+=4){g.ell(x,20-(x%3===1?1:0),2.6,1.8,mint);g.px(x,19,foam);}
+  g.line(13,19,15,17,ink);g.line(19,18,21,16,ink);g.px(16,17,amber);g.px(21,17,amber);
+  g.px(11,12,mint);g.px(24,13,'#b3c6dd');g.px(26,14,foam);g.px(27,12,mint);
+  g.outline(ink);
+  return g;
+ },
+ reef_sand(f){
+  const g=createPixelGrid(47,30),ink='#252b35',dark='#574654',rust='#896859',ochre='#b08967',sand='#d8ac75',lite='#f3d19a',teal='#638d87',a=f===2?-1:f||0;
+  // Low diamond silhouette with long whip tail, sand-cut eyes, asymmetrical wingtips.
+  g.line(29,17,39,21,ink);g.line(39,21,46,18+a,ochre);g.line(33,19,40,20,dark);
+  g.tri(9,14,23,12,7,24-a,ink);g.tri(11,16,24,14,7,24-a,dark);
+  g.tri(11,14,34,17,38,13+a,ink);g.tri(13,13,33,17,37,12+a,rust);
+  g.tri(9,14,24,4+a,33,15,ink);g.tri(11,13,24,5+a,32,15,rust);g.tri(12,14,23,7+a,27,13,sand);
+  g.tri(8,16,27,13,35,19,ink);g.tri(8,15,28,11,35,17,ochre);g.ell(16,16,8.3,4,sand);
+  g.ell(10,17,6,3.6,ink);g.ell(10,16,5.3,2.9,rust);g.line(6,17,11,19,teal);
+  g.tri(8,14,3,12,7,17,ochre);g.tri(12,14,9,10,7,14,sand);
+  g.line(9,15,13,14,ink);g.px(10,15,'#f7d998');g.px(12,14,'#e9ebc1');
+  g.line(20,10+a,23,8+a,lite);g.line(22,14,26,12,teal);g.line(26,13,30,15,lite);
+  const band=[[14,17],[18,16],[21,16],[27,15],[29,16],[32,16],[17,19]];
+  for(let i=0;i<band.length;i++){const [x,y]=band[i];g.rect(x,y,2,1,i%2?lite:teal);}
+  g.px(5,20,sand);g.px(13,21,lite);g.px(19,23-a,ochre);
+  g.outline(ink);
+  return g;
+ },
+ reef_core(f){
+  const g=createPixelGrid(41,42),ink='#2b2634',root='#694754',slate='#716269',wine='#8e5569',coral='#bb7584',pink='#e2989d',foam='#f9cbb1',jade='#8db4a1',a=f===2?1:f||0;
+  // Rooted calyx with seven hand-staggered fingers and a small luminous seed.
+  for(const [x,y,h,d] of [[4,13,27,-2],[8,6,24,-1],[13,4,18,-1],[19,2,15,0],[25,5,22,1],[32,7,29,1],[37,14,30,2]]){
+   const q=x+(d<0?-a:a);
+   for(let j=0;j<3;j++)g.line(20+j-1,26,q+j-1,y+5,wine);
+   g.line(q+1,y+4,q+1+d,y+1,coral);g.line(q,y+6,q+d,y+2,pink);
+   g.ell(q+d,y+1,2.4,2.7,foam);g.px(q+d,y-1,'#fff0d5');
+   g.px(q+Math.sign(d),y+5,jade);g.px(q,y+9,coral);
+  }
+  g.ell(20,28,11.5,8.1,ink);g.ell(20,26,10.2,6.9,root);g.ell(20,25,7.5,4.4,wine);g.line(13,25,18,24,pink);g.line(18,24,24,25,coral);
+  g.ell(19,24,6.0,4.3,'#5c4f5c');g.ell(19,24,4,2.8,jade);g.ell(18,23,2.3,1.8,foam);g.px(18,22,'#fffcea');
+  for(let j=0;j<6;j++){const x=6+6*j;g.line(20+j%2,31,x,38-j%2,root);g.line(x+1,38-j%2,x+3,36-j%2,slate);g.px(x,39-j%2,jade);}
+  g.line(10,38,7,40,wine);g.line(31,37,35,39,wine);g.px(9,38,coral);
+  g.outline(ink);
+  return g;
+ }
+};
+
+
+const swellRules={
+ relay:{name:'连鸣潮',ink:'#a8d7df',tag:'分火 / 断连',brief:'水母节点会分走一部分首领伤害。自动火力能拆掉它；连线时，点节点或按「打断连线」可一次断开。',pattern:'头阵霜鸣水母，轮中穿插折光钳虾。',tip:'节点消失后，余下时间照常输出。'},
+ sand:{name:'潜砂潮',ink:'#edc487',tag:'持波 / 抓时机',brief:'伏鳐埋砂时削弱手点，自动普攻照常。可以先留一发声呐，等露头自动释放；也能在露头时直接点。',pattern:'头阵潮砂伏鳐，轮中穿插扎根的灯芯海葵。',tip:'预留只用一次，不必频繁点击。'}
+};
+const swellNew=()=>({wins:{},answers:{}});
+function swellClean(raw){
+ const q=swellNew();
+ for(const bag of ['wins','answers'])for(const id of Object.keys(swellRules))if(raw?.[bag]?.[id]===true)q[bag][id]=true;
+ return q;
+}
+const swellRound=f=>Math.floor((Math.max(f,51)-51)/20)+1;
+const swellId=f=>swellRound(f)%2?'relay':'sand';
+const swellActive=e=>e?.swell&&!e.isTower&&state.floor>=51&&e.swell.floor===state.floor;
+function swellRoster(zone,original){
+ if(zone.id!=='miracle_sea'||state.floor<51)return original;
+ const f=state.floor,w=state.wave,at=(f-51)%20,rule=swellId(f);
+ // Keep original random selection and elite roll; replace a few actual waves per round.
+ let k=null;
+ if(at===0&&w===1)k=rule==='relay'?'reef_frost':'reef_sand';
+ else if(rule==='relay'){
+  if(at%4===1&&w===3)k='reef_frost';
+  else if(at%4===2&&w===2)k='reef_prism';
+ }else{
+  if(at%4===1&&w===2)k='reef_sand';
+  else if(at%4===2&&w===3)k='reef_core';
+ }
+ return k?{name:reefIndex[k].name,sprite:k}:original;
+}
+function swellAttach(e){
+ if(!e?.isBoss||e.isTower||state.floor<51)return;
+ const id=swellId(state.floor);
+ const node=id==='relay'&&Number.isFinite(e.maxHp)?e.maxHp*.06:0;
+ e.swell={id,floor:state.floor,born:runtime.time,node,full:node,cut:node<=0,prepared:false,spent:false,answered:false};
+}
+const swellAge=e=>Math.max(0,runtime.time-e.swell.born);
+function swellPhase(e){
+ if(!swellActive(e))return '';
+ const r=e.swell,t=swellAge(e);
+ if(r.id==='relay')return r.cut||t>=6.4?'clear':t<.62?'linking':'link';
+ if(r.spent)return 'spent';
+ if(t<1.30||t>=4.7&&t<5.55)return 'buried';
+ if(t<2.95||t>=5.55&&t<7.15)return 'rising';
+ return t>=7.15?'left':'between';
+}
+function swellDamage(e,damage,source){
+ if(!swellActive(e))return damage;
+ const r=e.swell,phase=swellPhase(e);
+ if(r.id==='relay'&&phase==='link'&&Number.isFinite(damage)){
+  const split=Math.min(r.node,Math.max(0,damage*.24));
+  r.node-=split;
+  if(r.node<=0){r.node=0;r.cut=true;spawnFloat(235,147,'连线自然断开',swellRules.relay.ink,true);}
+  return damage-split;
+ }
+ if(r.id==='sand'&&phase==='buried'&&source==='tap')return damage*.72;
+ return damage;
+}
+function swellFire(e){
+ const r=e.swell;
+ if(!swellActive(e)||r.spent||swellPhase(e)!=='rising')return false;
+ r.prepared=false;
+ r.spent=true;
+ r.answered=true;
+ const d=getTapDamage()*1.62;
+ runtime.projectiles.push({x0:230,y0:154,x1:e.x,y1:e.y,color:'#f4d396',kind:'rune',t:0,arc:18});
+ spawnFloat(e.x-76,e.y+12,'伏鳐露头 · 回响',swellRules.sand.ink,true);
+ AudioSys.tap();
+ dealDamage(d,false,'swell_pulse','#f4d396');
+ return true;
+}
+function swellUse(e){
+ if(!swellActive(e))return false;
+ const r=e.swell,f=swellPhase(e);
+ if(r.id==='relay'){
+  if(f!=='link')return false;
+  r.node=0;r.cut=true;r.answered=true;
+  spawnBurst(243,151,'#a2dce3',12);
+  spawnFloat(229,151,'打断连线',swellRules.relay.ink,true);
+  AudioSys.tap();
+  return true;
+ }
+ if(f==='rising')return swellFire(e);
+ if(!r.prepared&&(f==='buried'||f==='between')){
+  r.prepared=true;
+  spawnFloat(236,161,'已预留一发声呐',swellRules.sand.ink,true);
+  AudioSys.tap();
+  return true;
+ }
+ return false;
+}
+function swellStep(e){
+ if(!swellActive(e)||e.hp<=0)return;
+ if(e.swell.id==='relay'&&swellAge(e)>=6.4&&!e.swell.cut){
+  e.swell.cut=true;e.swell.node=0;
+  spawnFloat(229,151,'连线自行散去',swellRules.relay.ink,true);
+ }else if(e.swell.id==='sand'&&e.swell.prepared&&swellPhase(e)==='rising')swellFire(e);
+}
+function swellPointer(e,x,y){
+ if(!swellActive(e))return false;
+ if(e.swell.id==='relay'&&swellPhase(e)==='link'&&Math.hypot(x-243,y-145)<29)return swellUse(e);
+ // Aiming at the exposed ray itself also uses the one reserved burst.
+ if(e.swell.id==='sand'&&swellPhase(e)==='rising'&&Math.hypot(x-242,y-158)<29)return swellFire(e);
+ return false;
+}
+function swellRecord(e){
+ if(!swellActive(e))return false;
+ const t=e.swell.id,d=state.endless;
+ const gain=!d.wins[t]||e.swell.answered&&!d.answers[t];
+ d.wins[t]=true;
+ if(e.swell.answered)d.answers[t]=true;
+ if(gain&&runtime.tab==='zones')runtime.uiDirty=true;
+ return gain;
+}
+function swellDraw(g){
+ const e=runtime.enemy;
+ if(!swellActive(e))return;
+ const p=swellPhase(e),r=e.swell,rel=r.id==='relay';
+ if(rel&&p==='clear'||!rel&&['left','spent'].includes(p))return;
+ const t=swellAge(e),id=rel?'reef_frost':'reef_sand',sprite=getSpriteCanvas(id,false,Math.floor(t*3)%2);
+ const x=243,y=rel?148:p==='buried'?167:p==='rising'?151:158,scale=rel ? .83 : .94;
+ const w=Math.round(sprite.width*scale),h=Math.round(sprite.height*scale);
+ g.fillStyle='#0d1a2e99';g.beginPath();g.ellipse(x,y+10,rel?17:21,4,0,0,Math.PI*2);g.fill();
+ if(rel){
+  g.save();
+  g.strokeStyle=p==='link'?'#addde0':'#7395a4';
+  g.lineWidth=p==='link'?2:1;
+  g.setLineDash([4,3]);
+  g.lineDashOffset=-Math.floor(t*16)%7;
+  g.beginPath();g.moveTo(x,y-9);g.lineTo(x+35,y-21);g.lineTo(e.x-24,e.y+7);g.stroke();
+  g.restore();
+ }
+ if(!rel&&p==='buried'){
+  g.fillStyle='#746c657d';g.fillRect(x-23,y-1,49,9);
+  g.fillStyle='#d9b980';g.fillRect(x-19,y+3,10,1);g.fillRect(x+1,y+5,11,2);g.fillRect(x+16,y+1,8,1);
+ }
+ g.save();
+ if(!rel&&p==='buried')g.globalAlpha=.42;
+ g.drawImage(sprite,Math.round(x-w/2),Math.round(y-h+8),w,h);
+ g.restore();
+ if(rel&&p==='link'){
+  g.fillStyle='#202933';g.fillRect(x-14,y+h*.12,28,4);
+  g.fillStyle=swellRules.relay.ink;g.fillRect(x-13,y+h*.12+1,Math.round(26*(r.node/r.full)),2);
+ }else if(!rel&&p==='rising'){
+  g.strokeStyle=swellRules.sand.ink;g.lineWidth=2;g.beginPath();g.ellipse(x,y+9,24,6,0,0,Math.PI*2);g.stroke();
+ }
+}
+function swellDisplay(){
+ const el=document.getElementById('swellConsole'),e=runtime.enemy;
+ if(!el)return;
+ const is=state.floor>=51&&!e?.isTower;
+ document.getElementById('app').classList.toggle('idleEndless',is);
+ if(!is){el.hidden=true;el.dataset.sig='';el.dataset.rule='';el.dataset.phase='';return;}
+ el.hidden=false;
+ const id=swellId(state.floor),rule=swellRules[id],phase=swellPhase(e),r=e?.swell;
+ let label='',text=rule.pattern,action='',enabled=false;
+ if(phase==='linking'){label='节点正在连线';text='等连线出现，再瞄水母节点。';action='等待连线';}
+ else if(phase==='link'){label='水母节点 · 正在分火';text='分走约四分之一伤害，自动火力也能拆。';action='声呐断连';enabled=true;}
+ else if(phase==='clear'){label=r?.answered?'已手动打断连线':'连线已散';text='余下时间照常攻击首领。';}
+ else if(phase==='buried'||phase==='between'){label=r?.prepared?'声呐已预留':phase==='buried'?'伏鳐埋砂中':'伏鳐换位';text=r?.prepared?'一露头就自动击发。':'可先留一发，伏鳐露出就击发。';action=r?.prepared?'已预留':'留一发声呐';enabled=!r?.prepared;}
+ else if(phase==='rising'){label='伏鳐露出';text='现在放出声呐，得到一次强化回响。';action='放出声呐';enabled=true;}
+ else if(phase==='spent'){label='回响已释放';text='这场的额外声呐已用，接着正常攻击。';}
+ else if(phase==='left'){label='伏鳐已退去';text='不额外减伤，接着正常攻击。';}
+ const sig=JSON.stringify([id,swellRound(state.floor),phase,label,text,action,enabled]);
+ if(sig===el.dataset.sig)return;
+ el.dataset.sig=sig;el.dataset.rule=id;el.dataset.phase=phase;
+ el.style.setProperty('--swell-ink',rule.ink);
+ el.querySelector('b').textContent='第 '+swellRound(state.floor)+' 轮 · '+rule.name;
+ el.querySelector('.swellState').textContent=label||rule.tag;
+ el.querySelector('.swellNote').textContent=text;
+ const btn=el.querySelector('button');
+ btn.hidden=!action;btn.textContent=action;btn.disabled=!enabled;
+}
+function swellBook(){
+ if(state.bestFloor<51&&state.floor<51)return '';
+ const next=swellId(51+swellRound(state.floor)*20), rounds=state.floor>=51?'本轮：'+swellRules[swellId(state.floor)].name+' · 下一轮：'+swellRules[next].name:'进入第 51 层开始轮换';
+ return '<div class="trackGate swellBook"><div><span>奇迹终焉海 / 每 20 层换潮</span><b>轮换簿</b><small>'+rounds+' · 原首领顺序与血量不变</small></div><div class="swellCards">'+Object.entries(swellRules).map(([k,r])=>'<article style="--swell-ink:'+r.ink+'"><b>'+r.name+'</b><span>'+r.pattern+'</span><p>'+r.brief+'</p><small>'+(state.endless.wins[k]?'首领战已有胜绩':'尚未击败本潮首领')+(state.endless.answers[k]?' · 已记录主动应对':'')+'</small></article>').join('')+'</div><small>主动应对只记战绩，不刷额外伤害或金币。普通挂机不要求使用。</small>'+sequelBook()+'</div>';
+}
+function swellBind(){
+ document.getElementById('swellUse').addEventListener('click',()=>{
+  if(swellUse(runtime.enemy))swellDisplay();
+ });
+}
+
+const sequelSpecs={
+ catgod:{name:'小猫之神',title:'真假月',ink:'#dbc4f2',map:'看铃铛，不看颜色。真月完整且垂铃，照中可放一次强化声呐。'},
+ mech_duck:{name:'终焉显卡鸭',title:'超频炉',ink:'#f1c58c',map:'前四段点射逐步增强，第五发过热。停一下会冷却，也可开一次散热阀。'}
+};
+const sequelNew=()=>({wins:{},answers:{}});
+function sequelClean(raw){
+ const x=sequelNew();
+ for(const k of Object.keys(sequelSpecs)){
+  if(raw?.wins?.[k]===true)x.wins[k]=true;
+  if(x.wins[k]&&raw?.answers?.[k]===true)x.answers[k]=true;
+ }
+ return x;
+}
+const sequelActive=e=>!!(e?.sequel&&e.hp>0&&!e.isTower&&e.sequel.floor===state.floor&&runtime.enemy===e);
+function sequelAttach(e){
+ if(!e?.isBoss||e.isTower||state.floor<51||!Object.hasOwn(sequelSpecs,e.sprite)||!Number.isFinite(e.maxHp))return;
+ e.sequel={floor:state.floor,id:e.sprite,start:null,used:false,solved:false,answered:false,miss:-1,
+  heat:0,coolAt:0,lockUntil:0,hotTapAt:0,chargeUntil:0,vented:false,sequence:0};
+}
+function sequelMaybeStart(e){
+ if(!sequelActive(e)||e.sequel.start!==null||e.hp>e.maxHp*.50)return;
+ const s=e.sequel;
+ s.start=runtime.time;
+ if(s.id==='catgod')s.sequence=(Math.floor((e.swell?.born||0)*1000)^state.stats.kills^Math.floor(state.floor/20))&1;
+}
+function sequelMoonState(s){
+ const age=Math.max(0,runtime.time-s.start),cycle=Math.floor(age/5.1),at=age-cycle*5.1;
+ return {cycle,at,real:(cycle+s.sequence)%2,open:at>=.54&&s.miss!==cycle&&!s.solved};
+}
+const sequelMoonX=[268,365];
+function sequelMoon(e,index,expectedCycle){
+ if(!sequelActive(e)||e.sequel.id!=='catgod'||e.sequel.start===null)return false;
+ const p=sequelMoonState(e.sequel);
+ if(!p.open||expectedCycle!==p.cycle)return false;
+ const s=e.sequel,x=sequelMoonX[index];
+ if(index!==p.real){
+  s.miss=p.cycle;
+  spawnFloat(x,89,'碰到假月', '#e4b5ac',true);
+  return true;
+ }
+ s.solved=true;s.answered=true;
+ runtime.projectiles.push({x0:x,y0:79,x1:e.x,y1:e.y,color:'#efddaf',kind:'moon',t:0,arc:13});
+ spawnBurst(x,79,'#ead59f',9);
+ spawnFloat(e.x-20,93,'真月照见', '#efddaf',true);
+ AudioSys.tap();
+ // A dedicated signal supplements normal taps, it does not consume their cooldown.
+ dealDamage(getTapDamage()*1.85,false,'sequel_moon','#efddaf');
+ return true;
+}
+function sequelCool(s){
+ const t=runtime.time;
+ if(s.lockUntil){
+  if(t<s.lockUntil)return;
+  s.lockUntil=0;s.heat=0;s.coolAt=0;s.hotTapAt=0;
+  return;
+ }
+ if(s.heat>0&&t>=s.coolAt){
+  const n=1+Math.floor((t-s.coolAt)/.56);
+  s.heat=Math.max(0,s.heat-n);
+  s.coolAt+=n*.56;
+ }
+}
+function sequelVent(e){
+ if(!sequelActive(e)||e.sequel.id!=='mech_duck'||e.sequel.start===null)return false;
+ const s=e.sequel;
+ sequelCool(s);
+ if(s.vented||(!s.lockUntil&&s.heat<3))return false;
+ s.vented=true;s.heat=0;s.lockUntil=0;s.coolAt=0;s.hotTapAt=0;
+ s.chargeUntil=runtime.time+3.2;
+ spawnBurst(e.x+43,e.y+21,'#a2d5ce',8);
+ spawnFloat(e.x+14,e.y-29,'阀门已开 · 冷击就绪','#b5ddd1',true);
+ AudioSys.tap();
+ return true;
+}
+function sequelDamage(e,amount,source){
+ if(!sequelActive(e)||e.sequel.id!=='mech_duck'||e.sequel.start===null||source!=='tap'||!Number.isFinite(amount)||amount<=0)return amount;
+ const s=e.sequel,t=runtime.time;
+ sequelCool(s);
+ if(s.chargeUntil>t){
+  s.chargeUntil=0;s.answered=true;
+  spawnFloat(e.x+10,e.y+2,'冷击破壳','#c1e0d8',true);
+  return amount*1.72;
+ }
+ if(s.lockUntil>t){
+  if(t<s.hotTapAt)return amount*.08;
+  s.hotTapAt=t+.34;
+  return amount*.34;
+ }
+ const last=s.heat++;
+ s.coolAt=t+1.00;
+ if(s.heat>=5){
+  s.heat=5;s.lockUntil=t+2.65;s.hotTapAt=t+.34;
+  spawnFloat(e.x+9,e.y-14,'过热 · 点射变弱','#eeb0a0',true);
+  return amount*.34;
+ }
+ return amount*[1.08,1.16,1.24,1.32][last];
+}
+function sequelStep(e){
+ if(!sequelActive(e))return;
+ sequelMaybeStart(e);
+ if(e.sequel.start!==null&&e.sequel.id==='mech_duck')sequelCool(e.sequel);
+}
+function sequelRecord(e){
+ const s=e?.sequel;
+ if(!s||s.floor!==state.floor||e.isTower)return false;
+ const log=state.bossSequel,id=s.id;
+ const fresh=!log.wins[id]||s.answered&&!log.answers[id];
+ log.wins[id]=true;
+ if(s.answered)log.answers[id]=true;
+ if(fresh&&runtime.tab==='zones')runtime.uiDirty=true;
+ return fresh;
+}
+function sequelBellIcon(real){
+ return real?'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3h6l3 3v5l-3 3H7l-3-3V6ZM10 14v2m-2 1 2-3 2 3Z"/></svg>':
+ '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M11 3H6L3 6v7l4 3h7l3-4h-6l-2-3Z"/></svg>';
+}
+const sequelPhaseBox=()=>document.getElementById('sequelConsole');
+function sequelDisplay(){
+ const panel=sequelPhaseBox(),e=runtime.enemy;
+ if(!panel)return;
+ if(!sequelActive(e)){panel.hidden=true;panel.dataset.sig='';delete panel.dataset.cycle;delete panel.dataset.phase;return;}
+ const s=e.sequel,q=sequelSpecs[s.id],cat=s.id==='catgod';
+ let phase='ready',label='第二阶段预告',desc=cat?'半血亮出两个月印。先看哪一枚挂着铃。':'半血打开超频炉。点射会升温，自动输出照常。';
+ let buttons=[],heat=-1,cycle=-1;
+ if(s.start!==null&&cat){
+  const p=sequelMoonState(s);
+  cycle=p.cycle;label='第二阶段 · 真假月';
+  if(s.solved){phase='solved';desc='真月已照见，声呐命中。继续攻击本体。';}
+  else if(s.miss===p.cycle){phase='miss';desc='声呐被假月骗走了。下一对亮起再认；普攻照常。';}
+  else{
+   phase=p.open?'moons':'read';
+   desc='选挂铃的圆月。缺角的那轮是假月。';
+   buttons=[0,1].map((i)=>({id:i,caption:i?'右月':'左月',name:(i?'右月':'左月')+'：'+(i===p.real?'圆盘下挂铃':'缺角无铃'),icon:sequelBellIcon(i===p.real),off:!p.open}));
+  }
+ } else if(s.start!==null){
+  const t=runtime.time;
+  heat=s.heat;label='第二阶段 · 超频炉';
+  if(s.chargeUntil>t){phase='charged';desc='趁冷往战场点一发，打出强化声呐。';}
+  else if(s.lockUntil>t){phase='heatlock';desc='点射变弱，稍等会降温。自动攻击照常。';}
+  else {phase='furnace';desc=s.heat>=3?'别硬打第五发。停一拍降温，或开阀打冷击。':'前四发增强，第五发过热。三格就能开阀。';}
+  if(!s.vented)buttons=[{id:'vent',caption:'开散热阀',name:'开散热阀（每场一次）',off:s.heat<3&&!s.lockUntil}];
+ }
+ const sig=JSON.stringify([s.id,phase,label,desc,heat,cycle,buttons]);
+ panel.hidden=false;
+ if(sig===panel.dataset.sig)return;
+ panel.dataset.sig=sig;panel.dataset.phase=phase;panel.dataset.kind=s.id;panel.dataset.cycle=cycle;
+ panel.style.setProperty('--sequel-ink',q.ink);
+ panel.querySelector('b').textContent=label;
+ panel.querySelector('p').textContent=desc;
+ const scale=panel.querySelector('.sequelScale');
+ scale.hidden=heat<0;
+ if(heat>=0){
+  scale.setAttribute('aria-label','热量 '+heat+'／5');
+  scale.querySelector('span').textContent='热量 '+heat+'/5';
+  [...scale.querySelectorAll('i')].forEach((d,i)=>d.classList.toggle('on',i<heat));
+ }
+ // Reconcile stable buttons; don't replace focused DOM on every heat change.
+ for(const b of panel.querySelectorAll('button')){
+  const v=buttons.find(a=>String(a.id)===b.dataset.action);
+  b.hidden=!v;
+  if(!v)continue;
+  const html=(v.icon||'')+'<span>'+v.caption+'</span>';
+  if(b.innerHTML!==html)b.innerHTML=html;
+  b.disabled=v.off;
+  b.setAttribute('aria-label',v.name);
+ }
+}
+function sequelGlyph(g,x,y,real,highlight){
+ const inks=real?['#342739','#efdcab','#f9edd2','#c0916a']:['#262136','#a490b2','#c5b3c7','#735e81'];
+ // Stepped pixels: flat circular plate with a hanging bell versus an open, broken crescent.
+ const rounds=[[5,0,18],[3,2,22],[1,5,26],[0,8,28],[0,15,28],[2,20,24],[5,24,18]];
+ const edge=real?'#d5bf845a':'#bda3cc66';
+ g.strokeStyle=edge;g.lineWidth=1;g.setLineDash([3,3]);
+ g.beginPath();g.arc(x,y-1,17.3,0,Math.PI*2);g.stroke();g.setLineDash([]);
+ function slice(fill,sx,sy,w,h){g.fillStyle=fill;g.fillRect(x+sx-14,y+sy-14,w,h);}
+ for(const [sx,sy,w] of rounds)slice(inks[0],sx,sy,w,sy===8?7:sy===15?5:sy===20?4:sy===24?2:sy===2?3:3);
+ if(real){
+  for(const [sx,sy,w] of [[7,2,14],[4,4,20],[3,7,22],[2,10,24],[2,14,24],[4,18,20],[7,21,14]])slice(inks[1],sx,sy,w,4);
+  slice(inks[2],7,7,7,2);slice(inks[3],11,23,6,1);
+  slice(inks[3],13,25,2,4);slice('#312530',10,29,8,5);
+  slice(inks[2],12,28,4,3);slice(inks[1],11,31,6,2);slice(inks[2],13,34,2,1);
+ }else{
+  for(const [sx,sy,w] of [[8,3,10],[5,6,9],[3,9,8],[3,13,9],[4,17,12],[5,20,15],[8,23,13]])slice(inks[1],sx,sy,w,3);
+  slice(inks[2],7,7,3,2);slice(inks[3],16,20,7,2);
+  slice(inks[3],20,5,2,2);slice(inks[3],23,10,3,2);
+ }
+ if(highlight){g.strokeStyle=inks[2];g.lineWidth=1;g.strokeRect(x-17.5,y-17.5,35,39);}
+}
+function sequelPaint(g,e){
+ if(!sequelActive(e)||e.sequel.start===null)return;
+ const s=e.sequel;
+ g.save();
+ if(s.id==='catgod'){
+  const p=sequelMoonState(s);
+  if(!s.solved){
+   g.globalAlpha=p.at<.54?.73:p.cycle===s.miss?.58:1;
+   sequelMoonX.forEach((x,i)=>sequelGlyph(g,x,71,i===p.real,false));
+   g.globalAlpha=1;
+  }else{
+   g.strokeStyle='#e9cc95aa';g.lineWidth=1.4;
+   g.beginPath();g.ellipse(e.x,e.y+45,40,7,0,0,Math.PI*2);g.stroke();
+  }
+ }else{
+  const x=383,y=143,hot=s.lockUntil>runtime.time,cold=s.chargeUntil>runtime.time;
+  g.fillStyle='#15242d';g.fillRect(x-5,y-15,31,29);
+  g.fillStyle='#3e555e';g.fillRect(x-6,y-16,31,2);g.fillRect(x-6,y+12,31,2);
+  g.fillStyle='#768381';g.fillRect(x-5,y-14,2,26);g.fillRect(x+23,y-14,2,26);
+  for(let i=0;i<5;i++){g.fillStyle=i<s.heat?(hot?'#ef9d80':'#e3bd79'):cold?'#9ad6cf':'#354751';g.fillRect(x-1+i*5,y-10,3,18);}
+  if(hot||cold){g.fillStyle=hot?'#e4a995':'#a5d6ce';g.fillRect(x+6,y-21,7,3);g.fillRect(x+3,y-23,3,1);g.fillRect(x+13,y-24,6,2);}
+ }
+ g.restore();
+}
+function sequelBook(){
+ return '<div class="sequelEntries"><span>半血后换招 · 本版战绩</span>'+Object.entries(sequelSpecs).map(([k,q])=>
+  '<article><b>'+q.name+' · '+q.title+'</b><p>'+q.map+'</p><small>'+(state.bossSequel.wins[k]?'已击败':'本版未记录')+
+  (state.bossSequel.answers[k]?' · 主动应对后取胜':'')+'</small></article>').join('')+'</div>';
+}
+function sequelBind(){
+ const box=sequelPhaseBox();
+ box.addEventListener('click',ev=>{
+  const b=ev.target.closest('button');
+  if(!b||b.hidden||b.disabled)return;
+  if(b.dataset.action==='vent')sequelVent(runtime.enemy);
+  else sequelMoon(runtime.enemy,Number(b.dataset.action),Number(box.dataset.cycle));
+  sequelDisplay();
+ });
+}
+
 const SpriteCache = {};
 function getSpriteCanvas(id, flash = false, frame = 0, skinId = '', extra = 0) {
   const f = frame === 2 ? 2 : (frame ? 1 : 0);
   const key = id + '_' + f + '_' + skinId + '_' + extra + (flash ? '_fl' : '');
   if (SpriteCache[key]) return SpriteCache[key];
-  const builder = PET_BUILDERS[id] || MODEL_BUILDERS[id] || MODEL_BUILDERS.diver;
+  const builder = PET_BUILDERS[id] || MODEL_BUILDERS[id] || reefBuilders[id] || MODEL_BUILDERS.diver;
   const g = builder(f, skinId || undefined, extra || undefined);
   const c = document.createElement('canvas');
   c.width = g.w; c.height = g.h;
@@ -2544,6 +3118,8 @@ function getSpriteCanvas(id, flash = false, frame = 0, skinId = '', extra = 0) {
 // ============================================================
 function createDefaultState() {
   return {
+    endless: swellNew(),
+    bossSequel: sequelNew(),
     v: 1,
     gold: 0,
     totalGoldRun: 0,
@@ -2608,6 +3184,8 @@ function loadState() {
       bounties: Array.isArray(parsed.bounties) && parsed.bounties.length === 3 ? parsed.bounties : [],
       stats: { ...def.stats, ...(parsed.stats || {}) },
     };
+    state.endless=swellClean(parsed.endless);
+    state.bossSequel=sequelClean(parsed.bossSequel);
     document.body.classList.toggle('moonsea', !!state.moonsea);
     AudioSys.setEnabled(state.sound !== false);
     return parsed;
@@ -2931,6 +3509,7 @@ function startTowerChallenge() {
   runtime.bossTimer = 30;
   AudioSys.skill();
   showToast(`🌊 潮塔回响 · 第 ${next.tier} 层首领降临！`, 'epic');
+  endlessHud();
   updateStageHud();
 }
 
@@ -3115,7 +3694,7 @@ function spawnEnemy() {
       sprite = z.boss.sprite;
     }
   } else {
-    const mob = pick(z.mobs);
+    const mob = swellRoster(z,pick(z.mobs));
     // 12% 概率刷新 ✦ 黄金精英怪：血量 ×2，掉金 ×3.5，保险柜进度 +3！
     isElite = state.floor >= 2 && Math.random() < 0.12;
     name = isElite ? `✦ 黄金${mob.name}` : mob.name;
@@ -3134,6 +3713,9 @@ function spawnEnemy() {
   };
   runtime.bossTimer = isQueen && !state.guardsDefeated.tide_eel ? 22 : 30;
   runtime.moonMarks = 0;
+  swellAttach(runtime.enemy);
+  sequelAttach(runtime.enemy);
+  endlessHud();
   updateStageHud();
 }
 
@@ -3165,7 +3747,10 @@ function dealDamage(amount, isCrit = false, source = 'auto', color = '#ffffff') 
   }
   if (source === 'auto' && runtime.skillBuffs.kimi > 0) dmg *= 1.25; // 暗月结界银月溅射
 
+  dmg=swellDamage(e,dmg,source);
+  dmg=sequelDamage(e,dmg,source);
   e.hp -= dmg;
+  sequelMaybeStart(e);
   e.hitFlash = 0.09;
   e.shake = isCrit ? 4 : 2;
 
@@ -3260,6 +3845,7 @@ function onEnemyKilled(e) {
     if (state.floor >= 70 && state.floor % 20 === 10) {
       grantSpecificLoot('open_weights', true);
     }
+    const swelled=swellRecord(e),answered=sequelRecord(e);
     // Always advance after defeating boss
     if (state.floor >= state.bestFloorRun) state.bestFloorRun = state.floor + 1;
     if (state.bestFloorRun > state.bestFloor) state.bestFloor = state.bestFloorRun;
@@ -3269,6 +3855,7 @@ function onEnemyKilled(e) {
       runtime.bossFailed = false;
     }
     runtime.uiDirty = true;
+    if(swelled||answered)saveState();
   } else {
     state.wave++;
     if (state.wave > 4) {
@@ -3866,6 +4453,8 @@ function drawArena(dt) {
     }
 
     ctx.drawImage(sp, dx, dy, w, h);
+    swellDraw(ctx);
+    sequelPaint(ctx,e);
 
     // Non-boss crisp HP bar & name plate
     if (!e.isBoss) {
@@ -3964,6 +4553,8 @@ function drawArena(dt) {
 // ============================================================
 function stepGame(dt) {
   runtime.time += dt;
+  swellStep(runtime.enemy);
+  sequelStep(runtime.enemy);
   const haste = getHasteMult();
 
   // Cooldowns & Buffs
@@ -4137,6 +4728,8 @@ function updateStageHud() {
   bossBtn.style.display = (isBossFloor(state.floor) && runtime.bossFailed) ? 'inline-block' : 'none';
 }
 
+function endlessHud(){swellDisplay();sequelDisplay();}
+
 function syncHud() {
   document.getElementById('uiGold').textContent = fmt(state.gold);
   document.getElementById('uiCores').textContent = fmt(state.cores);
@@ -4147,6 +4740,8 @@ function syncHud() {
   document.getElementById('uiTap').textContent = fmt(getTapDamage());
   document.getElementById('uiLuck').textContent = '×' + getLuckMultiplier().toFixed(2);
   document.getElementById('uiCoreMult').textContent = '×' + getCorePassiveMult().toFixed(2);
+
+  endlessHud();
 
   // Boss Overlay
   const e = runtime.enemy;
@@ -4598,6 +5193,7 @@ function renderZonesPanel(body) {
       <div class="section-title">🗺️ 鲸渊六大海域 <span style="font-size:10px;color:var(--muted)">历史最高第 ${state.bestFloor} 层</span></div>
     </div>
 
+    ${swellBook()}
     <!-- Corn & Diva Exchanges -->
     <div class="card">
       <div style="font-size:12px;font-weight:800;color:#fde047">🌽 鲸渊特产兑换台</div>
@@ -4926,6 +5522,7 @@ function bindEvents() {
       popEncounter();
       return;
     }
+    if(swellPointer(runtime.enemy,x,y)){endlessHud();return;}
     state.stats.clicks++;
     advanceBounty('clicks', 1);
     const e = runtime.enemy;
@@ -5063,6 +5660,8 @@ ensureBounties();
 initBgParticles();
 buildSkillBar();
 bindEvents();
+swellBind();
+sequelBind();
 spawnEnemy();
 renderPanel();
 syncHud();

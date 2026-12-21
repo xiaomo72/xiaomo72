@@ -202,6 +202,12 @@ function railLength(o,a,wanted,r){
  }
  return l
 }
+function bodyCastLength(m,o,a,wanted,r){
+ const dx=Math.cos(a),dy=Math.sin(a);let ok=0;
+ for(let k=2;k<=wanted;k+=2){const x=o.x+dx*k,y=o.y+dy*k;
+ if(isBlock(x,y,r)||!railHullClear(o.x,o.y,x,y,r,!contactDeck(m)))break;ok=k}
+ return ok
+}
 function prepMutant(m,target){
  m.ang=Math.atan2(m.ly,m.lx);
  if(m.k===4){
@@ -1537,7 +1543,7 @@ function domainFloor(x,y,r=0){
  if(!domainEnabled())return false;
  for(const q of Object.values(DOMAIN_WORLDS)){
   const [l,u,h,d]=domainBounds(q);
-  if(x>=q.west+r&&x<=q.east-r&&y-r>=DOMAIN_LIP-r*2&&y+r<=u+24)return true;
+  if(x>=q.west+r&&x<=q.east-r&&y-r>=DOMAIN_LIP-r*2&&y<=u+r)return true;
   if(domainRect(x,y,r,[l,u,h,d]))return true
  }
  return false
@@ -1550,7 +1556,7 @@ function worldWalls(a,b){
 function domainLine(a,b,r){
  if(Math.max(a.y,b.y)+r<=DOMAIN_LIP||!domainEnabled())return true;
  const n=Math.max(1,Math.ceil(dist(a,b)/7));
- for(let i=0;i<=n;i++){const k=i/n;if(!domainFloor(a.x+(b.x-a.x)*k,a.y+(b.y-a.y)*k,Math.min(r,5)))return false}
+ for(let i=0;i<=n;i++){const k=i/n;if(!domainFloor(a.x+(b.x-a.x)*k,a.y+(b.y-a.y)*k,r))return false}
  return true
 }
 function domainPaintFloor(){
@@ -1964,7 +1970,7 @@ function furyTick(m,target,dt){
 function kiteRange(m){
  if(trial||kingTrial||mode!=='play'||!m.boss)return 0;
  if(m.domain)return m.domain.phase==='boss'&&domainWatch(m,p)&&domainWatch(m,m)?149:0;
- if(pressure<5||w!==4||!m.cohort||!patrolActorInside(p.y,5))return 0;
+ if(pressure<5||w!==4||!m.cohort||!domainFloor(p.x,p.y,5))return 0;
  return m.bossKind==='crab'?175:m.bossKind==='ray'?153:m.bossKind==='eel'?118:0
 }
 function kiteRecordHit(m,source,damage){
@@ -2042,7 +2048,7 @@ function startKitePatrol(m){
  const from={x:p.x,y:p.y};
  const lines=q.type==='ram'?[{a:q.source,b:q.to,r:m.r+2}]:q.paths;
  if(!lines.some(o=>pointStroke(o.a,o.b,from,o.r+1)&&sight(o.a,from,2))||
-    lines.some(o=>!patrolActorInside(o.b.y,Math.min(o.r,16)))||
+    lines.some(o=>!domainFloor(o.b.x,o.b.y,Math.min(o.r,16)))||
     !kiteExit(from,z=>lines.every(o=>!pointStroke(o.a,o.b,z,o.r+5)||!sight(o.a,z,2))))return false;
  kiteCommit(m,q,7.35);m.plan=q;m.stage=1;m.attack=q.type;m.lx=q.dx;m.ly=q.dy;m.release='';m.follow='';m.cdLabel='';
  m.warn=m.time=markBossOpen(m,1.39);
@@ -2846,7 +2852,7 @@ function rampGrid(nav,r){
 function headForRamp(m,playerDeck,target){
  if(!playerDeck||contactDeck(m)===playerDeck){m.bridgeLeg=null;return null}
  if(!m.bridgeLeg||m.bridgeLeg.board!==playerDeck)m.bridgeLeg={board:playerDeck,path:null,inside:false};
- const leg=m.bridgeLeg,nav=rampNav(playerDeck,m.r),paths=nav.paths,clear=pt=>swimmerSight(m,pt,m.r+.05);
+ const leg=m.bridgeLeg,nav=rampNav(playerDeck,m.r),paths=nav.paths,clear=pt=>swimmerSight(m,pt,Math.max(.1,m.r-.025));
  let path=leg.path;
  if(path&&leg.inside){
   const v=norm(path.to.x-m.x,path.to.y-m.y);v.maxStep=dist(m,path.to);
@@ -4681,7 +4687,7 @@ function stepShot(s,dt){
  const n=Math.max(1,Math.ceil(Math.hypot(s.vx,s.vy)*dt/3));
  for(let i=0;i<n&&s.t>0;i++){
   const x=s.x+s.vx*dt/n,y=s.y+s.vy*dt/n;
-  if(hostile&&(s.domain?!domainRect(x,y,0,domainBounds(s.domain)):!areaScene&&y>DOMAIN_LIP)){s.t=0;return}
+  if(hostile&&(s.domain?!domainRect(x,y,0,domainBounds(s.domain)):!areaScene&&!domainFloor(x,y,1))){s.t=0;return}
   if(isBlock(x,y,1)){
    if(!scenerySpriteImpact(x,y,s)&&!areaScene)worksTagImpact(x,y,s);
    if(s.returnable&&!s.back){s.t=.58;return}
@@ -4747,13 +4753,17 @@ function kingPlan(m,target){
  m.rush=m.hp<=m.max*.48;
  const order=m.rush?['ram','hammer','wake','ram']:['ram','wake','hammer'];
  let type=order[(m.round++||0)%order.length];
+ const actual=target,range=dist(m,actual);
+ if(type==='ram'&&(range>122||!deckMeleeClear(m,actual)))type='hammer';
+ if(type==='wake'&&!flooded(actual.x,actual.y)&&range<72)type='hammer';
+ target=castLead(actual,type==='hammer'?.18:.13,type==='hammer'?15:10);
  const a=Math.atan2(target.y-m.y,target.x-m.x),dx=Math.cos(a),dy=Math.sin(a),source={x:m.x,y:m.y};
  let plan;
  if(type==='wake'){
   const wet=kingWetStrips(target);if(wet.parts.length)plan={type,...wet};else type='hammer'
  }
  if(type==='ram'){
-  const len=railLength(source,a,m.rush?107:96,m.r+1);
+  const len=bodyCastLength(m,source,a,m.rush?119:107,m.r+.12);
   if(len<25)type='hammer';
   else plan={type,source,dx,dy,len,to:{x:m.x+dx*len,y:m.y+dy*len},progress:0,hit:false};
  }
@@ -4944,7 +4954,7 @@ function rootStart(m,name,target){
  const a=Math.atan2(target.y-m.y,target.x-m.x),hot=m.hp<=m.max*.48;
  const routes=rootPlanRoutes(m,target,name,a,hot);
  if(!routes.length)return false;
- const up=d.up*(hot?.92:1),live=name==='surge'&&hot?2.04:d.live;
+ const up=d.up*(name==='sweep'?.90:name==='grapple'?.93:.96)*(hot?.92:1),live=name==='surge'&&hot?2.04:d.live;
  m.stage=1;m.attack=name;m.time=up;m.round++;
  const f={x:m.x,y:m.y,bridgeLayer:m.bridgeLayer},q={type:name,a,hot,up,live,down:d.down,age:0,routes,damage:d.damage,f,cut:0,open:false,result:'',at:hot?.76:.81,duration:hot?.38:.43,traveled:0,firstAngle:a,firstRoutes:routes,hand:m.rootNextSide??-1,locked:false};
  if(name==='grapple'){
@@ -5195,8 +5205,8 @@ function rootStep(m,target,dt){
   for(const name of order)if(rootStart(m,name,target))return true;
   m.cool=.19;
  }
- if(d>65||!seen){
-  const z=toward(m,target),speed=(m.hp/m.max<=.48?26:22)*(m.slow>0?.58:1);
+ if(d>60||!seen){
+  const z=toward(m,target),speed=(m.hp/m.max<=.48?31:26)*(m.slow>0?.58:1);
   const n=dist(m,target),step=Math.min(z.maxStep??Infinity,dt*speed);
   const x=m.x,y=m.y;swim(m,z.x*step,z.y*step,m.r);
   m.rootCrawl=(m.rootCrawl||0)+Math.hypot(m.x-x,m.y-y)*.23;
@@ -5706,7 +5716,7 @@ function cornStartClip(m,type,target){
  if(Math.abs(dx)>12)s.celSide=dx<0?-1:1;
  s.celCandidate=0;s.celDwell=0;
  const face=(type==='rage'||type==='ult'||cornCardinal(target.x-m.x,target.y-m.y)===1)?'front':'side';
- const q={type,data,from,to,a,hot,side:s.celSide||1,face,elapsed:0,frame:0,next:0,beat:hot?.052:.060,rage:type==='rage',firstAngle:a,firstTo:to,locked:false};
+ const q={type,data,from,to,a,hot,side:s.celSide||1,face,elapsed:0,frame:0,next:0,beat:type==='barrage'||type==='dive'?(hot?.047:.054):(hot?.052:.060),rage:type==='rage',firstAngle:a,firstTo:to,locked:false};
  m.plan=q;m.stage=1;m.attack=type;m.round++;m.warn=m.time=data.start*q.beat;cornFaceAt(m,a);
  Sound.cue(type==='rage'?'cornBonk':type==='dive'?'cornOops':type==='ult'?'cornReal':type==='vortex'?'cornRattle':'cornPinch');
  return true
@@ -5716,10 +5726,10 @@ function cornPickSkill(m,target){
  // Each pair selects a different range choice. One slot in five keeps the existing reflectable prank game.
  const normal=['barrage','sweep','dive','vortex','prank'],angry=['ult','barrage','dive','sweep','vortex','prank'];
  const list=hot?angry:normal;
- if(!n&&cornClassicMove(m,target)){m.cornOrder=1;return true}
+ if(!n&&d<87&&cornClassicMove(m,target)){m.cornOrder=1;return true}
  for(let j=0;j<list.length;j++){
   const index=n+j-(n===0?0:1),type=list[(index+list.length)%list.length];
-  if(type==='prank'){if(cornClassicMove(m,target)){m.cornOrder=n+j+1;return true}continue}
+  if(type==='prank'){if(d>102)continue;if(cornClassicMove(m,target)){m.cornOrder=n+j+1;return true}continue}
   if(type==='sweep'&&d>41||type==='dive'&&(d<31||d>120)||type==='vortex'&&d>35||type==='barrage'&&d<27||type==='ult'&&d<43)continue;
   if(cornStartClip(m,type,target)){m.cornOrder=n+j+1;return true}
  }
@@ -5985,7 +5995,7 @@ function cornStep(m,target,dt){
    return true
   }
   if(m.time>0)return true;
-  m.stage=0;m.cool=m.hp<=m.max*.48?.35:.51;m.attack='';m.cornHold=null;return true
+  m.stage=0;m.cool=m.hp<=m.max*.48?.30:.43;m.attack='';m.cornHold=null;return true
  }
  if(m.cool<=0&&!gstateActive()&&bossInFrame(m)&&dist(m,target)<149&&sight(m,target,2))return cornPickSkill(m,target);
  if(!m.stage&&dist(m,target)<33&&sight(m,target,1)){
@@ -6252,7 +6262,11 @@ function updateCohort(target,dt){
  ready.sort((a,b)=>(a.cohortLast??-1)-(b.cohortLast??-1)||a.cohortIndex-b.cohortIndex);
  cohortTurn=ready[0]||null
 }
-function bossMayOpen(m){return !m.cohort||cohortCount<=1||cohortTurn===m}
+function mixedBusy(m){
+ if(!areaRun||areaRun.phase!=='boss')return false;
+ return foes.some(q=>q!==m&&q.hp>0&&q.boss&&!q.neutral&&!!q.domain!==!!m.domain&&dist(m,q)<280&&(q.stage===1||q.stage===2&&(q.plan||q.rootPlan)));
+}
+function bossMayOpen(m){if(mixedBusy(m))return false;return !m.cohort||cohortCount<=1||cohortTurn===m}
 function markBossOpen(m,wind){
  if(m.cohort)m.cohortLast=t;
  return m.cohort?Math.max(.77,wind*(m.cohort>=3?.83:.90)):wind
@@ -6380,6 +6394,7 @@ function reefRelease(m){
  ring(m.x,m.y,bossInfo(m).color,31,.38);Sound.cue('kingOpen')
 }
 function reefPlan(m,target){
+ const victim=target;target=castLead(victim,m.bossKind==='ray'?.24:.16,m.bossKind==='ray'?20:13);
  const kind=m.bossKind==='ray'?'ray':'eel',phase=m.hp<=m.max*.48;
  const turn=m.round++||0,origin={x:m.x,y:m.y},A=Math.atan2(target.y-m.y,target.x-m.x),div=dist(m,target),
    dx=Math.cos(A),dy=Math.sin(A),side=turn%4<2?1:-1;
@@ -6388,7 +6403,7 @@ function reefPlan(m,target){
   if(turn%2===0){
    const paths=[];
    for(const gap of [-20,20]){
-    const offset=gap+side*13,x=m.x-dy*offset,y=m.y+dx*offset;
+    const offset=gap+side*(phase?16:14),x=m.x-dy*offset,y=m.y+dx*offset;
     if(isBlock(x,y,3))continue;
     const a={x,y},r=phase?8:7,len=railLength(a,A,Math.min(153,Math.max(100,div+29)),r);
     if(len>45)paths.push({a,b:{x:x+dx*len,y:y+dy*len},r});
@@ -6401,17 +6416,18 @@ function reefPlan(m,target){
   }
  }else{
   const forced=m.follow==='tail';
-  if(!forced&&turn%2===0){
+  if(!forced&&(turn%2===0||div>73)){
    const arr=[],r=m.r;let node=origin;
    const angles=[A+side*.30,A-side*.66];
    for(let k=0;k<2;k++){
-    let len=railLength(node,angles[k],(phase?71:61)-(k?4:0),r+1);
+    let len=bodyCastLength(m,node,angles[k],(phase?78:67)-(k?4:0),m.r+.12);
     if(len<22)break;
     const b={x:node.x+Math.cos(angles[k])*len,y:node.y+Math.sin(angles[k])*len};
     arr.push({a:node,b,r:r+2,len});node=b;
    }
-   if(arr.length)q={type:'zig',paths:arr,position:0,total:arr.reduce((n,p)=>n+p.len,0),hit:false};
+   if(arr.length&&arr.some(s=>pointStroke(s.a,s.b,victim,27)))q={type:'zig',paths:arr,position:0,total:arr.reduce((n,p)=>n+p.len,0),hit:false};
   }
+  if(!q&&div>(phase?65:58)){m.round=Math.max(0,m.round-1);m.cool=.27;return false}
   if(!q)q={type:'tail',x:m.x,y:m.y,a:A,r:phase?66:59,half:phase?1.11:1.02,side,forced};
  }
  q.phase=phase;m.attack=q.type;m.plan=q;m.stage=1;m.release='';m.cdLabel='';m.follow='';
@@ -6484,7 +6500,8 @@ function reefStep(m,target,dt){
   m.stage=0;m.cool=bossRecover(m,m.follow?.47:m.hp<=m.max*.48?.57:.77);m.cdLabel='';m.release='';return true
  }
  if(m.cool<=0&&!gstateActive()&&bossMayOpen(m)&&bossInFrame(m)&&dist(m,target)<(m.bossKind==='ray'?153:118)&&sight(m,target,2)){
-  reefPlan(m,target);return true
+  if(m.bossKind==='eel'&&!deckMeleeClear(m,target))return false;
+  reefPlan(m,target);return !!m.stage
  }
  return false
 }
@@ -6868,7 +6885,7 @@ function isBlock(x,y,r=5){if(areaScene)return areaBlock(x,y,r);if(x<X0+r||y<Y0+r
 function domainActorWalk(o,x,y,r,swims){
  if(areaScene||!swims||!domainEnabled())return true;
  if(o.domain)return !o.neutral&&domainRect(x,y,r,domainBounds(o.domain));
- return patrolActorInside(y,r)
+ return domainFloor(x,y,r)
 }
 const patrolActorInside=(y,r)=>y+r<=DOMAIN_LIP;
 function patrolSpawnBlocked(x,y,r,swims=false){
@@ -7265,37 +7282,41 @@ function spawn(){
 
 
 const safeOffsets=[1,-1,COL,-COL];
-function flowBuild(goal,patrol=false){
- for(const rad of (areaRun?.phase==='boss'?[6,8,10,16]:[6,8,16])){
-  if(rad===16&&!foes.some(m=>m.boss&&m.hp>0))continue;
-  const key=patrol?'patrol'+rad:rad;
-  let record=flows.get(key);
-  if(!record){
-   const mask=new Uint8Array(COL*ROW);
-   for(let i=0;i<mask.length;i++){
-    const x=i%COL*10+5,y=Math.floor(i/COL)*10+5,r=rad+.6;
-    mask[i]=patrol?!patrolSpawnBlocked(x,y,r,true):!isBlock(x,y,r)&&railHullClear(x,y,x,y,r,true)
+function flowBuild(goal,heroTrack=false){
+ const radii=new Set(foes.filter(m=>m.hp>0&&!m.neutral&&!m.rootAnchor).map(m=>m.r));
+ for(const rad of radii){
+  const key=heroTrack?'visiblehero'+rad:rad;let nav=flows.get(key);
+  if(!nav){
+   const N=COL*ROW,mask=new Uint8Array(N),links=new Uint8Array(N),eps=.10,r=rad+eps;
+   const end=domainEnabled()?N:Math.min(N,COL*(Math.ceil((DOMAIN_LIP+10)/10)));
+   for(let i=0;i<end;i++){const v=rampPoint(i);mask[i]=!isBlock(v.x,v.y,r)&&railHullClear(v.x,v.y,v.x,v.y,r,false)}
+   for(let i=0;i<end;i++)if(mask[i]){
+    const v=rampPoint(i);
+    for(const [off,a,b,dx,dy] of [[1,1,2,10,0],[COL,4,8,0,10]]){
+     if(!mask[i+off])continue;
+     if(!isBlock(v.x+dx*.5,v.y+dy*.5,r)&&railHullClear(v.x,v.y,v.x+dx,v.y+dy,r,false)){
+      links[i]|=a;links[i+off]|=b;
+     }
+    }
    }
-   record={mask,steps:new Int16Array(mask.length),q:new Int32Array(mask.length),target:-1};flows.set(key,record)
+   nav={mask,links,steps:new Int16Array(N),q:new Int32Array(N),target:-2};flows.set(key,nav);
   }
-  const to=patrol?patrolGoal(goal,rad):goal;
-  const {mask,steps,q}=record,x=to.x/10|0,y=to.y/10|0;
-  let home=x+y*COL;
+  const {mask,links,steps,q}=nav,xx=goal.x/10|0,yy=goal.y/10|0;
+  let home=xx+yy*COL;
   if(!mask[home]){
-   let near=1e6;
-   for(let dx=-4;dx<=4;dx++)for(let dy=-4;dy<=4;dy++){
-    const idx=home+dx+dy*COL,L=((x+dx)*10+5-goal.x)**2+((y+dy)*10+5-goal.y)**2;
-    if(mask[idx]&&L<near){near=L;q[0]=idx}
+   let cost=Infinity;home=-1;
+   for(let y=yy-4;y<=yy+4;y++)for(let x=xx-4;x<=xx+4;x++){
+    const idx=x+y*COL;if(!mask[idx])continue;const v=rampPoint(idx);
+    const d=dist(v,goal);if(d<cost){cost=d;home=idx}
    }
-   home=q[0];
   }
-  if(record.target===home)continue;
-  record.target=home;steps.fill(-1);steps[home]=0;q[0]=home;
-  let last=1;
-  for(let n=0;n<last;n++)for(const off of safeOffsets){
-   const pos=q[n]+off;if(!mask[pos]||steps[pos]!==-1)continue;
-   steps[pos]=steps[q[n]]+1;q[last++]=pos
-  }
+  if(nav.target===home)continue;
+  nav.target=home;steps.fill(-1);if(home<0)continue;
+  steps[home]=0;q[0]=home;let last=1;
+  for(let i=0;i<last;i++){const u=q[i],bits=links[u];for(let k=0;k<4;k++){
+   if(!(bits&(1<<k)))continue;const v=u+safeOffsets[k];if(steps[v]!==-1)continue;
+   steps[v]=steps[u]+1;q[last++]=v
+  }}
  }
  flow=flows
 }
@@ -7318,21 +7339,61 @@ function patrolGoal(goal,r){
  return {x,y:DOMAIN_LIP-22-r}
 }
 function toward(m,g){
- const patrol=domainEnabled()&&!m.domain,at=patrol?patrolGoal(g,m.r):g;
- const grid=flows.get(patrol?'patrol'+m.r:m.r)?.steps;
- if(!grid||swimmerSight(m,at,m.r))return norm(at.x-m.x,at.y-m.y);
- const x=m.x/10|0,y=m.y/10|0;let best=1e8,goal;
- for(let u=-2;u<=2;u++)for(let v=-2;v<=2;v++){
-  if(!u&&!v&&Math.hypot(m.x-x*10-5,m.y-y*10-5)<.18)continue;
-  const index=(y+v)*COL+x+u,d=grid[index];
-  if(d<0||d==null)continue;
-  const end={x:(x+u)*10+5,y:(y+v)*10+5},cost=d+dist(m,end)*.026+dist(at,end)*.003;
-  if(cost<best&&swimmerSight(m,end,m.r)){goal=end;best=cost}
+ const vec=pt=>{const n=norm(pt.x-m.x,pt.y-m.y);n.maxStep=dist(m,pt);return n};
+ const grid=flows.get(g===p&&decoy?'visiblehero'+m.r:m.r)?.steps,see=pt=>swimmerSight(m,pt,Math.max(.1,m.r-.025));
+ // A decoy on the other side of cover does not erase a visible hero.
+ if(g===decoy&&p&&dist(m,p)<125&&!sight(m,g,2)&&sight(m,p,2))g=p;
+ if(see(g)){
+  if(!m.domain&&dist(m,g)<160){
+   const a=(m.id*2.3999632297)%TA,v=m.boss?(m.bossKind==='ray'?74:m.bossKind==='eel'?48:41):onlyDeckContact(m)?(m.k===1?23:16):(m.k===7?30:54);
+   const pt={x:g.x+Math.cos(a)*v,y:g.y+Math.sin(a)*v};
+   if(!isBlock(pt.x,pt.y,m.r+.05)&&see(pt)&&sight(pt,g,1))return vec(pt)
+  }
+  return vec(g)
  }
- if(!goal)return norm(at.x-m.x,at.y-m.y);
- const n=norm(goal.x-m.x,goal.y-m.y);n.maxStep=dist(m,goal);return n
+ const x=m.x/10|0,y=m.y/10|0;let best=Infinity,goal=null;
+ if(grid)for(let u=-3;u<=3;u++)for(let v=-3;v<=3;v++){
+  const idx=(y+v)*COL+x+u,c=grid[idx];if(!(c>=0))continue;
+  const end=rampPoint(idx),d=dist(m,end);if(d<.3)continue;
+  const cost=c+d*.084+dist(g,end)*.0006;
+  if(cost<best&&see(end)){best=cost;goal=end}
+ }
+ if(goal)return vec(goal);
+ // Never drive into an occluder with no route; follow a reachable local edge and retry.
+ let fallback=null,low=Infinity;
+ for(let j=0;j<12;j++){
+  const a=j*TA/12,z={x:m.x+Math.cos(a)*12,y:m.y+Math.sin(a)*12};
+  const d=dist(z,g);if(d<low&&!isBlock(z.x,z.y,m.r+.05)&&see(z)){fallback=z;low=d}
+ }
+ return fallback?vec(fallback):{x:0,y:0,maxStep:0}
 }
-
+// Keep physical separation independent of path heading. There is no random warp or spawn rewrite.
+// Ignore different floors, neutral residents and scripted/telegraphed attackers.
+function pickHunt(m){
+ if(!decoy)return p;
+ if(m.domain&&!domainWatch(m,decoy))return p;
+ if(sight(m,decoy,2)){m.sawLureUntil=t+.45;return decoy}
+ if(t<(m.sawLureUntil||0))return decoy;
+ return sight(m,p,2)?p:decoy
+}
+function spacePursuers(dt){
+ const cells=new Map(),span=36;
+ for(const m of foes){
+  if(m.hp<=0||m.neutral||m.rootAnchor||m.intro>0||m.domain||m.craneRunner)continue;
+  const X=Math.floor(m.x/span),Y=Math.floor(m.y/span);
+  for(let i=X-1;i<=X+1;i++)for(let j=Y-1;j<=Y+1;j++){
+   const list=cells.get(i+64*j);if(!list)continue;
+   for(const q of list){
+    const dx=m.x-q.x,dy=m.y-q.y,lim=m.r+q.r+1,d=Math.hypot(dx,dy);
+    if(d>=lim||contactDeck(m)!==contactDeck(q)||!sight(m,q,0))continue;
+    const a=d>.001?Math.atan2(dy,dx):m.id*2.39996,fx=Math.cos(a),fy=Math.sin(a),
+     k=Math.min((lim-d)*.49,dt*72),f=m.stage===1||m.stage===2&&m.plan||m.freeze>0?0:(m.boss?.7:1),b=q.stage===1||q.stage===2&&q.plan||q.freeze>0?0:(q.boss?.7:1);
+    if(f)swim(m,fx*k*f,fy*k*f,m.r);if(b)swim(q,-fx*k*b,-fy*k*b,q.r)
+   }
+  }
+  const key=X+64*Y;let list=cells.get(key);if(!list)cells.set(key,list=[]);list.push(m)
+ }
+}
 function puff(x,y,col,n=7){for(let i=0;i<n;i++){let a=rr()*TA,z=9+rr()*33;particles.push({x,y,color:col,vx:Math.cos(a)*z,vy:Math.sin(a)*z,t:.18+rr()*.26})}}
 function ring(x,y,col,r,ttl=.36,type='ring'){fx.push({x,y,col,r,t:ttl,max:ttl,type})}
 function hurt(m,n,why,intent=''){if(m.hp<=0||m.zoneMob&&m.intro>0||!domainHit(m,why,intent,n))return;if(m.rootAnchor){rootCutAnchor(m,n);return;}if(m.bossKind===ROOT_WITCH)n=rootGrappleSkinDamage(m,n);
@@ -7769,11 +7830,11 @@ function step(dt){if(mode==='domainTour'){domainRevealStep(dt);return}if(mode!==
  if(gtime<=0){if(gstate===1){Sound.cue('rush');gstate=2;gtime=1.2;p.wet=false;for(let m of foes)m.wet=false;note('主闸泄洪　»',1.2);}else if(gstate===2){gstate=3;gtime=9}else gstate=0}}
  if(p.hp<=0)return;
  tickCharge(dt);eastPickups();tickSalvage(dt);
- const pace=challenge();let target=decoy||p;if(!areaScene)crossTraceStep(p.x-fx0,p.y-fy0,dt);navT-=dt;if(navT<=0||!flow){if(domainEnabled()){flowBuild(target,true);if(areaRun?.phase==='boss')flowBuild(target)}else flowBuild(target);navT=.17}
+ const pace=challenge();let target=decoy||p;if(!areaScene)crossTraceStep(p.x-fx0,p.y-fy0,dt);navT-=dt;if(navT<=0||!flow){flowBuild(target);if(decoy)flowBuild(p,true);navT=.17}
  if(!areaScene)updateCohort(target,dt);
  if(areaRun?.phase==='boss'&&!domainWatch(areaRun.boss,p))domainRetreat(areaRun);
  for(let m of foes){if(p.hp<=0)break;if(m.hp<=0){m.dead-=dt;continue}
-  if(!domainEngaged(m)){m.anim+=dt*.76;continue}
+  const target=pickHunt(m);if(!domainEngaged(m)){m.anim+=dt*.76;continue}
  if(m.rootAnchor){m.hit=Math.max(0,m.hit-dt);if(!m.rootOwner||m.rootOwner.hp<=0||m.rootOwner.stage!==2){m.hp=0;m.dead=0;m.rootReady=false;}continue;}
  const surface=actorTide(m)||(!sameVaultDeck(m.x,m.y)||m.bridgeLayer!==WEST_WALK.id?sceneWater(m.x,m.y):null),swimming=!!surface&&(underwaterDepth(m.x,m.y)||sceneDepthHit(m.x,m.y,0)),level=bridgeAt(m.x,m.y);
  const visualLift=level&&level.id===m.bridgeLayer?riseOn(level,m.x,m.y):0;
@@ -7784,6 +7845,7 @@ function step(dt){if(mode==='domainTour'){domainRevealStep(dt);return}if(mode!==
  m.time-=dt;
  if(m.zoneMob){areaMobStep(m,target,dt);continue;}
  if(m.boss){
+  if(!m.stage&&mixedBusy(m)){if(dist(m,target)>105){const u=toward(m,target),s=Math.min(u.maxStep??99,dt*22);swim(m,u.x*s,u.y*s,m.r)}continue}
   if(kiteStep(m,target,dt))continue;
   if(furyTick(m,target,dt))continue;
   if(pursuitProfile(m,target,dt,fx0,fy0))continue;
@@ -7822,17 +7884,8 @@ function step(dt){if(mode==='domainTour'){domainRevealStep(dt);return}if(mode!==
   m.warn=m.time;continue
  }
  const deck=contactDeck(target);
- let ramp=(melee||m.bossKind==='crab'||m.bossKind==='eel')&&(!domainEnabled()||m.domain||!deck?.id?.startsWith('domain-'))?headForRamp(m,deck,target):null;
+ let ramp=(melee||m.bossKind==='crab'||m.bossKind==='eel')&&deck&&!deckMeleeClear(m,target)?headForRamp(m,deck,target):null;
  let u=ramp||crossRoute(m,target,dt)||toward(m,target);
- // Use the precise mouth when crossing onto a raised deck.
- if(!ramp)for(const q of foes){
-  if(q===m||q.hp<=0)continue;
-  const x=m.x-q.x,y=m.y-q.y,r=m.r+q.r+9;
-  if(x*x+y*y>=r*r)continue;
-  const dd=Math.hypot(x,y);
-  if(dd<.001){u.x+=Math.cos(m.id);u.y+=Math.sin(m.id)}
-  else if(!m.boss){u.x+=x/dd*(r-dd)*.096;u.y+=y/dd*(r-dd)*.096}
- }
  const n=norm(u.x,u.y),speed=Math.min(m.v*(m.slow>0?.51:1)*(surface&&!swimming?.89:1)*(d>222?1.55:1),(u.maxStep??99)/Math.max(.00001,dt));
  if(n.x||n.y){m.dir=dirs(n);stableEnemySide(m,dt,n.x);
   const wasX=m.x,wasY=m.y;swim(m,n.x*speed*dt,n.y*speed*dt,m.r);
@@ -7846,7 +7899,7 @@ function step(dt){if(mode==='domainTour'){domainRevealStep(dt);return}if(mode!==
  for(const s of shots){if(p.hp<=0)break;stepShot(s,dt)}
  // Lethal hazards win the frame: no auto-pickup, wave heal or win at zero HP.
  if(p.hp<=0)return;
- resolveFanPushes();
+ resolveFanPushes();spacePursuers(dt);
  for(const m of foes)if(m.bossKind===CORN_STUDY&&m.hp>0&&domainEngaged(m))cornLookTick(m,target,dt);
  if(!areaScene)tickCrane(dt);
  for(let z of drops){z.t-=dt;

@@ -1144,7 +1144,8 @@ function make(serial){
  return {...LOOT_BY_ID[id],uid:serial?tag(serial):'qc-pending',edition:serial||null,
    revealed:!!serial,revealProgress:serial?1:0,exhibited:!!serial};
 }
-function owned(){const n=CourtAccount.status().edition;return format(n)?make(n):null;}
+function forDisplay(n){return format(n)?make(n):null;}
+function owned(){return forDisplay(CourtAccount.status().edition);}
 let offerRun=null;
 function offer(run){
  const profile=CourtAccount.status();
@@ -1216,7 +1217,7 @@ const timer=setTimeout(()=>{if(motions.get(el)===timer){motions.delete(el);el.da
 motions.set(el,timer);
 }
 
-return {id,limit,value,is,format,label,numberName,serialBadge,serialFor,offer,settle,art,picture,replay,stopMotion,owned};
+return {id,limit,value,is,format,label,numberName,serialBadge,serialFor,offer,settle,art,picture,replay,stopMotion,owned,forDisplay};
 })();
 const CourtAdornment=(()=>{
 const queen='dusk_tide_echo',corn='corn_charm',id='court_dusk_echo_proof',name='暮潮回响';

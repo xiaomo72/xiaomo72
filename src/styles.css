@@ -1590,6 +1590,30 @@ body.compact-landscape .dose-strip button {min-height:31px;}
 }
 .gallery-dialog{margin:auto;max-height:88dvh;color:var(--ink)}
 .gallery-dialog::backdrop{background:#071f3dbf}
+#galleryOwner{overflow-wrap:anywhere}
+.gallery-dialog .section-h .btn{flex:none}
+.gallery-crown{
+  display:grid;grid-template-columns:clamp(78px,25vw,116px) 1fr auto;align-items:center;
+  gap:clamp(6px,2.5vw,18px);width:100%;margin:0 0 10px;padding:3px clamp(12px,4vw,28px) 3px 4px;
+  border:1px solid #dfb273;border-radius:16px;cursor:zoom-in;color:#ffefc7;text-align:left;
+  background:radial-gradient(ellipse 32% 108% at 16% 45%,#bf6581a6,transparent),
+    radial-gradient(ellipse at 92% 120%,#225d70,transparent 56%),linear-gradient(115deg,#431d43,#202248 52%,#102e47);
+  box-shadow:inset 0 0 0 3px #221c3a,inset 0 0 0 4px #e9bb744d,0 2px 5px #04182b22;
+}
+.gallery-crown:focus-visible{outline:3px solid #17c6ca;outline-offset:2px}
+.gallery-crown:active{transform:scale(.99)}
+.gallery-crown .qc-edition{width:100%;box-shadow:none;filter:drop-shadow(0 3px 4px #160c26a8)}
+.gallery-crown .crown-copy{display:grid;justify-items:start;gap:3px;padding:8px 0;line-height:1.28}
+.crown-copy small{font-size:11px;letter-spacing:.2em;font-weight:800;color:#ffc792}
+.crown-copy b{font-size:clamp(18px,5vw,24px);letter-spacing:.05em;font-weight:900}
+.crown-copy span{font-size:11px;color:#d4e7f5}
+.crown-serial{
+  display:grid;justify-items:center;align-content:center;gap:2px;min-width:clamp(50px,15vw,72px);padding:8px 2px;
+  border:1px solid #edbd7b;border-radius:50% 50% 10px 10px / 18px 18px 10px 10px;
+  background:linear-gradient(#8f3545,#551f38);color:#ffe2a1;font-size:11px;font-weight:700;
+  box-shadow:inset 0 0 0 2px #582136,inset 0 0 0 3px #ebbe7959;
+}
+.crown-serial b{font:700 clamp(23px,7vw,32px)/1.05 Georgia,serif;color:#fff0c4;font-variant-numeric:tabular-nums}
 .ocean-panel{background:radial-gradient(ellipse at 100% 0,#0e929e,transparent 68%),linear-gradient(130deg,#0a2148,#0c4665);border-radius:17px;color:#dcfbff;font-size:12px;line-height:1.6;padding:14px;margin-bottom:12px;overflow-wrap:anywhere}
 .ocean-panel h2{font-size:20px;margin:3px 0;color:white}
 .ocean-panel small{letter-spacing:2px;color:#a9fcf0;font-weight:900}

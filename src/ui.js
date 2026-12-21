@@ -1264,8 +1264,10 @@ if((id!=='songfish'&&id!=='corn_cob'&&id!==QueenEdition.id&&!artCells.has(id)) |
     const dlg=$('artDialog');
     dlg.dataset.rarity=rar;
 QueenEdition.stopMotion(dlg);
-const actual=QueenEdition.is(def)?QueenEdition.owned():null;
-const displayed=actual||def;
+    // A visitor may own a different serial. Keep this preview tied to the
+    // selected exhibit, without changing the visitor's own court profile.
+    const displayed=QueenEdition.is(def)
+      ? (QueenEdition.forDisplay(edition)||QueenEdition.owned()||def) : def;
     $('artImage').innerHTML=MuseumFX.art(lootPicture(displayed,'large'),id);
     const replay=$('artReplay'),fx=MuseumFX.names[id];
     replay.hidden=!fx;replay.textContent=fx?'重看 · '+fx:'';
@@ -2318,10 +2320,21 @@ Net.sendHello(true);SFX.pickup();renderLobby();if($('adornmentDialog')?.open){re
       }).join('')}</div>`;
   }
 
+  function publicMemorial(edition) {
+    const item=QueenEdition.forDisplay(edition);
+    if(!item)return '';
+    const serial=QueenEdition.serialFor(item);
+    return `<button type="button" class="gallery-crown" aria-label="放大查看${QueenEdition.numberName(item)}"
+        onclick="App.inspectArt('${item.id}',${item.value},${item.edition})">
+      ${lootPicture(item,'museum')}
+      <span class="crown-copy"><small>珊瑚王廷</small><b>${item.name}</b><span>全服限量 ${QueenEdition.limit} 件</span></span>
+      <span class="crown-serial">编号 <b>${serial}</b></span>
+    </button>`;
+  }
   function displaySlots(items,mine) {
     return `<div class="display-grid">${Array.from({length:Math.min(16,Math.max(6,items?.length||0))},(_,i)=>{
       const it=items[i],def=it && LOOT_BY_ID[it.id];
-      if(!def) return '<div class="display-case empty">◇<small>空展位</small></div>';
+      if(!def||QueenEdition.is(it)) return '<div class="display-case empty">◇<small>空展位</small></div>';
       const rar=itemRarity(def), r=lootStyle(def);
       return `<div class="display-case ${rar}${def.relic?' relic':''}">
         <span class="loot-badge ${rar}" style="background:${r.color};font-size:9.5px;padding:1.5px 6px;">${r.name}</span>
@@ -2358,11 +2371,12 @@ Net.sendHello(true);SFX.pickup();renderLobby();if($('adornmentDialog')?.open){re
     $('galleryOwner').textContent='公开收藏柜';
     $('galleryBody').textContent='正在参观…';
     if(!dialog.open) dialog.showModal();
+    dialog.scrollTop=0;
     try {
       const profile=await Cloud.gallery(user);
       if(seq!==galleryRequest) return;
       $('galleryOwner').textContent=profile.nickname+' 的展柜';
-      $('galleryBody').innerHTML=displaySlots(profile.slots||profile.items,false);
+      $('galleryBody').innerHTML=publicMemorial(profile.queenEdition)+displaySlots(profile.slots||profile.items,false);
     } catch {
       if(seq===galleryRequest) $('galleryBody').textContent='暂时无法打开这个展柜，请稍后重试。';
     }

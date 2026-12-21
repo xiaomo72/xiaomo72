@@ -846,11 +846,26 @@ function normalizeRoomSave(incoming,prior){
     });
   }else delete incoming.roomLayout;
 }
+async function galleryOwner(db,user){
+  try{
+    // Only a numbered memorial is public. The award ledger owns the serial,
+    // independently of the player's editable stash and room layout.
+    return await db.prepare(
+      'SELECT p.username,p.save_json,a.edition FROM players p '+
+      'LEFT JOIN court_awards_v1 a ON a.username=p.username WHERE p.username=?'
+    ).bind(user).first();
+  }catch(error){
+    // Court creates its own tables on first use, including on new installations.
+    if(!/no such table:\s*(?:main\.)?court_awards_v1\b/i.test(error.message))throw error;
+    return db.prepare('SELECT username,save_json FROM players WHERE username=?').bind(user).first();
+  }
+}
 function publicCollectionItems(s){
   const limit=ROOM_BASE+roomLedger(s).length;
   const stash=Array.isArray(s?.stash)?s.stash:[];
   const items=new Map();
   for(const it of stash){
+    if(it?.id==='tide_queen_memento')continue;
     if(it?.exhibited===true&&typeof it.id==='string'&&typeof it.uid==='string'&&!items.has(it.uid)&&items.size<limit)items.set(it.uid,it);
   }
   const layout=Array.isArray(s?.roomLayout)?s.roomLayout:[];
@@ -1748,15 +1763,20 @@ export default {
         return jsonRes(data);
       }
 
-      // 只公开仓库中明确上架的实物，不公开仓库其余内容和图鉴。
+      // 普通展位仅公开已上架的实物。王廷专柜单独展示已登记的编号。
       if (request.method==='GET' && path==='/api/gallery') {
         const user=normalizeUsername(url.searchParams.get('user'));
         if (!user) return jsonRes({ok:false,error:'无效藏家'},400);
-        const row=await env.DB.prepare('SELECT username, save_json FROM players WHERE username=?').bind(user).first();
+        const row=await galleryOwner(env.DB,user);
         if (!row) return jsonRes({ok:false,error:'未找到藏家'},404);
         const s=JSON.parse(row.save_json);
         const items=publicCollectionItems(s);
-        return jsonRes({ok:true,nickname:displayNickname(s.nickname,row.username),items:items.filter(Boolean),...(items.length>6||Array.isArray(s.roomLayout)?{slots:items}:{})});
+        const profile={ok:true,nickname:displayNickname(s.nickname,row.username),items:items.filter(Boolean)};
+        if(items.length>6||Array.isArray(s.roomLayout))profile.slots=items;
+        if(Number.isInteger(row.edition)&&row.edition>=1&&row.edition<=10)profile.queenEdition=row.edition;
+        const response=jsonRes(profile);
+        response.headers.set('Cache-Control','no-store');
+        return response;
       }
       if (path==='/api/arrivals') {
         const now=Date.now();

@@ -8,3 +8,11 @@
   Cache-Control: no-cache, no-store, must-revalidate
 /idle/index.html
   Cache-Control: no-cache, no-store, must-revalidate
+/survival/
+  Cache-Control: no-cache, must-revalidate
+  X-Content-Type-Options: nosniff
+/survival/index.html
+  Cache-Control: no-cache, must-revalidate
+  X-Content-Type-Options: nosniff
+/survival/media/*
+  Cache-Control: public, max-age=604800

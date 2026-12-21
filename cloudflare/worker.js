@@ -905,7 +905,7 @@ const guardActive=env=>env.GAME_GUARD==='true';
 const blocked=()=>jsonRes({ok:false,error:'账号云端写入已冻结，请联系管理员。'},423);
 const hiddenScope="NOT EXISTS (SELECT 1 FROM guard_state g WHERE g.username=players.username AND (g.hidden=1 OR g.frozen=1 OR g.review=1))";
 function scope(env){
-  const conditions=["players.username NOT IN ('222','xiao')"];
+  const conditions=["players.username NOT IN ('222','xiao','xiao无版本')"];
   if(env.SELF_GRANTS_SCHEMA_READY==='true')conditions.push('NOT EXISTS (SELECT 1 FROM self_grant_log a WHERE a.username = players.username)');
   if(guardActive(env))conditions.push(hiddenScope);
   return conditions.length?'WHERE '+conditions.join(' AND '):'';
@@ -1651,7 +1651,7 @@ export default {
         const cached = cacheable && chaotaBoardCache.get(cacheKey);
         if (cached && cached.expires > now) return jsonRes(cached.data);
 
-        const guardCond = "AND cs.username NOT IN ('222','xiao')" + (guarded
+        const guardCond = "AND cs.username NOT IN ('222','xiao','xiao无版本')" + (guarded
           ? ' AND NOT EXISTS (SELECT 1 FROM guard_state gs WHERE gs.username = cs.username AND (gs.hidden = 1 OR gs.frozen = 1 OR gs.review = 1))'
           : '');
         const whereSql = by === 'daily'

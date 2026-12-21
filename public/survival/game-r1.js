@@ -2707,6 +2707,45 @@ function baseTide(x,y){
  if(x>=OUTER_EDGE)return outerWaterAt(x,y)?OUTER_CURRENT:null;
  return x>=EAST_EDGE?(basinAt(x,y)?SOUTH_CURRENT:null):channelAt(y)||null
 }
+
+// Rail collision uses the actor's footprint, not only its ground point. Dry dock
+// footings are solid on both levels; a swimming actor can pass under a wet span,
+// but an actor already standing on the top level must use a real ramp to leave.
+function railHullClear(x,y,X,Y,r,canSwimUnder=false){
+ if(areaScene||!bridgeWalls.length)return true;
+ const minX=Math.min(x,X)-r,maxX=Math.max(x,X)+r,minY=Math.min(y,Y)-r,maxY=Math.max(y,Y)+r;
+ const sq=r*r-1e-7,dx=X-x,dy=Y-y;
+ for(const z of bridgeWalls){
+  const v=z.ax===0;
+  if(v?(z.line<minX||z.line>maxX||z.hi<minY||z.low>maxY):(z.line<minY||z.line>maxY||z.hi<minX||z.low>maxX))continue;
+  // Use rail-local coordinates: a is perpendicular and b parallel to the rail.
+  const a=(v?x:y)-z.line,b=v?y:x,A=(v?X:Y)-z.line,B=v?Y:X,da=A-a,db=B-b;
+  const over=t=>t<z.low?z.low-t:t>z.hi?t-z.hi:0;
+  const d1=a*a+over(b)**2,d2=A*A+over(B)**2;
+  let closest=Math.min(d1,d2),near=d2<=d1?B:b;
+  const cross=da!==0&&(a<0)!==(A<0),u=cross?b-a*db/da:0,cut=cross&&u>=z.low-.0001&&u<=z.hi+.0001;
+  if(cut){closest=0;near=u}
+  if(!cut&&dx*dx+dy*dy>.000001){
+   const ll=da*da+db*db;
+   for(const end of [z.low,z.hi]){
+    const f=Math.max(0,Math.min(1,(-a*da+(end-b)*db)/ll)),d=(a+f*da)**2+(b+f*db-end)**2;
+    if(d<closest){closest=d;near=end}
+   }
+  }
+  if(!cut&&closest>=sq)continue;
+  if(canSwimUnder){
+   const at=Math.max(z.low,Math.min(z.hi,near)),wet=v?baseTide(z.line-.6,at)&&baseTide(z.line+.6,at):baseTide(at,z.line-.6)&&baseTide(at,z.line+.6);
+   if(wet)continue;
+  }
+  if(dx===0&&dy===0)return false;
+  if(cut||d1>=sq||closest<d1-1e-6||d2<d1-1e-6)return false;
+  // If a previous placement/impulse left a hull touching the rail, let it move
+  // parallel to it or away instead of permanently pinning it.
+ }
+ return true;
+}
+function swimmerSight(a,b,r){return sight(a,b,r)&&railHullClear(a.x,a.y,b.x,b.y,r,!contactDeck(a))}
+
 function underwaterDepth(x,y){
  if(x>=OUTER_EDGE)return outerDeepAt(x,y);
  if(x>=EAST_EDGE)return EAST_DEPTH.some(([l,t,r,b])=>x>=l&&x<r&&y>=t&&y<b);
@@ -2766,7 +2805,7 @@ function rampNav(board,r){
    const out=pt(-5),to=pt(Math.min(19,v.run+4));
    if(bridgeAt(out.x,out.y)===board||bridgeAt(to.x,to.y)!==board||
       isBlock(out.x,out.y,r+.1)||isBlock(to.x,to.y,r+.1)||
-      !sight(out,to,r+.1)||!bridgeOnPath(out.x,out.y,to.x,to.y))continue;
+      !sight(out,to,r+.1)||!railHullClear(out.x,out.y,to.x,to.y,r+.1,false))continue;
    paths.push({out,to})
   }
  }
@@ -2791,7 +2830,7 @@ function rampGrid(nav,r){
    const i=ox+dx+(oy+dy)*COL;
    if(!mask[i]||score[i]>=0)continue;
    const spot=rampPoint(i);
-   if(!sight(spot,out,r+.1))continue;
+   if(!sight(spot,out,r+.1)||!railHullClear(spot.x,spot.y,out.x,out.y,r+.1,true))continue;
    queue[end++]=i;score[i]=0;which[i]=k;
   }
  }
@@ -2807,7 +2846,7 @@ function rampGrid(nav,r){
 function headForRamp(m,playerDeck,target){
  if(!playerDeck||contactDeck(m)===playerDeck){m.bridgeLeg=null;return null}
  if(!m.bridgeLeg||m.bridgeLeg.board!==playerDeck)m.bridgeLeg={board:playerDeck,path:null,inside:false};
- const leg=m.bridgeLeg,nav=rampNav(playerDeck,m.r),paths=nav.paths,clear=pt=>sight(m,pt,m.r+.05);
+ const leg=m.bridgeLeg,nav=rampNav(playerDeck,m.r),paths=nav.paths,clear=pt=>swimmerSight(m,pt,m.r+.05);
  let path=leg.path;
  if(path&&leg.inside){
   const v=norm(path.to.x-m.x,path.to.y-m.y);v.maxStep=dist(m,path.to);
@@ -6833,22 +6872,22 @@ function domainActorWalk(o,x,y,r,swims){
 }
 const patrolActorInside=(y,r)=>y+r<=DOMAIN_LIP;
 function patrolSpawnBlocked(x,y,r,swims=false){
- return !patrolActorInside(y,r)||isBlock(x,y,r)||!swims&&depthHit(x,y,r)
+ return !patrolActorInside(y,r)||isBlock(x,y,r)||!swims&&depthHit(x,y,r)||!railHullClear(x,y,x,y,r,swims)
 }
-function groundBlocked(x,y,r=5){return isBlock(x,y,r)||depthHit(x,y,r)}
+function groundBlocked(x,y,r=5){return isBlock(x,y,r)||depthHit(x,y,r)||!railHullClear(x,y,x,y,r,false)}
 function walk(o,dx,dy,r=5,swims=false){
  const n=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/3.5));
  let waterHit=false,railHit=false;dx/=n;dy/=n;
  for(let i=0;i<n;i++){
   if(dx&&domainActorWalk(o,o.x+dx,o.y,r,swims)&&!isBlock(o.x+dx,o.y,r)){
    const X=o.x+dx;
-   if(!swims&&!bridgeOnPath(o.x,o.y,X,o.y))railHit=true;
+   if(!railHullClear(o.x,o.y,X,o.y,r,swims&&!contactDeck(o)))railHit=true;
    else if(!swims&&depthHit(X,o.y,r))waterHit=true;
    else {if(swims)swimDeckTransition(o,o.x,o.y,X,o.y);o.x=X}
   }
   if(dy&&domainActorWalk(o,o.x,o.y+dy,r,swims)&&!isBlock(o.x,o.y+dy,r)){
    const Y=o.y+dy;
-   if(!swims&&!bridgeOnPath(o.x,o.y,o.x,Y))railHit=true;
+   if(!railHullClear(o.x,o.y,o.x,Y,r,swims&&!contactDeck(o)))railHit=true;
    else if(!swims&&depthHit(o.x,Y,r))waterHit=true;
    else {if(swims)swimDeckTransition(o,o.x,o.y,o.x,Y);o.y=Y}
   }
@@ -6858,7 +6897,7 @@ function walk(o,dx,dy,r=5,swims=false){
 // Solid cover remains solid for every actor. Deep-water barriers apply to the player
 // and spawn validation, not to a live creature moving, lunging or being pushed.
 const swim=(m,dx,dy,r=m.r)=>walk(m,dx,dy,r,true);
-const walkSight=(a,b,r)=>sight(a,b,r)&&clearDepthLine(a,b,r)&&bridgeOnPath(a.x,a.y,b.x,b.y);
+const walkSight=(a,b,r)=>sight(a,b,r)&&clearDepthLine(a,b,r)&&railHullClear(a.x,a.y,b.x,b.y,r,false);
 // Occupancy grids are static. Rebuild distances only if the goal crosses a cell.
 const COL=MW/10,ROW=MH/10,flows=new Map();
 // Include the whole sprite, not just its ground point, when ruling out a visible spawn.
@@ -7235,7 +7274,7 @@ function flowBuild(goal,patrol=false){
    const mask=new Uint8Array(COL*ROW);
    for(let i=0;i<mask.length;i++){
     const x=i%COL*10+5,y=Math.floor(i/COL)*10+5,r=rad+.6;
-    mask[i]=patrol?!patrolSpawnBlocked(x,y,r,true):!isBlock(x,y,r)
+    mask[i]=patrol?!patrolSpawnBlocked(x,y,r,true):!isBlock(x,y,r)&&railHullClear(x,y,x,y,r,true)
    }
    record={mask,steps:new Int16Array(mask.length),q:new Int32Array(mask.length),target:-1};flows.set(key,record)
   }
@@ -7281,14 +7320,14 @@ function patrolGoal(goal,r){
 function toward(m,g){
  const patrol=domainEnabled()&&!m.domain,at=patrol?patrolGoal(g,m.r):g;
  const grid=flows.get(patrol?'patrol'+m.r:m.r)?.steps;
- if(!grid||sight(m,at,m.r))return norm(at.x-m.x,at.y-m.y);
+ if(!grid||swimmerSight(m,at,m.r))return norm(at.x-m.x,at.y-m.y);
  const x=m.x/10|0,y=m.y/10|0;let best=1e8,goal;
  for(let u=-2;u<=2;u++)for(let v=-2;v<=2;v++){
   if(!u&&!v&&Math.hypot(m.x-x*10-5,m.y-y*10-5)<.18)continue;
   const index=(y+v)*COL+x+u,d=grid[index];
   if(d<0||d==null)continue;
   const end={x:(x+u)*10+5,y:(y+v)*10+5},cost=d+dist(m,end)*.026+dist(at,end)*.003;
-  if(cost<best&&sight(m,end,m.r)){goal=end;best=cost}
+  if(cost<best&&swimmerSight(m,end,m.r)){goal=end;best=cost}
  }
  if(!goal)return norm(at.x-m.x,at.y-m.y);
  const n=norm(goal.x-m.x,goal.y-m.y);n.maxStep=dist(m,goal);return n

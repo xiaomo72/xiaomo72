@@ -4,3 +4,7 @@
   Cache-Control: no-cache, no-store, must-revalidate
 /chaota/assets/*
   Cache-Control: public, max-age=604800
+/idle/
+  Cache-Control: no-cache, no-store, must-revalidate
+/idle/index.html
+  Cache-Control: no-cache, no-store, must-revalidate

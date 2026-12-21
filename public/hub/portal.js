@@ -10,7 +10,7 @@
  let discordStatusSequence=0, discordEnabled=false, currentProfile=null;
 
  const plainVisit=!location.search && (!location.hash||location.hash==='#games');
- const fromGame=plainVisit && (location.hash==='#games'||[location.origin+'/',location.origin+'/fighter/',location.origin+'/chaota/'].includes(document.referrer.split('?')[0]));
+ const fromGame=plainVisit && (location.hash==='#games'||[location.origin+'/',location.origin+'/fighter/',location.origin+'/chaota/',location.origin+'/idle/'].includes(document.referrer.split('?')[0]));
 
  function remember(name){
   try{if(name)sessionStorage.setItem(hallKey,name);else sessionStorage.removeItem(hallKey);}catch{}

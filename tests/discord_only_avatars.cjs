@@ -142,6 +142,11 @@ async function req(p, { method = 'POST', body = {}, token = '', origin = site } 
   // 4. Profile endpoint forces Discord avatar and rejects preset switch
   const prof1 = await req('/api/discord/profile', { body: {}, token: fin1.body.token });
   assert.equal(prof1.status, 200);
+  assert.equal(prof1.body.linked, true);
+  assert.equal(prof1.body.username, fin1.body.username);
+  assert.equal(prof1.body.saveUpdatedAt, fin1.body.updatedAt);
+  assert.ok(!('saveData' in prof1.body || 'token' in prof1.body));
+  assert.equal((await req('/api/discord/profile', {token:'f'.repeat(48)})).status, 401);
   assert.equal(prof1.body.avatar, 'discord');
   assert.equal(prof1.body.forced, true);
   assert.equal(prof1.body.discordName, '深海小莫');

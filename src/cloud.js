@@ -206,7 +206,7 @@ const Cloud = (() => {
         }
         return {ok:true,mode:'login',username:res.username,created:!!res.created,migrated:!!res.migrated,discord:res.discord||null};
       }
-      if(action==='profile'&&res.ok){
+      if(action==='profile'&&res.ok&&res.username===id.username&&res.linked===true){
         saveDiscordProfileCache(res,cfg.username);
       }
       return res;
@@ -217,8 +217,8 @@ const Cloud = (() => {
   async function refreshDiscordProfile() {
     if (!cfg.token || !cfg.username || cfg.apiUrl !== DEFAULT_API_URL) return getDiscordProfile();
     try {
-      const res = await discord('profile', {});
-      return saveDiscordProfileCache(res, cfg.username) || getDiscordProfile();
+      await discord('profile', {});
+      return getDiscordProfile();
     } catch {
       return getDiscordProfile();
     }

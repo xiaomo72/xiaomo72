@@ -1139,7 +1139,7 @@ async function discordRoute(request,env,path){
   const db=env.DB, now=Date.now(), token=(request.headers.get('Authorization')||'').match(/^Bearer ([a-f0-9]{48})$/)?.[1]||'';
   const ownerDiscordId=/^[0-9]{17,20}$/.test(env.OWNER_DISCORD_ID||'')?env.OWNER_DISCORD_ID:'';
   const deny=async(p,discordId='')=>!p||(p.username===OWNER&&discordId!==ownerDiscordId)||(guardActive(env)&&await frozen(db,p.username));
-  const player=()=>token?db.prepare('SELECT username,pass_salt,pass_hash FROM players WHERE token=?').bind(token).first():null;
+  const player=()=>token?db.prepare('SELECT username,pass_salt,pass_hash,updated_at FROM players WHERE token=?').bind(token).first():null;
   const validName=name=>typeof name==='string'&&/^[\u4e00-\u9fa5a-zA-Z0-9_-]{2,16}$/.test(name)&&name!==OWNER;
   const discordOnly=env.ALLOW_PASSWORD_AUTH!=='true';
   await ensureDiscordProfileSchema(db);
@@ -1184,7 +1184,8 @@ async function discordRoute(request,env,path){
       if(!p||(guardActive(env)&&await frozen(db,p.username)))return fail('请先使用 Discord 登录。',401);
       if(body.avatar!==undefined&&body.avatar!=='discord')return fail('已锁定使用 Discord 头像，无法切换其他头像。',400);
       const link=await avatarLinkFor(p.username);
-      return answer(profilePayload(p.username,link));
+      if(p.username===OWNER&&(!ownerDiscordId||link?.discord_id!==ownerDiscordId))return fail('请重新确认 Discord 账号。',403);
+      return answer({...profilePayload(p.username,link),saveUpdatedAt:p.updated_at});
     }
     if(path==='/api/discord/status'){
       if(!token){

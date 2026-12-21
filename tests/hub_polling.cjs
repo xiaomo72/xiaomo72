@@ -15,17 +15,17 @@ const {chromium}=require('playwright');
    }
    if(url.hostname!=='127.0.0.1')return route.abort();
    if(redirect&&url.pathname==='/hub/'){
-     const body=fs.readFileSync(path.join(__dirname,'../public/hub/index.html'),'utf8').replace('/hub/account-bridge.html','/hub/account-bridge');
+     const body=fs.readFileSync(path.join(__dirname,'../public/hub/index.html'),'utf8').replace('/hub/session-bridge.html','/hub/session-bridge');
      return route.fulfill({contentType:'text/html',body});
    }
-   if(url.pathname==='/hub/account-bridge')url.pathname+='.html';
+   if(url.pathname==='/hub/session-bridge')url.pathname+='.html';
    const file=path.join(__dirname,'../public',url.pathname+(url.pathname.endsWith('/')?'index.html':''));
    return fs.existsSync(file)?route.fulfill({path:file}):route.abort()
  });
  await p.goto('http://127.0.0.1:8100'+entry);
  if(entry==='/hub/'){
    await p.waitForFunction(()=>document.querySelector('#discord-login:enabled'),null,{timeout:6000});
-   assert(p.frames().some(f=>f.url().endsWith(redirect?'/hub/account-bridge':'/hub/account-bridge.html')));
+   assert(p.frames().some(f=>f.url().endsWith(redirect?'/hub/session-bridge':'/hub/session-bridge.html')));
    assert(await p.locator('#discord-migrate').isEnabled());
    assert(calls.includes('/api/discord/status'));
  }

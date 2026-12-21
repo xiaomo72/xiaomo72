@@ -14,4 +14,13 @@ module.exports=function(publicDir,officialHtml){
     .replace('<head>','<head><base href="/"><meta name="robots" content="noindex,nofollow"><style>body{visibility:hidden}</style>')
     .replace(hook,()=>'<script>'+script+'</script>'+hook);
   fs.writeFileSync(path.join(publicDir,'hub','account-bridge.html'),bridge);
+  // No game engine, art or save hydration on a normal visit to the hub.
+  // The full bridge still owns OAuth completion and explicit cloud adoption.
+  const sessionScripts=['cloud.js','presence.js'].map(name=>
+    fs.readFileSync(path.join(__dirname,'../../src',name),'utf8')).concat(script).join('\n');
+  if(/<\/script/i.test(sessionScripts))throw Error('Unexpected script tag in hub session bundle');
+  const session='<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex,nofollow">'+
+    '<meta name="referrer" content="no-referrer"><title>鲸渊账号</title>'+
+    '<script>(()=>{\n'+sessionScripts+'\n})();</script>';
+  fs.writeFileSync(path.join(publicDir,'hub','session-bridge.html'),session);
 };

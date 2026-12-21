@@ -86,6 +86,7 @@
     try { global.dispatchEvent(new CustomEvent('whale:dc-profile', { detail: null })); } catch {}
   }
 
+  const sameSession = (a,b) => a.username===b.username && a.token===b.token && a.apiUrl===b.apiUrl;
   let inflight = null;
   async function refresh() {
     const s = getSession();
@@ -93,8 +94,10 @@
       clear();
       return null;
     }
-    if (inflight) return inflight;
-    inflight = (async () => {
+    if (s.apiUrl!==DEFAULT_API) return getCached();
+    if (inflight && sameSession(s,inflight.session)) return inflight.request;
+    const pending = inflight = { session:s };
+    pending.request = (async () => {
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 8000);
       try {
@@ -108,16 +111,17 @@
           signal: ctrl.signal,
         });
         const data = await res.json().catch(() => null);
-        if (!res.ok || !data || data.ok === false) return getCached();
-        return save({ ...data, username: data.username || s.username, updatedAt: Date.now() });
+        if (!res.ok || data?.ok!==true || data.linked!==true || data.username!==s.username ||
+            !sameSession(s,getSession())) return getCached();
+        return save({ ...data, updatedAt: Date.now() });
       } catch {
         return getCached();
       } finally {
         clearTimeout(timer);
-        inflight = null;
+        if (inflight===pending) inflight = null;
       }
     })();
-    return inflight;
+    return pending.request;
   }
 
   function displayName(profile) {
@@ -166,6 +170,8 @@
   }
 
   function autoBindBadges() {
+    // The portal checks the session via its same-origin bridge (connect-src 'none').
+    if (document.getElementById('legacy-auth')) return;
     const syncAll = (profile) => {
       const p = profile === undefined ? getCached() : profile;
       document.querySelectorAll('[data-whale-dc-badge]').forEach(el => applyBadge(el, p));
@@ -177,15 +183,17 @@
       }
     };
     syncAll();
-    if (getSession().loggedIn) {
-      refresh().then(syncAll).catch(() => {});
-    }
+    let session = getSession();
+    if (session.loggedIn) refresh().catch(() => {});
     global.addEventListener('whale:dc-profile', (e) => syncAll(e.detail));
     global.addEventListener('storage', (e) => {
-      if (e.key === CFG_KEY || e.key === PROFILE_KEY) {
-        syncAll();
-        if (getSession().loggedIn) refresh().then(syncAll).catch(() => {});
-      }
+      if (e.key!==null && e.key!==CFG_KEY && e.key!==PROFILE_KEY) return;
+      syncAll();
+      // Another tab just refreshed the avatar. Never echo that write back to it.
+      if (e.key===PROFILE_KEY) return;
+      const next=getSession(), changed=!sameSession(session,next);
+      session=next;
+      if (changed && session.loggedIn) refresh().catch(() => {});
     });
   }
 

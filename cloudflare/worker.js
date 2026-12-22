@@ -1028,6 +1028,13 @@ async function ensureDiscordProfileSchema(db) {
   if (discordProfileSchemaReady) return;
   try {
     await db.prepare(
+      `CREATE TABLE IF NOT EXISTS discord_legacy_profile (
+        discord_id TEXT PRIMARY KEY NOT NULL REFERENCES discord_identity_link(discord_id) ON DELETE CASCADE,
+        username TEXT NOT NULL UNIQUE REFERENCES players(username) ON DELETE CASCADE,
+        linked_at INTEGER NOT NULL
+      )`
+    ).run();
+    await db.prepare(
       `CREATE TABLE IF NOT EXISTS hub_discord_avatar (
         username TEXT PRIMARY KEY NOT NULL REFERENCES discord_identity_link(username) ON DELETE CASCADE,
         avatar_hash TEXT,
@@ -1051,6 +1058,13 @@ async function ensureDiscordProfileSchema(db) {
     discordProfileSchemaReady = true;
   } catch {}
 }
+// A recovered player shares the primary Discord avatar, never the primary save.
+const discordProfiles=`(
+  SELECT username,discord_id,username AS primary_name FROM discord_identity_link
+  UNION ALL
+  SELECT l.username,l.discord_id,p.username FROM discord_legacy_profile l
+  JOIN discord_identity_link p ON p.discord_id=l.discord_id
+)`;
 async function attachDiscordProfiles(db, rows) {
   if (!Array.isArray(rows) || rows.length === 0) return;
   const names = [...new Set(rows.map(r => r && r.username).filter(Boolean))];
@@ -1061,8 +1075,8 @@ async function attachDiscordProfiles(db, rows) {
     try {
       res = await db.prepare(
         `SELECT i.username, i.discord_id, a.avatar_hash, a.discord_username, a.discord_global_name
-         FROM discord_identity_link i
-         LEFT JOIN hub_discord_avatar a ON a.username = i.username
+         FROM ${discordProfiles} i
+         LEFT JOIN hub_discord_avatar a ON a.username = i.primary_name
          WHERE i.username IN (${placeholders})`
       ).bind(...names).all();
     } catch {
@@ -1159,11 +1173,20 @@ async function discordRoute(request,env,path){
   const discordOnly=env.ALLOW_PASSWORD_AUTH!=='true';
   await ensureDiscordProfileSchema(db);
   const avatarLinkFor=username=>db.prepare(
-    `SELECT i.discord_id, a.avatar_hash, a.follow_discord, a.discord_username, a.discord_global_name
-     FROM discord_identity_link i
-     LEFT JOIN hub_discord_avatar a ON a.username=i.username
+    `SELECT i.discord_id, i.primary_name,
+       CASE WHEN i.username=i.primary_name THEN l.username ELSE i.primary_name END AS other_profile,
+       a.avatar_hash, a.follow_discord, a.discord_username, a.discord_global_name
+     FROM ${discordProfiles} i
+     LEFT JOIN discord_legacy_profile l ON l.discord_id=i.discord_id
+     LEFT JOIN hub_discord_avatar a ON a.username=i.primary_name
      WHERE i.username=?`
   ).bind(username).first();
+  const allowedPair=(p,link)=>!!link && p.username!==OWNER && link.primary_name!==OWNER &&
+    link.other_profile!==OWNER && link.discord_id!==ownerDiscordId;
+  const profileOptions=(p,link)=>({
+    canRecover:allowedPair(p,link)&&!link.other_profile,
+    otherProfile:allowedPair(p,link)?link.other_profile||'':'',
+  });
   const avatarUpsert=(username,avatarHash,dcUser,dcGlobal)=>db.prepare(
     `INSERT INTO hub_discord_avatar(username,avatar_hash,follow_discord,discord_username,discord_global_name,updated_at)
      VALUES (?,?,1,?,?,?)
@@ -1200,7 +1223,7 @@ async function discordRoute(request,env,path){
       if(body.avatar!==undefined&&body.avatar!=='discord')return fail('已锁定使用 Discord 头像，无法切换其他头像。',400);
       const link=await avatarLinkFor(p.username);
       if(p.username===OWNER&&(!ownerDiscordId||link?.discord_id!==ownerDiscordId))return fail('请重新确认 Discord 账号。',403);
-      return answer({...profilePayload(p.username,link),saveUpdatedAt:p.updated_at});
+      return answer({...profilePayload(p.username,link),...profileOptions(p,link),saveUpdatedAt:p.updated_at});
     }
     if(path==='/api/discord/status'){
       if(!token){
@@ -1222,21 +1245,31 @@ async function discordRoute(request,env,path){
     }
     if(path==='/api/discord/start'){
       const action=body.action;
-      if(!['login','register','migrate'].includes(action)||typeof body.challenge!=='string'||!/^[-_A-Za-z0-9]{43}$/.test(body.challenge))return fail('请求无效。');
-      if(token)return fail('请先退出当前账号。',409);
+      const signed=action==='recover'||action==='switch';
+      if((!signed&&!['login','register','migrate'].includes(action))||typeof body.challenge!=='string'||!/^[-_A-Za-z0-9]{43}$/.test(body.challenge))return fail('请求无效。');
+      if(!signed&&token)return fail('请先退出当前账号。',409);
       let username='';
       let intentAction='login';
-      if(action==='migrate'){
+      if(signed){
+        const actor=await player();
+        if(!actor)return fail('请先用原来的 Discord 登录新号。',401);
+        const link=await avatarLinkFor(actor.username);
+        if(!allowedPair(actor,link)||await deny(actor))return fail('当前档案暂不支持找回或切换。',403);
+        if(action==='switch'){
+          if(!link.other_profile)return fail('还没有可以切换的档案。',409);
+          username=link.other_profile;
+        }else if(link.other_profile)return fail('已找回过旧账号，请在账号中心切换档案。',409);
+      }
+      if(action==='migrate'||action==='recover'){
         const legacyName=normalizeUsername(body.username);
         const legacyPass=typeof body.password==='string'?body.password:'';
         if(!legacyName)return fail('请输入有效的旧账号名（2–16 位）。');
         if(legacyPass.length<4||legacyPass.length>32)return fail('请输入旧账号密码（4–32 位）。');
         const oldPlayer=await db.prepare('SELECT username,pass_salt,pass_hash FROM players WHERE username=?').bind(legacyName).first();
         if(!oldPlayer)return fail('未找到该旧账号，请检查账号名拼写。',404);
-        if(await deny(oldPlayer,ownerDiscordId))return fail('这个旧账号暂不支持迁入 Discord。',403);
+        if((signed&&oldPlayer.username===OWNER)||await deny(oldPlayer,ownerDiscordId))return fail('这个旧账号暂不支持迁入 Discord。',403);
         if(await hashPassword(legacyPass,oldPlayer.pass_salt)!==oldPlayer.pass_hash)return fail('旧账号密码不正确，请重试。',401);
-        const alreadyLinked=await db.prepare('SELECT discord_id FROM discord_identity_link WHERE username=?').bind(oldPlayer.username).first();
-        if(alreadyLinked)return fail('这个旧账号已经绑定过 Discord，请直接点击上方「用 Discord 登录」。',409);
+        if(await avatarLinkFor(oldPlayer.username))return fail('旧账号已绑定，请用原来的 Discord 登录，在账号中心查看或切换档案。',409);
         username=oldPlayer.username;
         intentAction='bind';
       }else if(action==='register'&&typeof body.username==='string'&&body.username.trim()){
@@ -1248,7 +1281,7 @@ async function discordRoute(request,env,path){
       await db.batch([
         db.prepare('DELETE FROM discord_oauth_intent WHERE expires_at<=?').bind(now),
         db.prepare('INSERT INTO discord_oauth_intent(state_hash,action,username,token_hash,challenge,expires_at) VALUES(?,?,?,?,?,?)')
-          .bind(await discordHash(state),intentAction,username,'',body.challenge,now+300000)
+          .bind(await discordHash(state),intentAction,username,signed?await discordHash(token):'',body.challenge,now+300000)
       ]);
       const u=new URL('https://discord.com/oauth2/authorize');
       u.search=new URLSearchParams({client_id:client,redirect_uri:redirect.href,response_type:'code',scope:'identify',prompt:'consent',state,code_challenge:body.challenge,code_challenge_method:'S256'});
@@ -1275,29 +1308,58 @@ async function discordRoute(request,env,path){
     const dcGlobal=cleanDiscordName(identity.global_name,32);
     const dcName=dcGlobal||dcUser||'';
     const dcAvatarUrl=buildDiscordAvatarUrl(identity.id,avatarHash,identity.discriminator);
-    if(intent.action==='bind'){
-      if(!intent.username)return fail('迁入信息无效，请重新发起旧账号迁入。',400);
-      const existingByDc=await db.prepare('SELECT username FROM discord_identity_link WHERE discord_id=?').bind(identity.id).first();
-      if(existingByDc&&existingByDc.username!==intent.username){
-        return fail('这个 Discord 已经绑定了其他鲸渊账号，无法再迁入该旧账号。',409);
+    // Only a one-use intent bound to the current session can access a second
+    // profile. Neither the target nor the action comes from the callback body.
+    if(token||intent.action==='bind'){
+      if(!intent.username)return fail('请重新发起授权。',400);
+      const binding=intent.action==='bind';
+      let actor,link;
+      if(token){
+        actor=await player();
+        if(!actor||await deny(actor))return fail('当前档案不可用，请重新登录。',403);
+        link=await avatarLinkFor(actor.username);
+        if(!allowedPair(actor,link)||link.discord_id!==identity.id||intent.username===OWNER)
+          return fail('请使用当前登录的同一个 Discord 授权。原档案已保留。',403);
+        if(binding?!!link.other_profile:link.other_profile!==intent.username)
+          return fail('档案关联已变化，请重新打开账号中心。',409);
+      }else{
+        const existing=await db.prepare('SELECT username FROM discord_identity_link WHERE discord_id=?').bind(identity.id).first();
+        if(existing&&existing.username!==intent.username)
+          return fail('这个 Discord 已有新号。请先用 Discord 登录，再点右上角的名字 → 找回旧账号。两份进度都能保留。',409);
       }
       const target=await db.prepare('SELECT username,token,save_json,updated_at FROM players WHERE username=?').bind(intent.username).first();
-      if(!target||await deny(target,identity.id))return fail('该旧账号不存在或暂不支持迁入。',403);
-      const made=await db.prepare('INSERT OR IGNORE INTO discord_identity_link(discord_id,username,linked_at) VALUES (?,?,?)')
-        .bind(identity.id,target.username,now).run();
-      if(!made.meta?.changes){
-        const curLink=await db.prepare('SELECT discord_id FROM discord_identity_link WHERE username=?').bind(target.username).first();
-        if(!curLink||curLink.discord_id!==identity.id){
-          return fail('这个旧账号或 Discord 已被其他账号绑定，原存档未改动。',409);
-        }
+      if(!target||await deny(target,identity.id))return fail('目标档案不存在或暂不可用。',403);
+      let saveData;try{saveData=JSON.parse(target.save_json);}catch{return fail('原云档目前不可读取，未替换本机进度。',503);}
+      // The client requires a complete snapshot. An invalid one must not
+      // consume the one recovery slot before it can be restored.
+      if(!/^[a-f0-9]{48}$/.test(target.token)||!Number.isSafeInteger(target.updated_at)||target.updated_at<=0||
+        !Number.isSafeInteger(saveData?.money)||saveData.money<0||!Array.isArray(saveData.stash)||
+        !Array.isArray(saveData.ownedSkins)||!Array.isArray(saveData.discovered)||!saveData.stats||
+        typeof saveData.stats!=='object'||Array.isArray(saveData.stats))
+        return fail('原云档不完整，未切换档案。请联系管理员。',503);
+      if(binding){
+        // The cross-table exclusion and the insert are one statement even if
+        // another Discord completed authorization while the user was away.
+        const made=token
+          ?await db.prepare(`INSERT OR IGNORE INTO discord_legacy_profile(discord_id,username,linked_at)
+             SELECT discord_id,?,? FROM discord_identity_link WHERE discord_id=? AND username=?
+             AND NOT EXISTS (SELECT 1 FROM discord_identity_link WHERE username=?)`)
+            .bind(target.username,now,identity.id,actor.username,target.username).run()
+          :await db.prepare(`INSERT OR IGNORE INTO discord_identity_link(discord_id,username,linked_at)
+             SELECT ?,?,? WHERE NOT EXISTS (SELECT 1 FROM discord_legacy_profile WHERE username=?)`)
+            .bind(identity.id,target.username,now,target.username).run();
+        if(!made.meta?.changes)return fail('旧账号或 Discord 已关联其他档案。请重新登录查看，原存档已保留。',409);
       }
+      const current=await avatarLinkFor(target.username);
+      if(current?.discord_id!==identity.id||(token&&current.other_profile!==actor.username))
+        return fail('档案关联已变化，请重新登录。',409);
       await db.batch([
-        avatarUpsert(target.username,avatarHash,dcUser,dcGlobal),
+        avatarUpsert(current.primary_name,avatarHash,dcUser,dcGlobal),
         db.prepare('UPDATE players SET last_seen_at=? WHERE username=?').bind(now,target.username),
       ]);
-      let saveData;try{saveData=JSON.parse(target.save_json);}catch{return fail('原云档目前不可读取，未替换本机进度。',503);}
       return answer({
-        ok:true,mode:'login',migrated:true,username:target.username,token:target.token,saveData,updatedAt:target.updated_at,created:false,
+        ok:true,mode:'login',migrated:binding,username:target.username,token:target.token,saveData,updatedAt:target.updated_at,created:false,
+        ...profileOptions(target,current),
         discord:{id:identity.id,name:dcName,username:dcUser,globalName:dcGlobal,avatarUrl:dcAvatarUrl},
       });
     }
@@ -1349,6 +1411,7 @@ async function discordRoute(request,env,path){
     let saveData;try{saveData=JSON.parse(row.save_json);}catch{return fail('原云档目前不可读取，未替换本机进度。',503);}
     return answer({
       ok:true,mode:'login',username:row.username,token:row.token,saveData,updatedAt:row.updated_at,created,
+      ...profileOptions(row,await avatarLinkFor(row.username)),
       discord:{id:identity.id,name:dcName,username:dcUser,globalName:dcGlobal,avatarUrl:dcAvatarUrl},
     });
   }catch{

@@ -369,10 +369,14 @@ const App = (() => {
       const hydrated=hydrateSave(res.saveData,save.hudLayout), incoming=JSON.stringify(hydrated);
       if(ask&&incoming!==original&&!isFreshLocalSave(save)){
         const mine=localSaveSummary(save),cloud=localSaveSummary(hydrated);
-        if(!confirm('本机：'+formatMoney(mine.totalWealth)+' · 撤离 '+mine.extracts+' 次 · 图鉴 '+mine.discovered+' 件\n'
+        const profileChange=res.otherProfile&&res.otherProfile===Cloud.getSession().username;
+        const title=profileChange?'从「'+res.otherProfile+'」切换至「'+res.username+'」？\n两份云档分别保留。\n\n':'';
+        if(!confirm(title+'本机：'+formatMoney(mine.totalWealth)+' · 撤离 '+mine.extracts+' 次 · 图鉴 '+mine.discovered+' 件\n'
           +'云端：'+formatMoney(cloud.totalWealth)+' · 撤离 '+cloud.extracts+' 次 · 图鉴 '+cloud.discovered+' 件\n\n'
           +'拉取会替换本页进度；会先保留本机备份，不会合并两份进度。继续吗？'))
-          throw Object.assign(Error('已取消拉取，两份进度均保留。'),{cancelled:true});
+          throw Object.assign(Error(profileChange&&res.migrated?'旧账号已找回，当前仍在原档案。可在账号中心切换。':'已取消拉取，两份进度均保留。'),{cancelled:true});
+        if(profileChange&&(Cloud.sessionChanged()||readLocalDisk()!==diskAtStart))
+          throw Error('另一页面更新了账号或进度，请刷新后再切换。');
       }
       if(backup&&incoming!==original){
         if(disk&&disk!==original&&disk!==incoming)stashRecovery(disk,'拉取前同浏览器存档');
@@ -4814,7 +4818,7 @@ fireBtn.addEventListener('touchcancel',up,{passive:false});
     cloudAuthBusy=true;
     try{
       clearTimeout(cloudSyncTimer);
-      const r=await Cloud.discord('finish',data,['login','register','migrate'].includes(data.action)?prepareCloudAdoption({ask:true,backup:true}):undefined);
+      const r=await Cloud.discord('finish',data,prepareCloudAdoption({ask:true,backup:true}));
       if(r.mode==='login'){
         skinViewHeroId=save.equipped.heroId||'whale';registerHeroId=skinViewHeroId;applyHudLayout();
         const dcName=r.discord?.name||'';

@@ -46,7 +46,18 @@ async function fighterRank(request,env) {
   try{
    const names=[...new Set(results.map(r=>r.username).filter(Boolean))];
    const ph=names.map(()=>'?').join(',');
-   const dcRes=await db.prepare(`SELECT i.username,i.discord_id,a.avatar_hash,a.discord_username,a.discord_global_name FROM discord_identity_link i LEFT JOIN hub_discord_avatar a ON a.username=i.username WHERE i.username IN (${ph})`).bind(...names).all();
+   const avatars=profiles=>db.prepare(`SELECT i.username,i.discord_id,a.avatar_hash,a.discord_username,a.discord_global_name
+     FROM (${profiles}) i LEFT JOIN hub_discord_avatar a ON a.username=i.primary_name
+     WHERE i.username IN (${ph})`).bind(...names).all();
+   const primary='SELECT username,discord_id,username AS primary_name FROM discord_identity_link';
+   let dcRes;
+   try{
+    dcRes=await avatars(primary+` UNION ALL SELECT l.username,l.discord_id,p.username FROM discord_legacy_profile l
+      JOIN discord_identity_link p ON p.discord_id=l.discord_id`);
+   }catch{
+    // The cloud service creates the recovery table at the next Discord request.
+    dcRes=await avatars(primary);
+   }
    for(const d of (dcRes.results||[])){
     const dcName=String(d.discord_global_name||d.discord_username||'').trim();
     const idOk=/^\d{17,20}$/.test(String(d.discord_id||''));

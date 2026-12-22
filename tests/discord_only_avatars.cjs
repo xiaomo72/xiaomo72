@@ -93,7 +93,9 @@ async function req(p, { method = 'POST', body = {}, token = '', origin = site } 
   return { status: r.status, body: await r.json() };
 }
 
-(async () => {
+// Reuse the local D1 database and mocked Discord exchange for browser tests.
+module.exports={sqlite, req, mockUsers, pendingCodes, site, env};
+if(require.main===module)(async () => {
   // 1. Password auth must be blocked in Discord-only mode
   const pwReg = await req('/api/auth', { body: { mode: 'register', username: 'pwuser', password: 'password123' } });
   assert.equal(pwReg.status, 403);

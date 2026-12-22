@@ -190,9 +190,20 @@ const Cloud = (() => {
       if(id.apiUrl!==DEFAULT_API_URL)throw Error('请使用鲸渊官方账号服务。');
       const res=await req('/api/discord/'+action,{method:'POST',body:data||{}});
       assertSame(id,false);
-      if(action==='finish'&&['login','register','migrate'].includes(data.action)){
-        if(id.username||res.mode!=='login'||!res.username||!/^[a-f0-9]{48}$/.test(res.token||'')||!validSnapshot(res))
+      if(action==='finish'){
+        const paired=data.action==='recover'||data.action==='switch';
+        const expected=paired
+          ?id.username&&res.otherProfile===id.username&&res.username!==id.username&&!res.created&&
+            res.migrated===(data.action==='recover')
+          :!id.username&&['login','register','migrate'].includes(data.action);
+        if(!expected||res.mode!=='login'||!res.username||!/^[a-f0-9]{48}$/.test(res.token||'')||!validSnapshot(res))
           throw Error('未收到完整原账号云档，未替换本机。');
+        // Older offline card saves may predate cloud metadata. Tag their
+        // original account before a profile change, without copying any data.
+        if(paired&&localStorage.getItem('whale.spire.story.02')&&!localStorage.getItem('whale.spire.story.02.owner')&&
+            !localStorage.getItem('whale.spire.cloud.v1')){
+          localStorage.setItem('whale.spire.story.02.owner',id.username);
+        }
         adopt(res);cfg.username=res.username;cfg.token=res.token;rememberRevision(res.updatedAt);conflict=false;lastError='';
         if(res.discord){
           saveDiscordProfileCache({
@@ -204,7 +215,8 @@ const Cloud = (() => {
             discordAvatarUrl:res.discord.avatarUrl,
           },res.username);
         }
-        return {ok:true,mode:'login',username:res.username,created:!!res.created,migrated:!!res.migrated,discord:res.discord||null};
+        return {ok:true,mode:'login',username:res.username,created:!!res.created,migrated:!!res.migrated,
+          canRecover:!!res.canRecover,otherProfile:res.otherProfile||'',discord:res.discord||null};
       }
       if(action==='profile'&&res.ok&&res.username===id.username&&res.linked===true){
         saveDiscordProfileCache(res,cfg.username);

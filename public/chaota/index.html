@@ -415,7 +415,27 @@ dialog .stack>.space:first-child{position:sticky;top:-18px;margin:-18px -18px 0;
 <script>window.addEventListener('error',function(e){var a=document.getElementById('app');if(a&&!a.querySelector('.screen'))a.innerHTML='<div style="padding:40px 20px;font-size:16px;line-height:1.7">游戏启动出错，请截图发回：<br>'+(e.message||'未知错误')+'</div>'})</script><dialog id="panel"></dialog><audio id="music" src="assets/bgm.mp3" preload="none" loop></audio>
 <script>
 
-const $=id=>document.getElementById(id),app=$('app'),panel=$('panel'),music=$('music'),key='whale.spire.story.02';
+const $=id=>document.getElementById(id),app=$('app'),panel=$('panel'),music=$('music');
+const CLOUD_DEFAULT_API='https://whale-cloud.2441736283bb.workers.dev';
+const saveUser=readCloudSession().username;
+let key='whale.spire.story.02';
+// Keep the existing on-device slot with its original player. Other profiles
+// get separate progress, revision metadata, backups and Web Locks.
+function localSlot(){
+ const ownerKey=key+'.owner';
+ try{
+  let owner=localStorage.getItem(ownerKey);
+  if(!owner){
+   owner=JSON.parse(localStorage.getItem('whale.spire.cloud.v1')||'null')?.username||saveUser;
+   if(owner)localStorage.setItem(ownerKey,owner);
+  }
+  if(!owner||owner===saveUser)return '';
+ }catch{}
+ return saveUser?':user:'+saveUser:':guest';
+}
+const slot=localSlot();
+key+=slot;
+const CLOUD_META_KEY='whale.spire.cloud.v1'+slot,CLOUD_BACKUP_KEY=key+'.backups';
 const amb={key:'',timer:null,noise:null,drone:null,gain:null,step:0};
 const bgmState={key:'home',on:false,fade:null};
 let meta={bank:0,won:0,best:0,starter:0},g=null,sel=0,home=true,hard=false,storage=true,rngState=Date.now()>>>0;
@@ -449,7 +469,7 @@ function save(){
  const body=JSON.stringify({meta,g});if(body===lastQueued||(!lastQueued&&body===lastRaw))return;lastQueued=body;
  const urgent=home||!g||g.mode==='end';
  const commit=()=>{if(stale)return;
-   if(localStorage.getItem(key)!==lastRaw){staleScreen();return}
+   if(readCloudSession().username!==saveUser||localStorage.getItem(key)!==lastRaw){staleScreen();return}
    localStorage.setItem(key,body);lastRaw=body;storage=true;
    if(typeof scheduleCloudPush==='function')scheduleCloudPush(urgent);
  };
@@ -457,7 +477,13 @@ function save(){
  if(navigator.locks?.request)saveTail=saveTail.then(()=>navigator.locks.request(key+':commit',commit)).catch(failed);
  else try{commit()}catch{failed()}
 }
-window.addEventListener('storage',e=>{if(e.storageArea===localStorage&&(e.key===key||e.key===null)&&localStorage.getItem(key)!==lastRaw)staleScreen()});
+function checkSaveOwner(){
+ if(!stale&&(readCloudSession().username!==saveUser||localStorage.getItem(key)!==lastRaw))staleScreen();
+}
+window.addEventListener('storage',e=>{
+ if(e.storageArea===localStorage&&(e.key===key||e.key===null||e.key==='whale_cloud_cfg_v1'))checkSaveOwner();
+});
+window.addEventListener('pageshow',e=>{if(e.persisted)checkSaveOwner()});
 const heroes=[['汐鲸',82,'潮汐庇护','每次复奏额外获得 7 护盾并回复 1 生命',4],['星龙',74,'凛冬吐息','每回合首次造成伤害时，附加 2 侵蚀并获得 3 护盾',5],['星猫',76,'双子律动','每回合首次复奏回复 1 能量并抽 1 张牌',6],['绯语',80,'星海译码','每回合首张牌伤害与护盾各 +2',7]];
 const zones=['浅湾珊瑚庭','霜鲸回廊','日蚀之顶','终幕神域'],names=['独眼章鱼','发条潜兵','星灯水母','闪潮电鳗','赤钳卫兵','霜翼蝠鲼','金城蟹皇','霜海龙王','利维坦','坠机之神·糯玉米','猫神夫人','鲸鱼之神'];
 const godBossArt=(m,angry)=>m===9?(angry?'assets/god_sprite_corn.png?v=chibi2':'assets/god_sprite_corn_p1.png'):m===10?(angry?'assets/god_sprite_cat.png?v=chibi2':'assets/god_sprite_cat_p1.png?v=lady1'):(angry?'assets/god_sprite_whale.png?v=chibi2':'assets/god_sprite_whale_p1.png');
@@ -732,7 +758,6 @@ function dcEscape(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<
 function dcAvatarOk(raw){try{let u=new URL(raw);if(u.origin!=='https://cdn.discordapp.com'||u.username||u.password||u.hash)return '';if(/^\/avatars\/\d{17,20}\/(?:a_)?[a-f0-9]{32}\.png$/.test(u.pathname)&&(u.search===''||u.search==='?size=64'||u.search==='?size=128'))return u.href;if(/^\/embed\/avatars\/[0-5]\.png$/.test(u.pathname)&&u.search==='')return u.href;return ''}catch{return ''}}
 function dcRead(){if(window.WhaleDC){let p=WhaleDC.getCached();if(p)return p}try{let c=JSON.parse(localStorage.getItem('whale_cloud_cfg_v1')||'null');if(!c||!c.username||!c.token)return null;let p=JSON.parse(localStorage.getItem('whale_dc_profile_v1')||'null');if(p&&p.username===c.username)return p;return {username:c.username,discordName:'',discordAvatarUrl:''}}catch{return null}}
 function dcPill(){let p=dcRead();if(!p)return `<a class="dc-pill" href="/hub/" title="用 Discord 登录"><span class="dc-av" aria-hidden="true">DC</span><span class="dc-nm">登录</span></a>`;let nm=p.discordName||p.discordGlobalName||p.discordUsername||p.username||'DC',u=dcAvatarOk(p.discordAvatarUrl||'');return `<a class="dc-pill" href="/hub/#games" title="${dcEscape('Discord：'+nm)}"><span class="dc-av" aria-hidden="true">${u?'<img src="'+u+'" alt="" referrerpolicy="no-referrer" decoding="async">':dcEscape(nm.slice(0,2))}</span><span class="dc-nm">${dcEscape(nm)}</span></a>`}
-const CLOUD_META_KEY='whale.spire.cloud.v1',CLOUD_BACKUP_KEY='whale.spire.story.02.backups',CLOUD_DEFAULT_API='https://whale-cloud.2441736283bb.workers.dev';
 const cloudState={status:'guest',username:'',updatedAt:0,lastSyncAt:0,syncedHash:'',cloudSnapshot:null,conflict:null,error:'',bootedUser:'',busy:false,dirty:false,timer:null};
 function cloudHash(raw){
  const s=String(raw||'');let h=2166136261>>>0;
@@ -740,6 +765,12 @@ function cloudHash(raw){
  return s.length+':'+h.toString(16);
 }
 function cloudSession(){
+ const active=readCloudSession();
+ // A stale tab, including pagehide or a deferred push, must never send its
+ // in-memory deck to another player's empty cloud slot.
+ return active.username===saveUser?active:{loggedIn:false,username:'',token:'',apiUrl:CLOUD_DEFAULT_API};
+}
+function readCloudSession(){
  if(location.protocol==='file:')return {loggedIn:false,username:'',token:'',apiUrl:CLOUD_DEFAULT_API};
  try{
   if(window.WhaleDC&&typeof WhaleDC.getSession==='function'){
@@ -1006,7 +1037,7 @@ async function cloudPush(opts={}){
  }
 }
 async function cloudBootSync(force=false){
- if(previewMode)return;
+ if(previewMode||stale)return;
  const ses=cloudSession();
  if(!ses.loggedIn){
   cloudState.status='guest';cloudState.username='';cloudState.bootedUser='';cloudState.conflict=null;
@@ -1023,6 +1054,7 @@ async function cloudBootSync(force=false){
  updateCloudPillDom();
  try{
   const {status,data}=await cloudFetchLoad(ses);
+  if(stale||cloudSession().username!==ses.username)return;
   if(status===401){
    cloudState.status='auth_expired';cloudState.error=(data&&data.error)||'登录凭证已过期';
    updateCloudPillDom();return;
@@ -1086,6 +1118,7 @@ async function cloudCheckPull(){
  cloudState.status='syncing';cloudState.error='';updateCloudPillDom();
  try{
   const {status,data}=await cloudFetchLoad(ses);
+  if(stale||cloudSession().username!==ses.username)return;
   if(status===401){cloudState.status='auth_expired';cloudState.error=(data&&data.error)||'登录凭证已过期';updateCloudPillDom();cloudPanel();return}
   if(status!==200||!data||!data.ok){cloudState.status='offline';cloudState.error=(data&&data.error)||'拉取失败';updateCloudPillDom();cloudPanel();return}
   if(!data.exists||!data.saveData){

@@ -3,6 +3,12 @@ CREATE TABLE IF NOT EXISTS discord_identity_link (
   username TEXT NOT NULL UNIQUE REFERENCES players(username) ON DELETE CASCADE,
   linked_at INTEGER NOT NULL
 );
+-- Recovery keeps the original Discord login and both players' saves intact.
+CREATE TABLE IF NOT EXISTS discord_legacy_profile (
+  discord_id TEXT PRIMARY KEY NOT NULL REFERENCES discord_identity_link(discord_id) ON DELETE CASCADE,
+  username TEXT NOT NULL UNIQUE REFERENCES players(username) ON DELETE CASCADE,
+  linked_at INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS discord_oauth_intent (
   state_hash TEXT PRIMARY KEY NOT NULL,
   action TEXT NOT NULL CHECK (action IN ('bind','login')),

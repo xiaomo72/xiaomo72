@@ -749,13 +749,13 @@ WEAPONS.push(...DIVA_GEAR);
 const LOOT_BY_ID = Object.fromEntries(LOOT_ITEMS.map(i => [i.id, i]));
 LOOT_BY_ID.tide_queen_memento={id:'tide_queen_memento',name:'潮冠留影',value:10000,rarity:'mythic',icon:'◆',limitedEdition:true,desc:'潮冠王匣里的朱砂扇贝浮雕，珊瑚冠、潮珠和双瓣鱼尾留住了女王的身影。'};
 
-// Corn Valley uses one UTC+8 admission clock, not the device's local timezone.
+// Corn Valley raids are open all day. Only the independent cash exchange uses the UTC+8 window.
 const CornValley=(()=>{
   const id='corn_valley', windowLabel='每天 22:00–23:00（UTC+8）', patrolCount=20, waveCount=8, otherDropKeep=.50;
   const HOUR=3600000, DAY=24*HOUR, OFFSET=8*HOUR;
   const FIRST_DAY=Date.UTC(2026,11,15,16); // 2026-12-16 00:00 UTC+8; code becomes effective at rollout.
   function now(){return typeof Presence!=='undefined'&&Presence.nowSynced?Presence.nowSynced():Date.now()}
-  function at(ms=now()){
+  function exchangeAt(ms=now()){
     const day=Math.floor((ms+OFFSET)/DAY)*DAY-OFFSET, firstDay=day===FIRST_DAY;
     const start=firstDay?day:day+22*HOUR,end=day+23*HOUR;
     return {open:ms>=start&&ms<end,start,end,firstDay};
@@ -780,11 +780,11 @@ const CornValley=(()=>{
     for(const i of stash)if(typeof i?.uid==='string'&&i.uid)counts.set(i.uid,(counts.get(i.uid)||0)+1);
     return stash.flatMap((i,k)=>i?.id==='corn_cob'&&!i.exhibited&&counts.get(i.uid)===1?[k]:[]);
   }
-  function hoursLabel(ms=now()){
-    const w=at(ms);
+  function exchangeHoursLabel(ms=now()){
+    const w=exchangeAt(ms);
     return w.firstDay&&w.open?'今日上线开放至 23:00（UTC+8），之后每天 22:00–23:00':windowLabel;
   }
-  return {id,get windowLabel(){return hoursLabel()},hoursLabel,now,at,matchStart,weekStart,claimedThisWeek,charmEquipped,cobIndices,patrolCount,waveCount,otherDropKeep,closedMessage:'糯玉米空降谷 '+windowLabel+' 开放。'};
+  return {id,get exchangeWindowLabel(){return exchangeHoursLabel()},exchangeHoursLabel,now,exchangeAt,matchStart,weekStart,claimedThisWeek,charmEquipped,cobIndices,patrolCount,waveCount,otherDropKeep};
 })();
 const MAPS = [
   {
@@ -860,7 +860,7 @@ const MAPS = [
     desc: '发光水母照亮的古老星海圣殿！深处盘踞着二阶段狂暴 Boss「机械利维坦」，有机会掉落传说大红！',
   },
   {
-    id:CornValley.id, name:'糯玉米空降谷', tag:'🌽 每日限时', tagColor:'#795536', cornOnly:true,
+    id:CornValley.id, name:'糯玉米空降谷', tag:'🌽 全天开放', tagColor:'#795536', cornOnly:true,
     duration:300, lootMult:1.0, enemyCount:CornValley.patrolCount, hasBoss:false, worldW:2000, worldH:1500,
     rarityBias:{common:58, uncommon:28.5, rare:9.8, epic:3.1, legend:0.50, mythic:0.08},
     palette:{floor:'#495850', floorGrid:'#506456', roomFloor:'#425959', wall:'#846047', wallTop:'#bc8d57', wallStroke:'#342b33', accent:'#ffe487', water:'#1c2845'},

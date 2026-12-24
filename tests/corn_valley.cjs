@@ -7,11 +7,11 @@ const make=()=>{
   const mockCanvas={setTransform:noop};
   const ui={width:200,height:120,style:{},addEventListener:noop,getContext:()=>mockCanvas,
     classList:{contains:()=>false}};
-  const ctx={window:{addEventListener:noop,innerWidth:800,innerHeight:600},performance:{now:()=>1000},
+  const ctx={matchMedia:()=>({matches:false,addEventListener:noop}),window:{addEventListener:noop,innerWidth:800,innerHeight:600},performance:{now:()=>1000},
     document:{addEventListener:noop,getElementById:()=>({...ui}),body:ui},
     requestAnimationFrame:()=>1,cancelAnimationFrame:noop,
     SFX:new Proxy({},{get:()=>noop}),Music:{play:noop},Art:{getSkin:()=>({id:'azure',heroId:'whale'})},
-    Diva:{},CornArt:{}, Net:{myId:'wh_a',getStatus:()=>net,sendGame:noop},
+    Diva:{},CornArt:{},CourtVisuals:{software:()=>false},TideCourt:{type:()=>false}, Net:{myId:'wh_a',getStatus:()=>net,sendGame:noop},
     Presence:{nowSynced:()=>clock}};
   const engine=read('engine').replace('    startRaid,',
     '    startRaid, _state:()=>state, respawnCorn, damageEnemy, checkSecretBossTrigger, catEncounter, circleHitsWalls, checkCornPlazaWave, advanceCast, onNetMessage, applyCornValleyDrops,');
@@ -22,33 +22,33 @@ const make=()=>{
 const {e,CornValley,maps,setClock,setNet}=make();
 const open=Date.UTC(2026,11,17,14),close=open+3600000;
 const launch=Date.UTC(2026,11,15,16),launchClose=Date.UTC(2026,11,16,15);
-assert.equal(CornValley.at(launch-1).open,false);
-assert.equal(CornValley.at(Date.UTC(2026,11,16,8)).open,true);
-assert.equal(CornValley.at(launchClose-1).open,true);
-assert.equal(CornValley.at(launchClose).open,false);
-assert.equal(CornValley.at(Date.UTC(2026,11,17,8)).open,false);
-assert.match(CornValley.hoursLabel(Date.UTC(2026,11,16,8)),/今日上线开放至 23:00/);
-assert.equal(CornValley.at(open-1).open,false);assert.equal(CornValley.at(open).open,true);
-assert.equal(CornValley.at(close-1).open,true);assert.equal(CornValley.at(close).open,false);
-assert.equal(CornValley.at(open+86400000).open,true);
+assert.equal(CornValley.exchangeAt(launch-1).open,false);
+assert.equal(CornValley.exchangeAt(Date.UTC(2026,11,16,8)).open,true);
+assert.equal(CornValley.exchangeAt(launchClose-1).open,true);
+assert.equal(CornValley.exchangeAt(launchClose).open,false);
+assert.equal(CornValley.exchangeAt(Date.UTC(2026,11,17,8)).open,false);
+assert.match(CornValley.exchangeHoursLabel(Date.UTC(2026,11,16,8)),/今日上线开放至 23:00/);
+assert.equal(CornValley.exchangeAt(open-1).open,false);assert.equal(CornValley.exchangeAt(open).open,true);
+assert.equal(CornValley.exchangeAt(close-1).open,true);assert.equal(CornValley.exchangeAt(close).open,false);
+assert.equal(CornValley.exchangeAt(open+86400000).open,true);
 const weekRollover=Date.UTC(2026,11,20,16);
 assert.equal(CornValley.claimedThisWeek(open,weekRollover-1),true);
 assert.equal(CornValley.claimedThisWeek(open,weekRollover),false);
 assert.equal(CornValley.weekStart(weekRollover),weekRollover);
-assert.equal(CornValley.at(weekRollover).open,false);
+assert.equal(CornValley.exchangeAt(weekRollover).open,false);
 assert.equal(CornValley.claimedThisWeek(0,weekRollover),false);
 const config={mapId:'corn_valley',difficultyId:'normal',cornCharm:true};
 assert.equal(CornValley.charmEquipped({cornCharmOwned:true,equipped:{cornCharm:false}}),false);
 assert.equal(CornValley.charmEquipped({cornCharmOwned:false,equipped:{cornCharm:true}}),false);
 assert.equal(CornValley.charmEquipped({cornCharmOwned:true,equipped:{cornCharm:true}}),true);
 assert.equal(e.startRaid({...config,cornCharm:false,raidSeed:'solo_'+open}),false);
-assert.equal(e.startRaid({...config,raidSeed:'solo_'+(open-1)}),false);
-assert.equal(e.startRaid({...config,raidSeed:'solo_'+close}),false);
+assert.equal(e.startRaid({...config,raidSeed:'solo_'+(open-1)}),true);
+assert.equal(e.startRaid({...config,raidSeed:'solo_'+close}),true);
 for(const opts of [{},{online:true},{online:true,roster:['wh_a','wh_b','bot_2_0','bot_3_0','bot_4_0','bot_5_0','bot_6_0','bot_7_0']}]){
-  const seed=opts.roster?'duo_wh_a_'+open:opts.online?'coop_1234_'+open+'_wh_a':'solo_'+open;
+  const seed=opts.roster?'duo_wh_a_'+(open-1):opts.online?'coop_1234_'+close+'_wh_a':'solo_'+weekRollover;
   assert.equal(e.startRaid({...config,...opts,raidSeed:seed}),true);
   const st=e._state();
-  assert.equal(st.cornClosesAt,close);
+  assert.equal(st.cornClosesAt,undefined);
   assert.equal(st.enemies.length,20);
   assert(st.enemies.every(m=>m.typeId==='corn'&&m.home&&!e.circleHitsWalls(m.x,m.y,m.radius,st.map.walls)));
   assert(st.enemies.every(m=>Math.hypot(m.x-st.map.spawn.x,m.y-st.map.spawn.y)>190));
@@ -69,7 +69,7 @@ st.time=30;e.respawnCorn();assert.equal(st.cornRespawns.length,0);assert(st.enem
 const other=st.enemies[1];
 e.damageEnemy(other,99999,true);assert.equal(st.cornRespawns.length,1);
 setClock(close);st.time=60;e.respawnCorn();
-assert.equal(st.cornRespawns.length,0);assert(!st.enemies.some(m=>m.id==='en_corn_1_1'));assert.equal(st.ended,false);
+assert.equal(st.cornRespawns.length,0);assert(st.enemies.some(m=>m.id==='en_corn_1_1'));assert.equal(st.ended,false);
 for(const m of maps.filter(m=>!m.cornOnly)){
  assert(e.startRaid({...config,mapId:m.id,raidSeed:'solo_'+close}));
  st=e._state();
@@ -123,4 +123,4 @@ for(let i=0;i<512;i++){
 }
 assert(survived>452&&survived<572,'roughly half of 1024 non-cob retained: '+survived);
 assert(med>205&&med<305,'roughly half of 512 medical bonuses retained: '+med);
-console.log('Corn Valley: daily/weekly boundaries, 20 patrols, once-only 8 air drops, co-op packet idempotence, refill limit, guaranteed cobs, survived drops half and ordinary maps unchanged');
+console.log('Corn Valley: all-day admission and distinct daily/weekly exchange boundaries, 20 patrols, once-only 8 air drops, co-op packet idempotence, refill limit, guaranteed cobs, survived drops half and ordinary maps unchanged');

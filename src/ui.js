@@ -739,10 +739,10 @@ const warningsOn=()=>save.warnings===true;
   }
 
   const normalMap=()=>MAPS.find(m=>m.id===save.selectedMapId&&!m.cornOnly)||MAPS[0];
-  function cornGateMarkup(){
-    const open=CornValley.at().open;
+  function cornExchangeMarkup(){
+    const open=CornValley.exchangeAt().open;
     return '<div class="corn-daily" role="status"><strong data-corn-status="'+(open?'open':'closed')+'">'+
-      (open?'开放中':'未开放')+'</strong><span data-corn-window-label>'+CornValley.windowLabel+'</span></div>';
+      (open?'开放中':'未开放')+'</strong><span data-corn-window-label>'+CornValley.exchangeWindowLabel+'</span></div>';
   }
   const PERF_KEY = 'whale.perf.v1';
   const FPS_KEY = 'whale.fps.v1';
@@ -1118,13 +1118,13 @@ const warningsOn=()=>save.warnings===true;
   function updateCornGate(){
     if(RaidEngine.isRunning()||document.hidden)return;
     updateEventRail();
-    const open=CornValley.at().open, text=open?'开放中':'未开放';
+    const open=CornValley.exchangeAt().open, text=open?'开放中':'未开放';
     for(const el of document.querySelectorAll('[data-corn-status]')){
       if(el.textContent!==text){el.textContent=text;el.dataset.cornStatus=open?'open':'closed';}
     }
-    for(const el of document.querySelectorAll('[data-corn-window-label]'))setText(el,CornValley.windowLabel);
+    for(const el of document.querySelectorAll('[data-corn-window-label]'))setText(el,CornValley.exchangeWindowLabel);
     for(const el of document.querySelectorAll('[data-corn-enter]')){
-      const locked=!open||!cornEquipped();if(el.disabled!==locked)el.disabled=locked;
+      const locked=!cornEquipped();if(el.disabled!==locked)el.disabled=locked;
     }
     const close=$('cornCashDialog')?.querySelector('.corn-cash-title button');if(close)close.disabled=cornRedeeming;
     const b=$('cornCashButton'),status=$('cornCashAvailability');
@@ -1136,12 +1136,12 @@ const warningsOn=()=>save.warnings===true;
   }
 
   function cornEntrySection(duo=false){
-    const st=Net.getStatus(),open=CornValley.at().open;
+    const st=Net.getStatus();
     const lock=st.inRoom&&!st.isHost;
-    return '<section class="corn-event-card"'+(duo?'':' id="cornEventEntry" aria-label="糯玉米空降谷" tabindex="-1"')+'><div><b>🌽 糯玉米空降谷</b><small>每日限时副本 · 常驻 '+CornValley.patrolCount+' 只 · 首入空降坪再来 '+CornValley.waveCount+' 只</small></div>'+
-      cornGateMarkup()+'<p>'+(cornEquipped()?'已佩戴玉米棒饰品。':'请先佩戴仓库里的玉米棒饰品。')+' 本副本其他掉落减半，玉米棒不变。</p>'+
+    return '<section class="corn-event-card"'+(duo?'':' id="cornEventEntry" aria-label="糯玉米空降谷" tabindex="-1"')+'><div><b>🌽 糯玉米空降谷</b><small>全天开放 · 常驻 '+CornValley.patrolCount+' 只 · 首入空降坪再来 '+CornValley.waveCount+' 只</small></div>'+
+      '<p>'+(cornEquipped()?'已佩戴玉米棒饰品。':'请先佩戴仓库里的玉米棒饰品。')+' 本副本其他掉落减半，玉米棒不变。</p>'+
       '<div class="corn-event-actions"><button type="button" class="btn btn-gold" '+
-      (lock?'disabled':'data-corn-enter ')+(!open||!cornEquipped()?' disabled':'')+' onclick="App.enterCornValley('+duo+')">'+
+      (lock?'disabled':'data-corn-enter ')+(!cornEquipped()?' disabled':'')+' onclick="App.enterCornValley('+duo+')">'+
       (lock?'等房主发起':duo?'匹配糯玉米副本':'进入副本')+'</button>'+
       '<button type="button" class="btn btn-sm" onclick="App.setTab(\'stash\')">前往仓库</button></div></section>';
   }
@@ -1209,7 +1209,7 @@ const warningsOn=()=>save.warnings===true;
 
       </div></section>
       ${warningDisclosure()}
-      <details class="launch-extra" id="dailyDungeon"><summary>每日限时副本 · 糯玉米空降谷 <small data-corn-window-label>${CornValley.windowLabel}</small></summary>
+      <details class="launch-extra" id="dailyDungeon"><summary>糯玉米空降谷 <small>全天开放</small></summary>
       ${cornEntrySection()}
       <div class="event-shortcuts">
         <button class="corn-cash-link" onclick="App.showCornCash()"><span>🪙 限时兑换</span><small>100 根换 100 万 ›</small></button>
@@ -1354,7 +1354,7 @@ Net.sendHello(true);SFX.pickup();renderLobby();if($('adornmentDialog')?.open){re
     const dlg=$('cornCashDialog');
     dlg.innerHTML='<form method="dialog" class="corn-event-card"><div class="corn-cash-title"><b>🪙 限时金币兑换</b>'+
       '<button class="btn btn-sm" aria-label="关闭" value="close">关闭</button></div>'+
-      cornGateMarkup()+'<div class="corn-cash-price">100 根玉米棒 <span>→</span> 1,000,000 金币</div>'+
+      cornExchangeMarkup()+'<div class="corn-cash-price">100 根玉米棒 <span>→</span> 1,000,000 金币</div>'+
       '<p>只扣未展出的玉米棒，不扣饰品。每个账号每个自然周可兑一次，周一 00:00（UTC+8）重置。</p>'+
       '<div id="cornCashAvailability" role="status"></div>'+
       '<button type="button" class="btn btn-gold" id="cornCashButton" onclick="App.redeemCornCash()">确认兑换</button></form>';
@@ -1366,7 +1366,7 @@ Net.sendHello(true);SFX.pickup();renderLobby();if($('adornmentDialog')?.open){re
   async function redeemCornCash(){
     if(cornRedeeming||RaidEngine.isRunning()||RaidEngine.isSettling())return;
     if(CornValley.claimedThisWeek(save.cornCashClaimedAt))return showToast('这个账号本周已兑换，下周一重置。','info');
-    if(!CornValley.at().open)return showToast('兑换时段：'+CornValley.windowLabel,'info');
+    if(!CornValley.exchangeAt().open)return showToast('兑换时段：'+CornValley.exchangeWindowLabel,'info');
     if(!canCashIn())return showToast('请先登录云档账号','info');
     if(CornValley.cobIndices(save.stash).length<CORN_COST)return showToast('未展出的玉米棒不足 100 根','warn');
     cornRedeeming=true;updateCornGate();clearTimeout(cloudSyncTimer);
@@ -3257,7 +3257,6 @@ const HolidayWardrobe2D=(()=>{
 
   function enterCornValley(duo=false){
     if(!allowGuestEntry())return;
-    if(!CornValley.at().open)return showToast(CornValley.closedMessage,'info');
     if(!cornAdmission(CornValley.id,true)||waitingForHost())return;
     if(duo){SFX.unlock();if(checkEntry(save.selectedDifficultyId))DuoQueue.start(CornValley.id,save.selectedDifficultyId||'normal',showToast,cornEquipped());}
     else launchRaid(null,CornValley.id);
@@ -3275,8 +3274,7 @@ launchRaid(null,'deep_tide');
     const note=[],moved=replayKitKeys.some(k=>save.equipped[k]!==plan.kit[k])||(save.warnings===true)!==plan.warnings||readyLook()!==plan.look;
     if(moved)return {blocked:'战备或预警已变更，请核对后再出击。',note};
     if(Net.getStatus().inRoom)return {blocked:'联机出击需要回房全员准备。',note};
-    if(plan.mapId===CornValley.id&&(!CornValley.at().open||!cornEquipped()))
-      return {blocked:CornValley.at().open?'尚未佩戴玉米棒饰品。':CornValley.closedMessage,note};
+    if(plan.mapId===CornValley.id&&!cornEquipped())return {blocked:'尚未佩戴玉米棒饰品。',note};
     const issue=gearIssue(plan.difficultyId,currentReadiness(),gearTotal());
     if(issue)return {blocked:issue+'，请先整备。',note};
     for(const [k,label,id] of [['weapon','武器',plan.kit.weaponId],['armor','护甲',plan.kit.armorId]]){
@@ -3313,9 +3311,6 @@ launchRaid(null,'deep_tide');
     const entryDifficulty=isCourtDive?'extreme':(remoteRaidCfg?.difficultyId||retryDifficulty||save.selectedDifficultyId||'normal');
     if(!cornAdmission(entryMap,!remoteRaidCfg)){if(remoteRaidCfg?.roster)DuoQueue.finish();return;}
     const startedAt=Math.trunc(entryMap===CornValley.id?CornValley.matchStart(remoteRaidCfg?.raidSeed):Date.now());
-    if(entryMap===CornValley.id&&!CornValley.at(startedAt).open){
-      showToast(CornValley.closedMessage,'info');if(remoteRaidCfg?.roster)DuoQueue.finish();return;
-    }
     if (!checkEntry(entryDifficulty,!remoteRaidCfg)) {
       if(isCourtDive&&!$('echoHome').classList.contains('hidden'))$('courtSaveHint').textContent='当前战备 '+currentReadiness()+' · 需要 10–14 分';
       if (remoteRaidCfg?.roster) DuoQueue.finish();

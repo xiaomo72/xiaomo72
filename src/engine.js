@@ -1106,8 +1106,6 @@ return { W, H, coreW:W, wing:null, walls, rooms, decors, containers, extractZone
 const baseMap=config.mapId==='deep_tide'?DEEP_TIDE_MAP:(MAPS.find(m=>m.id===config.mapId)||MAPS[0]);
     const raidSeed=config.raidSeed||('solo_'+Math.trunc(CornValley.now()));
 if(baseMap.deepTide&&(config.online||config.roster)){cbs?.onToast?.('珊瑚王廷只支持单人。','info');return false;}
-    const cornWindow=baseMap.cornOnly?CornValley.at(CornValley.matchStart(raidSeed)):null;
-    if(cornWindow&&!cornWindow.open){cbs?.onToast?.(CornValley.closedMessage,'info');return false;}
 const accessoryId=typeof CourtAdornment!=='undefined'?CourtAdornment.raidSlot(config):config.cornCharm===true?'corn_charm':null;
 if(baseMap.cornOnly&&accessoryId!=='corn_charm'){cbs?.onToast?.('要佩戴玉米棒饰品才能进入糯玉米空降谷。','info');return false;}
     callbacks = cbs || {};
@@ -1325,7 +1323,7 @@ if(place)spawnEnemy(type,...place);
 
     state = {
       eclipseFlareReady:config.eclipseFlare===true&&!config.online,eclipseLight:null,
-raidSeed, warnings, makeEnemyObj, cornRespawns:[], cornCharm:accessoryId==='corn_charm', accessoryId, adornmentSpent:false, adornmentProof:null, cornClosesAt:cornWindow?.end, cornPlazaAt:null,
+raidSeed, warnings, makeEnemyObj, cornRespawns:[], cornCharm:accessoryId==='corn_charm', accessoryId, adornmentSpent:false, adornmentProof:null, cornPlazaAt:null,
       mapDef,
       diffDef,
       heroDef:activeSkin.id==='diva'?{...heroDef,skillName:'深海总谱',skillIcon:'♫'}:heroDef,
@@ -2831,7 +2829,7 @@ if(e.typeId==='tide_queen'&&state.mapDef.deepTide)endCourtEncounter(e);
         spawnParticle(e.x, e.y, rand(-180, 180), rand(-180, 180), rand(5, 11), i % 2 === 0 ? '#38bdf8' : '#fde047', rand(0.4, 0.8), 'star');
       }
 
-      if(e.typeId==='corn'&&e.home&&cornRespawnAllowed()){
+      if(e.typeId==='corn'&&e.home){
         state.cornRespawns.push({home:e.home,lifeNo:e.lifeNo+1,at:state.time+30});
       }
       // The lethal hit decides loot for every enemy, including direct rewards.
@@ -2974,10 +2972,8 @@ ctx.fillStyle='#fff1b8';ctx.beginPath();ctx.moveTo(0,y-8);ctx.lineTo(4,y);ctx.li
 ctx.restore();
   }
 
-  function cornRespawnAllowed(){return !state.mapDef.cornOnly||CornValley.now()<state.cornClosesAt;}
   function respawnCorn(){
     if(!state.cornRespawns.length)return;
-    if(!cornRespawnAllowed()){state.cornRespawns.length=0;return;}
     const slots=state.mapDef.cornOnly?new Set(state.enemies.filter(e=>e.typeId==='corn'&&e.hp>0&&e.home).map(e=>e.home.slot)):null;
     for(let i=state.cornRespawns.length-1;i>=0;i--){
       const {home,lifeNo,at}=state.cornRespawns[i];
@@ -3017,7 +3013,7 @@ ctx.restore();
 
   function checkCornPlazaWave(){
     const z=state.map.cornPlaza;
-    if(!z||state.cornPlazaAt!=null||!cornRespawnAllowed())return;
+    if(!z||state.cornPlazaAt!=null)return;
     const net=typeof Net!=='undefined'?Net.getStatus():null;
     if(state.arena?!state.arena.owns():net?.inRoom&&!net.isHost)return;
     const inside=(p,x=p.x,y=p.y)=>p.hp>0&&!p.bot&&

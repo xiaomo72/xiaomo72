@@ -6,6 +6,43 @@ const SeaFauna=(()=>{
  const p=(c,d,fill,stroke='',width=1)=>{const q=new Path2D(d);if(fill){c.fillStyle=fill;c.fill(q);}if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke(q);}};
  const eye=(c,x,y,r,k)=>{c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=k;c.fill();};
  const arc=(c,x,y,r,k,w=.75)=>{c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.strokeStyle=k;c.lineWidth=w;c.stroke();};
+ // The outfit is painted in each original animal's local coordinates. This is not a second fish layer.
+ const isHoliday=()=>document.documentElement.classList.contains('snowtide');
+ const hollyRed=['#b62b41','#f08f87','#622f38'],firGreen=['#27735b','#87bb95','#18503e'];
+ const cream='#fff2db',creamShade='#dac9ad',gold='#ffce66',ink='#2e3433';
+ function fishCap(c,x,y,s,hue=0,tilt=0){
+   c.save();c.translate(x,y);c.rotate(tilt);c.scale(s,s);
+   const coat=hue?firGreen:hollyRed;
+   p(c,'M-5.7.1Q-4.9-3.9-2.2-4.9Q.2-6.5 3.1-5.4Q6.5-4.4 6.7 .3L4.5 1.3Z',coat[0],ink,.74);
+   p(c,'M-2.3-4.9Q-5.7-4.9-8.3-1.7Q-7.9-.2-6.4.6Q-5.1-1.5-2-1.9Z',coat[0],ink,.74);
+   p(c,'M-.5-4.85Q1.7-5.55 3.9-4',null,coat[1],.65);
+   p(c,'M-5.7-.4Q-.1-1.4 6-.6L6.5 .65L5.7 1.45Q2 1.05-1.2 1.5Q-4.4 1.8-5.8 1.45L-6.3 .7Z',cream,ink,.68);
+   p(c,'M-5.8 1.45Q-2.5 1.8.5 1.6Q3.8 1.5 5.9 1.1',null,'#c8ac93',.53);
+   eye(c,-8,-1.1,1.27,ink);eye(c,-8,-1.1,.9,cream);
+   c.restore();
+ }
+ function fishScarf(c,x,y,s,hue=0,bend=0){
+   c.save();c.translate(x,y);c.scale(s,s);
+   const col=hue?firGreen:hollyRed;
+   p(c,'M0-3Q2-2 3.2 1.4L-2 '+(6+bend)+'-6 '+(5+bend)+'-1 1Z',col[0],ink,.85);
+   p(c,'M-1-4Q1-4 3-2L2.8 2.7Q1 4.2-.7 3L-1.8 .3Z',col[0],ink,.85);
+   p(c,'M-.2-3Q1 0 .7 2.4M-4 '+(4+bend)+'l2 .5',null,cream,1.05);
+   c.restore();
+ }
+ function fishBell(c,x,y,s){
+   c.save();c.translate(x,y);c.scale(s,s);
+   p(c,'M-2-2Q0-4 2-2L3 1L4 2.6H-4L-3 1Z',gold,ink,.8);
+   p(c,'M-1.5-1.7L-2.3 .7',null,'#fff2ae',.85);
+   eye(c,0,2.9,1.1,'#cf8443');c.restore();
+ }
+ function laneGreeting(){
+   const ss=Math.min(1.04,(H-2)/25),yy=H*.53;
+   paintFish(c,W*.18,yy,ss*.88,0,'clown');
+   paintFish(c,W*.36,yy+2,ss*.68,.65,'gold');
+   ray(c,W*.59,yy-1,ss*.83,.42,-1);
+   paintFish(c,W*.80,yy+2,ss*.75,1.5,'silver',-1);
+ }
+
  function paintFish(c,x,y,s,t,kind,dir=1){
   c.save();c.translate(x,y);c.scale(s*dir,s);c.rotate(.08*Math.sin(t*9));c.lineJoin='round';c.lineCap='round';
   const pal=kind==='clown'?['#ef9840','#f6bf65','#764656']:kind==='lantern'?['#626bb4','#9c7ec2','#293d74']:kind==='gold'?['#edbd50','#f4d693','#67867d']:['#83d8d2','#baf0e1','#2b7685'];
@@ -17,6 +54,11 @@ const SeaFauna=(()=>{
   else p(c,'M-7 1q6 3 14 0Q4 5 0 4Z',pal[1]);
   if(kind==='lantern'){
    p(c,'M6-3q4-6 8-5',null,'#dfd1ad',.8);arc(c,15,-8,2.2,'#f5ce8877',1.5);eye(c,15,-8,1.6,'#ffe696');
+  }
+  if(isHoliday()){
+   if(kind==='gold'){fishScarf(c,-3,0,.89,1,Math.sin(t*8)*.7);fishBell(c,1,4,.82);}
+   else if(kind==='lantern'){fishScarf(c,-2,0,.78,0,Math.sin(t*8)*.8);fishBell(c,1,4,.74);}
+   else{fishCap(c,.5,-4.65,.77,0,.06);if(kind==='clown')fishScarf(c,-2,0,.74,0,Math.sin(t*8)*.75);}
   }
   eye(c,8,-1.2,1.05,'#203956');eye(c,8.35,-1.55,.33,'#fffbe5');c.restore();
  }
@@ -33,6 +75,10 @@ const SeaFauna=(()=>{
   eye(c,hammer?18:16,-2.1,1.08,'#233951');
   if(open&&!hammer)p(c,'M15 .4Q20-.7 23 .1L20 3.8Q17 4.3 15 .4Z','#264768');
   else p(c,hammer?'M17 .7q2.6 1 3.4-.6':'M17 .7q2.8 .9 4.5-.4',null,rim,.78);
+  if(isHoliday()){
+   if(hammer){fishScarf(c,3,1,1.24,1,Math.sin(t*7));fishBell(c,5,5,1.15);}
+   else{fishCap(c,9.8,-5.9,1,0,.16);fishScarf(c,3,1,1.15,0,Math.sin(t*6));}
+  }
   c.restore();
  }
  function ray(c,x,y,s,t,dir){
@@ -40,15 +86,17 @@ const SeaFauna=(()=>{
   const f=Math.sin(t*9)*3.4;
   c.save();c.translate(-7,2);c.rotate(Math.sin(t*7)*.26);p(c,'M1-1Q-8 3-16 0Q-22-1-26 3',null,'#557d96',1.25);c.restore();
   p(c,'M-9 0Q-7-5-13 '+(-9-f)+'Q-5-11 4-7Q10-6 14-2L17-4 16 0 17 3 13 2Q8 9-2 8Q-7 '+(10+f)+'-13 '+(8+f)+'L-6 2Z','#8b9ccc','#446e8e',.95);
-  p(c,'M-9 0Q0-1 13 1Q7 6-2 5Z','#cff1e7');eye(c,11,-2.1,.8,'#26395f');c.restore();
+  p(c,'M-9 0Q0-1 13 1Q7 6-2 5Z','#cff1e7');
+  if(isHoliday()){fishCap(c,2.2,-6.5,.84,0,.14);fishBell(c,7,4,.78);}
+  eye(c,11,-2.1,.8,'#26395f');c.restore();
  }
  function jelly(c,x,y,s,t){
   c.save();c.translate(x,y);const b=Math.sin(t*5);c.scale(s*(1+b*.07),s*(1-b*.12));
   for(let j=-1;j<=1;j++)p(c,'M'+(j*3)+' 2Q'+(j*4+2*b)+' 7 '+(j*3)+' 9t1 5',null,'#bbabed',1);
   p(c,'M-8 1c0-11 16-11 16 0q-2 3-4 1Q2 5 0 2q-2 4-4 0Q-7 4-8 1Z','#b0abed','#e6e5fc',.8);
-  p(c,'M-5-1q1-4 5-4',null,'#f8edff',.9);c.restore();
+  p(c,'M-5-1q1-4 5-4',null,'#f8edff',.9);if(isHoliday()){fishScarf(c,0,2,.52,0,Math.sin(t*5)*1.8);fishBell(c,1,6,.69);}c.restore();
  }
- let layer,cv,c,W=0,H=0,D=1,next=0,raf=0,scene='',start=0,paintTime=0,previous='',rotation=[],theme=null,stillMedia,seen=false;
+ let layer,cv,c,W=0,H=0,D=1,next=0,raf=0,scene='',start=0,paintTime=0,previous='',rotation=[],theme=null,season=null,stillMedia,seen=false;
  const night=()=>document.documentElement.classList.contains('moonsea');
  const still=()=>document.body.classList.contains('perf-low')||stillMedia.matches;
  function usable(){
@@ -63,7 +111,7 @@ const SeaFauna=(()=>{
  }
  const empty=()=>{if(c){c.setTransform(D,0,0,D,0,0);c.clearRect(0,0,W,H);}};
  function draw(name,u,sec){
-  empty();const s=Math.min(1.02,(H-2)/19)*(W<430?.91:1),cy=H*.53;
+  empty();const s=isHoliday()?Math.min(1.4,(H-2)/23):Math.min(1.02,(H-2)/19)*(W<430?.91:1),cy=H*.53;
   if(name==='追逐'||name==='暮潮鲨鱼'){
    const front=-48+(W+154)*u,back=front-50*s,y=cy+1.5*Math.sin(sec*1.9),dark=name==='暮潮鲨鱼';
    const chase=ease((u-.31)/.40);
@@ -86,8 +134,33 @@ const SeaFauna=(()=>{
    const x=-54+(W+115)*u, type=name==='灯笼鱼'?'lantern':'clown';
    for(let i=0;i<5;i++)paintFish(c,x-i*(18+4*Math.sin(sec+i)),cy+(i%2?4:-3)+2.8*Math.sin(sec*2.8+i/2),s*(.74-i*.06),sec+i/4,type);
   }else if(name==='魔鬼鱼'){
-   const x=-40+(W+82)*u;
-   for(let i=0;i<2;i++)ray(c,i?W-x+45:x,cy+(i?4:-1)+2*Math.sin(sec*2+i),s*(i?.79:1),sec+i*.68,i?-1:1);
+   const pathX=u=>-40+(W+82)*u, x=pathX(u);
+   const rayY=(i,t)=>cy+(i?4:-1)+2*Math.sin(t*2+i);
+   // Shallow fin wakes sit behind both rays. Sample where each swimming ray
+   // actually was, so the bubbles drift up as the two animals cross.
+   // This animated pass is never entered in low-power/reduced-motion mode.
+   if(isHoliday()){
+    c.save();c.lineCap='round';
+    for(let i=0;i<2;i++){
+     const dir=i?-1:1,k=s*(i?.79:1),offset=i?.68:0;
+     for(let j=0;j<3;j++){
+      const age=.13+j*.087;
+      if(sec<age)continue;
+      const tt=sec-age, X0=pathX(u*tt/sec);
+      const phase=Math.sin((tt+offset)*9);
+      const X=(i?W-X0+45:X0)-dir*(12+j*1.7)*k;
+      const Y=rayY(i,tt)+(2+phase*1.9)*k-j*1.4;
+      if(X<1||X>W-1||Y<2||Y>H-2)continue;
+      c.globalAlpha=[.58,.41,.26][j];c.strokeStyle=i?'#b9dadd':'#cfe4e1';
+      c.lineWidth=(j===0?.85:.64)*k;
+      c.beginPath();c.moveTo(X-dir*(5+j)*k,Y+.7*k);
+      c.quadraticCurveTo(X-dir*2*k,Y-1.25*k,X,Y);c.stroke();
+      if(j===1)arc(c,X-dir*2*k,Y-1.45*k,.58*k,'#e3e9d4',.53*k);
+     }
+    }
+    c.restore();
+   }
+   for(let i=0;i<2;i++)ray(c,i?W-x+45:x,rayY(i,sec),s*(i?.79:1),sec+i*.68,i?-1:1);
   }else{
    for(let i=0;i<4;i++){
     const x=W+35-u*(W+82)+i*31;
@@ -116,21 +189,22 @@ const SeaFauna=(()=>{
  function tick(t){
   raf=0;if(!usable()||still()||theme!==night()){sync();return;}
   const time=Math.max(0,(t-start)/1000),len=scene.includes('鲨')||scene==='追逐'?5.3:4.5;
-  if(time>=len){empty();scene='';layer.dataset.fauna='idle';layer.dataset.scene='';queue(8300+Math.random()*6500);return;}
+  if(time>=len){empty();if(season)laneGreeting();scene='';layer.dataset.fauna='idle';layer.dataset.scene='';queue(season?1800+Math.random()*1300:8300+Math.random()*6500);return;}
   if(t-paintTime>=33){size();draw(scene,time/len,time);paintTime=t;}
   raf=requestAnimationFrame(tick);
  }
  function sync(){
   if(!layer)return;size();
-  if(theme!==night()){cancel();rotation=[];previous='';theme=night();}
+  if(theme!==night()||season!==isHoliday()){cancel();rotation=[];previous='';theme=night();season=isHoliday();}
   if(!usable()){cancel();empty();layer.dataset.fauna='paused';layer.dataset.scene='';return;}
   if(still()){
    cancel();empty();layer.dataset.fauna='still';layer.dataset.scene='';
-   if(theme)jelly(c,W*.20,H*.50,.53,0);
+   if(season)laneGreeting();
+   else if(theme)jelly(c,W*.20,H*.50,.53,0);
    else paintFish(c,W*.20,H*.50,.58,0,'clown');
    return;
   }
-  if(!raf&&!next){empty();layer.dataset.fauna='idle';layer.dataset.scene='';queue(previous?3700:2350);}
+  if(!raf&&!next){empty();if(season)laneGreeting();layer.dataset.fauna='idle';layer.dataset.scene='';queue(season?(previous?1700:1150):(previous?3700:2350));}
  }
  function init(){
   layer=$('#seaFaunaLane');cv=layer?.querySelector('canvas');c=cv?.getContext('2d');if(!c)return;
@@ -157,19 +231,23 @@ const SeaFauna=(()=>{
    if(!def)return;
    g.save();g.translate(x,y);g.scale(scale*dir,scale);
    Art.drawEnemy(g,{typeId:kind,x:0,y:0,radius:def.radius,angle,seed:.8,ambient:true,isBoss:kind==='boss',hp:def.hp,maxHp:def.hp},t);
+   if(isHoliday()){
+    const r=def.radius;if(kind==='crab'){fishCap(g,-r*.18,-r*.53,r*.057,1);fishBell(g,r*.33,r*.21,r*.064);}
+    else if(kind==='boss'){fishCap(g,r*.24,-r*.57,r*.061);fishScarf(g,r*.37,r*.16,r*.067,0,Math.sin(t*6));}
+   }
    g.restore();
   }
   function header(g,w,h,t,dark){
-   const color=dark?'#a7b4ff':'#7bf8de';
-   g.globalAlpha=.68;
+   const color=isHoliday()?'#ede4b3':dark?'#a7b4ff':'#7bf8de';
+   g.globalAlpha=isHoliday()?.83:.68;
    for(let i=0;i<9;i++){
     const x=(i*49+w*.08+t*(11+i%3)*2.1)%(w+50)-25;
-    const y=5+(i%3)*5+Math.sin(t*1.8+i)*2;
-    paintFish(g,x,y,i%3===0?.49:.37,t+i,dark?(i%3?'silver':'lantern'):(i%3?'silver':'clown'));
+    const y=isHoliday()?19+(i%3)*8+Math.sin(t*1.8+i)*2:5+(i%3)*5+Math.sin(t*1.8+i)*2;
+    paintFish(g,x,y,isHoliday()?(i%3===0?.77:.54):(i%3===0?.49:.37),t+i,dark?(i%3?'silver':'lantern'):(i%3?'silver':'clown'));
    }
    g.globalAlpha=.67;
    const progress=phase(t,24,8);
-   ray(g,w+36-(w+72)*progress,Math.min(h-10,18)+4*Math.sin(t*.9),.46,t,-1);
+   ray(g,w+36-(w+72)*progress,Math.min(h-11,isHoliday()?28:18)+4*Math.sin(t*.9),isHoliday()?.63:.46,t,-1);
    for(let i=0;i<10;i++){
     const x=(30+i*99+t*3)%w,y=h-3-phase(t,5,i*.47)*(h-2);
     arc(g,x,y,1.3+i%3*.6,color,.6);

@@ -5538,6 +5538,7 @@ continue;
       ctx.fillRect(w.x + 3, w.y + 3, Math.max(0, w.w - 6), Math.max(4, Math.min(12, w.h - 6)));
     }
 
+    WinterWardrobe.winterMap(ctx,state,frameBounds);
     if(event.active)MapEvents.objects(ctx,state.mapFeature,event.t,frameBounds);
     if(state.map.wing)MapWings.objects(ctx,state,vLeft,vTop,vRight,vBottom);
     const flare=state.eclipseLight?.expires>state.time?state.eclipseLight:null;

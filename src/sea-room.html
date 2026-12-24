@@ -1,12 +1,45 @@
 <div class="sea-room" aria-hidden="true">
  <svg width="0" height="0" focusable="false"><defs>
-  <g id="bay-fish"><path d="M-14 0-23-7l2 7-2 7 10-5" fill="var(--bay-fin)" stroke="var(--bay-fish-ink)" stroke-width="1.2" stroke-linejoin="round"/><path d="M-14 0Q1-13 16-5Q25 0 15 6Q1 11-14 0Z" fill="var(--bay-fish)" stroke="var(--bay-fish-ink)" stroke-width="1.3"/><path d="M-7-4q-2 4 2 8M0-6q-2 4 2 11" fill="none" stroke="var(--bay-stripe)" stroke-width="2" stroke-linecap="round"/><circle cx="13" cy="-1.5" r="1" fill="var(--bay-fish-ink)"/></g>
-  <g id="bay-jelly"><path d="M-12 5q-4 9 0 15t-1 12M-2 7q5 6 0 13t0 14M7 7q-1 7 2 13t-1 11m6-25q6 7 1 17" fill="none" stroke="#c0abf9" stroke-width="1.35" stroke-linecap="round"/><path d="M-18 4c0-24 36-24 36 0q-4 7-9 2-4 6-9 2-5 5-9-1-6 4-9-3Z" fill="#baa5ed" stroke="#ddd8ff" stroke-width="1.3"/><path d="M-11-5q3-6 10-6m4 1q6 2 8 5" fill="none" stroke="#fff5ff" stroke-width="1.1" stroke-linecap="round"/></g>
+  <g id="bay-fish"><path d="M-14 0-23-7l2 7-2 7 10-5" fill="var(--bay-fin)" stroke="var(--bay-fish-ink)" stroke-width="1.2" stroke-linejoin="round"/><path d="M-14 0Q1-13 16-5Q25 0 15 6Q1 11-14 0Z" fill="var(--bay-fish)" stroke="var(--bay-fish-ink)" stroke-width="1.3"/><path d="M-7-4q-2 4 2 8M0-6q-2 4 2 11" fill="none" stroke="var(--bay-stripe)" stroke-width="2" stroke-linecap="round"/><circle cx="13" cy="-1.5" r="1" fill="var(--bay-fish-ink)"/><g class="deckOnly"><use href="#deck-fish-cap" transform="translate(3.5 -7.1) scale(.74)"/><use href="#deck-fish-scarf" transform="translate(-2 2) scale(.70)"/></g></g>
+  <g id="bay-jelly"><path d="M-12 5q-4 9 0 15t-1 12M-2 7q5 6 0 13t0 14M7 7q-1 7 2 13t-1 11m6-25q6 7 1 17" fill="none" stroke="#c0abf9" stroke-width="1.35" stroke-linecap="round"/><path d="M-18 4c0-24 36-24 36 0q-4 7-9 2-4 6-9 2-5 5-9-1-6 4-9-3Z" fill="#baa5ed" stroke="#ddd8ff" stroke-width="1.3"/><path d="M-11-5q3-6 10-6m4 1q6 2 8 5" fill="none" stroke="#fff5ff" stroke-width="1.1" stroke-linecap="round"/><g class="deckOnly"><use href="#deck-fish-cap" transform="translate(-2 -12.9) scale(.86)"/><use href="#deck-bell" transform="translate(1 13) scale(.55)"/></g></g>
   <g id="bay-kelp"><path d="M14 62Q4 29 19 7Q15 24 22 36Q25 48 19 61ZM12 61Q-2 44-5 19Q3 20 7 37Q7 48 16 60ZM16 62Q29 50 28 34Q37 39 34 49L21 64Z" fill="var(--bay-kelp)"/><path d="M16 59q-3-13 2-25m-5 25-9-19m16 22 10-15" fill="none" stroke="var(--bay-sheen)" stroke-opacity=".5" stroke-width="1.3" stroke-linecap="round"/></g>
   <g id="bay-coral" fill="none" stroke="var(--bay-coral)" stroke-linecap="round" stroke-linejoin="round" stroke-width="4.3"><path d="M0 40Q8 30 5 14L3 1M6 21Q-2 17-8 16L-12 9M6 29Q16 24 16 9M14 23Q21 21 23 15M-4 16-4 7"/></g>
   <g id="bay-pearls" fill="none" stroke="var(--bay-sheen)" stroke-width="1.05"><circle r="4"/><path d="M-2.3-2q.7-.8 1.9-.9"/><circle cx="7" cy="-10" r="2.05"/><circle cx="5" cy="-18" r="1.4"/></g>
   <path id="bay-star" d="M0-4Q.8-.5 4 0Q.8.5 0 4Q-.8.5-4 0Q-.8-.5 0-4Z"/>
-  <linearGradient id="bay-ray" x2=".8" y2="1"><stop stop-color="var(--bay-sheen)" stop-opacity=".8"/><stop offset="1" stop-color="var(--bay-sheen)" stop-opacity="0"/></linearGradient>
+  <g id="deck-fir" stroke-linejoin="round">
+  <ellipse cx="0" cy="40" rx="19" ry="4.5" fill="#203a3257"/>
+  <path d="M-5 29v10Q0 42 5 39V29Z" fill="#896347" stroke="#433c2d" stroke-width="1.4"/>
+  <path d="M0-4 12 10l-4 1 9 9-5 1 9 10q-21 7-42 0l9-10-5-1 9-9-4-1Z" fill="#346951" stroke="#263e37" stroke-width="1.65"/>
+  <path d="M0-2 8 8q-9-4-16 1Zm-9 14q9 4 17 0l4 3q-11 4-26 0ZM-13 23q9 1 13 3 7 0 15-3l3 4q-18 5-36 0Z" fill="#edf0e6" stroke="#b9d4cc" stroke-width=".55"/>
+  <path d="M0-13 1.5-9.2 6-9 2.5-6.4 3.5-2.2 0-4.6-3.5-2.2-2.5-6.4-6-9-1.5-9.2Z" fill="#f2cf79" stroke="#7c6238"/>
+  <path d="M-7 15q10 9 20 3M-15 25q17 8 27 5" fill="none" stroke="#e7c77c" stroke-width="1.1"/>
+  <circle cx="-6" cy="18" r="2.1" fill="#dd6268"/><circle cx="10" cy="18" r="1.7" fill="#c76161"/><circle cx="-1" cy="29" r="2" fill="#d68369"/>
+ </g>
+ <g id="deck-gift" stroke-linejoin="round">
+  <path d="M-9-14q-8-6-5-9 3-4 10 7 2-8 7-8 4 2-1 8" fill="none" stroke="#e9c87a" stroke-width="2.5"/>
+  <path d="M-14-14H8V1H-14Z" fill="#a64e58" stroke="#4e3835" stroke-width="1.4"/><path d="M-16-16H10v5H-16Z" fill="#d36f74" stroke="#713b42" stroke-width="1.05"/>
+  <path d="M-6-15h4V1h-4ZM-13-7H8v2h-21Z" fill="#f0cf82"/>
+  <path d="M13-6h14V2H13Z" fill="#50876c" stroke="#2f5044" stroke-width="1.25"/><path d="M19-7h2v10h-2Z" fill="#edc777"/>
+ </g>
+ <g id="deck-bell" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M-10-12q4-5 10 2 3-7 10-2-1 5-10 6Z" fill="#af4c5b" stroke="#6a3941" stroke-width="1.3"/>
+  <path d="M-6 0Q-6-9 0-9T6 0L8 5H-8Z" fill="#f2c66f" stroke="#765636" stroke-width="1.35"/>
+  <path d="M-3-5q-1 2-1 5m-2 3H6" fill="none" stroke="#fff0b6" stroke-width="1.2"/><circle cy="5.8" r="1.8" fill="#aa643b"/>
+ </g>
+ <g id="deck-fish-cap" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M-5.7.1Q-4.9-3.9-2.2-4.9Q.2-6.5 3.1-5.4Q6.5-4.4 6.7 .3L4.5 1.3Z" fill="#bc465d" stroke="#69404c" stroke-width=".78"/>
+  <path d="M-2.3-4.9Q-5.7-4.9-8.3-1.7Q-7.9-.2-6.4.6Q-5.1-1.5-2-1.9Z" fill="#bc465d" stroke="#69404c" stroke-width=".78"/>
+  <path d="M-.5-4.85Q1.7-5.55 3.9-4" fill="none" stroke="#e78489" stroke-width=".7"/>
+  <path d="M-5.7-.4Q-.1-1.4 6-.6L6.5 .65L5.7 1.45Q2 1.05-1.2 1.5Q-4.4 1.8-5.8 1.45L-6.3 .7Z" fill="#fff0dc" stroke="#795b54" stroke-width=".68"/>
+  <circle cx="-8" cy="-1.1" r="1.28" fill="#fff0dc" stroke="#795b54" stroke-width=".66"/>
+ </g>
+ <g id="deck-fish-scarf" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M2 2q6-1 4 7l-6 5 1-6Z" fill="#a83848" stroke="#673640" stroke-width="1.16"/>
+  <path d="M0-4q4-1 6 4v4Q2 7 0 5l-1-5Z" fill="#af5057" stroke="#593641" stroke-width="1"/>
+  <path d="M1-3q2 3 2 7m-.5 6-2 1" stroke="#fff1d9" fill="none" stroke-width="1.4"/>
+ </g>
+
+ <linearGradient id="bay-ray" x2=".8" y2="1"><stop stop-color="var(--bay-sheen)" stop-opacity=".8"/><stop offset="1" stop-color="var(--bay-sheen)" stop-opacity="0"/></linearGradient>
  </defs></svg>
  <svg class="sea-water" viewBox="0 0 1200 850" preserveAspectRatio="none" focusable="false">
   <g fill="url(#bay-ray)" opacity=".51"><path d="M42 0h137l354 750-126 18Z"/><path d="M254 0h57l321 727-91 16Z"/><path d="M716 0h38l280 641-87 42Z"/><path d="M1008 0h49l152 503-64 62Z"/></g>
@@ -17,6 +50,75 @@
   <g opacity=".86"><use href="#bay-pearls" x="24" y="239"/><use href="#bay-pearls" x="49" y="415"/><use href="#bay-pearls" x="1178" y="318"/><use href="#bay-pearls" x="1146" y="511"/><use href="#bay-pearls" x="263" y="684"/></g>
   <g class="sea-night" fill="#ecd3a5" opacity=".66"><use href="#bay-star" x="17" y="199"/><use href="#bay-star" x="1164" y="199"/><use href="#bay-star" x="1129" y="396"/><use href="#bay-star" x="217" y="678"/><use href="#bay-star" x="1101" y="653"/><circle cx="61" cy="465" r="1.8"/><circle cx="1184" cy="605" r="1.8"/></g>
  </svg>
+<svg class="deckWinterShore deckOnly holiday-glass-shore" viewBox="0 0 1155 650" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="hFinWater" x2=".16" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#152e42"/><stop offset=".27" stop-color="#2d586c"/><stop offset=".66" stop-color="#326676"/><stop offset="1" stop-color="#172d3d"/>
+    </linearGradient>
+    <radialGradient id="hFinGlass" cx=".49" cy=".39" r=".67">
+      <stop stop-color="#94c8d3" stop-opacity=".47"/><stop offset=".59" stop-color="#5c99a9" stop-opacity=".12"/><stop offset="1" stop-color="#112637" stop-opacity=".66"/>
+    </radialGradient>
+    <linearGradient id="hFinSteel" x2="1" y2="1">
+      <stop stop-color="#5b8592"/><stop offset=".39" stop-color="#325466"/><stop offset="1" stop-color="#1b3548"/>
+    </linearGradient>
+    <linearGradient id="hFinQuay" x2=".1" y2="1">
+      <stop stop-color="#526970"/><stop offset=".18" stop-color="#354f61"/><stop offset="1" stop-color="#162d40"/>
+    </linearGradient>
+    <radialGradient id="hFinLantern">
+      <stop stop-color="#ffe6a7" stop-opacity=".65"/><stop offset=".32" stop-color="#e7a967" stop-opacity=".23"/>
+      <stop offset="1" stop-color="#eda460" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="hFinGlow" x2="0" y2="1">
+      <stop stop-color="#f4c382" stop-opacity=".45"/><stop offset="1" stop-color="#dc8b52" stop-opacity="0"/>
+    </linearGradient>
+    <g id="hFinSconce" stroke-linejoin="round">
+      <path d="M-13 1Q-8-9 2-8L13-9L13-13H17V17H13L12 8Q3 8-9 10Z" fill="#314454" stroke="#9e8467" stroke-width="1.1"/>
+      <path d="M-11 2L12-3 11 5 -8 9Z" fill="#ffd291"/><path d="M-8 4L9 0" fill="none" stroke="#fff2bd" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M-13 1L-10 11 12 8" fill="none" stroke="#a9825e" stroke-width="1.5"/>
+    </g>
+  </defs>
+  <path d="M0 0H1155V650H0Z" fill="url(#hFinWater)"/>
+  <path d="M0 0H1155V565H0Z" fill="url(#hFinGlass)"/>
+  <!-- Distant underwater sill and a single broad reflection from the ice above. -->
+  <path d="M0 409Q126 366 248 401L368 407Q432 400 474 414Q595 451 714 425Q822 396 914 410Q1010 410 1155 360V555H0Z" fill="#2a5467" opacity=".54"/>
+  <path d="M0 438Q132 423 228 444Q375 465 492 444T752 459Q910 438 982 434L1155 400V549H0Z" fill="#25485c"/>
+  <path d="M256 0H355L567 438 451 426Z" fill="#abdce2" opacity=".069"/>
+  <path d="M404 0H429L607 417 571 427Z" fill="#b7dfe3" opacity=".047"/>
+  <path d="M756 0H802L690 395 624 401Z" fill="#9cd2d6" opacity=".045"/>
+  <g fill="none" stroke="#acd4d4" stroke-linecap="round">
+    <path d="M238 131Q378 105 505 131Q585 142 652 133M673 133Q738 125 792 130" stroke-width="1.4" opacity=".17"/>
+    <path d="M291 180Q353 168 428 180M670 200Q751 214 802 197" stroke-width="1" opacity=".15"/>
+  </g>
+  <!-- Pressure arch: outside ribs, glass retainers and gasket, all behind controls. -->
+  <path d="M0 538V203C45 57 225 10 389 0H766C930 10 1110 57 1155 203V538H1106V241C1070 112 908 60 768 50H387C247 60 85 112 49 241V538Z" fill="url(#hFinSteel)" opacity=".9"/>
+  <path d="M21 538V218C67 83 231 25 391 19H764C924 25 1088 83 1134 218V538M43 538V237C76 111 251 53 390 45H765C904 53 1079 111 1112 237V538" stroke="#a0bac0" stroke-opacity=".36" stroke-width="2.5" fill="none"/>
+  <path d="M48 521V240C99 131 256 83 386 75H769C899 83 1056 131 1107 240V521" fill="none" stroke="#182f43" stroke-width="13" stroke-opacity=".8"/>
+  <path d="M50 517V238C105 127 267 82 389 74H766C888 82 1050 127 1105 238V517" fill="none" stroke="#8da9ac" stroke-width="2.1" opacity=".51"/>
+  <!-- Three thinner rib sectors; the middle vista is unbroken. -->
+  <path d="M132 521V292Q155 170 263 116L312 96L300 109Q188 160 164 290V521M291 521V327Q311 209 376 168L409 152 402 167Q344 212 324 329V521M1023 521V292Q1000 170 892 116L843 96L855 109Q967 160 991 290V521M864 521V327Q844 209 779 168L746 152 753 167Q811 212 831 329V521" fill="#304f60" opacity=".78"/>
+  <path d="M151 487V291Q176 171 277 120M314 462V327Q332 216 389 171M1004 487V291Q979 171 878 120M841 462V327Q823 216 766 171" fill="none" stroke="#809ca4" stroke-width="2" opacity=".62"/>
+  <path d="M161 319H289M866 319H995M165 405H287M868 405H990" fill="none" stroke="#b2c4c3" opacity=".15"/>
+  <!-- Dock base, cold longitudinal perspective and warm light only around sconces. -->
+  <path d="M0 529Q258 509 388 516H767Q912 506 1155 529V650H0Z" fill="url(#hFinQuay)"/>
+  <path d="M0 529Q258 510 389 516H767Q912 507 1155 529" fill="none" stroke="#849f9e" stroke-width="2" opacity=".55"/>
+  <path d="M0 567Q285 544 394 546H761Q899 547 1155 567M0 612Q291 595 418 599H738Q860 593 1155 612" fill="none" stroke="#799197" opacity=".37"/>
+  <path d="M65 650L340 516M276 650L440 516M454 650L521 516M702 650L637 516M879 650L715 516M1090 650L815 516" fill="none" stroke="#172f41" stroke-width="2" opacity=".65"/>
+  <ellipse cx="311" cy="466" rx="101" ry="111" fill="url(#hFinLantern)"/>
+  <ellipse cx="842" cy="466" rx="89" ry="108" fill="url(#hFinLantern)"/>
+  <ellipse cx="312" cy="536" rx="84" ry="12" fill="url(#hFinLantern)" opacity=".81"/>
+  <ellipse cx="841" cy="537" rx="82" ry="11" fill="url(#hFinLantern)" opacity=".70"/>
+  <path d="M303 465H320L349 540 273 542Z M833 465H852L888 543 805 540Z" fill="url(#hFinGlow)" opacity=".3"/>
+  <use href="#hFinSconce" transform="translate(320 452)"/>
+  <use href="#hFinSconce" transform="translate(835 452) scale(-1 1)"/>
+  <g class="holiday-glass-central-rail" opacity=".6">
+    <ellipse cx="477" cy="540" rx="53" ry="12" fill="url(#hFinLantern)"/>
+    <ellipse cx="677" cy="540" rx="53" ry="12" fill="url(#hFinLantern)"/>
+    <path d="M466 526h20m181 0h20" fill="none" stroke="#d9a971" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <path d="M0 522H131V555L0 571ZM1024 522H1155V571L1024 555Z" fill="#233f50"/>
+  <path d="M0 522H131M1024 522H1155" stroke="#6d8a91" stroke-width="2" opacity=".72"/>
+</svg>
+
  <svg class="sea-gutter sea-gutter--left" viewBox="0 0 24 318" aria-hidden="true"><use href="#bay-kelp" transform="translate(4 93) scale(.39)"/><use href="#bay-pearls" transform="translate(14 86) scale(.47)"/><use href="#bay-coral" transform="translate(7 217) scale(.43)"/><use href="#bay-pearls" transform="translate(12 208) scale(.36)"/></svg>
  <svg class="sea-gutter sea-gutter--right" viewBox="0 0 24 320" aria-hidden="true"><use href="#bay-coral" transform="translate(14 96) scale(.36)"/><use href="#bay-pearls" transform="translate(10 90) scale(.47)"/><use href="#bay-kelp" transform="translate(7 219) scale(.44)"/><use href="#bay-pearls" transform="translate(16 211) scale(.39)"/></svg>
  <svg class="sea-reef sea-reef-left" viewBox="0 0 220 325" focusable="false">

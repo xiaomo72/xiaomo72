@@ -279,6 +279,18 @@ function divaActive(){return Date.now()<DIVA_END}
 function divaStatus(){return '活动已结束'}
 SKINS.push({...SKINS.find(s=>s.id==='gem_star'),id:'diva',frame:11,name:'潮频歌姬',fxName:'深海总谱',price:200000000,fish:500,
  desc:'星猫限定 · 翠色音轨、金色声呐与四款专属装备。',skillColor:'#51ffca',hairDark:'#043e43',coatTrim:'#ffdf9f'});
+const FESTIVE_LOOKS=[
+ {id:'noel_whale',base:'azure',name:'归航雪铃',coat:'#ab4058',coatTrim:'#ffeddb',ribbon:'#244968',boot:'#233953',desc:'莓红船长短大衣，奶油毛领下扣着铜铃。蓝发和鲸尾照旧。'},
+ {id:'noel_dragon',base:'gpt_lotus',name:'霜枝祈愿',coat:'#8079b0',coatTrim:'#f2ebff',ribbon:'#c0e2f3',boot:'#6c6395',desc:'短圣诞帽扣在双角中间，霜紫斗篷垂着银线盘扣。'},
+ {id:'noel_cat',base:'gem_star',name:'礼匣夜巡',coat:'#427a60',coatTrim:'#fff1db',ribbon:'#bc4f63',boot:'#34384d',desc:'松绿巡夜装、红格裙和薄荷飘结。短帽不压耳朵，紫金双瞳保留。'},
+ {id:'noel_scribe',base:'claude_amber',name:'冬夜星札',coat:'#815063',coatTrim:'#f7e7c7',ribbon:'#743737',boot:'#572f39',desc:'酒红书信披肩盖住奶油裙，帽尖向右垂，腰间挂一枚火漆。'}
+];
+const FESTIVE_SKIN_IDS=Object.freeze(FESTIVE_LOOKS.map(o=>o.id));
+for(const o of FESTIVE_LOOKS){
+ const base=SKINS.find(x=>x.id===o.base);
+ SKINS.push({...base,...o,id:o.id, baseSkinId:o.base,holiday:true,price:3060000});
+}
+
 const SKIN_BY_ID = Object.fromEntries(SKINS.map(s => [s.id, s]));
 
 const WEAPONS = [

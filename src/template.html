@@ -14,6 +14,7 @@
   <meta name="cloud-sync-release" content="cloud-sync-protect-r20261218" />
   <meta name="controls-result-release" content="controls-result-r20261218" />
   <meta name="court-release" content="coral-20261221" />
+  <meta name="holiday-release" content="deepsea-noel-r20261224" />
   <title>🐳 鲸渊行动</title>
   <meta name="theme-color" content="#103858">
   <script>
@@ -103,6 +104,18 @@
     <canvas id="oceanSideLife" class="ocean-habitat" aria-hidden="true"></canvas>
     <header class="topbar">
       <canvas id="oceanTopLife" class="ocean-habitat" aria-hidden="true"></canvas>
+<svg class="deckFestoon deckOnly" viewBox="0 0 780 24" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+ <defs>
+  <g id="deck-bulb"><path d="M0-2v4" stroke="#ccb986" stroke-width="1.45"/><path d="M-2.7 2q2.7-1.6 5.4 0v2.2q0 3-2.7 3.2-2.7-.2-2.7-3.2Z" fill="currentColor" stroke="#5b4233" stroke-width=".7"/><path d="M-1.2 3.1v1.7" stroke="#fff1ca" stroke-width=".8" stroke-linecap="round"/></g>
+  <path id="deck-snow" d="M0-5v10M-4.3-2.5l8.6 5m0-5-8.6 5M-1-4l1 1.6L1-4M3.7-2.8l-.9 1.5 1.6.1m-7.9 3.8.9-1.5-1.6-.1" stroke="currentColor" stroke-width=".8" fill="none" stroke-linecap="round"/>
+ </defs>
+ <path d="M-10 0Q74 19 153 3Q229 4 279 11T422 6Q515 21 602 3Q687 13 790 0" fill="none" stroke="#155341" stroke-width="4.7" stroke-linecap="round"/>
+ <path d="M-10 0Q74 19 153 3Q229 4 279 11T422 6Q515 21 602 3Q687 13 790 0" fill="none" stroke="#72997a" stroke-width="1.5"/>
+ <g color="#f6d682"><use href="#deck-bulb" x="24" y="8"/><use href="#deck-bulb" x="119" y="10"/><use href="#deck-bulb" x="214" y="7"/><use href="#deck-bulb" x="306" y="14"/><use href="#deck-bulb" x="419" y="8"/><use href="#deck-bulb" x="526" y="14"/><use href="#deck-bulb" x="618" y="6"/><use href="#deck-bulb" x="717" y="8"/></g>
+ <g color="#d86b70"><use href="#deck-bulb" x="49" y="11"/><use href="#deck-bulb" x="144" y="7"/><use href="#deck-bulb" x="239" y="9"/><use href="#deck-bulb" x="335" y="14"/><use href="#deck-bulb" x="446" y="12"/><use href="#deck-bulb" x="551" y="13"/><use href="#deck-bulb" x="647" y="8"/><use href="#deck-bulb" x="746" y="6"/></g>
+ <g color="#94cca4"><use href="#deck-bulb" x="74" y="12"/><use href="#deck-bulb" x="167" y="5"/><use href="#deck-bulb" x="264" y="12"/><use href="#deck-bulb" x="366" y="13"/><use href="#deck-bulb" x="474" y="14"/><use href="#deck-bulb" x="579" y="9"/><use href="#deck-bulb" x="676" y="9"/><use href="#deck-bulb" x="773" y="4"/></g>
+</svg>
+
       <svg class="sea-mast" aria-hidden="true" viewBox="0 0 1100 90" preserveAspectRatio="none" focusable="false">
         <g fill="none" stroke="var(--bay-sheen)" stroke-width="1.25" opacity=".65" stroke-linecap="round"><path d="M-30 15Q48 3 114 17T310 8m264 20q93-22 185-4t202-9 172 9M-21 75Q89 43 176 67T403 67q79 10 172-2m132 15q113-20 217-13t184-15"/><path d="M-28 26Q67 12 105 27m811-7q77-17 195-7M180 79q85-1 142 2" opacity=".58"/></g>
         <use href="#bay-pearls" transform="translate(127 53) scale(.78)"/><use href="#bay-pearls" transform="translate(1017 55) scale(.77)"/>
@@ -130,6 +143,7 @@
         <a id="hubReturnLink" class="btn btn-sm" href="/hub/" hidden onclick="return App.canReturnToHub()"><span aria-hidden="true">‹</span> 返回鲸渊</a>
         <button id="cloudTopBtn" class="btn btn-sm" onclick="App.setTab('cloud')">☁️ 未登录</button>
       </div>
+      <button type="button" id="lobbyWinter" class="btn btn-sm xmas-switch" data-winter-toggle aria-label="切换圣诞主题" aria-pressed="true" onclick="WinterWardrobe.toggle()"><svg class="xmas-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1 3.6 6h2L2 11h4.7v3h2.6v-3H14l-3.6-5h2z"/></svg><span>主题：圣诞</span></button>
       <div class="lobby-tools" aria-label="大厅选项">
         <button type="button" class="btn btn-sm" id="seaToggle" onclick="SeaTheme.toggle()" aria-label="切换到夜间模式">
           <svg viewBox="0 0 24 24" aria-hidden="true" width="19" height="19" fill="#ffe697">
@@ -218,7 +232,7 @@
                   <path d="M-19 4C-19-24 19-24 19 4Q16 12 10 7Q5 13 0 7Q-5 13-10 7Q-17 12-19 4" fill="url(#bell)" stroke="#ffedff" stroke-width="1.6"/>
                   <path d="M-12-6q2-4 6-5" stroke="white" stroke-width="3" stroke-linecap="round"/>
                   <path d="M-7-1v2M7-1v2M-2 1q2 3 4 0" stroke="#342862" stroke-width="2" stroke-linecap="round" fill="none"/>
-                  <path d="M-12 3h3m18 0h3" stroke="#ff89bb" stroke-width="2.8" stroke-linecap="round"/>
+                  <path d="M-12 3h3m18 0h3" stroke="#ff89bb" stroke-width="2.8" stroke-linecap="round"/><g class="deckOnly"><use href="#deck-fish-cap" transform="translate(-2 -15.4) scale(.96)"/><use href="#deck-bell" transform="translate(1 13) scale(.55)"/></g>
                 </g>
               </defs>
               <g class="moon-light"><path fill="#ffdf88" d="M39 9A18 18 0 1 0 53 36Q22 34 39 9"/><use href="#glint" x="49" y="20"/></g>
@@ -244,16 +258,24 @@
                 <path fill="#fff8dc" stroke="none" d="M28 16Q26 21 31 30L37 32Q31 23 34 13ZM43 11Q40 21 47 33L52 32Q45 24 48 12Z"/>
                 <path fill="#f77b44" d="M37 25Q38 34 28 24Q30 20 37 23"/>
                 <circle fill="#17324e" cx="52" cy="21" r="2.2"/><circle fill="#fff" stroke="none" cx="51.3" cy="20.2" r=".9"/>
-                <path d="M53 28Q55 29 57 27" stroke-width="1.6"/>
+                <path d="M53 28Q55 29 57 27" stroke-width="1.6"/><g class="deckOnly"><use href="#deck-fish-cap" transform="translate(43 10.5) rotate(8) scale(.82)"/><use href="#deck-fish-scarf" transform="translate(35 23) scale(.88)"/></g>
               </svg>
               <svg class="tide-fish tiny" viewBox="0 0 60 40" stroke="#214765" stroke-linejoin="round" stroke-width="2">
                 <path fill="#ffdf72" d="M18 18Q10 7 6 10L7 20L5 28Q11 32 19 24ZM25 15Q21 2 40 12L41 29Q30 38 26 26Z"/>
                 <path fill="#29bedc" d="M14 20Q30 2 46 15Q59 24 42 29Q24 31 14 20Z"/>
                 <path fill="#ddfaff" stroke="none" d="M22 24Q34 27 48 23Q42 32 22 24Z"/>
-                <circle fill="#17324e" cx="42" cy="19" r="1.7"/><path d="M30 14L26 19M35 14L31 20" stroke="#c3fbff" stroke-linecap="round"/>
+                <circle fill="#17324e" cx="42" cy="19" r="1.7"/><path d="M30 14L26 19M35 14L31 20" stroke="#c3fbff" stroke-linecap="round"/><g class="deckOnly"><use href="#deck-fish-cap" transform="translate(35.5 10.7) rotate(9) scale(.72)"/><use href="#deck-bell" transform="translate(32 29) scale(.45)"/></g>
               </svg>
             </div>
           </div>
+          <svg class="deckHeroWinter deckOnly" viewBox="0 0 420 172" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+            <path d="M0 146q48-22 103-8t97 8q108-23 220-9v35H0Z" fill="#dbebd6" stroke="#8ab8a1" stroke-width="1.4" opacity=".70"/>
+            <path d="M0 156q66-17 111-6t96 7q147-16 213-9" fill="none" stroke="#e9f5e5" stroke-width="1.8"/>
+            <use href="#deck-fir" transform="translate(57 119) scale(.83)"/>
+            <use href="#deck-gift" transform="translate(85 154) scale(.70)"/>
+            <use href="#deck-fir" transform="translate(377 124) scale(.80)"/>
+            <use href="#deck-gift" transform="translate(345 156) scale(.76)"/>
+          </svg>
           <div id="mascotStage" class="mascot-stage" title="点一点和汐鲸互动" onclick="App.pokeMascot()"></div>
           <div class="hero-top-copy"><small>当前特工</small><strong id="heroTopName"></strong></div>
           <div id="mascotSpeech" class="speech-bubble"></div>
@@ -271,7 +293,7 @@
             <path d="M138 91Q103 101 118 133Q144 135 161 105" fill="#79caee"/>
             <path d="M159 35Q166 16 179 21M155 33Q147 17 136 26M157 25L155 11" stroke="#f5ffff" stroke-width="6"/>
             <path d="M177 80q8 8 14-3" stroke="#1c678f"/><path d="M176 90l10-1" stroke="#ffa79b" stroke-width="6"/>
-            <path d="M125 76q14-14 29-16" stroke="#bbf3ff" stroke-width="6"/><path d="M208 93q8 2 12-4"/></g>
+            <path d="M125 76q14-14 29-16" stroke="#bbf3ff" stroke-width="6"/><path d="M208 93q8 2 12-4"/></g><g class="deckOnly"><use href="#deck-fish-cap" transform="translate(183 47.3) rotate(15) scale(1.7)"/><use href="#deck-fish-scarf" transform="translate(154 90) scale(2.6)"/></g>
             <g fill="#fff"><path d="M84 21l4 10 10 4-10 3-4 10-4-10-10-3 10-4ZM232 37l3 7 7 3-7 2-3 8-3-8-7-2 7-3ZM37 99l3 7 7 3-7 2-3 8-3-8-7-2 7-3Z"/></g>
           </svg>
         </div>
@@ -307,6 +329,7 @@
           </summary>
           <ul id="bulletinNotes" class="bulletin-notes" aria-label="公告详情"></ul>
         </details>
+        <aside class="holiday-shop-strip" aria-label="圣诞皮肤"><b>圣诞换装</b><span>每套 306 万游戏币</span><button type="button" class="noel-closet-btn" onclick="App.setTab('skins')"><svg class="noel-mini-bell" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M2.6 13.1Q4.3 11 4.6 7.7Q4.9 4 8 3.3Q11.3 2.5 12.4 5.7L13.4 8.8Q14.2 10.5 15.2 11.3Q9.2 14.4 2.6 13.1Z" fill="#f4c178" stroke="#ffe8aa" stroke-width=".8"/><path d="M7.3 14.1q2.3-.1 4.3-1.1Q11.4 16 8.8 16Q7.4 15.6 7.3 14.1Z" fill="#f3da9e"/><path d="M7 3.1Q7.8 1 9.2 2.2L10 3" fill="none" stroke="#fff0d7" stroke-width="1.4" stroke-linecap="round"/></svg>圣诞衣柜</button></aside>
         <div id="tabPanel" class="anime-card tab-panel"></div>
         <div class="ocean-floor-window" aria-hidden="true"><canvas id="oceanFloorLife" class="ocean-habitat"></canvas></div>
         <svg class="sea-shore" viewBox="0 0 540 29" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
@@ -382,6 +405,7 @@
         <details id="courtQuickSettings" hidden>
           <summary aria-label="局内设置">⚙ 设置</summary></details>
           <div class="mini-actions" id="courtQuickPanel">
+            <button type="button" id="raidWinter" class="btn btn-sm xmas-switch" data-winter-toggle aria-label="切换圣诞主题" aria-pressed="true" onclick="WinterWardrobe.toggle()"><svg class="xmas-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1 3.6 6h2L2 11h4.7v3h2.6v-3H14l-3.6-5h2z"/></svg><span>圣诞</span></button>
           <button id="autoAimBtn" class="btn btn-sm" onclick="RaidEngine.toggleAutoAim()">🎯锁敌:开</button>
           <button id="landscapeRaidBtn" class="btn btn-sm btn-primary" onclick="App.toggleLandscape()">📱横屏</button>
           <button id="muteRaidBtn" class="btn btn-sm" onclick="App.toggleMute()">🔊</button>
@@ -526,17 +550,23 @@
   <dialog id="skinDialog" aria-labelledby="skinTitle" onclick="if(event.target===this)this.close()">
     <article>
       <button class="art-close" aria-label="关闭预览" onclick="this.closest('dialog').close()">×</button>
-      <div id="skinPoster"></div>
-      <div>
+      <div id="skinStage" class="skin-stage">
+        <div id="wardrobe2DSlot" aria-hidden="true"></div>
+        <canvas width="1" height="1" id="previewShot" role="img" aria-label="局内动作预览"></canvas>
+      </div>
+      <div class="skin-controls">
         <h3 id="skinTitle"></h3>
         <div id="skinCaption"></div>
-        <canvas width="640" height="200" id="previewShot"></canvas>
+        <div id="wardrobe2DTabs" role="group" aria-label="圣诞衣柜预览方式" hidden>
+          <button type="button" data-wardrobe-view="art" aria-pressed="true">立绘</button>
+          <button type="button" data-wardrobe-view="motion" aria-pressed="false">动作预览</button>
+        </div>
         <div id="poseModes" role="group" aria-label="选择动作">
           <button data-mode="idle">待机</button>
           <button data-mode="run">跑动</button>
           <button data-mode="fire">射击</button>
         </div>
-        <small>仅展示外观，不改变战斗属性</small>
+        <small class="skin-stats-note">只改外观，不影响战斗属性</small>
       </div>
     </article>
   </dialog>
@@ -674,7 +704,7 @@
       </header>
       <div class="settings-body">
         <section class="settings-group" aria-labelledby="settingsDisplay">
-          <h3>海底主题</h3>
+          <h3>海底主题</h3><div class="settings-controls"><button type="button" id="settingsWinter" class="btn btn-sm xmas-switch" data-winter-toggle aria-label="切换圣诞主题" aria-pressed="true" onclick="WinterWardrobe.toggle()"><svg class="xmas-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1 3.6 6h2L2 11h4.7v3h2.6v-3H14l-3.6-5h2z"/></svg><span>圣诞</span></button><small class="xmas-local-note">即时切换，只改外观。</small></div>
           <div class="settings-controls sea-options" role="group" aria-label="海底主题">
             <button class="btn btn-sm" data-sea="day" onclick="SeaTheme.set(false)">☀ 正常模式</button>
             <button class="btn btn-sm" data-sea="night" onclick="SeaTheme.set(true)">☾ 夜间模式</button>

@@ -26,7 +26,7 @@ function createArena(s, roster, {damagePlayer,damageEnemy,moveWithSlide,getFlowS
     const ai=bot(id), level=ai ? Number(id.slice(-1)) : 0;
     const hp=ai ? 150+level*25 : 120;
     actors.set(id,{id,team:t,bot:ai,level,x,y,tx:x,ty:y,vx:0,vy:0,radius:19,hp,maxHp:hp,
-      shield:0,skinId:SKINS[(index*3)%SKINS.length].id,weapon:WEAPONS[0],angle:0,
+      shield:0,skinId:SKINS[(index*3)%(SKINS.length-FESTIVE_SKIN_IDS.length)].id,weapon:WEAPONS[0],angle:0,
       name:ai ? '人机·'+levels[level] : '玩家',fireCd:1,think:0,goal:null,
       recoil:0,muzzleFlash:0,hurtFlash:0,joyFlash:0,dashTimer:0,reloadTimer:0,
       calloutText:'',calloutTimer:0,lastSeen:performance.now()});

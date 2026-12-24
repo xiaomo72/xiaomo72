@@ -1,0 +1,418 @@
+/* Deep sea Christmas overlays and wardrobe preview. */
+.xmas-switch{display:inline-flex;align-items:center;justify-content:center;gap:5px;font-weight:800;white-space:nowrap;touch-action:manipulation}
+.xmas-switch svg{height:15px;width:15px;flex:none}
+.xmas-switch[aria-pressed=true]{background:#e1d3ad;color:#203e38;border-color:#b99c61}
+.xmas-local-note{font-size:11px;line-height:1.35;color:#477082;font-weight:700}
+html.snowtide{--st-fir:#2b675d;--st-ink:#243b3c;--st-red:#984f58;--st-brass:#dcb779;--st-frost:#f2f7f1;--st-line:#aecac0;--st-paper:#e6f1eb}
+.snowtide body{background:radial-gradient(ellipse at 30% 3%,#cfe4df,#edf3eb 32%,#dceae9 76%);color:var(--st-ink)}
+.snowtide.moonsea body{background:radial-gradient(ellipse at 24% 0%,#224451,#112a33 44%,#0d2430 85%);color:#e4efeb}
+.snowtide .lobby-header,.snowtide .lobby-bulletin summary{border-color:#8eb5ad}
+.snowtide .lobby-header{box-shadow:0 2px 12px #285b4f21}
+.snowtide :is(.hero-col,.main-col,.right-col,.left-col,.panel,.settings-group,.shop-card,.hero-pick-card,.stash-tools details,.stash-accessory){border-color:var(--st-line)}
+.snowtide :is(.tab-btn.active,.btn-primary,.hero-pick-card.selected){background:linear-gradient(148deg,#418474,#286158);border-color:#286057;color:#f5fff4}
+.snowtide :is(.btn-gold,.btn-pink){border-color:#ba9183}
+.snowtide .mascot-card{position:relative;isolation:isolate;border-color:#89ada5;background:radial-gradient(ellipse at 51% 24%,#eff8ed,#bcded6 61%,#9bc6bf 100%);box-shadow:0 9px 20px #335e5040}
+.snowtide.moonsea .mascot-card{background:radial-gradient(ellipse at 43% 24%,#386068,#163642 68%,#112d37)}
+.snowtide .mascot-card.singerHome{background:radial-gradient(ellipse at 25% 67%,#1c807a,#0c444d 55%,#082735)}
+.xmasAtmo{display:none}
+.snowtide .xmasAtmo{display:block;position:absolute;inset:0;overflow:hidden;border-radius:inherit;z-index:-1;pointer-events:none}
+.xmasAtmo::before{position:absolute;content:"";left:4%;right:4%;top:10px;height:24px;border-bottom:2px solid #688f7b88;border-radius:0 0 53% 53%;transform:rotate(-3deg)}
+.xmasAtmo::after{content:"";position:absolute;inset:-35% -18%;background:conic-gradient(from 15deg at 72% 25%,transparent 0 14deg,#f5fff720 17deg 22deg,transparent 25deg 35deg,#fff7d71a 39deg 43deg,transparent 46deg);animation:xmasLight 23s ease-in-out infinite alternate}
+.xmasAtmo i{position:absolute;display:block;left:var(--x);top:var(--y);background:var(--c);border-radius:100%;width:var(--p);height:var(--p);pointer-events:none;box-shadow:0 0 7px var(--c);animation:xmasDrift var(--t) var(--d) ease-in-out infinite alternate}
+.xmasAtmo b{position:absolute;left:var(--x);top:var(--y);width:7px;height:8px;border-radius:2px 2px 4px 4px;background:var(--c);outline:1px solid #56807685;box-shadow:0 0 12px var(--c);animation:xmasBulb var(--t) var(--d) ease-in-out infinite alternate}
+@keyframes xmasDrift{0%{transform:translate(0,1px);opacity:.28}100%{transform:translate(-12px,21px);opacity:.83}}
+@keyframes xmasBulb{0%{opacity:.62;transform:translateY(0)}100%{opacity:.95;transform:translateY(1px)}}
+@keyframes xmasLight{from{transform:rotate(-4deg);opacity:.46}to{transform:rotate(7deg);opacity:.97}}
+.snowtide .xmas-brand{display:inline-flex}
+.xmas-brand{display:none;padding:2px 6px;margin-inline-start:5px;border:1px solid #bb9c64;border-radius:5px;color:#6b5139;background:#f0e2bd;font-size:11px;font-weight:800;letter-spacing:.07em}
+.snowtide :is(.modal-card,.settings-shell,.settings-group,.shop-card,.display-case,.hero-pick-card){background-color:var(--st-frost)}
+.snowtide :is(.modal-card,.settings-shell,.shop-card,.display-case){border-color:var(--st-line);box-shadow:0 2px 16px #284b4829}
+.snowtide.moonsea :is(.modal-card,.settings-shell,.settings-group,.shop-card,.display-case,.hero-pick-card){background-color:#17343a}
+.snowtide :is(.settings-head,.loot-drawer-head,.result-header){border-top:3px solid #658d76}
+.snowtide .result-header.win{background:linear-gradient(110deg,#e3eee4,#f8edcf)}
+.snowtide .result-header.lose{background:linear-gradient(110deg,#f6e9e3,#e4eeea)}
+.snowtide .result-header .result-portrait{filter:drop-shadow(0 0 10px #edd4a578)}
+.snowtide #raidView :is(.hud-box,.mini-actions button,#raidViewBtn){border-color:#9abcb1}
+.snowtide #raidView .hud-box{box-shadow:inset 0 1px #f9e8a942,0 2px 7px #102c374d}
+.snowtide #raidView .weapon-hud{border-left:3px solid #b58759}
+.snowtide #raidView #minimapCanvas{outline:1px solid #d3b5789f}
+.snowtide #raidView .loot-slot-card:not(.legend):not(.mythic):not(.prismatic){border-color:#93b7ac}
+.snowtide :is(.stash-totals,.settings-value){color:#1c6054}
+:is(.no-motion,.perf-low) .xmasAtmo :is(i,b),.perf-low .xmasAtmo::after{animation:none}
+@media(prefers-reduced-motion:reduce){.xmasAtmo :is(i,b),.xmasAtmo::after{animation:none!important}}
+@media(max-width:460px){#raidWinter .xmas-icon{display:none}.xmas-switch{min-height:31px;padding:4px 7px}.xmas-brand{margin-inline-start:2px}}
+
+.holiday-shop-strip{color:#456e73;font-size:12px;align-self:center;padding:3px 4px 5px;text-align:center}
+/* One harbour-wide holiday theme. Stateful selectors never affect the base palette. */
+.deckOnly{display:none}
+.snowtide .deckOnly{display:inline}
+#lobbyView #lobbyWinter{position:relative;z-index:2;min-height:37px;padding:5px 11px;flex:none;line-height:1.17;border:1.5px solid #a5c9d0;background:#205674;color:#edfbff;box-shadow:0 2px #092e46;justify-self:end}
+#lobbyView #lobbyWinter:focus-visible{outline:2px solid #fce4a0;outline-offset:2px}
+.snowtide #lobbyView #lobbyWinter{background:#f9e4ac;color:#543639;border-color:#fad988;box-shadow:0 2px #502d2c}
+#lobbyView .holiday-shop-strip{font-weight:650;background:#e0edf2;border:1px solid #9bc4ce;border-radius:9px;text-align:left;align-self:stretch;margin:0;min-height:25px;padding:4px 8px;color:#234d5c;letter-spacing:0;display:flex;gap:5px;align-items:center;line-height:1.2;flex:none}
+#lobbyView .holiday-shop-strip b{white-space:nowrap}
+#lobbyView .holiday-shop-strip .xmas-brand{margin-inline-start:auto;color:#fff0d6;border-color:#a25951;background:#793c41;font-size:10px;padding:2px 5px}
+.snowtide #lobbyView .holiday-shop-strip{background:repeating-linear-gradient(135deg,#a84f5c 0 4px,#f2dca6 4px 8px) 0 0/4px 100% no-repeat,#f6e6bd;border-color:#c3a575;color:#4c4633;padding-left:9px}
+.moonsea:not(.snowtide) #lobbyView .holiday-shop-strip{background:#244662;color:#e9f3ec;border-color:#7b9aab}
+.deckFestoon{position:absolute;z-index:0;inset:0 0 auto;width:100%;height:22px;pointer-events:none}
+.deckWinterShore{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.deckHeroWinter{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.deckMapMark{position:absolute;inset:auto 6px 5px auto;width:24px;height:26px;opacity:.8;pointer-events:none;z-index:-1}
+.deckMapMark svg{display:block;width:100%;height:100%}
+@media(max-width:780px) and (orientation:portrait){
+ body.holiday-ui:not(.compact-landscape) #lobbyView .topbar{display:grid;grid-template-columns:minmax(0,1fr) max-content;grid-template-areas:"logo scheme" "wallet tools";gap:3px 7px;padding:5px 9px 6px;align-items:center;min-height:0}
+ body.holiday-ui:not(.compact-landscape) #lobbyView .topbar .brand{grid-area:logo;min-width:0;flex-shrink:1;gap:4px}
+ body.holiday-ui:not(.compact-landscape) #lobbyView .action-wordmark{inline-size:clamp(114px,35vw,152px)}
+ body.holiday-ui:not(.compact-landscape) #lobbyView .brand-badge{width:29px;height:29px;flex:0 0 29px}
+ body.holiday-ui:not(.compact-landscape) #lobbyView #lobbyWinter{grid-area:scheme}
+ body.holiday-ui:not(.compact-landscape) #lobbyView .top-stats{grid-area:wallet;white-space:nowrap;gap:3px;display:flex;flex-wrap:wrap;margin:0;align-self:center;min-width:0}
+ body.holiday-ui:not(.compact-landscape) #lobbyView .top-stats .pill{margin:0;min-width:0;font-size:10px;padding:2px 4px;line-height:1.22}
+ body.holiday-ui:not(.compact-landscape) #lobbyView .lobby-tools{grid-area:tools;justify-self:end;gap:3px}
+ body.holiday-ui:not(.compact-landscape) #lobbyView .lobby-tools .btn{min-height:34px;min-width:34px;font-size:10px;padding:3px 5px;gap:3px}
+ body.holiday-ui:not(.compact-landscape) #lobbyView .lobby-tools .btn svg{width:13px;height:13px}
+ .snowtide body.holiday-ui:not(.compact-landscape) #lobbyView.sea-lobby:not(.museum-active)>.topbar{padding-top:13px}
+ .deckFestoon{height:18px}
+}
+@media(max-width:362px) and (orientation:portrait){
+ body.holiday-ui:not(.compact-landscape) #lobbyView .lobby-tools .btn>span:not(.lobby-icon){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ body.holiday-ui:not(.compact-landscape) #lobbyView .lobby-tools .btn{min-width:32px;padding:3px}
+ body.holiday-ui:not(.compact-landscape) #lobbyView .action-wordmark{inline-size:116px}
+ #lobbyView .holiday-shop-strip{font-size:10px}
+}
+.snowtide{--deck-fir:#285b46;--deck-ink:#253f36;--deck-cranberry:#9d3f50;--deck-dark:#6f2d3d;--deck-pine:#dce9d8;--deck-milk:#f5edda;--deck-brass:#e8c97d;--deck-line:#86a58c;--deck-cold:#cfe2d7}
+.snowtide #lobbyView.sea-lobby:not(.museum-active){
+ --ink:var(--deck-ink);--bay-sheen:#fff7de;--bay-current:#5f9c86;--bay-ridge:#608d79;--bay-sand:#d8e7d5;--bay-kelp:#4c815e;--bay-coral:#b95859;--bay-fish:#eaa179;--bay-fin:#e2b671;--bay-fish-ink:#4c5340;--bay-stripe:#fff4d4;--bay-glass:#f6edd9f1;--bay-panel:#f0f1e4f7;--bay-line:#719378;--bay-seam:#5f987927;
+ background:radial-gradient(ellipse at 18% 0,#eaf2dc 0%,#e3ead8b5 23%,transparent 59%),linear-gradient(159deg,#b8d3bd,#90bca8 46%,#75a992 79%,#a4c1aa);color:var(--deck-ink)
+}
+.snowtide.moonsea #lobbyView.sea-lobby:not(.museum-active){
+ --bay-sheen:#e5e5bc;--bay-current:#3f705b;--bay-ridge:#477360;--bay-sand:#547669;--bay-kelp:#5a9270;--bay-coral:#9d5d57;--bay-glass:#253e36f4;--bay-panel:#213a34f5;--bay-line:#668672;--bay-seam:#9aa66a23;
+ background:radial-gradient(ellipse at 19% 0,#517562 0%,#294941a0 26%,transparent 59%),linear-gradient(155deg,#243e36,#264d40 41%,#315947 79%,#476354);color:#eef0df
+}
+.snowtide #lobbyView.sea-lobby:not(.museum-active)>.topbar{background:radial-gradient(ellipse at 25% 100%,#59856c55,transparent 65%),linear-gradient(108deg,#572d39 0%,#772f3d 39%,#3f503e 64%,#204c42 100%);border-bottom-color:#d8b66d;box-shadow:0 2px #c3a77999;padding-top:14px}
+.snowtide.moonsea #lobbyView.sea-lobby:not(.museum-active)>.topbar{background:radial-gradient(ellipse at 23% 110%,#6c8c624a,transparent 62%),linear-gradient(112deg,#482a36,#632c3b 45%,#1b443a 75%,#163a34);border-bottom-color:#b08c59}
+.snowtide #lobbyView .lobby-tools .btn{color:#fff0d3;background:#345c4b;border-color:#80a581;box-shadow:0 2px #1b392d}
+.snowtide #lobbyView #settingsLobbyBtn{color:#354b3e;background:#f5ebd5;border-color:#d2bd8c;box-shadow:0 2px #313e35}
+.snowtide #lobbyView .top-stats .pill{background:#f8eacb;color:#573c36;border-color:#cda87b}
+.snowtide #lobbyView .top-stats .pill-money{background:#e3edcf;color:#254f3e;border-color:#9fba84}
+.snowtide .logo-wave-a{stop-color:#fff5dc}.snowtide .logo-wave-b{stop-color:#d8eacb}.snowtide .logo-wave-c{stop-color:#b2d2a3}.snowtide .logo-wave-d{stop-color:#89aa85}
+.snowtide .logo-forge-a{stop-color:#fff3be}.snowtide .logo-forge-b{stop-color:#f8d99d}.snowtide .logo-forge-c{stop-color:#dcab6a}.snowtide .logo-forge-d{stop-color:#c2835a}
+.snowtide #lobbyView #seaFaunaLane{flex-basis:37px;margin-top:0;border:1px solid #87a88a;border-top:0;background:radial-gradient(ellipse at 48% 125%,#ecf0c8b3,transparent 68%),linear-gradient(109deg,#dcead1,#91c0a7 50%,#bad4b2);box-shadow:inset 0 -1px #799c74aa}
+.snowtide.moonsea #lobbyView #seaFaunaLane{background:radial-gradient(ellipse at 49% 150%,#a4b67991,transparent 67%),linear-gradient(117deg,#375f48,#57765e 50%,#3b6c60)}
+.snowtide #lobbyView #seaFaunaLane::before{background:radial-gradient(ellipse at 31% 102%,transparent 55%,#eff4dabb 56% 61%,transparent 64%) 25px 0/92px 5px repeat-x}
+@media(max-height:510px) and (orientation:landscape){
+ .snowtide #lobbyView #seaFaunaLane{flex-basis:31px}
+ .snowtide #lobbyView.sea-lobby:not(.museum-active)>.topbar{padding-top:11px}
+ #lobbyView #lobbyWinter{min-height:32px}
+ .deckFestoon{height:14px}
+}
+.snowtide #lobbyView .ocean-floor-window{background:linear-gradient(180deg,#89ab782f,#638f6a70 85%,#557a60aa);box-shadow:inset 0 -1px #789575}
+.snowtide #lobbyView .nav-tabs,.snowtide.moonsea body #lobbyView .lobby-body .nav-tabs{background:var(--bay-glass);border-color:#869c77}
+.snowtide #lobbyView .tab-btn{background:#e6edd8;color:#315345;border-color:#9aaf92;box-shadow:0 2px #80947d5e}
+.snowtide #lobbyView .tab-btn.active{background:linear-gradient(140deg,#b95162,#843c49);color:#fff0d8;border-color:#925749;box-shadow:0 2px #692b39}
+.snowtide.moonsea #lobbyView .tab-btn:not(.active){background:#35594b;color:#eef2db;border-color:#658575}
+.snowtide #lobbyView.sea-lobby:not(.museum-active) :is(.loadout-summary,.tab-panel){background:linear-gradient(113deg,var(--bay-panel),var(--bay-glass));border-color:var(--bay-line);box-shadow:0 3px #4d745444,inset 0 1px #f7f2da6d}
+.snowtide #lobbyView .tide-launch{background:linear-gradient(110deg,#335e46,#456c4d 62%,#2f5642);color:#fff3d3;border:1.6px solid #c5a96f;box-shadow:0 3px #2b4a3a}
+.snowtide.moonsea #lobbyView .tide-launch{background:linear-gradient(110deg,#244837,#325342 60%,#203d34)}
+.snowtide #lobbyView .tide-launch .launch-kicker,.snowtide #lobbyView .tide-launch .tide-return{color:#f6ebcc}
+.snowtide #lobbyView .tide-launch .btn-deploy{background:linear-gradient(158deg,#c35d6c,#a73f53 64%,#823c44);color:#fff6e3;border-color:#ffe2a7;box-shadow:0 3px #692e39,inset 0 1px #fee0acbd}
+.snowtide #lobbyView .mascot-card{background:radial-gradient(ellipse at 55% -3%,#f9f0d9,#d7e5c4 44%,#8eb59b 86%);border-color:#7c9b74;box-shadow:0 4px #50765c53}
+.snowtide.moonsea #lobbyView .mascot-card{background:radial-gradient(ellipse at 50% 0%,#799070,#3f6450 47%,#2c5241)}
+.snowtide #lobbyView .mascot-card.singerHome{background:radial-gradient(ellipse at 50% 3%,#73906d,#3e614c 50%,#314e43)}
+.snowtide #lobbyView .tide-bed>:nth-child(1){fill:#b5d8c2}.snowtide #lobbyView .tide-bed>:nth-child(2){fill:#7baa95}.snowtide #lobbyView .tide-bed>:nth-child(3){fill:#e6edda}
+.snowtide #lobbyView .tide-bed path[stroke="#1489a6"],.snowtide #lobbyView .tide-bed path[stroke="#00838d"]{stroke:#51836b}
+.snowtide #lobbyView .tide-bed path[stroke="#ff998d"]{stroke:#ad5d5a}
+.snowtide #lobbyView .tide-fish path[fill="#ff9955"]{fill:#e19772}
+.snowtide #lobbyView .tide-fish path[fill="#29bedc"]{fill:#68aa93}
+.snowtide #lobbyView .hero-top-copy{color:#263e33}
+.snowtide.moonsea #lobbyView .hero-top-copy,.snowtide #lobbyView .singerHome .hero-top-copy{color:#f8f3df}
+.snowtide #lobbyView :is(.loadout-row,.shop-card,.gear-preview,.supply-info,.stash-tools details,.stash-accessory,.readiness,.hero-pick-card,.warning-options button){color:#305047;border-color:#8da990;background:#eff2e1}
+.snowtide.moonsea #lobbyView :is(.loadout-row,.shop-card,.gear-preview,.supply-info,.stash-tools details,.stash-accessory,.readiness,.hero-pick-card,.warning-options button){color:#e4edd9;border-color:#698a75;background:#314e41}
+.snowtide #lobbyView .map-card{background:linear-gradient(127deg,#faf0d7,#e3ecd5 72%,#bad2af);color:#274c3c;border-color:#8aa485!important}
+.snowtide #lobbyView .map-card:nth-child(2){background:linear-gradient(125deg,#eff2e6,#d3e7d7 55%,#adcbbb)}
+.snowtide #lobbyView .map-card:nth-child(3){background:linear-gradient(129deg,#f7ead9,#e4e8d6 69%,#c0c9a8)}
+.snowtide #lobbyView .map-card::before{background:repeating-radial-gradient(ellipse at 110% 112%,transparent 0 28px,#f8f3df60 30px,transparent 32px 41px)}
+.snowtide #lobbyView .map-card.selected{border-color:#8b5153!important;outline:0;box-shadow:0 0 0 2px #b95665,0 3px #a7755c}
+.snowtide.moonsea #lobbyView .map-card{background:linear-gradient(135deg,#365c4c,#294a3e);color:#f9f3dc;border-color:#6b8b73!important}
+.snowtide.moonsea #lobbyView .map-card.selected{border-color:#d59585!important}
+.snowtide #lobbyView .warning-options button[aria-pressed=true]{color:#fff5dd;background:#9a4755;border-color:#c58971}
+.snowtide #lobbyView .map-meta,.snowtide #lobbyView .hall-hint{color:#3a5a4e}
+.snowtide.moonsea #lobbyView .map-meta,.snowtide.moonsea #lobbyView .hall-hint{color:#cfdfcc}
+.snowtide #lobbyView :is(.section-h,.settings-value,.stash-totals){color:#385645}
+.snowtide.moonsea #lobbyView :is(.section-h,.settings-value,.stash-totals){color:#e0ead4}
+.snowtide #lobbyView .section-h>span:last-child:not(:first-child){color:#4c6858!important}
+.snowtide.moonsea #lobbyView .section-h>span:last-child:not(:first-child){color:#c5d6c3!important}
+.snowtide #lobbyView .daily-dungeon,.snowtide #lobbyView .corn-event-card{background:#f2ead4;border-color:#b4a778;color:#463c34}
+.snowtide.moonsea #lobbyView .daily-dungeon,.snowtide.moonsea #lobbyView .corn-event-card{background:#4b4538;border-color:#ae9064;color:#f0dec5}
+.snowtide #settingsDialog.sea-settings{background:repeating-radial-gradient(ellipse at 86% -160px,transparent 0 46px,#9db37b38 47px,transparent 49px 72px),#f3eddb}
+.snowtide.moonsea #settingsDialog.sea-settings{background:repeating-radial-gradient(ellipse at 86% -160px,transparent 0 46px,#94ad702b 47px,transparent 49px 72px),#273f36}
+.snowtide #raidView :is(.hud-box,.weapon-hud,#mapEventHUD,.tool-btn:not(:disabled),#quickArmor){border-color:#a3bc90;background-color:#264b3f;color:#f5f4df}
+.snowtide #raidView .mini-actions #raidWinter{background:#f1d99d;color:#573b34;border-color:#d5b878}
+.snowtide #raidView .mini-actions #raidWinter[aria-pressed=false]{background:#e0ebee;color:#244357}
+
+/* Winter plaques also replace the panes that normally force vivid harbour blue. */
+.snowtide #lobbyView.sea-lobby:not(.museum-active) .tide-launch{
+ background:repeating-linear-gradient(135deg,#c4845540 0 2px,transparent 2px 18px),linear-gradient(110deg,#2a523e,#41664b 62%,#2e5642)
+}
+.snowtide.moonsea #lobbyView.sea-lobby:not(.museum-active) .tide-launch{background:linear-gradient(110deg,#253f36,#375b48 57%,#28493c)}
+.snowtide #lobbyView .tide-summary .launch-difficulty{color:#f6e7b2}
+.snowtide #lobbyView .tide-habitat{
+ background:linear-gradient(122deg,transparent 15%,#fff5d940 16% 25%,transparent 26% 58%,#fff9da27 59% 67%,transparent 69%),radial-gradient(ellipse at 60% 21%,#f8f2d8,transparent 61%),linear-gradient(#bdd6bd,#b1d3b4 59%,#7ead93)
+}
+.snowtide.moonsea #lobbyView .tide-habitat{background:radial-gradient(ellipse at 62% 14%,#8c9e67,transparent 58%),linear-gradient(#4a6d57,#557963 57%,#335e4f)}
+.snowtide #lobbyView .tide-habitat::before{background:radial-gradient(ellipse at 50% 0,#f8f3d3 66%,transparent 68%) 0 0/17% 100% repeat-x}
+.snowtide #lobbyView .tide-habitat::after{background:#56826339;box-shadow:0 0 0 3px #f3f4d76b}
+.snowtide #lobbyView .map-card .map-tag{background:#ece7c9!important;border-color:#b1aa74;color:#435642}
+.snowtide #lobbyView .map-card:nth-child(2) .map-tag{background:#e4ecda!important;border-color:#83a488;color:#305541}
+.snowtide #lobbyView .map-card:nth-child(3) .map-tag{background:#eedbd1!important;border-color:#b88782;color:#75454b}
+.snowtide #lobbyView .diff-grid .diff-card{background:#f4efdf!important;border-color:#9cae8d!important;color:#304d3d;--diff-color:#6a926e!important}
+.snowtide #lobbyView .diff-grid .diff-card:nth-child(2){--diff-color:#a17d45!important}
+.snowtide #lobbyView .diff-grid .diff-card:nth-child(3){--diff-color:#a6595b!important}
+.snowtide #lobbyView .diff-grid .diff-card:nth-child(n+4){--diff-color:#8a6682!important}
+.snowtide #lobbyView .diff-grid .diff-card.selected{background:#f4e6bf!important;border-color:#a6804e!important;outline:0;box-shadow:0 0 0 2px #d2b375,0 3px #958154}
+.snowtide.moonsea #lobbyView .diff-grid .diff-card{background:#354f41!important;color:#f1efdc;border-color:#71927b!important}
+.snowtide.moonsea #lobbyView .diff-grid .diff-card.selected{background:#67583e!important;border-color:#d4b975!important}
+.snowtide #lobbyView .section-h::before{background:#839873}
+@media(max-width:780px) and (orientation:portrait){
+ .snowtide body:not(.compact-landscape) #lobbyView .hero-col .mascot-card{min-height:110px;align-content:start}
+ .snowtide body:not(.compact-landscape) #lobbyView .hero-col .tide-habitat{inset:0 0 12px;opacity:.78}
+ .snowtide body:not(.compact-landscape) #lobbyView .hero-col .tide-school{opacity:.93}
+ .snowtide body:not(.compact-landscape) #lobbyView .tide-fish{right:31%;bottom:14px;width:43px}
+ .snowtide body:not(.compact-landscape) #lobbyView .tide-fish.tiny{right:21%;bottom:8px;width:28px}
+}
+
+
+
+  .holiday-shop-strip .noel-closet-btn{margin-left:auto;background:#82374a;color:#fff5df;border:1px solid #dbb688;border-radius:999px;padding:3px 9px;min-height:30px;flex:none;font-weight:800;font-size:12px;line-height:1.2;cursor:pointer;white-space:nowrap}
+  .noel-closet-btn:focus-visible{outline:2px solid #ffeeab;outline-offset:2px}
+  #panelSkins .festive-skin,.shop-card.festive-skin{border-color:#c59276;box-shadow:inset 0 2px #e6ba86;background:linear-gradient(150deg,#fff9ec 3%,#f6e7e3 62%,#e4eee8)}
+  .noel-label{display:block;font-size:10px;font-weight:800;line-height:1.45;color:#863455;margin-bottom:3px}
+  @media(max-width:440px){.holiday-shop-strip .noel-closet-btn{padding-inline:7px;font-size:11px}}
+
+
+ #skinDialog{width:min(92vw,440px);max-height:min(94svh,650px);overscroll-behavior:contain;border:1px solid #87b2ce;border-radius:18px;background:#101f31}
+ #skinDialog .art-close{top:8px;right:8px;z-index:3;width:42px;height:42px;color:#fff8e7;background:#13283b;border-color:#aac9d8}
+ #skinDialog article{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:9px;padding:12px;background:linear-gradient(155deg,#20394b,#121e31 80%)}
+ #skinDialog #skinTitle{margin:0;color:#fff2dc;line-height:1.2;font-size:clamp(18px,4.8vw,23px)}
+ #skinDialog #skinCaption{color:#d3e0e8;margin:4px 0 8px;line-height:1.19;font-size:12px}
+ #skinDialog .skin-controls{min-width:0}
+ #skinDialog #poseModes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ #skinDialog #poseModes button{padding:4px 0;min-height:41px;line-height:1.2;color:#edf7f7;background:#1e4055;border-color:#7192a4}
+ #skinDialog #poseModes button[aria-pressed=true]{background:#ecdaa8;color:#243238;border-color:#f4e3bb}
+ #skinDialog #poseModes button:focus-visible,#skinDialog .art-close:focus-visible{outline:2px solid #fff0c8;outline-offset:2px}
+ #skinDialog .skin-stats-note{display:block;margin-top:8px;max-width:100%;font-size:11px;line-height:1.24;color:#b8cdd4}
+ #skinStage{--cone:rgba(130,194,212,.21);--wave:#59849a;--back:#183347;position:relative;isolation:isolate;overflow:hidden;border-radius:12px;border:1px solid #597b8b;min-width:0;background:radial-gradient(ellipse at 50% 33%,var(--cone),transparent 69%),linear-gradient(170deg,var(--back),#111f32 78%)}
+ #skinStage[data-costume=noel_whale]{--cone:#e5b37944;--wave:#b68b71;--back:#26404d}
+ #skinStage[data-costume=noel_dragon]{--cone:#a7ade957;--wave:#a3a5cf;--back:#273b5a}
+ #skinStage[data-costume=noel_cat]{--cone:#a9cb9f49;--wave:#759d8e;--back:#244342}
+ #skinStage[data-costume=noel_scribe]{--cone:#e1aa8350;--wave:#b28b80;--back:#44304a}
+ #skinStage::before{content:"";position:absolute;inset:72% 0 0;background:radial-gradient(ellipse at 50% 0,var(--wave),transparent 68%);opacity:.24;pointer-events:none;z-index:-1}
+ #skinStage::after{content:"";position:absolute;bottom:13%;left:10%;right:10%;height:15%;border:1px solid var(--wave);border-radius:50%;opacity:.4;pointer-events:none;z-index:-1}
+ #skinDialog #previewShot{width:100%;height:min(49svh,370px);margin:0;border-radius:0;background:none;display:block}
+ .snowtide #skinDialog{border-color:#b69774;box-shadow:0 16px 56px #132927b8}
+ .snowtide #skinDialog article{background:linear-gradient(151deg,#284843,#162a34 86%)}
+ .snowtide #skinDialog #poseModes button[aria-pressed=true]{background:#f3db9f;color:#423131}
+ @media(max-height:490px) and (orientation:landscape){
+  #skinDialog{width:min(94vw,710px);max-height:92svh;}
+  #skinDialog article{grid-template-columns:minmax(0,1.58fr) minmax(145px,1fr);gap:13px;padding:8px;align-items:center}
+  #skinDialog #previewShot{height:min(77svh,340px);}
+  #skinDialog #skinTitle{font-size:20px}
+ }
+ @media(max-height:360px) and (orientation:portrait){
+  #skinDialog #previewShot{height:38svh}
+  #skinDialog article{gap:5px;padding:7px}
+  #skinDialog .skin-stats-note{display:none}
+ }
+ .snowtide #lobbyView .holiday-shop-strip{background:repeating-linear-gradient(135deg,#ac4e60 0 4px,#f7e3b8 4px 8px) 0 0/5px 100% no-repeat,linear-gradient(90deg,#f2dfaa,#fff0ce 51%,#ecd5ad);border-color:#c6a374}
+ .snowtide #lobbyView .noel-closet-btn{background:linear-gradient(158deg,#ac485c,#74293e);border-color:#c69569;box-shadow:inset 0 1px #ffffff33,0 1px 3px #72574252}
+ .snowtide #lobbyView .mascot-card{outline:1px solid #debb7e8c;outline-offset:-4px}
+ .snowtide #lobbyView .mascot-card .deckHeroWinter{background:radial-gradient(ellipse at 50% 13%,#f3bf661e,transparent 71%)}
+ .snowtide #lobbyView .map-card.selected{box-shadow:inset 0 0 0 1px #f8e5b3,0 2px 6px #6b514b29}
+ .snowtide #lobbyView .shop-card.festive-skin{background:linear-gradient(155deg,#fcf2dc,#f4e7ea 65%,#dce8db)}
+ .snowtide.moonsea #lobbyView .shop-card.festive-skin{background:linear-gradient(155deg,#e8e0c5,#e2dce6 65%,#cdded6)}
+ #lobbyView .noel-closet-btn .noel-mini-bell{width:13px;height:13px;vertical-align:-2px;margin-right:3px;overflow:visible;}
+ @media(max-width:440px){#lobbyView .noel-closet-btn .noel-mini-bell{width:11px;height:11px;margin-right:2px}}
+
+
+/* The same stage always reserves the native canvas box, including when hidden. */
+#skinDialog #wardrobe2DSlot{position:absolute;inset:0;display:grid;place-items:center;visibility:hidden;pointer-events:none;overflow:hidden}
+#skinDialog .wardrobe-2d-portrait{display:block;min-width:0;min-height:0;width:100%;height:100%;object-fit:contain;object-position:center;image-rendering:auto}
+#skinDialog #skinStage[data-wardrobe-view=art] #wardrobe2DSlot{visibility:visible}
+#skinDialog #skinStage[data-wardrobe-view=art] #previewShot{visibility:hidden}
+#skinDialog #skinStage[data-wardrobe-view=art]::before,#skinDialog #skinStage[data-wardrobe-view=art]::after{display:none}
+#skinDialog #wardrobe2DTabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:8px 0 7px}
+#skinDialog #wardrobe2DTabs[hidden],#skinDialog #poseModes[hidden]{display:none!important}
+#skinDialog #wardrobe2DTabs button{font:inherit;font-size:13px;font-weight:700;min-height:44px;min-width:0;padding:4px 4px;line-height:1.2;color:#f0f5e8;background:#24434d;border:1px solid #7d9f9e;border-radius:7px;cursor:pointer}
+#skinDialog #wardrobe2DTabs button[aria-pressed=true]{color:#242f2d;background:#e8d9b5;border-color:#f3e8cf}
+#skinDialog #wardrobe2DTabs button:focus-visible{outline:2px solid #fff2ca;outline-offset:2px}
+#skinDialog[data-holiday-2d] .art-close{width:44px;height:44px}
+#skinDialog[data-holiday-2d] #poseModes button{min-height:44px}
+@media (max-width:520px) and (orientation:portrait){
+  #skinDialog[data-holiday-2d] #previewShot{height:min(49svh,400px)}
+  #skinDialog[data-holiday-2d] article{gap:8px;padding:10px}
+}
+@media (max-height:490px) and (orientation:landscape){
+  #skinDialog[data-holiday-2d] article{align-items:center;padding-right:54px}
+  #skinDialog[data-holiday-2d] #previewShot{height:min(76svh,330px)}
+}
+@media (max-height:370px) and (orientation:portrait){
+  #skinDialog[data-holiday-2d] #previewShot{height:36svh}
+}
+
+#skinDialog #skinStage[data-wardrobe-view=pending] #previewShot{visibility:hidden}
+#skinDialog #skinStage[data-wardrobe-view=pending]::after{content:"正在载入立绘";border:0;border-radius:0;color:#dfede5;top:45%;bottom:auto;opacity:1;font-size:14px}
+
+
+
+
+/* Holiday-only: a cold glass harbor with warm working lights and dark painted copper. */
+.snowtide #lobbyView.sea-lobby:not(.museum-active){
+ --hull-ink:#153e48;--hull-glass:#dceef0;--hull-rim:#89b2b4;--hull-copper:#a57450;--hull-gold:#ecc88c;--hull-wine:#893f50;
+ --bay-glass:#e4f0ed;--bay-panel:#f7f1e0;--bay-line:#a4b7ae;--bay-sheen:#e5f6fa;--bay-sand:#b6ced0;
+ --bay-current:#528e9e;--bay-ridge:#426d7c;--bay-kelp:#3e716f;--bay-seam:#70929d29;
+ background:radial-gradient(ellipse at 42% 4%,#c6e2e8,transparent 58%),linear-gradient(155deg,#c0d9db 3%,#9dbfc7 72%,#81a9b4);
+ color:var(--hull-ink)
+}
+.snowtide.moonsea #lobbyView.sea-lobby:not(.museum-active){
+ --hull-ink:#eff5ec;--hull-glass:#203b45;--hull-rim:#638a8f;--hull-copper:#ae835c;--hull-gold:#ecc88c;
+ --bay-glass:#213840;--bay-panel:#283e41;--bay-line:#5a7b7d;--bay-sand:#36535a;--bay-sheen:#b5c9cf;
+ --bay-current:#355f73;--bay-ridge:#355867;--bay-kelp:#4f807e;--bay-seam:#b6dfdf23;
+ background:radial-gradient(ellipse at 41% -8%,#2f5c6d,transparent 55%),linear-gradient(159deg,#1d414c,#152f3b 69%,#1e3b43)
+}
+.snowtide #lobbyView.sea-lobby:not(.museum-active)>.topbar,
+.snowtide.moonsea #lobbyView.sea-lobby:not(.museum-active)>.topbar{
+ background:radial-gradient(ellipse at 24% 80%,#4d839659,transparent 64%),linear-gradient(102deg,#15384a,#1c4857 56%,#102c3c);
+ border-bottom:1px solid #d4ad76;
+ box-shadow:inset 0 -1px #d2b4904d,0 3px 8px #0d343534
+}
+.snowtide #lobbyView.sea-lobby:not(.museum-active) #lobbyWinter{
+ background:linear-gradient(155deg,#fff0ca,#ebc890);color:#4f3029;border-color:#dfb87c;box-shadow:0 2px #685143,inset 0 1px #fff5d6
+}
+.snowtide #lobbyView.sea-lobby:not(.museum-active) .lobby-tools .btn{
+ background:linear-gradient(150deg,#2d5967,#1c4050);color:#fff3d9;border-color:#8ea99e;box-shadow:0 2px #132e39
+}
+.snowtide #lobbyView.sea-lobby:not(.museum-active) #settingsLobbyBtn{
+ background:linear-gradient(155deg,#faf1d9,#dddfcf);color:#294651;border-color:#d1b784
+}
+.snowtide #lobbyView.sea-lobby:not(.museum-active) #seaFaunaLane{
+ background:radial-gradient(ellipse at 51% 125%,#dcf4ebd9,transparent 71%),linear-gradient(105deg,#76adb9,#9dccd0 47%,#6da7b4);
+ border-color:#6f9fa8;box-shadow:inset 0 1px #cfe9e845,inset 0 -2px #22596b34
+}
+.snowtide.moonsea #lobbyView.sea-lobby:not(.museum-active) #seaFaunaLane{
+ background:radial-gradient(ellipse at 51% 125%,#75b1aeae,transparent 70%),linear-gradient(112deg,#284e60,#396c7b 47%,#2a5165);
+ border-color:#618e98
+}
+.snowtide #lobbyView.sea-lobby:not(.museum-active) #seaFaunaLane::before{
+ background:radial-gradient(ellipse at 52% 125%,transparent 58%,#e7fcf291 60% 63%,transparent 66%) 21px 0/116px 5px repeat-x
+}
+.snowtide #lobbyView.sea-lobby:not(.museum-active) :is(.tab-panel,.loadout-summary){
+ background:linear-gradient(149deg,var(--bay-panel),var(--bay-glass));border-color:var(--bay-line);box-shadow:inset 0 1px #f5f6d94f,0 2px #29475740
+}
+.snowtide #lobbyView.sea-lobby:not(.museum-active) :is(.nav-tabs,#moreNav){
+ background:linear-gradient(161deg,#edf2e7,#c8dedf);border-color:var(--hull-rim)
+}
+.snowtide.moonsea #lobbyView.sea-lobby:not(.museum-active) :is(.nav-tabs,#moreNav){
+ background:linear-gradient(155deg,#2a434a,#203b45)
+}
+.snowtide #lobbyView.sea-lobby:not(.museum-active) .tab-btn:not(.active){
+ background:linear-gradient(155deg,#f5f6e8,#d4e4e1);border-color:#8eaeb0;color:#224652;box-shadow:0 1px #769da577
+}
+.snowtide.moonsea #lobbyView.sea-lobby:not(.museum-active) .tab-btn:not(.active){
+ background:linear-gradient(151deg,#345562,#274651);border-color:#6d9193;color:#e9f2e8;box-shadow:0 1px #142c38
+}
+.snowtide #lobbyView.sea-lobby:not(.museum-active) .tab-btn.active{
+ background:linear-gradient(153deg,#a85864,#783346);border-color:#803b4c;color:#fff4de;box-shadow:inset 0 1px #e2ac9030,0 2px #69434a
+}
+.snowtide #lobbyView.sea-lobby:not(.museum-active) .tide-launch{
+ background:radial-gradient(ellipse at 28% -16%,#56888d64,transparent 57%),linear-gradient(112deg,#183d4a,#2a5260 72%,#173747);
+ border-color:#b08b5e;box-shadow:inset 0 1px #e8cf9f48,0 2px #355864
+}
+.snowtide #lobbyView.sea-lobby:not(.museum-active) .tide-launch .btn-deploy{
+ background:linear-gradient(148deg,#a64f61,#81374c 58%,#742e43);color:#fff5dc;
+ border-color:#edc58c;box-shadow:inset 0 1px #ffdca64d,0 2px #5c3442
+}
+.snowtide #lobbyView.sea-lobby:not(.museum-active) .tide-launch .btn-deploy:active{transform:translateY(1px)}
+.snowtide #lobbyView.sea-lobby:not(.museum-active) .map-card:not(.selected){
+ background:linear-gradient(153deg,#f2f1e0 4%,#dce9e6 64%,#bdd4d8);border-color:#8fb1b6!important;color:#244854;
+ box-shadow:0 1px #739ba860,inset 0 1px #fff9e36b
+}
+.snowtide #lobbyView.sea-lobby:not(.museum-active) .map-card.selected{
+ background:linear-gradient(147deg,#fcf0d5,#eee9d5 64%,#c6dfdb);border-color:#aa7859!important;color:#24424b;
+ box-shadow:inset 0 0 0 1px #dfb788,0 2px #a08170
+}
+.snowtide.moonsea #lobbyView.sea-lobby:not(.museum-active) .map-card{
+ background:linear-gradient(147deg,#355760,#2b4552 68%,#244150);border-color:#6b9598!important;color:#f4f1e1
+}
+.snowtide.moonsea #lobbyView.sea-lobby:not(.museum-active) .map-card.selected{
+ background:linear-gradient(145deg,#3c5458,#324c53);border-color:#d1a777!important;color:#f7eed8;box-shadow:inset 0 0 0 1px #aa856550,0 2px #142b35
+}
+.snowtide #lobbyView.sea-lobby:not(.museum-active) .map-card::before{
+ background:repeating-radial-gradient(ellipse at 116% 110%,transparent 0 24px,#f5faf44f 25px,transparent 27px 40px)
+}
+.snowtide #lobbyView.sea-lobby:not(.museum-active) :is(.stash-totals,.map-meta,.section-h,.settings-value){color:#355563}
+.snowtide.moonsea #lobbyView.sea-lobby:not(.museum-active) :is(.stash-totals,.map-meta,.section-h,.settings-value){color:#d4e5e0}
+.snowtide #lobbyView.sea-lobby:not(.museum-active) :is(.loadout-row,.gear-preview,.supply-info,.readiness,.warning-options button:not([aria-pressed=true])){
+ background:#eef1e5;color:#2b5258;border-color:#a6beb8
+}
+.snowtide.moonsea #lobbyView.sea-lobby:not(.museum-active) :is(.loadout-row,.gear-preview,.supply-info,.readiness,.warning-options button:not([aria-pressed=true])){
+ background:#304a51;color:#e9f2eb;border-color:#679093
+}
+.snowtide #lobbyView.sea-lobby:not(.museum-active) .lobby-bulletin summary{
+ background:linear-gradient(141deg,#eef4e7,#d5e5e4);color:#2c4f59;border-color:#9ab9ba
+}
+.snowtide.moonsea #lobbyView.sea-lobby:not(.museum-active) .lobby-bulletin summary{
+ background:linear-gradient(145deg,#304f5a,#284453);color:#e7f2e8;border-color:#719797
+}
+.snowtide #lobbyView.sea-lobby:not(.museum-active) .holiday-shop-strip{
+ background:linear-gradient(90deg,#f5e7c8,#e7e8d6 59%,#d4e1db);color:#3c504c;border-color:#bcac84
+}
+.snowtide.moonsea #lobbyView.sea-lobby:not(.museum-active) .holiday-shop-strip{
+ background:linear-gradient(94deg,#374649,#344d55);color:#ecede1;border-color:#9a946f
+}
+.snowtide #lobbyView.sea-lobby:not(.museum-active) .tide-launch .btn-deploy:focus-visible,
+.snowtide #lobbyView.sea-lobby:not(.museum-active) .map-card:focus-visible{outline:2px solid #c47f48;outline-offset:2px}
+.snowtide #raidView:not(.hidden) :is(.hud-box,.weapon-hud,#mapEventHUD){
+ border-color:#a89b78;background-color:#203c47;color:#fff3d9;
+}
+.snowtide #raidView:not(.hidden) #minimapCanvas{outline-color:#c2a574}
+
+/* Decorative harbor extends only the existing festive lobby. No overlays on art/raid UI. */
+.snowtide #lobbyView.sea-lobby:not(.museum-active) .holiday-glass-shore{opacity:.92}
+.snowtide #lobbyView.sea-lobby:not(.museum-active) :is(.sea-reef,.sea-gutter){opacity:.29}
+.snowtide #lobbyView.sea-lobby:not(.museum-active) .mascot-card:not(.singerHome){
+  background:
+    radial-gradient(ellipse at 82% 93%,#c5935752,transparent 46%),
+    radial-gradient(ellipse at 25% 24%,#6e99aa,#355e74 52%,#1e435b 95%);
+  border-color:#879d9e;
+  outline:1px solid #abbcaf38;
+  box-shadow:0 3px #10283c62,inset 0 1px #d4d6bf74;
+}
+.snowtide.moonsea #lobbyView.sea-lobby:not(.museum-active) .mascot-card:not(.singerHome){
+  background:
+    radial-gradient(ellipse at 80% 93%,#bf87584d,transparent 47%),
+    radial-gradient(ellipse at 25% 24%,#586e82,#2e4d63 54%,#152f46 94%);
+}
+/* Keep the mascot and its existing copy/icons above the matching miniature panes. */
+.snowtide #lobbyView.sea-lobby:not(.museum-active) .mascot-card:not(.singerHome) .deckHeroWinter{
+  background:
+    radial-gradient(ellipse at 70% 95%,#e2b87563,transparent 43%),
+    repeating-linear-gradient(108deg,transparent 0 19%,#c3ded443 19.25% 19.55%,#233b4d6e 19.8% 20.35%,transparent 20.6% 42%);
+}
+.snowtide #lobbyView.sea-lobby:not(.museum-active) .mascot-card:not(.singerHome) .deckHeroWinter > * {visibility:hidden}
+.snowtide #lobbyView.sea-lobby:not(.museum-active) .mascot-card:not(.singerHome) .hero-top-copy{
+  color:#fff3db;text-shadow:0 1px #1f374b;
+}
+.snowtide #lobbyView.sea-lobby:not(.museum-active) .mascot-card:not(.singerHome) .speech-bubble{
+  background:#1a3b50f2;color:#f7eed6;border-color:#8da5a6;box-shadow:0 2px 6px #132c3f70;
+}
+.snowtide #lobbyView.sea-lobby:not(.museum-active) .holiday-shop-strip{
+  background:linear-gradient(100deg,#26485d,#355b69 57%,#303f4f);
+  color:#f3e6c5;border-color:#a18e75;
+}
+.snowtide #lobbyView.sea-lobby:not(.museum-active) .holiday-shop-strip b{
+  color:#fff0cc;
+}
+.snowtide #lobbyView .holiday-glass-central-rail{display:none}
+@media(max-width:520px) and (orientation:portrait){
+  .snowtide #lobbyView.sea-lobby:not(.museum-active) .holiday-glass-shore{opacity:.87}
+  .snowtide #lobbyView .holiday-glass-central-rail{display:inline}
+}

@@ -41,111 +41,7 @@ const WinterWardrobe=(()=>{
   fill(g,'#e5bd7b',x+(w>>1)-1,y+1,mini?2:3,h-2);
   fill(g,'#e5bd7b',x+1,y+(h>>1)-1,w-2,mini?2:3);
  }
- function tree(g,x,y,c){
-  g.save();g.translate(x,y);
-  g.fillStyle='#0e27334c';g.beginPath();g.ellipse(2,15,38,11,0,0,Math.PI*2);g.fill();
-  rr(g,-18,8,36,10,4,'#46615d','#253645',2.6);
-  rr(g,-4,-24,8,33,2,'#805c4a','#253645',2.4);
-  for(let j=0;j<3;j++){
-   const r=31-j*7,yy=8-j*15;
-   g.beginPath();g.moveTo(-r+5,yy);
-   g.quadraticCurveTo(-r-2,yy-1,-r+2,yy-6);g.quadraticCurveTo(-14,yy-12,-4,yy-25);
-   g.quadraticCurveTo(0,yy-29,5,yy-23);g.quadraticCurveTo(15,yy-11,r-2,yy-6);
-   g.quadraticCurveTo(r+2,yy-1,r-5,yy);g.quadraticCurveTo(2,yy+5,-r+5,yy);g.closePath();
-   g.fillStyle=(c?.cols||['#427468','#548d7d','#679d8d'])[j];g.strokeStyle='#274354';g.lineWidth=2.6;g.fill();g.stroke();
-   g.strokeStyle='#cadddf';g.lineWidth=3;g.lineCap='round';g.beginPath();
-   g.moveTo(-r+8,yy-4);g.quadraticCurveTo(-r+13,yy-4,-r+18,yy-7);g.stroke();
-   for(const k of [-1,1]){g.fillStyle=k>0?'#e18f98':'#f2c77e';g.beginPath();g.arc(k*(r-9),yy-2,3.2,0,Math.PI*2);g.fill();}
-  }
-  g.beginPath();for(let j=0;j<8;j++){const a=j*Math.PI/4-Math.PI/2,r=j%2?3.6:9,x=Math.cos(a)*r,y=-53+Math.sin(a)*r;j?g.lineTo(x,y):g.moveTo(x,y)}
-  g.closePath();g.strokeStyle='#ca9e5b';g.lineWidth=1.2;g.stroke();g.fillStyle='#ffe8a6';g.fill();
-  gift(g,-40,9,18,12,'#ad5864');gift(g,25,10,18,13,'#4c7772');g.restore();
- }
- const mapSet={
-  shallow_station:{cols:['#688f75','#89aa82','#a8c2a0'],base:'#47624a',tag:'#eaba73',kind:'coral'},
-  frost_dock:{cols:['#427468','#548d7d','#679d8d'],base:'#46615d',tag:'#f2c77e',kind:'tree'},
-  abyss_ruins:{cols:['#566b8a','#6f87a1','#8298b0'],base:'#3a496a',tag:'#dfc091',kind:'beacon'},
-  corn_valley:{cols:['#6b8260','#869f71','#a0b688'],base:'#505c48',tag:'#f3d480',kind:'tree'}
- };
- function makeLayout(s){
-  const m=s.map,colors=mapSet[s.mapDef.id];if(!colors)return {props:[],lights:[]};
-  const occ=(x,y,d)=>m.containers.some(c=>Math.hypot(c.x-x,c.y-y)<d+20)
-   ||(m.exits||m.extractZones||[]).some(c=>Math.hypot(c.x-x,c.y-y)<d+65);
-  const walls=m.walls,props=[];
-  const anchors=[{x:m.spawn.x,y:m.spawn.y,w:340,h:245,entry:true},...(m.rooms||[]).slice(0,20)];
-  for(let j=0;j<anchors.length;j++){
-   const r=anchors[j],x=r.entry?r.x:r.x+r.w*.5,y=r.entry?r.y:r.y+r.h*.5;
-   const points=r.entry?[[119,-66],[117,57],[-105,-62],[-105,57]]:[[r.w*.28,-r.h*.29],[-r.w*.28,-r.h*.29],[r.w*.28,r.h*.29],[-r.w*.28,r.h*.29]];
-   for(const [dx,dy] of points){
-    const a=Math.round(x+dx),b=Math.round(y+dy);
-    if(a<44||a>m.W-44||b<60||b>m.H-30||occ(a,b,28)||props.some(p=>Math.hypot(a-p.x,b-p.y)<125))continue;
-    if(walls.some(w=>a+31>w.x&&a-31<w.x+w.w&&b+18>w.y&&b-48<w.y+w.h))continue;
-    props.push({x:a,y:b,kind:j===0||j%2===0?colors.kind:'parcel'});break;
-   }
-   if(props.length>=8)break;
-  }
-  const lights=walls.filter(w=>w.w>=60&&w.h>=9&&w.y>35).map(w=>({a:Math.round(w.x+8),b:Math.round(w.y+6),c:Math.round(Math.min(w.x+w.w-8,w.x+171))}));
-  return {props,lights,colors,entry:{x:m.spawn.x,y:m.spawn.y}};
- }
- function lamp(g,x,y,c,alpha){
-  g.save();g.globalAlpha=alpha;
-  rr(g,x-9,y-11,18,22,4,'#4e5e6b','#25353e',2.2);
-  rr(g,x-6,y-8,12,15,3,c);
-  rr(g,x-4,y-7,4,12,2,'#fff4c1a0');
-  fill(g,'#a78355',x-1,y-8,2,15);
-  g.restore();
- }
- function branchProp(g,x,y,c,kind){
-  g.save();g.translate(x,y);
-  g.fillStyle='#192f4450';g.beginPath();g.ellipse(0,10,34,9,0,0,Math.PI*2);g.fill();
-  rr(g,-20,6,40,9,4,c.base,'#263b4b',2);
-  const shapes=kind==='beacon'?[[-5,6,-18,-31,-27,-35],[2,4,3,-33,9,-50],[7,3,16,-19,26,-27]]:[[-3,4,-19,-19,-27,-31],[0,5,-6,-21,0,-48],[4,4,18,-17,24,-36]];
-  for(let i=0;i<shapes.length;i++){
-   const [a,b,d,e,f,h]=shapes[i];g.beginPath();g.moveTo(a,b);g.quadraticCurveTo(d,e,f,h);g.lineCap='round';g.strokeStyle='#253c4a';g.lineWidth=9;g.stroke();g.strokeStyle=c.cols[i];g.lineWidth=5;g.stroke();lamp(g,f,h+2,c.tag,.98);
-  }
-  gift(g,-31,11,16,11,'#955363');g.restore();
- }
- function winterMap(g,s,b){
-  if(!enabled||!s?.map)return;
-  const set=s.snowtideDecor||(s.snowtideDecor=makeLayout(s));
-  const motion=!quiet.matches&&!document.body.classList.contains('perf-low');
-  const time=motion?s.time:0;
-  if(set.entry){
-   const {x,y}=set.entry;
-   if(x+110>b.l&&x-110<b.r&&y+60>b.t&&y-80<b.b){
-    g.save();g.translate(Math.round(x),Math.round(y));
-    // The station trim is decorative: away from the central entry marker and the retreat path.
-    for(const dx of [-52,52]){
-     if(x+dx-15<10||x+dx+15>s.map.W-10)continue;
-     const flicker=motion?.81+.14*Math.sin(time*2.4+dx*.12):.93;
-     const halo=g.createRadialGradient(dx,-38,2,dx,-38,28);
-     halo.addColorStop(0,'#e9bf7540');halo.addColorStop(1,'#e9bf7500');
-     g.fillStyle=halo;g.fillRect(dx-28,-66,56,56);
-     rr(g,dx-6,-46,12,19,3,'#37545a','#273d4b',2);
-     lamp(g,dx,-43,set.colors.tag,flicker);
-    }
-    g.restore();
-   }
-  }
-  for(const prop of set.props){
-   const {x,y,kind}=prop;if(x+60<b.l||x-60>b.r||y+25<b.t||y-68>b.b)continue;
-   if(kind==='tree')tree(g,x,y,set.colors);
-   else if(kind==='parcel'){gift(g,x-21,y+3,25,16,'#985564');gift(g,x+7,y+8,17,12,'#487069');}
-   else branchProp(g,x,y,set.colors,kind);
-   for(let j=0;j<12;j++){const dx=(j*31)%77-38,dy=(j*13)%19+8;fill(g,j%3?'#bbd9e733':'#e0eff760',x+dx,y+dy,j%4===0?4:2,2);}
-  }
-  for(const w of set.lights){
-   const {a,b:h,c}=w;if(c<b.l||a>b.r||h<b.t||h>b.b)continue;
-   g.strokeStyle='#345f53';g.lineWidth=3;g.beginPath();g.moveTo(a,h);g.quadraticCurveTo((a+c)/2,h+13,c,h);g.stroke();
-   for(let i=a+7;i<c-3;i+=14){
-    const p=(i-a)/(c-a),y=h+Math.round(26*p*(1-p))+2,k=(i-a)>>3,light=motion?.72+.28*Math.sin(time*2.6+k*1.22+a):1;
-    const color=k%3===0?'#f7d388':k%3===1?'#d87b82':'#87bbaf';
-    g.save();g.globalAlpha=light;rr(g,i,y,5,5,2,color,'#24343b',1.2);
-    if(motion&&k%3===0){g.globalAlpha=light*.18;rr(g,i-2,y-2,9,9,4,color);}
-    g.restore();
-   }
-  }
- }
+ function winterMap(g,s,b,layer){WinterCombat.map(g,s,b,layer)}
  function accessory(g,p,s,bob){
   if(!enabled||!defs.some(q=>q[0]===s.id))return;
   g.save();g.translate(p.x,p.y+bob);g.rotate(0.03);
@@ -2321,9 +2217,11 @@ else if(e.typeId==='corn')CornArt.render(ctx,e,time);
       ctx.arc(22, -12, 5.5, 0, Math.PI * 2);
       ctx.arc(22, 12, 5.5, 0, Math.PI * 2);
       ctx.fill();
+      WinterCombat.leviathan(ctx,e);
       ctx.restore();
     }
 
+    WinterCombat.charm(ctx,e,time);
     ctx.restore(); // end bob
 
     // 眩晕星星环（被鲸歌技能击中时）

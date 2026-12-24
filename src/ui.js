@@ -1693,7 +1693,7 @@ Net.sendHello(true);SFX.pickup();renderLobby();if($('adornmentDialog')?.open){re
 const HolidayWardrobe2D=(()=>{
   const assets={"noel_whale":"/holiday/noel-whale.jpg","noel_dragon":"/holiday/noel-dragon.jpg","noel_cat":"/holiday/noel-cat.jpg","noel_scribe":"/holiday/noel-scribe.jpg"},pictures=new Map();
   function picture(id){
-    if(pictures.has(id))return pictures.get(id);
+    if(pictures.has(id)&&!pictures.get(id).error)return pictures.get(id);
     const node=new Image();
     node.className='wardrobe-2d-portrait';
     node.decoding='async';
@@ -1715,11 +1715,11 @@ const HolidayWardrobe2D=(()=>{
     pictures.set(id,r);
     return r;
   }
-  function mount({id,name,dialog,stage,shot,modes,resume,pause}){
+  function mount({id,name,dialog,stage,shot,modes,resume,pause,initialView}){
     const tabs=$('wardrobe2DTabs'),slot=$('wardrobe2DSlot');
     const has=Object.prototype.hasOwnProperty.call(assets,id);
     const source=has?picture(id):null;
-    let pending=true,view=has?'art':'motion',disposed=false;
+    let view=has&&initialView!=='motion'?'art':'motion',disposed=false;
     if(source){
       source.node.alt=name+'圣诞造型立绘';
       slot.replaceChildren(source.node);
@@ -1748,7 +1748,7 @@ const HolidayWardrobe2D=(()=>{
       apply();
     };
     if(source)source.when.then(()=>{
-      if(disposed||!pending)return;
+      if(disposed)return;
       if(source.error){
         tabs.hidden=true;
         dialog.removeAttribute('data-holiday-2d');
@@ -1758,7 +1758,7 @@ const HolidayWardrobe2D=(()=>{
     });
     apply();
     return {apply,dispose(){
-      pending=false;disposed=true;tabs.onclick=null;tabs.hidden=true;
+      disposed=true;tabs.onclick=null;tabs.hidden=true;
       modes.hidden=false;slot.replaceChildren();stage.dataset.wardrobeView='motion';
       slot.setAttribute('aria-hidden','true');shot.removeAttribute('aria-hidden');
       dialog.removeAttribute('data-holiday-2d');
@@ -1767,16 +1767,55 @@ const HolidayWardrobe2D=(()=>{
   return {mount};
 })();
 
-  let previewFrame=0;
-  function previewSkin(id){
+  let previewFrame=0,releasePreview=null;
+  function openHolidayGallery(){
+    const current=save.equipped.heroId;
+    const start=FESTIVE_SKIN_IDS.find(id=>SKIN_BY_ID[id].heroId===current)||FESTIVE_SKIN_IDS[0];
+    skinViewHeroId=SKIN_BY_ID[start].heroId;
+    setTab('skins');
+    previewSkin(start);
+  }
+  function previewSkin(id, changeLook=false){
     if(id==='diva')return showDiva();
     const s=SKIN_BY_ID[id], dialog=$('skinDialog');
-    if(!s || RaidEngine.isRunning() || dialog.open) return;
+    if(!s || RaidEngine.isRunning() || (dialog.open&&!changeLook) || (changeLook&&(!dialog.open||!s.holiday))) return;
     const weapon=WEAPONS.find(w=>w.id===save.equipped.weaponId)||WEAPONS[0];
     const shot=$('previewShot'),stage=$('skinStage'),modes=$('poseModes'),ctx=shot.getContext('2d');
     if(!ctx)return;
+    const gallery=$('holidayGallery'),status=$('holidayGalleryStatus'),item=$('holidayGalleryItem');
+    const keepView=changeLook&&$('wardrobe2DTabs').querySelector('[data-wardrobe-view=motion]').getAttribute('aria-pressed')==='true'?'motion':'art';
+    const keepPose=changeLook&&['idle','run','fire'].includes(stage.dataset.pose)?stage.dataset.pose:'idle';
+    releasePreview?.();
     $('skinTitle').textContent=s.name;
-    $('skinCaption').textContent=s.holiday?'圣诞衣柜 · 专属立绘':Art.profile(s).label+' · '+s.fxName;
+    const hero=HERO_BY_ID[s.heroId];
+    $('skinCaption').textContent=s.holiday?hero.name+' · 圣诞外观':Art.profile(s).label+' · '+s.fxName;
+    gallery.hidden=!s.holiday;
+    dialog.toggleAttribute('data-holiday-gallery',!!s.holiday);
+    if(s.holiday){
+      const wearing=save.equipped.skinId===id,owned=save.ownedSkins.includes(id);
+      status.textContent=wearing?'穿戴中':owned?'已拥有':formatMoney(s.price);
+      status.dataset.owned=String(owned);
+      item.textContent='查看皮肤卡';
+      for(const b of gallery.querySelectorAll('[data-gallery-index]'))
+        b.setAttribute('aria-pressed',String(FESTIVE_SKIN_IDS[+b.dataset.galleryIndex]===id));
+      gallery.onclick=e=>{
+        const b=e.target.closest('[data-gallery-index]');
+        if(b){
+          const next=FESTIVE_SKIN_IDS[+b.dataset.galleryIndex];
+          if(next&&next!==id)previewSkin(next,true);
+        }
+      };
+      item.onclick=()=>{
+        dialog.close();
+        skinViewHeroId=s.heroId;
+        if(activeTab==='skins') renderLobby();
+        else setTab('skins');
+        const card=$('tabPanel').querySelector('[data-skin-card="'+id+'"]');
+        const preview=card?.querySelector('.try-skin');
+        card?.scrollIntoView({block:'nearest'});
+        preview?.focus({preventScroll:true});
+      };
+    }
     shot.setAttribute('aria-label',s.name+'局内模型动作');
     stage.dataset.costume=s.holiday?s.id:'base';
     let mode,start,w=0,h=0,d=1;
@@ -1794,7 +1833,7 @@ const HolidayWardrobe2D=(()=>{
       stage.dataset.pose=mode;
       for(const button of modes.children)button.setAttribute('aria-pressed',String(button.dataset.mode===mode));
     }
-    select('idle');
+    select(keepPose);
     modes.onclick=e=>{if(e.target.dataset.mode)select(e.target.dataset.mode);};
     const resize=typeof ResizeObserver==='function'?new ResizeObserver(measure):null;
     function frame(now){
@@ -1830,9 +1869,19 @@ const HolidayWardrobe2D=(()=>{
       measure();
       frame(performance.now());
     }
-    const album=HolidayWardrobe2D.mount({id,name:s.name,dialog,stage,shot,modes,resume:resumePreview2D,pause:pausePreview2D});
-    dialog.onclose=()=>{pausePreview2D();resize?.disconnect();modes.onclick=null;album.dispose();};
-    dialog.showModal();
+    const album=HolidayWardrobe2D.mount({id,name:s.name,dialog,stage,shot,modes,resume:resumePreview2D,pause:pausePreview2D,initialView:keepView});
+    releasePreview=()=>{
+      pausePreview2D();
+      resize?.disconnect();
+      modes.onclick=null;
+      album.dispose();
+      gallery.onclick=item.onclick=null;
+      gallery.hidden=true;
+      dialog.removeAttribute('data-holiday-gallery');
+      releasePreview=null;
+    };
+    dialog.onclose=()=>{if(!dialog.open)releasePreview?.();};
+    if(!dialog.open)dialog.showModal();
     resize?.observe(shot);
     album.apply();
   }
@@ -1888,7 +1937,7 @@ const HolidayWardrobe2D=(()=>{
               <div style="display:flex;gap:10px;align-items:center;">
                 <button class="try-skin" onclick="App.previewSkin('${s.id}')" aria-label="预览${s.name}">
                   ${Art.renderWhalePortraitSVG(s.id, 'default')}
-                  <b>动作预览</b>
+                  <b>${s.holiday?'试穿预览':'动作预览'}</b>
                 </button>
                 <div>
                   ${s.holiday?'<span class="noel-label">圣诞外观 · 大厅主题独立</span>':''}
@@ -5054,7 +5103,7 @@ fireBtn.addEventListener('touchcancel',up,{passive:false});
     selectDifficulty,
 setWarnings,warningsOn,enterDeepTide,
     pokeMascot,
-    focusHeroTab,
+    focusHeroTab,openHolidayGallery,
     pickRegisterHero,
     switchHero,
     unlockHero,

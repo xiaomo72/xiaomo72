@@ -56,6 +56,7 @@ const CornArt = (() => {
       shape('M 0 -181 L 0 -68',null,'#eff5b1',7);
       shape('M 0 -202 Q -70 -190 -86 -231 Q -34 -242 0 -202 Q 34 -265 96 -249 Q 74 -197 0 -202 Z','#90c26d');
       shape('M -17 -202 Q 0 -222 17 -202 L 12 -193 L -12 -193 Z','#ffe59b');
+      WinterCombat.canopy(g);
       for(const x of [-326,-200,-68,68,200,326]){
         const cy=Math.abs(x)>300?22:Math.abs(x)>100?-14:-24;
         g.beginPath();g.arc(x,cy,r,0,Math.PI*2);g.fillStyle='#ffe296';g.fill();g.strokeStyle='#364e56';g.lineWidth=3;g.stroke();
@@ -90,6 +91,7 @@ const CornArt = (() => {
     P('M-59 -207 L0 -151 L59 -207 L45 -220 L-48 -220Z',blue);
     P('M-37 -174 Q-22 -190 0 -169 Q28 -193 39 -168 L30 -146 L11 -158 L26 -123 L-5 -130 L0 -160 Q-34 -140 -37 -174Z','#304576',ink,4);
     O(1,-165,10,10,honey,ink,4);
+    WinterCombat.cornVest(g);
     g.save();g.translate(0,-293);g.rotate(ready?-.11:hit?.14:.038*Math.sin(t*2.8));
     O(0,-4,133,114,fade('#52699d','#24365d',-106,86),ink,7);
     P('M-107 -42 Q-140 101 0 101 Q134 99 104 -50Z',skin,ink,6);
@@ -112,7 +114,7 @@ const CornArt = (() => {
     for(let k=-1;k<2;k++)O(k*21,-36+4*Math.abs(k),12,11,'#ffe790','#d8983d',2);
     side(()=>{O(32,1,8,4,'#f6a979');P('M13 -10 Q21 -4 29 -12',null,'#745337',4);O(34,20,10,9,creamColor(),ink,3)});
     P('M-8 -3 Q-6 4 0 -2 Q8 4 9 -4',null,'#745337',3.5);
-    g.restore();g.restore();
+    g.restore();WinterCombat.corn(g);g.restore();
     function creamColor(){return '#fff5dc'}
     let hx=hit?130:ready?-83:run?58:27,hy=hit?-135:ready?-181:-133;
     for(let j of [-1,1]){

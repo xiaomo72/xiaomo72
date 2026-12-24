@@ -717,6 +717,7 @@ const Diva=(()=>{
    shape(c,'M-9 9H9L6 30H-6Z',cream,gold,1);
    line(c,-15,12,-10,31,gold,1.8);line(c,15,12,10,31,gold,1.8);
    dot(c,0,18,5,gold);dot(c,0,18,3.7,red);star(c,0,18,3,cream);
+   WinterCombat.catCape(c,e,t);
    for(const x of [-25,25]){dot(c,x,18,6,ink);dot(c,x,18,4.7,skin)}
    part(c,-26,12,.2*Math.sin(t*4));line(c,0,0,0,16,gold,1.6);
    draw('M-5 8L0 4L5 8V17L0 20L-5 17Z',red,1);star(c,0,12,4,gold);line(c,0,20,0,26,red,3);c.restore();
@@ -736,6 +737,7 @@ const Diva=(()=>{
      star(c,0,0,4.6,'#fffbdc');line(c,-6,6,-3,5,'#bd9680',1.1);c.restore()
    }
    draw('M-3 11Q0 12 3 11Q0 18 -3 11Z','#f28169',.9);
+   WinterCombat.cat(c);
    c.restore();
    part(c,24,20,.26+.1*Math.sin(t*4)-(e.cast?.remaining? .47:0));
    for(let j=-1;j<=1;j++){

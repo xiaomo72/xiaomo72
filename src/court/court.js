@@ -2257,6 +2257,7 @@ const CourtTideModel=(()=>{
  c.translate(px,py+rise+weight*(.46*r.body-3.6*r.event+1.6*r.hit));
  c.rotate(tilt+(r.motion?weight*(.012*r.event*plan.side+.009*r.hit-.08*r.tilt):0));c.translate(-px,-py);
 // Keep movement and attack timing at the simulation rate. Only the finer idle mesh is sampled less often.
+  if(!fallen)WinterCombat.royalUnder(c,tag,L,Y,h,idx,r.motion?r.tilt:0);
   if(flat){
     Choreo.under(c,m,plan,L,Y,h);
     c.drawImage(asset.detail,L,Y,h,h);
@@ -2286,7 +2287,9 @@ const CourtTideModel=(()=>{
     Choreo.preserve(c,plan,L,Y,h);
   }
 
-  Choreo.over(c,m,plan,L,Y,h);c.restore();
+  Choreo.over(c,m,plan,L,Y,h);
+  if(!fallen)WinterCombat.royal(c,tag,L,Y,h,idx,r.motion?r.tilt:0);
+  c.restore();
   return true;
  }
  return {paint,warm,begin(){truth.inside=true},end(){truth.inside=false},backend:()=>gpu&&!ctxLost?'gl':'cpu'};
@@ -2747,6 +2750,7 @@ const base=CourtInk.frame(original,f.name,tag);
 const im=light===null?base:surface(base,f.name,light,flip);
 c.save();c.translate(0,y);c.scale(flip,1);c.rotate(tilt);
 c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+WinterCombat.royalUnder(c,tag,-height*.5,-height*.78,height,flip<0?6:0,tilt);
 if(f.cel){
 const a=f.cel,g=a.sx*height/289, p=a.origin;
 c.drawImage(im,-p[0]*g,-p[1]*g,a.width*g,a.height*g);
@@ -2754,6 +2758,7 @@ c.drawImage(im,-p[0]*g,-p[1]*g,a.width*g,a.height*g);
 const [x,z,w,h]=f.rect,dy=h*height,dx=dy*original.naturalWidth/original.naturalHeight;
 c.drawImage(im,x*height+(w*height-dx)*.5,z*height,dx,dy);
 }
+WinterCombat.royal(c,tag,-height*.5,-height*.78,height,flip<0?6:0);
 c.restore();return true;
 }
 const faceState=new WeakMap(), angular=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));

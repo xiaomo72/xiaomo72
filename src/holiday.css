@@ -416,3 +416,45 @@ html.snowtide{--st-fir:#2b675d;--st-ink:#243b3c;--st-red:#984f58;--st-brass:#dcb
   .snowtide #lobbyView.sea-lobby:not(.museum-active) .holiday-glass-shore{opacity:.87}
   .snowtide #lobbyView .holiday-glass-central-rail{display:inline}
 }
+
+/* Four-look preview stays separate from the real catalog and purchase flow. */
+#skinDialog[data-holiday-gallery]{
+  border-color:#b49a74;
+}
+#skinDialog[data-holiday-gallery] article{
+  background:radial-gradient(ellipse at 92% 0,#31515d 0,transparent 49%),linear-gradient(145deg,#142c3d,#142434 66%,#282a3a);
+}
+#skinDialog[data-holiday-gallery] .skin-controls{
+  min-width:0;
+}
+#skinDialog #holidayGallery[hidden]{display:none}
+#skinDialog #holidayGallery{border-top:1px solid #a29a7169;padding-top:8px;margin:6px 0;min-width:0}
+#skinDialog .gallery-people{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#skinDialog #holidayGallery button{
+  appearance:none;cursor:pointer;border:1px solid #849da5;border-radius:7px;
+  padding:3px 4px;min-width:0;min-height:44px;background:#213f50;color:#e3f0f0;
+  font-family:inherit;font-size:13px;font-weight:700;line-height:1.1
+}
+#skinDialog #holidayGallery button[aria-pressed=true]{
+  color:#2e2333;background:#efdcb2;border-color:#fff0d1;box-shadow:0 1px 0 #141b27
+}
+#skinDialog #holidayGallery button:focus-visible{outline:2px solid #fff0c8;outline-offset:2px}
+#skinDialog .gallery-own-row{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-top:5px}
+#skinDialog #holidayGalleryStatus{font-size:13px;letter-spacing:.02em;color:#ffe4ac;font-variant-numeric:tabular-nums;font-weight:750}
+#skinDialog #holidayGalleryStatus[data-owned=true]{color:#b6e5cc}
+#skinDialog #holidayGalleryItem{background:none;color:#cae6f0;padding:3px 9px}
+#skinDialog[data-holiday-gallery] #previewShot{height:min(43svh,395px)}
+@media (orientation: landscape) and (max-height:540px){
+ #skinDialog[data-holiday-gallery] article{grid-template-columns:minmax(0,1.36fr) minmax(190px,1fr);gap:12px;padding-right:56px}
+ #skinDialog[data-holiday-gallery] #previewShot{height:min(84svh,330px)}
+}
+@media (orientation:landscape) and (max-height:350px){
+ #skinDialog[data-holiday-gallery] .skin-stats-note{display:none}
+ #skinDialog[data-holiday-gallery] #skinCaption{margin:3px 0 4px}
+ #skinDialog[data-holiday-gallery] #wardrobe2DTabs{margin:4px 0}
+ #skinDialog[data-holiday-gallery] #holidayGallery{margin:4px 0;padding-top:4px}
+}
+@media (max-width:520px) and (orientation:portrait){
+ #skinDialog[data-holiday-gallery] article{gap:7px}
+ #skinDialog[data-holiday-gallery] #skinCaption{margin:3px 0 0}
+}

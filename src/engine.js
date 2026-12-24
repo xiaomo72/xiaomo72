@@ -5503,6 +5503,7 @@ if(typeof CourtAnnex!=='undefined')CourtAnnex.draw(ctx,state,vLeft,vTop,vRight,v
 if(state.mapDef.deepTide) DeepTide.bell(ctx,z,state.time,ratio);else 
       Art.drawExtractZone(ctx, z, state.time, ratio, !mapArt);
     }
+    WinterWardrobe.winterMap(ctx,state,frameBounds,'prop');
 for(const e of state.enemies)if(e.cast&&e.hp>0&&(state.warnings||
 (e.typeId==='tide_queen'&&e.cast.tide)||(state.mapDef.cornOnly&&e.cast.air))&&e.cast.key!=='breakPearl')paintCast(e.cast);
     for(const impact of state.impacts)paintCast(impact,true);
@@ -5534,7 +5535,7 @@ continue;
       ctx.fillRect(w.x + 3, w.y + 3, Math.max(0, w.w - 6), Math.max(4, Math.min(12, w.h - 6)));
     }
 
-    WinterWardrobe.winterMap(ctx,state,frameBounds);
+    WinterWardrobe.winterMap(ctx,state,frameBounds,'rail');
     if(event.active)MapEvents.objects(ctx,state.mapFeature,event.t,frameBounds);
     if(state.map.wing)MapWings.objects(ctx,state,vLeft,vTop,vRight,vBottom);
     const flare=state.eclipseLight?.expires>state.time?state.eclipseLight:null;
@@ -5653,10 +5654,10 @@ atDepth(closeGuard?hero.y-.25:e.y,2,()=>{
       if (inBush) {
         ctx.save();
         ctx.globalAlpha = 0.72;
-        Art.drawEnemy(ctx, e, state.time);
+        WinterCombat.withActor(ctx, e, state.time, Art.drawEnemy);
         ctx.restore();
       } else {
-        Art.drawEnemy(ctx, e, state.time);
+        WinterCombat.withActor(ctx, e, state.time, Art.drawEnemy);
       }
       if (e.vulnTimer > 0) {
         ctx.save();

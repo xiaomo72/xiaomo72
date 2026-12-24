@@ -15,9 +15,11 @@ function simulate(N){
    meta=JSON.parse(emptyMeta);sel=hero;hard=dif;start(172908+seed);pickBless(0);
    for(let k=0;g.mode!=='end';k++){
     if(k>800)throw Error('stall '+g.seed+' '+g.mode);
+    if(g.mode==='helm'){helmPick(risk?'outer':'wreck');continue}
+    if(g.mode==='drydock'){drydockPick(-1);continue}
     if(g.mode==='map'){let l=g.history.length,r=g.route[l],prev=g.history.at(-1);
-     const scores={boss:100,elite:risk&&g.hp>=g.max*.63?10:-4,fight:2,fire:8,shop:g.gold>=65?7:3,event:5,box:9};
-     const j=rank(r,(v,i)=>(l===0||l===g.route.length-1||Math.abs(i-prev)<=1)?scores[v]+(g.tides[l][i]===1?.2:0):-Infinity);enter(j);continue}
+     const scores={boss:100,elite:risk&&g.hp>=g.max*.63?10:-4,fight:2,fire:8,shop:g.gold>=65?7:3,event:5,box:9,rift:7};
+     const j=rank(r,(v,i)=>(l===0||l===g.route.length-1||Math.abs(i-prev)<=1)?(scores[v]??2)+(g.tides[l][i]===1?.2:0):-Infinity);enter(j);continue}
     if(g.mode==='battle'){
      const f=g.f;if(f.sub&&f.sub.hp+f.sub.armor<f.hp+f.armor)swapTarget();
      if(g.pot.length){const pi=g.pot.findIndex(p=>p===0?g.max-g.hp>=12:p===5?g.hp<g.max-6&&f.rot>0:p===1?predictedLoss(f)>=10:p===3||p===2?g.node==='boss':p===4&&f.energy<=1);if(pi>=0)usePot(pi)}
@@ -37,9 +39,16 @@ function simulate(N){
     }
     if(g.mode==='reward'){let i=rank(g.offer,id=>val(id));if(g.deck.length>=18||val(g.offer[i])<(g.deck.length>=14?13:8))i=-2;reward(i);continue}
     if(g.mode==='event'){let preferred=[[0,1],[0,1],[1,0],[0,2],[1,0],[1,0],[0,1],[1,0],[2,1,0],[2,0,1],[1,0,2],[0,1,2],[0,1,2],[1,0,2],[0,1,2]][g.event]||[0,1,2];
-     let i=preferred.find(i=>{let f=stories[g.event].opts[i][1];return !f||f()});eventPick(i);continue}
+     let opts=eventOptions();let i=preferred.find(i=>{let f=opts[i]?.[1];return opts[i]&&(!f||f())});eventPick(i??0);continue}
+    if(g.mode==='rift'){
+     const rf=ANCIENT_RIFTS[g.riftKind||0],opts=rf.opts();
+     const safe=opts.findIndex(o=>!o[1]||o[1]());
+     if(g.riftKind===0&&g.deck.some(isEnchantable)){const idx=g.deck.findIndex(isEnchantable);g.deck[idx]+=(g.riftEnch||1)*ENCH_STEP;next();continue}
+     if(g.riftKind===2&&g.deck.some(isFusable)){const idx=g.deck.findIndex(isFusable);g.deck[idx]+=(3-cardUp(g.deck[idx]))*100;next();continue}
+     riftPick(safe>=0?safe:2);if(g.mode==='rift')next();continue}
+    if(g.mode==='eventRemove'){next();continue}
     if(g.mode==='fire'||g.mode==='eventUp'){
-     const idx=rank(g.deck,id=>id<100&&id!==50?Math.max(val(id+100),val(id+200))-val(id):-Infinity);
+     const idx=rank(g.deck,id=>isUpgradable(id)?Math.max(val(id+100),val(id+200))-val(id):-Infinity);
      if(g.mode==='fire'&&!has(23)&&(idx<0||g.hp<g.max*.73)){heal(Math.ceil(g.max*(has(15)?.47:.32))+(g.tide===1?8:0)+(g.blessSpa||0));next();continue}
      if(idx<0){if(g.mode==='fire'){next();continue}throw Error('no legal upgrade')}let id=g.deck[idx];pickUp(idx,val(id+200)>val(id+100)?200:100);continue}
     if(g.mode==='shop'){if(g.loot>=0&&g.gold>=shopPrice(75))buy(3);

@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#071c36"><meta name="chaota-build" content="tower-mobile-foe-r1"><title>鲸渊 · 潮塔回响</title>
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#071c36"><meta name="chaota-build" content="tower-split-voyages-r20261224"><title>鲸渊 · 潮塔回响</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html{background:#031323;color:#ecfcff;font:15px/1.48 system-ui,"Microsoft Yahei",sans-serif;--gold:#ffe39b;--aqua:#83ffed;--sea:none}body{margin:0;background:linear-gradient(#051c3dd6,#021129f7),var(--sea) center/cover fixed}button{font:inherit;font-weight:750;color:inherit;border:1px solid #80dbec69;background:linear-gradient(#19476aeb,#102944f5);border-radius:13px;cursor:pointer;min-height:40px;padding:8px 13px;box-shadow:0 3px 0 #02102566;touch-action:manipulation}button:hover:not(:disabled){border-color:var(--gold);filter:brightness(1.13)}button:active:not(:disabled){transform:translateY(2px)}button:disabled{opacity:.48;cursor:default}button.on,.cta{color:#392414;background:linear-gradient(#ffefb2,#f6b754);border-color:#ffecb4;box-shadow:0 3px #975629,inset 0 1px #fff9}.cta{width:100%;font-size:18px;letter-spacing:2px;min-height:50px}.teal{background:linear-gradient(135deg,#168b92,#126178);border-color:#60e6d8}.red{color:#ffafa0}b,em{color:var(--gold);font-style:normal}small,.muted{color:#abd0e4;font-size:12px}h1,h2,h3,p{margin:0}h2{font:900 25px serif;letter-spacing:2px}h3{font-size:17px}.row,.space{display:flex;gap:7px;align-items:center}.space{justify-content:space-between}.row{justify-content:center}.stack{display:grid;gap:10px}.fill{flex:1;min-width:0}.tag{font-size:11px;font-weight:800;letter-spacing:3px;color:var(--aqua)}#app{margin:auto;position:relative;isolation:isolate;max-width:680px;min-height:100dvh;box-shadow:0 0 80px #001028;overflow:hidden;background:#082746}#app:before{content:"";position:absolute;inset:0;z-index:-2;background:url(assets/bg.webp) center/100% 100% no-repeat}#app:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#061b31b5,#05234264 23%,#061933df 74%,#06192f)}#app.home:after{background:linear-gradient(#00234211,#02335825 30%,#051d37 80%)}.screen{padding:12px 15px max(14px,env(safe-area-inset-bottom));min-height:100dvh;display:flex;flex-direction:column;gap:12px}.box{background:linear-gradient(145deg,#103659f7,#081c39f7);border:1px solid #76cee764;border-radius:19px;box-shadow:0 9px 26px #020d204d,inset 0 1px #85f7ff16;padding:15px}.tools button,.mini{font-size:12px;padding:6px 10px;min-height:34px}.tools{background:#061d38de;margin:-12px -15px 0;padding:10px 14px;border-bottom:1px solid #99def447}.hp{color:#ffb1a9}.hero{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 7px 4px #04153366)}.title{text-align:center;margin-top:2vh;text-shadow:0 4px 0 #0d456c,0 0 18px #052147}.title h1{font:1000 clamp(42px,12vw,71px)/1.28 serif;color:#fff6d4;letter-spacing:.08em}.title strong{letter-spacing:7px}.tower{position:relative;flex:1;min-height:154px;display:grid;place-items:center}.tower:after{content:"";width:52%;height:20%;bottom:2%;position:absolute;background:radial-gradient(ellipse,#9fffff91,transparent 70%);border:1px solid #c4fffe88;border-radius:100%;z-index:-1}.tower img{position:absolute;height:100%;max-height:300px;animation:bob 3s ease-in-out infinite}.specks{position:absolute;z-index:-1;inset:0;overflow:hidden;pointer-events:none}.specks i{position:absolute;bottom:-20px;border:1px solid #bbffffaa;background:radial-gradient(circle at 30% 25%,white,transparent 29%);border-radius:50%;animation:rise 9s linear infinite}@keyframes rise{to{translate:18px -115vh;opacity:.1}}@keyframes bob{50%{transform:translateY(-7px) rotate(2deg)}}.choose{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.choose button{padding:3px;font-size:13px}.choose img{height:clamp(44px,7vh,69px);display:block}.intro{text-align:center;font-size:13px}.home .box{max-width:530px;width:100%;margin:0 auto}.top{background:#092444b0;border:1px solid #bdf6ff63;border-radius:22px;padding:6px 12px;font-size:13px}.piece{display:inline-block;vertical-align:middle;width:48px;aspect-ratio:1;background-size:400% 200%;flex-shrink:0;filter:drop-shadow(0 3px 4px #0003)}.pop{animation:pop .24s ease-out}@keyframes pop{from{opacity:0;translate:0 8px}}.map{position:relative;flex:1;min-height:430px;margin:4px 0}.map svg{position:absolute;width:100%;height:100%;inset:0}.node{position:absolute;translate:-50% -50%;padding:4px;width:29%;max-width:128px;display:grid;justify-items:center;gap:1px;font-size:12px;border-radius:17px;background:#082749ed}.node span{font-size:22px;line-height:1.3}.node.ready{border:2px solid #ffdc86;background:linear-gradient(145deg,#285972,#232e52);box-shadow:0 0 18px #ffd47a55;color:#ffebae}.node.done{opacity:1;color:#acffee;border-color:#6dedce}.node.lock{opacity:.77}.node.off{opacity:.3}.node.boss{width:40%;max-width:174px;background:linear-gradient(#762e4d,#301e40);color:#ffe0b1}.hint{font-size:13px;color:#c5e9f7}.center{text-align:center}.compact{padding:10px 12px}.portrait{width:46px;height:46px}.gauge{height:8px;background:#03172e;border-radius:9px;margin-top:4px;overflow:hidden}.gauge i{display:block;height:100%;background:linear-gradient(90deg,#1ac4bb,#a0ffd1);border-radius:10px}.foe .gauge i{background:linear-gradient(90deg,#ff6572,#ffcd88)}.field{position:relative;display:flex;align-items:flex-end;justify-content:space-around;flex:1;min-height:145px}.unit{width:44%;height:100%;position:absolute;bottom:0;display:flex;align-items:center;flex-direction:column;justify-content:end}.unit:first-child{left:1%}.unit:last-child{right:1%}.unit img,.mob{width:100%;max-height:calc(100% - 48px);aspect-ratio:1;animation:bob 3s infinite ease-in-out;object-fit:contain}.mob{clip-path:inset(0 0 6% 0);background:url(assets/mobs.webp);background-size:300% 300%;max-width:min(30vh,42vw);width:auto;height:100%;animation-delay:-1s;filter:drop-shadow(0 4px 5px #0006)}.bar{width:100%;background:#051c38ec;border-radius:11px;padding:6px 9px;font-size:12px;white-space:nowrap}.battle .screen{gap:8px}.intent{font-size:13px;background:#351e36e8;border-color:#ec9c7985}.pips{display:flex;gap:4px}.pips i{width:19px;height:12px;background:#0a142d;border:1px solid #5296bb;border-radius:8px}.pips i.lit{background:#58fadc;box-shadow:0 0 9px #55ffdb9c}.pips i:last-child{border:1px solid #ffc65e}.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.card{--edge:#76e8ef;--deep:#125d7c;position:relative;background:linear-gradient(160deg,var(--deep),#0a203d 77%);padding:6px 4px 7px;border:1px solid var(--edge);border-radius:13px;text-align:center;min-height:124px;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:inset 0 0 0 3px #fff1,0 3px #030f22;gap:2px}.card.A{--edge:#ffaf86;--deep:#974053}.card.C{--edge:#d8a9ff;--deep:#68478e}.card .piece{width:clamp(39px,6.4vh,62px)}.card strong{font-size:14px;color:#ffedbb}.card small{font-weight:500;color:#d9f3ff;font-size:12px;line-height:1.32}.cost{position:absolute;left:5px;top:5px;color:#fff4c2;border-radius:50%;border:1px solid #ffd985;background:#10213e;width:22px;height:22px;line-height:20px}.card.echo{box-shadow:0 0 12px #ffc557,inset 0 0 0 2px #ffe095}.hand{min-height:255px;align-content:start}.last{min-height:25px;color:#d8f6ff;text-align:center;font-size:12px}.action{display:flex;align-items:center;gap:6px}.action .cta{flex:1;min-height:43px;font-size:15px}.energy{background:#123954;border-radius:24px;padding:6px 11px;color:#ffe789;font-weight:bold}.solo{margin:auto 0}.big{width:118px;margin:auto}.list{max-height:56vh;overflow:auto}.list button{width:100%;text-align:left}.list .piece{width:36px}.relic{font-weight:700;color:var(--aqua)}dialog{margin:auto;width:min(92%,490px);background:#0d2948;color:white;border:1px solid #79e0e8;border-radius:20px;padding:18px;max-height:90dvh}dialog::backdrop{background:#011024c9;backdrop-filter:blur(4px)}dialog p{font-size:14px;color:#c9e5f6}.pulse{animation:strike .26s}@keyframes strike{50%{transform:translateX(9px);filter:brightness(1.8)}}.fly{position:absolute;font-weight:1000;font-size:30px;top:25%;color:#fff0a4;text-shadow:0 2px 4px #220819;animation:fly .75s both;pointer-events:none}@keyframes fly{to{translate:0 -42px;opacity:0}}
 @media(max-height:740px){.screen{gap:7px}.tower{min-height:115px}.title{margin:0}.home .box{padding:10px}.battle .screen{gap:5px}.field{min-height:125px}.card{min-height:104px}.hand{min-height:215px}.card .piece{width:33px}.card small{font-size:11px}.box.compact{padding:7px}.last{min-height:17px}.map{min-height:325px}}@media(min-width:580px){.cards.hand{grid-template-columns:repeat(5,1fr);min-height:138px}.field{min-height:220px}.screen{padding-inline:24px}.tools{margin-inline:-24px}.unit img{max-width:240px}.card{min-height:138px}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}
@@ -411,6 +411,11 @@ dialog .stack>.space:first-child{position:sticky;top:-18px;margin:-18px -18px 0;
  .subHdr .tag{letter-spacing:1px;white-space:nowrap}
 }
 @media(max-width:365px){.dc-pill{max-width:86px}.cloud-pill{padding:3px 7px;font-size:11px}.rk-row{gap:6px;padding:6px 7px}}
+.helmChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:6px 0 2px;text-align:left}
+.helmChoices .helmCard{display:grid;align-content:start;gap:7px;white-space:normal;text-align:left;padding:12px 13px;min-height:86px;border:1px solid #9cddf177;border-top:3px solid #b9e7f4;background:#153147;color:#f0f7fb}
+.helmChoices .helmWreck{border-color:#c69a6388;border-top-color:#e3b77f;background:#312b33}
+.helmCard strong{font-size:15px}.helmCard small,.triadStrip>small{font-size:12px;color:#c3d8e5;font-weight:500;line-height:1.6}.triadStrip>small{display:block;text-align:left}
+@media(max-width:420px){.helmChoices{grid-template-columns:minmax(0,1fr);gap:7px}.helmChoices .helmCard{min-height:60px;padding:9px 11px}}
 </style><body><main id="app"><div style="padding:40px 20px;text-align:center;font-size:18px">潮塔回响加载中…<br><small>若长时间停在这里，把本页截图发回。</small></div></main>
 <script>window.addEventListener('error',function(e){var a=document.getElementById('app');if(a&&!a.querySelector('.screen'))a.innerHTML='<div style="padding:40px 20px;font-size:16px;line-height:1.7">游戏启动出错，请截图发回：<br>'+(e.message||'未知错误')+'</div>'})</script><dialog id="panel"></dialog><audio id="music" src="assets/bgm.mp3" preload="none" loop></audio>
 <script>
@@ -484,7 +489,7 @@ window.addEventListener('storage',e=>{
  if(e.storageArea===localStorage&&(e.key===key||e.key===null||e.key==='whale_cloud_cfg_v1'))checkSaveOwner();
 });
 window.addEventListener('pageshow',e=>{if(e.persisted)checkSaveOwner()});
-const heroes=[['汐鲸',82,'潮汐庇护','每次复奏额外获得 7 护盾并回复 1 生命',4],['星龙',74,'凛冬吐息','每回合首次造成伤害时，附加 2 侵蚀并获得 3 护盾',5],['星猫',76,'双子律动','每回合首次复奏回复 1 能量并抽 1 张牌',6],['绯语',80,'星海译码','每回合首张牌伤害与护盾各 +2',7]];
+const heroes=[['汐鲸',82,'潮汐庇护','每次复奏额外获得 7 护盾并回复 1 生命',4],['星龙',74,'凛冬吐息','每回合首次直伤：2 侵蚀、3 护盾。精英与首领战第 3 回合起，首张打向已有至少 5 层侵蚀敌人的侵蚀牌额外叠 2 层。',5],['星猫',76,'双子律动','每回合首次复奏回复 1 能量并抽 1 张牌',6],['绯语',80,'星海译码','每回合首张牌伤害与护盾各 +2',7]];
 const zones=['浅湾珊瑚庭','霜鲸回廊','日蚀之顶','终幕神域'],names=['独眼章鱼','发条潜兵','星灯水母','闪潮电鳗','赤钳卫兵','霜翼蝠鲼','金城蟹皇','霜海龙王','利维坦','坠机之神·糯玉米','猫神夫人','鲸鱼之神'];
 const godBossArt=(m,angry)=>m===9?(angry?'assets/god_sprite_corn.png?v=chibi2':'assets/god_sprite_corn_p1.png'):m===10?(angry?'assets/god_sprite_cat.png?v=chibi2':'assets/god_sprite_cat_p1.png?v=lady1'):(angry?'assets/god_sprite_whale.png?v=chibi2':'assets/god_sprite_whale_p1.png');
 const godKey=m=>['corn','cat','whale'][m-9]||'whale';
@@ -603,14 +608,17 @@ const DAILY_CURSES=[
  ['🌑 诅咒暗流','开局牌组混入 2 张诅咒「溺水」'],
  ['⚡ 狂暴海域','双怪概率大幅提高，所有首领攻击额外 +3']
 ];
-function todayKey(){let d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
+// The ranked daily continues its original encounter/score rules across all clients.
+function todayKey(now=Date.now()){let d=new Date(now+28800000);return d.getUTCFullYear()*10000+(d.getUTCMonth()+1)*100+d.getUTCDate()}
 function dailyMods(dk){const n=Number(dk)||todayKey(),h=Math.imul(n^0x9e3779b9,2654435761)>>>0;return [h%DAILY_BOONS.length,((h>>>7)+Math.floor(n/3))%DAILY_CURSES.length]}
 const hasDailyBoon=i=>!!(g&&g.daily&&Array.isArray(g.dailyMod)&&g.dailyMod[0]===i);
 const hasDailyCurse=i=>!!(g&&g.daily&&Array.isArray(g.dailyMod)&&g.dailyMod[1]===i);
+function heroTrait(h,legacy){return h===1&&legacy?'每回合首次造成伤害时，附加 2 侵蚀并获得 3 护盾':heroes[h][3]}
+function dailyRuleCopy(){return '每日排位沿用原规则。浅湾岔航在普通航程及自定义种子开放。'}
 function dailyInfo(){
  if(!g||!g.daily||!Array.isArray(g.dailyMod))return;
  const [b,c]=g.dailyMod,bo=DAILY_BOONS[b],cu=DAILY_CURSES[c];
- modal('🌊 每日挑战 · 今日海况异象','<p>每日挑战统一锁定为 <b>深渊Ⅲ（高难）</b> + 全服同一种子，通关额外 <b>+300 分</b>。</p><div class="dailyCard boon"><b>'+bo[0]+'</b><small>'+bo[1]+'</small></div><div class="dailyCard curse"><b>'+cu[0]+'</b><small>'+cu[1]+'</small></div>');
+ modal('🌊 每日挑战 · 今日海况异象','<p>每日挑战统一锁定为 <b>深渊Ⅲ（高难）</b> + 全服同一种子，通关额外 <b>+300 分</b>。</p><p>'+(g.shipRules?'本航程按新规则开放岔航，不带营地起航遗物。':'本航程按启航时的规则继续，不会中途改航线。')+'</p><div class="dailyCard boon"><b>'+bo[0]+'</b><small>'+bo[1]+'</small></div><div class="dailyCard curse"><b>'+cu[0]+'</b><small>'+cu[1]+'</small></div>');
 }
 const affixes=['狂暴 · 攻击 +2','坚壳 · 开战自带 15 护盾','吸血 · 攻击回复所造成伤害的一半','荆棘 · 受到攻击牌伤害时反伤 2'];
 const cards=[
@@ -637,6 +645,15 @@ const CAT_TRACK=69,cardArtId=id=>id%100===CAT_TRACK?50:id%100,EXTRA_NEUTRAL=Arra
 const collectibleCards=()=>seq(cards.length).filter(id=>id!==50);
 const heroCards=h=>seq(6).map(i=>36+h*6+i).map(id=>id===50?CAT_TRACK:id),styles=['护盾潮汐流','侵蚀霜冻流','多段复奏流','首张抽牌流'];
 const rnd=()=>{rngState=(rngState+0x6D2B79F5)>>>0;let t=rngState;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};const rn=n=>Math.floor(rnd()*n),pick=a=>a[rn(a.length)],seq=n=>Array.from({length:n},(_,i)=>i),mix=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){let j=rn(i+1);[a[i],a[j]]=[a[j],a[i]]}return a},sample=(a,n)=>mix(a).slice(0,n),has=i=>g.rel.includes(i),actLen=()=>g&&g.route&&g.route.length===5?5:7,act=()=>g&&g.floor>actLen()*3?3:Math.min(2,Math.floor((g.floor-1)/actLen())),heal=n=>g.hp=Math.min(g.max,g.hp+n);
+// Non-cryptographic, local RNG streams for game repeatability.
+function runRoll(tag,fn,scope=g.floor){
+ if(!g.shipRules)return fn(); // Old underway saves continue from the same RNG state.
+ const held=rngState;
+ rngState=(g.seed>>>0)^0x51ea17d9;
+ const label=scope+':'+tag;
+ for(let i=0;i<label.length;i++)rngState=Math.imul(rngState^label.charCodeAt(i),16777619)>>>0;
+ try{return fn()}finally{rngState=held}
+}
 const icon=(i)=>{i=({25:8,26:13,27:7,28:21,29:14,30:5})[i]??i;return '<i class="piece" style="background-position:'+((i%5)*25)+'% '+(Math.floor(i/5)*25)+'%"></i>'};
 const bossPiece=k=>'<i class="piece bossSheet" style="background-position:'+((k%3)*50)+'% '+(Math.floor(k/3)*100)+'%"></i>';
 const cardPiece=k=>'<i class="piece cardSheet" style="background-position:'+((k%4)*(100/3)).toFixed(4)+'% '+(Math.floor(k/4)*50)+'%"></i>';
@@ -1210,9 +1227,7 @@ function cloudPanel(){
  modal('☁ 潮塔云存档',body);
 }
 const rankState={tab:'score',loading:false,error:'',data:null,reqId:0};
-function chaotaLocalTodayKey(){
- const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();
-}
+function chaotaLocalTodayKey(){return todayKey()}
 function formatDayKey(dk){
  const s=String(dk||'');if(s.length!==8)return '今日';
  return `${s.slice(0,4)}-${s.slice(4,6)}-${s.slice(6,8)}`;
@@ -1328,10 +1343,39 @@ function title(){
  <div class="row">${btn('🏆 成就 · 图鉴','codex()','mini fill')}${btn('♛ 全服排行榜','chaotaRankPanel()','mini fill')}</div>
  <div class="row"><button class="mini fill" onclick="heroFolio(sel)">✧ 英雄专属牌册</button><button class="mini fill${bGift?' on':''}" onclick="tideBook()">✦ 绘本 · ${bCnt}/${STORYIMG.length}${bGift?' 🎁':''}</button></div>
  </div><div class="center tag">⌜　绘 本 卷　·　潮 塔 回 响　⌟</div>`}
-function restart(){modal('重新启航','<p>将放弃当前航程和未带回的珍珠。</p>'+btn('确认重新启航','start()','cta')+btn('🌊 每日挑战 · 深渊Ⅲ高难','startDaily()'))}
+function restart(){modal('重新启航','<p>将放弃当前航程和未带回的珍珠。</p><small>'+dailyRuleCopy()+'</small>'+btn('确认重新启航','start()','cta')+btn('🌊 每日挑战 · 深渊Ⅲ高难','startDaily()'))}
 function paths(){return [mix(['fight','fight',pick(['event','fight'])]),mix(['elite','fight','event']),mix(['shop',pick(['fight','event']),'elite']),mix(['fire','event',pick(['fight','event'])]),mix(['elite','fight',pick(['shop','event'])]),mix(['fire','fire','box']),['boss']]}
 function makeTides(route){const pool=hasDailyCurse(3)?[2,2,0,1]:[0,0,1,2];return route.map((row,r)=>row.map(()=>r===route.length-1?1:pick(pool)))}
 const tideName=['平潮','涨潮','退潮'];
+const headingNames={outer:'涨潮 · 外海航道',wreck:'退潮 · 沉船廊'};
+function installChapter(ch,heading=''){
+ runRoll('chapter:'+heading,()=>{
+  g.route=paths();
+  if(heading==='outer'){
+   g.route[0]=['fight','fight','fight'];g.route[1]=['elite','fight','elite'];
+   g.route[2]=mix(['shop','fight','elite']);g.route[4]=mix(['elite','fight','event']);
+  }else if(heading==='wreck'){
+   g.route[0]=mix(['fight','event','fight']);g.route[1]=mix(['event','event','fight']);
+   g.route[2]=mix(['fire','shop','fight']);g.route[3]=mix(['fight','event','box']);g.route[4]=mix(['elite','fight','event']);
+  }
+  g.tides=makeTides(g.route);
+  if(heading==='outer'||heading==='wreck'){
+   const v=heading==='outer'?1:2;
+   for(let i=0;i<3;i++)g.tides[i]=g.route[i].map(()=>v);
+  }
+ },ch);
+}
+function helmPick(k){
+ if(g.mode!=='helm'||!Object.hasOwn(headingNames,k))return false;
+ g.heading=k;installChapter(0,k);g.mode=k==='wreck'?'drydock':'map';render();return true;
+}
+function drydockPick(i){
+ if(g.mode!=='drydock'||g.heading!=='wreck')return false;
+ const id=g.deck[i];
+ if(i>=0&&(id!==60+g.hero*2&&id!==61+g.hero*2))return false;
+ if(i>=0){g.deck.splice(i,1);g.skipBottle=true;g.drydock=true;}
+ g.mode='map';render();return true;
+}
 function parseSeed(raw){
  const s=String(raw||'').trim();if(!s)return (Date.now()^Math.floor(Math.random()*1e9))>>>0;
  if(/^\d+$/.test(s))return (Number(s)>>>0)||1;
@@ -1340,7 +1384,7 @@ function parseSeed(raw){
 function seedPanel(prefill=''){
  const cur=prefill||seedParam||(g?.seedCode||g?.seed||'');
  const difLabel=hard?'深渊'+['','Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ'][hard]:'普通难度';
- modal('🌱 自定义种子挑战','<p>输入任意数字或文字短码，和群友用<b>完全相同的地图、赐福与牌池</b>同台竞技（当前角色：<b>'+heroes[sel][0]+'</b> · <b>'+difLabel+'</b>）。</p><input id="seedInp" class="seedInput" maxlength="24" placeholder="输入种子码（如 88888 或 鲸鱼之神）" value="'+String(cur).replaceAll('"','&quot;')+'"><div class="row">'+btn('⚡ 按此种子启航','launchSeed()','cta fill')+btn('🎲 随机码',"const e=$('seedInp');if(e)e.value=String(100000+Math.floor(Math.random()*899999))",'mini')+'</div><small class="center">提示：自定义种子不计入每日榜，但可正常解锁绘本、图鉴与生成分享卡。</small>');
+ modal('🌱 自定义种子挑战','<p>输入任意数字或文字短码，和群友用<b>相同开局种子；相同角色、难度和航线下，同节点遭遇不受洗牌顺序影响</b>同台竞技（当前角色：<b>'+heroes[sel][0]+'</b> · <b>'+difLabel+'</b>）。</p><input id="seedInp" class="seedInput" maxlength="24" placeholder="输入种子码（如 88888 或 鲸鱼之神）" value="'+String(cur).replaceAll('"','&quot;')+'"><div class="row">'+btn('⚡ 按此种子启航','launchSeed()','cta fill')+btn('🎲 随机码',"const e=$('seedInp');if(e)e.value=String(100000+Math.floor(Math.random()*899999))",'mini')+'</div><small class="center">提示：自定义种子不计入每日榜，但可正常解锁绘本、图鉴与生成分享卡。</small>');
 }
 function launchSeed(){
  const raw=($('seedInp')?.value||'').trim();
@@ -1354,11 +1398,11 @@ async function copyRunSeed(){
  const url=(typeof location!=='undefined'&&location.origin&&location.origin!=='null'?location.origin+'/chaota/':'https://xiaomo72.cc.cd/chaota/')+'?seed='+encodeURIComponent(code)+'&dif='+(g.hard||0);
  const text='《潮塔回响》种子挑战 · 种子码：'+code+'（'+(g.hard?'深渊'+['','Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ'][g.hard]:'普通')+'）直达链接：'+url;
  try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(text);toast('🌱 已复制本局种子与直达链接！','#a8ffd8');return}}catch{}
- modal('🌱 复制本局种子','<p>复制下方种子码或链接发给群友，即可进入同一张地图与牌池：</p><input class="seedInput" readonly value="'+code+'"><small style="word-break:break-all">'+url+'</small>');
+ modal('🌱 复制本局种子','<p>复制下方种子码或链接发给群友，选同英雄、难度和航线，即可比较同一批节点；构筑和稀有保底仍受局内选择影响：</p><input class="seedInput" readonly value="'+code+'"><small style="word-break:break-all">'+url+'</small>');
 }
 function startDaily(){start(todayKey(),true)}
-function start(seed,daily,seedCode=''){close();home=false;let h=heroes[sel];rngState=(seed??(Date.now()^Math.floor(Math.random()*1e9)))>>>0;const wished=!daily&&!seedCode&&meta.wishGod>=0&&meta.wishGod<=2?meta.wishGod:-1;if(wished>=0)meta.wishGod=-1;const dMod=daily?dailyMods(seed||todayKey()):null;g={hero:sel,hard:daily?3:hard,hp:h[1],max:h[1],floor:1,gold:30,pearl:0,rel:meta.starter&&starters[meta.starter]>=0?[starters[meta.starter]]:[],deck:[60+sel*2,60+sel*2,60+sel*2,61+sel*2,61+sel*2,61+sel*2,2,3,h[4],h[4]],mode:'map',route:[],history:[],bossOffer:[],wins:0,echoes:0,pot:[],pity:0,removes:0,echoNeed:4,potChance:.35,shopRerolled:false,blessLeft:1,seed:rngState,seedCode:seedCode||'',seeded:!!seedCode,daily:!!daily,dailyMod:dMod};
- if(daily&&dMod){
+function start(seed,daily,seedCode=''){close();home=false;let h=heroes[sel],shipRules=daily?0:1;rngState=(seed??(Date.now()^Math.floor(Math.random()*1e9)))>>>0;const wished=!daily&&!seedCode&&meta.wishGod>=0&&meta.wishGod<=2?meta.wishGod:-1;if(wished>=0)meta.wishGod=-1;const dMod=daily?dailyMods(seed||todayKey()):null;g={hero:sel,hard:daily?3:hard,hp:h[1],max:h[1],floor:1,gold:30,pearl:0,rel:(!daily||!shipRules)&&meta.starter&&starters[meta.starter]>=0?[starters[meta.starter]]:[],deck:[60+sel*2,60+sel*2,60+sel*2,61+sel*2,61+sel*2,61+sel*2,2,3,h[4],h[4]],mode:'map',route:[],history:[],bossOffer:[],wins:0,echoes:0,pot:[],pity:0,removes:0,echoNeed:4,potChance:.35,shopRerolled:false,blessLeft:1,seed:rngState,seedCode:seedCode||'',seeded:!!seedCode,daily:!!daily,dailyMod:dMod,shipRules};
+ if(daily&&dMod)runRoll('daily-start',()=>{
   const [db,dc]=dMod;
   if(db===0)g.echoNeed=3;
   else if(db===1){g.gold+=90;g.blessShop=true}
@@ -1367,8 +1411,10 @@ function start(seed,daily,seedCode=''){close();home=false;let h=heroes[sel];rngS
   else if(db===4)g.blessRes=2;
   else if(db===5){let cs=sample(g.deck.map((v,i)=>i).filter(i=>g.deck[i]<100&&g.deck[i]!==50),3);cs.forEach(i=>g.deck[i]+=pick([100,200]))}
   if(dc===4)g.deck.push(50,50);
- }
- g.route=paths();g.tides=makeTides(g.route);g.tide=0;g.mode='bless';g.blessGod=wished>=0?wished:(()=>{let r=rnd();return r<.5?0:r<.85?1:2})();g.blessOffer=sample(seq(BLESS[g.blessGod].length),3).map(idx=>[g.blessGod,idx]);
+ },0);
+ installChapter(0);g.tide=0;g.mode='bless';
+ runRoll('blessing-1',()=>{g.blessGod=wished>=0?wished:(()=>{let r=rnd();return r<.5?0:r<.85?1:2})();g.blessOffer=sample(seq(BLESS[g.blessGod].length),3).map(idx=>[g.blessGod,idx]);},0);
+
  if(wished>=0)setTimeout(()=>toast('✦ 神明祈愿生效 · '+GODS[wished].name+'应邀降临','#ffd76a'),140);
  else if(daily&&dMod)setTimeout(()=>toast('🌊 每日高难 · '+DAILY_BOONS[dMod[0]][0]+' / '+DAILY_CURSES[dMod[1]][0],'#ffd76a'),140);
  if(g.blessGod===0){tone(900,120,.7);tone(140,50,.35,.62);tone(90,40,.4,.66)}
@@ -1391,7 +1437,7 @@ function map(){
  lines+='<line x1="'+x(r-1,q)+'%" y1="'+y(r-1)+'%" x2="'+x(r,j)+'%" y2="'+y(r)+'%" stroke="'+(active?'#ffd579':'#bfe9ff7a')+'" stroke-width="'+(active?3:1.4)+'" stroke-dasharray="4 4"/>'});
  nodes+='<button class="node '+(ok?'ready':done?'done':r<=l?'off':'lock')+' '+k+'" data-long="node:'+k+'" style="left:'+x(r,j)+'%;top:'+y(r)+'%" '+(ok?'onclick="enter('+j+')"':'disabled')+'><span>'+(done?'✓':types[k][0])+'</span>'+(r===rows-1?names[6+act()]:types[k][1])+((g.tides&&g.tides[r][j])?'<small style="color:'+(g.tides[r][j]===1?'#8fe8ff':'#ffd9a8')+'">'+tideName[g.tides[r][j]]+'</small>':'')+'</button>'
  }));
- return '<div class="center"><h2>选择航线</h2><small style="color:white">从下向上 · 选择金色节点</small></div><div class="map"><svg>'+lines+'</svg>'+nodes+'</div><div class="box compact hint">✦ 遭遇赢卡牌，精英掉遗物并带词缀，守关后三选一 Boss 遗物。温泉可回血或升级卡牌。长按节点看说明。<br>击败 <b>'+names[6+act()]+'</b> 后可带回珍珠。'+['','霜鲸回廊：敌人开战自带 5 护盾。','日蚀之顶：每 3 回合深海压强 -2 生命，复奏抵消。'][act()]+'涨潮蓄潮 +1，退潮珍珠 +1 但敌人更凶。'+(storage?'':' 本机无法保存，别关闭页面。')+'</div>'
+ return '<div class="center"><h2>选择航线</h2><small style="color:white">'+(act()===0&&g.heading?headingNames[g.heading]+' · ':'')+'从下向上 · 选择金色节点</small></div><div class="map"><svg>'+lines+'</svg>'+nodes+'</div><div class="box compact hint">✦ 遭遇赢卡牌，精英掉遗物并带词缀，守关后三选一 Boss 遗物。温泉可回血或升级卡牌。长按节点看说明。<br>击败 <b>'+names[6+act()]+'</b> 后可带回珍珠。'+['','霜鲸回廊：敌人开战自带 5 护盾。','日蚀之顶：每 3 回合深海压强 -2 生命，复奏抵消。'][act()]+'涨潮蓄潮 +1，退潮珍珠 +1 但敌人更凶。'+(storage?'':' 本机无法保存，别关闭页面。')+'</div>'
 }
 function makeOffer(kind){
  let w=kind==='boss'?[0,0,100]:kind==='elite'?[35,45,20]:kind==='shop'?[50,38,12]:[55,35,10];
@@ -1407,13 +1453,17 @@ function makeOffer(kind){
  return out;
 }
 function enter(j){
- let l=g.history.length,k=g.route[l][j];if(g.mode!=='map'||(l&&l!==g.route.length-1&&Math.abs(j-g.history.at(-1))>1))return;
+ let l=g.history.length,k=g.route[l]?.[j];if(!k||g.mode!=='map'||(l&&l!==g.route.length-1&&Math.abs(j-g.history.at(-1))>1))return;
  g.tide=g.tides?g.tides[l][j]:0;if(g.tide===1&&g.blessTideHeal)heal(g.blessTideHeal);
- g.history.push(j);g.mode=k;g.node=k;g.offer=makeOffer(k);g.loot=newRel();g.event=rnd()<.36?8+rn(stories.length-8):rn(8);g.removed=false;g.shopRerolled=false;g.shopPot=rn(pots.length);
- if(['fight','elite','boss'].includes(k))fight(k);ring();render()
+ g.history.push(j);g.mode=k;g.node=k;g.nodeKey=g.floor+':'+j;
+ g.offer=runRoll('cards:'+j,()=>makeOffer(k));
+ g.loot=runRoll('relic:'+j,newRel);
+ g.event=runRoll('event:'+j,()=>rnd()<.36?8+rn(stories.length-8):rn(8));
+ g.removed=false;g.shopRerolled=false;g.shopPot=runRoll('shop-bottle:'+j,()=>rn(pots.length));
+ if(['fight','elite','boss'].includes(k))runRoll('encounter:'+j,()=>fight(k));ring();render()
 }
-function next(){if(g.floor>actLen()*3)return finish('登顶');if(g.floor===actLen()*3){if((g.hard||0)>=5){g.mode='godGate';ring(980);return render()}return finish('登顶')}if(g.floor%actLen()===0){g.route=paths();g.tides=makeTides(g.route);g.history=[];heal(Math.ceil(g.max*.2))}g.floor++;g.mode='map';render()}
-function enterGodBoss(){if(g.mode!=='godGate')return;g.floor=actLen()*3+1;g.godBoss=rn(3);heal(Math.ceil(g.max*.35));if(g.pot.length<2)g.pot.push(rn(pots.length));g.node='godBoss';g.tide=1;fight('godBoss');ring(980);render()}
+function next(){if(g.floor>actLen()*3)return finish('登顶');if(g.floor===actLen()*3){if((g.hard||0)>=5){g.mode='godGate';ring(980);return render()}return finish('登顶')}if(g.floor%actLen()===0){installChapter(Math.floor(g.floor/actLen()));g.history=[];heal(Math.ceil(g.max*.2))}g.floor++;g.mode='map';render()}
+function enterGodBoss(){if(g.mode!=='godGate')return;g.floor=actLen()*3+1;g.godBoss=runRoll('endgame-boss',()=>rn(3));heal(Math.ceil(g.max*.35));if(g.pot.length<2)g.pot.push(runRoll('endgame-bottle',()=>rn(pots.length)));g.node='godBoss';g.tide=1;runRoll('endgame-encounter',()=>fight('godBoss'));ring(980);render()}
 function lossPearls(){return Math.floor(g.pearl/(g.insured||g.floor>actLen()*3?2:4))}
 function finish(reason){if(previewMode){toast('✦ 预览演示已重置，正式存档不受影响','#ffd76a');return openPreviewGod(g?.godBoss??2)}if(g.mode==='end')return;meta.stats.runs++;meta.stats.echoes+=g.echoes;let n=reason==='战败'?lossPearls():g.pearl;meta.bank+=n;meta.bankPeak=Math.max(meta.bankPeak||0,meta.bank);meta.best=Math.max(meta.best,g.floor);
  if(reason==='登顶'){meta.won++;meta.heroWins[g.hero]++;if(g.floor>actLen()*3&&g.godBoss!=null){g.godSlain=g.godBoss;meta.godWins[g.godBoss]=(meta.godWins[g.godBoss]||0)+1}}
@@ -1426,7 +1476,7 @@ function finish(reason){if(previewMode){toast('✦ 预览演示已重置，正�
  if(g.daily){
   meta.dailyBest=Math.max(meta.dailyBest,g.score);
   const dk=Number(g.seed)||0;
-  if(dk>=20240101&&dk<=20991231){
+  if(dk>=20240101&&dk<=20991231&&dk>=(Number(meta.dailyDate)||0)){
    if(meta.dailyDate!==dk){meta.dailyDate=dk;meta.dailyTodayBest=0;meta.dailyTodayHero=g.hero;meta.dailyTodayFloor=0;meta.dailyTodayResult=''}
    if(g.score>=meta.dailyTodayBest){meta.dailyTodayBest=g.score;meta.dailyTodayHero=g.hero;meta.dailyTodayFloor=g.floor;meta.dailyTodayResult=reason}
   }
@@ -1460,7 +1510,7 @@ function fight(k){
  let dual=!boss&&g.floor>=4&&rnd()<dualProb;
  if(dual)max=Math.round(max*.55);
  const dailyArmor=hasDailyCurse(2)?(boss?24:14):0;
- g.mode='battle';g.f={m,max,hp:max,dual,triad,triadSpent:0,sub:null,startHp:g.hp,turn:0,shield:0,armor:(affix===1?15:0)+(a===1?5:0)+(godFight?[20,28,32][m-9]:0)+(has(26)?18:0)+dailyArmor,poison:0,weak:0,thorn:0,power:has(25)?3:0,rot:hasDailyCurse(1)?3:0,catTax:0,mirrorUsed:false,charge:Math.min(g.echoNeed-1,(has(2)?2:0)+(g.tide===1?1:0)+(g.blessCharge||0)),draw:mix(g.deck),discard:[],hand:[],say:godFight?godIntroLine(m):'',lowSaid:false,log:godFight?('✦ 终幕神域 · '+names[m]+'降临！'):'点击卡牌打出 · 金边牌会免费复奏',angry:false,affix,amp:(godFight?[15,16,16][m-9]:boss?5+a*3:elite?6+a*3:4+a*3)+(affix===0?2:0)+(has(19)?1:0)+(g.tide===2?1:0)+(hasDailyCurse(0)?2:0)+(boss&&hasDailyCurse(5)?3:0)+(boss?0:Math.floor(row/3))-(dual?3:0)};
+ g.mode='battle';g.f={m,max,hp:max,dual,triad,trial:!!g.shipRules&&!triad&&g.triadPass===true&&!g.triadTrialUsed,triadSpent:0,sub:null,startHp:g.hp,turn:0,shield:0,armor:(affix===1?15:0)+(a===1?5:0)+(godFight?[20,28,32][m-9]:0)+(has(26)?18:0)+dailyArmor,poison:0,weak:0,thorn:0,power:has(25)?3:0,rot:hasDailyCurse(1)?3:0,catTax:0,mirrorUsed:false,charge:Math.min(g.echoNeed-1,(has(2)?2:0)+(g.tide===1?1:0)+(g.blessCharge||0)),draw:mix(g.deck),discard:[],hand:[],say:godFight?godIntroLine(m):'',lowSaid:false,log:godFight?('✦ 终幕神域 · '+names[m]+'降临！'):'点击卡牌打出 · 金边牌会免费复奏',angry:false,affix,amp:(godFight?[15,16,16][m-9]:boss?5+a*3:elite?6+a*3:4+a*3)+(affix===0?2:0)+(has(19)?1:0)+(g.tide===2?1:0)+(hasDailyCurse(0)?2:0)+(boss&&hasDailyCurse(5)?3:0)+(boss?0:Math.floor(row/3))-(dual?3:0)};
  if(dual){let pool=[[0,1,2],[1,2,3,4],[2,3,4,5]][a].filter(v=>v!==m),sm=pick(pool),smax=Math.round(max*(.85+rnd()*.25));
   g.f.sub={m:sm,hp:smax,max:smax,armor:(a===1?5:0)+(has(26)?18:0)+(hasDailyCurse(2)?14:0),poison:0,weak:0,affix:-1,amp:Math.max(0,g.f.amp-1),angry:false};
   g.f.log='双怪出现！点击小怪切换目标，先集火一只。'}
@@ -1469,7 +1519,7 @@ function fight(k){
  if(has(11)){g.f.poison+=3;if(g.f.sub)g.f.sub.poison+=3}
  turn()
 }
-function draw(n){let f=g.f;while(n--&&f.hand.length<8){if(!f.draw.length){f.draw=mix(f.discard);f.discard=[]}if(!f.draw.length)break;f.hand.push(f.draw.pop())}}
+function draw(n){let f=g.f;while(n--&&f.hand.length<8){if(!f.draw.length){const serial=f.shuffleCount=(f.shuffleCount||0)+1;f.draw=runRoll('reshuffle:'+String(g.nodeKey||g.node)+':'+serial,()=>mix(f.discard));f.discard=[]}if(!f.draw.length)break;f.hand.push(f.draw.pop())}}
 function mechanic(f){
  if(f.m===6)return '城壳 · 每轮首击减伤 5，复奏可穿透';
  if(f.m===7)return '寒狱 · 每逢第 3 回合少抽一张牌';
@@ -1486,7 +1536,7 @@ function surge(){
  modal('珍珠共鸣',has(26)?'<p>虚空海螺生效：免费将蓄潮补满，下一张牌免费复奏。每场战斗限一次。</p>'+btn('✦ 免费共鸣','usePearl()','cta'):'<p>消耗 1 颗本局珍珠，将蓄潮补满。下一张牌免费复奏。每场战斗限一次。</p>'+btn('消耗 1 颗 · 共鸣','usePearl()','cta'))
 }
 function usePearl(){let f=g.f;close();if(!f||(f.used||0)>=(g.blessRes||1)||(!g.pearl&&!has(26)))return;if(!has(26))g.pearl--;g.usedPearl=true;f.used=(f.used||0)+1;f.charge=g.echoNeed-1;f.log=(has(26)?'虚空海螺 · 免费共鸣':'珍珠共鸣')+' · 下一张牌将复奏';ring(860);render()}
-function turn(){let f=g.f;f.turn++;f.triadMask=0;f.sang=false;f.played=0;f.catTax=0;f.hit=false;f.catUsed=false;f.echoDecodeUsed=false;f.weak=0;if(f.sub)f.sub.weak=0;
+function turn(){let f=g.f;f.turn++;f.triadMask=0;f.frostUsed=false;f.sang=false;f.played=0;f.catTax=0;f.hit=false;f.catUsed=false;f.echoDecodeUsed=false;f.weak=0;if(f.sub)f.sub.weak=0;
  if(hasDailyCurse(1)&&f.turn>1&&f.turn%3===0)f.rot+=2;
  f.shield=(f.carry||0)+(f.turn===1&&has(0)?9:0)+(f.turn===1&&has(19)?6:0)+(f.turn===1?(g.blessShield||0)+(g.blessStartShield||0)+(g.node==='boss'||g.node==='godBoss'?(g.blessBossShield||0):0):0)+(has(20)?6:0);f.carry=0;f.retainShield=false;
  f.energy=3+(has(4)&&f.turn===1?1:0)+(has(16)?1:0)+(has(22)?1:0)+(has(23)?1:0);
@@ -1602,33 +1652,40 @@ function triadParts(){
 function triadOpen(){let v=triadParts();return v[0]===3&&v[1]===1&&v[2]===1&&v[3]===1}
 function triadProgress(){let [e,b,c,r]=triadParts();return '<details><summary>三相回潮 · '+(triadOpen()?'已成形':'构筑线索')+'</summary><p>精英战胜场 '+e+'/3 · 守关遗物 '+b+'/1<br>不同牌名的「+」「✦」一对 '+c+'/1 · 已升级的稀有牌 '+r+'/1</p><small>满足全部条件，从下场战斗起生效。规则见航海手册。</small></details>'}
 function triadChoices(f){
- return [...new Set(f.discard)].filter(id=>{if(id<100)return false;let c=spec(id);return c.cost>0&&!c.x.ex&&!c.x.curse})
+ return [...new Set(f.discard)].filter(id=>{if(!f.trial&&id<100)return false;let c=spec(id);return c.cost>0&&!c.x.ex&&!c.x.curse})
 }
+function triadCost(f){return f.trial?0:1+(f.triadSpent||0)}
 function triadReady(f){
- return !!f&&g.mode==='battle'&&f.triad&&f.triadMask===7&&f.hand.length<8&&g.pearl>=1+(f.triadSpent||0)&&triadChoices(f).length>0
+ return !!f&&g.mode==='battle'&&(f.triad||f.trial&&!g.triadTrialUsed)&&f.triadMask===7&&f.hand.length<8&&g.pearl>=triadCost(f)&&triadChoices(f).length>0;
 }
 function triadRow(f){
- if(!f.triad)return '';
- const n=1+(f.triadSpent||0),mask=f.triadMask||0;
- return '<div class="space box compact"><span>三相回潮 · '+Object.keys(TRIAD_BIT).map(k=>(mask&TRIAD_BIT[k]?'●':'○')+TRIAD_NAME[k]).join(' ')+'</span>'+btn('择牌回手 · '+n+' 珍珠','triadMenu()','mini',!triadReady(f))+'</div>';
+ if(!f.triad&&!f.trial)return '';
+ const why=f.triadMask!==7?'本回合尚缺 '+Object.keys(TRIAD_BIT).filter(k=>!(f.triadMask&TRIAD_BIT[k])).map(k=>TRIAD_NAME[k]).join('、'):f.hand.length>=8?'手牌满了':!triadChoices(f).length?(f.trial?'弃牌堆暂无可回手牌':'弃牌堆暂无可回手的升级牌'):g.pearl<triadCost(f)?'珍珠不足':'';
+ return '<div class="box compact triadStrip"><div class="space"><span>'+(f.trial?'三相试用':'三相回潮')+' · '+Object.keys(TRIAD_BIT).map(k=>(f.triadMask&TRIAD_BIT[k]?'●':'○')+TRIAD_NAME[k]).join(' ')+'</span>'+btn(f.trial?'择牌回手 · 免费一次':'择牌回手 · '+triadCost(f)+' 珍珠','triadMenu()','mini',!triadReady(f))+'</div>'+(why?'<small>'+why+'</small>':'')+'</div>';
 }
 function triadMenu(){
- let f=g.f;if(stale||!triadReady(f))return;
- modal('三相回潮', '<p>花 '+(1+(f.triadSpent||0))+' 颗本局珍珠，选一张弃牌移回手牌并回复 1 能量。这不会复制卡牌。下次须重新打齐三相，且多消耗 1 颗珍珠。</p>'+triadChoices(f).map(id=>btn(spec(id).name+' · '+spec(id).cost+' 费','triadTake('+id+')')).join(''));
+ const f=g.f;if(stale||!triadReady(f))return;
+ modal(f.trial?'三相回潮 · 试用':'三相回潮',
+   (f.trial?'<p>本航程一次，免费把一张弃牌移回手牌，回复 1 能量。':'<p>花 '+triadCost(f)+' 珍珠，把一张已升级弃牌移回手牌，回复 1 能量。下次仍须凑齐三相，且多付 1 珍珠。')+'不复制卡牌。</p>'
+   +triadChoices(f).map(id=>btn(spec(id).name+' · '+spec(id).cost+' 费','triadTake('+id+')')).join(''));
 }
 function triadTake(id){
- let f=g.f;if(stale||!triadReady(f)||!triadChoices(f).includes(id))return false;
- const cost=1+(f.triadSpent||0);f.discard.splice(f.discard.lastIndexOf(id),1);f.hand.push(id);g.pearl-=cost;f.energy++;f.triadSpent=cost;f.triadMask=0;
- f.log='三相回潮 · '+spec(id).name+' 回手，能量 +1';close();ring(840);render();return true
+ const f=g.f;if(stale||!triadReady(f)||!triadChoices(f).includes(id))return false;
+ const trial=f.trial===true,cost=triadCost(f);
+ f.discard.splice(f.discard.lastIndexOf(id),1);f.hand.push(id);g.pearl-=cost;f.energy++;f.triadMask=0;
+ if(trial){g.triadTrialUsed=true;f.trial=false;}else f.triadSpent=cost;
+ f.log=(trial?'三相试用':'三相回潮')+' · '+spec(id).name+' 回手，能量 +1';close();ring(840);render();return true;
 }
 function play(i){
  let f=g.f;if(g.mode!=='battle'||f.hand[i]==null)return;
  let id=f.hand[i],{name,cost,x}=spec(id);if(x.curse||cost>f.energy)return;
- if(f.triad)f.triadMask=(f.triadMask||0)|TRIAD_BIT[spec(id).type];
+ if(f.triad||f.trial)f.triadMask=(f.triadMask||0)|TRIAD_BIT[spec(id).type];
  f.hand.splice(i,1);f.energy-=cost;f.played++;f._thorned=false;if(f.m===10&&f.played>=4)f.catTax=(f.catTax||0)+2;let echo=++f.charge===g.echoNeed,before=f.hp,block=f.shield;
  if(echo){f.sang=true;f.charge=0;g.echoes++;if([10,20,30,40,50].includes(g.echoes))toast('✦ 复奏 '+g.echoes+' 次！','#ffd76a');f.shield+=g.blessEchoShield||0;if(!g.hero){f.shield+=7;heal(1)}if(g.hero===2&&!f.catUsed){f.energy++;draw(1);f.catUsed=true}if(has(5))f.hp-=5;if(has(24)&&!f.mirrorUsed){f.mirrorUsed=true;f.energy++;draw(2);heal(4)}}
  if(has(6)&&f.played===2)f.shield+=5;
  if(has(9)&&cost===2)f.shield+=5;
+ const frost=g.shipRules&&g.hero===1&&!f.frostUsed&&f.turn>=3&&['elite','boss','godBoss'].includes(g.node)&&x.p>0&&f.poison>=5;
+ if(frost)f.frostUsed=true;
  const first=f.played===1, decoded=!!(g.hero===3&&x.echoDecode&&echo&&!first&&!f.echoDecodeUsed), zBonus=cost===0&&has(27)?3:0;
  if(decoded)f.echoDecodeUsed=true;
  if(x.selfDmg)g.hp=Math.max(1,g.hp-x.selfDmg);
@@ -1646,9 +1703,10 @@ function play(i){
  if(x.firstShield&&countsAsFirst)f.shield+=x.firstShield;
  if(x.retain)f.retainShield=true;f.weak+=x.w||0;f.thorn+=x.th||0;f.power+=x.power||0;f.energy+=x.en||0;if(x.heal)heal(x.heal);if(x.draw)draw(x.draw);
  }
+ if(frost)f.poison+=2;
  if(cost>=2&&has(27))f.charge=Math.min(g.echoNeed-1,f.charge+1);
  if(!x.ex)f.discard.push(id);else if(has(21))draw(1);
- f.log=(echo?'✦ 鲸歌复奏 · ':'')+name+(decoded?' · 译码':'')+'　'+(before>f.hp?'伤害 '+(before-f.hp)+' ':'')+(f.shield>block?'护盾 +'+(f.shield-block):'');
+ f.log=(echo?'✦ 鲸歌复奏 · ':'')+name+(decoded?' · 译码':'')+(frost?' · 霜蚀 +2':'')+'　'+(before>f.hp?'伤害 '+(before-f.hp)+' ':'')+(f.shield>block?'护盾 +'+(f.shield-block):'');
  if(f.m>=9){
   if(f.m===9&&id%100===68)godReact(f,'cornCard');
   else if(f.m===10&&f.played===4)godReact(f,'catTax');
@@ -1703,10 +1761,11 @@ function win(){
  let godFight=g.node==='godBoss',b=g.node==='boss'||godFight,e=g.node==='elite',dual=g.f&&g.f.dual;g.wins++;if(dual)meta.stats.duals++;if(e&&g.f.startHp!=null&&g.hp>=g.f.startHp)unlock('flawless');if(dual&&g.f.startHp!=null&&g.hp>=g.f.startHp)unlock('dualFlawless');checkAch('win');g.income=(b?50:e?30:15)+(dual?8:0);g.gold+=g.income;
  g.prize=(godFight?[8,12,16][g.godBoss||0]:b?4:e?2:1)+((e||b)&&has(19)?2:0)+(g.tide===2&&!b?1:0)+(dual?1:0)+(hasDailyBoon(4)?1:0);g.pearl+=g.prize;g.runStreak=(g.runStreak||0)+1;if(g.runStreak===5)toast('🔥 五连胜！势不可挡','#ff9a8a');else if(g.runStreak===3)toast('🔥 三连胜！','#ffb27a');if(godFight)toast('✦ 弑神成功！','#ffd76a');else if(b)toast('♛ 守关击破！','#ffd76a');
  if(godFight){g.f=null;ring(1080);return finish('登顶')}
- if(e){g.eliteWins=(g.eliteWins||0)+1;gain(g.loot)}if(has(3))heal(5);
+ if(e){g.eliteWins=(g.eliteWins||0)+1;gain(g.loot);if(g.shipRules&&act()===0&&g.eliteWins===1&&!g.triadPass){g.triadPass=true;g.trialMsg='三相回潮试用已取得：下场战斗起，单回合打齐锋、守、术可免费回手一次。';}}if(has(3))heal(5);
  g.potMsg='';let chance=b?1:e?.6:g.potChance;
- if(rnd()<chance){let pi=rn(pots.length);g.potChance=.35;
-  if(g.pot.length<2){g.pot.push(pi);g.potMsg='获得补给瓶「'+pots[pi][0]+'」'}else{g.gold+=15;g.potMsg='补给已满，折算 15 金币'}}
+ if(runRoll('bottle-drop:'+g.nodeKey,rnd)<chance){let pi=runRoll('bottle-kind:'+g.nodeKey,()=>rn(pots.length));g.potChance=.35;
+  if(g.skipBottle&&act()===0){g.skipBottle=false;g.potMsg='沉船廊船坞费用：交付此补给瓶，不入背包。'}
+  else if(g.pot.length<2){g.pot.push(pi);g.potMsg='获得补给瓶「'+pots[pi][0]+'」'}else{g.gold+=15;g.potMsg='补给已满，折算 15 金币'}}
  else g.potChance=Math.min(.85,g.potChance+.1);
  g.mode='reward';g.f=null;ring(1080);render()
 }
@@ -1788,9 +1847,9 @@ function branchPick(i,src){let v=g.deck[i],a=spec(v+100),b=spec(v+200);
  +btn('<b>灵巧分支 · '+b.name+' · '+b.cost+' 费</b><br><small>'+mark(b.desc)+(spec(v).cost?'（费用 -1）':'（打出抽 1 张）')+'</small>','pickUp('+i+',200,"'+(src||'')+'")'))}
 function pickUp(i,add,src){close();g.deck[i]+=add;if(has(15))heal(10);ring(940);next()}
 function change(i,a){close();if(a==='up'){g.deck[i]+=100;if(has(15))heal(10);next()}else{g.gold-=shopPrice(30+15*g.removes);g.removes++;g.deck.splice(i,1);g.removed=true;render()}}
-function reward(i){if(g.mode!=='reward')return;if(i>=0)g.deck.push(g.offer[i]);else if(i===-1)g.gold+=8;else heal(4);
+function reward(i){if(g.mode!=='reward')return;g.trialMsg='';if(i>=0)g.deck.push(g.offer[i]);else if(i===-1)g.gold+=8;else heal(4);
  if(g.node==='boss'&&g.floor<actLen()*3){let cand=seq(relics.length-16).map(v=>v+16).filter(v=>!has(v));
-  if(cand.length){g.bossOffer=sample(cand,Math.min(3,cand.length));g.mode='bossRelic';render()}else{g.mode='port';render()}}
+  if(cand.length){g.bossOffer=runRoll('boss-relic',()=>sample(cand,Math.min(3,cand.length)));g.mode='bossRelic';render()}else{g.mode='port';render()}}
  else next()}
 function pickBoss(i){gain(g.bossOffer[i]);g.mode='port';ring(980);render()}
 function shopPrice(p){return Math.round(p*(has(14)?.8:1)*(has(18)?1.25:1)*(g.tide===2?.85:1)*(g.blessShop?.85:1))}
@@ -1803,7 +1862,7 @@ function buy(i){let price=i===3?shopPrice(75):i===4?shopPrice(22):cardPrice(g.of
 function rerollShop(){
  let price=shopPrice(20);
  if(g.mode!=='shop'||g.shopRerolled||g.gold<price)return;
- g.gold-=price;g.shopRerolled=true;g.offer=makeOffer('shop');g.shopPot=rn(pots.length);ring(740);render();
+ g.gold-=price;g.shopRerolled=true;g.offer=runRoll('shop-reroll:'+g.nodeKey,()=>makeOffer('shop'));g.shopPot=runRoll('shop-reroll-pot:'+g.nodeKey,()=>rn(pots.length));ring(740);render();
 }
 const HEROFRAMES=[["assets/hero_0_0.webp", "assets/hero_0_1.webp", "assets/hero_0_2.webp", "assets/hero_0_3.webp"], ["assets/hero_1_0.webp", "assets/hero_1_1.webp", "assets/hero_1_2.webp", "assets/hero_1_3.webp"], ["assets/hero_2_0.webp", "assets/hero_2_1.webp", "assets/hero_2_2.webp", "assets/hero_2_3.webp"], ["assets/hero_3_0.webp", "assets/hero_3_1.webp", "assets/hero_3_2.webp", "assets/hero_3_3.webp"]];
 const HEROIMG=HEROFRAMES.map(f=>f[0]);
@@ -1859,14 +1918,13 @@ function applyBless(god,idx){
  g.bless=g.bless?(g.bless+' + '+GODS[god].name+' · '+BLESS[god][idx][0]):(GODS[god].name+' · '+BLESS[god][idx][0]);
 }
 function pickBless(i){
- let o=g.blessOffer[i];applyBless(o[0],o[1]);
+ let o=g.blessOffer?.[i];if(!o||g.mode!=='bless')return;runRoll('blessing-choice:'+o[0]+':'+o[1],()=>applyBless(o[0],o[1]),0);
  if((g.blessLeft||1)>1){
   g.blessLeft--;
-  const other=pick([0,1,2].filter(id=>id!==g.blessGod));
-  g.blessGod=other;g.blessOffer=sample(seq(BLESS[other].length),3).map(idx=>[other,idx]);
-  toast('✨ 双神赐福 · '+GODS[other].name+'接续降临！','#ffd76a');ring(880);return render();
+  runRoll('blessing-2',()=>{const other=pick([0,1,2].filter(id=>id!==g.blessGod));g.blessGod=other;g.blessOffer=sample(seq(BLESS[other].length),3).map(idx=>[other,idx]);},0);
+  toast('✨ 双神赐福 · '+GODS[g.blessGod].name+'接续降临！','#ffd76a');ring(880);return render();
  }
- g.mode='map';ring(980);render();
+ g.mode=g.shipRules&&!g.heading?'helm':'map';ring(980);render();
 }
 const ACH=[
 ['firstWin','初登潮塔','首次登顶'],
@@ -2210,7 +2268,7 @@ const stories=[
 {t:'🐋 鲸鱼之神 · 沧溟慈光',d:'雷霆在彩绘穹顶外翻涌，沧溟之主轻托发光的星海小鲸，向你投来温柔的注视：「疲惫的旅人，愿深海抚平你的伤痕。」',pic:124,opts:[['沐浴沧溟慈光 · 回复 22 生命，生命上限 +8',null,()=>{g.max+=8;heal(22)}],['聆听星鲸低吟 · 珍珠 +2，并免费升级一张卡牌',()=>g.deck.some(v=>v<100&&v!==50),()=>{g.pearl+=2;g.mode='eventUp';render();return true}],['向星海祈愿 · 获得一张随机稀有卡牌',null,()=>g.deck.push(pick(heroEventPool(2)))]]},
 {t:'⚡ 鲸鱼之神 · 深渊敕令',d:'沧溟之主冠冕映电、执月牙权杖居高俯瞰：「潮塔只认强者。交出代价，换取凌驾深海的权柄。」',pic:125,opts:[['立下深渊契约 · 失去 10 生命，获得随机遗物与 3 颗珍珠',()=>g.hp>10,()=>{g.hp-=10;gain(g.loot);g.pearl+=3}],['献上 35 金币祈求赐锻 · 随机升级 2 张卡牌并获随机稀有牌',()=>g.gold>=35&&g.deck.some(v=>v<100&&v!==50),()=>{g.gold-=35;let c=sample(g.deck.map((v,i)=>i).filter(i=>g.deck[i]<100&&g.deck[i]!==50),2);c.forEach(i=>g.deck[i]+=pick([100,200]));g.deck.push(pick(heroEventPool(2)))}],['恭敬退行 · 珍珠 +1，每场战斗开战额外获得 3 护盾',null,()=>{g.pearl++;g.blessStartShield=(g.blessStartShield||0)+3}]]},
 {t:'🎲 男猫神 · 偷藏私房钱',d:'白毛男猫神压低墨镜，抱着一袋金币缩在金殿柱子后：「嘘——快帮本喵藏好！我家那位夫人查账查到第 22 层了，被她抓到今晚搓衣板都得跪穿！」',pic:135,opts:[['替他转移私房钱 · 获得 36 金币与 1 颗珍珠',null,()=>{g.gold+=36;g.pearl++}],['要他封口费 · 获得一张随机罕见或稀有卡牌，回复 8 生命',null,()=>{g.deck.push(pick(heroEventPool(1)));heal(8)}],['帮他门口望风 · 免费升级一张卡牌',()=>g.deck.some(v=>v<100&&v!==50),()=>{g.mode='eventUp';render();return true}]]}];
-function eventPick(o){if(g.mode!=='event')return;let opt=stories[g.event].opts[o];if(!opt||(opt[1]&&!opt[1]()))return;if(opt[2]()!==true)next()}
+function eventPick(o){if(g.mode!=='event')return;let opt=stories[g.event].opts[o];if(!opt||(opt[1]&&!opt[1]()))return;if(runRoll('event-choice:'+String(g.nodeKey)+':'+o,opt[2])!==true)next()}
 function boxOpen(){gain(g.loot);if(g.tide===2)g.gold+=20;next()}
 function eventChange(i,a){if(a==='up')g.deck[i]+=100;else g.deck.splice(i,1);next()}
 function zoomStory(id){
@@ -2367,8 +2425,13 @@ async function copyShareCard(){
 function scene(){
  let title='',pic=19,body='',offer=g.offer||[],loot=(g.loot==null||g.loot<0)?'遗物已集齐 · 45 金币':relics[g.loot][0];
  switch(g.mode){
+ case 'helm':title='浅湾岔航';pic=103;body='<p>第一章七层不变。先决定走哪片水，再选其中的节点。</p><div class="helmChoices">'+btn('<strong>涨潮 · 外海航道</strong><small>前 3 层涨潮：蓄潮 +1。第 2 层两侧是精英，中路是普通遭遇，三条起航线均能转进中路。</small>',"helmPick('outer')",'helmCard helmOuter')+btn('<strong>退潮 · 沉船廊</strong><small>前 3 层退潮：珍珠 +1，遭遇更凶。第 2 层偏事件；可用本章首瓶战利补给换掉一张基础牌。</small>',"helmPick('wreck')",'helmCard helmWreck')+'</div>';break;
+ case 'drydock':title='沉船廊 · 临时船坞';pic=108;{
+  const i=g.deck.indexOf(60+g.hero*2),j=g.deck.indexOf(61+g.hero*2);
+  body='<p>可移除一张未升级的基础攻牌或守牌。作为代价，第一章第一次战斗掉落的补给瓶会被拿走。旧有补给不受影响。</p>'+[i,j].filter(v=>v>=0).map(v=>btn('移除「'+spec(g.deck[v]).name+'」','drydockPick('+v+')')).join('')+btn('保留卡牌和补给','drydockPick(-1)','teal');
+  }break;
  case 'reward':title='战斗胜利';pic=(g.node==='elite'||g.node==='boss')?100:18;
- body='<img src="'+HEROFRAMES[g.hero][3]+'" style="height:150px;display:block;margin:0 auto;filter:drop-shadow(0 8px 8px #000a);animation:catbounce 1.6s infinite ease-in-out"><br><b>金币 +'+g.income+'　珍珠 +'+g.prize+'</b>'+(g.potMsg?'<p>'+g.potMsg+'</p>':'')+(g.node==='elite'?(g.loot<0?loot:relicLine(g.loot)):'')+'<p>选择一张牌加入牌组</p><div class="cards">'+offer.map((v,i)=>card(v,'reward('+i+')')).join('')+'</div><div class="row">'+btn('跳过 · +8 金币','reward(-1)')+btn('跳过 · 回复 4','reward(-2)')+'</div>';break;
+ body='<img src="'+HEROFRAMES[g.hero][3]+'" style="height:150px;display:block;margin:0 auto;filter:drop-shadow(0 8px 8px #000a);animation:catbounce 1.6s infinite ease-in-out"><br><b>金币 +'+g.income+'　珍珠 +'+g.prize+'</b>'+(g.potMsg?'<p>'+g.potMsg+'</p>':'')+(g.trialMsg?'<p class="hint">'+g.trialMsg+'</p>':'')+(g.node==='elite'?(g.loot<0?loot:relicLine(g.loot)):'')+'<p>选择一张牌加入牌组</p><div class="cards">'+offer.map((v,i)=>card(v,'reward('+i+')')).join('')+'</div><div class="row">'+btn('跳过 · +8 金币','reward(-1)')+btn('跳过 · 回复 4','reward(-2)')+'</div>';break;
  case 'shop':title='漂流商船';pic=102;body='<b>卡牌按稀有度定价 · 点击购买</b><div class="cards">'+offer.map((v,i)=>v==null?'<small>已购</small>':card(v,'buy('+i+')',false,g.gold<cardPrice(v))).join('')+'</div>'+offer.map((v,i)=>v==null?'':'<small>'+spec(v).name+' · '+cardPrice(v)+' 金币</small>').join(' ')+(g.loot>=0?relicLine(g.loot)+btn('购买遗物 · '+shopPrice(75)+' 金币','buy(3)','',g.gold<shopPrice(75)):'')+(g.shopPot>=0?btn('补给瓶「'+pots[g.shopPot][0]+'」· '+pots[g.shopPot][1]+' · '+shopPrice(22)+' 金币','buy(4)','',g.gold<shopPrice(22)||g.pot.length>=2):'')+btn(g.shopRerolled?'货架已刷新（每船限 1 次）':'🔄 刷新货架 · '+shopPrice(20)+' 金币','rerollShop()','',g.shopRerolled||g.gold<shopPrice(20))+btn('移除一张牌 · '+shopPrice(30+15*g.removes)+' 金币',"deck('选择移除',g.deck,'remove')",'',g.gold<shopPrice(30+15*g.removes)||g.deck.length<6||g.removed)+btn('离开商船','next()','cta');break;
  case 'fire':{title='鲸落温泉';pic=112;let rawRest=Math.ceil(g.max*(has(15)?.47:.32))+(g.tide===1?8:0)+(g.blessSpa||0),rest=hasDailyCurse(3)?Math.ceil(rawRest*.5):rawRest,canUp=g.deck.some(v=>v<100&&v!==50);body='<p>只能停留一小会儿，选一项吧。</p>'+(has(23)?'<p class="red">珊瑚咖啡壶生效 · 温泉无法休息回血</p>':hasDailyCurse(3)?'<p class="red">枯潮行军生效 · 温泉回复减半</p>':'')+btn(has(23)?'休息（珊瑚咖啡壶禁用）':'休息 · 回复 '+rest+' 生命','if(!has(23)){heal('+rest+');next()}','teal',has(23))+btn('锻造 · 升级一张卡牌',"deck('选择升级',g.deck,'up')",'',!canUp)+(has(23)&&!canUp?btn('离开温泉','next()'):'');break}
  case 'event':{let st=stories[g.event];title=st.t;pic=st.pic;body='<p>'+mark(st.d)+'</p>'+st.opts.map((o,i)=>btn(mark(o[0]),'eventPick('+i+')',i?'':'teal',o[1]&&!o[1]())).join('');break}

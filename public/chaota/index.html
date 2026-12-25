@@ -651,15 +651,16 @@ dialog .stack>.space:first-child{position:sticky;top:-18px;margin:-18px -18px 0;
 .mapToolbar button{min-height:28px;padding:3px 9px;font-size:11.5px;border-radius:999px;box-shadow:none}
 .planBanner{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;border-radius:11px;background:linear-gradient(120deg,#10334ee8,#1d2044e8);border:1px solid #68e8ff88;font-size:12px;color:#e4f8ff;text-align:left;box-shadow:0 4px 14px #0005}
 .planBanner b{color:#ffe69b}
+.planBanner button{white-space:nowrap;flex:none}
 .node.planable{cursor:pointer;opacity:.88}
 .node.planable:hover{opacity:1;border-color:#7be8ff;box-shadow:0 0 12px #58d8ff66}
 .node.mapMatch{border-color:#7be8ff!important;box-shadow:0 0 16px #58e2ffaa,inset 0 0 8px #58e2ff44!important;opacity:1!important;animation:matchPulse 1.2s ease-in-out infinite alternate}
 .node.mapDim{opacity:.32!important}
 .node.planOn{border-color:#6ef0ff!important;box-shadow:0 0 14px #52e2ff88!important;opacity:1!important}
-.node.planGoal{border:2px solid #ffd76a!important;background:linear-gradient(145deg,#382914,#1a2648)!important;box-shadow:0 0 20px #ffd76aaa!important;opacity:1!important}
-.planTag{display:inline-block;padding:0 5px;border-radius:999px;font-size:9.5px;font-weight:900;background:#ffd76a;color:#2e1b08;line-height:1.4;margin-top:1px}
-.planTag.start{background:#5ef2ff;color:#082336}
-@keyframes matchPulse{0%{transform:translate(-50%,-50%) scale(1)}100%{transform:translate(-50%,-50%) scale(1.06)}}
+.node.planGoal{border:2px solid #ffd76a!important;background:linear-gradient(145deg,#382914,#1a2648)!important;box-shadow:0 0 20px #ffd76aaa!important;opacity:1!important;z-index:4}
+.node .planTag{position:absolute;top:-9px;right:-6px;padding:1px 6px;border-radius:999px;font-size:10px!important;font-weight:900;background:linear-gradient(120deg,#ffe484,#f5a631);color:#2e1b08;line-height:1.35!important;white-space:nowrap;box-shadow:0 2px 6px #000a;pointer-events:none}
+.node .planTag.start{background:linear-gradient(120deg,#7ff6ff,#38c8ff);color:#062133}
+@keyframes matchPulse{0%{filter:brightness(1)}100%{filter:brightness(1.24)}}
 .setGrid{display:grid;gap:6px;margin-bottom:8px}
 .setCard{display:grid;gap:3px;padding:8px 10px;border-radius:11px;border:1px solid #76cee744;background:#0a2036d9;text-align:left;font-size:12px}
 .setCard.on{border-color:var(--sc,#ffd76a);background:linear-gradient(135deg,#1d334ce8,#1a1c3de8);box-shadow:0 0 12px color-mix(in srgb,var(--sc,#ffd76a) 35%,transparent)}

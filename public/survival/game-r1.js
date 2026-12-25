@@ -7072,7 +7072,7 @@ function enterPressure(at,retry=false){
  // Restore exactly the position at the start of this lap, never the dead run's loot and score.
  const from=pressure,qualified=at===pressureCheckpoint&&(retry?mode==='lost'&&at.lap===from:mode==='won'&&at.lap===from+1);
  worksMemory.clear();pressure=at.lap;meritEnterLap(at,from,qualified);configureDeck(pressure);resetEastGear();beginLedger();
- runMods=at.mods?{...at.mods}:{};hpPenalty=at.hpPenalty||0;bloodCurses=at.bloodCurses||0;trialMarks=at.trialMarks||0;bleedClock=0;
+ runMods=at.mods?{...at.mods}:{};hpPenalty=at.hpPenalty||0;bloodCurses=at.bloodCurses||0;trialMarks=at.trialMarks||0;bleedClock=0;bridgeCampT=domainCampT=vaultBridgeCampT=bridgeBlastCd=domainFlankCd=0;bridgeAmbushes=[];
  synergiesActive=new Set();checkSynergies();bossRush=null;
  p=mplayer();p.hp=Math.min(playerMaxHp(),at.hp);p.x=474;p.y=318;score=at.score;kills=at.kills;maxChain=at.maxChain;gateKills=at.gateKills;
  unlock=at.unlock;kit=at.kit;ammo=at.ammo.slice();
@@ -7087,7 +7087,7 @@ function syncMoveAimLayout(){
 }
 
 
-function clearPlay(trialLayout=false){if(areaScene){areaScene=null;flows.clear();flow=null;navT=0;}domainClear();worksMemory.clear();pressureCheckpoint=null;meritReset();beginLedger();resetEastGear();trial=false;kingTrial=false;gearTrial=false;bossRush=null;dailyRun=null;trainingMode=false;runMods={};synergiesActive=new Set();runRerolls=1+forgeLv('rerollUp');dmgTrack=freshDmgTrack();dmgLog=[];crystalsAwarded=false;waveEvent=null;waveEventSpawned=false;doubleScoreT=0;pyreZones=[];casings=[];crates=[];wallScars=[];shrine=null;hpPenalty=0;bloodCurses=0;trialMarks=0;bleedClock=0;gearKills=[0,0,0,0,0,0,0];hitArc={ang:0,t:0,max:.55};ultCharge=0;bossSlowT=0;bossFlash=0;ultBanner={t:0,max:1.6,title:'',sub:'',col:'#ffe48c'};recentKills=[];multiKillCd=0;runStats=freshRunStats();canisters=[];popNums=[];decals=[];eliteHazards=[];weatherStrikes=[];facilities=[];waveWeather='calm';sonarMarkT=0;steamBoostT=0;curZoneId='';zoneBanner={t:0,max:2.6,title:'',sub:'',col:'#93e2db'};if($('trainBar'))$('trainBar').hidden=true;if($('dmgReport'))$('dmgReport').hidden=true;if($('crystalReward'))$('crystalReward').hidden=true;if($('bossMoveTag'))$('bossMoveTag').hidden=true;if($('hudMods'))$('hudMods').hidden=true;lastHudModsSig='';shakeT=shakeMag=hitstopT=hurtFlash=0;prevOverdriveTier=0;vialPools=[];inkBeds=[];trialIndex=0;seenMutants.clear();if(pressure)configureDeck(0);pressure=0;setPatrolArchitecture(!trialLayout);vials=[];foes=[];gateArrivals=[];spineBeds=[];shots=[];particles=[];fx=[];drops=[];decoy=null;mark=null;p=mplayer();chargeStock=2+forgeLv('chargeUp');inv=1.1;t=0;w=1;sp=0;kills=0;chain=0;chainTime=0;maxChain=0;score=0;unlock=kit=0;ammo=[Infinity,0,0,0,Infinity,Infinity,5];gstate=gtime=gateKills=0;waitEnd=pending=0;rnd=7407;na=0;flow=null;aim={x:1,y:0};cleanInput();navT=0;camera.x=bound(p.x-viewW/2,0,Math.max(0,MW-viewW));camera.y=bound(p.y-viewH/2,0,Math.max(0,worldHeight()-viewH))}
+function clearPlay(trialLayout=false){if(areaScene){areaScene=null;flows.clear();flow=null;navT=0;}domainClear();worksMemory.clear();pressureCheckpoint=null;meritReset();beginLedger();resetEastGear();trial=false;kingTrial=false;gearTrial=false;bossRush=null;dailyRun=null;trainingMode=false;runMods={};synergiesActive=new Set();runRerolls=1+forgeLv('rerollUp');dmgTrack=freshDmgTrack();dmgLog=[];crystalsAwarded=false;waveEvent=null;waveEventSpawned=false;doubleScoreT=0;pyreZones=[];casings=[];crates=[];wallScars=[];shrine=null;hpPenalty=0;bloodCurses=0;trialMarks=0;bleedClock=0;bridgeCampT=domainCampT=vaultBridgeCampT=bridgeBlastCd=domainFlankCd=0;bridgeAmbushes=[];gearKills=[0,0,0,0,0,0,0];hitArc={ang:0,t:0,max:.55};ultCharge=0;bossSlowT=0;bossFlash=0;ultBanner={t:0,max:1.6,title:'',sub:'',col:'#ffe48c'};recentKills=[];multiKillCd=0;runStats=freshRunStats();canisters=[];popNums=[];decals=[];eliteHazards=[];weatherStrikes=[];facilities=[];waveWeather='calm';sonarMarkT=0;steamBoostT=0;curZoneId='';zoneBanner={t:0,max:2.6,title:'',sub:'',col:'#93e2db'};if($('trainBar'))$('trainBar').hidden=true;if($('dmgReport'))$('dmgReport').hidden=true;if($('crystalReward'))$('crystalReward').hidden=true;if($('bossMoveTag'))$('bossMoveTag').hidden=true;if($('hudMods'))$('hudMods').hidden=true;lastHudModsSig='';shakeT=shakeMag=hitstopT=hurtFlash=0;prevOverdriveTier=0;vialPools=[];inkBeds=[];trialIndex=0;seenMutants.clear();if(pressure)configureDeck(0);pressure=0;setPatrolArchitecture(!trialLayout);vials=[];foes=[];gateArrivals=[];spineBeds=[];shots=[];particles=[];fx=[];drops=[];decoy=null;mark=null;p=mplayer();chargeStock=2+forgeLv('chargeUp');inv=1.1;t=0;w=1;sp=0;kills=0;chain=0;chainTime=0;maxChain=0;score=0;unlock=kit=0;ammo=[Infinity,0,0,0,Infinity,Infinity,5];gstate=gtime=gateKills=0;waitEnd=pending=0;rnd=7407;na=0;flow=null;aim={x:1,y:0};cleanInput();navT=0;camera.x=bound(p.x-viewW/2,0,Math.max(0,MW-viewW));camera.y=bound(p.y-viewH/2,0,Math.max(0,worldHeight()-viewH))}
 function menu(){$('controlSheet').hidden=true;$('armory').hidden=true;$('modSheet').hidden=true;$('shareSheet').hidden=true;$('forgeSheet').hidden=true;$('codexSheet').hidden=true;$('heatSheet').hidden=true;$('shrineSheet').hidden=true;applyDifficulty();$('nextRun').hidden=true;$('shareBtn').hidden=true;$('activeModsBar').hidden=true;clearPlay();mode='menu';document.body.dataset.mode=mode;$('ttl').textContent='霜鲸港 · 失压泵站';$('label').textContent='07　／　出勤编队';$('sub').textContent='选一位队员，再选难度。';$('guidePermit').hidden=!domainUnlocked;$('go').textContent='进入泵站 →';$('over').hidden=false;$('back').hidden=true;$('roster').hidden=false;$('spec').hidden=false;pick(hero);refreshRushRecord();refreshMetaUi();refreshHeatUi();note('霜鲸港 · 失压泵站',0);$('note').hidden=true}
 function pick(i){hero=i;Sound.cue('pick');[...$('roster').children].forEach((e,j)=>e.setAttribute('aria-pressed',j===i));$('spec').innerHTML='<strong>'+traits[i]+'</strong><span>'+heroes[i][1]+'</span>'+heroes[i][2];refreshRecord();rosterTime=-1;portraits()}
 function begin(){clearPlay();mode='play';document.body.dataset.mode=mode;$('over').hidden=true;$('nextRun').hidden=true;size();meritStart();beginWave();domainSpawnAll();}
@@ -9015,7 +9015,7 @@ function draw(){if(!p)return;if(!areaScene&&domainArtMode!==domainEnabled()){reb
   const panY=bound(300+Math.cos(clock*.08)*70-viewH*.5,0,Math.max(0,PATROL_H-viewH));
   camera.x=panX;camera.y=panY;
  }
- let f=Math.round(camera.x*2)/2,v=Math.round(camera.y*2)/2;let shx=0,shy=0;if(shakeT>0&&!worksQuiet.matches){const amp=shakeMag*(shakeT/.32);shx=Math.round((Math.sin(clock*117)*amp)*2)/2;shy=Math.round((Math.cos(clock*139)*amp)*2)/2}cx.fillStyle='#172c38';cx.fillRect(0,0,viewW,viewH);cx.save();cx.translate(-f+shx,-v+shy);cx.drawImage(areaScene?areaFloor(areaScene):floor,f,v,viewW,viewH,f,v,viewW,viewH);if(!areaScene)water(cx,mode==='menu'?clock:t,gstate===1?-1:gstate===2?1:0);let old=b;b=cx;const worksTime=mode==='menu'?clock:t;drawDecals();drawMapLandmarks(worksTime);if(!areaScene){worksOutlets(worksTime);sceneDynamic(worksTime);drawHarborLife(worksTime);drawWaterPolish(worksTime);}domainWaypoint();
+ let f=Math.round(camera.x*2)/2,v=Math.round(camera.y*2)/2;let shx=0,shy=0;if(shakeT>0&&!worksQuiet.matches){const amp=shakeMag*(shakeT/.32);shx=Math.round((Math.sin(clock*117)*amp)*2)/2;shy=Math.round((Math.cos(clock*139)*amp)*2)/2}cx.fillStyle='#172c38';cx.fillRect(0,0,viewW,viewH);cx.save();cx.translate(-f+shx,-v+shy);cx.drawImage(areaScene?areaFloor(areaScene):floor,f,v,viewW,viewH,f,v,viewW,viewH);if(!areaScene)water(cx,mode==='menu'?clock:t,gstate===1?-1:gstate===2?1:0);let old=b;b=cx;const worksTime=mode==='menu'?clock:t;drawDecals();drawMapLandmarks(worksTime);if(!areaScene){worksOutlets(worksTime);sceneDynamic(worksTime);drawHarborLife(worksTime);drawWaterPolish(worksTime);}domainWaypoint();drawBridgeAntiCamp(worksTime);
  const visibleFoes=foes.filter(m=>m.x>f-(m.boss?74:58)&&m.x<f+viewW+(m.boss?74:58)&&m.y>v-28&&m.y<v+viewH+78);
  const below=visibleFoes.filter(deckHidesSwimmer);
  for(const m of below.sort((a,b)=>a.y-b.y))displayFoe(m);
@@ -10187,6 +10187,7 @@ function tickWorldV3(dt){
  tickWaveEvent(dt);
  tickCasings(dt);
  tickWorldV8(dt);
+ tickBridgeAntiCamp(dt);
  detectZone();
  for(const d of decals)d.t-=dt;
  decals=decals.filter(d=>d.t>0);
@@ -11225,6 +11226,185 @@ function syncHudMods(){
   return '<span class="hmChip'+cls+'">'+m.icon+m.name+(runMods[k]>1?'<em>×'+runMods[k]+'</em>':'')+'</span>';
  }).join('');
  el.innerHTML=cHtml+sHtml+mHtml;
+}
+
+/* ================= frostwhale-v13: Anti-Bridge-Camp Surge, Deep-Water Flanking & Vault Viaduct Counter ================= */
+let bridgeCampT=0,domainCampT=0,vaultBridgeCampT=0,bridgeBlastCd=0,domainFlankCd=0,bridgeAmbushes=[];
+function playerOnDomainBridge(){
+ if(!domainEnabled()||!p||mode!=='play')return null;
+ for(const q of Object.values(DOMAIN_WORLDS)){
+  const y0=DOMAIN_LIP-10,y1=AREA_B[1]+q.dy+18;
+  if(p.x>=q.west-8&&p.x<=q.east+8&&p.y>=y0&&p.y<=y1)return q;
+ }
+ return null;
+}
+function queueFlankAmbush(x,y,kind='mob',foeRef=null){
+ bridgeAmbushes.push({x,y,t:.62,max:.62,kind,foe:foeRef});
+ ring(x,y,kind==='spike'?'#ff7078':'#ffae52',22,.62);
+}
+function findDomainFlankSpot(zone,nearP,minD=48,maxD=92){
+ const [l,u,h,d]=domainBounds(zone);
+ for(let tries=0;tries<18;tries++){
+  // Prefer flanking from south, left, or right of player (breaking northern single-line choke!)
+  const ang=PI*(.12+rr()*.76)*(rr()<.78?1:-1);
+  const dist0=minD+rr()*(maxD-minD);
+  const fx=bound(nearP.x+Math.cos(ang)*dist0,l+22,h-22);
+  const fy=bound(nearP.y+Math.sin(ang)*dist0,u+22,d-22);
+  if(!isBlock(fx,fy,10)&&!sceneDepthHit(fx,fy,8))return {x:fx,y:fy};
+ }
+ return {x:bound(nearP.x+(rr()<.5?-56:56),l+22,h-22),y:bound(nearP.y+46,u+24,d-24)};
+}
+function relocateWaveFoeToFlank(zone,onBridge=false){
+ const cands=foes.filter(m=>m.hp>0&&!m.boss&&domainFoe(m)&&!m.craneCrew&&!bridgeAmbushes.some(a=>a.foe===m));
+ if(!cands.length)return false;
+ cands.sort((a,b)=>dist(b,p)-dist(a,p));
+ const m=cands[0];
+ let spot;
+ if(onBridge){
+  // Emerge on the opposite end of the narrow bridge (pincer attack!)
+  const midX=(zone.west+zone.east)*.5;
+  const targetY=p.y<(DOMAIN_LIP+AREA_B[1]+zone.dy)*.5?(AREA_B[1]+zone.dy+6):(DOMAIN_LIP-14);
+  spot={x:midX+(rr()-.5)*18,y:targetY};
+ }else{
+  spot=findDomainFlankSpot(zone,p);
+ }
+ queueFlankAmbush(spot.x,spot.y,'mob',m);
+ return true;
+}
+function tickBridgeAntiCamp(dt){
+ // Tick active ambush telegraphs & resolve them
+ for(const a of bridgeAmbushes){
+  a.t-=dt;
+  if(a.t<=0){
+   if(a.kind==='spike'){
+    ring(a.x,a.y,'#ff5e72',34,.42);puff(a.x,a.y,'#ffb088',14);addShake(3.2,.18);Sound.cue('inkWarn');
+    if(p&&p.hp>0&&dist(a,p)<=34)wounded(16,'',{key:'bridge',label:'沉殿石桥根刺',move:'破桥突刺'});
+   }else if(a.foe&&a.foe.hp>0){
+    const m=a.foe;
+    ring(m.x,m.y,'#74c8d4',16,.28);
+    m.x=a.x;m.y=a.y;m.cool=Math.min(m.cool||.4,.35);m.stage=0;m.routeHeld=false;
+    ring(a.x,a.y,'#ff9a52',26,.36);puff(a.x,a.y-6,'#b8f4f0',10);
+    Sound.cue('dash');
+    popNum(a.x,a.y-20,'🌊 深水绕后!','#ffbe78',false);
+   }
+  }
+ }
+ bridgeAmbushes=bridgeAmbushes.filter(a=>a.t>0);
+
+ if(mode!=='play'||!p||p.hp<=0||trainingMode||trial||bossRush)return;
+ const hasWaveFoes=foes.some(m=>m.hp>0&&domainFoe(m)&&!m.craneCrew);
+
+ // 1. Narrow south bridges leading to Root Witch & Corn domains
+ const bZone=hasWaveFoes?playerOnDomainBridge():null;
+ if(bZone){
+  const prev=bridgeCampT;
+  bridgeCampT+=dt;
+  if(prev<1.1&&bridgeCampT>=1.1){
+   Sound.cue('alert');
+   note('⚠ 窄桥高压失压！切勿蹲桥，即将触发电弧喷涌与南北夹击！',2.0);
+  }
+  if(bridgeCampT>=2.1){
+   bridgeBlastCd-=dt;
+   if(bridgeBlastCd<=0){
+    bridgeBlastCd=.95;
+    const midX=(bZone.west+bZone.east)*.5;
+    ring(midX,p.y,'#ff5a72',36,.44);ring(midX,p.y,'#7ef4ff',24,.32);
+    puff(p.x,p.y-8,'#ff9e7a',14);addShake(4.2,.22);Sound.cue('shBreak');haptic([20,18,28]);
+    popNum(p.x,p.y-26,'⚡ 窄桥失压喷涌!','#ff8896',true);
+    wounded(18,'',{key:'bridge',label:'领地南桥失压',move:'高压喷涌'});
+    // Push camper off the bridge lane
+    const pushDir=p.y<(DOMAIN_LIP+AREA_B[1]+bZone.dy)*.5?-1:1;
+    walk(p,0,pushDir*24);
+    relocateWaveFoeToFlank(bZone,true);
+   }
+  }
+ }else{
+  bridgeCampT=Math.max(0,bridgeCampT-dt*2.4);
+  bridgeBlastCd=Math.max(0,bridgeBlastCd-dt);
+ }
+
+ // 2. Camping just inside a quiet/cleared domain doorway to funnel main-harbor wave mobs down the single bridge
+ const dZone=hasWaveFoes&&(!areaRun||areaRun.phase!=='boss')?domainAt(p.x,p.y):null;
+ if(dZone){
+  const prevD=domainCampT;
+  domainCampT+=dt;
+  if(prevD<1.8&&domainCampT>=1.8){
+   Sound.cue('alert');
+   note('⚠ 逆潮渗透！主港异变正潜入外域侧翼包抄！',2.2);
+  }
+  if(domainCampT>=2.2){
+   domainFlankCd-=dt;
+   if(domainFlankCd<=0){
+    domainFlankCd=2.0;
+    const moved1=relocateWaveFoeToFlank(dZone,false);
+    const moved2=relocateWaveFoeToFlank(dZone,false);
+    if(moved1||moved2)Sound.cue('inkWarn');
+   }
+  }
+ }else{
+  domainCampT=Math.max(0,domainCampT-dt*1.8);
+  domainFlankCd=Math.max(0,domainFlankCd-dt);
+ }
+
+ // 3. Anti-camp on Root Witch's narrow WEST_WALK viaduct during boss fight
+ if(areaRun?.id==='root'&&areaRun.phase==='boss'&&sameVaultDeck(p.x,p.y)){
+  vaultBridgeCampT+=dt;
+  if(vaultBridgeCampT>=2.4){
+   vaultBridgeCampT=.75;
+   queueFlankAmbush(p.x,p.y,'spike',null);
+   popNum(p.x,p.y-24,'⚠ 石桥根刺预警!','#ff98a0',false);
+  }
+ }else{
+  vaultBridgeCampT=Math.max(0,vaultBridgeCampT-dt*2);
+ }
+ // 4. Auto-return any relocated patrol mob back to main harbor if player retreated north (prevents stranded wave mobs)
+ if(p.y<=DOMAIN_LIP-24){
+  for(const m of foes){
+   if(m.hp>0&&!m.boss&&domainFoe(m)&&!m.craneCrew&&m.y>DOMAIN_LIP+18&&dist(m,p)>160){
+    const q=Object.values(DOMAIN_WORLDS).sort((a,b)=>Math.abs((a.west+a.east)/2-m.x)-Math.abs((b.west+b.east)/2-m.x))[0];
+    const rx=bound((q.west+q.east)/2+(rr()-.5)*44,X0+28,EAST_EDGE-28),ry=DOMAIN_LIP-26;
+    if(!isBlock(rx,ry,m.r)){m.x=rx;m.y=ry;ring(rx,ry,'#74c8d4',18,.28)}
+   }
+  }
+ }
+}
+function drawBridgeAntiCamp(T){
+ if(!domainEnabled()||mode!=='play')return;
+ const hasWaveFoes=foes.some(m=>m.hp>0&&domainFoe(m)&&!m.craneCrew);
+ cx.save();
+ // Draw wartime bridge alerts & active camp danger stripes
+ for(const q of Object.values(DOMAIN_WORLDS)){
+  const y0=DOMAIN_LIP-6,y1=AREA_B[1]+q.dy+6,w0=q.east-q.west;
+  if(q.east<camera.x-24||q.west>camera.x+viewW+24||y1<camera.y-24||y0>camera.y+viewH+24)continue;
+  const activeHere=hasWaveFoes&&playerOnDomainBridge()?.id===q.id;
+  if(areaRun?.id===q.id&&areaRun.phase==='boss'){
+   // Boss duel energy curtain at north doorway
+   cx.strokeStyle=AREA_D[q.id].ink;cx.lineWidth=2;cx.globalAlpha=.55+.25*Math.sin(T*8);
+   cx.beginPath();cx.moveTo(q.west,y1-4);cx.lineTo(q.east,y1-4);cx.stroke();
+  }else if(hasWaveFoes){
+   // Wartime amber/crimson beacon pulse at bridge mouths
+   const blink=Math.sin(T*6)>0;
+   cx.globalAlpha=.85;
+   R(q.west-2,y0+4,5,3,blink?'#ff6e66':'#ffb866');
+   R(q.east-3,y0+4,5,3,blink?'#ff6e66':'#ffb866');
+   if(activeHere&&bridgeCampT>.35){
+    const ratio=bound(bridgeCampT/2.1,0,1);
+    cx.fillStyle=bridgeCampT>=1.1?'rgba(255,68,94,0.28)':'rgba(255,180,82,0.16)';
+    cx.globalAlpha=.55+.35*Math.sin(T*(bridgeCampT>=1.1?18:9));
+    cx.fillRect(q.west,y0,w0,y1-y0);
+    // Charge bar across bridge deck
+    cx.globalAlpha=.92;
+    cx.fillStyle='#1f121ce0';cx.fillRect(q.west+3,p.y+12,w0-6,4);
+    cx.fillStyle=ratio>=1?'#ff4a68':'#ffb85c';cx.fillRect(q.west+4,p.y+13,(w0-8)*ratio,2);
+   }
+  }
+ }
+ // Draw deep-water flank / vault spike emergence rings
+ for(const a of bridgeAmbushes){
+  const prog=1-bound(a.t/a.max,0,1);
+  circleCue(a.x,a.y,a.kind==='spike'?32:20,prog,a.kind==='spike'?'#ff6b78':'#ffb45c',a.kind==='spike'?'#ff445a28':'#ff994422',true);
+ }
+ cx.restore();
 }
 
 charTex.onload=()=>{try{prepareHeroAtlas()}catch(e){console.warn('玩家图层保持原样',e)}init();$('go').disabled=false;};charTex.onerror=()=>{$('sub').textContent='角色资源未能解码，请使用支持 WebP 的浏览器打开。'};charTex.src="./media/four-heroes-r1.webp";

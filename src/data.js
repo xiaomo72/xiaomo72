@@ -125,6 +125,12 @@ const HEROES = [
   },
 ];
 
+HEROES.push({
+  id:'feiyue',name:'绯月',title:'朱汐国归潮公主',badge:'🦋',defaultSkin:'feiyue_court',unlockPrice:10000000,starter:false,
+  skillName:'炽蝶开刃',skillIcon:'🦋',skillCd:11,skillDesc:'以绯樱连斩作战；开刃增强刀锋，锻到三阶后可凝出刀铠。',
+  passiveName:'蝶步擦身',passiveDesc:'闪避时擦过海怪招式，下一刀破势。仅限单人朱汐宫，不使用枪械和普通护甲。',
+  hpBonus:0,speedBonus:1,dmgTakenMult:1,accent:'#be526c',lines:['刀我带着，旧门就让我自己推开。']
+});
 const HERO_BY_ID = Object.fromEntries(HEROES.map(h => [h.id, h]));
 
 const HERO_UNLOCK_PRICE = 128000;
@@ -291,6 +297,10 @@ for(const o of FESTIVE_LOOKS){
  SKINS.push({...base,...o,id:o.id, baseSkinId:o.base,holiday:true,price:3060000});
 }
 
+{ const nativeStyle={...SKINS[0],heroId:'feiyue',holiday:false,skillColor:'#fa5677'};
+ SKINS.push({...nativeStyle,id:'feiyue_court',name:'红月归宫',fxName:'赤蝶焰纹',price:0,desc:'绯月解锁即获。红月宫装与原版刀光。'},
+ {...nativeStyle,id:'feiyue_summer',name:'绯蝶逐浪',fxName:'潮翼浪光',price:20000000,desc:'独立的海潮刀光、蝶步与刀铠外观。仅改变表现，不改数值。'});
+}
 const SKIN_BY_ID = Object.fromEntries(SKINS.map(s => [s.id, s]));
 
 const WEAPONS = [

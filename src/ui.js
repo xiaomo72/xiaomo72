@@ -685,6 +685,8 @@ const App = (() => {
       </div>
     `;
 
+    reflectFeiTheme();
+    if(!feiProbed)void refreshFeiAvailability();
     const cloudSt = typeof Cloud !== 'undefined' ? Cloud.getSession() : { loggedIn: false };
     refreshTrialStrip();
     if (cloudSt.loggedIn || activeTab!=='cloud') accountIntent='';
@@ -1205,6 +1207,7 @@ const warningsOn=()=>save.warnings===true;
     const netSt = typeof Net !== 'undefined' ? Net.getStatus() : { inRoom: false, peers: [] };
     const cobCount = save.stash.filter(i=>!i.exhibited&&i.id==='corn_cob').length;
     panel.innerHTML = `
+${feiVisible()?`<button type="button" class="fei-palace-entry" onclick="App.enterFeiPalace()"><img alt="" src="/feiyue/media/palace-entryart.webp"><strong>沉都朱汐宫</strong></button>`:''}
 <button type="button" id="royalBanner" onclick="PearlEcho.deck()">
  <span class="tideSeal"><img id="tideSigil" alt="" draggable="false"></span>
  <span class="royalTitle"><small>深海远征　·　超难</small><b>珊瑚王廷</b></span>
@@ -1724,6 +1727,7 @@ Net.sendHello(true);SFX.pickup();renderLobby();if($('adornmentDialog')?.open){re
       <div class="base-page-head"><div><small>战备整备</small><h2>补给</h2></div></div><div class="supply-nav">${Object.entries(categories).map(([id,label])=>
       `<button class="btn btn-sm ${id===shopPage?'btn-primary':''}" onclick="App.shopCategory('${id}')">${label}</button>`).join('')}</div>` +
       (['weapon','armor'].includes(shopPage) ? '<details class="gear-limit-info"><summary>战备说明</summary>'+readinessPanel(DIFFICULTIES.find(d=>d.id===save.selectedDifficultyId)||DIFFICULTIES[1])+'</details>' : '') +
+      (shopPage==='weapon'&&feiVisible()&&save.feiStoreV1?.hero===true?feiForgeCard():'')+
       (shopPage==='med' ? meds() : shopPage==='repair' ? renderRepairSection() : shopPage==='weapon' ?
       renderGroup('武器库', WEAPONS, save.ownedWeapons, save.equipped.weaponId, 'weapon',
         w => {
@@ -1829,6 +1833,15 @@ const HolidayWardrobe2D=(()=>{
     previewSkin(start);
   }
   function previewSkin(id, changeLook=false){
+    if(SKIN_BY_ID[id]?.heroId==='feiyue'){
+      if(!feiVisible())return;
+      const d=document.createElement('dialog');d.className='fei-unlock-film';
+      const h=document.createElement('h2');h.textContent=SKIN_BY_ID[id].name;
+      const figure=document.createElement('div');figure.className='fei-preview';figure.innerHTML=Art.renderWhalePortraitSVG(id);
+      const b=document.createElement('button');b.type='button';b.className='btn btn-sm';b.textContent='关闭';
+      b.onclick=()=>d.close();d.onclose=()=>d.remove();
+      d.append(h,figure,b);document.body.append(d);d.showModal();b.focus();return;
+    }
     if(id==='diva')return showDiva();
     const s=SKIN_BY_ID[id], dialog=$('skinDialog');
     if(!s || RaidEngine.isRunning() || (dialog.open&&!changeLook) || (changeLook&&(!dialog.open||!s.holiday))) return;
@@ -1940,19 +1953,20 @@ const HolidayWardrobe2D=(()=>{
   }
 
   function renderSkinsTab(panel) {
-    const viewHero = HERO_BY_ID[skinViewHeroId] || HEROES[0];
+    if(feiVisible()&&feiWardrobe==='theme'){panel.innerHTML=feiThemeShop();return;}
+    const viewHero = (skinViewHeroId!=='feiyue'||feiVisible())&&HERO_BY_ID[skinViewHeroId] || HEROES[0];
     const heroSkins = SKINS.filter(s => (s.heroId || 'whale') === viewHero.id).sort((a,b)=>Number(!!b.holiday)-Number(!!a.holiday));
-    const heroPrice = HERO_UNLOCK_PRICE;
+    const heroPrice = viewHero.unlockPrice||HERO_UNLOCK_PRICE;
     const isHeroOwned = save.ownedHeroes.includes(viewHero.id);
 
     panel.innerHTML = `
-      <div class="base-page-head"><div><small>特工档案</small><h2>换装</h2></div></div>
+      <div class="base-page-head"><div><small>特工档案</small><h2>换装</h2></div></div>${feiVisible()?feiWardrobeTabs():''}
       <div class="section-h">
         <span>🌟 选择特工</span>
         <button class="btn btn-sm" onclick="App.openHeroPicker(true)">查看技能</button>
       </div>
       <div class="hero-mini-row" style="margin-bottom:12px;">
-        ${HEROES.map(h => {
+        ${HEROES.filter(h=>h.id!=='feiyue'||feiVisible()).map(h => {
           const owned = save.ownedHeroes.includes(h.id);
           const active = h.id === viewHero.id;
           const isCur = save.equipped.heroId === h.id;
@@ -2046,7 +2060,7 @@ const HolidayWardrobe2D=(()=>{
         : (st.connected ? '还没有房间，创建一个约好友。' : '尚未连上联机服务。');
       return `
         ${filterHtml}
-        <div class="hall-empty">${tideEmpty(emptyTip, 'happy')}</div>
+        <div class="hall-empty"><span class="fei-normal-mascot">${tideEmpty(emptyTip, 'happy')}</span><span class="fei-reception"><i aria-hidden="true"></i><strong>绯月 · 宫门接待</strong><small>${emptyTip}</small></span></div>
       `;
     }
 
@@ -2676,6 +2690,214 @@ const HolidayWardrobe2D=(()=>{
       return {issue:e.message||'扩建结果待确认，请重试同一个展区。'};
     }
   }
+  // The palace wardrobe/workshop can reuse the same cloud adoption path as paid expansions.
+  // Keep one pending receipt per account across a refresh; never re-roll a timed-out request.
+  const feiStorePending=new Map();
+  const feiStoreKey=user=>'whale.feiyue.pending.v1.'+encodeURIComponent(user);
+  function getFeiStorePending(user){
+    if(feiStorePending.has(user))return feiStorePending.get(user);
+    try{
+      const value=JSON.parse(sessionStorage.getItem(feiStoreKey(user))||'null');
+      if(value?.requestId&&Number.isSafeInteger(value.expectedUpdatedAt)){
+        feiStorePending.set(user,value);return value;
+      }
+    }catch{}
+    return null;
+  }
+  function keepFeiStorePending(user,body){
+    if(body)feiStorePending.set(user,body);else feiStorePending.delete(user);
+    try{
+      if(body)sessionStorage.setItem(feiStoreKey(user),JSON.stringify(body));
+      else sessionStorage.removeItem(feiStoreKey(user));
+    }catch{}
+  }
+  let feiStoreBusy=false;
+  async function submitFeiyueStore(kind,count=1){
+    const session=Cloud.getSession(),user=session.username;
+    if(!session.loggedIn||!user||RaidEngine.isRunning()||RaidEngine.isSettling())throw Error('请在大厅登录后操作。');
+    if(feiStoreBusy)throw Error('上一笔操作还在确认。');
+    let body=getFeiStorePending(user);
+    const recovering=!!body;
+    if(body&&(body.kind!==kind||body.count!==count))throw Error('上一笔结果待确认，请重试原来的操作。');
+    feiStoreBusy=true;
+    try{
+      if(!body){
+        clearTimeout(cloudSyncTimer);
+        const pushed=await uploadLocalSave(true);
+        if(!pushed||Cloud.getSession().username!==user)throw Error('账号已变化，没有发送操作。');
+        body={kind,count,expectedUpdatedAt:pushed.updatedAt,requestId:crypto.randomUUID()};
+        keepFeiStorePending(user,body);
+      }
+      const response=await Cloud.feiyueStore(body,prepareCloudAdoption({backup:recovering}));
+      if(!response?.saveData||!Number.isSafeInteger(response.receipt?.paid))throw Error('结果待确认，请重试原来的操作。');
+      keepFeiStorePending(user,null);
+      return response;
+    }catch(err){
+      if([400,401,404,409,423].includes(err.status))keepFeiStorePending(user,null);
+      throw err;
+    }finally{feiStoreBusy=false;}
+  }
+
+  let feiProbed=false,feiAvailable=false,feiWardrobe='looks',feiLastForge=null;
+  const feiVisible=()=>feiAvailable&&Cloud.getSession().loggedIn;
+  async function refreshFeiAvailability(){
+    feiProbed=true;
+    try{feiAvailable=(await Cloud.feiyueAvailability()).available===true;}catch{feiAvailable=false;}
+    if(feiVisible()&&!RaidEngine.isRunning()&&!RaidEngine.isSettling())renderLobby();
+  }
+  function feiWardrobeTabs(){
+    return `<nav class="supply-nav" aria-label="换装分类"><button class="btn btn-sm" aria-pressed="${feiWardrobe==='looks'}" onclick="App.openFeiWardrobe('looks')">特工与外观</button><button class="btn btn-sm" aria-pressed="${feiWardrobe==='theme'}" onclick="App.openFeiWardrobe('theme')">主题</button></nav>`;
+  }
+  function openFeiWardrobe(pane){
+    if(!feiVisible()||!['looks','theme'].includes(pane))return;
+    feiWardrobe=pane;setTab('skins');
+  }
+  function openFeiForge(){if(!feiVisible()||save.feiStoreV1?.hero!==true)return;shopPage='weapon';setTab('shop');}
+  function reflectFeiTheme(){
+    const user=Cloud.getSession().username;
+    let enabled=false;
+    if(feiVisible()&&save.feiStoreV1?.theme===true){
+      try{enabled=localStorage.getItem('whale.feiyue.theme.v1:'+user)==='1';}catch{}
+    }
+    document.documentElement.classList.toggle('fei-live',feiVisible());
+    const notice=()=>{const d=$('feiBulletin');if(feiVisible()&&!d.open)d.showModal()};
+    $('feiNews').onclick=notice;$('feiKeyArt').onclick=notice;
+    document.documentElement.classList.toggle('fei-active',enabled); if(enabled)document.documentElement.dataset.whaleTheme='feiyue';else if(document.documentElement.dataset.whaleTheme==='feiyue') delete document.documentElement.dataset.whaleTheme;
+  }
+  function setFeiTheme(enabled){
+    if(!feiVisible()||enabled&&save.feiStoreV1?.theme!==true)return;
+    try{
+      const user=Cloud.getSession().username;
+      if(enabled){if(WinterWardrobe.enabled)WinterWardrobe.toggle();localStorage.setItem('whale.feiyue.theme.v1:'+user,'1');}
+      else localStorage.removeItem('whale.feiyue.theme.v1:'+user);
+    }catch{}
+    renderLobby();
+  }
+  function feiThemeShop(){
+    const owned=save.feiStoreV1?.theme===true;
+    return feiWardrobeTabs()+`<section class="shop-card fei-workshop">
+      <h2>绯月 · 红月归宫</h2><p>朱汐宫全局外观，不影响战斗属性。</p>
+      ${owned?`<button class="btn btn-sm" onclick="App.setFeiTheme(true)">启用</button> <button class="btn btn-sm" onclick="App.setFeiTheme(false)">恢复原设定</button>`:`<button class="btn btn-gold" ${save.money<31660000?'disabled':''} onclick="App.operateFei('theme')">购买主题 · ${formatMoney(31660000)}</button>`}</section>`;
+  }
+  function feiForgeCard(){
+    const rank=Math.max(0,Math.min(7,Math.trunc(save.feiStoreV1?.rank||0))),isMax=rank===7;
+    const r=feiLastForge?.user===Cloud.getSession().username?feiLastForge?.receipt:null;
+    return `<section class="shop-card fei-workshop"><h3>绯樱 · 锻刀工坊</h3><img loading="lazy" decoding="async" width="720" height="480" style="display:block;width:100%;max-height:26rem;height:auto;object-fit:contain;border-radius:1rem" src="/feiyue/media/smith-art-${rank}.webp" alt="绯月在工坊鉴看${rank}阶绯樱"><p>当前 ${rank} 阶 · ${isMax?'已达最高阶':'本阶成功率 '+10/2**rank+'%'} · 三阶解锁刀铠。</p>
+      <p>每次 100,000 游戏币。满阶或余额不足时自动停止，只按实际次数扣费。</p>
+      <div class="supply-nav">${[1,10,100].map(n=>`<button class="btn btn-sm btn-gold" onclick="App.operateFei('forge',${n})" ${isMax||save.money<100000?'disabled':''}>${n===1?'锻刀':n===10?'十连锻':'百连锻'}</button>`).join('')}</div>
+      ${r?`<div role="status">实锻 ${r.attempted} 次 · 扣除 ${formatMoney(r.paid)} · 成功 ${r.entries.filter(x=>x.ok).length} 次</div><details><summary>查看每次结果</summary><ol>${r.entries.map(x=>`<li>${x.ok?'锻成':'未成'} · ${x.rank} 阶</li>`).join('')}</ol></details>`:''}</section>`;
+  }
+  function feiUnlockFilm(kind){
+    const d=document.createElement('dialog');d.className='fei-unlock-film';
+    const h=document.createElement('h2');h.textContent=kind==='hero'?'已解锁绯月':'已解锁绯蝶逐浪';
+    const v=document.createElement('video');v.controls=true;v.playsInline=true;v.preload='metadata';v.src='/feiyue/media/unlock-'+kind+'.mp4';
+    const b=document.createElement('button');b.type='button';b.className='btn btn-sm';b.textContent='关闭';
+    b.onclick=()=>d.close();d.onclose=()=>{v.pause();d.remove();};
+    d.append(h,v,b);document.body.append(d);d.showModal();
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){v.muted=true;void v.play().catch(()=>{});}
+    b.focus();
+  }
+  async function operateFei(kind,count=1){
+    if(!feiVisible()||!['hero','skin','theme','forge'].includes(kind))return;
+    const user=Cloud.getSession().username;
+    try{
+      const response=await submitFeiyueStore(kind,count);
+      if(user!==Cloud.getSession().username)return;
+      if(kind==='forge')feiLastForge={user,receipt:response.receipt};
+      if(kind==='hero'||kind==='skin')skinViewHeroId='feiyue';
+      renderLobby();
+      if(kind==='hero'||kind==='skin')feiUnlockFilm(kind);
+      else showToast(kind==='forge'?'锻刀结果已入档。':'绯月主题已解锁。','good');
+    }catch(err){showToast(err.message||'操作未确认。','warn');}
+  }
+
+  let feiFrame=null;
+  function palaceLoadout(){
+    const e=save.equipped,w=getItemDurability('weapon',e.weaponId),a=getItemDurability('armor',e.armorId);
+    const b=BACKPACKS.find(x=>x.id===e.backpackId),z=SAFEBOXES.find(x=>x.id===e.safeboxId);
+    return {valid:!!(WEAPONS.some(x=>x.id===e.weaponId)&&ARMORS.some(x=>x.id===e.armorId)&&b&&z&&
+      save.ownedWeapons.includes(e.weaponId)&&save.ownedArmors.includes(e.armorId)&&w.cur>0&&a.cur>0),
+      skinId:e.skinId,weaponId:e.weaponId,armorId:e.armorId,backpackId:e.backpackId,safeboxId:e.safeboxId,
+      weaponName:w.def?.name,armorName:a.def?.name,backpackName:b?.name,safeboxName:z?.name,
+      weaponDurability:w.cur,weaponMax:w.max,armorDurability:a.cur,armorMax:a.max,
+      accessoryId:wornAdornment(),medicines:Object.fromEntries(MEDICINES.map(m=>[m.id,Math.min(2,save.medicines?.[m.id]||0)]))};
+  }
+  async function enterFeiPalace(){
+    if(!feiVisible()||feiFrame||RaidEngine.isRunning()||RaidEngine.isSettling())return;
+    if(Net.getStatus().inRoom)return showToast('朱汐宫只支持单人挑战。','warn');
+    const session=Cloud.getSession();
+    const sameAccount=()=>Cloud.getSession().loggedIn&&Cloud.getSession().username===session.username&&Cloud.getSession().apiUrl===session.apiUrl&&!Cloud.sessionChanged();
+    const adopt=()=>prepareCloudAdoption();
+    try{
+      if(Cloud.palacePending()){
+        await Cloud.palaceFinish(null,adopt());
+        renderLobby();showToast('上一局奖励已核对。','good');
+      }
+    }catch(e){return showToast(e.message||'上一局尚待结算。','warn');}
+    if(!sameAccount()||feiFrame)return;
+    const isFei=save.equipped.heroId==='feiyue';
+    if(isFei&&save.feiStoreV1?.hero!==true)return showToast('请先解锁绯月。','warn');
+    const gear=isFei?null:palaceLoadout();
+    if(gear&&!gear.valid)return showToast('请在补给检查武器与护甲，再出击。','warn');
+    const record=save.feiStoreV1||{}, profile={hero:record.hero===true,skin:record.skin===true,
+      activeHero:save.equipped.heroId,activeName:getCurrentHero().name,gear,activeWeapon:save.equipped.weaponId,
+      selected:save.equipped.skinId==='feiyue_summer'?'summer':'court',rank:Math.trunc(record.rank||0),gold:save.money};
+    const dlg=document.createElement('dialog');dlg.className='fei-palace-shell';
+    const frame=document.createElement('iframe');frame.title='沉都朱汐宫';frame.src='/feiyue/palace.html';
+    const close=document.createElement('button');close.type='button';close.className='btn btn-sm';close.textContent='返回整备';
+    let beginId=null,active=null,busy=false;const accountValid=()=>dlg.open&&sameAccount();
+    let raidMedicine=Object.create(null);
+    const quit=async()=>{
+      if(busy)return;
+      if(active&&!Cloud.palacePending()){
+        busy=true;close.disabled=true;
+        try{await Cloud.palaceFinish({run:active,success:false});}
+        catch(e){showToast(e.message||'上局尚未退出，请重试。','warn');return;}
+        finally{busy=false;close.disabled=false;}
+      }
+      dlg.close();
+    };
+    dlg.addEventListener('cancel',event=>{event.preventDefault();void quit();});
+    dlg.addEventListener('close',()=>{if(feiFrame!==dlg)return;delete window.PalaceNativeHost;feiFrame=null;dlg.remove();renderLobby();});
+    close.onclick=()=>void quit();
+    window.PalaceNativeHost=Object.freeze({
+      palaceProfile:()=>accountValid()?structuredClone(profile):null,
+      warningsOn:()=>accountValid()&&warningsOn(),
+      media:id=>{
+        if(!accountValid()||typeof id!=='string')return null;
+        if(/^(?:cg|movie)-(?:landfall|winch|tea|dock|ledger|entry|gate|boss|after)$/.test(id))return '/feiyue/media/'+id+(id.startsWith('movie-')?'.mp4':'.webp');
+        return id==='palace-floor'?'/feiyue/media/palace-floor.webp':null;
+      },
+      collectibles:()=>accountValid()?{...(save.feiPalaceV1?.catalogue||{})}:{},
+      consumeMedicine:(run,id)=>{if(!accountValid()||active!==run||!['gel','foam','rush'].includes(id)||!(raidMedicine[id]>0))return false;raidMedicine[id]--;return true;},
+      beginRaid:async()=>{
+        if(!accountValid()||busy||active)return {ok:false};
+        busy=true;
+        try{
+          if(!beginId){if(localSyncDirty){clearTimeout(cloudSyncTimer);await uploadLocalSave(true);}beginId=crypto.randomUUID();}
+          if(!accountValid())return {ok:false};
+          const t=await Cloud.palaceBegin(beginId,warningsOn());
+          active=t.run;raidMedicine={...(t.config?.medicines||profile.gear?.medicines||{})};return t;
+        }finally{busy=false;}
+      },
+      abandonRaid:async(run)=>{
+        if(!accountValid()||busy||run!==active)return {ok:false};
+        busy=true;
+        try{const receipt=await Cloud.palaceFinish({run,success:false});active=null;beginId=null;return receipt;}
+        finally{busy=false;}
+      },
+      finishRaid:async(result)=>{
+        if(!accountValid()||busy||result?.run!==active)return {ok:false};
+        busy=true;
+        try{
+          const receipt=await Cloud.palaceFinish({run:active,success:result.success===true,evidence:result.evidence},adopt());
+          active=null;beginId=null;return receipt;
+        }finally{busy=false;}
+      }
+    });
+    feiFrame=dlg;dlg.append(close,frame);document.body.append(dlg);dlg.showModal();
+  }
+
   function renderMuseumTab() {
     Museum.show(save,{art:lootPicture,place:editMuseumSlot,expand:expandMuseumSlot,
       isLoggedIn:()=>Cloud.getSession().loggedIn,hasPending:()=>!!pendingRoomExpansion(Cloud.getSession().username),
@@ -2762,12 +2984,14 @@ const HolidayWardrobe2D=(()=>{
   }
 
   function pickRegisterHero(heroId) {
+    if(HERO_BY_ID[heroId]?.starter===false)return;
     SFX.uiClick();
     registerHeroId = heroId;
     renderLobby();
   }
 
   function applyStarterHero(heroId) {
+    if(HERO_BY_ID[heroId]?.starter===false)return;
     const h = HERO_BY_ID[heroId] || HEROES[0];
     if (!save.ownedHeroes.includes(h.id)) save.ownedHeroes.push(h.id);
     if (!save.ownedSkins.includes(h.defaultSkin)) save.ownedSkins.push(h.defaultSkin);
@@ -2783,6 +3007,7 @@ const HolidayWardrobe2D=(()=>{
   }
 
   function switchHero(heroId) {
+    if(heroId==='feiyue'&&(!feiVisible()||save.feiStoreV1?.hero!==true))return;
     const h = HERO_BY_ID[heroId];
     if (!h || !save.ownedHeroes.includes(heroId)) return;
     SFX.uiClick();
@@ -2799,6 +3024,7 @@ const HolidayWardrobe2D=(()=>{
   }
 
   function unlockHero(heroId) {
+    if(heroId==='feiyue'){if(feiVisible())void operateFei('hero');return;}
     const h = HERO_BY_ID[heroId];
     const price = HERO_UNLOCK_PRICE;
     if (!h || save.ownedHeroes.includes(heroId) || save.money < price) return;
@@ -2818,7 +3044,7 @@ const HolidayWardrobe2D=(()=>{
         <span>试玩 20 分钟，仅对局计时。</span>
         <button class="trial-secondary" onclick="App.openAccount('login')">用 Discord 登录</button></div>` : ''}
       <div class="hero-pick-grid">
-        ${HEROES.map(h => {
+        ${HEROES.filter(h=>h.starter!==false).map(h => {
           const isCur = save.equipped.heroId === h.id;
           return `
             <div class="hero-pick-card ${isCur ? 'selected' : ''}" style="--hero-accent:${h.accent};" onclick="App.confirmInitialHero('${h.id}')">
@@ -2841,6 +3067,7 @@ const HolidayWardrobe2D=(()=>{
   }
 
   function confirmInitialHero(heroId) {
+    if(HERO_BY_ID[heroId]?.starter===false)return;
     SFX.lootReveal('epic');
     if (!save.heroPicked) {
       // 首次选择初始英雄：设为唯一初始免费英雄
@@ -2898,6 +3125,8 @@ const HolidayWardrobe2D=(()=>{
   }
 
   function buyItem(kind, id) {
+    if(kind==='skin'&&id==='feiyue_court')return;
+    if(kind==='skin'&&id==='feiyue_summer'){if(feiVisible())void operateFei('skin');return;}
     const mapCfg = {
       weapon:   { list: WEAPONS,   owned: 'ownedWeapons',   eq: 'weaponId' },
       armor:    { list: ARMORS,    owned: 'ownedArmors',    eq: 'armorId' },
@@ -2976,6 +3205,7 @@ const HolidayWardrobe2D=(()=>{
   }
 
   function equipItem(kind, id) {
+    if(kind==='skin'&&SKIN_BY_ID[id]?.heroId==='feiyue'&&(!feiVisible()||save.feiStoreV1?.hero!==true||id==='feiyue_summer'&&save.feiStoreV1?.skin!==true))return;
     const eqKey = { weapon: 'weaponId', armor: 'armorId', backpack: 'backpackId', safebox: 'safeboxId', skin: 'skinId' }[kind];
     if (!eqKey) return;
     if(kind==='weapon'&&!canUse(save,id))return showToast('请先穿戴潮频歌姬并解锁专属装备','warn');
@@ -3399,6 +3629,7 @@ launchRaid(null,'deep_tide');
   }
   let courtStarting=false;
   async function launchRaid(remoteRaidCfg = null,specialMapId=null,retryDifficulty=null) {
+    if(save.equipped.heroId==='feiyue'){if(!remoteRaidCfg)showToast('绯月只出战沉都朱汐宫，不能使用普通配装。','warn');return;}
     if(cornRedeeming)return;
     guardGear(save);
     if (DuoQueue.busy() || RaidEngine.isRunning() || RaidEngine.isSettling() || (!remoteRaidCfg && waitingForHost())) return;
@@ -5153,6 +5384,7 @@ fireBtn.addEventListener('touchcancel',up,{passive:false});
   }
 
   return {
+    operateFei,openFeiWardrobe,openFeiForge,setFeiTheme,enterFeiPalace,
     init,refreshSeason(){const lobby=$('lobbyView');if(lobby&&!lobby.classList.contains('hidden')&&!RaidEngine.isRunning()&&!RaidEngine.isSettling())renderLobby();},toggleRaidView,retryLastRaid,leaveResult,redeemEclipseLamp,openEclipseMail,claimEclipse,openEclipse,closeEclipse,wearEclipse,
     setTab,
     toggleMoreNav,filterStashView,selectMap,
@@ -5180,6 +5412,7 @@ setWarnings,warningsOn,enterDeepTide,
     repairInRaid,
     equipItem,
     matchDuo() {
+      if(save.equipped.heroId==='feiyue')return showToast('请切换至支持组队的特工。','warn');
       if(Net.getStatus().inRoom&&!Net.canStart()){showToast('全员准备后才能匹配','warn',1800);return;}
       if (!allowGuestEntry()) return;
       SFX.unlock();

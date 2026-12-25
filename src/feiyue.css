@@ -1,0 +1,41 @@
+.fei-portrait{display:block;width:100%;height:100%;aspect-ratio:19/20;background-repeat:no-repeat;background-size:contain;background-position:center}
+.fei-portrait-hero{background-image:url('/feiyue/media/idle-still-hero.webp')}
+.fei-portrait-skin{background-image:url('/feiyue/media/idle-still-skin.webp')}
+.fei-preview{width:min(46vw,15rem);margin:0 auto;aspect-ratio:19/20}
+.hero-pick-card .fei-portrait,.try-skin .fei-portrait{min-width:48px;min-height:52px}
+@media(prefers-reduced-motion:no-preference){
+  .fei-preview .fei-portrait{background-size:1600% 1200%;animation:fei-idle 3.2s step-end infinite}
+  .fei-preview .fei-portrait-hero{background-image:url('/feiyue/media/idle-atlas-hero.webp')}
+  .fei-preview .fei-portrait-skin{background-image:url('/feiyue/media/idle-atlas-skin.webp')}
+}
+.fei-unlock-film{color:#fff0df;background:#291e2a;border:1px solid #926858;border-radius:1rem;max-width:min(36rem,calc(100vw - 1.5rem));max-height:90dvh;overflow:auto;text-align:center}
+.fei-unlock-film::backdrop{background:#1d1424cb}
+.fei-unlock-film video{display:block;width:100%;max-height:60dvh;margin-bottom:.6rem}
+.fei-workshop{border:1px solid #9c5968;padding:1rem;margin-block:.7rem}
+.fei-active .fei-workshop,.fei-active .shop-card{background-color:#faebde;color:#542f43}
+.fei-active #lobbyView .title-bar,.fei-active .deploy-bar{background-color:#472b3f;color:#ffe9d8}
+.fei-active .base-page-head{color:#8e465a}
+.fei-active .btn-primary{background:#87394d;color:#fff3dd;border-color:#6b263e}
+.fei-palace-entry{display:grid;width:100%;border-radius:1rem;overflow:hidden;border:1px solid #926858;background:#39283c;isolation:isolate;min-height:6rem;color:#fff4e1;margin-bottom:.65rem;text-align:left}
+.fei-palace-entry img{grid-area:1/1;width:100%;height:100%;max-height:12rem;object-fit:cover;object-position:center 38%;filter:brightness(.70);z-index:-1}
+.fei-palace-entry strong{grid-area:1/1;align-self:end;padding:1rem;font-size:clamp(1.2rem,4vw,2.1rem);text-shadow:0 2px 8px #28172c}
+.fei-palace-shell{inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;background:#201a2a;padding:0;overflow:hidden;color:#fff4e1}
+.fei-palace-shell[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
+.fei-palace-shell button{justify-self:start;margin:.25rem .65rem}
+.fei-palace-shell iframe{width:100%;height:100%;border:0}
+
+/* Crimson ink / gold leaf: visual-only layers, separate from the installed outfit and combat logic. */
+#feiNews,#feiKeyArt,.fei-reception{display:none}
+.fei-live #courtWire :is(#wireOpen,#wirePlay){display:none}
+.fei-live #courtWire #feiNews{display:flex;flex:1;align-items:center;gap:.55rem;min-width:0;min-height:42px;padding:5px 12px;border:1px solid #b88f72;border-radius:11px;background:linear-gradient(112deg,#482c3b,#823e51);color:#fff3da;font:inherit;text-align:left;cursor:pointer}
+#feiNews span{padding:2px 7px;border:1px solid #c39c70;border-radius:8px;color:#ffe6ac;font-size:.85em}#feiNews i{margin-inline-start:auto}
+.fei-active #lobbyView #feiKeyArt{display:grid;position:relative;isolation:isolate;width:100%;padding:clamp(.8rem,3vw,2rem);min-height:clamp(116px,22vw,195px);align-content:center;gap:.2rem;text-align:left;color:#fff3dc;line-height:1.15;background:linear-gradient(90deg,#321e32 8%,#372238e0 34%,#31213916 65%),url('/feiyue/media/palace-entryart.webp') 77% 36%/cover;border:1px solid #bc8d71;border-radius:15px;overflow:hidden;cursor:pointer}
+#feiKeyArt strong{font:700 clamp(1.7rem,5vw,3rem)/1.05 serif}#feiKeyArt span{color:#f0c899;font-size:.8em;letter-spacing:.1em}
+.fei-letter{max-width:min(30rem,90vw);max-height:85dvh;overflow:auto;padding:1.5rem;color:#452737;background:#fff1dc;border:2px solid #bb8a73;border-radius:18px}.fei-letter::backdrop{background:#1f172bb8}
+.fei-active #tabPanel:is([data-page=shop],[data-page=stash],[data-page=skins]) .base-page-head:after{content:'';width:58px;height:53px;display:block;flex:none;pointer-events:none;background:center/contain no-repeat}.fei-active #tabPanel[data-page=shop] .base-page-head:after{background-image:url('/feiyue/media/hero-strike-01.webp')}.fei-active #tabPanel[data-page=stash] .base-page-head:after{background-image:url('/feiyue/media/hero-run-03.webp')}.fei-active #tabPanel[data-page=skins] .base-page-head:after{background-image:url('/feiyue/media/skin-idle-00.webp')}
+.fei-active .fei-normal-mascot{display:none}.fei-active .fei-reception{display:grid;grid-template-columns:64px 1fr;gap:.2rem .7rem;align-items:center;text-align:left}.fei-reception i{width:64px;height:64px;grid-row:span 2;background:url('/feiyue/media/hero-idle-00.webp') center/contain no-repeat}.fei-reception small{color:inherit}
+.fei-active #seaFaunaLane{background:linear-gradient(110deg,#e9c3aa,#e6bdc2 60%,#d8c5ca)}.fei-active #seaFaunaLane canvas{filter:sepia(.45) saturate(1.25) hue-rotate(319deg)}
+.fei-active .base-page-head,.fei-active .hall-box{border-color:#b78e81}.fei-active .lobby-tab.active{background:#76394e;color:#fff4dc}
+html.fei-active.moonsea :is(.fei-workshop,.shop-card,.hall-box,.fei-letter){background:#322737;color:#fff0db;border-color:#8d6b77}html.fei-active.moonsea .base-page-head{color:#ffdda9}html.fei-active.moonsea #seaFaunaLane{background:#3e3044}
+@media (max-width:440px){#feiKeyArt small{font-size:.76rem}#feiKeyArt strong{font-size:1.8rem}.fei-live #courtWire #feiNews{font-size:.83rem}}
+@media(prefers-reduced-motion:no-preference){.fei-active .fei-reception i{animation:fei-receive 4s ease-in-out infinite;transform-origin:50% 90%}}@keyframes fei-receive{0%,100%{transform:rotate(-1deg)}50%{transform:rotate(1deg)}}

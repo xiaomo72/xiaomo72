@@ -209,6 +209,7 @@
 
     <div id="courtWire">
       <div id="seaFaunaLane" aria-hidden="true"><canvas></canvas></div>
+      <button id="feiNews" class="fei-bulletin" type="button" aria-haspopup="dialog"><span>公告</span><strong>绯月 · 红月归宫</strong><i aria-hidden="true">›</i></button>
       <button id="wireOpen" type="button" aria-haspopup="dialog" aria-controls="courtNews">
         <span class="wireBadge"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h5L18 4v15L8 15H3a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1ZM8 9v6m-4 0 1.5 5h3L7 15m14-6q2 3 0 6"/></svg>公告<i class="cnDot" hidden></i></span>
         <span id="wireText">珊瑚王廷 · 潮冠一令，四卫归来</span>
@@ -219,6 +220,8 @@
       </button>
     </div>
 
+    <dialog id="feiBulletin" class="fei-letter"><p>朱汐宫 · 来信</p><h2>红月归宫</h2><p>退潮只留八分钟。绯月循着故国的灯火回宫，两枚散失的宫印，是打开正殿最后一道门的钥匙。</p><p>所有特工均可进入。仅绯月触发专属剧情；击败借冠王后，殿前才会出现撤离点。</p><button class="btn btn-primary" type="button" onclick="this.closest('dialog').close()">收起</button></dialog>
+    <button id="feiKeyArt" class="fei-key-art" aria-label="绯月，查看红月归宫公告" type="button"><span>朱汐宫 · 红月归宫</span><strong>绯月</strong><small>朱汐国归潮公主</small></button>
     <main class="lobby-body">
       <!-- 左侧：鲸鱼娘看板与当前整备 -->
       <section class="hero-col">

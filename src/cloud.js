@@ -293,6 +293,53 @@ const Cloud = (() => {
   function redeemCornCash(adopt){return accountAction('/api/corn/redeem',undefined,adopt);}
   function eclipseAction(action,body={},adopt){return accountAction('/api/eclipse/'+action,body,adopt);}
   function expandCollection(body,adopt){return accountAction('/api/collection-room/expand',body,adopt);}
+  function feiyueAvailability(){return req('/api/feiyue/status');}
+  function feiyueStore(body,adopt){return accountAction('/api/feiyue/store',body,adopt);}
+
+  // Keep the exact server-issued run and evidence across a lost receipt/reload.
+  // This outbox does not modify the gameplay save or carry credentials.
+  const palaceRunId=v=>typeof v==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v);
+  const palaceOutboxKey=()=>cfg.token&&cfg.username
+    ?'whale_palace_pending_v1:'+encodeURIComponent(cfg.apiUrl+':'+cfg.username):'';
+  function palacePending(key=palaceOutboxKey()){
+    if(!key)return null;
+    const value=localStorage.getItem(key);
+    if(!value)return null;
+    const pending=JSON.parse(value);
+    if(!pending||!palaceRunId(pending.run)||pending.success!==true||
+      typeof pending.evidence!=='string'||!pending.evidence||pending.evidence.length>1800000)
+      throw Error('朱汐宫待结算记录不完整，请勿重复出击。');
+    return pending;
+  }
+  function palaceBegin(requestId,warnings=false){
+    if(!palaceRunId(requestId))return Promise.reject(Error('对局编号无效。'));
+    if(palacePending())return Promise.reject(Error('请先核对上一局奖励。'));
+    return accountAction('/api/feiyue/palace/begin',{requestId,warnings:warnings===true});
+  }
+  async function palaceFinish(result,adopt){
+    const key=palaceOutboxKey();
+    if(!key)throw Error('请先登录。');
+    const existing=palacePending(key);
+    if(existing&&result&&(result.run!==existing.run||result.success!==true||result.evidence!==existing.evidence))
+      throw Error('已有一局等待结算，不能覆盖。');
+    const data=existing||result;
+    if(!data||!palaceRunId(data.run)||typeof data.success!=='boolean')throw Error('没有待结算的对局。');
+    if(data.success&&typeof adopt!=='function')throw Error('未连接正式存档。');
+    const payload=data.success?{run:data.run,success:true,evidence:data.evidence}:{run:data.run,success:false};
+    if(data.success){
+      if(typeof data.evidence!=='string'||!data.evidence||data.evidence.length>1800000)throw Error('缺少有效对局凭据。');
+      if(!existing)localStorage.setItem(key,JSON.stringify(payload));
+    }
+    const receipt=await accountAction('/api/feiyue/palace/finish',payload,r=>{
+      if(r.ok!==true||r.run!==payload.run)throw Error('结算回执不匹配。');
+      adopt?.(r);
+    });
+    if(receipt.ok!==true||receipt.run!==payload.run||payload.success&&!validSnapshot(receipt))
+      throw Error('结算回执不完整，请重试。');
+    if(payload.success&&palaceOutboxKey()===key&&palacePending(key)?.run===payload.run)
+      localStorage.removeItem(key);
+    return receipt;
+  }
 
   async function pullSave(adopt) {
     if(!cfg.token)throw Error('请先登录云端账号');
@@ -423,7 +470,7 @@ const Cloud = (() => {
     auth,discord,getDiscordProfile,refreshDiscordProfile,allowedDiscordAvatarUrl,
     pushSave,
     redeemCornCash,eclipseAction,eclipseStatus:()=>req('/api/eclipse/status'),
-    pullSave,expandCollection,
+    pullSave,expandCollection,feiyueAvailability,feiyueStore,palaceBegin,palacePending,palaceFinish,
     fetchLeaderboard,
     fetchLeaderboardPage,
     pingPresence,

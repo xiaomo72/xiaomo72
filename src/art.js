@@ -256,6 +256,10 @@ const Art = (() => {
   }
   let portraitSeq = 0;
   function renderWhalePortraitSVG(skinId = 'azure', mood = 'default') {
+    if(skinId==='feiyue_court'||skinId==='feiyue_summer'){
+      const key=skinId==='feiyue_court'?'hero':'skin';
+      return `<span class="fei-portrait fei-portrait-${key}" role="img" aria-label="绯月"></span>`;
+    }
     const s = getSkin(skinId);
     if(s.id==='diva')return Diva.portrait();
     const pose=profile(s);

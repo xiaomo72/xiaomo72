@@ -913,6 +913,323 @@ async function expandCollectionRoom(request,env){
   return jsonRes({ok:false,error:'云档刚更新，未重复扣金币。'},409);
 }
 
+// Feiyue release candidate: ownership, balance and forging rolls live on the Worker.
+// Keep disabled until the production client and instance settlement are ready.
+const FEI_STORE_PRICES=Object.freeze({hero:10000000,skin:20000000,theme:31660000});
+const FEI_FORGE_FEE=100000, FEI_RECEIPT_LIMIT=12;
+const FEI_SKINS=new Set(['feiyue_court','feiyue_summer']);
+const validFeiRequestId=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);
+function feiStoreRecord(save){
+  const raw=save?.feiStoreV1;
+  const hero=raw?.hero===true;
+  return {hero,skin:hero&&raw?.skin===true,theme:raw?.theme===true,
+    rank:hero&&Number.isInteger(raw?.rank)&&raw.rank>=0&&raw.rank<=7?raw.rank:0,
+    history:Array.isArray(raw?.history)?raw.history.filter(x=>x&&validFeiRequestId(x.id)).slice(-FEI_RECEIPT_LIMIT):[]};
+}
+function preserveFeiEntitlements(incoming,previous){
+  const hasStore=Object.hasOwn(previous||{},'feiStoreV1');
+  const fei=feiStoreRecord(previous);
+  // The editable client save is never an authority for purchased entitlements.
+  if (hasStore) incoming.feiStoreV1=fei;
+  else delete incoming.feiStoreV1;
+  if (Array.isArray(incoming.ownedHeroes)||fei.hero) {
+    incoming.ownedHeroes=(Array.isArray(incoming.ownedHeroes)?incoming.ownedHeroes:[]).filter(id=>id!=='feiyue');
+    if(fei.hero)incoming.ownedHeroes.push('feiyue');
+  }
+  if (Array.isArray(incoming.ownedSkins)||fei.hero) {
+    incoming.ownedSkins=(Array.isArray(incoming.ownedSkins)?incoming.ownedSkins:[]).filter(id=>!FEI_SKINS.has(id));
+    if(fei.hero)incoming.ownedSkins.push('feiyue_court');
+    if(fei.skin)incoming.ownedSkins.push('feiyue_summer');
+  }
+  if (Array.isArray(incoming.ownedThemes)||fei.theme) {
+    incoming.ownedThemes=(Array.isArray(incoming.ownedThemes)?incoming.ownedThemes:[]).filter(id=>id!=='feiyue');
+    if(fei.theme)incoming.ownedThemes.push('feiyue');
+  }
+  if(hasStore)incoming.feiyueRank=fei.rank;else delete incoming.feiyueRank;
+  const eq=incoming?.equipped;
+  if(eq&&typeof eq==='object'&&!Array.isArray(eq)){
+    if(eq.heroId==='feiyue'&&!fei.hero){eq.heroId='whale';eq.skinId='azure';}
+    else if(eq.heroId==='feiyue'&&(!FEI_SKINS.has(eq.skinId)||eq.skinId==='feiyue_summer'&&!fei.skin))eq.skinId='feiyue_court';
+    else if(eq.heroId!=='feiyue'&&FEI_SKINS.has(eq.skinId)){
+      const defaults={whale:'azure',gpt:'gpt_lotus',gemini:'gem_star',claude:'claude_amber'};
+      eq.skinId=defaults[eq.heroId]||'azure';
+    }
+  }
+}
+function feiStoreTransition(base,kind,count,random){
+  const record=feiStoreRecord(base),next={...base};
+  if(!Number.isSafeInteger(base.money)||base.money<0)return {error:'金币数据异常，未操作。'};
+  let paid,entries=[];
+  if(kind==='forge'){
+    if(!record.hero||record.rank>=7)return {error:'需要先解锁绯月，且刀阶未满。'};
+    let attempts=Math.min(count,Math.floor(base.money/FEI_FORGE_FEE));
+    if(!attempts)return {error:'游戏金币不足。'};
+    while(attempts--&&record.rank<7){
+      const probability=.1/2**record.rank,ok=random()<probability;
+      if(ok)record.rank++;
+      entries.push({ok,rank:record.rank,prob:probability});
+    }
+    paid=entries.length*FEI_FORGE_FEE;
+  }else{
+    if(record[kind])return {error:'已拥有，无需再次购买。'};
+    if(kind==='skin'&&!record.hero)return {error:'请先解锁绯月。'};
+    paid=FEI_STORE_PRICES[kind];
+    if(base.money<paid)return {error:'游戏金币不足。'};
+    record[kind]=true;
+  }
+  next.money=base.money-paid;
+  next.feiStoreV1=record;
+  if(kind==='hero'||kind==='skin')next.equipped={...base.equipped,heroId:'feiyue',skinId:kind==='skin'?'feiyue_summer':'feiyue_court'};
+  preserveFeiEntitlements(next,next);
+  return {next,receipt:{paid,rank:record.rank,attempted:entries.length,entries}};
+}
+async function feiStoreRequest(request,env){
+  if(env.FEIYUE_STORE_ENABLED!=='true')return jsonRes({ok:false,error:'绯月尚未开放。'},404);
+  const token=request.headers.get('Authorization')?.match(/^Bearer (\S+)$/)?.[1];
+  if(!token)return jsonRes({ok:false,error:'请先登录。'},401);
+  const body=await request.json().catch(()=>null);
+  const kind=body?.kind,count=body?.count??1,id=body?.requestId;
+  if(!validFeiRequestId(id)||!Object.hasOwn(FEI_STORE_PRICES,kind)&&kind!=='forge'||
+     (kind==='forge'?![1,10,100].includes(count):count!==1)||!Number.isSafeInteger(body.expectedUpdatedAt))return jsonRes({ok:false,error:'请求格式有误。'},400);
+  const get=()=>env.DB.prepare('SELECT username,save_json,updated_at FROM players WHERE token=?').bind(token).first();
+  const row=await get();
+  if(!row)return jsonRes({ok:false,error:'登录已失效。'},401);
+  const guarded=guardActive(env);
+  if(guarded&&await frozen(env.DB,row.username))return blocked();
+  const reply=(saveData,updatedAt,receipt,replayed)=>{
+    const res=jsonRes({ok:true,saveData,updatedAt,receipt,replayed});res.headers.set('Cache-Control','private, no-store');return res;
+  };
+  const replay=(rec,rev)=>{
+    const saved=feiStoreRecord(rec).history.find(x=>x.id===id);
+    return saved?(saved.kind===kind&&saved.count===count?reply(rec,rev,saved.receipt,true):jsonRes({ok:false,error:'操作标识已用于其他请求。'},409)):null;
+  };
+  const base=JSON.parse(row.save_json),known=replay(base,row.updated_at);
+  if(known)return known;
+  if(row.updated_at!==body.expectedUpdatedAt)return jsonRes({ok:false,error:'云档已经更新，未扣款。请先同步。'},409);
+  const tx=feiStoreTransition(base,kind,count,()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296);
+  if(tx.error)return jsonRes({ok:false,error:tx.error},409);
+  const {next,receipt}=tx;
+  next.feiStoreV1.history=[...next.feiStoreV1.history,{id,kind,count,receipt}].slice(-FEI_RECEIPT_LIMIT);
+  const saveJson=JSON.stringify(next),st=extractStats(next);
+  if(saveJson.length>300000||!Number.isSafeInteger(st.totalWealth))return jsonRes({ok:false,error:'存档或金额超限，未扣款。'},409);
+  const frozenCheck=guarded?' AND NOT EXISTS(SELECT 1 FROM guard_state g WHERE g.username=players.username AND g.frozen=1)':'';
+  const changed=await env.DB.prepare('UPDATE players SET save_json=?,skin_id=?,money=?,total_wealth=?,stash_value=?,updated_at=MAX(?,updated_at+1) WHERE token=? AND updated_at=? AND save_json=?'+frozenCheck+' RETURNING updated_at')
+    .bind(saveJson,st.skinId,st.money,st.totalWealth,st.stashValue,Date.now(),token,row.updated_at,row.save_json).first();
+  if(changed){boardCache.clear();return reply(next,changed.updated_at,receipt,false);}
+  const latest=await get();
+  if(guarded&&latest&&await frozen(env.DB,latest.username))return blocked();
+  return latest&&replay(JSON.parse(latest.save_json),latest.updated_at)||jsonRes({ok:false,error:'云档已经更新，未重复扣款。'},409);
+}
+
+// One pending palace run per authenticated account. The release gate stays off
+// until the host can prove victory and settle it against the production save.
+async function ensureFeiPalaceRuns(db){
+  await db.prepare(`CREATE TABLE IF NOT EXISTS feiyue_palace_run (
+    username TEXT PRIMARY KEY, start_id TEXT NOT NULL, run_id TEXT NOT NULL,
+    seed TEXT NOT NULL, expires_at INTEGER NOT NULL, replay_context TEXT,
+    status TEXT NOT NULL CHECK(status IN ('active','abandoned'))
+  )`).run();
+}
+// Production introduction: this run table was never enabled before the replay schema.
+function feiReplayContext(save,seed,warnings){
+ const e=save.equipped||{},f=feiStoreRecord(save),arm=e.heroId!=='feiyue';
+ const id=(x,d)=>typeof x==='string'&&x.length>0&&x.length<100?x:d;
+ const num=(x,cap)=>Number.isSafeInteger(x)?Math.min(cap,Math.max(0,x)):undefined;
+ const skinId=arm?id(e.skinId,'azure'):'azure',weaponId=arm?id(e.weaponId,'bubble_smg'):'bubble_smg';
+ const armorId=arm?id(e.armorId,'cloth'):'cloth',medicines=arm?Object.fromEntries(['gel','foam','rush'].map(k=>[k,num(save.medicines?.[k],2)||0])):{};
+ const accessoryId=arm&&['dusk_tide_echo','corn_charm'].includes(e.accessoryId)?e.accessoryId:null;
+ return {profile:{hero:f.hero,skin:f.skin,rank:f.rank,activeHero:e.heroId,selected:e.skinId==='feiyue_summer'&&f.skin?'summer':'court'},
+  config:{mapId:'moon_palace',difficultyId:'normal',raidSeed:seed,skinId,weaponId,palaceArmory:arm,palacePeak:'',armorId,
+   backpackId:arm?e.backpackId:undefined,safeboxId:arm?e.safeboxId:undefined,
+   weaponDurability:arm?num(save.weaponDurability?.[weaponId],100000):undefined,armorDurability:arm?num(save.armorDurability?.[armorId],100000):undefined,
+   accessoryId,cornCharm:accessoryId==='corn_charm',eclipseTier:0,medkits:3,medicines,palaceCheckpoint:false,warnings:warnings===true,online:false}};
+}
+async function feiPalaceLifecycle(request,env,action){
+  if(env.FEIYUE_PALACE_ENABLED!=='true')return jsonRes({ok:false,error:'朱汐宫尚未开放。'},404);
+  const token=request.headers.get('Authorization')?.match(/^Bearer (\S+)$/)?.[1];
+  if(!token)return jsonRes({ok:false,error:'请先登录。'},401);
+  const body=await request.json().catch(()=>null);
+  const key=action==='begin'?body?.requestId:body?.run;
+  if(!validFeiRequestId(key))return jsonRes({ok:false,error:'对局请求格式有误。'},400);
+  const row=await env.DB.prepare('SELECT username,save_json FROM players WHERE token=?').bind(token).first();
+  if(!row)return jsonRes({ok:false,error:'登录已失效。'},401);
+  const guarded=guardActive(env);
+  if(guarded&&await frozen(env.DB,row.username))return blocked();
+  const reply=data=>{
+    const r=jsonRes({ok:true,...data});r.headers.set('Cache-Control','private, no-store');return r;
+  };
+  const now=Date.now();
+  await ensureFeiPalaceRuns(env.DB);
+  const get=()=>env.DB.prepare('SELECT * FROM feiyue_palace_run WHERE username=?').bind(row.username).first();
+  if(action==='abandon'){
+    const done=await env.DB.prepare(`UPDATE feiyue_palace_run SET status='abandoned'
+      WHERE username=? AND run_id=? AND status='active'
+      AND EXISTS (SELECT 1 FROM players WHERE username=? AND token=?) RETURNING run_id`)
+      .bind(row.username,key,row.username,token).first();
+    if(done)return reply({run:key});
+    const previous=await get();
+    if(previous?.run_id===key&&previous.status==='abandoned')return reply({run:key,replayed:true});
+    return jsonRes({ok:false,error:'没有该对局。'},404);
+  }
+  const base=JSON.parse(row.save_json), hero=base?.equipped?.heroId;
+  if(!['whale','gpt','claude','gemini','feiyue'].includes(hero)||hero==='feiyue'&&!feiStoreRecord(base).hero)
+    return jsonRes({ok:false,error:'当前特工不可出击。'},409);
+  const seed=crypto.randomUUID(),context=feiReplayContext(base,seed,body.warnings);
+  const changed=await env.DB.prepare(`INSERT INTO feiyue_palace_run
+    (username,start_id,run_id,seed,expires_at,replay_context,status)
+    SELECT ?,?,?,?,?,?,'active' WHERE EXISTS (SELECT 1 FROM players
+      WHERE username=? AND token=? AND save_json=?${guarded?' AND NOT EXISTS(SELECT 1 FROM guard_state g WHERE g.username=players.username AND g.frozen=1)':''})
+    ON CONFLICT(username) DO UPDATE SET start_id=excluded.start_id,run_id=excluded.run_id,
+      seed=excluded.seed,expires_at=excluded.expires_at,replay_context=excluded.replay_context,status='active'
+    WHERE feiyue_palace_run.start_id<>excluded.start_id AND
+      (feiyue_palace_run.status='abandoned' OR feiyue_palace_run.expires_at<=?)
+    RETURNING run_id,seed,expires_at`)
+    .bind(row.username,key,crypto.randomUUID(),seed,now+15*60*1000,JSON.stringify(context),
+      row.username,token,row.save_json,now).first();
+  if(changed)return reply({run:changed.run_id,seed:changed.seed,config:context.config,expiresAt:changed.expires_at});
+  const previous=await get();
+  if(previous?.start_id===key&&previous.status==='active'&&previous.expires_at>now)
+    return reply({run:previous.run_id,seed:previous.seed,config:JSON.parse(previous.replay_context).config,expiresAt:previous.expires_at,replayed:true});
+  return jsonRes({ok:false,error:'已有未结束的对局，或整备状态已更新。'},409);
+}
+
+// Palace rewards are separate from normal inventory and absent from client-authoritative saves.
+const FEI_PALACE_LOOT=Object.freeze({palace_buckle:390,palace_bowl:440,palace_spoon:500,
+  palace_brick:1320,palace_sachet:1440,palace_ruler:4350,palace_bell:4900,palace_echo:11900,
+  palace_lacquer:13200,palace_manual:38500,palace_goldBell:42600,palace_writ:113000,palace_jade:121000});
+function feiPalaceCatalogue(save){
+  const source=save?.feiPalaceV1?.catalogue;
+  return Object.fromEntries(Object.keys(FEI_PALACE_LOOT).flatMap(id=>
+    Number.isSafeInteger(source?.[id])&&source[id]>0?[[id,source[id]]]:[]));
+}
+function feiPalaceReward(base,loot){
+  if(!Array.isArray(loot)||loot.length>40||!Number.isSafeInteger(base.money)||base.money<0)return null;
+  const catalogue=feiPalaceCatalogue(base),uids=new Set(),verified=[];
+  for(const item of loot){
+    if(!item||typeof item.id!=='string'||!Object.hasOwn(FEI_PALACE_LOOT,item.id)||
+      typeof item.uid!=='string'||!item.uid||item.uid.length>100||uids.has(item.uid))return null;
+    uids.add(item.uid);
+    if(!Number.isSafeInteger((catalogue[item.id]||0)+1))return null;
+    catalogue[item.id]=(catalogue[item.id]||0)+1;verified.push(item.id);
+  }
+  const gold=3000+Math.min(60000,Math.floor(verified.reduce((v,id)=>v+FEI_PALACE_LOOT[id],0)*.04));
+  if(!Number.isSafeInteger(base.money+gold))return null;
+  return {next:{...base,money:base.money+gold,feiPalaceV1:{catalogue}},receipt:{gold,kept:verified.length,catalogue}};
+}
+
+async function feiPalaceFinish(request,env){
+  if(env.FEIYUE_PALACE_ENABLED!=='true')return jsonRes({ok:false,error:'朱汐宫尚未开放。'},404);
+  const token=request.headers.get('Authorization')?.match(/^Bearer (\S+)$/)?.[1];
+  if(!token)return jsonRes({ok:false,error:'请先登录。'},401);
+  const text=await request.text();
+  if(text.length>2100000)return jsonRes({ok:false,error:'结算凭据超限。'},413);
+  let body;try{body=JSON.parse(text);}catch{}
+  if(!validFeiRequestId(body?.run)||typeof body.success!=='boolean')
+    return jsonRes({ok:false,error:'对局请求格式有误。'},400);
+  if(!body.success){
+    const delegated=new Request(request.url,{method:'POST',headers:request.headers,body:JSON.stringify({run:body.run})});
+    return feiPalaceLifecycle(delegated,env,'abandon');
+  }
+  const db=env.DB,guarded=guardActive(env);
+  const readPlayer=()=>db.prepare('SELECT username,save_json,updated_at FROM players WHERE token=?').bind(token).first();
+  const first=await readPlayer();
+  if(!first)return jsonRes({ok:false,error:'登录已失效。'},401);
+  if(guarded&&await frozen(db,first.username))return blocked();
+  await db.prepare(`CREATE TABLE IF NOT EXISTS feiyue_palace_receipt (
+    username TEXT NOT NULL, run_id TEXT NOT NULL, receipt_json TEXT NOT NULL,
+    PRIMARY KEY(username,run_id)
+  )`).run();
+  const reply=(row,receipt,replayed)=>{
+    const r=jsonRes({ok:true,run:body.run,...receipt,saveData:JSON.parse(row.save_json),updatedAt:row.updated_at,replayed});
+    r.headers.set('Cache-Control','private, no-store');return r;
+  };
+  const readReceipt=()=>db.prepare('SELECT receipt_json FROM feiyue_palace_receipt WHERE username=? AND run_id=?')
+    .bind(first.username,body.run).first();
+  const previous=await readReceipt();
+  if(previous){
+    const row=await readPlayer();
+    return row&&row.username===first.username?reply(row,JSON.parse(previous.receipt_json),true):
+      jsonRes({ok:false,error:'登录已失效。'},401);
+  }
+  await ensureFeiPalaceRuns(db);
+  const run=await db.prepare('SELECT * FROM feiyue_palace_run WHERE username=? AND run_id=? AND status=\'active\'')
+    .bind(first.username,body.run).first();
+  if(!run||run.expires_at<Date.now()){
+    const race=await readReceipt(),player=race?await readPlayer():null;
+    if(race&&player?.username===first.username)return reply(player,JSON.parse(race.receipt_json),true);
+    return jsonRes({ok:false,error:'该对局已退出或过期。'},422);
+  }
+  if(!env.PALACE_VERIFIER?.fetch)return jsonRes({ok:false,error:'无法核验对局结果，奖励尚未发放。'},503);
+  if(typeof body.evidence!=='string'||body.evidence.length<1||body.evidence.length>1800000)
+    return jsonRes({ok:false,error:'缺少有效对局凭据。'},422);
+  let verdict;
+  try{
+    const proof=await env.PALACE_VERIFIER.fetch(new Request('https://palace.internal/verify',{method:'POST',
+      headers:{'Content-Type':'application/json','x-palace-run':run.run_id},body:JSON.stringify({account:first.username,run:run.run_id,
+        seed:run.seed,context:JSON.parse(run.replay_context),elapsed:Math.max(0,Date.now()-(run.expires_at-900000)),evidence:body.evidence})}));
+    if(!proof.ok)return jsonRes({ok:false,error:'服务端暂未确认通关。'},proof.status>=500?503:422);
+    verdict=await proof.json();
+  }catch{return jsonRes({ok:false,error:'对局核验暂不可用，请重试结算。'},503);}
+  if(verdict?.account!==first.username||verdict?.run!==run.run_id||verdict?.seed!==run.seed||
+    verdict?.extracted!==true||verdict?.bossDefeated!==true)
+    return jsonRes({ok:false,error:'未核验首领击败并成功撤离。'},422);
+  for(let attempt=0;attempt<4;attempt++){
+    const player=await readPlayer();
+    if(!player||player.username!==first.username)return jsonRes({ok:false,error:'登录已失效。'},401);
+    if(guarded&&await frozen(db,player.username))return blocked();
+    const existing=await readReceipt();
+    if(existing){
+      const latest=await readPlayer();
+      return latest&&latest.username===first.username?reply(latest,JSON.parse(existing.receipt_json),true):
+        jsonRes({ok:false,error:'登录已失效。'},401);
+    }
+    const reward=feiPalaceReward(JSON.parse(player.save_json),verdict.kept);
+    if(!reward)return jsonRes({ok:false,error:'奖励数据未通过核对。'},422);
+    const {next,receipt}=reward,now=Date.now();
+    const cfg=JSON.parse(run.replay_context||'{}').config||{};
+    if(cfg.palaceArmory){
+      for(const key of ['weapon','armor']){
+        const field=key+'Durability',max=verdict[key+'MaxDurability'],end=verdict[field],id=cfg[key+'Id'];
+        if(!id||!Number.isSafeInteger(max)||max<=0||max>100000||!Number.isSafeInteger(end)||end<0||end>max)continue;
+        const start=Math.max(0,Math.min(max,cfg[field]??max)),wear=Math.max(0,start-end);
+        if(!wear)continue;
+        const current=next[field]?.[id]??max;
+        next[field]={...(next[field]||{}),[id]:Math.max(0,Math.min(max,current)-wear)};
+      }
+      for(const id of ['gel','foam','rush']){
+        const used=verdict.medicineUsed?.[id];
+        if(!Number.isSafeInteger(used)||used<1||used>(cfg.medicines?.[id]||0))continue;
+        next.medicines={...(next.medicines||{}),[id]:Math.max(0,(next.medicines?.[id]||0)-used)};
+      }
+    }
+    const tag=crypto.randomUUID();next.feiPalaceV1.tx=tag;
+    const saveJson=JSON.stringify(next),st=extractStats(next);
+    if(saveJson.length>300000||!Number.isSafeInteger(st.totalWealth))
+      return jsonRes({ok:false,error:'存档或金额超限，未发放奖励。'},422);
+    const notFrozen=guarded?' AND NOT EXISTS (SELECT 1 FROM guard_state g WHERE g.username=players.username AND g.frozen=1)':'';
+    const result=await db.batch([
+      db.prepare(`UPDATE players SET save_json=?,money=?,total_wealth=?,updated_at=MAX(?,updated_at+1)
+        WHERE token=? AND username=? AND updated_at=? AND save_json=?${notFrozen}
+        AND EXISTS(SELECT 1 FROM feiyue_palace_run WHERE username=? AND run_id=? AND status='active' AND expires_at>=?)
+        AND NOT EXISTS(SELECT 1 FROM feiyue_palace_receipt WHERE username=? AND run_id=?)
+        RETURNING updated_at`).bind(saveJson,st.money,st.totalWealth,now,token,first.username,
+        player.updated_at,player.save_json,first.username,body.run,now,first.username,body.run),
+      db.prepare(`INSERT INTO feiyue_palace_receipt(username,run_id,receipt_json)
+        SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM players WHERE username=? AND token=?
+          AND json_extract(save_json,'$.feiPalaceV1.tx')=?)`)
+        .bind(first.username,body.run,JSON.stringify(receipt),first.username,token,tag),
+      db.prepare(`UPDATE feiyue_palace_run SET status='abandoned' WHERE username=? AND run_id=? AND status='active'
+        AND EXISTS(SELECT 1 FROM feiyue_palace_receipt WHERE username=? AND run_id=?)`)
+        .bind(first.username,body.run,first.username,body.run)
+    ]);
+    const updatedAt=result[0].results?.[0]?.updated_at;
+    if(Number.isSafeInteger(updatedAt)){
+      boardCache.clear();return reply({save_json:saveJson,updated_at:updatedAt},receipt,false);
+    }
+  }
+  return jsonRes({ok:false,error:'云档正忙或该对局已结束，未重复发放。'},409);
+}
+
 const OWNER='222';
 const basePrices=Object.freeze({tide_glass:160,silt_ring:220,shell_stub:120,"whale_tiara":28320000,"whale_song":28320000,"dried_fish":1600,"shell_btn":2100,"sea_bolt":2400,"bubble_soda":2800,"tape_blue":3200,"drift_bottle":2600,"whale_cookie":5800,"coral_shard":7200,"compass_mini":8400,"battery_pack":9200,"maid_ribbon":7800,"sonar_chip":10500,"pearl_orb":19500,"whale_plush":24000,"crystal_lens":27500,"dive_watch":31000,"starfish_brooch":22500,"data_disk":34000,"aurora_prism":62000,"whale_musicbox":74000,"spade_charm":82000,"abyss_core":95000,"pearl_tiara":88000,"gold_whale":185000,"whale_figure":230000,"leviathan_eye":268000,"gold_compass":215000,"heart_of_whale":580000,"star_crown":660000,"eternal_pocket":790000,"azure_teardrop":980000,"open_weights":1280000,"corn_cob":1000,"songfish":1000});
 const boardCache=new Map();
@@ -930,7 +1247,7 @@ async function frozen(db,user){
 }
 async function throttle(request,env,path){
   const ip=request.headers.get('CF-Connecting-IP')||'unknown';
-  const bucket=path==='/api/auth'?'AUTH_LIMIT':path==='/api/save'||path==='/api/chaota/save'||path==='/api/corn/redeem'||path==='/api/collection-room/expand'||path.startsWith('/api/eclipse/')&&request.method==='POST'?'WRITE_LIMIT':'READ_LIMIT';
+  const bucket=path==='/api/auth'?'AUTH_LIMIT':path==='/api/save'||path==='/api/chaota/save'||path==='/api/corn/redeem'||path==='/api/collection-room/expand'||path.startsWith('/api/feiyue/')&&request.method==='POST'||path.startsWith('/api/eclipse/')&&request.method==='POST'?'WRITE_LIMIT':'READ_LIMIT';
   const limit=env[bucket];
   if(!limit)return jsonRes({ok:false,error:'请求保护尚未就绪'},503);
   const check=await limit.limit({key:ip});
@@ -1575,6 +1892,15 @@ export default {
       if(request.method==='POST'&&path==='/api/eclipse/wear')return await eclipseRequest(request,env,'wear');
 
       if(request.method==='POST'&&path==='/api/collection-room/expand')return await expandCollectionRoom(request,env);
+      if(request.method==='GET'&&path==='/api/feiyue/status'){
+        const available=env.FEIYUE_PALACE_ENABLED==='true'&&env.FEIYUE_STORE_ENABLED==='true'&&
+          env.FEIYUE_RELEASE_ENABLED==='true'&&!!env.PALACE_VERIFIER?.fetch;
+        const r=jsonRes({ok:true,available});r.headers.set('Cache-Control','no-store');return r;
+      }
+      if(request.method==='POST'&&path==='/api/feiyue/store')return await feiStoreRequest(request,env);
+      if(request.method==='POST'&&path==='/api/feiyue/palace/begin')return await feiPalaceLifecycle(request,env,'begin');
+      if(request.method==='POST'&&path==='/api/feiyue/palace/abandon')return await feiPalaceLifecycle(request,env,'abandon');
+      if(request.method==='POST'&&path==='/api/feiyue/palace/finish')return await feiPalaceFinish(request,env);
 
       // 《潮塔回响》独立云存档读取接口（与主游戏 players.save_json 完全隔离）
       if (request.method === 'GET' && path === '/api/chaota/load') {
@@ -2053,10 +2379,14 @@ export default {
           return jsonRes({ ok: false, error: '缺少存档数据' }, 400);
         }
         const incoming={...body.saveData,cornCashClaimedAt:player.corn_cash_claimed_at||0};
+        const previousSave=JSON.parse(player.save_json);
+        if(Object.hasOwn(previousSave,'feiPalaceV1'))incoming.feiPalaceV1=previousSave.feiPalaceV1;
+        else delete incoming.feiPalaceV1;
+        if(env.FEIYUE_STORE_ENABLED==='true'||Object.hasOwn(previousSave,'feiStoreV1'))preserveFeiEntitlements(incoming,previousSave);
         if(guarded){
           if(await frozen(env.DB,player.username))return blocked();
           if(body.expectedUpdatedAt!==player.updated_at)return jsonRes({ok:false,error:'云档已更新，请先拉取'},409);
-          if(!validSave(incoming,JSON.parse(player.save_json))){console.warn('guard.save.rejected');return jsonRes({ok:false,error:'资产或战绩未通过核对，云档未覆盖。请保留本地备份。'},422);}
+          if(!validSave(incoming,previousSave)){console.warn('guard.save.rejected');return jsonRes({ok:false,error:'资产或战绩未通过核对，云档未覆盖。请保留本地备份。'},422);}
         }
         // Eclipse mail/copies/tickets live in eclipse_ledger, never in a save upload.
         delete incoming.eclipseTickets;

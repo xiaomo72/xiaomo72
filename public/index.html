@@ -5819,8 +5819,6 @@ body.compact-landscape #lobbyView .fei-home #mascotStage{width:104px;height:108p
 .fei-live #courtWire :is(#wireOpen,#wirePlay){display:none}
 .fei-live #courtWire #feiNews{display:flex;flex:1;align-items:center;gap:.55rem;min-width:0;min-height:42px;padding:5px 12px;border:1px solid #b88f72;border-radius:11px;background:linear-gradient(112deg,#482c3b,#823e51);color:#fff3da;font:inherit;text-align:left;cursor:pointer}
 #feiNews span{padding:2px 7px;border:1px solid #c39c70;border-radius:8px;color:#ffe6ac;font-size:.85em}#feiNews i{margin-inline-start:auto}
-.fei-active #lobbyView #feiKeyArt{display:grid;position:relative;isolation:isolate;width:100%;padding:clamp(.8rem,3vw,2rem);min-height:clamp(116px,22vw,195px);align-content:center;gap:.2rem;text-align:left;color:#fff3dc;line-height:1.15;background:linear-gradient(90deg,#321e32 8%,#372238e0 34%,#31213916 65%),url('/feiyue/media/palace-entryart.webp') 77% 36%/cover;border:1px solid #bc8d71;border-radius:15px;overflow:hidden;cursor:pointer}
-#feiKeyArt strong{font:700 clamp(1.7rem,5vw,3rem)/1.05 serif}#feiKeyArt span{color:#f0c899;font-size:.8em;letter-spacing:.1em}
 .fei-letter{max-width:min(30rem,90vw);max-height:85dvh;overflow:auto;padding:1.5rem;color:#452737;background:#fff1dc;border:2px solid #bb8a73;border-radius:18px}.fei-letter::backdrop{background:#1f172bb8}
 .fei-active #tabPanel:is([data-page=shop],[data-page=stash],[data-page=skins]) .base-page-head:after{content:'';width:58px;height:53px;display:block;flex:none;pointer-events:none;background:center/contain no-repeat}.fei-active #tabPanel[data-page=shop] .base-page-head:after{background-image:url('/feiyue/media/hero-strike-01.webp')}.fei-active #tabPanel[data-page=stash] .base-page-head:after{background-image:url('/feiyue/media/hero-run-03.webp')}.fei-active #tabPanel[data-page=skins] .base-page-head:after{background-image:url('/feiyue/media/skin-idle-00.webp')}
 .fei-active .fei-normal-mascot{display:none}.fei-active .fei-reception{display:grid;grid-template-columns:64px 1fr;gap:.2rem .7rem;align-items:center;text-align:left}.fei-reception i{width:64px;height:64px;grid-row:span 2;background:url('/feiyue/media/hero-idle-00.webp') center/contain no-repeat}.fei-reception small{color:inherit}
@@ -5829,6 +5827,164 @@ body.compact-landscape #lobbyView .fei-home #mascotStage{width:104px;height:108p
 html.fei-active.moonsea :is(.fei-workshop,.shop-card,.hall-box,.fei-letter){background:#322737;color:#fff0db;border-color:#8d6b77}html.fei-active.moonsea .base-page-head{color:#ffdda9}html.fei-active.moonsea #seaFaunaLane{background:#3e3044}
 @media (max-width:440px){#feiKeyArt small{font-size:.76rem}#feiKeyArt strong{font-size:1.8rem}.fei-live #courtWire #feiNews{font-size:.83rem}}
 @media(prefers-reduced-motion:no-preference){.fei-active .fei-reception i{animation:fei-receive 4s ease-in-out infinite;transform-origin:50% 90%}}@keyframes fei-receive{0%,100%{transform:rotate(-1deg)}50%{transform:rotate(1deg)}}
+
+/* Accepted Ruby Tide look: art-only layers, never a gameplay or account toggle. */
+html[data-whale-theme=feiyue]{
+ --fei-ink:#422a34;--fei-paper:#fff1df;--fei-muted:#684b4e;--fei-line:#bb8f80;--fei-night:#292234;
+ --fei-store:url('/feiyue/media/theme-store.webp');--fei-supply:url('/feiyue/media/theme-supply.webp');
+ --fei-picker:url('/feiyue/media/theme-picker.webp');--fei-guide:url('/feiyue/media/theme-guide.webp')
+}
+html[data-whale-theme=feiyue] #lobbyView.sea-lobby{
+ --bay-sheen:#f0cbb4;--bay-current:#936b74;--bay-ridge:#655364;--bay-sand:#c6a593;
+ --bay-kelp:#68797a;--bay-coral:#a65867;--bay-fish:#f2d8a4;--bay-fin:#b86368;--bay-fish-ink:#563445;--bay-stripe:#982f4f;
+ --bay-glass:#f4e1d6;--bay-panel:#fff3e6;--bay-seam:#b87d7029;--bay-ink:#492e3b;--bay-line:#b88c80;--bay-bg:#efddd2;
+ color:var(--bay-ink);background:linear-gradient(155deg,#503341,#73514c 40%,#314148)
+}
+html[data-whale-theme=feiyue] #lobbyView.sea-lobby:not(.museum-active)>.topbar{
+ position:relative;isolation:isolate;background:linear-gradient(113deg,#352433,#622e44 61%,#383747)!important;border-color:#c89173;color:#ffefdd
+}
+.fei-mast-art,.fei-card-fish,.fei-settings-pose,.fei-theme-picker-pose{display:none}
+html[data-whale-theme=feiyue] .fei-mast-art{
+ display:block;position:absolute;z-index:0;inset:0;width:100%;height:100%;opacity:.32;pointer-events:none
+}
+html[data-whale-theme=feiyue] #lobbyView .topbar>:is(.brand,.lobby-tools,.lobby-meta,.lobby-stats){z-index:2}
+html[data-whale-theme=feiyue] #lobbyView .topbar :is(.pill,.xmas-switch){color:#4d2637;background:#ffe9cc;border-color:#c58e78}
+html[data-whale-theme=feiyue] #lobbyView #lobbyWinter{background:#edd0a3!important;color:#4d2637!important;border-color:#bc8668}
+html[data-whale-theme=feiyue] #lobbyWinter .xmas-icon{display:none}
+html[data-whale-theme=feiyue] #lobbyWinter::before{content:'◈';color:#974c53}
+html[data-whale-theme=feiyue] #lobbyView :is(#seaToggle,#helpLobbyBtn,#settingsLobbyBtn){
+ background:#684754;color:#fff0d9;border-color:#af8b79;box-shadow:0 2px #3d2a41
+}
+html[data-whale-theme=feiyue] #lobbyView #settingsLobbyBtn{background:#f4dfbf;color:#533443}
+html[data-whale-theme=feiyue] #lobbyView #worldChatBar{background:#f8e5d9;color:#503144;border-color:#b98b7d}
+html[data-whale-theme=feiyue] #worldChatBar #worldChatLog{border-color:#c49b89}
+html[data-whale-theme=feiyue] #worldChatBar .room-chat-form button{background:#814259;color:#fff2df}
+html[data-whale-theme=feiyue] #lobbyView .topbar .brand-badge path:nth-child(2){fill:#d27e87;stroke:#41304b}
+html[data-whale-theme=feiyue] #lobbyView .topbar .brand-badge path:nth-child(6){fill:#9d4d63}
+html[data-whale-theme=feiyue] #lobbyView .logo-wave-a{stop-color:#fff1da}
+html[data-whale-theme=feiyue] #lobbyView .logo-wave-b{stop-color:#ebb1ab}
+html[data-whale-theme=feiyue] #lobbyView .logo-wave-c{stop-color:#d27c81}
+html[data-whale-theme=feiyue] #lobbyView .logo-wave-d{stop-color:#a75465}
+html[data-whale-theme=feiyue] #lobbyView.sea-lobby:not(.museum-active) .lobby-body{
+ background:radial-gradient(ellipse at 90% 42%,#bf939236,transparent 66%),linear-gradient(156deg,#b9918a77,#e8d1bcaa 46%,#7d8d866b)
+}
+html[data-whale-theme=feiyue] #lobbyView :is(.tab-panel,.nav-tabs,.base-nav-shell,.base-subnav,.loadout-summary,.lobby-bulletin summary,.chat-card,.holiday-shop-strip,.gear-browse-tools,.stash-tools details,#tabPanel){
+ background-color:var(--bay-glass);border-color:var(--bay-line);color:var(--bay-ink)
+}
+html[data-whale-theme=feiyue] #lobbyView :is(.map-card,.shop-card,.hero-pick-card,.readiness,.warning-options,.loadout-row,.stash-accessory,.hall-room-card,.peer-card,.gear-browse-card){
+ background:linear-gradient(150deg,#fff4e4,#f0dbd0);border-color:var(--bay-line);color:var(--bay-ink);box-shadow:0 2px 0 #79424a17
+}
+html[data-whale-theme=feiyue] #lobbyView .map-card.selected{border-color:#9e4c60!important;box-shadow:inset 0 0 0 1px #9e4c60}
+html[data-whale-theme=feiyue] #lobbyView .map-card::before{opacity:.25}
+html[data-whale-theme=feiyue] #lobbyView :is(.tab-btn,.base-subnav .tab-btn):not(.active){color:#573447;background:#fff0df;border-color:#aa7569}
+html[data-whale-theme=feiyue] #lobbyView :is(.tab-btn.active,.btn-deploy){background:linear-gradient(145deg,#9e3f51,#6c283d)!important;color:#fff1df;border-color:#ba765f}
+html[data-whale-theme=feiyue] #lobbyView .tide-launch{background:linear-gradient(125deg,#593748,#673244 55%,#314752);color:#ffede0;border-color:#c08a6e}
+html[data-whale-theme=feiyue] #lobbyView .tide-launch :is(.tide-summary,.launch-kicker,.tide-return,.launch-difficulty){color:#ffead2}
+html[data-whale-theme=feiyue] #lobbyView .section-h::before{background:#ab5367}
+html[data-whale-theme=feiyue] #lobbyView :is(#trialStrip,#lobbyChatFold,.holiday-shop-strip){background:#f2e1d3;color:#563644;border-color:#c29681}
+html[data-whale-theme=feiyue] #lobbyView .mascot-card{background:linear-gradient(150deg,#fff0dc,#e4bcb4)!important;border-color:#a97068}
+html[data-whale-theme=feiyue] #lobbyView .mascot-card .tide-habitat{background:linear-gradient(110deg,#e3ae9b50,#b17b8c58);opacity:.44}
+html[data-whale-theme=feiyue] #lobbyView .mascot-card :is(.tide-bed,.moon-scene,.tide-school>.tide-fish){display:none}
+html[data-whale-theme=feiyue] #lobbyView :is(.hero-top-copy,#mascotSpeech){color:#563744}
+html[data-whale-theme=feiyue] #lobbyView .fei-card-fish{
+ display:block;position:absolute;right:2%;bottom:0;width:clamp(62px,16vw,142px);opacity:.66;pointer-events:none;z-index:0;
+ animation:ruby-card-swim 8.8s linear infinite;transform-origin:center;will-change:transform
+}
+@keyframes ruby-card-swim{0%,100%{transform:translate(0,-2px) scaleX(1)}22%{transform:translate(16px,-5px) scaleX(1)}25%{transform:translate(18px,-4px) scaleX(.82)}29%{transform:translate(16px,-3px) scaleX(-1)}72%{transform:translate(-16px,0) scaleX(-1)}76%{transform:translate(-18px,-1px) scaleX(-.82)}80%{transform:translate(-16px,-2px) scaleX(1)}}
+
+/* The original dedicated character banner and sketched waterfront. */
+html[data-whale-theme=feiyue] #lobbyView:not(.museum-active,.courtLanding):has([data-tab=deploy].active) #feiKeyArt{
+ position:relative;display:block;isolation:isolate;overflow:hidden;width:100%;min-height:144px;flex:none;
+ border:1px solid #c89572;border-radius:13px;background:#311d2e;color:#ffebce;text-align:left;
+ padding:17px 12px 16px 17px;box-shadow:0 2px 0 #8446575c;cursor:pointer
+}
+#feiKeyArt::before{content:'';position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,#351c2cf5 0%,#432339d9 29%,#3a233a60 51%,transparent 76%),linear-gradient(0deg,#2e1a2d91,transparent 38%);pointer-events:none}
+#feiKeyArt img{position:absolute;z-index:-2;inset:0 0 0 auto;width:78%;height:100%;object-fit:cover;object-position:52% 5%;pointer-events:none}
+#feiKeyArt .fei-rim{position:absolute;inset:5px;border:1px solid #e1a67970;border-radius:9px;pointer-events:none}
+#feiKeyArt .fei-rim::before,#feiKeyArt .fei-rim::after{content:'';position:absolute;width:11px;height:11px;border:solid #edba89}
+#feiKeyArt .fei-rim::before{top:1px;left:1px;border-width:1px 0 0 1px}
+#feiKeyArt .fei-rim::after{bottom:1px;right:1px;border-width:0 1px 1px 0}
+#feiKeyArt .fei-feature-copy{display:grid;gap:4px;max-width:57%}
+#feiKeyArt small{color:#f0bd95;font-weight:750;font-size:10px;letter-spacing:.1em}
+#feiKeyArt strong{font:900 clamp(26px,7vw,34px)/1.12 Georgia,"Songti SC","Noto Serif CJK SC",serif;color:#fff0d6;letter-spacing:.12em;text-shadow:0 2px 10px #280e1a}
+#feiKeyArt .fei-feature-role{font-size:11px;color:#f8dcc6;font-weight:650;text-shadow:0 1px 4px #3a1427}
+#feiKeyArt .fei-feature-cta{justify-self:start;margin-top:5px;padding-top:5px;border-top:1px solid #be8a72;font-size:11px;color:#ffe7bc;white-space:nowrap}
+html[data-whale-theme=feiyue] #lobbyView #seaFaunaLane{
+ flex-basis:47px;margin:2px 13px 4px;opacity:1;border:1px solid #ad7f79;border-radius:10px;
+ background:radial-gradient(ellipse at 14% -22%,#fbe9ca95,transparent 70%),linear-gradient(110deg,#d4ae9e,#f3ddca 49%,#b99899);
+ box-shadow:inset 0 1px #fff3e0,inset 0 -1px #a7757150
+}
+html[data-whale-theme=feiyue] #lobbyView #seaFaunaLane::before{background:repeating-radial-gradient(ellipse at 90% 180%,transparent 0 21px,#fce6c34d 22px,transparent 23px 31px)}
+html[data-whale-theme=feiyue] #seaFaunaLane canvas{width:calc(100% - 80px);filter:none}
+#feiShoreDoll{display:none}
+html[data-whale-theme=feiyue] #feiShoreDoll{display:block;position:absolute;inset:0 0 0 auto;width:80px;overflow:hidden;pointer-events:none;background:linear-gradient(90deg,#fde7c200,#dab7a897 62%,#c69b9acc);border-left:1px solid #aa777469}
+.fei-shore-land{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.fei-shore-actor{position:absolute;right:8px;bottom:4px;width:61px;height:37px}
+.fei-shore-actor :is(.fei-shore-rest,.fei-shore-live){position:absolute;inset:0;background:url('/feiyue/media/theme-shore-look.webp') center bottom/contain no-repeat}
+.fei-shore-live{display:none}
+@media(prefers-reduced-motion:no-preference){
+ html[data-whale-theme=feiyue] body:not(.perf-low) #seaFaunaLane[data-fei-actor=live] .fei-shore-live{display:block;animation:fei-shore-watch 4.8s steps(1,end) infinite}
+ html[data-whale-theme=feiyue] body:not(.perf-low) #seaFaunaLane[data-fei-actor=live] .fei-shore-rest{display:none}
+ #seaFaunaLane[data-fei-actor=live] .fei-shore-butterfly{transform-origin:center;transform-box:fill-box;animation:fei-shore-butterfly 4s ease-in-out infinite}
+}
+@keyframes fei-shore-watch{0%,79%,100%{background-image:url('/feiyue/media/theme-shore-look.webp')}57%,68%{background-image:url('/feiyue/media/theme-shore-turn.webp')}}
+@keyframes fei-shore-butterfly{0%,100%{transform:translate(0,0) rotate(-9deg)}46%{transform:translate(-5px,-4px) rotate(12deg)}65%{transform:translate(-4px,-2px) rotate(2deg)}}
+html[data-whale-theme=feiyue] #lobbyView:is(.courtLanding,.museum-active) #seaFaunaLane,
+html[data-whale-theme=feiyue] #lobbyView:not(:has([data-tab=deploy].active)) #seaFaunaLane{display:none}
+
+/* Distinct original vignettes; don't replace roster avatars, skin previews or the active agent. */
+html[data-whale-theme=feiyue] #tabPanel .base-page-head{background:linear-gradient(118deg,#fff3e3,#eed5ca 80%,#e0b8b2);border-color:#ba8f81;color:#4e3343}
+html[data-whale-theme=feiyue] #tabPanel[data-page=stash] .base-page-head::after{background-image:var(--fei-store)}
+html[data-whale-theme=feiyue] #tabPanel[data-page=shop] .base-page-head::after{background-image:var(--fei-supply)}
+html[data-whale-theme=feiyue] #settingsDialog .settings-head>div:first-child{flex:1;min-width:0}
+html[data-whale-theme=feiyue] .fei-settings-pose{display:block;width:44px;height:46px;flex:none;background:var(--fei-guide) center bottom/contain no-repeat;pointer-events:none}
+html[data-whale-theme=feiyue] .fei-theme-item{position:relative;padding-inline-end:clamp(73px,23vw,120px)}
+html[data-whale-theme=feiyue] .fei-theme-picker-pose{display:block;position:absolute;right:9px;bottom:9px;width:clamp(61px,19vw,100px);height:93px;background:var(--fei-picker) center bottom/contain no-repeat;pointer-events:none}
+html[data-whale-theme=feiyue] #tabPanel[data-page=coop] .hall-empty{padding:0;background:none;align-items:stretch}
+html[data-whale-theme=feiyue] #tabPanel[data-page=coop] .fei-reception{
+ display:grid;grid-template-columns:clamp(65px,25%,110px) minmax(0,1fr);align-content:center;align-items:center;gap:2px 12px;width:100%;box-sizing:border-box;
+ min-height:108px;padding:7px 12px 7px 7px;border:1px solid #c4998b;border-radius:10px;
+ background:radial-gradient(ellipse at 14% 110%,#cd9c93,transparent 58%),linear-gradient(125deg,#f3d5c9,#fff0e0);
+ text-align:left;color:#503343
+}
+html[data-whale-theme=feiyue] .fei-reception .fei-hall-stage{height:92px;position:relative;isolation:isolate;grid-row:span 2}
+.fei-hall-stage::before{content:'';position:absolute;bottom:5px;left:5%;width:90%;height:11px;border-radius:50%;background:#93556ca0;z-index:-1}
+html[data-whale-theme=feiyue] .fei-reception .fei-hall-stage i{position:absolute;inset:0 0 4px;width:100%;height:auto;background:url('/feiyue/media/theme-welcome.webp') center bottom/contain no-repeat}
+
+html.moonsea[data-whale-theme=feiyue] #lobbyView.sea-lobby{
+ --bay-sheen:#633f55;--bay-current:#422c45;--bay-ridge:#2a243a;--bay-sand:#302538;--bay-kelp:#3f525e;--bay-coral:#745061;
+ --bay-glass:#261e2c;--bay-panel:#302332;--bay-ink:#ffeedf;--bay-line:#956a78;--bay-bg:#1b1b28;
+ background:radial-gradient(ellipse at 66% 4%,#412638,transparent 68%),#1b1b28;color:var(--bay-ink)
+}
+html.moonsea[data-whale-theme=feiyue] #lobbyView.sea-lobby:not(.museum-active)>.topbar{background:linear-gradient(116deg,#241c2c,#562b42 66%,#2a2b3f)!important}
+html.moonsea[data-whale-theme=feiyue] #lobbyView.sea-lobby:not(.museum-active) .lobby-body{background:linear-gradient(130deg,#43293b,#222034)}
+html.moonsea[data-whale-theme=feiyue] #lobbyView .mascot-card{background:linear-gradient(105deg,#472940,#322739)!important;border-color:#9e7181}
+html.moonsea[data-whale-theme=feiyue] #lobbyView :is(.hero-top-copy,#mascotSpeech){color:var(--bay-ink)}
+html.moonsea[data-whale-theme=feiyue] #lobbyView #seaFaunaLane{background:radial-gradient(ellipse at 41% -35%,#7e536a,transparent 74%),#292439;border-color:#8f6578}
+html.moonsea[data-whale-theme=feiyue] #lobbyView :is(.map-card,.shop-card,.hero-pick-card,.readiness,.warning-options,.loadout-row,.stash-accessory,.hall-room-card,.peer-card,.gear-browse-card,#trialStrip,#lobbyChatFold,.holiday-shop-strip,.tab-btn:not(.active),.base-subnav .tab-btn:not(.active)){
+ background:#302332;color:#ffeedf;border-color:#956a78
+}
+html.moonsea[data-whale-theme=feiyue] #tabPanel :is(.base-page-head,.fei-reception){background:linear-gradient(132deg,#482940,#2d2538);color:#ffeedf;border-color:#956a78}
+html.moonsea[data-whale-theme=feiyue] #lobbyView #worldChatBar{background:#292234;color:#ffeedf;border-color:#ae7d90}
+
+@media(max-width:430px){
+ html[data-whale-theme=feiyue] #lobbyView #seaFaunaLane{flex-basis:41px;margin:1px 9px 2px}
+}
+@media(max-width:360px){
+ html[data-whale-theme=feiyue] #lobbyView:not(.museum-active,.courtLanding):has([data-tab=deploy].active) #feiKeyArt{min-height:129px;padding-left:12px}
+ #feiKeyArt img{width:83%}
+}
+@media(orientation:landscape) and (max-height:510px){
+ html[data-whale-theme=feiyue] #lobbyView:not(.museum-active,.courtLanding):has([data-tab=deploy].active) #feiKeyArt{min-height:102px;padding-block:8px}
+ #feiKeyArt img{width:82%}
+ #feiKeyArt strong{font-size:25px}
+ html[data-whale-theme=feiyue] #lobbyView #seaFaunaLane{flex-basis:35px;margin:0 8px 2px}
+ .fei-shore-actor{height:29px;bottom:2px}
+ html[data-whale-theme=feiyue] #tabPanel[data-page=coop] .fei-reception{min-height:80px}
+ html[data-whale-theme=feiyue] .fei-reception .fei-hall-stage{height:68px}
+}
+@media(prefers-reduced-motion:reduce){html[data-whale-theme=feiyue] .fei-card-fish{animation:none}}
+body.perf-low .fei-card-fish{animation:none}
 
 @keyframes fei-idle{0.00000%{background-position:0% 0%}0.52083%{background-position:6.666666666666667% 0%}1.04167%{background-position:13.333333333333334% 0%}1.56250%{background-position:20% 0%}2.08333%{background-position:26.666666666666668% 0%}2.60417%{background-position:33.33333333333333% 0%}3.12500%{background-position:40% 0%}3.64583%{background-position:46.666666666666664% 0%}4.16667%{background-position:53.333333333333336% 0%}4.68750%{background-position:60% 0%}5.20833%{background-position:66.66666666666666% 0%}5.72917%{background-position:73.33333333333333% 0%}6.25000%{background-position:80% 0%}6.77083%{background-position:86.66666666666667% 0%}7.29167%{background-position:93.33333333333333% 0%}7.81250%{background-position:100% 0%}8.33333%{background-position:0% 9.090909090909092%}8.85417%{background-position:6.666666666666667% 9.090909090909092%}9.37500%{background-position:13.333333333333334% 9.090909090909092%}9.89583%{background-position:20% 9.090909090909092%}10.41667%{background-position:26.666666666666668% 9.090909090909092%}10.93750%{background-position:33.33333333333333% 9.090909090909092%}11.45833%{background-position:40% 9.090909090909092%}11.97917%{background-position:46.666666666666664% 9.090909090909092%}12.50000%{background-position:53.333333333333336% 9.090909090909092%}13.02083%{background-position:60% 9.090909090909092%}13.54167%{background-position:66.66666666666666% 9.090909090909092%}14.06250%{background-position:73.33333333333333% 9.090909090909092%}14.58333%{background-position:80% 9.090909090909092%}15.10417%{background-position:86.66666666666667% 9.090909090909092%}15.62500%{background-position:93.33333333333333% 9.090909090909092%}16.14583%{background-position:100% 9.090909090909092%}16.66667%{background-position:0% 18.181818181818183%}17.18750%{background-position:6.666666666666667% 18.181818181818183%}17.70833%{background-position:13.333333333333334% 18.181818181818183%}18.22917%{background-position:20% 18.181818181818183%}18.75000%{background-position:26.666666666666668% 18.181818181818183%}19.27083%{background-position:33.33333333333333% 18.181818181818183%}19.79167%{background-position:40% 18.181818181818183%}20.31250%{background-position:46.666666666666664% 18.181818181818183%}20.83333%{background-position:53.333333333333336% 18.181818181818183%}21.35417%{background-position:60% 18.181818181818183%}21.87500%{background-position:66.66666666666666% 18.181818181818183%}22.39583%{background-position:73.33333333333333% 18.181818181818183%}22.91667%{background-position:80% 18.181818181818183%}23.43750%{background-position:86.66666666666667% 18.181818181818183%}23.95833%{background-position:93.33333333333333% 18.181818181818183%}24.47917%{background-position:100% 18.181818181818183%}25.00000%{background-position:0% 27.27272727272727%}25.52083%{background-position:6.666666666666667% 27.27272727272727%}26.04167%{background-position:13.333333333333334% 27.27272727272727%}26.56250%{background-position:20% 27.27272727272727%}27.08333%{background-position:26.666666666666668% 27.27272727272727%}27.60417%{background-position:33.33333333333333% 27.27272727272727%}28.12500%{background-position:40% 27.27272727272727%}28.64583%{background-position:46.666666666666664% 27.27272727272727%}29.16667%{background-position:53.333333333333336% 27.27272727272727%}29.68750%{background-position:60% 27.27272727272727%}30.20833%{background-position:66.66666666666666% 27.27272727272727%}30.72917%{background-position:73.33333333333333% 27.27272727272727%}31.25000%{background-position:80% 27.27272727272727%}31.77083%{background-position:86.66666666666667% 27.27272727272727%}32.29167%{background-position:93.33333333333333% 27.27272727272727%}32.81250%{background-position:100% 27.27272727272727%}33.33333%{background-position:0% 36.36363636363637%}33.85417%{background-position:6.666666666666667% 36.36363636363637%}34.37500%{background-position:13.333333333333334% 36.36363636363637%}34.89583%{background-position:20% 36.36363636363637%}35.41667%{background-position:26.666666666666668% 36.36363636363637%}35.93750%{background-position:33.33333333333333% 36.36363636363637%}36.45833%{background-position:40% 36.36363636363637%}36.97917%{background-position:46.666666666666664% 36.36363636363637%}37.50000%{background-position:53.333333333333336% 36.36363636363637%}38.02083%{background-position:60% 36.36363636363637%}38.54167%{background-position:66.66666666666666% 36.36363636363637%}39.06250%{background-position:73.33333333333333% 36.36363636363637%}39.58333%{background-position:80% 36.36363636363637%}40.10417%{background-position:86.66666666666667% 36.36363636363637%}40.62500%{background-position:93.33333333333333% 36.36363636363637%}41.14583%{background-position:100% 36.36363636363637%}41.66667%{background-position:0% 45.45454545454545%}42.18750%{background-position:6.666666666666667% 45.45454545454545%}42.70833%{background-position:13.333333333333334% 45.45454545454545%}43.22917%{background-position:20% 45.45454545454545%}43.75000%{background-position:26.666666666666668% 45.45454545454545%}44.27083%{background-position:33.33333333333333% 45.45454545454545%}44.79167%{background-position:40% 45.45454545454545%}45.31250%{background-position:46.666666666666664% 45.45454545454545%}45.83333%{background-position:53.333333333333336% 45.45454545454545%}46.35417%{background-position:60% 45.45454545454545%}46.87500%{background-position:66.66666666666666% 45.45454545454545%}47.39583%{background-position:73.33333333333333% 45.45454545454545%}47.91667%{background-position:80% 45.45454545454545%}48.43750%{background-position:86.66666666666667% 45.45454545454545%}48.95833%{background-position:93.33333333333333% 45.45454545454545%}49.47917%{background-position:100% 45.45454545454545%}50.00000%{background-position:0% 54.54545454545454%}50.52083%{background-position:6.666666666666667% 54.54545454545454%}51.04167%{background-position:13.333333333333334% 54.54545454545454%}51.56250%{background-position:20% 54.54545454545454%}52.08333%{background-position:26.666666666666668% 54.54545454545454%}52.60417%{background-position:33.33333333333333% 54.54545454545454%}53.12500%{background-position:40% 54.54545454545454%}53.64583%{background-position:46.666666666666664% 54.54545454545454%}54.16667%{background-position:53.333333333333336% 54.54545454545454%}54.68750%{background-position:60% 54.54545454545454%}55.20833%{background-position:66.66666666666666% 54.54545454545454%}55.72917%{background-position:73.33333333333333% 54.54545454545454%}56.25000%{background-position:80% 54.54545454545454%}56.77083%{background-position:86.66666666666667% 54.54545454545454%}57.29167%{background-position:93.33333333333333% 54.54545454545454%}57.81250%{background-position:100% 54.54545454545454%}58.33333%{background-position:0% 63.63636363636363%}58.85417%{background-position:6.666666666666667% 63.63636363636363%}59.37500%{background-position:13.333333333333334% 63.63636363636363%}59.89583%{background-position:20% 63.63636363636363%}60.41667%{background-position:26.666666666666668% 63.63636363636363%}60.93750%{background-position:33.33333333333333% 63.63636363636363%}61.45833%{background-position:40% 63.63636363636363%}61.97917%{background-position:46.666666666666664% 63.63636363636363%}62.50000%{background-position:53.333333333333336% 63.63636363636363%}63.02083%{background-position:60% 63.63636363636363%}63.54167%{background-position:66.66666666666666% 63.63636363636363%}64.06250%{background-position:73.33333333333333% 63.63636363636363%}64.58333%{background-position:80% 63.63636363636363%}65.10417%{background-position:86.66666666666667% 63.63636363636363%}65.62500%{background-position:93.33333333333333% 63.63636363636363%}66.14583%{background-position:100% 63.63636363636363%}66.66667%{background-position:0% 72.72727272727273%}67.18750%{background-position:6.666666666666667% 72.72727272727273%}67.70833%{background-position:13.333333333333334% 72.72727272727273%}68.22917%{background-position:20% 72.72727272727273%}68.75000%{background-position:26.666666666666668% 72.72727272727273%}69.27083%{background-position:33.33333333333333% 72.72727272727273%}69.79167%{background-position:40% 72.72727272727273%}70.31250%{background-position:46.666666666666664% 72.72727272727273%}70.83333%{background-position:53.333333333333336% 72.72727272727273%}71.35417%{background-position:60% 72.72727272727273%}71.87500%{background-position:66.66666666666666% 72.72727272727273%}72.39583%{background-position:73.33333333333333% 72.72727272727273%}72.91667%{background-position:80% 72.72727272727273%}73.43750%{background-position:86.66666666666667% 72.72727272727273%}73.95833%{background-position:93.33333333333333% 72.72727272727273%}74.47917%{background-position:100% 72.72727272727273%}75.00000%{background-position:0% 81.81818181818183%}75.52083%{background-position:6.666666666666667% 81.81818181818183%}76.04167%{background-position:13.333333333333334% 81.81818181818183%}76.56250%{background-position:20% 81.81818181818183%}77.08333%{background-position:26.666666666666668% 81.81818181818183%}77.60417%{background-position:33.33333333333333% 81.81818181818183%}78.12500%{background-position:40% 81.81818181818183%}78.64583%{background-position:46.666666666666664% 81.81818181818183%}79.16667%{background-position:53.333333333333336% 81.81818181818183%}79.68750%{background-position:60% 81.81818181818183%}80.20833%{background-position:66.66666666666666% 81.81818181818183%}80.72917%{background-position:73.33333333333333% 81.81818181818183%}81.25000%{background-position:80% 81.81818181818183%}81.77083%{background-position:86.66666666666667% 81.81818181818183%}82.29167%{background-position:93.33333333333333% 81.81818181818183%}82.81250%{background-position:100% 81.81818181818183%}83.33333%{background-position:0% 90.9090909090909%}83.85417%{background-position:6.666666666666667% 90.9090909090909%}84.37500%{background-position:13.333333333333334% 90.9090909090909%}84.89583%{background-position:20% 90.9090909090909%}85.41667%{background-position:26.666666666666668% 90.9090909090909%}85.93750%{background-position:33.33333333333333% 90.9090909090909%}86.45833%{background-position:40% 90.9090909090909%}86.97917%{background-position:46.666666666666664% 90.9090909090909%}87.50000%{background-position:53.333333333333336% 90.9090909090909%}88.02083%{background-position:60% 90.9090909090909%}88.54167%{background-position:66.66666666666666% 90.9090909090909%}89.06250%{background-position:73.33333333333333% 90.9090909090909%}89.58333%{background-position:80% 90.9090909090909%}90.10417%{background-position:86.66666666666667% 90.9090909090909%}90.62500%{background-position:93.33333333333333% 90.9090909090909%}91.14583%{background-position:100% 90.9090909090909%}91.66667%{background-position:0% 100%}92.18750%{background-position:6.666666666666667% 100%}92.70833%{background-position:13.333333333333334% 100%}93.22917%{background-position:20% 100%}93.75000%{background-position:26.666666666666668% 100%}94.27083%{background-position:33.33333333333333% 100%}94.79167%{background-position:40% 100%}95.31250%{background-position:46.666666666666664% 100%}95.83333%{background-position:53.333333333333336% 100%}96.35417%{background-position:60% 100%}96.87500%{background-position:66.66666666666666% 100%}97.39583%{background-position:73.33333333333333% 100%}97.91667%{background-position:80% 100%}98.43750%{background-position:86.66666666666667% 100%}98.95833%{background-position:93.33333333333333% 100%}99.47917%{background-position:100% 100%}100%{background-position:0 0}}
   </style>
@@ -6026,6 +6182,7 @@ html.fei-active.moonsea :is(.fei-workshop,.shop-card,.hall-box,.fei-letter){back
     <canvas id="oceanSideLife" class="ocean-habitat" aria-hidden="true"></canvas>
     <header class="topbar">
       <canvas id="oceanTopLife" class="ocean-habitat" aria-hidden="true"></canvas>
+      <svg class="fei-mast-art" aria-hidden="true" viewBox="0 0 400 100" preserveAspectRatio="xMaxYMin slice"><circle cx="325" cy="29" r="22" fill="#ca6572"/><circle cx="325" cy="29" r="25" fill="none" stroke="#edb180" stroke-opacity=".4"/><path d="M282 38h71m-83 7h98M307 53h46M376 0q-26 28-62 45m42-23q-21 1-31-10m17 19q-11 12-37 30" fill="none" stroke="#e0ac8d" stroke-width="1" opacity=".63"/><path d="M343 14q5-11 13-6-3 7-13 6M321 46q-11-3-13 4 7 4 13-4M369 21q4 5 9 2-1-4-9-2" fill="#d38187"/></svg>
 <svg class="deckFestoon deckOnly" viewBox="0 0 780 24" preserveAspectRatio="none" aria-hidden="true" focusable="false">
  <defs>
   <g id="deck-bulb"><path d="M0-2v4" stroke="#ccb986" stroke-width="1.45"/><path d="M-2.7 2q2.7-1.6 5.4 0v2.2q0 3-2.7 3.2-2.7-.2-2.7-3.2Z" fill="currentColor" stroke="#5b4233" stroke-width=".7"/><path d="M-1.2 3.1v1.7" stroke="#fff1ca" stroke-width=".8" stroke-linecap="round"/></g>
@@ -6186,7 +6343,12 @@ html.fei-active.moonsea :is(.fei-workshop,.shop-card,.hall-box,.fei-letter){back
     </section>
 
     <div id="courtWire">
-      <div id="seaFaunaLane" aria-hidden="true"><canvas></canvas></div>
+      <div id="seaFaunaLane" aria-hidden="true"><canvas></canvas><div id="feiShoreDoll"><svg class="fei-shore-land" viewBox="0 0 80 47" preserveAspectRatio="none">
+ <path d="M0 47v-4l10-4h12l6-5h19l6-3h27v16Z" fill="#9a7774"/><path d="M0 47v-4l10-4h12l6-5h19l6-3h27" fill="none" stroke="#f0c6ab" stroke-width="1.25"/>
+ <path d="M7 44h16m29-6h16m-32 4h17" stroke="#755761" stroke-width="1"/>
+ <path d="M70 33V15m-5 7h10l-2 7h-6Z" fill="#a34d61" stroke="#613648" stroke-width="1"/><path d="M69 23h2v4h-2Z" fill="#ffd69a"/>
+ <g class="fei-shore-butterfly"><path d="M17 17q-2-6-7-5 0 4 6 6-4 0-3 3 3 1 4-3 2 4 5 3 1-3-4-3 5-2 6-6-5-1-7 5Z" fill="#9e4060" stroke="#eeb98c" stroke-width=".6"/></g>
+ </svg><span class="fei-shore-actor"><i class="fei-shore-rest"></i><i class="fei-shore-live"></i></span></div></div>
       <button id="feiNews" class="fei-bulletin" type="button" aria-haspopup="dialog"><span>公告</span><strong>绯月 · 红月归宫</strong><i aria-hidden="true">›</i></button>
       <button id="wireOpen" type="button" aria-haspopup="dialog" aria-controls="courtNews">
         <span class="wireBadge"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h5L18 4v15L8 15H3a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1ZM8 9v6m-4 0 1.5 5h3L7 15m14-6q2 3 0 6"/></svg>公告<i class="cnDot" hidden></i></span>
@@ -6199,7 +6361,7 @@ html.fei-active.moonsea :is(.fei-workshop,.shop-card,.hall-box,.fei-letter){back
     </div>
 
     <dialog id="feiBulletin" class="fei-letter"><p>朱汐宫 · 来信</p><h2>红月归宫</h2><p>退潮只留八分钟。绯月循着故国的灯火回宫，两枚散失的宫印，是打开正殿最后一道门的钥匙。</p><p>所有特工均可进入。仅绯月触发专属剧情；击败借冠王后，殿前才会出现撤离点。</p><button class="btn btn-primary" type="button" onclick="this.closest('dialog').close()">收起</button></dialog>
-    <button id="feiKeyArt" class="fei-key-art" aria-label="绯月，查看红月归宫公告" type="button"><span>朱汐宫 · 红月归宫</span><strong>绯月</strong><small>朱汐国归潮公主</small></button>
+    <button id="feiKeyArt" class="fei-key-art" type="button" aria-haspopup="dialog" aria-controls="feiBulletin" aria-label="绯月，查看红月归宫公告"><img src="/feiyue/media/portrait-hero.webp" alt="" loading="lazy" decoding="async"><span class="fei-rim" aria-hidden="true"></span><span class="fei-feature-copy"><small>绯月主题 · 红月归宫</small><strong>绯月</strong><span class="fei-feature-role">朱汐国归潮公主</span><span class="fei-feature-cta">查看朱汐宫更新 ›</span></span></button>
     <main class="lobby-body">
       <!-- 左侧：鲸鱼娘看板与当前整备 -->
       <section class="hero-col">
@@ -6259,6 +6421,7 @@ html.fei-active.moonsea :is(.fei-workshop,.shop-card,.hall-box,.fei-letter){back
             <use href="#deck-fir" transform="translate(377 124) scale(.80)"/>
             <use href="#deck-gift" transform="translate(345 156) scale(.76)"/>
           </svg>
+          <svg class="fei-card-fish" viewBox="0 0 150 55" aria-hidden="true"><g stroke="#633843" stroke-width="1.5" stroke-linejoin="round"><path d="M32 31 12 16q-7-1 2 15-8 15-1 15l21-13M43 20Q48 9 63 13l9 8M47 39q8 12 19 3" fill="#ad4e5b"/><path d="M29 31Q43 9 69 18Q92 23 93 32Q80 53 53 45Q38 42 29 31Z" fill="#f6ddaf"/><path d="M35 25q12-10 22-9l3 10-9 9-13-2Zm25 13q7-5 18-3l2 7q-10 4-20 4Z" fill="#a84759" stroke="none"/><path d="M71 20q13 4 17 10M44 37l7 3" fill="none" stroke="#ffefc7"/><circle cx="81" cy="28" r="2.5" fill="#482b38"/><circle cx="82" cy="27" r=".85" fill="#fff3d9" stroke="none"/></g><g fill="none" stroke="#bd7c76"><circle cx="104" cy="31" r="3"/><circle cx="112" cy="21" r="2"/><path d="M121 35q2-4 5-5m2 13q7-6 12-4"/></g></svg>
           <div id="mascotStage" class="mascot-stage" title="点一点和汐鲸互动" onclick="App.pokeMascot()"></div>
           <div class="hero-top-copy"><small>当前特工</small><strong id="heroTopName"></strong></div>
           <div id="mascotSpeech" class="speech-bubble"></div>
@@ -6729,7 +6892,7 @@ html.fei-active.moonsea :is(.fei-workshop,.shop-card,.hall-box,.fei-letter){back
   <dialog id="settingsDialog" class="sea-settings" aria-labelledby="settingsTitle" closedby="any" onclick="if(event.target===this)this.close()">
     <div class="settings-shell">
       <header class="settings-head">
-        <div><small>鲸渊大厅 · 仅本机</small><h2 id="settingsTitle">设置</h2></div>
+        <div><small>鲸渊大厅 · 仅本机</small><h2 id="settingsTitle">设置</h2></div><span class="fei-settings-pose" aria-hidden="true"></span>
         <form method="dialog"><button type="submit" class="btn btn-sm" autofocus>完成</button></form>
       </header>
       <div class="settings-body">
@@ -27322,6 +27485,42 @@ const SeaFauna=(()=>{
  const arc=(c,x,y,r,k,w=.75)=>{c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.strokeStyle=k;c.lineWidth=w;c.stroke();};
  // The outfit is painted in each original animal's local coordinates. This is not a second fish layer.
  const isHoliday=()=>document.documentElement.classList.contains('snowtide');
+ const isFei=()=>document.documentElement.dataset.whaleTheme==='feiyue';
+ const motifInk='#472637',motifGold='#f3cd8f';
+ function wingSeal(c,x,y,s,t=0){
+  c.save();c.translate(x,y);c.scale(s,s*(.96+.04*Math.sin(t*7)));
+  p(c,'M0 0Q-2-5-6-5Q-6-1-1 1Q-5 2-4 4Q-1 5 0 2Q1 5 4 4Q5 2 1 1Q6-1 6-5Q2-5 0 0Z','#c75561',motifGold,.62);
+  p(c,'M-4-3L-1 0M4-3L1 0M0-1V2',null,'#ffe2ab',.55);c.restore();
+ }
+ function feiFish(c,t,kind){
+  const pal={clown:['#fff1cf','#a53549','#ec8c84'],gold:['#e8ad5c','#895441','#ffe5ae'],silver:['#67a29b','#355362','#d9e8cb'],lantern:['#785269','#4c2945','#ffa58f']}[kind]||['#fff1cf','#a53549','#ec8c84'];
+  const [body,fin,light]=pal;
+  c.save();c.translate(-8,0);c.rotate(Math.sin(t*15)*.4);
+  p(c,'M1 0Q-6-1-10-6Q-12-4-8 0Q-12 5-10 6Q-6 4 1 0Z',fin,motifInk,.85);
+  p(c,'M-8-3L-2 0L-8 3',null,light,.62);c.restore();
+  p(c,'M-6-2Q-5-8 3-7L6-3M-3 4Q0 8 5 4',fin,motifInk,.75);
+  p(c,'M-10 0Q-5-6 3-5Q10-5 13 0Q10 5 3 5Q-5 6-10 0Z',body,motifInk,.9);
+  p(c,'M-7 0Q-4-4 1-4Q3-2-1 .3Q-3 3-6 2Z M3-4Q6-4 8-2Q7-.2 4-.5Z M0 2Q4 .8 6 2Q5 4 3 4Z',fin);
+  p(c,'M-7-1Q-5-3-2-3 M-2 4Q3 5 8 3',null,light,.71);
+  if(kind==='lantern'){p(c,'M6-4Q9-10 14-8',null,motifGold,.72);p(c,'M12-8L14-10L16-8L14-5Z',light,motifInk,.52);}
+  eye(c,9,-.65,1.15,motifInk);eye(c,9.3,-1,.36,'#fff7df');
+ }
+ function feiRay(c,t){
+  const f=Math.sin(t*8.5)*3.2;
+  c.save();c.translate(-6,2);c.rotate(Math.sin(t*6)*.18);
+  p(c,'M3-1Q-9 3-17 .2Q-23-2-28 2',null,'#b77570',1.15);
+  p(c,'M-27 1L-30 0L-29 3Z','#eab982');c.restore();
+  p(c,`M-8 0Q-12-5-18 ${-10-f}Q-7-13 3-7Q9-7 14-2L17 0L13 2Q8 9 0 6Q-9 13-15 ${8+f}L-7 3Z`,'#973c54',motifInk,1.1);
+  p(c,`M-14 ${-9-f}Q-6-10 1-4M-12 ${7+f}Q-5 7 3 3`,null,motifGold,1);
+  p(c,'M-7 .4Q0-1 12 1Q5 6-1 4Z','#edb5a0');
+  eye(c,10,-1.7,1,motifInk);eye(c,10.2,-2,.33,'#ffe9c8');
+ }
+ function feiJelly(c,t){
+  for(let i=-1;i<=1;i++)p(c,`M${i*4} 2Q${i*4+Math.sin(t*5+i)*3} 7 ${i*4} 10t1 3`,null,i?'#be7182':motifGold,.85);
+  p(c,'M-9 1Q-7-3-5-5Q0-11 5-5Q8-3 9 1Q4 5 0 3Q-5 5-9 1Z','#be5c70',motifInk,.82);
+  p(c,'M-7 1Q0 4 7 1M-4-3Q-2-6 0-6M2-4Q5-2 5 0',null,'#ffdaa4',.65);
+  eye(c,-2,-.5,.66,motifInk);eye(c,2,-.5,.66,motifInk);
+ }
  const hollyRed=['#b62b41','#f08f87','#622f38'],firGreen=['#27735b','#87bb95','#18503e'];
  const cream='#fff2db',creamShade='#dac9ad',gold='#ffce66',ink='#2e3433';
  function fishCap(c,x,y,s,hue=0,tilt=0){
@@ -27350,7 +27549,7 @@ const SeaFauna=(()=>{
    eye(c,0,2.9,1.1,'#cf8443');c.restore();
  }
  function laneGreeting(){
-   const ss=Math.min(1.04,(H-2)/25),yy=H*.53;
+   const ss=Math.min(isFei()?1.29:1.04,(H-2)/25),yy=H*.53;
    paintFish(c,W*.18,yy,ss*.88,0,'clown');
    paintFish(c,W*.36,yy+2,ss*.68,.65,'gold');
    ray(c,W*.59,yy-1,ss*.83,.42,-1);
@@ -27359,6 +27558,7 @@ const SeaFauna=(()=>{
 
  function paintFish(c,x,y,s,t,kind,dir=1){
   c.save();c.translate(x,y);c.scale(s*dir,s);c.rotate(.08*Math.sin(t*9));c.lineJoin='round';c.lineCap='round';
+  if(isFei()){feiFish(c,t,kind);c.restore();return;}
   const pal=kind==='clown'?['#ef9840','#f6bf65','#764656']:kind==='lantern'?['#626bb4','#9c7ec2','#293d74']:kind==='gold'?['#edbd50','#f4d693','#67867d']:['#83d8d2','#baf0e1','#2b7685'];
   c.save();c.translate(-8,0);c.rotate(Math.sin(t*16)*.43);
   p(c,'M0 0Q-4-1-8-5L-7 0-8 5Q-4 3 0 0Z',pal[1],pal[2],.8);c.restore();
@@ -27378,7 +27578,7 @@ const SeaFauna=(()=>{
  }
  function shark(c,x,y,s,t,hammer,open){
   c.save();c.translate(x,y);c.rotate(Math.sin(t*(hammer?6.8:7.7))*.09);c.scale(s,s);c.lineJoin='round';
-  const rim=hammer?'#304d78':'#265e79',back=hammer?'#7492b7':'#4b91a9';
+  const red=isFei(),rim=red?'#492938':hammer?'#304d78':'#265e79',back=red?(hammer?'#62567b':'#854357'):hammer?'#7492b7':'#4b91a9';
   c.save();c.translate(-17,0);c.rotate(Math.sin(t*(hammer?13:17))*(hammer?.44:.32));
   p(c,hammer?'M0 0Q-6-1-10-8L-10 0-11 7Q-5 4 0 0Z':'M0 0Q-5-2-8-9Q-10-5-8 0Q-11 3-10 7Q-4 5 0 0Z',back,rim,.8);c.restore();
   p(c,'M-5-3Q-5-9-10-12Q0-11 4-4M-3 3Q-7 8-3 9L6 5',back,rim,.9);
@@ -27386,6 +27586,7 @@ const SeaFauna=(()=>{
    'M-20 0Q-12-3-3-5Q10-8 22-2Q24 0 20 3Q9 9-3 5Q-9 4-20 0Z',back,rim,1.05);
   p(c,hammer?'M-15 1Q1 5 14-1L20-1v3l-6 0Q3 7-5 4Z':'M-15 1Q4 5 21-1L20 2Q9 8-4 4Z','#d7eef1');
   p(c,'M6-1q-1.6 1.4-.4 3M4-.8q-1.2 1.3-.4 2.6',null,rim,.65);
+  if(red){p(c,'M-13-1Q-5-7 7-4M-3-5L-6-9',null,motifGold,.74);wingSeal(c,2,1,.58,t);}
   eye(c,hammer?18:16,-2.1,1.08,'#233951');
   if(open&&!hammer)p(c,'M15 .4Q20-.7 23 .1L20 3.8Q17 4.3 15 .4Z','#264768');
   else p(c,hammer?'M17 .7q2.6 1 3.4-.6':'M17 .7q2.8 .9 4.5-.4',null,rim,.78);
@@ -27397,6 +27598,7 @@ const SeaFauna=(()=>{
  }
  function ray(c,x,y,s,t,dir){
   c.save();c.translate(x,y);c.scale(s*dir,s);c.rotate(Math.sin(t*4)*.19);c.lineJoin='round';
+  if(isFei()){feiRay(c,t);c.restore();return;}
   const f=Math.sin(t*9)*3.4;
   c.save();c.translate(-7,2);c.rotate(Math.sin(t*7)*.26);p(c,'M1-1Q-8 3-16 0Q-22-1-26 3',null,'#557d96',1.25);c.restore();
   p(c,'M-9 0Q-7-5-13 '+(-9-f)+'Q-5-11 4-7Q10-6 14-2L17-4 16 0 17 3 13 2Q8 9-2 8Q-7 '+(10+f)+'-13 '+(8+f)+'L-6 2Z','#8b9ccc','#446e8e',.95);
@@ -27406,26 +27608,67 @@ const SeaFauna=(()=>{
  }
  function jelly(c,x,y,s,t){
   c.save();c.translate(x,y);const b=Math.sin(t*5);c.scale(s*(1+b*.07),s*(1-b*.12));
+  if(isFei()){feiJelly(c,t);c.restore();return;}
   for(let j=-1;j<=1;j++)p(c,'M'+(j*3)+' 2Q'+(j*4+2*b)+' 7 '+(j*3)+' 9t1 5',null,'#bbabed',1);
   p(c,'M-8 1c0-11 16-11 16 0q-2 3-4 1Q2 5 0 2q-2 4-4 0Q-7 4-8 1Z','#b0abed','#e6e5fc',.8);
   p(c,'M-5-1q1-4 5-4',null,'#f8edff',.9);if(isHoliday()){fishScarf(c,0,2,.52,0,Math.sin(t*5)*1.8);fishBell(c,1,6,.69);}c.restore();
  }
- let layer,cv,c,W=0,H=0,D=1,next=0,raf=0,scene='',start=0,paintTime=0,previous='',rotation=[],theme=null,season=null,stillMedia,seen=false;
+ let layer,cv,c,W=0,H=0,D=1,next=0,raf=0,scene='',start=0,paintTime=0,previous='',rotation=[],theme=null,season=null,tint=null,stillMedia,seen=false;
  const night=()=>document.documentElement.classList.contains('moonsea');
  const still=()=>document.body.classList.contains('perf-low')||stillMedia.matches;
+ function inFrame(){const r=layer.getBoundingClientRect();return r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth}
  function usable(){
   const l=$('#lobbyView'),d=$('[data-tab=deploy].active');
   return !document.hidden&&l&&!l.classList.contains('hidden')&&!l.classList.contains('museum-active')&&
-   d&&!$('#settingsDialog')?.open&&!$('#onlineDialog')?.open&&seen;
+   d&&!$('.fei-palace-shell[open]')&&!$('#feiBulletin')?.open&&!$('#settingsDialog')?.open&&!$('#onlineDialog')?.open&&(isFei()?inFrame():seen);
  }
  function size(){
-  const w=layer.clientWidth,h=layer.clientHeight;if(w<1||h<1)return;
+  const w=cv.clientWidth,h=cv.clientHeight;if(w<1||h<1)return;
   const dp=Math.min(devicePixelRatio||1,1.5);
   if(w!==W||h!==H||dp!==D){W=w;H=h;D=dp;cv.width=Math.round(w*D);cv.height=Math.round(h*D);}
  }
  const empty=()=>{if(c){c.setTransform(D,0,0,D,0,0);c.clearRect(0,0,W,H);}};
+ // Each school crosses at its own speed. Its loop seam is fully outside the canvas.
+ const rubyKinds=['clown','gold','silver','ray','lantern','jelly'];
+ let rubyStart=0,rubyPaint=0;
+ function rubyDraw(elapsed,t,low){
+  empty();
+  const margin=54,span=W+margin*2,h=H*.5;
+  const n=Math.max(5,Math.min(12,Math.round(W/92)+2));
+  const scale=Math.min(1.22,Math.max(.69,H/38));
+  for(let i=0;i<n;i++){
+   const far=i%2===1,dir=far?-1:1,kind=rubyKinds[i%rubyKinds.length];
+   const speed=(far?28:41)+((i*7)%13);
+   const phase=((i+.38)*span/n+elapsed*speed)%span;
+   const x=dir>0?phase-margin:W+margin-phase;
+   const base=h+(far?-.105:.11)*H;
+   const s=scale*(kind==='ray'?.82:kind==='jelly'?.7:far?.66:.86);
+   const y=base+Math.sin(elapsed*(1.7+i%3*.18)+i*1.4)*Math.min(H*.105,3.4);
+   const fin=elapsed+i*.94;
+   if(x<-37||x>W+37)continue;
+   c.save();c.globalAlpha=far?.79:.97;
+   if(!low&&kind!=='jelly'&&x>0&&x<W){
+    c.save();c.globalAlpha=.34;
+    for(let j=0;j<2;j++){const bx=x-dir*(19+6*j)*s,by=y-(2+3*j)*s;
+     arc(c,bx,by,(.73+.19*j)*s,'#fff0d1',.68);
+    }
+    c.restore();
+   }
+   if(kind==='ray')ray(c,x,y,s,fin,dir);
+   else if(kind==='jelly')jelly(c,x,y-2,s,fin);
+   else paintFish(c,x,y,s,fin,kind,dir);
+   c.restore();
+  }
+ }
+ function rubyTick(t){
+  raf=0;
+  if(!isFei()||!usable()||stillMedia.matches){sync();return;}
+  const low=document.body.classList.contains('perf-low');
+  if(t-rubyPaint>=(low?82:32)){size();rubyDraw(Math.max(0,t-rubyStart)/1000,t,low);rubyPaint=t;}
+  raf=requestAnimationFrame(rubyTick);
+ }
  function draw(name,u,sec){
-  empty();const s=isHoliday()?Math.min(1.4,(H-2)/23):Math.min(1.02,(H-2)/19)*(W<430?.91:1),cy=H*.53;
+  empty();const s=(isHoliday()||isFei())?Math.min(1.4,(H-2)/23):Math.min(1.02,(H-2)/19)*(W<430?.91:1),cy=H*.53;
   if(name==='追逐'||name==='暮潮鲨鱼'){
    const front=-48+(W+154)*u,back=front-50*s,y=cy+1.5*Math.sin(sec*1.9),dark=name==='暮潮鲨鱼';
    const chase=ease((u-.31)/.40);
@@ -27486,7 +27729,7 @@ const SeaFauna=(()=>{
   clearTimeout(next);cancelAnimationFrame(raf);next=0;raf=0;scene='';
  }
  function choose(){
-  const pool=decks[theme?1:0];if(!rotation.length){
+  const pool=tint?['小丑鱼','魔鬼鱼','灯笼鱼','月光水母','暮潮鲨鱼']:decks[theme?1:0];if(!rotation.length){
    rotation=pool.slice();
    if(previous){for(let i=rotation.length-1;i>0;i--){const k=Math.floor(Math.random()*(i+1));[rotation[k],rotation[i]]=[rotation[i],rotation[k]];}
     if(rotation[0]===previous)rotation.push(rotation.shift());}
@@ -27501,34 +27744,47 @@ const SeaFauna=(()=>{
   raf=requestAnimationFrame(tick);
  }
  function tick(t){
-  raf=0;if(!usable()||still()||theme!==night()){sync();return;}
+  raf=0;if(isFei()||!usable()||still()||theme!==night()){sync();return;}
   const time=Math.max(0,(t-start)/1000),len=scene.includes('鲨')||scene==='追逐'?5.3:4.5;
-  if(time>=len){empty();if(season)laneGreeting();scene='';layer.dataset.fauna='idle';layer.dataset.scene='';queue(season?1800+Math.random()*1300:8300+Math.random()*6500);return;}
+  if(time>=len){empty();if(season||tint)laneGreeting();scene='';layer.dataset.fauna='idle';layer.dataset.scene='';queue((season||tint)?1800+Math.random()*1300:8300+Math.random()*6500);return;}
   if(t-paintTime>=33){size();draw(scene,time/len,time);paintTime=t;}
   raf=requestAnimationFrame(tick);
  }
  function sync(){
   if(!layer)return;size();
-  if(theme!==night()||season!==isHoliday()){cancel();rotation=[];previous='';theme=night();season=isHoliday();}
-  if(!usable()){cancel();empty();layer.dataset.fauna='paused';layer.dataset.scene='';return;}
+  if(theme!==night()||season!==isHoliday()||tint!==isFei()){cancel();rotation=[];previous='';theme=night();season=isHoliday();tint=isFei();}
+  if(!usable()){cancel();empty();layer.dataset.fauna='paused';layer.dataset.scene='';layer.dataset.feiActor='still';return;}
+  layer.dataset.feiActor=isFei()&&!still()?'live':'still';
+  if(isFei()){
+   if(stillMedia.matches){cancel();empty();laneGreeting();layer.dataset.fauna='still';layer.dataset.scene='';return;}
+   layer.dataset.fauna='playing';layer.dataset.scene='绯月鱼群';
+   if(!raf){
+    clearTimeout(next);next=0;
+    rubyStart=performance.now();rubyPaint=rubyStart;
+    rubyDraw(0,rubyStart,document.body.classList.contains('perf-low'));raf=requestAnimationFrame(rubyTick);
+   }
+   return;
+  }
   if(still()){
    cancel();empty();layer.dataset.fauna='still';layer.dataset.scene='';
-   if(season)laneGreeting();
+   if(season||tint)laneGreeting();
    else if(theme)jelly(c,W*.20,H*.50,.53,0);
    else paintFish(c,W*.20,H*.50,.58,0,'clown');
    return;
   }
-  if(!raf&&!next){empty();if(season)laneGreeting();layer.dataset.fauna='idle';layer.dataset.scene='';queue(season?(previous?1700:1150):(previous?3700:2350));}
+  if(!raf&&!next){empty();if(season||tint)laneGreeting();layer.dataset.fauna='idle';layer.dataset.scene='';queue((season||tint)?(previous?1700:1150):(previous?3700:2350));}
  }
  function init(){
   layer=$('#seaFaunaLane');cv=layer?.querySelector('canvas');c=cv?.getContext('2d');if(!c)return;
   stillMedia=matchMedia('(prefers-reduced-motion: reduce)');stillMedia.addEventListener?.('change',sync);
   document.addEventListener('visibilitychange',sync);addEventListener('pagehide',cancel);
+  addEventListener('scroll',()=>{if(isFei()&&!raf&&!next)sync()},{capture:true,passive:true});
+  addEventListener('season-change',sync);
   const io=new IntersectionObserver(([e])=>{seen=e.isIntersecting;sync();});io.observe(layer);
   const rs=new ResizeObserver(sync);rs.observe(layer);
   const mo=new MutationObserver(sync);
-  for(const e of [document.body,document.documentElement,$('#lobbyView'),$('[data-tab=deploy]'),$('#settingsDialog'),$('#onlineDialog')]){
-   if(e)mo.observe(e,{attributes:true,attributeFilter:['class','open']});
+  for(const e of [document.body,document.documentElement,$('#lobbyView'),$('[data-tab=deploy]'),$('#settingsDialog'),$('#onlineDialog'),$('#feiBulletin')]){
+   if(e)mo.observe(e,{attributes:true,attributeFilter:['class','open','data-whale-theme']});
   }
   sync();
  }
@@ -29725,7 +29981,7 @@ const HolidayWardrobe2D=(()=>{
         : (st.connected ? '还没有房间，创建一个约好友。' : '尚未连上联机服务。');
       return `
         ${filterHtml}
-        <div class="hall-empty"><span class="fei-normal-mascot">${tideEmpty(emptyTip, 'happy')}</span><span class="fei-reception"><i aria-hidden="true"></i><strong>绯月 · 宫门接待</strong><small>${emptyTip}</small></span></div>
+        <div class="hall-empty"><span class="fei-normal-mascot">${tideEmpty(emptyTip, 'happy')}</span><span class="fei-reception"><span class="fei-hall-stage" aria-hidden="true"><i></i></span><strong>绯月 · 宫门接待</strong><small>${emptyTip}</small></span></div>
       `;
     }
 
@@ -30428,6 +30684,13 @@ const HolidayWardrobe2D=(()=>{
     const notice=()=>{const d=$('feiBulletin');if(feiVisible()&&!d.open)d.showModal()};
     $('feiNews').onclick=notice;$('feiKeyArt').onclick=notice;
     const root=document.documentElement;
+    const lane=$('seaFaunaLane'),wire=$('courtWire');
+    if(lane&&wire){
+      if(enabled&&lane.parentElement===wire)wire.after(lane);
+      if(!enabled&&lane.parentElement!==wire)wire.prepend(lane);
+    }
+    const feature=$('feiKeyArt'),mascot=$('mascotStage')?.parentElement;
+    if(enabled&&feature&&mascot&&feature.previousElementSibling!==mascot)mascot.after(feature);
     root.classList.toggle('fei-active',enabled);
     if(enabled){
       root.dataset.whaleTheme='feiyue';
@@ -30453,8 +30716,8 @@ const HolidayWardrobe2D=(()=>{
   }
   function feiThemeShop(){
     const owned=save.feiStoreV1?.theme===true;
-    return feiWardrobeTabs()+`<section class="shop-card fei-workshop">
-      <h2>绯月 · 红月归宫</h2><p>朱汐宫全局外观，不影响战斗属性。</p>
+    return feiWardrobeTabs()+`<section class="shop-card fei-workshop fei-theme-item">
+      <span class="fei-theme-picker-pose" aria-hidden="true"></span><h2>绯月 · 红月归宫</h2><p>朱汐宫全局外观，不影响战斗属性。</p>
       ${owned?`<button class="btn btn-sm" onclick="App.setFeiTheme(true)">启用</button> <button class="btn btn-sm" onclick="App.setFeiTheme(false)">恢复原设定</button>`:`<button class="btn btn-gold" ${save.money<31660000?'disabled':''} onclick="App.operateFei('theme')">购买主题 · ${formatMoney(31660000)}</button>`}</section>`;
   }
   function feiForgeCard(){

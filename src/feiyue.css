@@ -59,8 +59,6 @@ body.compact-landscape #lobbyView .fei-home #mascotStage{width:104px;height:108p
 .fei-live #courtWire :is(#wireOpen,#wirePlay){display:none}
 .fei-live #courtWire #feiNews{display:flex;flex:1;align-items:center;gap:.55rem;min-width:0;min-height:42px;padding:5px 12px;border:1px solid #b88f72;border-radius:11px;background:linear-gradient(112deg,#482c3b,#823e51);color:#fff3da;font:inherit;text-align:left;cursor:pointer}
 #feiNews span{padding:2px 7px;border:1px solid #c39c70;border-radius:8px;color:#ffe6ac;font-size:.85em}#feiNews i{margin-inline-start:auto}
-.fei-active #lobbyView #feiKeyArt{display:grid;position:relative;isolation:isolate;width:100%;padding:clamp(.8rem,3vw,2rem);min-height:clamp(116px,22vw,195px);align-content:center;gap:.2rem;text-align:left;color:#fff3dc;line-height:1.15;background:linear-gradient(90deg,#321e32 8%,#372238e0 34%,#31213916 65%),url('/feiyue/media/palace-entryart.webp') 77% 36%/cover;border:1px solid #bc8d71;border-radius:15px;overflow:hidden;cursor:pointer}
-#feiKeyArt strong{font:700 clamp(1.7rem,5vw,3rem)/1.05 serif}#feiKeyArt span{color:#f0c899;font-size:.8em;letter-spacing:.1em}
 .fei-letter{max-width:min(30rem,90vw);max-height:85dvh;overflow:auto;padding:1.5rem;color:#452737;background:#fff1dc;border:2px solid #bb8a73;border-radius:18px}.fei-letter::backdrop{background:#1f172bb8}
 .fei-active #tabPanel:is([data-page=shop],[data-page=stash],[data-page=skins]) .base-page-head:after{content:'';width:58px;height:53px;display:block;flex:none;pointer-events:none;background:center/contain no-repeat}.fei-active #tabPanel[data-page=shop] .base-page-head:after{background-image:url('/feiyue/media/hero-strike-01.webp')}.fei-active #tabPanel[data-page=stash] .base-page-head:after{background-image:url('/feiyue/media/hero-run-03.webp')}.fei-active #tabPanel[data-page=skins] .base-page-head:after{background-image:url('/feiyue/media/skin-idle-00.webp')}
 .fei-active .fei-normal-mascot{display:none}.fei-active .fei-reception{display:grid;grid-template-columns:64px 1fr;gap:.2rem .7rem;align-items:center;text-align:left}.fei-reception i{width:64px;height:64px;grid-row:span 2;background:url('/feiyue/media/hero-idle-00.webp') center/contain no-repeat}.fei-reception small{color:inherit}
@@ -69,3 +67,161 @@ body.compact-landscape #lobbyView .fei-home #mascotStage{width:104px;height:108p
 html.fei-active.moonsea :is(.fei-workshop,.shop-card,.hall-box,.fei-letter){background:#322737;color:#fff0db;border-color:#8d6b77}html.fei-active.moonsea .base-page-head{color:#ffdda9}html.fei-active.moonsea #seaFaunaLane{background:#3e3044}
 @media (max-width:440px){#feiKeyArt small{font-size:.76rem}#feiKeyArt strong{font-size:1.8rem}.fei-live #courtWire #feiNews{font-size:.83rem}}
 @media(prefers-reduced-motion:no-preference){.fei-active .fei-reception i{animation:fei-receive 4s ease-in-out infinite;transform-origin:50% 90%}}@keyframes fei-receive{0%,100%{transform:rotate(-1deg)}50%{transform:rotate(1deg)}}
+
+/* Accepted Ruby Tide look: art-only layers, never a gameplay or account toggle. */
+html[data-whale-theme=feiyue]{
+ --fei-ink:#422a34;--fei-paper:#fff1df;--fei-muted:#684b4e;--fei-line:#bb8f80;--fei-night:#292234;
+ --fei-store:url('/feiyue/media/theme-store.webp');--fei-supply:url('/feiyue/media/theme-supply.webp');
+ --fei-picker:url('/feiyue/media/theme-picker.webp');--fei-guide:url('/feiyue/media/theme-guide.webp')
+}
+html[data-whale-theme=feiyue] #lobbyView.sea-lobby{
+ --bay-sheen:#f0cbb4;--bay-current:#936b74;--bay-ridge:#655364;--bay-sand:#c6a593;
+ --bay-kelp:#68797a;--bay-coral:#a65867;--bay-fish:#f2d8a4;--bay-fin:#b86368;--bay-fish-ink:#563445;--bay-stripe:#982f4f;
+ --bay-glass:#f4e1d6;--bay-panel:#fff3e6;--bay-seam:#b87d7029;--bay-ink:#492e3b;--bay-line:#b88c80;--bay-bg:#efddd2;
+ color:var(--bay-ink);background:linear-gradient(155deg,#503341,#73514c 40%,#314148)
+}
+html[data-whale-theme=feiyue] #lobbyView.sea-lobby:not(.museum-active)>.topbar{
+ position:relative;isolation:isolate;background:linear-gradient(113deg,#352433,#622e44 61%,#383747)!important;border-color:#c89173;color:#ffefdd
+}
+.fei-mast-art,.fei-card-fish,.fei-settings-pose,.fei-theme-picker-pose{display:none}
+html[data-whale-theme=feiyue] .fei-mast-art{
+ display:block;position:absolute;z-index:0;inset:0;width:100%;height:100%;opacity:.32;pointer-events:none
+}
+html[data-whale-theme=feiyue] #lobbyView .topbar>:is(.brand,.lobby-tools,.lobby-meta,.lobby-stats){z-index:2}
+html[data-whale-theme=feiyue] #lobbyView .topbar :is(.pill,.xmas-switch){color:#4d2637;background:#ffe9cc;border-color:#c58e78}
+html[data-whale-theme=feiyue] #lobbyView #lobbyWinter{background:#edd0a3!important;color:#4d2637!important;border-color:#bc8668}
+html[data-whale-theme=feiyue] #lobbyWinter .xmas-icon{display:none}
+html[data-whale-theme=feiyue] #lobbyWinter::before{content:'◈';color:#974c53}
+html[data-whale-theme=feiyue] #lobbyView :is(#seaToggle,#helpLobbyBtn,#settingsLobbyBtn){
+ background:#684754;color:#fff0d9;border-color:#af8b79;box-shadow:0 2px #3d2a41
+}
+html[data-whale-theme=feiyue] #lobbyView #settingsLobbyBtn{background:#f4dfbf;color:#533443}
+html[data-whale-theme=feiyue] #lobbyView #worldChatBar{background:#f8e5d9;color:#503144;border-color:#b98b7d}
+html[data-whale-theme=feiyue] #worldChatBar #worldChatLog{border-color:#c49b89}
+html[data-whale-theme=feiyue] #worldChatBar .room-chat-form button{background:#814259;color:#fff2df}
+html[data-whale-theme=feiyue] #lobbyView .topbar .brand-badge path:nth-child(2){fill:#d27e87;stroke:#41304b}
+html[data-whale-theme=feiyue] #lobbyView .topbar .brand-badge path:nth-child(6){fill:#9d4d63}
+html[data-whale-theme=feiyue] #lobbyView .logo-wave-a{stop-color:#fff1da}
+html[data-whale-theme=feiyue] #lobbyView .logo-wave-b{stop-color:#ebb1ab}
+html[data-whale-theme=feiyue] #lobbyView .logo-wave-c{stop-color:#d27c81}
+html[data-whale-theme=feiyue] #lobbyView .logo-wave-d{stop-color:#a75465}
+html[data-whale-theme=feiyue] #lobbyView.sea-lobby:not(.museum-active) .lobby-body{
+ background:radial-gradient(ellipse at 90% 42%,#bf939236,transparent 66%),linear-gradient(156deg,#b9918a77,#e8d1bcaa 46%,#7d8d866b)
+}
+html[data-whale-theme=feiyue] #lobbyView :is(.tab-panel,.nav-tabs,.base-nav-shell,.base-subnav,.loadout-summary,.lobby-bulletin summary,.chat-card,.holiday-shop-strip,.gear-browse-tools,.stash-tools details,#tabPanel){
+ background-color:var(--bay-glass);border-color:var(--bay-line);color:var(--bay-ink)
+}
+html[data-whale-theme=feiyue] #lobbyView :is(.map-card,.shop-card,.hero-pick-card,.readiness,.warning-options,.loadout-row,.stash-accessory,.hall-room-card,.peer-card,.gear-browse-card){
+ background:linear-gradient(150deg,#fff4e4,#f0dbd0);border-color:var(--bay-line);color:var(--bay-ink);box-shadow:0 2px 0 #79424a17
+}
+html[data-whale-theme=feiyue] #lobbyView .map-card.selected{border-color:#9e4c60!important;box-shadow:inset 0 0 0 1px #9e4c60}
+html[data-whale-theme=feiyue] #lobbyView .map-card::before{opacity:.25}
+html[data-whale-theme=feiyue] #lobbyView :is(.tab-btn,.base-subnav .tab-btn):not(.active){color:#573447;background:#fff0df;border-color:#aa7569}
+html[data-whale-theme=feiyue] #lobbyView :is(.tab-btn.active,.btn-deploy){background:linear-gradient(145deg,#9e3f51,#6c283d)!important;color:#fff1df;border-color:#ba765f}
+html[data-whale-theme=feiyue] #lobbyView .tide-launch{background:linear-gradient(125deg,#593748,#673244 55%,#314752);color:#ffede0;border-color:#c08a6e}
+html[data-whale-theme=feiyue] #lobbyView .tide-launch :is(.tide-summary,.launch-kicker,.tide-return,.launch-difficulty){color:#ffead2}
+html[data-whale-theme=feiyue] #lobbyView .section-h::before{background:#ab5367}
+html[data-whale-theme=feiyue] #lobbyView :is(#trialStrip,#lobbyChatFold,.holiday-shop-strip){background:#f2e1d3;color:#563644;border-color:#c29681}
+html[data-whale-theme=feiyue] #lobbyView .mascot-card{background:linear-gradient(150deg,#fff0dc,#e4bcb4)!important;border-color:#a97068}
+html[data-whale-theme=feiyue] #lobbyView .mascot-card .tide-habitat{background:linear-gradient(110deg,#e3ae9b50,#b17b8c58);opacity:.44}
+html[data-whale-theme=feiyue] #lobbyView .mascot-card :is(.tide-bed,.moon-scene,.tide-school>.tide-fish){display:none}
+html[data-whale-theme=feiyue] #lobbyView :is(.hero-top-copy,#mascotSpeech){color:#563744}
+html[data-whale-theme=feiyue] #lobbyView .fei-card-fish{
+ display:block;position:absolute;right:2%;bottom:0;width:clamp(62px,16vw,142px);opacity:.66;pointer-events:none;z-index:0;
+ animation:ruby-card-swim 8.8s linear infinite;transform-origin:center;will-change:transform
+}
+@keyframes ruby-card-swim{0%,100%{transform:translate(0,-2px) scaleX(1)}22%{transform:translate(16px,-5px) scaleX(1)}25%{transform:translate(18px,-4px) scaleX(.82)}29%{transform:translate(16px,-3px) scaleX(-1)}72%{transform:translate(-16px,0) scaleX(-1)}76%{transform:translate(-18px,-1px) scaleX(-.82)}80%{transform:translate(-16px,-2px) scaleX(1)}}
+
+/* The original dedicated character banner and sketched waterfront. */
+html[data-whale-theme=feiyue] #lobbyView:not(.museum-active,.courtLanding):has([data-tab=deploy].active) #feiKeyArt{
+ position:relative;display:block;isolation:isolate;overflow:hidden;width:100%;min-height:144px;flex:none;
+ border:1px solid #c89572;border-radius:13px;background:#311d2e;color:#ffebce;text-align:left;
+ padding:17px 12px 16px 17px;box-shadow:0 2px 0 #8446575c;cursor:pointer
+}
+#feiKeyArt::before{content:'';position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,#351c2cf5 0%,#432339d9 29%,#3a233a60 51%,transparent 76%),linear-gradient(0deg,#2e1a2d91,transparent 38%);pointer-events:none}
+#feiKeyArt img{position:absolute;z-index:-2;inset:0 0 0 auto;width:78%;height:100%;object-fit:cover;object-position:52% 5%;pointer-events:none}
+#feiKeyArt .fei-rim{position:absolute;inset:5px;border:1px solid #e1a67970;border-radius:9px;pointer-events:none}
+#feiKeyArt .fei-rim::before,#feiKeyArt .fei-rim::after{content:'';position:absolute;width:11px;height:11px;border:solid #edba89}
+#feiKeyArt .fei-rim::before{top:1px;left:1px;border-width:1px 0 0 1px}
+#feiKeyArt .fei-rim::after{bottom:1px;right:1px;border-width:0 1px 1px 0}
+#feiKeyArt .fei-feature-copy{display:grid;gap:4px;max-width:57%}
+#feiKeyArt small{color:#f0bd95;font-weight:750;font-size:10px;letter-spacing:.1em}
+#feiKeyArt strong{font:900 clamp(26px,7vw,34px)/1.12 Georgia,"Songti SC","Noto Serif CJK SC",serif;color:#fff0d6;letter-spacing:.12em;text-shadow:0 2px 10px #280e1a}
+#feiKeyArt .fei-feature-role{font-size:11px;color:#f8dcc6;font-weight:650;text-shadow:0 1px 4px #3a1427}
+#feiKeyArt .fei-feature-cta{justify-self:start;margin-top:5px;padding-top:5px;border-top:1px solid #be8a72;font-size:11px;color:#ffe7bc;white-space:nowrap}
+html[data-whale-theme=feiyue] #lobbyView #seaFaunaLane{
+ flex-basis:47px;margin:2px 13px 4px;opacity:1;border:1px solid #ad7f79;border-radius:10px;
+ background:radial-gradient(ellipse at 14% -22%,#fbe9ca95,transparent 70%),linear-gradient(110deg,#d4ae9e,#f3ddca 49%,#b99899);
+ box-shadow:inset 0 1px #fff3e0,inset 0 -1px #a7757150
+}
+html[data-whale-theme=feiyue] #lobbyView #seaFaunaLane::before{background:repeating-radial-gradient(ellipse at 90% 180%,transparent 0 21px,#fce6c34d 22px,transparent 23px 31px)}
+html[data-whale-theme=feiyue] #seaFaunaLane canvas{width:calc(100% - 80px);filter:none}
+#feiShoreDoll{display:none}
+html[data-whale-theme=feiyue] #feiShoreDoll{display:block;position:absolute;inset:0 0 0 auto;width:80px;overflow:hidden;pointer-events:none;background:linear-gradient(90deg,#fde7c200,#dab7a897 62%,#c69b9acc);border-left:1px solid #aa777469}
+.fei-shore-land{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.fei-shore-actor{position:absolute;right:8px;bottom:4px;width:61px;height:37px}
+.fei-shore-actor :is(.fei-shore-rest,.fei-shore-live){position:absolute;inset:0;background:url('/feiyue/media/theme-shore-look.webp') center bottom/contain no-repeat}
+.fei-shore-live{display:none}
+@media(prefers-reduced-motion:no-preference){
+ html[data-whale-theme=feiyue] body:not(.perf-low) #seaFaunaLane[data-fei-actor=live] .fei-shore-live{display:block;animation:fei-shore-watch 4.8s steps(1,end) infinite}
+ html[data-whale-theme=feiyue] body:not(.perf-low) #seaFaunaLane[data-fei-actor=live] .fei-shore-rest{display:none}
+ #seaFaunaLane[data-fei-actor=live] .fei-shore-butterfly{transform-origin:center;transform-box:fill-box;animation:fei-shore-butterfly 4s ease-in-out infinite}
+}
+@keyframes fei-shore-watch{0%,79%,100%{background-image:url('/feiyue/media/theme-shore-look.webp')}57%,68%{background-image:url('/feiyue/media/theme-shore-turn.webp')}}
+@keyframes fei-shore-butterfly{0%,100%{transform:translate(0,0) rotate(-9deg)}46%{transform:translate(-5px,-4px) rotate(12deg)}65%{transform:translate(-4px,-2px) rotate(2deg)}}
+html[data-whale-theme=feiyue] #lobbyView:is(.courtLanding,.museum-active) #seaFaunaLane,
+html[data-whale-theme=feiyue] #lobbyView:not(:has([data-tab=deploy].active)) #seaFaunaLane{display:none}
+
+/* Distinct original vignettes; don't replace roster avatars, skin previews or the active agent. */
+html[data-whale-theme=feiyue] #tabPanel .base-page-head{background:linear-gradient(118deg,#fff3e3,#eed5ca 80%,#e0b8b2);border-color:#ba8f81;color:#4e3343}
+html[data-whale-theme=feiyue] #tabPanel[data-page=stash] .base-page-head::after{background-image:var(--fei-store)}
+html[data-whale-theme=feiyue] #tabPanel[data-page=shop] .base-page-head::after{background-image:var(--fei-supply)}
+html[data-whale-theme=feiyue] #settingsDialog .settings-head>div:first-child{flex:1;min-width:0}
+html[data-whale-theme=feiyue] .fei-settings-pose{display:block;width:44px;height:46px;flex:none;background:var(--fei-guide) center bottom/contain no-repeat;pointer-events:none}
+html[data-whale-theme=feiyue] .fei-theme-item{position:relative;padding-inline-end:clamp(73px,23vw,120px)}
+html[data-whale-theme=feiyue] .fei-theme-picker-pose{display:block;position:absolute;right:9px;bottom:9px;width:clamp(61px,19vw,100px);height:93px;background:var(--fei-picker) center bottom/contain no-repeat;pointer-events:none}
+html[data-whale-theme=feiyue] #tabPanel[data-page=coop] .hall-empty{padding:0;background:none;align-items:stretch}
+html[data-whale-theme=feiyue] #tabPanel[data-page=coop] .fei-reception{
+ display:grid;grid-template-columns:clamp(65px,25%,110px) minmax(0,1fr);align-content:center;align-items:center;gap:2px 12px;width:100%;box-sizing:border-box;
+ min-height:108px;padding:7px 12px 7px 7px;border:1px solid #c4998b;border-radius:10px;
+ background:radial-gradient(ellipse at 14% 110%,#cd9c93,transparent 58%),linear-gradient(125deg,#f3d5c9,#fff0e0);
+ text-align:left;color:#503343
+}
+html[data-whale-theme=feiyue] .fei-reception .fei-hall-stage{height:92px;position:relative;isolation:isolate;grid-row:span 2}
+.fei-hall-stage::before{content:'';position:absolute;bottom:5px;left:5%;width:90%;height:11px;border-radius:50%;background:#93556ca0;z-index:-1}
+html[data-whale-theme=feiyue] .fei-reception .fei-hall-stage i{position:absolute;inset:0 0 4px;width:100%;height:auto;background:url('/feiyue/media/theme-welcome.webp') center bottom/contain no-repeat}
+
+html.moonsea[data-whale-theme=feiyue] #lobbyView.sea-lobby{
+ --bay-sheen:#633f55;--bay-current:#422c45;--bay-ridge:#2a243a;--bay-sand:#302538;--bay-kelp:#3f525e;--bay-coral:#745061;
+ --bay-glass:#261e2c;--bay-panel:#302332;--bay-ink:#ffeedf;--bay-line:#956a78;--bay-bg:#1b1b28;
+ background:radial-gradient(ellipse at 66% 4%,#412638,transparent 68%),#1b1b28;color:var(--bay-ink)
+}
+html.moonsea[data-whale-theme=feiyue] #lobbyView.sea-lobby:not(.museum-active)>.topbar{background:linear-gradient(116deg,#241c2c,#562b42 66%,#2a2b3f)!important}
+html.moonsea[data-whale-theme=feiyue] #lobbyView.sea-lobby:not(.museum-active) .lobby-body{background:linear-gradient(130deg,#43293b,#222034)}
+html.moonsea[data-whale-theme=feiyue] #lobbyView .mascot-card{background:linear-gradient(105deg,#472940,#322739)!important;border-color:#9e7181}
+html.moonsea[data-whale-theme=feiyue] #lobbyView :is(.hero-top-copy,#mascotSpeech){color:var(--bay-ink)}
+html.moonsea[data-whale-theme=feiyue] #lobbyView #seaFaunaLane{background:radial-gradient(ellipse at 41% -35%,#7e536a,transparent 74%),#292439;border-color:#8f6578}
+html.moonsea[data-whale-theme=feiyue] #lobbyView :is(.map-card,.shop-card,.hero-pick-card,.readiness,.warning-options,.loadout-row,.stash-accessory,.hall-room-card,.peer-card,.gear-browse-card,#trialStrip,#lobbyChatFold,.holiday-shop-strip,.tab-btn:not(.active),.base-subnav .tab-btn:not(.active)){
+ background:#302332;color:#ffeedf;border-color:#956a78
+}
+html.moonsea[data-whale-theme=feiyue] #tabPanel :is(.base-page-head,.fei-reception){background:linear-gradient(132deg,#482940,#2d2538);color:#ffeedf;border-color:#956a78}
+html.moonsea[data-whale-theme=feiyue] #lobbyView #worldChatBar{background:#292234;color:#ffeedf;border-color:#ae7d90}
+
+@media(max-width:430px){
+ html[data-whale-theme=feiyue] #lobbyView #seaFaunaLane{flex-basis:41px;margin:1px 9px 2px}
+}
+@media(max-width:360px){
+ html[data-whale-theme=feiyue] #lobbyView:not(.museum-active,.courtLanding):has([data-tab=deploy].active) #feiKeyArt{min-height:129px;padding-left:12px}
+ #feiKeyArt img{width:83%}
+}
+@media(orientation:landscape) and (max-height:510px){
+ html[data-whale-theme=feiyue] #lobbyView:not(.museum-active,.courtLanding):has([data-tab=deploy].active) #feiKeyArt{min-height:102px;padding-block:8px}
+ #feiKeyArt img{width:82%}
+ #feiKeyArt strong{font-size:25px}
+ html[data-whale-theme=feiyue] #lobbyView #seaFaunaLane{flex-basis:35px;margin:0 8px 2px}
+ .fei-shore-actor{height:29px;bottom:2px}
+ html[data-whale-theme=feiyue] #tabPanel[data-page=coop] .fei-reception{min-height:80px}
+ html[data-whale-theme=feiyue] .fei-reception .fei-hall-stage{height:68px}
+}
+@media(prefers-reduced-motion:reduce){html[data-whale-theme=feiyue] .fei-card-fish{animation:none}}
+body.perf-low .fei-card-fish{animation:none}

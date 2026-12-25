@@ -2061,7 +2061,7 @@ const HolidayWardrobe2D=(()=>{
         : (st.connected ? '还没有房间，创建一个约好友。' : '尚未连上联机服务。');
       return `
         ${filterHtml}
-        <div class="hall-empty"><span class="fei-normal-mascot">${tideEmpty(emptyTip, 'happy')}</span><span class="fei-reception"><i aria-hidden="true"></i><strong>绯月 · 宫门接待</strong><small>${emptyTip}</small></span></div>
+        <div class="hall-empty"><span class="fei-normal-mascot">${tideEmpty(emptyTip, 'happy')}</span><span class="fei-reception"><span class="fei-hall-stage" aria-hidden="true"><i></i></span><strong>绯月 · 宫门接待</strong><small>${emptyTip}</small></span></div>
       `;
     }
 
@@ -2764,6 +2764,13 @@ const HolidayWardrobe2D=(()=>{
     const notice=()=>{const d=$('feiBulletin');if(feiVisible()&&!d.open)d.showModal()};
     $('feiNews').onclick=notice;$('feiKeyArt').onclick=notice;
     const root=document.documentElement;
+    const lane=$('seaFaunaLane'),wire=$('courtWire');
+    if(lane&&wire){
+      if(enabled&&lane.parentElement===wire)wire.after(lane);
+      if(!enabled&&lane.parentElement!==wire)wire.prepend(lane);
+    }
+    const feature=$('feiKeyArt'),mascot=$('mascotStage')?.parentElement;
+    if(enabled&&feature&&mascot&&feature.previousElementSibling!==mascot)mascot.after(feature);
     root.classList.toggle('fei-active',enabled);
     if(enabled){
       root.dataset.whaleTheme='feiyue';
@@ -2789,8 +2796,8 @@ const HolidayWardrobe2D=(()=>{
   }
   function feiThemeShop(){
     const owned=save.feiStoreV1?.theme===true;
-    return feiWardrobeTabs()+`<section class="shop-card fei-workshop">
-      <h2>绯月 · 红月归宫</h2><p>朱汐宫全局外观，不影响战斗属性。</p>
+    return feiWardrobeTabs()+`<section class="shop-card fei-workshop fei-theme-item">
+      <span class="fei-theme-picker-pose" aria-hidden="true"></span><h2>绯月 · 红月归宫</h2><p>朱汐宫全局外观，不影响战斗属性。</p>
       ${owned?`<button class="btn btn-sm" onclick="App.setFeiTheme(true)">启用</button> <button class="btn btn-sm" onclick="App.setFeiTheme(false)">恢复原设定</button>`:`<button class="btn btn-gold" ${save.money<31660000?'disabled':''} onclick="App.operateFei('theme')">购买主题 · ${formatMoney(31660000)}</button>`}</section>`;
   }
   function feiForgeCard(){

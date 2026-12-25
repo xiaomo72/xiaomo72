@@ -644,7 +644,9 @@ body[data-mode=menu] #hubReturn{display:inline-flex}
 @keyframes lowAmmoPulse{from{filter:brightness(1)}to{filter:brightness(1.18)}}
 #rushBtn{background:linear-gradient(135deg,#2a3a5c,#4b2546);border-color:#d89cff99;color:#ffecc8;white-space:nowrap;flex:1}
 #rushBtn:hover{border-color:#ffd76a;filter:brightness(1.12)}
-body[data-mode=menu] #go{width:auto;flex:1.35}
+body[data-mode=menu] #over .launch{display:flex;gap:7px}
+body[data-mode=menu] #over .launch #go{display:inline-flex;align-items:center;justify-content:center;width:auto;flex:1.3 1 0;grid-column:auto;padding:8px 10px;font-size:clamp(13px,3.6vw,15px)}
+body[data-mode=menu] #over .launch #rushBtn{display:inline-flex;align-items:center;justify-content:center;width:auto;flex:1 1 0;grid-column:auto;padding:8px 8px;font-size:clamp(12px,3.4vw,14px);white-space:nowrap}
 body:not([data-mode=menu]) #rushBtn{display:none!important}
 #shareBtn{background:linear-gradient(135deg,#194f57,#16384d);border-color:#7be8dd99;color:#dcfff9;white-space:nowrap}
 #shareBtn:hover{border-color:#ffd76a;filter:brightness(1.12)}

@@ -349,7 +349,10 @@
   <div id="raidView" class="hidden">
     <canvas id="gameCanvas"></canvas>
     <div id="mapLabels" aria-hidden="true" hidden></div>
-    <div id="mapEventHUD" hidden></div>
+    <div id="raid-notice-lane">
+      <div id="mapEventHUD" hidden></div>
+      <div id="raid-entry-toast" role="status"></div>
+    </div>
     <div id="raidReconnectStatus" role="status" hidden></div>
     <button type="button" id="mapActionBtn" hidden title="地图互动（G）" onclick="RaidEngine.mapAction()"></button>
 

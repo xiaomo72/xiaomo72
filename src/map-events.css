@@ -1,12 +1,18 @@
 #mapEventHUD,#mapActionBtn{z-index:7;position:absolute;border:1.5px solid #a7e1db;color:#edfffa;font-weight:800;background:#16364de8;box-shadow:0 2px 0 #152a4580}
-#mapEventHUD{top:141px;left:50%;transform:translateX(-50%);max-width:calc(100% - 28px);padding:5px 13px;border-radius:999px;white-space:nowrap;font-size:12px;pointer-events:none}
+#raid-notice-lane{position:absolute;z-index:7;inset:var(--raid-notice-top,190px) 0 auto;display:grid;justify-items:center;gap:5px;padding:0 14px;pointer-events:none}
+#mapEventHUD{position:static;max-width:100%;padding:5px 13px;border-radius:999px;font-size:12px;text-align:center;overflow-wrap:anywhere}
+#raid-entry-toast{max-width:min(100%,390px)}
+#raid-entry-toast:empty{display:none}
+#raid-entry-toast .toast{padding:4px 9px;font-size:11px;line-height:1.25;overflow-wrap:anywhere}
+#raid-entry-toast.tight{opacity:0}
+#raidView:has(#courtQuickSettings[open]) #raid-notice-lane,#raidView.hud-editing #raid-notice-lane{visibility:hidden}
 #mapEventHUD[data-warn="true"]{border-color:#ffd191;color:#ffe9b5;background:#633d3eeb}
 #mapActionBtn{left:max(12px,env(safe-area-inset-left));bottom:max(136px,17vh);border-radius:15px;padding:6px 12px;min-height:45px;max-width:218px;line-height:1.1;pointer-events:auto;touch-action:manipulation;font-size:13px;text-align:left}
 #mapActionBtn::before{content:"◈";margin-right:6px;color:#95ffe5}
 #mapActionBtn:focus-visible{outline:2px solid #fff2a7;outline-offset:2px}
 #mapEventHUD[hidden],#mapActionBtn[hidden]{display:none!important}
-@media(orientation:landscape) and (max-height:510px){#mapEventHUD{top:98px}#mapActionBtn{bottom:100px}}
-body.virtual-landscape #mapEventHUD{top:98px}
+@media(orientation:landscape) and (max-height:510px){#raid-notice-lane{top:var(--raid-notice-top,132px)}#mapActionBtn{bottom:100px}}
+body.virtual-landscape #raid-notice-lane{top:var(--raid-notice-top,132px)}
 body.virtual-landscape #mapActionBtn{bottom:100px}
 #mapLabels{position:absolute;inset:0;z-index:2;overflow:hidden;pointer-events:none;user-select:none}
 #mapLabels[hidden],#mapLabels .map-pos-label[hidden]{display:none!important}

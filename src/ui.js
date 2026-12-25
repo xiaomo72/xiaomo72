@@ -432,13 +432,66 @@ const App = (() => {
 
   function $(id) { return document.getElementById(id); }
 
-  function showToast(text, kind = 'info', duration = 2600) {
-    const wrap = $('toastWrap');
+  // Measure actual HUD rails, including wrapped buttons and the rotated mobile view.
+  // ResizeObserver runs after layout changes, not on every combat frame.
+  let raidNoticeObserver, raidNoticeFrame=0;
+  function measureRaidNoticeLane() {
+    const raid=$('raidView'), lane=$('raid-notice-lane'), top=raid?.querySelector('.hud-top');
+    if (!lane || !top || raid.classList.contains('hidden')) return;
+    const rotated=document.body.classList.contains('virtual-landscape');
+    const frame=raid.getBoundingClientRect();
+    const blockStart=r=>rotated?frame.right-r.right:r.top-frame.top;
+    const blockEnd=r=>rotated?frame.right-r.left:r.bottom-frame.top;
+    const visibleRect=el=>{
+      if (!el || !el.getClientRects().length || getComputedStyle(el).visibility==='hidden') return null;
+      return el.getBoundingClientRect();
+    };
+    let start=blockEnd(top.getBoundingClientRect());
+    for(const el of raid.querySelectorAll('#courtQuickPanel > button,#courtFocusHUD:not([hidden]),#echoPanel:not(.quiet),#courtExitHint:not(.hidden)')){
+      const r=visibleRect(el);
+      if(r)start=Math.max(start,blockEnd(r));
+    }
+    let end=rotated?frame.width:frame.height;
+    for(const el of raid.querySelectorAll('#hudBottom [data-hud-btn],#weaponHud')){
+      const r=visibleRect(el);
+      // Custom buttons placed in the top HUD are not part of the bottom controls.
+      if(r&&blockStart(r)>=start)end=Math.min(end,blockStart(r));
+    }
+    lane.style.setProperty('--raid-notice-top',Math.ceil(start+8)+'px');
+    const goal=$('mapEventHUD'), entry=$('raid-entry-toast');
+    const span=el=>{const r=el.getBoundingClientRect();return rotated?r.width:r.height;};
+    const entryToast=entry?.firstElementChild;
+    const gap=goal?.hidden?0:span(goal)+5;
+    if(entryToast)entry.classList.toggle('tight',start+8+gap+span(entryToast)>end-5);
+  }
+
+  function queueRaidNotices() {
+    if (!raidNoticeFrame) raidNoticeFrame=requestAnimationFrame(()=>{
+      raidNoticeFrame=0;
+      measureRaidNoticeLane();
+    });
+  }
+
+  function ensureRaidNotices() {
+    if (!raidNoticeObserver && typeof ResizeObserver!=='undefined') {
+      raidNoticeObserver=new ResizeObserver(queueRaidNotices);
+      for(const id of ['raidView','raid-notice-lane','mapEventHUD','raid-entry-toast','courtQuickPanel','hudBottom']){
+        const e=$(id);if(e)raidNoticeObserver.observe(e);
+      }
+      const top=$('raidView')?.querySelector('.hud-top');if(top)raidNoticeObserver.observe(top);
+    }
+    queueRaidNotices();
+  }
+
+  function showToast(text, kind = 'info', duration = 2600, location = '') {
+    const entry=location==='entry';
+    const wrap = $(entry?'raid-entry-toast':'toastWrap');
     if (!wrap) return;
     const el = document.createElement('div');
     el.className = 'toast ' + kind;
     el.textContent = text;
-    wrap.appendChild(el);
+    if(entry){wrap.classList.remove('tight');wrap.replaceChildren(el);ensureRaidNotices();}
+    else wrap.appendChild(el);
     setTimeout(() => {
       el.style.opacity = '0';
       el.style.transition = 'opacity 0.25s';
@@ -3392,6 +3445,7 @@ if(isCourtDive)Music.unlock?.();
     if ($('settingsDialog')?.open) $('settingsDialog').close();
     $('lobbyView').classList.add('hidden');
     $('raidView').classList.remove('hidden');
+    ensureRaidNotices();
 courtControls(isCourtDive);
 $('raidView').classList.toggle('courtComfort',isCourtDive);
 $('courtQuickSettings').open=false;
@@ -3895,6 +3949,7 @@ $('bagEquipment').innerHTML = `${typeof CourtAdornment!=='undefined'&&h.accessor
       }).join('');
     };
     $('toastWrap')?.replaceChildren();
+    $('raid-entry-toast')?.replaceChildren();
 
     if (hudEditing) closeHudCustomizer(false);
     bagModalOpen = false;

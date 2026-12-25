@@ -4629,12 +4629,14 @@ function challenge(){
  if(trial&&kingTrial&&trialBoss==='corn')return {spawn:1,speed:1.06,wait:1,harm:1.23,hp:0,boss:0,heal:0};
  if(trial)return {spawn:1,speed:1,wait:1,harm:1,hp:0,boss:0,heal:9};
  const hard=difficulty==='hard',i=w-1,hl=heatLevel();
+ const pExtra=pressure>=5?(pressure-4)*.04:0;
+ const hHarmExtra=hl>=8?(hl-7)*.022:0;
  return {
-  spawn:[1,.86,.78,.72][i]*(hard?.88:1),
-  speed:[1,1.06,1.11,1.15][i]*(hard?1.09:1)*(heatOn('hSpeed')?1.18:1),
-  wait:[1,.96,.89,.84][i]*(hard?.86:1)*Math.max(.62,1-pressure*.07),
-  harm:[1,1.05,1.10,1.15][i]*(hard?1.18:1)*(1+pressure*.072)*(1+hl*.068)*(bossRush?1.15:1),
-  hp:hard&&w>=2?1:0,boss:hard?22:9,heal:Math.max(2,Math.round((hard?5:8)*healMult()))
+  spawn:[1,.86,.78,.72][i]*(hard?.88:1)/(1+hl*.012),
+  speed:[1,1.06,1.11,1.15][i]*(hard?1.10:1)*(heatOn('hSpeed')?1.20:1),
+  wait:[1,.96,.89,.84][i]*(hard?.84:1)*Math.max(.58,1-pressure*.07)*Math.max(.76,1-hl*.011),
+  harm:[1,1.05,1.10,1.15][i]*(hard?1.22:1)*(1+pressure*.072+pExtra)*(1+hl*.068+hHarmExtra)*(bossRush?1.18:1),
+  hp:hard&&w>=2?1:0,boss:hard?24:9,heal:Math.max(2,Math.round((hard?5:8)*healMult()))
  }
 }
 function gearAvailable(id){return Number.isInteger(id)&&id>=0&&id<items.length&&(id>=4||id<=unlock)&&ammo[id]>0}
@@ -4870,7 +4872,7 @@ function dodge(){
  }
 }
 function shotFrom(m,a,speed=98,dmg=8,life=2.29){
- const spdMul=(1+(w-1)*.04+(difficulty==='hard'?.10:0)+Math.min(.28,pressure*.06))*(heatOn('hSpeed')?1.20:1);
+ const spdMul=(1+(w-1)*.04+(difficulty==='hard'?.10:0)+Math.min(.28,pressure*.06))*(heatOn('hSpeed')?1.22:1)*(heatLevel()>=8?1.08:1);
  const dMul=(m?.elite?1.2:1)*(m?.boss&&m.hp/m.max<=.48?1.12:1);
  shots.push({x:m.x,y:m.y,vx:Math.cos(a)*speed*spdMul,vy:Math.sin(a)*speed*spdMul,t:life,k:9,power:Math.round(dmg*dMul),col:'#f48c9e',seen:new Set(),origin:damageFrom(m,m.attack==='ring'?'环形弹幕':'弹幕')})
 }
@@ -6536,7 +6538,7 @@ function bossRecover(m,rest){
  return m.cohort?Math.max(.33,rest*(m.cohort>=3?(pressure>=5?.63:.78):.86)):rest
 }
 function packLife(info,pace,team){
- const hm=(difficulty==='hard'?1.08:1)*(heatOn('hBoss')?1.35:1),rm=bossRush?1.18:1;
+ const hm=(difficulty==='hard'?1.12:1)*(heatOn('hBoss')?1.40:1)*(1+heatLevel()*.022),rm=bossRush?1.20:1;
  if(!team)return Math.round(((info.hp||63)+pace.boss+Math.min(260,Math.round(pressure*32+pressure*pressure*5.5)))*hm*rm);
  // Offset the extra target count rather than multiplying the max-HP curve by two or three.
  return Math.round(((info.hp||63)+pace.boss+Math.min(115,Math.round(pressure*18+pressure*pressure*2.4)))*(team===2?.86:.71)*hm*rm)
@@ -7502,14 +7504,15 @@ function spawn(){
  }
  function enterSpawn({j,boss,bossKind,rad,x,y,cohort=0,cohortIndex=0,cross=null,sentinel=false}){
   if(boss&&AREA_D[bossKind]&&(areaScene!==AREA_D[bossKind]||!areaInside({x,y},rad)))return;
-  const info=bossInfo({bossKind}),pace=challenge();
-  const hpScale=boss?1:(1+pressure*.18+pressure*pressure*.02)*(difficulty==='hard'?1.15:1)*(1+heatLevel()*.085);
+  const info=bossInfo({bossKind}),pace=challenge(),hl=heatLevel();
+  const hHpExtra=hl>=8?(hl-7)*.024:0;
+  const hpScale=boss?1:(1+pressure*.18+pressure*pressure*.021)*(difficulty==='hard'?1.18:1)*(1+hl*.084+hHpExtra);
   let hp=boss?(pace.hp+packLife(info,pace,cohort)):Math.round((pace.hp+(NEW_MOBS[j]?.hp??[2,5,3,3][j])+(w>2&&j===1?1:0))*hpScale);
   let spd=((boss?(info.pace||33):(NEW_MOBS[j]?.speed??[47,31,43,33][j])+w*1.8)+Math.min(18,pressure*3.8))*pace.speed;
   let elite='',eshield=0,eshieldMax=0;
   if(!boss&&!trial&&!bossRush&&!trainingMode&&(w>=2||pressure>0||difficulty==='hard'||heatOn('hElite')||dailyRun?.rule==='allElite')){
    const baseE=dailyRun?.rule==='allElite'?.62:(w===1&&!pressure&&difficulty==='hard')?0.07:Math.min(.40,.12+(w-1)*.045+pressure*.05+(difficulty==='hard'?.06:0));
-   const eChance=heatOn('hElite')?Math.min(.68,Math.max(.18,baseE*1.9)):baseE;
+   const eChance=heatOn('hElite')?Math.min(.72,Math.max(.20,baseE*2.0)):baseE;
    if(rr()<eChance){
     elite=ELITE_KEYS[Math.floor(rr()*ELITE_KEYS.length)];
     const ef=ELITE_AFFIXES[elite];
@@ -7686,13 +7689,13 @@ function hurt(m,n,why,intent=''){if(m.hp<=0||m.zoneMob&&m.intro>0||!domainHit(m,
  if(m.zoneMob&&m.role>=2)n=guardFrontal(m,n,why);
  let isCrit=false;
  if(m.boss&&why==='gate'){if(m.bossKind==='crab'||!m.bossKind){openKingShell(m);addHitstop(.036);addShake(3.2,.18)}else if(m.bossKind==='corn')cornResetMove(m,.78,'caught');else if(m.bossKind===ROOT_WITCH){if(m.rootPlan){m.stage=3;m.time=m.rootPlan.down;}else m.cool=.65;}else reefRelease(m)}
- if(m.boss&&m.staggerT>0){n*=1.45;isCrit=true}
+ if(m.boss&&m.staggerT>0){n*=1.35;isCrit=true}
  else if(m.boss&&m.shell>0&&KING_SCORE_DAMAGE.has(why)){n*=1.35;isCrit=true}
  if(why==='skill'&&modCount('skillAmp')>0)n*=(1+.4*modCount('skillAmp'));
  if((why==='skill'||why==='ult')&&modCount('redSoul')>0)n*=1.6;
  if((why==='gate'||why==='canister')&&modCount('floodBoost')>0)n*=(1+.45*modCount('floodBoost'));
  if(m.boss&&modCount('pierce')>0&&['shot','shot2','melee','arc'].includes(why))n*=(1+.12*modCount('pierce'));
- if(['shot','shot2','melee','vial','arc','page'].includes(why)){const st=gearStars(kit);if(st>0)n*=(1+st*.10)}
+ if(['shot','shot2','melee','vial','arc','page'].includes(why)){const st=gearStars(kit);if(st>0)n*=(1+st*.08)}
  if(modCount('redBlood')>0)n*=1.65;
  if(modCount('furyEdge')>0&&p&&p.hp<=45)n*=(1+.25*modCount('furyEdge'));
  if(overdriveTier()>=3)n*=1.15;
@@ -7783,7 +7786,7 @@ function hurt(m,n,why,intent=''){if(m.hp<=0||m.zoneMob&&m.intro>0||!domainHit(m,
    note((byKills?'累计击破 '+kills+' 只':'×'+chain)+'　'+items[unlock]+' 已入武器架',2.5);ring(p.x,p.y,GOLD,26);
   }
  if(kills%(waveWeather==='fog'?3:4)===0||m.boss)drops.push({x:m.x,y:m.y,type:kills%13===0||m.boss?'hp':'cell',t:22});}
-function wounded(n,source='',origin=null){if(inv>0||mode!=='play'||p.hp<=0)return;Sound.cue('hurt');haptic(22);recordHitArc();const before=p.hp,mul=(kingTrial&&source===trialBoss||areaRun?.phase==='boss'&&areaRun.id===source)?(BOSS_TRIAL_TUNE[source]?.harm??1):1;let dmg=mul*Math.round(n*challenge().harm*(modCount('redBlood')>0?1.35:1));runStats.tookDmgSinceBoss=true;if(p.shield>0&&dmg>0){const hadShield=p.shield,absorb=Math.min(p.shield,dmg);p.shield-=absorb;dmg-=absorb;popNum(p.x,p.y-22,'🛡 -'+absorb,'#7ef2ff',false);ring(p.x,p.y,'#7ef2ff',22,.28);if(hadShield>0&&p.shield<=0&&hasSynergy('synImmortal')){ring(p.x,p.y,'#9efcff',72,.42);for(const s of shots)if(s.k===9&&dist(s,p)<=74)s.t=0;for(const m of foes)if(m.hp>0&&dist(m,p)<=74)pushEnemy(m,m.x-p.x,m.y-p.y,28);popNum(p.x,p.y-30,'✦ 盾破震退!','#9efcff',true)}}p.hp=trainingMode?Math.max(1,p.hp-dmg):Math.max(0,p.hp-dmg);markDamage(before,origin);inv=.85;p.hit=.26;hurtFlash=.36;addShake(dmg>0?4.2:2.0,.22);if(dmg>0)popNum(p.x,p.y-18,'-'+dmg,'#ff7a7a',dmg>=15);puff(p.x,p.y-16,ALARM,7);if(!p.hp){p.death=.7;cleanInput()}}
+function wounded(n,source='',origin=null){if(inv>0||mode!=='play'||p.hp<=0)return;Sound.cue('hurt');haptic(22);recordHitArc();const before=p.hp,mul=(kingTrial&&source===trialBoss||areaRun?.phase==='boss'&&areaRun.id===source)?(BOSS_TRIAL_TUNE[source]?.harm??1):1;let dmg=mul*Math.round(n*challenge().harm*(modCount('redBlood')>0?1.45:1));runStats.tookDmgSinceBoss=true;if(p.shield>0&&dmg>0){const hadShield=p.shield,absorb=Math.min(p.shield,dmg);p.shield-=absorb;dmg-=absorb;popNum(p.x,p.y-22,'🛡 -'+absorb,'#7ef2ff',false);ring(p.x,p.y,'#7ef2ff',22,.28);if(hadShield>0&&p.shield<=0&&hasSynergy('synImmortal')){ring(p.x,p.y,'#9efcff',72,.42);for(const s of shots)if(s.k===9&&dist(s,p)<=74)s.t=0;for(const m of foes)if(m.hp>0&&dist(m,p)<=74)pushEnemy(m,m.x-p.x,m.y-p.y,28);popNum(p.x,p.y-30,'✦ 盾破震退!','#9efcff',true)}}p.hp=trainingMode?Math.max(1,p.hp-dmg):Math.max(0,p.hp-dmg);markDamage(before,origin);inv=.85;p.hit=.26;hurtFlash=.36;addShake(dmg>0?4.2:2.0,.22);if(dmg>0)popNum(p.x,p.y-18,'-'+dmg,'#ff7a7a',dmg>=15);puff(p.x,p.y-16,ALARM,7);if(!p.hp){p.death=.7;cleanInput()}}
 function swap(){rotateGear()}
 function fire(){
  if(p.cd>0||p.hp<=0||ammo[kit]<=0)return false;
@@ -8894,7 +8897,7 @@ function updateDisplay(){
   line.dataset.broken=m.staggerT>0?'1':'0';
   s.style.width=100*m.hp/m.max+'%';s.style.filter=m.bossKind==='ray'?'hue-rotate(243deg)':m.bossKind==='eel'?'hue-rotate(113deg)':'';
   if(stEl){
-   const stPct=m.staggerT>0?bound(100*m.staggerT/3.2,0,100):bound(100*(m.stagger||0)/(m.staggerMax||bossStaggerMax(m)),0,100);
+   const stPct=m.staggerT>0?bound(100*m.staggerT/2.5,0,100):bound(100*(m.stagger||0)/(m.staggerMax||bossStaggerMax(m)),0,100);
    stEl.style.width=stPct+'%';
   }
   const noteText=m.staggerT>0?'破防':m.areaFury?.title||(m.bossKind==='corn'?(m.intro>0?'降落':m.attack==='caught'?'傻眼':m.hp/m.max<=.48?'红月':''):m.bossKind===ROOT_WITCH?(m.hp/m.max<=.48?'深栖':''):reef?(m.cdLabel|| (m.hp/m.max<=.48?'暴走':'')):(m.shell>0?'破甲':m.hp/m.max<=.48?'狂潮':''));
@@ -9269,7 +9272,7 @@ const HERO_MODS=[
 ];
 const ALL_MODS=MODS.concat(HERO_MODS);
 const RED_MODS=[
- {id:'redBlood',isRed:true,icon:'🩸',name:'血债狂戮',color:'#ff5a72',gain:'全武器与技能伤害 +65%',cost:'承受的所有伤害 +35%'},
+ {id:'redBlood',isRed:true,icon:'🩸',name:'血债狂戮',color:'#ff5a72',gain:'全武器与技能伤害 +65%',cost:'承受的所有伤害 +45%'},
  {id:'redOverclock',isRed:true,icon:'⚡',name:'禁忌超频',color:'#ff8e52',gain:'全武器攻速 +55%、移速 +20%',cost:'护盾上限永久归零（无法获得任何护盾）'},
  {id:'redReaper',isRed:true,icon:'💀',name:'死神收割',color:'#e06cff',gain:'基础暴击率 +40%、暴击伤升至 1.85×、暴击 +3% 超限',cost:'所有生命回复效果减半（-50%）'},
  {id:'redSoul',isRed:true,icon:'🔥',name:'焚魂过载',color:'#ff6e52',gain:'专技冷却 -35%、专技与超限伤害 +60%',cost:'每次施放专技立刻自损 6 HP'}
@@ -10968,7 +10971,7 @@ let shrine=null,hpPenalty=0,gearKills=[0,0,0,0,0,0,0],hitArc={ang:0,t:0,max:.55}
 let vibeEnabled=(()=>{try{return localStorage.getItem('undertow-vibe-v1')!=='0'}catch{return true}})();
 function haptic(pat){if(!vibeEnabled)return;try{navigator.vibrate?.(pat)}catch{}}
 function syncVibeUi(){const el=$('vibeBtn');if(!el)return;el.setAttribute('aria-pressed',String(vibeEnabled));setText(el,vibeEnabled?'震动：开':'震动：关')}
-function healMult(){return (heatOn('hBleed')?.6:1)*(modCount('redReaper')>0?.5:1)}
+function healMult(){return (heatOn('hBleed')?.48:1)*(modCount('redReaper')>0?.5:1)}
 
 /* Weapon Mastery Stars (12 / 26 / 45 kills -> ★ / ★★ / ★★★) */
 function gearStars(k){const n=gearKills[k]||0;return n>=45?3:n>=26?2:n>=12?1:0}
@@ -10982,7 +10985,7 @@ function recordGearKill(k){
    unlockExtraMerit('weaponMaster');
    if(p){ring(p.x,p.y,'#ffd76a',46,.52);popNum(p.x,p.y-34,'★ ★★★ 质变觉醒 · '+GEAR_MAX_TAG[k],'#ffe88c',true)}
    note('★ 武器质变觉醒：'+(k?items[k]:traits[hero])+' ★★★ — '+GEAR_MAX_DESC[k],3.0);
-  }else if(p){ring(p.x,p.y,'#ffd76a',34,.40);popNum(p.x,p.y-32,'★ '+(k?items[k]:traits[hero])+' '+'★'.repeat(after)+' (+'+after*10+'%伤)','#ffe88c',true)}
+  }else if(p){ring(p.x,p.y,'#ffd76a',34,.40);popNum(p.x,p.y-32,'★ '+(k?items[k]:traits[hero])+' '+'★'.repeat(after)+' (+'+after*8+'%伤)','#ffe88c',true)}
  }
 }
 
@@ -11003,7 +11006,7 @@ function updateBossMoveTag(team){
  const broken=team.find(b=>b.staggerT>0);
  if(broken){
   el.hidden=false;el.dataset.broken='1';
-  setText(el,'⚡ '+bossInfo(broken).short+' · 破防虚弱！全伤 +45%');
+  setText(el,'⚡ '+bossInfo(broken).short+' · 破防虚弱！全伤 +35%');
   return;
  }
  el.dataset.broken='0';
@@ -11017,11 +11020,11 @@ function updateBossMoveTag(team){
 /* ☠ Black-Tide Heat Protocol (0-10 Heat) */
 const HEAT_KEY='undertow-heat-pacts-v1',HEAT_BEST_KEY='undertow-heat-best-v1';
 const HEAT_DEFS=[
- {id:'hSpeed',name:'⚡ 狂躁洋流',desc:'敌人移速 +18%，所有敌方弹幕速度 +20%。'},
- {id:'hElite',name:'👑 精英浪潮',desc:'精英异变刷新率翻倍，第 1 潮即会出现精英怪。'},
- {id:'hBleed',name:'🩸 失血紧缩',desc:'过潮回复与急救浮标治疗量削减 40%。'},
+ {id:'hSpeed',name:'⚡ 狂躁洋流',desc:'敌人移速 +20%，所有敌方弹幕速度 +22%，热度越高进攻节奏越快。'},
+ {id:'hElite',name:'👑 精英浪潮',desc:'精英异变刷新率翻倍（最高 72%），第 1 潮即会出现精英怪。'},
+ {id:'hBleed',name:'🩸 失血紧缩',desc:'过潮回复与急救浮标治疗量削减 52%。'},
  {id:'hFlood',name:'🌊 高频泄洪',desc:'首轮即开启主闸自动泄洪，且触发频率大幅加快。'},
- {id:'hBoss',name:'🦀 霸体首领',desc:'首领最大生命 +35%，并提高高压抗性。'}
+ {id:'hBoss',name:'🦀 霸体首领',desc:'首领最大生命 +40% 且随总热度叠加，韧性抗性大幅提升。'}
 ];
 let heatPacts=readJsonKey(HEAT_KEY,{});
 let heatBest=Number(localStorage.getItem(HEAT_BEST_KEY)||0)||0;
@@ -11149,29 +11152,29 @@ const GEAR_MAX_DESC=[
  '投瓶爆裂后残留 3.4 秒酸蚀冰雾持续伤害！'
 ];
 function bossStaggerMax(m){
- const base=Math.max(48,Math.round((m.max||120)*.42));
+ const base=Math.max(58,Math.round((m.max||120)*.50));
  const cnt=m.staggerCount||0;
- return Math.round(base*Math.pow(1.25,cnt)*(heatOn('hBoss')?1.18:1));
+ return Math.round(base*Math.pow(1.30,cnt)*(heatOn('hBoss')?1.25:1)*(1+heatLevel()*.02));
 }
 function applyBossStagger(m,dmg,why,usedPdCrit=false){
  if(!m.boss||m.hp<=0||m.staggerT>0)return;
  if(!m.staggerMax)m.staggerMax=bossStaggerMax(m);
- const mul=(why==='gate'||why==='canister'||why==='ult')?2.6:(why==='melee'||why==='vial'||why==='skill'||why==='facility'||why==='charge')?1.65:1.0;
- const pdMul=usedPdCrit?1.75:1;
+ const mul=(why==='gate'||why==='canister'||why==='ult')?2.4:(why==='melee'||why==='vial'||why==='skill'||why==='facility'||why==='charge')?1.55:1.0;
+ const pdMul=usedPdCrit?1.65:1;
  m.stagger=(m.stagger||0)+dmg*mul*pdMul;
  m.staggerIdle=0;
  if(m.stagger>=m.staggerMax){
-  m.stagger=0;m.staggerT=3.2;m.staggerCount=(m.staggerCount||0)+1;
+  m.stagger=0;m.staggerT=2.5;m.staggerCount=(m.staggerCount||0)+1;
   m.staggerMax=bossStaggerMax(m);
-  m.stage=0;m.attack='';m.cool=Math.max(m.cool||0,1.25);
-  if(m.bossKind==='crab'||!m.bossKind)m.shell=Math.max(m.shell||0,3.2);
+  m.stage=0;m.attack='';m.cool=Math.max(m.cool||0,1.05);
+  if(m.bossKind==='crab'||!m.bossKind)m.shell=Math.max(m.shell||0,2.5);
   runStats.bossBreaks=(runStats.bossBreaks||0)+1;
   if(runStats.bossBreaks>=2)unlockExtraMerit('staggerMaster');
-  addHitstop(.052);addShake(4.6,.26);Sound.cue('shBreak');haptic([24,20,38]);
+  addHitstop(.048);addShake(4.4,.24);Sound.cue('shBreak');haptic([24,20,38]);
   ring(m.x,m.y,'#8ef8ff',66,.52);ring(m.x,m.y,'#ffd76a',44,.40);
   puff(m.x,m.y-14,'#ffe48c',18);
-  popNum(m.x,m.y-36,'⚡ 韧性破防! 全伤 +45%','#9efcff',true);
-  note('⚡ 首领韧性破防！3.2 秒内硬直并承受 +45% 易伤！',2.2);
+  popNum(m.x,m.y-36,'⚡ 韧性破防! 全伤 +35%','#9efcff',true);
+  note('⚡ 首领韧性破防！2.5 秒内硬直并承受 +35% 易伤！',2.2);
  }
 }
 function drawBossStaggerFx(m,x,y){

@@ -642,8 +642,9 @@ body[data-mode=menu] #hubReturn{display:inline-flex}
 @keyframes odPop{from{transform:scale(1.45)}to{transform:scale(1)}}
 #kit.lowAmmo{border-color:#ff7e75!important;box-shadow:0 0 10px #ff5a5255,inset 0 0 8px #ff5a5228;animation:lowAmmoPulse .9s ease-in-out infinite alternate}
 @keyframes lowAmmoPulse{from{filter:brightness(1)}to{filter:brightness(1.18)}}
-#rushBtn{background:linear-gradient(135deg,#2a3a5c,#4b2546);border-color:#d89cff99;color:#ffecc8;white-space:nowrap}
+#rushBtn{background:linear-gradient(135deg,#2a3a5c,#4b2546);border-color:#d89cff99;color:#ffecc8;white-space:nowrap;flex:1}
 #rushBtn:hover{border-color:#ffd76a;filter:brightness(1.12)}
+body[data-mode=menu] #go{width:auto;flex:1.35}
 body:not([data-mode=menu]) #rushBtn{display:none!important}
 #shareBtn{background:linear-gradient(135deg,#194f57,#16384d);border-color:#7be8dd99;color:#dcfff9;white-space:nowrap}
 #shareBtn:hover{border-color:#ffd76a;filter:brightness(1.12)}

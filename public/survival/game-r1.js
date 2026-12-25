@@ -8957,13 +8957,14 @@ function buildBossSplashUrl(kind){
  // Boss pixel artwork using native pixel cels scaled crisp 2.2x
  b.save();
  if(kind==='crab'){
-  const cel=kingValveCel(1,'ram',.5,1,1,false,false,false);
-  b.translate(W/2,H*.62);b.scale(2.5,2.5);
+  const cel=bossSprite({step:1,kind:1,beat:2,open:1,phase:1,left:false,dead:0,hurt:false,cut:false});
+  b.translate(W/2,H*.64);b.scale(2.4,2.4);
   b.drawImage(cel,-cel.width/2,-cel.height*.62);
  }else{
-  const ray=rayCel(.2,'wind',.4,true),eel=eelCel(.3,'fire',.5,true);
-  b.save();b.translate(W*.34,H*.56);b.scale(2.2,2.2);b.drawImage(ray,-ray.width/2,-ray.height*.55);b.restore();
-  b.save();b.translate(W*.68,H*.60);b.scale(2.2,2.2);b.drawImage(eel,-eel.width/2,-eel.height*.55);b.restore();
+  const ray=reefArt({bossKind:'ray',hp:40,max:100,anim:1,stage:1,time:.2,warn:.6,attack:'rails',artDir:0});
+  const eel=reefArt({bossKind:'eel',hp:40,max:100,anim:1,stage:1,time:.2,warn:.6,attack:'zig',artDir:4});
+  b.save();b.translate(W*.32,H*.58);b.scale(1.85,1.85);b.drawImage(ray,-ray.width/2,-ray.height*.55);b.restore();
+  b.save();b.translate(W*.69,H*.60);b.scale(1.85,1.85);b.drawImage(eel,-eel.width/2,-eel.height*.55);b.restore();
  }
  b.restore();
  // Dramatic rim sparkles & rain streaks

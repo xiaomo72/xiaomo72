@@ -2763,16 +2763,29 @@ const HolidayWardrobe2D=(()=>{
     document.documentElement.classList.toggle('fei-live',feiVisible());
     const notice=()=>{const d=$('feiBulletin');if(feiVisible()&&!d.open)d.showModal()};
     $('feiNews').onclick=notice;$('feiKeyArt').onclick=notice;
-    document.documentElement.classList.toggle('fei-active',enabled); if(enabled)document.documentElement.dataset.whaleTheme='feiyue';else if(document.documentElement.dataset.whaleTheme==='feiyue') delete document.documentElement.dataset.whaleTheme;
+    const root=document.documentElement;
+    root.classList.toggle('fei-active',enabled);
+    if(enabled){
+      root.dataset.whaleTheme='feiyue';
+      WinterWardrobe.setEnabled(false,false);
+    }else if(root.dataset.whaleTheme==='feiyue'){
+      delete root.dataset.whaleTheme;
+      WinterWardrobe.init();
+    }
   }
   function setFeiTheme(enabled){
     if(!feiVisible()||enabled&&save.feiStoreV1?.theme!==true)return;
     try{
       const user=Cloud.getSession().username;
-      if(enabled){if(WinterWardrobe.enabled)WinterWardrobe.toggle();localStorage.setItem('whale.feiyue.theme.v1:'+user,'1');}
+      if(enabled)localStorage.setItem('whale.feiyue.theme.v1:'+user,'1');
       else localStorage.removeItem('whale.feiyue.theme.v1:'+user);
     }catch{}
-    renderLobby();
+    reflectFeiTheme();
+    if(!$('lobbyView').classList.contains('hidden')&&!RaidEngine.isRunning()&&!RaidEngine.isSettling())renderLobby();
+  }
+  function toggleActionTheme(){
+    if(document.documentElement.dataset.whaleTheme==='feiyue')setFeiTheme(false);
+    else WinterWardrobe.toggle();
   }
   function feiThemeShop(){
     const owned=save.feiStoreV1?.theme===true;
@@ -5385,7 +5398,7 @@ fireBtn.addEventListener('touchcancel',up,{passive:false});
   }
 
   return {
-    operateFei,openFeiWardrobe,openFeiForge,setFeiTheme,enterFeiPalace,
+    operateFei,openFeiWardrobe,openFeiForge,setFeiTheme,toggleActionTheme,enterFeiPalace,
     init,refreshSeason(){const lobby=$('lobbyView');if(lobby&&!lobby.classList.contains('hidden')&&!RaidEngine.isRunning()&&!RaidEngine.isSettling())renderLobby();},toggleRaidView,retryLastRaid,leaveResult,redeemEclipseLamp,openEclipseMail,claimEclipse,openEclipse,closeEclipse,wearEclipse,
     setTab,
     toggleMoreNav,filterStashView,selectMap,

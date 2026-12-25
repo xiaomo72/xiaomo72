@@ -6123,7 +6123,7 @@ html.fei-active.moonsea :is(.fei-workshop,.shop-card,.hall-box,.fei-letter){back
         <a id="hubReturnLink" class="btn btn-sm" href="/hub/" hidden onclick="return App.canReturnToHub()"><span aria-hidden="true">‹</span> 返回鲸渊</a>
         <button id="cloudTopBtn" class="btn btn-sm" onclick="App.setTab('cloud')">☁️ 未登录</button>
       </div>
-      <button type="button" id="lobbyWinter" class="btn btn-sm xmas-switch" data-winter-toggle aria-label="切换圣诞主题" aria-pressed="true" onclick="WinterWardrobe.toggle()"><svg class="xmas-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1 3.6 6h2L2 11h4.7v3h2.6v-3H14l-3.6-5h2z"/></svg><span>主题：圣诞</span></button>
+      <button type="button" id="lobbyWinter" class="btn btn-sm xmas-switch" data-winter-toggle aria-label="切换圣诞主题" aria-pressed="true" onclick="App.toggleActionTheme()"><svg class="xmas-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1 3.6 6h2L2 11h4.7v3h2.6v-3H14l-3.6-5h2z"/></svg><span>主题：圣诞</span></button>
       <div class="lobby-tools" aria-label="大厅选项">
         <button type="button" class="btn btn-sm" id="seaToggle" onclick="SeaTheme.toggle()" aria-label="切换到夜间模式">
           <svg viewBox="0 0 24 24" aria-hidden="true" width="19" height="19" fill="#ffe697">
@@ -6426,7 +6426,7 @@ html.fei-active.moonsea :is(.fei-workshop,.shop-card,.hall-box,.fei-letter){back
         <details id="courtQuickSettings" hidden>
           <summary aria-label="局内设置">⚙ 设置</summary></details>
           <div class="mini-actions" id="courtQuickPanel">
-            <button type="button" id="raidWinter" class="btn btn-sm xmas-switch" data-winter-toggle aria-label="切换圣诞主题" aria-pressed="true" onclick="WinterWardrobe.toggle()"><svg class="xmas-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1 3.6 6h2L2 11h4.7v3h2.6v-3H14l-3.6-5h2z"/></svg><span>圣诞</span></button>
+            <button type="button" id="raidWinter" class="btn btn-sm xmas-switch" data-winter-toggle aria-label="切换圣诞主题" aria-pressed="true" onclick="App.toggleActionTheme()"><svg class="xmas-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1 3.6 6h2L2 11h4.7v3h2.6v-3H14l-3.6-5h2z"/></svg><span>圣诞</span></button>
           <button id="autoAimBtn" class="btn btn-sm" onclick="RaidEngine.toggleAutoAim()">🎯锁敌:开</button>
           <button id="landscapeRaidBtn" class="btn btn-sm btn-primary" onclick="App.toggleLandscape()">📱横屏</button>
           <button id="muteRaidBtn" class="btn btn-sm" onclick="App.toggleMute()">🔊</button>
@@ -6734,7 +6734,7 @@ html.fei-active.moonsea :is(.fei-workshop,.shop-card,.hall-box,.fei-letter){back
       </header>
       <div class="settings-body">
         <section class="settings-group" aria-labelledby="settingsDisplay">
-          <h3>海底主题</h3><div class="settings-controls"><button type="button" id="settingsWinter" class="btn btn-sm xmas-switch" data-winter-toggle aria-label="切换圣诞主题" aria-pressed="true" onclick="WinterWardrobe.toggle()"><svg class="xmas-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1 3.6 6h2L2 11h4.7v3h2.6v-3H14l-3.6-5h2z"/></svg><span>圣诞</span></button><small class="xmas-local-note">即时切换，只改外观。</small></div>
+          <h3>海底主题</h3><div class="settings-controls"><button type="button" id="settingsWinter" class="btn btn-sm xmas-switch" data-winter-toggle aria-label="切换圣诞主题" aria-pressed="true" onclick="App.toggleActionTheme()"><svg class="xmas-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1 3.6 6h2L2 11h4.7v3h2.6v-3H14l-3.6-5h2z"/></svg><span>圣诞</span></button><small class="xmas-local-note">即时切换，只改外观。</small></div>
           <div class="settings-controls sea-options" role="group" aria-label="海底主题">
             <button class="btn btn-sm" data-sea="day" onclick="SeaTheme.set(false)">☀ 正常模式</button>
             <button class="btn btn-sm" data-sea="night" onclick="SeaTheme.set(true)">☾ 夜间模式</button>
@@ -13719,19 +13719,23 @@ const WinterWardrobe=(()=>{
  root?.classList.toggle('snowtide',enabled);
  function reflect(){
   if(!root)return;
-  root.classList.toggle('snowtide',enabled);
+  const feiyue=root.dataset.whaleTheme==='feiyue';
+  root.classList.toggle('snowtide',enabled&&!feiyue);
   for(const b of document.querySelectorAll('[data-winter-toggle]')){
-   b.setAttribute('aria-pressed',String(enabled));
-   b.querySelector('span').textContent=enabled?'主题：圣诞':'主题：原版';
-   b.setAttribute('aria-label',enabled?'主题：圣诞，切换原版':'主题：原版，切换圣诞');
-   b.title=enabled?'切回原版主题':'启用深海雪铃主题';
+   b.setAttribute('aria-pressed',String(feiyue||enabled));
+   b.querySelector('span').textContent=feiyue?'主题：绯月':enabled?'主题：圣诞':'主题：原版';
+   b.setAttribute('aria-label',feiyue?'主题：绯月，切换原版':enabled?'主题：圣诞，切换原版':'主题：原版，切换圣诞');
+   b.title=feiyue||enabled?'切回原版主题':'启用深海雪铃主题';
   }
  }
- function toggle(){
-  enabled=!enabled;try{localStorage.setItem(themeKey,enabled?'winter':'base')}catch{}
+ function setEnabled(next,notify=true){
+  const changed=enabled!==Boolean(next);
+  enabled=Boolean(next);
+  if(changed){try{localStorage.setItem(themeKey,enabled?'winter':'base')}catch{}}
   reflect();
-  globalThis.dispatchEvent(new CustomEvent('season-change'));
+  if(changed&&notify)globalThis.dispatchEvent(new CustomEvent('season-change'));
  }
+ function toggle(){setEnabled(!enabled)}
  function init(){reflect()}
  const wrap=(s)=>enabled?{...s,...(defs.find(q=>q[0]===s.id)?.[3]||{})}:s;
  function fill(g,c,x,y,w,h){g.fillStyle=c;g.fillRect(x,y,w,h)}
@@ -13758,7 +13762,7 @@ const WinterWardrobe=(()=>{
   if(s.id==='claude_amber'){fill(g,'#d7ac76',-9,1,19,4);fill(g,trim,-8,0,17,2);fill(g,red,6,2,6,6);fill(g,gold,8,4,2,2);}
   g.restore();
  }
- return {defs,wrap,winterMap,accessory,init,toggle,get enabled(){return enabled}};
+ return {defs,wrap,winterMap,accessory,init,toggle,setEnabled,get enabled(){return enabled}};
 })();
 
 const FestiveCloth=(()=>{
@@ -30423,16 +30427,29 @@ const HolidayWardrobe2D=(()=>{
     document.documentElement.classList.toggle('fei-live',feiVisible());
     const notice=()=>{const d=$('feiBulletin');if(feiVisible()&&!d.open)d.showModal()};
     $('feiNews').onclick=notice;$('feiKeyArt').onclick=notice;
-    document.documentElement.classList.toggle('fei-active',enabled); if(enabled)document.documentElement.dataset.whaleTheme='feiyue';else if(document.documentElement.dataset.whaleTheme==='feiyue') delete document.documentElement.dataset.whaleTheme;
+    const root=document.documentElement;
+    root.classList.toggle('fei-active',enabled);
+    if(enabled){
+      root.dataset.whaleTheme='feiyue';
+      WinterWardrobe.setEnabled(false,false);
+    }else if(root.dataset.whaleTheme==='feiyue'){
+      delete root.dataset.whaleTheme;
+      WinterWardrobe.init();
+    }
   }
   function setFeiTheme(enabled){
     if(!feiVisible()||enabled&&save.feiStoreV1?.theme!==true)return;
     try{
       const user=Cloud.getSession().username;
-      if(enabled){if(WinterWardrobe.enabled)WinterWardrobe.toggle();localStorage.setItem('whale.feiyue.theme.v1:'+user,'1');}
+      if(enabled)localStorage.setItem('whale.feiyue.theme.v1:'+user,'1');
       else localStorage.removeItem('whale.feiyue.theme.v1:'+user);
     }catch{}
-    renderLobby();
+    reflectFeiTheme();
+    if(!$('lobbyView').classList.contains('hidden')&&!RaidEngine.isRunning()&&!RaidEngine.isSettling())renderLobby();
+  }
+  function toggleActionTheme(){
+    if(document.documentElement.dataset.whaleTheme==='feiyue')setFeiTheme(false);
+    else WinterWardrobe.toggle();
   }
   function feiThemeShop(){
     const owned=save.feiStoreV1?.theme===true;
@@ -33045,7 +33062,7 @@ fireBtn.addEventListener('touchcancel',up,{passive:false});
   }
 
   return {
-    operateFei,openFeiWardrobe,openFeiForge,setFeiTheme,enterFeiPalace,
+    operateFei,openFeiWardrobe,openFeiForge,setFeiTheme,toggleActionTheme,enterFeiPalace,
     init,refreshSeason(){const lobby=$('lobbyView');if(lobby&&!lobby.classList.contains('hidden')&&!RaidEngine.isRunning()&&!RaidEngine.isSettling())renderLobby();},toggleRaidView,retryLastRaid,leaveResult,redeemEclipseLamp,openEclipseMail,claimEclipse,openEclipse,closeEclipse,wearEclipse,
     setTab,
     toggleMoreNav,filterStashView,selectMap,

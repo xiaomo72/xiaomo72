@@ -13,19 +13,23 @@ const WinterWardrobe=(()=>{
  root?.classList.toggle('snowtide',enabled);
  function reflect(){
   if(!root)return;
-  root.classList.toggle('snowtide',enabled);
+  const feiyue=root.dataset.whaleTheme==='feiyue';
+  root.classList.toggle('snowtide',enabled&&!feiyue);
   for(const b of document.querySelectorAll('[data-winter-toggle]')){
-   b.setAttribute('aria-pressed',String(enabled));
-   b.querySelector('span').textContent=enabled?'主题：圣诞':'主题：原版';
-   b.setAttribute('aria-label',enabled?'主题：圣诞，切换原版':'主题：原版，切换圣诞');
-   b.title=enabled?'切回原版主题':'启用深海雪铃主题';
+   b.setAttribute('aria-pressed',String(feiyue||enabled));
+   b.querySelector('span').textContent=feiyue?'主题：绯月':enabled?'主题：圣诞':'主题：原版';
+   b.setAttribute('aria-label',feiyue?'主题：绯月，切换原版':enabled?'主题：圣诞，切换原版':'主题：原版，切换圣诞');
+   b.title=feiyue||enabled?'切回原版主题':'启用深海雪铃主题';
   }
  }
- function toggle(){
-  enabled=!enabled;try{localStorage.setItem(themeKey,enabled?'winter':'base')}catch{}
+ function setEnabled(next,notify=true){
+  const changed=enabled!==Boolean(next);
+  enabled=Boolean(next);
+  if(changed){try{localStorage.setItem(themeKey,enabled?'winter':'base')}catch{}}
   reflect();
-  globalThis.dispatchEvent(new CustomEvent('season-change'));
+  if(changed&&notify)globalThis.dispatchEvent(new CustomEvent('season-change'));
  }
+ function toggle(){setEnabled(!enabled)}
  function init(){reflect()}
  const wrap=(s)=>enabled?{...s,...(defs.find(q=>q[0]===s.id)?.[3]||{})}:s;
  function fill(g,c,x,y,w,h){g.fillStyle=c;g.fillRect(x,y,w,h)}
@@ -52,7 +56,7 @@ const WinterWardrobe=(()=>{
   if(s.id==='claude_amber'){fill(g,'#d7ac76',-9,1,19,4);fill(g,trim,-8,0,17,2);fill(g,red,6,2,6,6);fill(g,gold,8,4,2,2);}
   g.restore();
  }
- return {defs,wrap,winterMap,accessory,init,toggle,get enabled(){return enabled}};
+ return {defs,wrap,winterMap,accessory,init,toggle,setEnabled,get enabled(){return enabled}};
 })();
 
 const FestiveCloth=(()=>{

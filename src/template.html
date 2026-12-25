@@ -145,7 +145,7 @@
         <a id="hubReturnLink" class="btn btn-sm" href="/hub/" hidden onclick="return App.canReturnToHub()"><span aria-hidden="true">‹</span> 返回鲸渊</a>
         <button id="cloudTopBtn" class="btn btn-sm" onclick="App.setTab('cloud')">☁️ 未登录</button>
       </div>
-      <button type="button" id="lobbyWinter" class="btn btn-sm xmas-switch" data-winter-toggle aria-label="切换圣诞主题" aria-pressed="true" onclick="WinterWardrobe.toggle()"><svg class="xmas-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1 3.6 6h2L2 11h4.7v3h2.6v-3H14l-3.6-5h2z"/></svg><span>主题：圣诞</span></button>
+      <button type="button" id="lobbyWinter" class="btn btn-sm xmas-switch" data-winter-toggle aria-label="切换圣诞主题" aria-pressed="true" onclick="App.toggleActionTheme()"><svg class="xmas-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1 3.6 6h2L2 11h4.7v3h2.6v-3H14l-3.6-5h2z"/></svg><span>主题：圣诞</span></button>
       <div class="lobby-tools" aria-label="大厅选项">
         <button type="button" class="btn btn-sm" id="seaToggle" onclick="SeaTheme.toggle()" aria-label="切换到夜间模式">
           <svg viewBox="0 0 24 24" aria-hidden="true" width="19" height="19" fill="#ffe697">
@@ -413,7 +413,7 @@
         <details id="courtQuickSettings" hidden>
           <summary aria-label="局内设置">⚙ 设置</summary></details>
           <div class="mini-actions" id="courtQuickPanel">
-            <button type="button" id="raidWinter" class="btn btn-sm xmas-switch" data-winter-toggle aria-label="切换圣诞主题" aria-pressed="true" onclick="WinterWardrobe.toggle()"><svg class="xmas-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1 3.6 6h2L2 11h4.7v3h2.6v-3H14l-3.6-5h2z"/></svg><span>圣诞</span></button>
+            <button type="button" id="raidWinter" class="btn btn-sm xmas-switch" data-winter-toggle aria-label="切换圣诞主题" aria-pressed="true" onclick="App.toggleActionTheme()"><svg class="xmas-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1 3.6 6h2L2 11h4.7v3h2.6v-3H14l-3.6-5h2z"/></svg><span>圣诞</span></button>
           <button id="autoAimBtn" class="btn btn-sm" onclick="RaidEngine.toggleAutoAim()">🎯锁敌:开</button>
           <button id="landscapeRaidBtn" class="btn btn-sm btn-primary" onclick="App.toggleLandscape()">📱横屏</button>
           <button id="muteRaidBtn" class="btn btn-sm" onclick="App.toggleMute()">🔊</button>
@@ -721,7 +721,7 @@
       </header>
       <div class="settings-body">
         <section class="settings-group" aria-labelledby="settingsDisplay">
-          <h3>海底主题</h3><div class="settings-controls"><button type="button" id="settingsWinter" class="btn btn-sm xmas-switch" data-winter-toggle aria-label="切换圣诞主题" aria-pressed="true" onclick="WinterWardrobe.toggle()"><svg class="xmas-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1 3.6 6h2L2 11h4.7v3h2.6v-3H14l-3.6-5h2z"/></svg><span>圣诞</span></button><small class="xmas-local-note">即时切换，只改外观。</small></div>
+          <h3>海底主题</h3><div class="settings-controls"><button type="button" id="settingsWinter" class="btn btn-sm xmas-switch" data-winter-toggle aria-label="切换圣诞主题" aria-pressed="true" onclick="App.toggleActionTheme()"><svg class="xmas-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1 3.6 6h2L2 11h4.7v3h2.6v-3H14l-3.6-5h2z"/></svg><span>圣诞</span></button><small class="xmas-local-note">即时切换，只改外观。</small></div>
           <div class="settings-controls sea-options" role="group" aria-label="海底主题">
             <button class="btn btn-sm" data-sea="day" onclick="SeaTheme.set(false)">☀ 正常模式</button>
             <button class="btn btn-sm" data-sea="night" onclick="SeaTheme.set(true)">☾ 夜间模式</button>

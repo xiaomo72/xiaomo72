@@ -3388,7 +3388,7 @@ if(blocked){dmg-=blocked;spawnFloatText(p.x,p.y-53,'暮潮回响 · 抵挡 '+blo
     }
   }
 
-  function finishRaid(success, reason, source) {
+  function finishRaid(success, reason, source, outcome = success ? 'extracted' : 'failed') {
     if (state.ended) return;
     state.ended = true;
     callbacks.onRaidStop?.();
@@ -3417,6 +3417,7 @@ const lostItems=success?[]:[...state.bag,...state.safe.filter(special)];
       if (callbacks.onRaidEnd) {
         callbacks.onRaidEnd({
           success,
+          outcome,
           reason,
           mapDef: state.mapDef,
           diffDef: state.diffDef,
@@ -6378,7 +6379,7 @@ courtFireContact,
     },
     abortToLobby() {
       if (state && !state.ended) {
-        finishRaid(false, '主动撤退：已启动紧急鲸泡返回基地（保留安全箱物品）');
+        finishRaid(false, '主动撤退：已启动紧急鲸泡返回基地（保留安全箱物品）',undefined,'retreated');
       }
     },
   };

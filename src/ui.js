@@ -3951,13 +3951,14 @@ const court=res.mapDef?.id==='deep_tide';
     // 显示结算弹窗
     const isMillion = res.totalValue >= 1000000;
     const resultKit=retryPlan?retryProvision(retryPlan):null;
+    const voluntaryRetreat=res.outcome==='retreated';
     $('resultModalBody').innerHTML = `
       ${awards.length?`<div class="ocean-panel">🏆 新成就 · ${awards.map(g=>g.name).join('、')}</div>`:''}
-      <div class="result-header ${res.success ? 'win' : 'lose'}">
+      <div class="result-header ${res.success ? 'win' : voluntaryRetreat ? 'retreated' : 'lose'}">
         <div class="result-portrait" data-skin="${save.equipped.skinId}" data-mood="${mascotMood}">${Art.renderWhalePortraitSVG(save.equipped.skinId, mascotMood)}</div>
         <div style="flex:1;">
           <div id="resultTitle" class="result-title">
-            ${res.success ? '撤离成功' : '撤离失败'}
+            ${res.success ? '撤离成功' : voluntaryRetreat ? '已主动撤退' : '撤离失败'}
           </div>
           <div class="result-reason">${res.reason}</div>
           <div class="result-value">

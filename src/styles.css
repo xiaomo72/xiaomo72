@@ -985,6 +985,7 @@ body.compact-landscape #raidViewBtn { position:absolute; top:0; right:112px; }
 }
 .result-header.win { background: linear-gradient(120deg, #ecfdf5, #e0f2fe); }
 .result-header.lose { background: linear-gradient(120deg, #fff1f2, #f1f5f9); }
+.result-header.retreated { background: linear-gradient(120deg, #e8f4fa, #eef2ff); }
 .result-portrait { width: 92px; height: 92px; flex-shrink: 0; }
 .million-stamp {
   display: inline-block;
@@ -3892,11 +3893,13 @@ body.compact-landscape #lobbyView .trial-copy{flex-flow:row wrap;align-items:cen
 .result-lost-list .item-grid{margin-top:6px}
 .result-title{font-size:20px;font-weight:900;color:#047857}
 .result-header.lose .result-title{color:#be123c}
+.result-header.retreated .result-title{color:#245579}
 .result-reason{font-size:12.5px;color:#334155;margin-top:3px}
 .result-value{font-size:22px;font-weight:900;color:#b45309;margin-top:5px}
 .moonsea #resultModal .result-shell{background:#10233b;color:#e0edff;border-color:#587da1}
 .moonsea #resultModal .result-header{background:#223b55;border-color:#708aa4}
 .moonsea #resultModal .result-header .result-title{color:#8df1d9}
+.moonsea #resultModal .result-header.retreated .result-title{color:#b5e5ff}
 .moonsea #resultModal .result-header.lose .result-title,.moonsea .result-lost-list{color:#ffb8c4}
 .moonsea #resultModal .result-value{color:#ffdc9c}
 .moonsea #resultModal .result-reason{color:#d0e0f4}

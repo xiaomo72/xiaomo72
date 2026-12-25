@@ -4625,7 +4625,7 @@ function challenge(){
   spawn:[1,.86,.78,.72][i]*(hard?.88:1),
   speed:[1,1.06,1.11,1.15][i]*(hard?1.09:1)*(heatOn('hSpeed')?1.18:1),
   wait:[1,.96,.89,.84][i]*(hard?.86:1)*Math.max(.62,1-pressure*.07),
-  harm:[1,1.05,1.10,1.15][i]*(hard?1.18:1)*(1+pressure*.072)*(1+hl*.035)*(bossRush?1.15:1),
+  harm:[1,1.05,1.10,1.15][i]*(hard?1.18:1)*(1+pressure*.072)*(1+hl*.068)*(bossRush?1.15:1),
   hp:hard&&w>=2?1:0,boss:hard?22:9,heal:Math.max(2,Math.round((hard?5:8)*healMult()))
  }
 }
@@ -7468,7 +7468,7 @@ function spawn(){
  function enterSpawn({j,boss,bossKind,rad,x,y,cohort=0,cohortIndex=0,cross=null,sentinel=false}){
   if(boss&&AREA_D[bossKind]&&(areaScene!==AREA_D[bossKind]||!areaInside({x,y},rad)))return;
   const info=bossInfo({bossKind}),pace=challenge();
-  const hpScale=boss?1:(1+pressure*.18+pressure*pressure*.02)*(difficulty==='hard'?1.15:1)*(1+heatLevel()*.04);
+  const hpScale=boss?1:(1+pressure*.18+pressure*pressure*.02)*(difficulty==='hard'?1.15:1)*(1+heatLevel()*.085);
   let hp=boss?(pace.hp+packLife(info,pace,cohort)):Math.round((pace.hp+(NEW_MOBS[j]?.hp??[2,5,3,3][j])+(w>2&&j===1?1:0))*hpScale);
   let spd=((boss?(info.pace||33):(NEW_MOBS[j]?.speed??[47,31,43,33][j])+w*1.8)+Math.min(18,pressure*3.8))*pace.speed;
   let elite='',eshield=0,eshieldMax=0;
@@ -7745,7 +7745,7 @@ function hurt(m,n,why,intent=''){if(m.hp<=0||m.zoneMob&&m.intro>0||!domainHit(m,
    note((byKills?'累计击破 '+kills+' 只':'×'+chain)+'　'+items[unlock]+' 已入武器架',2.5);ring(p.x,p.y,GOLD,26);
   }
  if(kills%(waveWeather==='fog'?3:4)===0||m.boss)drops.push({x:m.x,y:m.y,type:kills%13===0||m.boss?'hp':'cell',t:22});}
-function wounded(n,source='',origin=null){if(inv>0||mode!=='play'||p.hp<=0)return;Sound.cue('hurt');haptic(22);recordHitArc();const before=p.hp,mul=(kingTrial&&source===trialBoss||areaRun?.phase==='boss'&&areaRun.id===source)?(BOSS_TRIAL_TUNE[source]?.harm??1):1;let dmg=mul*Math.round(n*challenge().harm*(modCount('redBlood')>0?1.25:1));runStats.tookDmgSinceBoss=true;if(p.shield>0&&dmg>0){const hadShield=p.shield,absorb=Math.min(p.shield,dmg);p.shield-=absorb;dmg-=absorb;popNum(p.x,p.y-22,'🛡 -'+absorb,'#7ef2ff',false);ring(p.x,p.y,'#7ef2ff',22,.28);if(hadShield>0&&p.shield<=0&&hasSynergy('synImmortal')){ring(p.x,p.y,'#9efcff',72,.42);for(const s of shots)if(s.k===9&&dist(s,p)<=74)s.t=0;for(const m of foes)if(m.hp>0&&dist(m,p)<=74)pushEnemy(m,m.x-p.x,m.y-p.y,28);popNum(p.x,p.y-30,'✦ 盾破震退!','#9efcff',true)}}p.hp=trainingMode?Math.max(1,p.hp-dmg):Math.max(0,p.hp-dmg);markDamage(before,origin);inv=.85;p.hit=.26;hurtFlash=.36;addShake(dmg>0?4.2:2.0,.22);if(dmg>0)popNum(p.x,p.y-18,'-'+dmg,'#ff7a7a',dmg>=15);puff(p.x,p.y-16,ALARM,7);if(!p.hp){p.death=.7;cleanInput()}}
+function wounded(n,source='',origin=null){if(inv>0||mode!=='play'||p.hp<=0)return;Sound.cue('hurt');haptic(22);recordHitArc();const before=p.hp,mul=(kingTrial&&source===trialBoss||areaRun?.phase==='boss'&&areaRun.id===source)?(BOSS_TRIAL_TUNE[source]?.harm??1):1;let dmg=mul*Math.round(n*challenge().harm*(modCount('redBlood')>0?1.35:1));runStats.tookDmgSinceBoss=true;if(p.shield>0&&dmg>0){const hadShield=p.shield,absorb=Math.min(p.shield,dmg);p.shield-=absorb;dmg-=absorb;popNum(p.x,p.y-22,'🛡 -'+absorb,'#7ef2ff',false);ring(p.x,p.y,'#7ef2ff',22,.28);if(hadShield>0&&p.shield<=0&&hasSynergy('synImmortal')){ring(p.x,p.y,'#9efcff',72,.42);for(const s of shots)if(s.k===9&&dist(s,p)<=74)s.t=0;for(const m of foes)if(m.hp>0&&dist(m,p)<=74)pushEnemy(m,m.x-p.x,m.y-p.y,28);popNum(p.x,p.y-30,'✦ 盾破震退!','#9efcff',true)}}p.hp=trainingMode?Math.max(1,p.hp-dmg):Math.max(0,p.hp-dmg);markDamage(before,origin);inv=.85;p.hit=.26;hurtFlash=.36;addShake(dmg>0?4.2:2.0,.22);if(dmg>0)popNum(p.x,p.y-18,'-'+dmg,'#ff7a7a',dmg>=15);puff(p.x,p.y-16,ALARM,7);if(!p.hp){p.death=.7;cleanInput()}}
 function swap(){rotateGear()}
 function fire(){
  if(p.cd>0||p.hp<=0||ammo[kit]<=0)return false;
@@ -9204,7 +9204,7 @@ const HERO_MODS=[
 ];
 const ALL_MODS=MODS.concat(HERO_MODS);
 const RED_MODS=[
- {id:'redBlood',isRed:true,icon:'🩸',name:'血债狂戮',color:'#ff5a72',gain:'全武器与技能伤害 +65%',cost:'承受的所有伤害 +25%'},
+ {id:'redBlood',isRed:true,icon:'🩸',name:'血债狂戮',color:'#ff5a72',gain:'全武器与技能伤害 +65%',cost:'承受的所有伤害 +35%'},
  {id:'redOverclock',isRed:true,icon:'⚡',name:'禁忌超频',color:'#ff8e52',gain:'全武器攻速 +55%、移速 +20%',cost:'护盾上限永久归零（无法获得任何护盾）'},
  {id:'redReaper',isRed:true,icon:'💀',name:'死神收割',color:'#e06cff',gain:'基础暴击率 +40%、暴击伤升至 1.85×、暴击 +3% 超限',cost:'所有生命回复效果减半（-50%）'},
  {id:'redSoul',isRed:true,icon:'🔥',name:'焚魂过载',color:'#ff6e52',gain:'专技冷却 -35%、专技与超限伤害 +60%',cost:'每次施放专技立刻自损 6 HP'}

@@ -5811,7 +5811,9 @@ body.compact-landscape #lobbyView .fei-home #mascotStage{width:104px;height:108p
 .fei-palace-entry strong{grid-area:1/1;align-self:end;padding:1rem;font-size:clamp(1.2rem,4vw,2.1rem);text-shadow:0 2px 8px #28172c}
 .fei-palace-shell{inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;background:#201a2a;padding:0;overflow:hidden;color:#fff4e1}
 .fei-palace-shell[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
-.fei-palace-shell button{justify-self:start;margin:.25rem .65rem}
+.fei-palace-controls{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;padding:.25rem .65rem}
+.fei-palace-controls button{margin:0;min-height:2.25rem}
+.fei-palace-controls button[hidden]{display:none}
 .fei-palace-shell iframe{width:100%;height:100%;border:0}
 
 /* Crimson ink / gold leaf: visual-only layers, separate from the installed outfit and combat logic. */
@@ -18397,6 +18399,11 @@ const Cloud = (() => {
           ? `云存档暂不可用（${res.status}），请稍后重试或联系管理员`
           : (msg || `请求失败 (${res.status})`));
         err.status = res.status;
+        if(path==='/api/feiyue/palace/begin'&&res.status===409&&data?.code==='PALACE_ACTIVE_RUN'&&palaceRunId(data.activeRun)){
+          err.code=data.code;err.activeRun=data.activeRun;
+        }
+        if(path==='/api/feiyue/store'&&res.status===409&&data?.code==='FEI_STORE_REJECTED')err.code=data.code;
+        if(path==='/api/feiyue/palace/finish'&&res.status===422&&data?.code==='PALACE_RUN_CLOSED')err.code=data.code;
         throw err;
       }
       return data;
@@ -18571,7 +18578,7 @@ const Cloud = (() => {
         lastError='';
         return res;
       }catch(err){
-        if(err.status===409)hold();
+        if(err.status===409&&!['PALACE_ACTIVE_RUN','FEI_STORE_REJECTED'].includes(err.code))hold();
         throw err;
       }
     });
@@ -18617,13 +18624,21 @@ const Cloud = (() => {
       if(typeof data.evidence!=='string'||!data.evidence||data.evidence.length>1800000)throw Error('缺少有效对局凭据。');
       if(!existing)localStorage.setItem(key,JSON.stringify(payload));
     }
-    const receipt=await accountAction('/api/feiyue/palace/finish',payload,r=>{
-      if(r.ok!==true||r.run!==payload.run)throw Error('结算回执不匹配。');
-      adopt?.(r);
-    });
+    let receipt;
+    try{
+      receipt=await accountAction('/api/feiyue/palace/finish',payload,r=>{
+        if(r.ok!==true||r.run!==payload.run)throw Error('结算回执不匹配。');
+        adopt?.(r);
+      });
+    }catch(err){
+      // Discard only a matching, terminally closed run. Network/replay errors remain retryable.
+      if(err.code==='PALACE_RUN_CLOSED'&&payload.success&&palaceOutboxKey()===key&&
+         localStorage.getItem(key)===JSON.stringify(payload))localStorage.removeItem(key);
+      throw err;
+    }
     if(receipt.ok!==true||receipt.run!==payload.run||payload.success&&!validSnapshot(receipt))
       throw Error('结算回执不完整，请重试。');
-    if(payload.success&&palaceOutboxKey()===key&&palacePending(key)?.run===payload.run)
+    if(payload.success&&palaceOutboxKey()===key&&localStorage.getItem(key)===JSON.stringify(payload))
       localStorage.removeItem(key);
     return receipt;
   }
@@ -30774,7 +30789,10 @@ const HolidayWardrobe2D=(()=>{
         await Cloud.palaceFinish(null,adopt());
         renderLobby();showToast('上一局奖励已核对。','good');
       }
-    }catch(e){return showToast(e.message||'上一局尚待结算。','warn');}
+    }catch(e){
+      if(e.code!=='PALACE_RUN_CLOSED'||!sameAccount()||Cloud.palacePending())return showToast(e.message||'上一局尚待结算。','warn');
+      showToast('上一局已退出或过期，未发放奖励。','warn');
+    }
     if(!sameAccount()||feiFrame)return;
     const isFei=save.equipped.heroId==='feiyue';
     if(isFei&&save.feiStoreV1?.hero!==true)return showToast('请先解锁绯月。','warn');
@@ -30786,8 +30804,27 @@ const HolidayWardrobe2D=(()=>{
     const dlg=document.createElement('dialog');dlg.className='fei-palace-shell';
     const frame=document.createElement('iframe');frame.title='沉都朱汐宫';frame.src='/feiyue/palace.html';
     const close=document.createElement('button');close.type='button';close.className='btn btn-sm';close.textContent='返回整备';
-    let beginId=null,active=null,busy=false;const accountValid=()=>dlg.open&&sameAccount();
+    const controls=document.createElement('div');controls.className='fei-palace-controls';
+    const recover=document.createElement('button');recover.type='button';recover.className='btn btn-sm btn-danger';
+    recover.textContent='放弃上局（无奖励）';recover.title='其他设备正在玩的上一局也会结束';recover.hidden=true;
+    controls.append(close,recover);
+    let beginId=null,active=null,blockedRun=null,busy=false;const accountValid=()=>dlg.open&&sameAccount();
     let raidMedicine=Object.create(null);
+    recover.onclick=async()=>{
+      if(!accountValid()||busy||active||!blockedRun)return;
+      if(Cloud.palacePending())return showToast('上一局有待结算的奖励，请返回后重新核对。','warn');
+      busy=true;recover.disabled=true;close.disabled=true;
+      try{
+        await Cloud.palaceFinish({run:blockedRun,success:false});
+        blockedRun=null;beginId=null;recover.hidden=true;
+        showToast('已放弃上一局，没有发放奖励。可重新出击。','info');
+      }catch(e){
+        if(e.status===404){
+          blockedRun=null;beginId=null;recover.hidden=true;
+          showToast('上一局已经结束，可重新出击。','info');
+        }else showToast(e.message||'未能结束上一局，请重试。','warn');
+      }finally{busy=false;recover.disabled=false;close.disabled=false;}
+    };
     const quit=async()=>{
       if(busy)return;
       if(active&&!Cloud.palacePending()){
@@ -30818,7 +30855,13 @@ const HolidayWardrobe2D=(()=>{
           if(!beginId){if(localSyncDirty){clearTimeout(cloudSyncTimer);await uploadLocalSave(true);}beginId=crypto.randomUUID();}
           if(!accountValid())return {ok:false};
           const t=await Cloud.palaceBegin(beginId,warningsOn());
+          blockedRun=null;recover.hidden=true;
           active=t.run;raidMedicine={...(t.config?.medicines||profile.gear?.medicines||{})};return t;
+        }catch(e){
+          if(e.code==='PALACE_ACTIVE_RUN'&&accountValid()){
+            blockedRun=e.activeRun;recover.hidden=false;
+          }
+          throw e;
         }finally{busy=false;}
       },
       abandonRaid:async(run)=>{
@@ -30836,7 +30879,7 @@ const HolidayWardrobe2D=(()=>{
         }finally{busy=false;}
       }
     });
-    feiFrame=dlg;dlg.append(close,frame);document.body.append(dlg);dlg.showModal();
+    feiFrame=dlg;dlg.append(controls,frame);document.body.append(dlg);dlg.showModal();
   }
 
   function renderMuseumTab() {

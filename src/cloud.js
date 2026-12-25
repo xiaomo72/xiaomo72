@@ -110,6 +110,11 @@ const Cloud = (() => {
           ? `云存档暂不可用（${res.status}），请稍后重试或联系管理员`
           : (msg || `请求失败 (${res.status})`));
         err.status = res.status;
+        if(path==='/api/feiyue/palace/begin'&&res.status===409&&data?.code==='PALACE_ACTIVE_RUN'&&palaceRunId(data.activeRun)){
+          err.code=data.code;err.activeRun=data.activeRun;
+        }
+        if(path==='/api/feiyue/store'&&res.status===409&&data?.code==='FEI_STORE_REJECTED')err.code=data.code;
+        if(path==='/api/feiyue/palace/finish'&&res.status===422&&data?.code==='PALACE_RUN_CLOSED')err.code=data.code;
         throw err;
       }
       return data;
@@ -284,7 +289,7 @@ const Cloud = (() => {
         lastError='';
         return res;
       }catch(err){
-        if(err.status===409)hold();
+        if(err.status===409&&!['PALACE_ACTIVE_RUN','FEI_STORE_REJECTED'].includes(err.code))hold();
         throw err;
       }
     });
@@ -330,13 +335,21 @@ const Cloud = (() => {
       if(typeof data.evidence!=='string'||!data.evidence||data.evidence.length>1800000)throw Error('缺少有效对局凭据。');
       if(!existing)localStorage.setItem(key,JSON.stringify(payload));
     }
-    const receipt=await accountAction('/api/feiyue/palace/finish',payload,r=>{
-      if(r.ok!==true||r.run!==payload.run)throw Error('结算回执不匹配。');
-      adopt?.(r);
-    });
+    let receipt;
+    try{
+      receipt=await accountAction('/api/feiyue/palace/finish',payload,r=>{
+        if(r.ok!==true||r.run!==payload.run)throw Error('结算回执不匹配。');
+        adopt?.(r);
+      });
+    }catch(err){
+      // Discard only a matching, terminally closed run. Network/replay errors remain retryable.
+      if(err.code==='PALACE_RUN_CLOSED'&&payload.success&&palaceOutboxKey()===key&&
+         localStorage.getItem(key)===JSON.stringify(payload))localStorage.removeItem(key);
+      throw err;
+    }
     if(receipt.ok!==true||receipt.run!==payload.run||payload.success&&!validSnapshot(receipt))
       throw Error('结算回执不完整，请重试。');
-    if(payload.success&&palaceOutboxKey()===key&&palacePending(key)?.run===payload.run)
+    if(payload.success&&palaceOutboxKey()===key&&localStorage.getItem(key)===JSON.stringify(payload))
       localStorage.removeItem(key);
     return receipt;
   }

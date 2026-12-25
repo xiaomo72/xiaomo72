@@ -1007,7 +1007,7 @@ async function feiStoreRequest(request,env){
   if(known)return known;
   if(row.updated_at!==body.expectedUpdatedAt)return jsonRes({ok:false,error:'云档已经更新，未扣款。请先同步。'},409);
   const tx=feiStoreTransition(base,kind,count,()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296);
-  if(tx.error)return jsonRes({ok:false,error:tx.error},409);
+  if(tx.error)return jsonRes({ok:false,error:tx.error,code:'FEI_STORE_REJECTED'},409);
   const {next,receipt}=tx;
   next.feiStoreV1.history=[...next.feiStoreV1.history,{id,kind,count,receipt}].slice(-FEI_RECEIPT_LIMIT);
   const saveJson=JSON.stringify(next),st=extractStats(next);
@@ -1088,9 +1088,16 @@ async function feiPalaceLifecycle(request,env,action){
       row.username,token,row.save_json,now).first();
   if(changed)return reply({run:changed.run_id,seed:changed.seed,config:context.config,expiresAt:changed.expires_at});
   const previous=await get();
-  if(previous?.start_id===key&&previous.status==='active'&&previous.expires_at>now)
-    return reply({run:previous.run_id,seed:previous.seed,config:JSON.parse(previous.replay_context).config,expiresAt:previous.expires_at,replayed:true});
-  return jsonRes({ok:false,error:'已有未结束的对局，或整备状态已更新。'},409);
+  if(previous?.status==='active'&&previous.expires_at>now){
+    const owner=await env.DB.prepare('SELECT username FROM players WHERE token=?').bind(token).first();
+    if(owner?.username!==row.username)return jsonRes({ok:false,error:'登录已失效。'},401);
+    if(guarded&&await frozen(env.DB,row.username))return blocked();
+    if(previous.start_id===key)
+      return reply({run:previous.run_id,seed:previous.seed,config:JSON.parse(previous.replay_context).config,expiresAt:previous.expires_at,replayed:true});
+    const response=jsonRes({ok:false,code:'PALACE_ACTIVE_RUN',activeRun:previous.run_id,error:'上一局尚未结束。确认不再继续后，可选择放弃上一局。'},409);
+    response.headers.set('Cache-Control','private, no-store');return response;
+  }
+  return jsonRes({ok:false,error:'整备状态已更新，请先同步。'},409);
 }
 
 // Palace rewards are separate from normal inventory and absent from client-authoritative saves.
@@ -1157,7 +1164,7 @@ async function feiPalaceFinish(request,env){
   if(!run||run.expires_at<Date.now()){
     const race=await readReceipt(),player=race?await readPlayer():null;
     if(race&&player?.username===first.username)return reply(player,JSON.parse(race.receipt_json),true);
-    return jsonRes({ok:false,error:'该对局已退出或过期。'},422);
+    return jsonRes({ok:false,error:'该对局已退出或过期。',code:'PALACE_RUN_CLOSED'},422);
   }
   if(!env.PALACE_VERIFIER?.fetch)return jsonRes({ok:false,error:'无法核验对局结果，奖励尚未发放。'},503);
   if(typeof body.evidence!=='string'||body.evidence.length<1||body.evidence.length>1800000)
@@ -1895,7 +1902,7 @@ export default {
       if(request.method==='GET'&&path==='/api/feiyue/status'){
         const available=env.FEIYUE_PALACE_ENABLED==='true'&&env.FEIYUE_STORE_ENABLED==='true'&&
           env.FEIYUE_RELEASE_ENABLED==='true'&&!!env.PALACE_VERIFIER?.fetch;
-        const r=jsonRes({ok:true,available});r.headers.set('Cache-Control','no-store');return r;
+        const r=jsonRes({ok:true,available});r.headers.set('Cache-Control','no-store');r.headers.set('X-Palace-Recovery','1');return r;
       }
       if(request.method==='POST'&&path==='/api/feiyue/store')return await feiStoreRequest(request,env);
       if(request.method==='POST'&&path==='/api/feiyue/palace/begin')return await feiPalaceLifecycle(request,env,'begin');

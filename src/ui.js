@@ -2854,7 +2854,10 @@ const HolidayWardrobe2D=(()=>{
         await Cloud.palaceFinish(null,adopt());
         renderLobby();showToast('上一局奖励已核对。','good');
       }
-    }catch(e){return showToast(e.message||'上一局尚待结算。','warn');}
+    }catch(e){
+      if(e.code!=='PALACE_RUN_CLOSED'||!sameAccount()||Cloud.palacePending())return showToast(e.message||'上一局尚待结算。','warn');
+      showToast('上一局已退出或过期，未发放奖励。','warn');
+    }
     if(!sameAccount()||feiFrame)return;
     const isFei=save.equipped.heroId==='feiyue';
     if(isFei&&save.feiStoreV1?.hero!==true)return showToast('请先解锁绯月。','warn');
@@ -2866,8 +2869,27 @@ const HolidayWardrobe2D=(()=>{
     const dlg=document.createElement('dialog');dlg.className='fei-palace-shell';
     const frame=document.createElement('iframe');frame.title='沉都朱汐宫';frame.src='/feiyue/palace.html';
     const close=document.createElement('button');close.type='button';close.className='btn btn-sm';close.textContent='返回整备';
-    let beginId=null,active=null,busy=false;const accountValid=()=>dlg.open&&sameAccount();
+    const controls=document.createElement('div');controls.className='fei-palace-controls';
+    const recover=document.createElement('button');recover.type='button';recover.className='btn btn-sm btn-danger';
+    recover.textContent='放弃上局（无奖励）';recover.title='其他设备正在玩的上一局也会结束';recover.hidden=true;
+    controls.append(close,recover);
+    let beginId=null,active=null,blockedRun=null,busy=false;const accountValid=()=>dlg.open&&sameAccount();
     let raidMedicine=Object.create(null);
+    recover.onclick=async()=>{
+      if(!accountValid()||busy||active||!blockedRun)return;
+      if(Cloud.palacePending())return showToast('上一局有待结算的奖励，请返回后重新核对。','warn');
+      busy=true;recover.disabled=true;close.disabled=true;
+      try{
+        await Cloud.palaceFinish({run:blockedRun,success:false});
+        blockedRun=null;beginId=null;recover.hidden=true;
+        showToast('已放弃上一局，没有发放奖励。可重新出击。','info');
+      }catch(e){
+        if(e.status===404){
+          blockedRun=null;beginId=null;recover.hidden=true;
+          showToast('上一局已经结束，可重新出击。','info');
+        }else showToast(e.message||'未能结束上一局，请重试。','warn');
+      }finally{busy=false;recover.disabled=false;close.disabled=false;}
+    };
     const quit=async()=>{
       if(busy)return;
       if(active&&!Cloud.palacePending()){
@@ -2898,7 +2920,13 @@ const HolidayWardrobe2D=(()=>{
           if(!beginId){if(localSyncDirty){clearTimeout(cloudSyncTimer);await uploadLocalSave(true);}beginId=crypto.randomUUID();}
           if(!accountValid())return {ok:false};
           const t=await Cloud.palaceBegin(beginId,warningsOn());
+          blockedRun=null;recover.hidden=true;
           active=t.run;raidMedicine={...(t.config?.medicines||profile.gear?.medicines||{})};return t;
+        }catch(e){
+          if(e.code==='PALACE_ACTIVE_RUN'&&accountValid()){
+            blockedRun=e.activeRun;recover.hidden=false;
+          }
+          throw e;
         }finally{busy=false;}
       },
       abandonRaid:async(run)=>{
@@ -2916,7 +2944,7 @@ const HolidayWardrobe2D=(()=>{
         }finally{busy=false;}
       }
     });
-    feiFrame=dlg;dlg.append(close,frame);document.body.append(dlg);dlg.showModal();
+    feiFrame=dlg;dlg.append(controls,frame);document.body.append(dlg);dlg.showModal();
   }
 
   function renderMuseumTab() {

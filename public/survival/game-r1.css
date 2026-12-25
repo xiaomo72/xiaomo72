@@ -734,3 +734,28 @@ body:not([data-mode=menu]) #forgeButton,body:not([data-mode=menu]) #dailyStrip{d
 @media(max-height:540px) and (orientation:landscape){
  .dailyStrip{margin-bottom:3px}.dailyStrip button{min-height:28px;padding:2px 6px;font-size:10.5px}
 }
+
+/* frostwhale-v6: Hero Ultimate Button, Synergy Codex Sheet & Mobile 3-Button Combat Pad */
+.ultBtn{position:relative;overflow:hidden;background:#262344;border-color:#7c6da8;color:#c9bfe6;white-space:nowrap}
+.ultBtn::after{content:"";height:3px;position:absolute;bottom:0;left:0;width:var(--ready,0%);background:linear-gradient(90deg,#c882ff,#ffd76a);pointer-events:none}
+.ultBtn.ultReady{background:linear-gradient(135deg,#662678,#b36a24)!important;border-color:#ffe48c!important;color:#fff7d6!important;box-shadow:0 0 14px #ffd76a88,inset 0 0 8px #ffe8a644;animation:ultPulse .85s ease-in-out infinite alternate}
+@keyframes ultPulse{from{transform:scale(1);filter:brightness(1)}to{transform:scale(1.04);filter:brightness(1.2)}}
+#codexFromMod,#codexFromForge{background:#24344c;border-color:#b89cff99;color:#ede2ff;font-size:12px;padding:5px 8px;white-space:nowrap}
+#codexSheet{z-index:13}
+.codexPanel{width:min(96%,610px)!important}
+.codexSec{margin:8px 0 6px}
+.codexSec h3{margin:0 0 5px;font-size:13px;color:#ffd78a;letter-spacing:.06em}
+.codexList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.codexCard{padding:7px 9px;border-radius:4px;background:#122735;border:1px solid #486f7d;text-align:left;display:grid;gap:3px}
+.codexCard.lit{border-color:#ffd76a;background:linear-gradient(135deg,#2d243b,#172d3d);box-shadow:inset 0 0 0 1px #ffd76a44}
+.codexCard strong{font-size:12.5px;color:#fff2d6;display:flex;justify-content:space-between;align-items:center;gap:4px}
+.codexCard .codexFormula{font:700 10.5px/1.3 system-ui;color:#9ef2ff}
+.codexCard small{font:500 11px/1.35 system-ui;color:#bdd5d8;letter-spacing:0}
+.codexUlt{padding:8px 10px;border-radius:4px;background:linear-gradient(135deg,#2a1e44,#162b3d);border:1px solid #d89cff88;text-align:left;display:grid;gap:3px}
+.codexUlt strong{font-size:13px;color:#ffe9a8}
+.codexUlt small{font:500 11.5px/1.4 system-ui;color:#d6e9ec}
+@media(max-width:560px){
+ .codexList{grid-template-columns:1fr}
+ #touch .combat-pad button{width:42px;min-width:40px;font-size:10.5px}
+}
+@media(prefers-reduced-motion:reduce){.ultBtn.ultReady{animation:none!important}}

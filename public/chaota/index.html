@@ -2315,20 +2315,20 @@ function pickAlly(i){
  render();return true;
 }
 function allyInfoModal(){
- if(!g||g.ally<0||g.ally>3)return;
+ if(!g||!Number.isInteger(g.ally)||g.ally<0||g.ally>3)return;
  const i=g.ally,a=HERO_ASSISTS[i],f=g.f;
  const rem=f?(3-(f.turn%3)):3;
  const cdTxt=f?(f.turn%3===0?'✨ 本回合初已发动援护！（下次：第 '+(f.turn+3)+' 回合）':'还差 '+rem+' 个回合触发（第 '+(f.turn+rem)+' 回合初）'):'每逢战斗第 3 / 6 / 9… 回合初自动发动';
  modal('🎭 同伴援护 · '+heroes[i][0],'<div class="allyCard"><img src="'+HEROFRAMES[i][0]+'" alt="'+heroes[i][0]+'"><div class="fill"><b>'+a.name+'</b><small style="color:'+a.color+'">'+a.quote+'</small><small>'+mark(a.desc)+'</small></div></div><p><small>'+cdTxt+'</small></p>');
 }
 function allyChipHtml(f){
- if(!g||g.daily||g.puzzle||g.ally<0||g.ally>3||g.ally===g.hero)return '';
+ if(!g||g.daily||g.puzzle||!Number.isInteger(g.ally)||g.ally<0||g.ally>3||g.ally===g.hero)return '';
  const rem=f.turn%3===0?0:(3-(f.turn%3));
  const lbl=rem===0?'✨ 已援护':rem===1?'下轮援护':('余 '+rem+' 轮');
  return '<button type="button" class="allyChip'+(rem<=1?' soon':'')+'" onclick="allyInfoModal()" title="同伴援护：'+heroes[g.ally][0]+' · '+HERO_ASSISTS[g.ally].name+'"><img src="'+HEROFRAMES[g.ally][0]+'" alt=""><span>'+heroes[g.ally][0]+'·'+lbl+'</span></button>';
 }
 function triggerAllyAssist(f){
- if(!g||g.daily||g.puzzle||g.ally<0||g.ally>3||g.ally===g.hero||!f||f.turn<=0||f.turn%3!==0)return false;
+ if(!g||g.daily||g.puzzle||!Number.isInteger(g.ally)||g.ally<0||g.ally>3||g.ally===g.hero||!f||f.turn<=0||f.turn%3!==0)return false;
  const i=g.ally,a=HERO_ASSISTS[i];
  let eff='';
  if(i===0){f.shield+=10;heal(3);eff='护盾 +10 · 回复 3 生命'}
@@ -4470,7 +4470,7 @@ function cyclePreviewCast(){
 }
 function openPreviewGod(gb=2){
  previewMode=true;home=false;sel=g?.hero||0;hard=5;pvCastIdx=0;
- g={hero:sel,hard:5,hp:120,max:120,floor:22,gold:100,pearl:10,rel:[0,5,19],deck:[160,161,104,136,139,120,117,128,68,161],mode:'battle',node:'godBoss',godBoss:gb,blessGod:gb===1?1:null,_previewBless:gb===1,route:[],history:[],bossOffer:[],wins:21,echoes:24,pot:[0,1],pity:0,removes:0,echoNeed:4,potChance:.35,seed:777,daily:false};
+ g={hero:sel,hard:5,hp:120,max:120,floor:22,gold:100,pearl:10,rel:[0,5,19],deck:[160,161,104,136,139,120,117,128,68,161],mode:'battle',node:'godBoss',godBoss:gb,blessGod:gb===1?1:null,_previewBless:gb===1,route:[],history:[],bossOffer:[],wins:21,echoes:24,pot:[0,1],pity:0,removes:0,echoNeed:4,potChance:.35,seed:777,daily:false,ally:-1};
  fight('godBoss');
  g.f.hp=Math.round(g.f.max*.56);g.f.angry=true;
  g.f.say=gb===1?GOD_INTRO[10].bless[1]:godIntroLine(g.f.m);

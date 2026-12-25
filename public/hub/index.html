@@ -836,6 +836,11 @@ h1[tabindex="-1"]:focus,h2[tabindex="-1"]:focus{outline:none}
 #action.fei-scene .fei-chibi-stage>svg.fei-r4-east{inset:auto 0 20% auto;width:32%;height:65%}
 #action.fei-scene .fei-r4-moon{position:absolute;left:50%;top:8%;width:clamp(62px,12%,125px);aspect-ratio:1;border-radius:50%;transform:translateX(-50%);background:radial-gradient(ellipse at 69% 61%,#f6a7a57b 0 13%,transparent 47%),radial-gradient(circle at 31% 31%,#ffc29b 12%,#ef9fa2 68%,#d17f99 100%);box-shadow:0 0 43px #f1a3a264}
 #action.fei-scene .fei-chibi-stage .fei-chibi{width:min(29%,215px);bottom:8%;max-height:83%}
+/* Center character fill light: raise midtones without washing the eyes or ivory cloth. */
+#action.fei-scene .fei-chibi img{
+ filter:brightness(1.1) drop-shadow(0 -1px 1px #ffd29e66) drop-shadow(0 3px 4px #170d224f);
+ filter:url(#fei-hub-warm-fill) drop-shadow(0 -1px 1px #ffd29e66) drop-shadow(0 3px 4px #170d224f)
+}
 #action.fei-scene .fei-chibi-stage .fei-ensemble-member{bottom:12%}
 #action.fei-scene .fei-chibi-stage .fei-ensemble-member:is(.dr,.am){bottom:15%}
 #action.fei-scene .fei-chibi-shadow{bottom:12%}
@@ -923,6 +928,13 @@ h1[tabindex="-1"]:focus,h2[tabindex="-1"]:focus{outline:none}
 <span class="fei-r4-moon"></span>
 <svg class="fei-r4-landscape" viewBox="0 0 1000 320" preserveAspectRatio="none" focusable="false" aria-hidden="true">
  <defs>
+  <filter id="fei-hub-warm-fill" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB">
+   <feComponentTransfer>
+    <feFuncR type="table" tableValues="0 .34 .63 .84 1"/>
+    <feFuncG type="table" tableValues="0 .30 .58 .81 1"/>
+    <feFuncB type="table" tableValues="0 .285 .56 .795 .995"/>
+   </feComponentTransfer>
+  </filter>
   <linearGradient id="fr4-mist" x2="0" y2="1"><stop stop-color="#74627d" stop-opacity=".19"/><stop offset="1" stop-color="#a68896" stop-opacity=".48"/></linearGradient>
   <linearGradient id="fr4-water" x2="0" y2="1"><stop stop-color="#52617c"/><stop offset="1" stop-color="#263048"/></linearGradient>
   <linearGradient id="fr4-quay" x2="0" y2="1"><stop stop-color="#4d4257"/><stop offset="1" stop-color="#171b32"/></linearGradient>

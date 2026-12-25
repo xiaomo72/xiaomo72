@@ -631,3 +631,51 @@ html.touch-fit #territoryGate{max-height:100%}
 #hubReturn{min-width:44px;min-height:40px;display:none;align-items:center;justify-content:center;padding:3px 6px;font-size:11px;color:#d7ede5;text-decoration:none;border:1px solid #52797e;border-radius:3px;white-space:nowrap}
 body[data-mode=menu] #hubReturn{display:inline-flex}
 #hubReturn:hover,#hubReturn:focus-visible{outline:2px solid #edc27c;outline-offset:2px}
+
+/* frostwhale-v2: Overdrive badge, Shield bar, Tactical Mods, Boss Rush, 14 Achievements, Share Card, Low-ammo pulse */
+.meter{position:relative;overflow:hidden}
+#sbar{position:absolute;inset:0 auto 0 0;display:block;width:0;background:linear-gradient(90deg,#6ce8ff,#b8ffff);box-shadow:0 0 6px #6ce8ffaa;pointer-events:none;transition:width .12s}
+.chainRow{display:inline-flex;align-items:center;gap:5px}
+#odRank{font:900 11px/1 monospace;font-style:normal;padding:2px 5px;border-radius:3px;letter-spacing:.06em;border:1px solid #ffd57a;background:#3c2a12;color:#ffe699;box-shadow:0 0 8px #ffc55755;animation:odPop .25s ease-out}
+#odRank[data-tier="2"]{background:linear-gradient(120deg,#693010,#9c4d14);border-color:#ffdf8c;color:#fff2bd;box-shadow:0 0 10px #ff9a3c88}
+#odRank[data-tier="3"]{background:linear-gradient(120deg,#5b166e,#a82368);border-color:#ffe48c;color:#fff6ff;box-shadow:0 0 14px #e866ffaa}
+@keyframes odPop{from{transform:scale(1.45)}to{transform:scale(1)}}
+#kit.lowAmmo{border-color:#ff7e75!important;box-shadow:0 0 10px #ff5a5255,inset 0 0 8px #ff5a5228;animation:lowAmmoPulse .9s ease-in-out infinite alternate}
+@keyframes lowAmmoPulse{from{filter:brightness(1)}to{filter:brightness(1.18)}}
+#rushBtn{background:linear-gradient(135deg,#2a3a5c,#4b2546);border-color:#d89cff99;color:#ffecc8;white-space:nowrap}
+#rushBtn:hover{border-color:#ffd76a;filter:brightness(1.12)}
+body:not([data-mode=menu]) #rushBtn{display:none!important}
+#shareBtn{background:linear-gradient(135deg,#194f57,#16384d);border-color:#7be8dd99;color:#dcfff9;white-space:nowrap}
+#shareBtn:hover{border-color:#ffd76a;filter:brightness(1.12)}
+.modStrip{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 8px;padding:6px 8px;border-radius:4px;background:#0e2230;border:1px solid #4e758266}
+.modPill{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:3px;font-size:11px;font-weight:750;background:#19394a;border:1px solid #75b8c266;color:#d6f5f2}
+.modPill em{font-style:normal;color:#ffd57a}
+.modPanel{width:min(96%,580px)!important}
+.modGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:10px 0 6px}
+.modChoice{display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:11px 10px;text-align:left;border:1px solid #679aa6;border-top:3px solid var(--mc,#93e2db);background:linear-gradient(160deg,#1a384a,#102330);border-radius:4px;box-shadow:0 4px 0 #091620;min-height:112px}
+.modChoice:hover{border-color:#ffd76a;background:linear-gradient(160deg,#24495e,#142c3b);transform:translateY(-2px)}
+.modChoice .modIcon{font-size:20px;line-height:1}
+.modChoice b{font-size:13.5px;color:#ffebc0;letter-spacing:.04em}
+.modChoice small{font:500 11.5px/1.45 system-ui;letter-spacing:0;color:#c9e1e2}
+.modChoice .modTag{margin-top:auto;font:800 10px/1.2 monospace;padding:2px 6px;border-radius:2px;background:#0e2431;border:1px solid var(--mc,#93e2db);color:var(--mc,#93e2db)}
+@media(max-width:560px){.modGrid{grid-template-columns:1fr;gap:7px}.modChoice{min-height:0;padding:9px 10px}}
+.extraMeritGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0 10px}
+.extraMeritCard{display:grid;gap:3px;padding:7px 9px;border-radius:4px;border:1px solid #486875;background:#122735;text-align:left}
+.extraMeritCard[data-saved="1"]{border-color:#ffd57a99;background:linear-gradient(135deg,#253642,#162734);box-shadow:inset 0 0 0 1px #ffd57a33}
+.extraMeritCard header{display:flex;justify-content:space-between;align-items:center;padding:0;gap:5px}
+.extraMeritCard strong{font-size:12.5px;color:#fff0d4}
+.extraMeritCard small{font:500 11px/1.4 system-ui;letter-spacing:0;color:#b8d2d4}
+.extraMeritCard .meritMark{font-size:10px;padding:1px 5px;border-radius:2px;background:#1e3746;color:#9cc2c8;white-space:nowrap}
+.extraMeritCard[data-saved="1"] .meritMark{background:#4f3a15;color:#ffe69b}
+@media(max-width:520px){.extraMeritGrid{grid-template-columns:1fr}}
+#achToast{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:12;padding:5px 12px;border-radius:4px;background:linear-gradient(120deg,#2b2412f2,#142e3ef2);border:1px solid #ffd57a;color:#ffefb8;font:800 12px/1.35 system-ui;box-shadow:0 4px 16px #000a,0 0 12px #ffd57a44;pointer-events:none;white-space:nowrap;animation:odPop .26s ease-out}
+.sharePanel{width:min(96%,440px)!important}
+.sharePreviewWrap{display:grid;place-items:center;margin:8px 0;background:#0a1822;border:1px solid #4c7380;border-radius:4px;padding:6px;max-height:56dvh;overflow:auto}
+#shareImg{display:block;max-width:100%;max-height:52dvh;height:auto;border-radius:3px;box-shadow:0 6px 20px #0009}
+#shareHint{text-align:center;font-size:11.5px;color:#aac7cb;margin:4px 0 8px}
+.shareActions{display:flex;gap:8px}.shareActions button{flex:1}
+@media(max-height:540px) and (orientation:landscape){
+ .modGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .modChoice{padding:6px 7px;min-height:0}.modChoice small{font-size:10.5px}
+}
+@media(prefers-reduced-motion:reduce){#odRank,#kit.lowAmmo,#achToast{animation:none!important}}

@@ -1642,7 +1642,7 @@ function domainHit(m,source,intent,n){
 function domainIntent(manual=true){
  const q=manual&&domainAt(p.x,p.y);return q?.id||''
 }
-function domainLiveCorn(){return areaRun?.id==='corn'&&areaRun?.phase==='boss'}
+function domainLiveCorn(){return areaRun?.id==='corn'&&areaRun?.phase==='boss'||!!(bossRush&&bossRush.stage===3&&mode==='play')}
 function domainActivate(s){
  if(s!==areaRun||s.phase!=='signal')return;
  mode='play';document.body.dataset.mode=mode;s.phase='boss';s.activationAt=t;s.specialAt=t+.81;
@@ -3089,12 +3089,23 @@ function tickCharge(dt){
  if(q.t>0)return;
  chargePad=null;
  Sound.cue('flaskPop');
+ addShake(3.8,.22);
+ const twin=modCount('chargeTwin'),rad=CHARGE_RADIUS+(twin?16:0);
  fx.push({type:'pressureBurst',x:q.x,y:q.y,t:.42,max:.42,surge:q.surge});
  puff(q.x,q.y-1,q.surge?'#a8f7ed':'#f9d597',12);
  for(const m of foes){
-  if(m.hp<=0||!domainEngaged(m)||dist(m,q)>CHARGE_RADIUS||!sight(q,m,2))continue;
-  hurt(m,m.boss?6:q.surge?7:5,'charge');
+  if(m.hp<=0||!domainEngaged(m)||dist(m,q)>rad||!sight(q,m,2))continue;
+  hurt(m,(m.boss?6:q.surge?7:5)*(1+twin*.35),'charge');
   if(m.hp>0&&q.surge){const a=currentAt(q.x,q.y);if(a)pushEnemy(m,a.fx,a.fy,19)}
+ }
+ for(const c of canisters)if(c.hp>0&&dist(c,q)<=rad+10)hitCanister(c,9);
+ if(twin>0){
+  setTimeout(()=>{
+   if(mode!=='play')return;
+   fx.push({type:'pressureBurst',x:q.x,y:q.y,t:.38,max:.38,surge:true});
+   addShake(2.8,.16);Sound.cue('flaskPop');
+   for(const m of foes){if(m.hp<=0||!domainEngaged(m)||dist(m,q)>rad+10)continue;hurt(m,m.boss?4:5,'charge')}
+  },260);
  }
 }
 function eastPickups(){
@@ -4519,7 +4530,7 @@ function attackWithGear(id,a){
  const g=ADD_GEAR[id],empowered=id===4&&p.dashCutUntil>=t;
  p.visualGear={k:id,a,at:t,serial:p.shotTick+1,released:false};
  if(empowered)p.dashCutUntil=0;
- p.cd=g.cd;p.shotA=a;p.arsenalStrike={id,a,age:0,done:false,serial:p.shotTick+1,empowered,byHand:activeAim(),intent:domainIntent(activeAim()),target:id===6?vialLanding(a):null};
+ p.cd=g.cd/fireRateMult();p.shotA=a;p.arsenalStrike={id,a,age:0,done:false,serial:p.shotTick+1,empowered,byHand:activeAim(),intent:domainIntent(activeAim()),target:id===6?vialLanding(a):null};
  p.recoil=.155;p.armV=Math.min(54,p.armV+(id===5?46:36));p.shotTick++
 }
 function updateGearCombat(dt){
@@ -4535,11 +4546,12 @@ function updateGearCombat(dt){
    }else{
     if(kingTrial&&trialBoss===CORN_STUDY||domainLiveCorn())cornMeleePods(p,a,id,swing.empowered);
     const list=meleeCandidates(p,a,id,swing.empowered,swing.intent);let interrupted=false;
+    for(const c of canisters)if(c.hp>0&&dist(c,p)<=g.reach+14&&Math.abs(aimGap(Math.atan2(c.y-p.y,c.x-p.x),a))<=g.arc+.25)hitCanister(c,2);
     for(const {m} of list){
      hurt(m,g.damage+(swing.empowered?1:0),'melee',swing.intent);
      if(m.hp<=0||!domainEngaged(m)||brRun)continue;
      if(swing.empowered)pushEnemy(m,m.x-p.x,m.y-p.y,25);
-     if(id===5&&forkIntercept(m,swing.byHand))interrupted=true;
+     if(id===5&&forkIntercept(m,swing.byHand)){interrupted=true;addHitstop(.038);addShake(2.4,.14)}
      puff(m.x,m.y-10,g.color,3)
     }
     if(swing.empowered)note('闪切 · 横扫击退',.62);
@@ -4648,7 +4660,16 @@ function dodge(){
  if(mode!=='play'||p.hp<=0||p.dodge>0)return;if(p.cast>.11){p.nextDodge=t+.44;return}
  let v=norm(Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'))+padM.x,Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp'))+padM.y);
  if(!v.x&&!v.y)v={...aim};
- Sound.cue('dash');if(kit===4)p.dashCutUntil=t+.96;p.dashDir=v;p.dash=.16;p.dodge=2.25;p.trace=[];p.traceClock=0;inv=Math.max(inv,.26);puff(p.x,p.y,projColor[hero],5)
+ const perfect=isNearDanger();
+ Sound.cue(perfect?'pdodge':'dash');if(kit===4)p.dashCutUntil=t+.96;p.dashDir=v;p.dash=.16;p.dodge=2.25*Math.pow(.78,modCount('dodgePro'));p.trace=[];p.traceClock=0;inv=Math.max(inv,perfect?.44:.26);puff(p.x,p.y,perfect?'#9efcff':projColor[hero],perfect?10:5);
+ if(perfect){
+  p.scd=Math.max(0,p.scd-1.5);p.pdCrit=3.5;score+=250;if(chain>0)chainTime=Math.max(chainTime,3.0);
+  runStats.perfectDodges++;
+  addHitstop(.044);addShake(2.2,.14);
+  ring(p.x,p.y,'#9efcff',34,.38);ring(p.x,p.y,GOLD,22,.28);
+  popNum(p.x,p.y-24,'⚡ 极限闪避!','#9efcff',true);
+  if(runStats.perfectDodges>=5)unlockExtraMerit('dodge5');
+ }
 }
 function shotFrom(m,a,speed=98,dmg=8,life=2.29){
  shots.push({x:m.x,y:m.y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,t:life,k:9,power:dmg,col:'#f48c9e',seen:new Set(),origin:damageFrom(m,m.attack==='ring'?'环形弹幕':'弹幕')})
@@ -4690,6 +4711,14 @@ function stepShot(s,dt){
   if(hostile&&(s.domain?!domainRect(x,y,0,domainBounds(s.domain)):!areaScene&&!domainFloor(x,y,1))){s.t=0;return}
   if(isBlock(x,y,1)){
    if(!scenerySpriteImpact(x,y,s)&&!areaScene)worksTagImpact(x,y,s);
+   if(!hostile&&!s.returnable&&(s.bounces||0)>0){
+    const bx=isBlock(x,s.y,1),by=isBlock(s.x,y,1);
+    if(bx)s.vx=-s.vx;
+    if(by||!bx)s.vy=-s.vy;
+    s.bounces--;s.seen.clear();
+    ring(s.x,s.y-8,'#a8f8ff',8,.18);puff(s.x,s.y-9,'#a8f8ff',3);
+    continue;
+   }
    if(s.returnable&&!s.back){s.t=.58;return}
    s.t=0;puff(s.x,s.y-9,'#acb0a5',2);return
   }
@@ -4698,6 +4727,7 @@ function stepShot(s,dt){
    if(dist(s,p)<8){s.t=0;wounded(s.power||9,s.cornCorn?'corn':'',s.origin)}
    continue
   }
+  for(const c of canisters)if(c.hp>0&&(x-c.x)**2+(y-c.y)**2<=144){hitCanister(c,1);s.t=0;return}
   if((kingTrial&&trialBoss===CORN_STUDY||domainLiveCorn())&&cornShotPods(s))return;
   for(const m of foes){
    if(m.hp<=0||!domainEngaged(m)&&m.domain.id!==s.intent||s.seen.has(m.id)||(x-m.x)**2+(y-m.y)**2>(m.r+4)**2)continue;
@@ -4713,8 +4743,9 @@ function stepShot(s,dt){
      ring(x,y,'#ffc177',29,.26);
      for(let f of foes)if(f!==m&&f.hp>0&&dist(f,m)<31&&sight(m,f,1))hurt(f,1,'page')
     }
-    if(s.returnable||s.id===0&&s.seen.size<3)continue
+    if(s.returnable||s.id===0&&s.seen.size<3+(s.extraPierce||0))continue
    }
+   if((s.extraPierce||0)>0){s.extraPierce--;continue}
    if(s.k!==2){s.t=0;return}
   }
  }
@@ -6571,7 +6602,7 @@ function telegraph(m){
 function rr(){rnd=(Math.imul(rnd,1664525)+1013904223)>>>0;return rnd/4294967296}
 function note(s,sec=1.6){$('note').textContent=s;showT=sec}
 function cleanInput(){if(p){p.nextSkill=p.nextDodge=0}pid=null;keys.clear();mouse=false;locked=false;mx=null;joyA=false;padA={x:0,y:0};padM={x:0,y:0};for(let id of ['move','aim']){$(id).firstElementChild.style.transform='';delete $(id).dataset.pointer}}
-function mplayer(){return {x:474,y:318,hp:100,speed:101,dash:0,dodge:0,trace:[],target:null,dir:0,face:0,yaw:0,dispDir:0,lastSide:1,steer:0,dirHold:1,pendingT:0,candidate:-1,turnSign:1,moveX:0,moveY:0,armK:0,armV:0,aimOn:false,mouseOn:false,walking:false,ease:0,gait:0,breath:0,cast:0,castA:0,shotA:0,shotTick:0,an:0,run:false,recoil:0,cd:0,scd:0,hit:0,death:0}}
+function mplayer(){return {x:474,y:318,hp:100,shield:0,pdCrit:0,speed:101,dash:0,dodge:0,trace:[],target:null,dir:0,face:0,yaw:0,dispDir:0,lastSide:1,steer:0,dirHold:1,pendingT:0,candidate:-1,turnSign:1,moveX:0,moveY:0,armK:0,armV:0,aimOn:false,mouseOn:false,walking:false,ease:0,gait:0,breath:0,cast:0,castA:0,shotA:0,shotTick:0,an:0,run:false,recoil:0,cd:0,scd:0,hit:0,death:0}}
 
 // Keep legacy ordinary clears in a separate archive; they never satisfy a high-pressure challenge.
 const MERIT_KEY='undertow-weapon-achievements-v2';
@@ -6672,7 +6703,7 @@ function meritClose(){
  $('meritSheet').hidden=true;$('over').hidden=false;$('meritButton').focus()
 }
 function meritJournal(){
- areaJournal();
+ areaJournal();renderExtraMerits();
  for(const id of MERIT_IDS){
   const done=$('meritState-'+id),option=$('meritPick-'+id),box=$('meritCard-'+id),old=$('meritLegacy-'+id),legacy=meritLegacy[id];
   box.dataset.saved=meritArchive[id]?'1':'0';setText($('meritMark-'+id),meritArchive[id]?'已解锁':'未解锁');setText(done,availableMeritMessage(id));
@@ -6687,8 +6718,9 @@ function meritJournal(){
  setText($('meritDisk'),meritPersistent?'本浏览器只保存已解锁的成就；离开或刷新不保留当次挑战。':'浏览器未允许保存，关页后不会保留本次新成就。')
 }
 function syncMerits(){
- const count=MERIT_IDS.filter(x=>meritArchive[x]).length+Object.keys(areaArchive).length,q=meritRun?.status,focus=meritRun?.focus;
- setText($('meritButton'),'成就 '+count+'/4');
+ const extraDone=EXTRA_MERITS.filter(m=>extraMeritArchive[m.id]).length;
+ const count=MERIT_IDS.filter(x=>meritArchive[x]).length+Object.keys(areaArchive).length+extraDone,q=meritRun?.status,focus=meritRun?.focus;
+ setText($('meritButton'),'成就 '+count+'/'+(4+EXTRA_MERITS.length));
  const active=mode==='play'&&q&&!trial,alive=active?MERIT_IDS.filter(id=>!q[id].no&&!q[id].won):[];
  const hud=$('meritLive'),lost=!!(focus&&q?.[focus].no);
  hud.hidden=!active||(!alive.length&&!lost);
@@ -6807,9 +6839,10 @@ function enterPressure(at,retry=false){
  // Restore exactly the position at the start of this lap, never the dead run's loot and score.
  const from=pressure,qualified=at===pressureCheckpoint&&(retry?mode==='lost'&&at.lap===from:mode==='won'&&at.lap===from+1);
  worksMemory.clear();pressure=at.lap;meritEnterLap(at,from,qualified);configureDeck(pressure);resetEastGear();beginLedger();
+ runMods=at.mods?{...at.mods}:{};bossRush=null;
  p=mplayer();p.hp=at.hp;p.x=474;p.y=318;score=at.score;kills=at.kills;maxChain=at.maxChain;gateKills=at.gateKills;
  unlock=at.unlock;kit=at.kit;ammo=at.ammo.slice();
- p.feet=null;vials=[];vialPools=[];inkBeds=[];foes=[];gateArrivals=[];spineBeds=[];shots=[];particles=[];drops=[];fx=[];decoy=mark=null;chain=chainTime=0;
+ p.feet=null;vials=[];vialPools=[];inkBeds=[];foes=[];gateArrivals=[];spineBeds=[];shots=[];particles=[];drops=[];fx=[];popNums=[];canisters=[];decoy=mark=null;chain=chainTime=0;prevOverdriveTier=0;
  inv=1.44;gstate=gtime=0;pending=navT=0;w=1;surgeIn=10;t=0;
  aim={x:1,y:0};cleanInput();mode='play';document.body.dataset.mode=mode;
  $('over').hidden=true;$('nextRun').hidden=true;size();beginWave();domainSpawnAll();
@@ -6820,11 +6853,13 @@ function syncMoveAimLayout(){
 }
 
 
-function clearPlay(trialLayout=false){if(areaScene){areaScene=null;flows.clear();flow=null;navT=0;}domainClear();worksMemory.clear();pressureCheckpoint=null;meritReset();beginLedger();resetEastGear();trial=false;kingTrial=false;gearTrial=false;vialPools=[];inkBeds=[];trialIndex=0;seenMutants.clear();if(pressure)configureDeck(0);pressure=0;setPatrolArchitecture(!trialLayout);vials=[];foes=[];gateArrivals=[];spineBeds=[];shots=[];particles=[];fx=[];drops=[];decoy=null;mark=null;p=mplayer();inv=1.1;t=0;w=1;sp=0;kills=0;chain=0;chainTime=0;maxChain=0;score=0;unlock=kit=0;ammo=[Infinity,0,0,0,Infinity,Infinity,5];gstate=gtime=gateKills=0;waitEnd=pending=0;rnd=7407;na=0;flow=null;aim={x:1,y:0};cleanInput();navT=0;camera.x=bound(p.x-viewW/2,0,Math.max(0,MW-viewW));camera.y=bound(p.y-viewH/2,0,Math.max(0,worldHeight()-viewH))}
-function menu(){$('controlSheet').hidden=true;$('armory').hidden=true;applyDifficulty();$('nextRun').hidden=true;clearPlay();mode='menu';document.body.dataset.mode=mode;$('ttl').textContent='霜鲸港 · 失压泵站';$('label').textContent='07　／　出勤编队';$('sub').textContent='选一位队员，再选难度。';$('guidePermit').hidden=!domainUnlocked;$('go').textContent='进入泵站 →';$('over').hidden=false;$('back').hidden=true;$('roster').hidden=false;$('spec').hidden=false;pick(hero);note('霜鲸港 · 失压泵站',0);$('note').hidden=true}
+function clearPlay(trialLayout=false){if(areaScene){areaScene=null;flows.clear();flow=null;navT=0;}domainClear();worksMemory.clear();pressureCheckpoint=null;meritReset();beginLedger();resetEastGear();trial=false;kingTrial=false;gearTrial=false;bossRush=null;runMods={};runStats=freshRunStats();canisters=[];popNums=[];shakeT=shakeMag=hitstopT=hurtFlash=0;prevOverdriveTier=0;vialPools=[];inkBeds=[];trialIndex=0;seenMutants.clear();if(pressure)configureDeck(0);pressure=0;setPatrolArchitecture(!trialLayout);vials=[];foes=[];gateArrivals=[];spineBeds=[];shots=[];particles=[];fx=[];drops=[];decoy=null;mark=null;p=mplayer();inv=1.1;t=0;w=1;sp=0;kills=0;chain=0;chainTime=0;maxChain=0;score=0;unlock=kit=0;ammo=[Infinity,0,0,0,Infinity,Infinity,5];gstate=gtime=gateKills=0;waitEnd=pending=0;rnd=7407;na=0;flow=null;aim={x:1,y:0};cleanInput();navT=0;camera.x=bound(p.x-viewW/2,0,Math.max(0,MW-viewW));camera.y=bound(p.y-viewH/2,0,Math.max(0,worldHeight()-viewH))}
+function menu(){$('controlSheet').hidden=true;$('armory').hidden=true;$('modSheet').hidden=true;$('shareSheet').hidden=true;applyDifficulty();$('nextRun').hidden=true;$('shareBtn').hidden=true;$('activeModsBar').hidden=true;clearPlay();mode='menu';document.body.dataset.mode=mode;$('ttl').textContent='霜鲸港 · 失压泵站';$('label').textContent='07　／　出勤编队';$('sub').textContent='选一位队员，再选难度。';$('guidePermit').hidden=!domainUnlocked;$('go').textContent='进入泵站 →';$('over').hidden=false;$('back').hidden=true;$('roster').hidden=false;$('spec').hidden=false;pick(hero);refreshRushRecord();note('霜鲸港 · 失压泵站',0);$('note').hidden=true}
 function pick(i){hero=i;Sound.cue('pick');[...$('roster').children].forEach((e,j)=>e.setAttribute('aria-pressed',j===i));$('spec').innerHTML='<strong>'+traits[i]+'</strong><span>'+heroes[i][1]+'</span>'+heroes[i][2];refreshRecord();rosterTime=-1;portraits()}
 function begin(){clearPlay();mode='play';document.body.dataset.mode=mode;$('over').hidden=true;$('nextRun').hidden=true;size();meritStart();beginWave();domainSpawnAll();}
 const brDefs={
+ crab:{name:'裂壳蟹王',call:'SLUICE GATE  //  01',tag:'主闸重甲巨兽　／　破浪',art:''},
+ reef:{name:'暗礁双煞',call:'OUTER REEF  //  02',tag:'回声电鳗 × 裂潮骨鳗　／　齐现',art:''},
  root:{name:'藤根主母',call:'SUNKEN HALL  //  05',tag:'沉厅水位异常　／　破水',art:'./media/root-entrance-r1.webp'},
  corn:{name:'糯玉米',call:'PORT AIRSPACE  //  04',tag:'港口上空异动　／　伞降',art:'./media/corn-entrance-r1.webp'}
 };
@@ -6834,11 +6869,12 @@ function beginBossArcadeIntro(kind,finish=null){
  if(!brDefs[kind]||typeof finish!=='function')return;
  if(brRun||mode!=='play')return;
  const d=brDefs[kind],layer=$('brIntro'),art=$('brArt');
+ if(!d.art&&(kind==='crab'||kind==='reef'))d.art=buildBossSplashUrl(kind);
  cleanInput();$('over').hidden=true;mode='bossIntro';document.body.dataset.mode=mode;
  layer.dataset.kind=kind;layer.classList.remove('br-out');$('brName').textContent=d.name;$('brTag').textContent=d.tag;$('brCall').textContent=d.call;
  art.alt=d.name+'登场';art.src=d.art;$('brLoad').style.transform='scaleX(0)';
  const run={kind,ms:0,last:null,frame:0,finish};brRun=run;layer.hidden=false;$('brSkip').focus({preventScroll:true});
- Sound.cue(kind==='root'?'brRoot':'brCorn');
+ Sound.cue(kind==='root'?'brRoot':kind==='corn'?'brCorn':kind==='crab'?'brCrab':'brReef');
  function tick(now){if(brRun!==run)return;
   if(!document.hidden&&run.last!==null&&(art.complete||run.ms>0))run.ms+=Math.max(0,Math.min(100,now-run.last));
   run.last=document.hidden?null:now;const k=Math.min(1,run.ms/2870);$('brLoad').style.transform='scaleX('+k.toFixed(3)+')';
@@ -6878,7 +6914,7 @@ function revealNewFoe(){
   seenMutants.add(m.k);m.reveal=3.05;note('新异变 · '+NEW_MOBS[m.k].name,2.1)
  }
 }
-function beginWave(){meritEnterWave();if(w!==3&&crane?.state==='defend')failCrane('已换潮，吊机守备结束');resetCrosswatch();cohortTurn=null;cohortGap=0;cohortCount=0;spineBeds=[];inkBeds=[];remaining=[0,12,18,25,33][w]+Math.min(14,pressure*4);sp=0;spawnCD=.65;pending=0;for(let j=0;j<(w===1?4:3+w);j++)spawn();note(w===3&&!pressure?'第 3 潮 · 电离层 · 东船坞吊机可选':w===1&&!pressure?'第 1 潮 · 玩家走桥，怪物能游过深水 · 黄边桥不吃泄洪':(pressure?'高压 '+pressure+' · ':'第 ')+w+' 潮　／　'+['','失压警报','甲壳回流','电离层','全闸失守'][w],2.45)}
+function beginWave(){meritEnterWave();if(w!==3&&crane?.state==='defend')failCrane('已换潮，吊机守备结束');resetCrosswatch();cohortTurn=null;cohortGap=0;cohortCount=0;spineBeds=[];inkBeds=[];remaining=[0,12,18,25,33][w]+Math.min(14,pressure*4);sp=0;spawnCD=.65;pending=0;runStats.tookDmgSinceBoss=false;applyWaveShield();spawnCanisters();for(let j=0;j<(w===1?4:3+w);j++)spawn();note(w===3&&!pressure?'第 3 潮 · 电离层 · 东船坞吊机可选':w===1&&!pressure?'第 1 潮 · 玩家走桥，怪物能游过深水 · 黄边桥不吃泄洪':(pressure?'高压 '+pressure+' · ':'第 ')+w+' 潮　／　'+['','失压警报','甲壳回流','电离层','全闸失守'][w],2.45)}
 function isBlock(x,y,r=5){if(areaScene)return areaBlock(x,y,r);if(x<X0+r||y<Y0+r||x>X1-r||y>Y1-r||!domainFloor(x,y,r))return true;
  const walls=y>630?domainSolids:blocks;
  return walls.some(([a,c,l,h])=>x+r>a&&x-r<a+l&&y+r>c&&y-r<c+h)}
@@ -7399,33 +7435,58 @@ function ring(x,y,col,r,ttl=.36,type='ring'){fx.push({x,y,col,r,t:ttl,max:ttl,ty
 function hurt(m,n,why,intent=''){if(m.hp<=0||m.zoneMob&&m.intro>0||!domainHit(m,why,intent,n))return;if(m.rootAnchor){rootCutAnchor(m,n);return;}if(m.bossKind===ROOT_WITCH)n=rootGrappleSkinDamage(m,n);
  if(m.bossKind==='corn'&&m.intro>0)return;
  if(m.zoneMob&&m.role>=2)n=guardFrontal(m,n,why);
- if(m.boss&&why==='gate'){if(m.bossKind==='crab'||!m.bossKind)openKingShell(m);else if(m.bossKind==='corn')cornResetMove(m,.78,'caught');else if(m.bossKind===ROOT_WITCH){if(m.rootPlan){m.stage=3;m.time=m.rootPlan.down;}else m.cool=.65;}else reefRelease(m)}
- if(m.boss&&m.shell>0&&KING_SCORE_DAMAGE.has(why))n*=1.35;
+ let isCrit=false;
+ if(m.boss&&why==='gate'){if(m.bossKind==='crab'||!m.bossKind){openKingShell(m);addHitstop(.036);addShake(3.2,.18)}else if(m.bossKind==='corn')cornResetMove(m,.78,'caught');else if(m.bossKind===ROOT_WITCH){if(m.rootPlan){m.stage=3;m.time=m.rootPlan.down;}else m.cool=.65;}else reefRelease(m)}
+ if(m.boss&&m.shell>0&&KING_SCORE_DAMAGE.has(why)){n*=1.35;isCrit=true}
+ if(why==='skill'&&modCount('skillAmp')>0)n*=(1+.4*modCount('skillAmp'));
+ if((why==='gate'||why==='canister')&&modCount('floodBoost')>0)n*=(1+.45*modCount('floodBoost'));
+ if(m.boss&&modCount('pierce')>0&&['shot','melee','arc'].includes(why))n*=(1+.12*modCount('pierce'));
+ if(modCount('furyEdge')>0&&p&&p.hp<=45)n*=(1+.25*modCount('furyEdge'));
+ if(overdriveTier()>=3)n*=1.15;
+ if(p&&p.pdCrit>0&&['shot','melee','skill','vial','arc'].includes(why)){
+  n*=(modCount('dodgePro')>0?1.95:1.6);p.pdCrit=0;isCrit=true;addHitstop(.032);addShake(2.1,.13);
+ }
+ n=Math.max(.5,Math.round(n*10)/10);
  m.hp-=n;m.hit=.15;
+ const popCol=why==='gate'?'#8bf4ff':why==='canister'?'#ffad66':isCrit?'#ffe072':why==='melee'?'#f6f8ff':'#fff2d6';
+ popNum(m.x+(rr()-.5)*8,m.y-(m.boss?24:14),String(n>=10?Math.round(n):n)+(isCrit?'!':''),popCol,isCrit||n>=9);
+ if(why==='melee')addShake(1.4,.09);
  if(m.boss)kiteRecordHit(m,why,n);
  if(m.domain){
   if(m.hp>0){if(m.bossKind===CORN_STUDY)cornLookOnHit(m,why);puff(m.x,m.y-9,'#e6bc91',4);return}
   m.dead=m.bossKind===CORN_STUDY?.74:.46;m.stage=0;Sound.cue('kill');
+  addHitstop(.055);addShake(5.5,.34);
   if(m.boss){rootRemoveAnchors(m.rootPlan);m.pranks=[];m.cornHazards=[];m.z=0;ring(m.x,m.y,GOLD,64,.54);puff(m.x,m.y-12,GOLD,22);domainVictory(m.domain,m)}
   else puff(m.x,m.y-10,'#ceb3a2',7);
   return
  }
  if(m.hp<=0&&m.craneCrew){m.hp=0;m.dead=.29;m.stage=0;Sound.cue('kill');puff(m.x,m.y-9,'#8db7bb',4);return}
- if(m.hp>0&&m.bossKind===CORN_STUDY)cornLookOnHit(m,why);if(m.hp<=0)Sound.cue('kill');if(m.boss&&m.hp<=0){if(m.bossKind===ROOT_WITCH)rootRemoveAnchors(m.rootPlan);ring(m.x,m.y,GOLD,83,.84);puff(m.x,m.y-17,GOLD,43);score+=bossInfo(m).score;note(bossInfo(m).name+"击破　+"+bossInfo(m).score,1.8)}puff(m.x,m.y-9,why==='gate'?ICE:'#e6bc91',4);if(m.hp>0)return;m.dead=.46;m.stage=0;if(m.bossKind===CORN_STUDY){m.pranks=[];m.cornHazards=[];m.z=0;m.dead=.74;for(const q of shots)if(q.cornCorn)q.t=0;}kills++;chain=chainTime>0?chain+1:1;chainTime=Math.max(1.55,3.8-.11*chain);maxChain=Math.max(maxChain,chain);score+=chain*(100+20*Math.min(pressure,5));if(why==='gate')gateKills++;
+ if(m.hp>0&&m.bossKind===CORN_STUDY)cornLookOnHit(m,why);if(m.hp<=0)Sound.cue('kill');if(m.boss&&m.hp<=0){if(m.bossKind===ROOT_WITCH)rootRemoveAnchors(m.rootPlan);addHitstop(.058);addShake(6.2,.38);ring(m.x,m.y,GOLD,83,.84);puff(m.x,m.y-17,GOLD,43);score+=bossInfo(m).score;runStats.bossesSlain.add(m.bossKind||'crab');if((m.bossKind==='crab'||!m.bossKind)&&!runStats.tookDmgSinceBoss)unlockExtraMerit('crabFlawless');note(bossInfo(m).name+"击破　+"+bossInfo(m).score,1.8)}puff(m.x,m.y-9,why==='gate'?ICE:'#e6bc91',4);if(m.hp>0)return;m.dead=.46;m.stage=0;if(m.bossKind===CORN_STUDY){m.pranks=[];m.cornHazards=[];m.z=0;m.dead=.74;for(const q of shots)if(q.cornCorn)q.t=0;}kills++;chain=chainTime>0?chain+1:1;chainTime=Math.max(1.55,3.8-.11*chain);maxChain=Math.max(maxChain,chain);score+=chain*(100+20*Math.min(pressure,5));if(why==='gate'){gateKills++;if(gateKills>=10)unlockExtraMerit('floodSweep')}
+ if(modCount('leech')>0&&chain>0&&chain%10===0){const h=5*modCount('leech');p.hp=Math.min(100,p.hp+h);popNum(p.x,p.y-20,'+'+h+' HP','#88ffbc',false)}
+ if(modCount('ammoScav')>0&&kit>0&&kit!==4&&kit!==5&&rr()<.25*modCount('ammoScav')){ammo[kit]=Math.min(99,ammo[kit]+1);popNum(p.x,p.y-18,'+1 弹','#ffe699',false)}
+ const od=overdriveTier();
+ if(od>prevOverdriveTier){
+  prevOverdriveTier=od;
+  const tag=['','S 级过载!','SS 级炽燃!','SSS 逆潮传说!'][od];
+  const col=['','#ffd76a','#ff9a44','#f08cff'][od];
+  popNum(p.x,p.y-28,'✦ '+tag,col,true);ring(p.x,p.y,col,38,.42);Sound.cue('up');
+  if(od>=1)unlockExtraMerit('overdriveS');
+  if(od>=3)unlockExtraMerit('overdriveSSS');
+ }
   const byKills=unlock===2&&chain<9&&kills>=39;
   if((chain>=3&&unlock===0)||(chain>=6&&unlock===1)||(unlock===2&&(chain>=9||byKills))){
    unlock++;Sound.cue('up');ammo[unlock]+=[0,17,11,14][unlock];p.newGearMask=(p.newGearMask||0)|(1<<unlock);
    note((byKills?'累计击破 '+kills+' 只':'×'+chain)+'　'+items[unlock]+' 已入武器架',2.5);ring(p.x,p.y,GOLD,26);
   }
  if(kills%4===0||m.boss)drops.push({x:m.x,y:m.y,type:kills%12===0||m.boss?'hp':'cell',t:22});}
-function wounded(n,source='',origin=null){if(inv>0||mode!=='play'||p.hp<=0)return;Sound.cue('hurt');const before=p.hp,mul=(kingTrial&&source===trialBoss||areaRun?.phase==='boss'&&areaRun.id===source)?(BOSS_TRIAL_TUNE[source]?.harm??1):1;p.hp=Math.max(0,p.hp-mul*Math.round(n*challenge().harm));markDamage(before,origin);inv=.85;p.hit=.26;puff(p.x,p.y-16,ALARM,7);if(!p.hp){p.death=.7;cleanInput()}}
+function wounded(n,source='',origin=null){if(inv>0||mode!=='play'||p.hp<=0)return;Sound.cue('hurt');const before=p.hp,mul=(kingTrial&&source===trialBoss||areaRun?.phase==='boss'&&areaRun.id===source)?(BOSS_TRIAL_TUNE[source]?.harm??1):1;let dmg=mul*Math.round(n*challenge().harm);runStats.tookDmgSinceBoss=true;if(p.shield>0&&dmg>0){const absorb=Math.min(p.shield,dmg);p.shield-=absorb;dmg-=absorb;popNum(p.x,p.y-22,'🛡 -'+absorb,'#7ef2ff',false);ring(p.x,p.y,'#7ef2ff',22,.28)}p.hp=Math.max(0,p.hp-dmg);markDamage(before,origin);inv=.85;p.hit=.26;hurtFlash=.36;addShake(dmg>0?4.2:2.0,.22);if(dmg>0)popNum(p.x,p.y-18,'-'+dmg,'#ff7a7a',dmg>=15);puff(p.x,p.y-16,ALARM,7);if(!p.hp){p.death=.7;cleanInput()}}
 function swap(){rotateGear()}
 function fire(){
  if(p.cd>0||p.hp<=0||ammo[kit]<=0)return false;
  const k=kit,a=Math.atan2(aim.y,aim.x);
  if(ADD_GEAR[k]){attackWithGear(k,a);return true}
  meritUse(k);p.visualGear={k,a,at:t};Sound.cue('fire');p.dir=dirs(aim);p.recoil=.18;p.armV=Math.min(56,p.armV+[34,45,52,44][k]);p.shotA=a;p.shotTick++;
- p.cd=[ [.213,.311,.25,.307][hero],.419,.493,.45][k];if(k)ammo[k]--;
+ p.cd=[ [.213,.311,.25,.307][hero],.419,.493,.45][k]/fireRateMult();if(k)ammo[k]--;
  const mount=gearMount(hero,p,poseNow(),k),anchor={x:mount.mx,y:mount.my-bridgeHeight(p.x,p.y)},dx=Math.cos(a),dy=Math.sin(a);
  let sx=p.x+dx*7,sy=p.y+dy*7;
  if(isBlock(sx,sy,1)||!sight(p,{x:sx,y:sy},1)){sx=p.x;sy=p.y}
@@ -7433,6 +7494,7 @@ function fire(){
  for(const o of k===1?[-.255,-.1275,0,.1275,.255]:[0]){
   shots.push({x:sx,y:sy,ox:sx,oy:sy,born:t,hx:anchor.x-sx,hy:anchor.y-(sy-10),vx:Math.cos(a+o)*v,vy:Math.sin(a+o)*v,
   t:[hero===2?1.026:1.06,.61,1.26,.99][k],k,id:hero,power:[[1,2,1,2][hero],1,4,3][k],returnable:k===0&&hero===2,
+  bounces:modCount('ricochet'),extraPierce:modCount('pierce'),
   col:k===1?GOLD:k===2?ICE:projColor[hero],volley:p.shotTick,seen:new Set(),intent:domainIntent(activeAim())})
  }
  return true
@@ -7442,7 +7504,8 @@ function fire(){
   if(mode!=='play'||p.hp<=0)return;
   if(p.dash>0){p.nextSkill=t+.23;return}
   if(p.scd>0){note('专技回充 '+Math.ceil(p.scd)+' 秒',.8);return}
-  meritUse('skill');p.scd=[5,5.5,5.5,4][hero];Sound.cue('skill');p.cast=.48;p.castA=p.yaw;
+  meritUse('skill');p.scd=[5,5.5,5.5,4][hero]*Math.pow(.78,modCount('skillAmp'));Sound.cue('skill');p.cast=.48;p.castA=p.yaw;
+  addShake(2.0,.14);
   p.castSector=p.dispDir;p.castStand=!p.walking&&!p.dash;p.castAim={...aim};p.castTarget=null;p.castDomain=domainIntent();
   if(hero===3){
    if(assist&&!activeAim()){
@@ -7474,8 +7537,8 @@ function configureDeck(cycle){
 }
 function continueWatch(){
  if(mode!=='won'||trial)return;
- pressureCheckpoint={lap:pressure+1,hp:Math.min(100,p.hp+35),score,kills,maxChain,gateKills,unlock,kit,ammo:ammo.slice()};
- enterPressure(pressureCheckpoint)
+ pressureCheckpoint={lap:pressure+1,hp:Math.min(100,p.hp+35),score,kills,maxChain,gateKills,unlock,kit,ammo:ammo.slice(),mods:{...runMods}};
+ openModDraft(()=>{pressureCheckpoint.mods={...runMods};enterPressure(pressureCheckpoint)},'高压 '+(pressure+1)+' · 战前改件');
 }
 // All of this is presentation: machine silhouettes and feedback never create colliders.
 const worksQuiet=matchMedia('(prefers-reduced-motion: reduce)');
@@ -7765,7 +7828,9 @@ function specialRing(q){
 }
 
 function end(win){
+ if(bossRush){finishBossRush(win);return}
  meritEnd(win);if(!trial)saveScore();
+ if(win&&!trial){recordHeroWin(hero)}
  if(win&&!trial&&!domainUnlocked&&pressure===4&&w===4&&meritRun?.through===4){
   domainRevealBegin(()=>patrolResult(win,true));return
  }
@@ -7773,19 +7838,24 @@ function end(win){
 }
 function patrolResult(win,opened){
  Sound.cue(win?'won':'lost');
- mode=win?'won':'lost';document.body.dataset.mode=mode;cleanInput();syncMerits();
- $('over').hidden=false;$('roster').hidden=true;$('spec').hidden=true;$('back').hidden=false;
+ mode=win?'won':'lost';document.body.dataset.mode=mode;cleanInput();syncMerits();renderActiveModsBar();
+ $('over').hidden=false;$('roster').hidden=true;$('spec').hidden=true;$('back').hidden=false;$('shareBtn').hidden=false;
  $('nextRun').hidden=!win||trial;
  $('ttl').textContent=win?(pressure?'高压 '+pressure+' · 全闸稳定':'泵站恢复供压'):'巡检中断 · 第 '+w+' 潮';
  fillRecap(win);
- $('sub').textContent=opened?('双领地已开放。可走南侧高桥前往，或继续高压 '+(pressure+1)+'。'):win?('下一轮：高压 '+(pressure+1)+'。保留装备和分数，最多恢复 35 生命。'+(pressure===3&&!domainUnlocked?' 通关后开放双领地。':'')):pressure&&pressureCheckpoint?'重试将恢复到本轮高压开局；本次新补给和分数不会叠加。':'可用同一队员和难度再战。';
+ $('sub').textContent=opened?('双领地已开放。可走南侧高桥前往，或继续高压 '+(pressure+1)+'。'):win?('下一轮：高压 '+(pressure+1)+'（含战术改件三选一）。保留装备和分数，最多恢复 35 生命。'+(pressure===3&&!domainUnlocked?' 通关后开放双领地。':'')):pressure&&pressureCheckpoint?'重试将恢复到本轮高压开局；本次新补给和分数不会叠加。':'可用同一队员和难度再战。';
  $('go').textContent=!win&&pressure&&pressureCheckpoint?'重试高压 '+pressure:'重开首轮';
 }
-function pause(){if(!$('meritSheet').hidden){meritClose();return}if(!$('controlSheet').hidden){controlsClose();return}if(mode==='pause'){mode='play';document.body.dataset.mode=mode;$('over').hidden=true;cleanInput();return}if(mode!=='play'||p.hp<=0)return;mode='pause';document.body.dataset.mode=mode;cleanInput();$('over').hidden=false;$('nextRun').hidden=true;$('roster').hidden=true;$('spec').hidden=true;$('back').hidden=false;$('ttl').textContent='泵站已暂停';$('sub').textContent='暂停时不会推进本局战斗。';$('go').textContent='继续作战';}
-function step(dt){if(mode==='domainTour'){domainRevealStep(dt);return}if(mode!=='play')return;t+=dt;showT-=dt;if(showT<=0)$('note').hidden=true;else $('note').hidden=false;
+function pause(){if(!$('shareSheet').hidden){closeShareSheet();return}if(!$('modSheet').hidden){return}if(!$('meritSheet').hidden){meritClose();return}if(!$('controlSheet').hidden){controlsClose();return}if(mode==='pause'){mode='play';document.body.dataset.mode=mode;$('over').hidden=true;$('shareBtn').hidden=true;cleanInput();return}if(mode!=='play'||p.hp<=0)return;mode='pause';document.body.dataset.mode=mode;cleanInput();renderActiveModsBar();$('over').hidden=false;$('nextRun').hidden=true;$('shareBtn').hidden=true;$('roster').hidden=true;$('spec').hidden=true;$('back').hidden=false;$('ttl').textContent='泵站已暂停';$('sub').textContent='暂停时不会推进本局战斗。';$('go').textContent='继续作战';}
+function step(dt){if(mode==='domainTour'){domainRevealStep(dt);return}if(mode!=='play')return;
+ if(hitstopT>0){hitstopT=Math.max(0,hitstopT-dt);shakeT=Math.max(0,shakeT-dt);hurtFlash=Math.max(0,hurtFlash-dt);return}
+ t+=dt;if(bossRush)bossRush.elapsed+=dt;shakeT=Math.max(0,shakeT-dt);hurtFlash=Math.max(0,hurtFlash-dt);showT-=dt;if(showT<=0)$('note').hidden=true;else $('note').hidden=false;
  if(p.hp<=0){p.death-=dt;if(p.death<=0)end(false);return}
  yardTransfer(dt);
- p.cd=Math.max(0,p.cd-dt);p.dodge=Math.max(0,p.dodge-dt);p.scd=Math.max(0,p.scd-dt);inv=Math.max(0,inv-dt);p.hit=Math.max(0,p.hit-dt);p.recoil=Math.max(0,p.recoil-dt);chainTime=Math.max(0,chainTime-dt);if(!chainTime)chain=0;
+ const od=overdriveTier(),scdTick=od>=3?1.25:od>=2?1.15:1;
+ p.cd=Math.max(0,p.cd-dt);p.dodge=Math.max(0,p.dodge-dt);p.scd=Math.max(0,p.scd-dt*scdTick);p.pdCrit=Math.max(0,(p.pdCrit||0)-dt);inv=Math.max(0,inv-dt);p.hit=Math.max(0,p.hit-dt);p.recoil=Math.max(0,p.recoil-dt);chainTime=Math.max(0,chainTime-dt);if(!chainTime){chain=0;prevOverdriveTier=0}
+ for(const n of popNums){n.y+=n.vy*dt;n.t-=dt}popNums=popNums.filter(n=>n.t>0);
+ for(const c of canisters)if(c.hit>0)c.hit=Math.max(0,c.hit-dt);
  if(p.nextSkill>=t&&!p.dash){p.nextSkill=0;skill()}
  if(p.nextDodge>=t&&p.cast<=.11){p.nextDodge=0;dodge()}
  let dx=(keys.has('ArrowRight')||keys.has('KeyD')?1:0)-(keys.has('ArrowLeft')||keys.has('KeyA')?1:0)+padM.x,dy=(keys.has('ArrowDown')||keys.has('KeyS')?1:0)-(keys.has('ArrowUp')||keys.has('KeyW')?1:0)+padM.y;
@@ -7803,7 +7873,7 @@ function step(dt){if(mode==='domainTour'){domainRevealStep(dt);return}if(mode!==
   const moved=Math.hypot(p.x-fx0,p.y-fy0);
   p.run=moved>.01;vx=p.dashDir.x;vy=p.dashDir.y;
   p.gait=(p.gait+moved/(2*STRIDE[hero]))%1;
- }else if(p.run){const bx=p.x,by=p.y;let speed=(decoy?128:p.speed)*groundPace(p.x,p.y)*inkSpeed();walk(p,vel.x*speed*dt,vel.y*speed*dt);const foot=Math.hypot(p.x-bx,p.y-by);p.run=foot>.00001;if(p.run){vx=(p.x-bx)/foot;vy=(p.y-by)/foot;p.gait=(p.gait+foot/(2*STRIDE[hero]))%1;}p.an+=dt*10}
+ }else if(p.run){const bx=p.x,by=p.y;let speed=(decoy?128:p.speed)*moveSpeedMult()*groundPace(p.x,p.y)*inkSpeed();walk(p,vel.x*speed*dt,vel.y*speed*dt);const foot=Math.hypot(p.x-bx,p.y-by);p.run=foot>.00001;if(p.run){vx=(p.x-bx)/foot;vy=(p.y-by)/foot;p.gait=(p.gait+foot/(2*STRIDE[hero]))%1;}p.an+=dt*10}
  else p.an+=dt*2;
  if(p.x!==fx0||p.y!==fy0)sceneWetStep(Math.hypot(p.x-fx0,p.y-fy0));
  if(kingTrial&&BOSS_TRIAL_TUNE[trialBoss]||areaRun?.phase==='boss')bossReadStride(dt,p.x-fx0,p.y-fy0,dodging);
@@ -7826,8 +7896,8 @@ function step(dt){if(mode==='domainTour'){domainRevealStep(dt);return}if(mode!==
  if(held&&freshTrigger()&&p.cast<.11&&p.dash<=0&&Math.abs(angGap(p.yaw,Math.atan2(aim.y,aim.x)))<.52&&Math.abs(angGap(p.dispDir*PI/4,Math.atan2(aim.y,aim.x)))<.81&&fire())p.gearRearmAt=null;
  if(decoy){decoy.t-=dt;if(decoy.t<=0)decoy=null}if(mark){mark.t-=dt;if(mark.t<=0){ring(mark.x,mark.y,'#ffb374',52,.52,'folio');for(let m of foes)if(m.hp>0&&dist(m,mark)<52&&(!m.domain||sight(mark,m,1)))hurt(m,5,'skill',mark.intent);mark=null}}
  if(pressure&&!gstate&&!foes.some(m=>m.hp>0&&m.boss&&domainFoe(m)&&(m.stage===1||m.cohort&&cohortActive(m)))){surgeIn-=dt;if(surgeIn<=0){gate(true);gtime=1.84;surgeIn=6.7;note('自动泄洪预警　上桥或上岸',1.76)}}
- if(gstate){gtime-=dt;if(gstate===2){for(let m of foes)if(m.hp>0&&actorTide(m)&&!m.wet){m.wet=true;hurt(m,m.boss?17:9,'gate');}if(flooded(p.x,p.y)&&!p.wet){p.wet=true;wounded(16,'',FLOOD_HIT);const cx0=p.x,cy0=p.y;const waterway=currentAt(p.x,p.y);for(let j=0;j<6;j++)walk(p,3*waterway.fx,3*waterway.fy);if(p.feet){for(const f of p.feet.leg){f.x+=p.x-cx0;f.y+=p.y-cy0;}for(const f of [p.feet.from,p.feet.rest&&p.feet.rest.src])if(f){f.x+=p.x-cx0;f.y+=p.y-cy0;}}}}
- if(gtime<=0){if(gstate===1){Sound.cue('rush');gstate=2;gtime=1.2;p.wet=false;for(let m of foes)m.wet=false;note('主闸泄洪　»',1.2);}else if(gstate===2){gstate=3;gtime=9}else gstate=0}}
+ if(gstate){gtime-=dt;if(gstate===2){for(const c of canisters)if(c.hp>0&&flooded(c.x,c.y))hitCanister(c,9);for(let m of foes)if(m.hp>0&&actorTide(m)&&!m.wet){m.wet=true;hurt(m,m.boss?17:9,'gate');}if(flooded(p.x,p.y)&&!p.wet){p.wet=true;wounded(16,'',FLOOD_HIT);const cx0=p.x,cy0=p.y;const waterway=currentAt(p.x,p.y);for(let j=0;j<6;j++)walk(p,3*waterway.fx,3*waterway.fy);if(p.feet){for(const f of p.feet.leg){f.x+=p.x-cx0;f.y+=p.y-cy0;}for(const f of [p.feet.from,p.feet.rest&&p.feet.rest.src])if(f){f.x+=p.x-cx0;f.y+=p.y-cy0;}}}}
+ if(gtime<=0){if(gstate===1){Sound.cue('rush');addShake(4.2,.36);gstate=2;gtime=1.2;p.wet=false;for(let m of foes)m.wet=false;note('主闸泄洪　»',1.2);}else if(gstate===2){gstate=3;gtime=9*Math.pow(.8,modCount('floodBoost'))}else gstate=0}}
  if(p.hp<=0)return;
  tickCharge(dt);eastPickups();tickSalvage(dt);
  const pace=challenge();let target=decoy||p;if(!areaScene)crossTraceStep(p.x-fx0,p.y-fy0,dt);navT-=dt;if(navT<=0||!flow){flowBuild(target);if(decoy)flowBuild(p,true);navT=.17}
@@ -7902,13 +7972,14 @@ function step(dt){if(mode==='domainTour'){domainRevealStep(dt);return}if(mode!==
  resolveFanPushes();spacePursuers(dt);
  for(const m of foes)if(m.bossKind===CORN_STUDY&&m.hp>0&&domainEngaged(m))cornLookTick(m,target,dt);
  if(!areaScene)tickCrane(dt);
+ const magR=modCount('magnetPro')>0?105:58;
  for(let z of drops){z.t-=dt;
   const d=dist(z,p);
-  if(d<46&&d>0&&sight(p,z,1)){
-   const m=Math.min(d,(78+168*(1-d/46))*dt);
+  if(d<magR&&d>0&&(modCount('magnetPro')>0||sight(p,z,1))){
+   const m=Math.min(d,(92+190*(1-d/magR))*dt);
    z.x+=(p.x-z.x)*m/d;z.y+=(p.y-z.y)*m/d
   }
-  if(z.t>0&&dist(z,p)<17){z.t=0;if(z.type==='hp'){p.hp=Math.min(100,p.hp+22);note('急救浮标 +22',.9)}else{ammo[1]+=7;ammo[2]+=3;ammo[3]+=3;ammo[6]=Math.min(9,ammo[6]+1);note('回收能量芯',.7)}ring(z.x,z.y,GOLD,16,.25)}}
+  if(z.t>0&&dist(z,p)<18){z.t=0;if(z.type==='hp'){const healAmt=22+8*modCount('magnetPro');p.hp=Math.min(100,p.hp+healAmt);popNum(p.x,p.y-20,'+'+healAmt+' HP','#88ffbc',false);note('急救浮标 +'+healAmt,.9)}else{ammo[1]+=7;ammo[2]+=3;ammo[3]+=3;ammo[6]=Math.min(9,ammo[6]+1);popNum(p.x,p.y-20,'⚡ 弹药补给','#ffe699',false);note('回收能量芯',.7)}ring(z.x,z.y,GOLD,16,.25)}}
  particles.forEach(q=>{q.x+=q.vx*dt;q.y+=q.vy*dt;q.t-=dt});fx.forEach(q=>q.t-=dt);particles=particles.filter(q=>q.t>0);fx=fx.filter(q=>q.t>0);foes=foes.filter(m=>m.hp>0||m.dead>0);shots=shots.filter(q=>q.t>0);drops=drops.filter(q=>q.t>0);
 
  const lag=1-Math.exp(-dt*9);
@@ -7917,6 +7988,7 @@ function step(dt){if(mode==='domainTour'){domainRevealStep(dt);return}if(mode!==
  camera.x+=(bound(focusX-viewW*.5,0,MW-viewW)-camera.x)*lag;
  camera.y+=(bound(focusY-viewH*.53,0,worldHeight()-viewH)-camera.y)*lag;
   if(domainTick())return;
+  if(bossRush){tickBossRush(dt);return}
   tickArrivals(dt);revealNewFoe();
  if(sp<remaining){spawnCD-=dt;if(spawnCD<=0){let n=w>2?3:2;while(n--&&sp<remaining)spawn();spawnCD=[0,1.2,1.05,.94,.82][w]*pace.spawn/(1+Math.min(pressure,4)*.12)}}else if(foes.every(m=>m.craneCrew||!domainFoe(m))&&!gateArrivals.length){if(!pending){pending=1.7;openSalvage();note(w===4?'终潮已清空':'水压回落 · 下一潮即将抵达',1.7)}pending-=dt;if(pending<=0){if(w===4)end(true);else{w++;p.hp=Math.min(100,p.hp+pace.heal);beginWave()}}}
 }
@@ -8009,11 +8081,17 @@ const Sound=(()=>{
   }else if(name==='skill'||name==='up'||name==='won'||name==='pick'){
    const notes=name==='won'?[55,62,67,69,74,79]:name==='pick'?[67+hero*2]:name==='skill'?[62,69,74]:[67,74,79];
    notes.forEach((x,i)=>tone(pitch(x),pitch(x)*1.005,.37,.14,'sine',i*(name==='won'?.125:.064)))
-  }else if(name==='brRoot'||name==='brCorn'){
+  }else if(name==='brRoot'||name==='brCorn'||name==='brCrab'||name==='brReef'){
    stopIntro();introBus=ac.createGain();introBus.connect(bus);
    const stanza=name==='brRoot'?[[123,65,.30,.115,'triangle',0],[187,212,.16,.095,'sine',.35],[307,298,.22,.077,'triangle',.51]]:
-    [[466,540,.12,.089,'triangle',0],[622,700,.105,.080,'triangle',.15],[831,420,.26,.070,'sine',.31]];
+    name==='brCorn'?[[466,540,.12,.089,'triangle',0],[622,700,.105,.080,'triangle',.15],[831,420,.26,.070,'sine',.31]]:
+    name==='brCrab'?[[92,52,.42,.18,'triangle',0],[138,88,.34,.14,'sawtooth',.14],[184,74,.48,.16,'triangle',.32]]:
+    [[220,392,.22,.11,'sine',0],[311,554,.24,.10,'triangle',.14],[164,78,.42,.16,'sawtooth',.28]];
    for(const n of stanza)tone(...n,false,introBus)
+  }else if(name==='pdodge'){
+   tone(784,1175,.14,.13,'sine',0);tone(1175,1568,.20,.11,'triangle',.045)
+  }else if(name==='boom'){
+   tone(155,34,.36,.24,'triangle',0);tone(280,58,.24,.15,'sawtooth',.02);tone(620,160,.14,.08,'sine',.04)
   }else if(name==='kingWake'){tone(231,182,.34,.14,'triangle');tone(303,194,.43,.135,'sine',.24);tone(95,78,.48,.17,'triangle',.32)
   }else if(name==='kingHammer'){tone(148,119,.31,.20,'triangle');tone(201,95,.22,.16,'triangle',.21)
   }else if(name==='cornCanopy'){tone(192,122,.42,.14,'triangle');tone(326,236,.32,.10,'sine',.31)
@@ -8133,7 +8211,7 @@ const Sound=(()=>{
  }
  function run(){
   if(!on||!ac||ac.state!=='running')return;
-  const id=areaRun?.phase==='boss'?areaRun.id:kingTrial&&finalThemes[trialBoss]?trialBoss:'', foe=id&&foes.find(a=>a.boss&&a.bossKind===id&&!a.neutral);
+  const id=areaRun?.phase==='boss'?areaRun.id:kingTrial&&finalThemes[trialBoss]?trialBoss:(bossRush&&bossRush.stage>=2?RUSH_STAGES[bossRush.stage].kind:''), foe=id&&foes.find(a=>a.boss&&a.bossKind===id&&!a.neutral);
   const live=mode==='play'&&!document.hidden&&p?.hp>0;
   const track=live?(id?(foe?.hp>0?id:areaRun?.phase==='watch'?'patrol':''):'patrol'):'';
   if(track!==playing||track&&id&&foe!==resumeFoe){
@@ -8297,9 +8375,13 @@ function radar(){
 function setText(el,v){if(el.textContent!==v)el.textContent=v}
 function updateDisplay(){
  Sound.run();domainHUD();yardLeverHud();
- setText($('hp'),heroes[hero][0]+' · '+Math.round(p.hp));$('hbar').style.width=p.hp+'%';
+ setText($('hp'),heroes[hero][0]+' · '+Math.round(p.hp)+(p.shield>0?' +'+Math.round(p.shield):''));$('hbar').style.width=p.hp+'%';
+ if($('sbar'))$('sbar').style.width=Math.min(100,p.shield||0)+'%';
  setText($('chain'),'连击 ×'+chain);$('cbar').style.width=Math.min(100,chainTime/Math.max(1.55,3.8-.11*chain)*100)+'%';
- setText($('wave'),mode==='menu'?'港区 07':(pressure?'压'+pressure+' ':difficulty==='hard'?'险 ':'潮 ')+w+'/4 · 余 '+(Math.max(0,remaining-sp)+gateArrivals.length+foes.filter(o=>o.hp>0&&!o.craneCrew&&domainFoe(o)).length));
+ const odEl=$('odRank'),odT=overdriveTier();
+ if(odEl){odEl.hidden=!odT;if(odT){odEl.dataset.tier=String(odT);setText(odEl,['','S','SS','SSS'][odT])}}
+ if($('kit'))$('kit').classList.toggle('lowAmmo',mode==='play'&&kit>0&&kit!==4&&kit!==5&&ammo[kit]>0&&ammo[kit]<=3);
+ setText($('wave'),mode==='menu'?'港区 07':bossRush?('⚔ 巡检 '+(bossRush.stage+1)+'/4 · '+fmtRushTime(bossRush.elapsed)):(pressure?'压'+pressure+' ':difficulty==='hard'?'险 ':'潮 ')+w+'/4 · 余 '+(Math.max(0,remaining-sp)+gateArrivals.length+foes.filter(o=>o.hp>0&&!o.craneCrew&&domainFoe(o)).length));
  refreshKitHud();refreshChargeHud();syncSalvage();syncCrane();syncMerits();
  setText($('pts'),'得分 '+score.toLocaleString('zh-CN'));
  for(const [mobile,pc,title,key,cd] of [['sk','special','专技','E',p.scd],['ga','gate',gstate===3?'回压':gstate===1?'预警':gstate===2?'开闸':'泄洪','F',gstate?gtime:0],['da','dash','闪避','⇧',p.dodge]]){
@@ -8350,6 +8432,13 @@ function installUi(){
  $('craneWest').onclick=()=>armCrane('west');$('craneEast').onclick=()=>armCrane('east');$('craneCancel').onclick=()=>failCrane('已放弃吊机守备');$('craneClaim').onclick=claimCrane;
  $('diff-normal').onclick=()=>chooseDifficulty('normal');$('diff-hard').onclick=()=>chooseDifficulty('hard');
  $('kit').onclick=openGear;$('armoryClose').onclick=closeGear;
+ $('rushBtn').onclick=startBossRush;
+ $('shareBtn').onclick=openSurvivalShareCard;
+ $('shareClose').onclick=closeShareSheet;
+ $('shareSave').onclick=saveSurvivalShareCard;
+ $('shareCopy').onclick=copySurvivalShareCard;
+ $('modSkip').onclick=skipModDraft;
+ cv.addEventListener('wheel',e=>{if(mode!=='play'||!e.deltaY)return;e.preventDefault();cycleWeaponDir(e.deltaY>0?1:-1)},{passive:false});
  const pcSwap=$('swap');pcSwap.textContent='武器架 T';pcSwap.onclick=openGear;
 
  Sound.mount();
@@ -8370,7 +8459,7 @@ function installUi(){
  }
  $('archive').addEventListener('toggle',()=>{if($('archive').open&&mode==='play')pause()});
  const old=$('go').onclick;
- $('go').onclick=()=>{$('archive').open=false;if(!failedPressureRetry())old()};
+ $('go').onclick=()=>{$('archive').open=false;if(bossRush&&(mode==='won'||mode==='lost')){startBossRush();return}if(!failedPressureRetry())old()};
  if('ontouchstart' in window)document.addEventListener('gesturestart',e=>{if($('box').contains(e.target))e.preventDefault()},{passive:false});
 }
 
@@ -8387,12 +8476,13 @@ function prime(){
   b=old;return {a,can,lift,site}
  })
 }
-function draw(){if(!p)return;if(!areaScene&&domainArtMode!==domainEnabled()){rebuildRaisedBridges();paintFloor();}cx.imageSmoothingEnabled=false;let f=Math.round(camera.x*2)/2,v=Math.round(camera.y*2)/2;cx.fillStyle='#172c38';cx.fillRect(0,0,viewW,viewH);cx.save();cx.translate(-f,-v);cx.drawImage(areaScene?areaFloor(areaScene):floor,f,v,viewW,viewH,f,v,viewW,viewH);if(!areaScene)water(cx,mode==='menu'?clock:t,gstate===1?-1:gstate===2?1:0);let old=b;b=cx;const worksTime=mode==='menu'?clock:t;if(!areaScene){worksOutlets(worksTime);sceneDynamic(worksTime);}domainWaypoint();
+function draw(){if(!p)return;if(!areaScene&&domainArtMode!==domainEnabled()){rebuildRaisedBridges();paintFloor();}cx.imageSmoothingEnabled=false;let f=Math.round(camera.x*2)/2,v=Math.round(camera.y*2)/2;let shx=0,shy=0;if(shakeT>0&&!worksQuiet.matches){const amp=shakeMag*(shakeT/.32);shx=Math.round((Math.sin(clock*117)*amp)*2)/2;shy=Math.round((Math.cos(clock*139)*amp)*2)/2}cx.fillStyle='#172c38';cx.fillRect(0,0,viewW,viewH);cx.save();cx.translate(-f+shx,-v+shy);cx.drawImage(areaScene?areaFloor(areaScene):floor,f,v,viewW,viewH,f,v,viewW,viewH);if(!areaScene)water(cx,mode==='menu'?clock:t,gstate===1?-1:gstate===2?1:0);let old=b;b=cx;const worksTime=mode==='menu'?clock:t;if(!areaScene){worksOutlets(worksTime);sceneDynamic(worksTime);}domainWaypoint();
  const visibleFoes=foes.filter(m=>m.x>f-(m.boss?74:58)&&m.x<f+viewW+(m.boss?74:58)&&m.y>v-28&&m.y<v+viewH+78);
  const below=visibleFoes.filter(deckHidesSwimmer);
  for(const m of below.sort((a,b)=>a.y-b.y))displayFoe(m);
  if(!areaScene){drawRaisedBridges();drawSiteShelters();worksLighthouse(worksTime);}
- for(let d of drops){if(d.x<f-13||d.x>f+viewW+13||d.y<v-13||d.y>v+viewH+13)continue;let x=d.x|0,y=d.y|0,k=d.type==='hp';E(x,y,6,2,'#2a4350');O(k?'#ce757b':'#d6aa68',x-4,y-8,x+3,y-8,x+5,y-6,x+4,y-2,x-4,y-2,x-5,y-4);if(k)star(x,y-5,WHT,2);else{R(x-2,y-6,4,2,'#fff3bc');R(x,y-4,2,1,'#fff3bc')}}
+ for(let d of drops){if(d.x<f-13||d.x>f+viewW+13||d.y<v-13||d.y>v+viewH+13)continue;let x=d.x|0,y=d.y|0,k=d.type==='hp';const gl=.35+.25*Math.sin(clock*6+x);cx.save();cx.globalAlpha=gl;E(x,y-4,8,5,k?'#ff98a4':'#ffe39b');cx.restore();E(x,y,6,2,'#2a4350');O(k?'#ce757b':'#d6aa68',x-4,y-8,x+3,y-8,x+5,y-6,x+4,y-2,x-4,y-2,x-5,y-4);if(k)star(x,y-5,WHT,2);else{R(x-2,y-6,4,2,'#fff3bc');R(x,y-4,2,1,'#fff3bc')}}
+ drawCanisters();
  for(const q of spineBeds)spineMarker(q,1,true);
  for(const q of inkBeds)drawInkPatch(q);
  for(const q of fx)if(q.type==='lure'||q.type==='starSweep'||q.type==='puffBurst')mutantCue(q,1,true);
@@ -8415,12 +8505,17 @@ function draw(){if(!p)return;if(!areaScene&&domainArtMode!==domainEnabled()){reb
   }
   for(const m of foes){if(!m.boss&&!m.zoneMob&&m.hp>0&&m.stage===1)telegraph(m);if(m.boss)drawKiteTell(m);}
   drawCraneCrewPips();
+ if(mode==='play')drawHeroHudRing();
  let objects=areaScene?areaScene.walls.map(q=>({y:q[1]+q[3],fn:()=>areaProp(q,areaScene)})):scenery.map((o,i)=>({y:o.a[1]+o.a[3],fn:()=>pumpMotion(o,i)}));domainDrawProps(objects);objects.push({y:p.y-bridgeHeight(p.x,p.y),fn:drawBridgeHero});for(const m of visibleFoes)if(!below.includes(m))objects.push({y:m.y-(m.bridgeZ||0),fn:()=>{displayFoe(m);laneFoeRead(m)}});objects.sort((a,b)=>a.y-b.y).forEach(o=>o.fn());
+ drawMobHpBars(visibleFoes);
  for(let s of shots){if(s.x<f-44||s.x>f+viewW+44||s.y<v-20||s.y>v+viewH+51)continue;if(s.k!==9){drawnBolt(s);continue;}if(s.areaSeed){E(s.x,s.y-8,4,3,'#815171');R(s.x-2,s.y-10,4,3,'#e9ab9f');R(s.x,s.y-10,1,1,'#fff0c3');continue;}if(s.cornCorn){const sx=Math.round(s.x),sy=Math.round(s.y)-10-Math.round(16*bound(1-(t-s.cornBorn)/.092,0,1)),k=norm(s.vx,s.vy);path('#9a63b4',1,[sx-8*k.x,sy-8*k.y,sx-2*k.x,sy-2*k.y]);E(sx,sy,5,4,'#472d63');E(sx,sy,3,2,'#e7a9fc');R(sx,sy-1,1,1,'#fff4ef');continue;}let x=s.x|0,y=(s.y|0)-10-(s.k===9?0:Math.round(14*Math.max(0,1-Math.hypot(s.x-s.ox,s.y-s.oy)/68))),u=norm(s.vx,s.vy),big=s.k===2?11:4;if(s.k===9){E(x,y,5,4,'#341e35');E(x,y,3,2,'#ff92a0');R(x,y-1,1,1,'#fff4cb')}else{L(x-big*u.x,y-big*u.y,x,y,'#354c68',3);L(x-big*u.x,y-big*u.y,x,y,s.col,2);R(x,y,2,1,'#fffce6')}}
  for(const m of visibleFoes)if(specialGuard(m))guardStroke(m);
  for(let q of fx){if(q.type==='guardPatch'){guardPatchArt(q);continue;}if(q.type==='sceneRipple'){const a=1-q.t/q.max,R=2+a*q.r;cx.save();cx.strokeStyle=q.col;cx.lineWidth=1;cx.globalAlpha=q.t/q.max*.72;cx.beginPath();cx.ellipse(q.x,q.y,R,R*.52,0,0,TA);cx.stroke();cx.restore();continue;}if(q.type==='domainBriar'){areaBriar(q);continue;}if(q.type==='pressureBurst'){drawPressureBurst(q);continue}if(['slash','thrust','vialCloud'].includes(q.type)){cx.save();if(q.deckLift)cx.translate(0,-q.deckLift);gearFx(q);cx.restore();continue}if(q.type==='lure'||q.type==='starSweep'||q.type==='puffBurst')continue;if(q.type==='link'){drawLink(q);continue}if(['folio','ice','sonic','after'].includes(q.type)){specialRing(q);continue}if(q.type==="signature"){signatureVfx(q);continue}let z=1-q.t/q.max,r=4+z*q.r;cx.strokeStyle=q.col;cx.lineWidth=1;cx.beginPath();let n=q.type==='ice'?6:18;for(let i=0;i<=n;i++){let a=i*TA/n,X=Math.round(q.x+Math.cos(a)*r),Y=Math.round(q.y+Math.sin(a)*r*.69);i?cx.lineTo(X,Y):cx.moveTo(X,Y)}cx.stroke();if(q.type==='ice')for(let i=0;i<6;i++)star(q.x+Math.cos(i*TA/6)*r,q.y+Math.sin(i*TA/6)*r*.69,q.col,2)}
- for(let q of particles)if(q.x>=f-2&&q.x<=f+viewW&&q.y>=v-2&&q.y<=v+viewH)R(q.x,q.y,2,2,q.color);cx.restore();b=old;
- if(mode==='play'){if(areaScene)areaRadar();else{radar();edgeGuide();salvageDirection();}if((kingTrial&&trialBoss==='corn'||domainLiveCorn())){const m=activeCorn()||(kingTrial?foes[0]:null);if(m?.hp>0&&(m.intro>0||m.hp/m.max<=.48))cornMoon(cx,29,24,11)}}
+ for(let q of particles)if(q.x>=f-2&&q.x<=f+viewW&&q.y>=v-2&&q.y<=v+viewH)R(q.x,q.y,2,2,q.color);
+ drawPopNums();
+ cx.restore();b=old;
+ drawAtmosphere(worksTime);
+ if(mode==='play'){drawScreenEffects();if(areaScene)areaRadar();else{radar();edgeGuide();salvageDirection();}if((kingTrial&&trialBoss==='corn'||domainLiveCorn()||(bossRush&&bossRush.stage===3))){const m=activeCorn()||(kingTrial?foes[0]:null);if(m?.hp>0&&(m.intro>0||m.hp/m.max<=.48))cornMoon(cx,29,24,11)}}
  else if(mode==='menu')portraits();
  updateDisplay();
 }
@@ -8439,6 +8534,8 @@ function size(){
 }
 const bindings=new Set(['KeyA','KeyD','KeyS','KeyW','ArrowLeft','ArrowDown','ArrowRight','ArrowUp','Space','KeyP','Escape','KeyQ','KeyE','KeyF','KeyG','Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','KeyT','ShiftLeft','ShiftRight','KeyV','KeyR','KeyM']);
 window.addEventListener('keydown',e=>{if(!bindings.has(e.code))return;
+ if(!$('shareSheet').hidden){if(e.code==='Escape'){e.preventDefault();closeShareSheet()}return}
+ if(!$('modSheet').hidden){return}
  if(!$('meritSheet').hidden){if(e.code==='Escape'){e.preventDefault();meritClose()}return}
  if(!$('controlSheet').hidden){if(e.code==='Escape'){e.preventDefault();controlsClose()}return}
  if(mode==='arsenal'){if(['KeyT','Escape','KeyP'].includes(e.code)){e.preventDefault();if(!e.repeat)closeGear()}else if(e.code.startsWith('Digit')){e.preventDefault();if(!e.repeat&&selectGear(+e.code[5]-1,false))closeGear()}return}
@@ -8486,5 +8583,586 @@ function init(){heroes.forEach((h,i)=>{let el=document.createElement('button'),c
  }
  requestAnimationFrame(frame)}requestAnimationFrame(frame)} }
 
+
+/* ================= frostwhale-v2: Combat Feel, Tactical Mods, Atmosphere, Boss Rush, 14 Achievements & Share Card ================= */
+const EXTRA_MERITS_KEY='undertow-extra-merits-v1',HERO_WINS_KEY='undertow-hero-wins-v1',RUSH_BEST_KEY='undertow-bossrush-best-v1';
+const EXTRA_MERITS=[
+ {id:'dodge5',name:'霓虹擦弹',desc:'单局累计触发 5 次「⚡ 极限闪避」。'},
+ {id:'overdriveS',name:'S 级潮涌',desc:'连击达到 ×10，进入 S 级过载态。'},
+ {id:'overdriveSSS',name:'SSS 逆潮传说',desc:'连击达到 ×35，进入 SSS 极限过载态。'},
+ {id:'canisterKill',name:'链式爆破',desc:'引爆高压稳压罐单次击破至少 3 只异变。'},
+ {id:'floodSweep',name:'一闸清潮',desc:'单局主闸泄洪累计击破 10 只异变。'},
+ {id:'modBuild',name:'全副武装',desc:'单局装配至少 3 件泵站战术改件。'},
+ {id:'crabFlawless',name:'铁壳克星',desc:'在未受伤害的情况下击破裂壳蟹王。'},
+ {id:'bossRushWin',name:'五王巡检官',desc:'通关「⚔ 首领巡检（Boss Rush）」四连战。'},
+ {id:'bossRushFast',name:'极速镇压',desc:'4 分钟内通关「⚔ 首领巡检」。'},
+ {id:'allHeroes',name:'全员出勤',desc:'使用全部 4 位队员各完成至少 1 次守卫成功。'}
+];
+function readJsonKey(k,fb){try{const v=JSON.parse(localStorage.getItem(k)||'null');return v&&typeof v==='object'?v:fb}catch{return fb}}
+let extraMeritArchive=readJsonKey(EXTRA_MERITS_KEY,{});
+let heroWinSet=readJsonKey(HERO_WINS_KEY,{});
+let rushBestSec=Number(localStorage.getItem(RUSH_BEST_KEY)||0)||0;
+let achToastTimer=0;
+function unlockExtraMerit(id){
+ if(!id||extraMeritArchive[id])return false;
+ const m=EXTRA_MERITS.find(x=>x.id===id);if(!m)return false;
+ extraMeritArchive[id]={at:Date.now(),hero};
+ try{localStorage.setItem(EXTRA_MERITS_KEY,JSON.stringify(extraMeritArchive))}catch{}
+ syncMerits();
+ const el=$('achToast');
+ if(el){
+  el.textContent='🏆 成就解锁 · '+m.name;el.hidden=false;
+  clearTimeout(achToastTimer);achToastTimer=setTimeout(()=>{el.hidden=true},3000);
+ }
+ Sound.cue('up');
+ return true;
+}
+function recordHeroWin(h){
+ heroWinSet[String(h)]=true;
+ try{localStorage.setItem(HERO_WINS_KEY,JSON.stringify(heroWinSet))}catch{}
+ if([0,1,2,3].every(i=>heroWinSet[String(i)]))unlockExtraMerit('allHeroes');
+}
+function renderExtraMerits(){
+ const grid=$('extraMeritGrid');if(!grid)return;
+ grid.innerHTML=EXTRA_MERITS.map(m=>{
+  const on=!!extraMeritArchive[m.id];
+  return '<section class="extraMeritCard" data-saved="'+(on?'1':'0')+'"><header><strong>'+(on?'🏆 ':'')+m.name+'</strong><span class="meritMark">'+(on?'已解锁':'未解锁')+'</span></header><small>'+m.desc+'</small></section>';
+ }).join('');
+}
+function fmtRushTime(sec){
+ const s=Math.max(0,sec||0),mm=Math.floor(s/60),ss=Math.floor(s%60),ds=Math.floor((s*10)%10);
+ return String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0')+'.'+ds;
+}
+function refreshRushRecord(){
+ const el=$('rushRecord');if(!el)return;
+ setText(el,rushBestSec>0?('⚔ 巡检最快 '+fmtRushTime(rushBestSec)):'四潮守卫战 · ⚔ 首领巡检');
+}
+
+/* Screen shake, micro hitstop, hurt flash & floating pixel damage numbers */
+let shakeT=0,shakeMag=0,hitstopT=0,hurtFlash=0,popNums=[],canisters=[],prevOverdriveTier=0;
+function freshRunStats(){return {perfectDodges:0,canisterKills:0,tookDmgSinceBoss:false,bossesSlain:new Set()}}
+let runStats=freshRunStats();
+function addShake(mag,dur=.18){if(worksQuiet.matches)return;if(mag>=shakeMag||shakeT<=0){shakeMag=Math.min(8,mag);shakeT=Math.max(shakeT,dur)}}
+function addHitstop(sec){if(worksQuiet.matches)return;hitstopT=Math.max(hitstopT,Math.min(.065,sec))}
+function popNum(x,y,txt,col='#fff2d6',big=false){
+ if(popNums.length>40)popNums.shift();
+ popNums.push({x,y,txt:String(txt),col,big,vy:big?-26:-20,t:big?.78:.56,max:big?.78:.56});
+}
+function drawPopNums(){
+ if(!popNums.length)return;
+ cx.save();cx.textAlign='center';cx.textBaseline='middle';
+ for(const n of popNums){
+  const a=Math.min(1,n.t/(n.max*.4));
+  cx.globalAlpha=a;
+  cx.font=(n.big?'900 10px':'700 8px')+' monospace,system-ui';
+  const px=Math.round(n.x),py=Math.round(n.y);
+  cx.fillStyle=INK;
+  cx.fillText(n.txt,px-1,py);cx.fillText(n.txt,px+1,py);cx.fillText(n.txt,px,py-1);cx.fillText(n.txt,px,py+1);
+  cx.fillStyle=n.col;cx.fillText(n.txt,px,py);
+ }
+ cx.restore();
+}
+function isNearDanger(){
+ for(const s of shots)if(s.k===9&&dist(s,p)<=32)return true;
+ for(const m of foes){
+  if(m.hp<=0||!domainEngaged(m))continue;
+  if((m.stage===1||m.stage===2)&&dist(m,p)<=m.r+38)return true;
+  if(m.boss&&m.attack==='crush'&&m.gx!=null&&Math.hypot(m.gx-p.x,m.gy-p.y)<=(m.rush?60:52))return true;
+ }
+ return false;
+}
+function overdriveTier(){return chain>=35?3:chain>=20?2:chain>=10?1:0}
+function moveSpeedMult(){
+ const od=overdriveTier(),odM=[1,1.06,1.11,1.16][od];
+ const fury=(modCount('furyEdge')>0&&p&&p.hp<=45)?1.15:1;
+ return odM*fury;
+}
+function fireRateMult(){
+ const od=overdriveTier(),odM=[1,1.08,1.14,1.20][od];
+ return odM*(1+.14*modCount('overclock'));
+}
+
+/* 12 Stackable Tactical Mods (weapon-merit safe!) */
+const MODS=[
+ {id:'pierce',icon:'🔱',name:'穿甲弹芯',color:'#8bf4ff',desc:'所有子弹额外穿透 +1 名敌人，对首领伤害 +12%。'},
+ {id:'ricochet',icon:'💎',name:'折光跳弹',color:'#ffd76a',desc:'非回旋子弹命中墙体反弹 +1 次，窄道覆盖率大增。'},
+ {id:'overclock',icon:'⚡',name:'高能电容',color:'#ffae66',desc:'所有远程与近战武器攻速 +14%（可叠加）。'},
+ {id:'shieldCap',icon:'🛡',name:'护盾电容器',color:'#6ce8ff',desc:'每潮/每关开局自动充能 18 点吸收护盾，受击先扣盾。'},
+ {id:'leech',icon:'💚',name:'连击再生',color:'#7ef2a8',desc:'每累计达成 10 连击，自动回复 5 点生命。'},
+ {id:'dodgePro',icon:'💨',name:'惯性推进',color:'#9efcff',desc:'闪避冷却 -22%，触发极限闪避后下一击暴击增伤升至 +95%。'},
+ {id:'skillAmp',icon:'✦',name:'专技增压',color:'#d6a8ff',desc:'英雄专技冷却 -22%，专技伤害 +40%。'},
+ {id:'floodBoost',icon:'🌊',name:'高压涡轮',color:'#66d6ff',desc:'主闸泄洪与稳压罐伤害 +45%，主闸回压加快 20%。'},
+ {id:'chargeTwin',icon:'💣',name:'双段潮压雷',color:'#ff9a76',desc:'潮压雷爆炸范围扩大，并在 0.26 秒后追加二次冲击波。'},
+ {id:'ammoScav',icon:'🔋',name:'弹药回收',color:'#ffe694',desc:'击杀敌人有 25% 概率为当前非无限武器回复 1 发弹药。'},
+ {id:'magnetPro',icon:'🧲',name:'超导磁吸',color:'#a8ffe0',desc:'掉落补给吸附范围翻倍且无视遮挡，急救浮标多回 8 血。'},
+ {id:'furyEdge',icon:'🔥',name:'逆境孤勇',color:'#ff7a8a',desc:'生命低于 45% 时，移动速度 +15%、全伤害 +25%。'}
+];
+let runMods={},modDraftCb=null;
+function modCount(id){return runMods[id]||0}
+function totalMods(){return Object.values(runMods).reduce((a,b)=>a+b,0)}
+function applyWaveShield(){
+ const s=modCount('shieldCap')*18;
+ if(p)p.shield=Math.max(p.shield||0,s);
+}
+function renderActiveModsBar(){
+ const bar=$('activeModsBar');if(!bar)return;
+ const keys=Object.keys(runMods).filter(k=>runMods[k]>0);
+ bar.hidden=!keys.length;
+ if(!keys.length)return;
+ bar.innerHTML=keys.map(k=>{
+  const m=MODS.find(x=>x.id===k);if(!m)return '';
+  return '<span class="modPill">'+m.icon+' '+m.name+(runMods[k]>1?' <em>×'+runMods[k]+'</em>':'')+'</span>';
+ }).join('');
+}
+function openModDraft(onDone,title='⚙️ 泵站战术改件 · 三选一'){
+ modDraftCb=onDone;
+ const pool=MODS.slice().sort(()=>Math.random()-.5).slice(0,3);
+ $('modTitle').textContent=title;
+ const box=$('modChoices');box.innerHTML='';
+ for(const m of pool){
+  const cur=modCount(m.id);
+  const btn=document.createElement('button');
+  btn.type='button';btn.className='modChoice';btn.style.setProperty('--mc',m.color);
+  btn.innerHTML='<span class="modIcon">'+m.icon+'</span><b>'+m.name+'</b><small>'+m.desc+'</small><span class="modTag">'+(cur?('已装配 ×'+cur+' → ×'+(cur+1)):'新改件 · 点击装配')+'</span>';
+  btn.onclick=()=>pickMod(m.id);
+  box.append(btn);
+ }
+ $('over').hidden=true;$('modSheet').hidden=false;
+ box.firstElementChild?.focus();
+}
+function pickMod(id){
+ runMods[id]=(runMods[id]||0)+1;
+ if(totalMods()>=3)unlockExtraMerit('modBuild');
+ Sound.cue('up');
+ $('modSheet').hidden=true;
+ const cb=modDraftCb;modDraftCb=null;
+ if(cb)cb();
+}
+function skipModDraft(){
+ $('modSheet').hidden=true;
+ const cb=modDraftCb;modDraftCb=null;
+ if(cb)cb();
+}
+
+/* Destructible Pressurized Harbor Canisters */
+function spawnCanisters(){
+ canisters=[];
+ if(areaScene||trial)return;
+ const spots=[[320,255],[620,260],[474,455],[815,280],[1080,290],[1355,260]];
+ const count=bossRush?3:2+(w>=3?1:0);
+ let placed=0;
+ for(let i=0;i<spots.length&&placed<count;i++){
+  const [sx,sy]=spots[(i+w+pressure)%spots.length];
+  if(isBlock(sx,sy,10)||depthHit(sx,sy,10))continue;
+  canisters.push({x:sx,y:sy,hp:2,max:2,hit:0});placed++;
+ }
+}
+function hitCanister(c,dmg=1){
+ if(!c||c.hp<=0)return;
+ c.hp-=dmg;c.hit=.14;
+ if(c.hp>0){puff(c.x,c.y-8,'#ffb266',4);Sound.cue('cornClick');return}
+ Sound.cue('boom');addShake(5.5,.28);addHitstop(.042);
+ const rad=68,boost=1+.45*modCount('floodBoost');
+ ring(c.x,c.y,'#ff8c42',rad,.46);ring(c.x,c.y,'#9efcff',rad*.68,.36);
+ puff(c.x,c.y-8,'#ff9a44',18);puff(c.x,c.y-8,'#fff0b5',10);
+ popNum(c.x,c.y-18,'💥 稳压爆破!','#ffbe66',true);
+ let blastKills=0;
+ for(const m of foes){
+  if(m.hp<=0||!domainEngaged(m)||dist(m,c)>rad)continue;
+  const wasAlive=m.hp>0;
+  hurt(m,(m.boss?20:14)*boost,'canister');
+  if(wasAlive&&m.hp<=0)blastKills++;
+  if(m.hp>0){m.freeze=Math.max(m.freeze||0,m.boss?.42:.95);pushEnemy(m,m.x-c.x,m.y-c.y,m.boss?12:26)}
+ }
+ if(blastKills>=3)unlockExtraMerit('canisterKill');
+ for(const o of canisters)if(o!==c&&o.hp>0&&dist(o,c)<=rad+12)hitCanister(o,9);
+ canisters=canisters.filter(o=>o.hp>0);
+}
+function drawCanisters(){
+ for(const c of canisters){
+  if(c.hp<=0)continue;
+  const x=c.x|0,y=c.y|0,cracked=c.hp===1;
+  E(x,y+1,7,3,'#142430');
+  R(x-5,y-13,10,13,INK);
+  R(x-4,y-12,8,11,c.hit>0?'#fff3d4':cracked?'#ff6b4a':'#c94442');
+  R(x-4,y-10,8,2,'#ffd166');R(x-2,y-10,2,2,'#262432');R(x+2,y-10,2,2,'#262432');
+  R(x-3,y-14,6,2,'#6b828e');R(x-1,y-15,2,1,'#b5d4d6');
+  const blink=Math.sin(clock*(cracked?16:6)+x)>0;
+  R(x-1,y-6,2,2,blink?'#fff4a3':'#ff3838');
+  if(cracked){L(x-3,y-8,x+2,y-3,'#fff4b8',1)}
+ }
+}
+
+/* Hero Foot Tactical Ring, Mini Mob HP Bars, Dynamic Pixel Reticle & Domain Atmosphere Art */
+function drawHeroHudRing(){
+ if(!p||p.hp<=0)return;
+ const x=Math.round(p.x),y=Math.round(p.y-bridgeHeight(p.x,p.y))+1;
+ cx.save();
+ // Overdrive foot aura flames
+ const od=overdriveTier();
+ if(od>0&&!worksQuiet.matches){
+  const col=od===3?'#e87bff':od===2?'#ffbe4d':'#ffd76a';
+  cx.globalAlpha=.42+.18*Math.sin(clock*10);
+  cx.strokeStyle=col;cx.lineWidth=od>=2?1.6:1.2;
+  cx.beginPath();cx.ellipse(x,y,11+od*2,6+od,0,0,TA);cx.stroke();
+  for(let i=0;i<od+2;i++){
+   const a=clock*(3+od)+i*TA/(od+2);
+   star(x+Math.cos(a)*(11+od),y-4+Math.sin(a)*5,col,1.3);
+  }
+ }
+ // Shield Capacitor glowing ring
+ if(p.shield>0){
+  cx.globalAlpha=.68;cx.strokeStyle='#7ef2ff';cx.lineWidth=1.5;
+  cx.beginPath();cx.ellipse(x,y-8,13,15,0,0,TA);cx.stroke();
+ }
+ // Left arc: Dash readiness; Right arc: Special readiness
+ const dMax=2.25*Math.pow(.78,modCount('dodgePro')),dProg=bound(1-(p.dodge||0)/dMax,0,1);
+ const sMax=[5,5.5,5.5,4][hero]*Math.pow(.78,modCount('skillAmp')),sProg=bound(1-(p.scd||0)/sMax,0,1);
+ cx.globalAlpha=.72;cx.lineWidth=1.6;
+ cx.strokeStyle=dProg>=1?'#7ef2ff':'#385966';
+ cx.beginPath();cx.arc(x,y,13,PI*.65,PI*.65+PI*.7*dProg);cx.stroke();
+ cx.strokeStyle=sProg>=1?'#ffd87a':'#5e4c36';
+ cx.beginPath();cx.arc(x,y,13,-PI*.35,-PI*.35+PI*.7*sProg);cx.stroke();
+ if(p.pdCrit>0){
+  cx.globalAlpha=.9;cx.strokeStyle='#ffe685';cx.lineWidth=1.4;
+  cx.beginPath();cx.ellipse(x,y-10,14,17,0,0,TA);cx.stroke();
+ }
+ cx.restore();
+}
+function drawMobHpBars(list){
+ cx.save();
+ for(const m of list){
+  if(m.boss||m.hp<=0||m.hp>=m.max||!domainEngaged(m))continue;
+  const w=m.zoneMob?18:14,x=Math.round(m.x-w/2),y=Math.round(m.y-(m.bridgeZ||0)-22);
+  cx.fillStyle='#101d28d8';cx.fillRect(x-1,y-1,w+2,4);
+  cx.fillStyle='#45242d';cx.fillRect(x,y,w,2);
+  cx.fillStyle=m.freeze>0?'#8bf4ff':m.zoneMob?'#ffad75':'#ff737a';
+  cx.fillRect(x,y,Math.max(1,Math.round(w*m.hp/m.max)),2);
+ }
+ cx.restore();
+}
+function drawAtmosphere(T){
+ if(worksQuiet.matches)return;
+ const inRoot=areaScene?.id==='root'||(p&&domainAt(p.x,p.y)?.id==='root');
+ const inCorn=areaScene?.id==='corn'||(p&&domainAt(p.x,p.y)?.id==='corn');
+ cx.save();
+ if(inRoot){
+  // Sunken Hall: diagonal emerald god-rays & floating bioluminescent spores
+  const grad=cx.createLinearGradient(0,0,viewW*.6,viewH);
+  grad.addColorStop(0,'rgba(116,245,210,.09)');grad.addColorStop(.5,'rgba(116,245,210,.03)');grad.addColorStop(1,'transparent');
+  cx.fillStyle=grad;
+  for(let r=0;r<3;r++){
+   const rx=viewW*(.12+r*.32)+Math.sin(T*.4+r)*10;
+   cx.beginPath();cx.moveTo(rx,0);cx.lineTo(rx+36,0);cx.lineTo(rx-24,viewH);cx.lineTo(rx-60,viewH);cx.closePath();cx.fill();
+  }
+  for(let i=0;i<18;i++){
+   const sx=((i*97+T*9*(i%2?1:-.7))%viewW+viewW)%viewW;
+   const sy=((i*61-T*(7+i%5))%viewH+viewH)%viewH;
+   cx.globalAlpha=.35+.35*Math.sin(T*2.5+i);
+   cx.fillStyle=i%3?'#98ffd8':'#ffe59b';
+   cx.fillRect(Math.round(sx),Math.round(sy),2,2);
+  }
+ }else if(inCorn){
+  // Purple Umbrella Cargo Yard: crimson-violet twilight wash + drifting violet embers & stars
+  const wash=cx.createRadialGradient(viewW*.5,viewH*.15,10,viewW*.5,viewH*.45,viewW*.75);
+  wash.addColorStop(0,'rgba(224,78,148,.12)');wash.addColorStop(.6,'rgba(104,48,168,.07)');wash.addColorStop(1,'transparent');
+  cx.fillStyle=wash;cx.fillRect(0,0,viewW,viewH);
+  for(let i=0;i<20;i++){
+   const sx=((i*83+Math.sin(T*1.3+i)*14)%viewW+viewW)%viewW;
+   const sy=((i*53+T*(10+i%6))%viewH+viewH)%viewH;
+   cx.globalAlpha=.38+.36*Math.sin(T*3.2+i);
+   cx.fillStyle=i%3===0?'#ffd87a':i%2?'#e49bff':'#ff7aa8';
+   cx.fillRect(Math.round(sx),Math.round(sy),i%4===0?2:1,2);
+  }
+ }else{
+  // Frostwhale Harbor: sea mist motes + storm rain during High Pressure or Flood Gate
+  const stormy=pressure>=2||gstate===1||gstate===2;
+  if(stormy){
+   cx.strokeStyle='rgba(165,230,245,.20)';cx.lineWidth=1;
+   for(let i=0;i<26;i++){
+    const rx=((i*73-T*95)%viewW+viewW)%viewW,ry=((i*47+T*180)%viewH+viewH)%viewH;
+    cx.beginPath();cx.moveTo(rx,ry);cx.lineTo(rx-4,ry+9);cx.stroke();
+   }
+  }else{
+   for(let i=0;i<10;i++){
+    const sx=((i*113+T*6)%viewW+viewW)%viewW,sy=((i*71+Math.sin(T+i)*8)%viewH+viewH)%viewH;
+    cx.globalAlpha=.18+.14*Math.sin(T*2+i);cx.fillStyle='#a8ece6';cx.fillRect(Math.round(sx),Math.round(sy),1,1);
+   }
+  }
+ }
+ cx.restore();
+}
+function drawScreenEffects(){
+ // Crimson hurt flash & low-HP edge vignette
+ const lowPulse=p.hp>0&&p.hp<=30?(.14+.10*Math.sin(clock*5.5)):0;
+ const redA=Math.max(lowPulse,hurtFlash*.55);
+ if(redA>.01){
+  cx.save();
+  const g=cx.createRadialGradient(viewW/2,viewH/2,Math.min(viewW,viewH)*.32,viewW/2,viewH/2,Math.max(viewW,viewH)*.68);
+  g.addColorStop(0,'transparent');g.addColorStop(1,'rgba(220,36,64,'+redA.toFixed(3)+')');
+  cx.fillStyle=g;cx.fillRect(0,0,viewW,viewH);cx.restore();
+ }
+ // Dynamic Pixel Reticle on PC pointer
+ if(mx&&!joyA){
+  const rx=Math.round(mx.x),ry=Math.round(mx.y);
+  const wx=mx.x+camera.x,wy=mx.y+camera.y+8;
+  const overFoe=foes.some(m=>m.hp>0&&domainEngaged(m)&&Math.hypot(m.x-wx,m.y-wy)<=m.r+12);
+  const sp=Math.round(4+(p.recoil||0)*18);
+  const col=overFoe?'#ffd76a':p.pdCrit>0?'#9efcff':'#d6fff6';
+  cx.save();
+  cx.fillStyle=INK;
+  for(const [dx,dy] of [[-sp,0],[sp,0],[0,-sp],[0,sp]])cx.fillRect(rx+dx-1,ry+dy-1,3,3);
+  cx.fillStyle=col;
+  cx.fillRect(rx-sp-2,ry,3,1);cx.fillRect(rx+sp,ry,3,1);
+  cx.fillRect(rx,ry-sp-2,1,3);cx.fillRect(rx,ry+sp,1,3);
+  cx.fillRect(rx,ry,1,1);
+  if(kit>0&&kit!==4&&kit!==5){
+   const low=ammo[kit]<=3;
+   cx.strokeStyle=low?'#ff6e6e':'#ffe496aa';cx.lineWidth=1.2;
+   const frac=bound(ammo[kit]/(kit===6?9:18),0,1);
+   cx.beginPath();cx.arc(rx,ry,sp+4,-PI/2,-PI/2+TA*frac);cx.stroke();
+  }
+  cx.restore();
+ }
+}
+function cycleWeaponDir(step){
+ const avail=GEAR_ORDER.filter(gearAvailable);
+ if(avail.length<2)return;
+ const idx=avail.indexOf(kit);
+ selectGear(avail[(idx+step+avail.length)%avail.length]);
+}
+
+/* Programmatic 16-bit Pixel-Art Boss Splash Banners for Crab King & Reef Twins */
+function buildBossSplashUrl(kind){
+ const W=320,H=180,c=canvas(W,H),old=b;b=c.getContext('2d');b.imageSmoothingEnabled=false;
+ // Stormy deep-sea harbor night sky gradient
+ const grd=b.createLinearGradient(0,0,0,H);
+ if(kind==='crab'){grd.addColorStop(0,'#091726');grd.addColorStop(.55,'#163447');grd.addColorStop(1,'#0d2330')}
+ else{grd.addColorStop(0,'#0a1228');grd.addColorStop(.55,'#162c4d');grd.addColorStop(1,'#0a2133')}
+ b.fillStyle=grd;b.fillRect(0,0,W,H);
+ // Searchlight beams
+ b.save();b.globalAlpha=.14;b.fillStyle=kind==='crab'?'#ffd482':'#72f0ff';
+ b.beginPath();b.moveTo(44,0);b.lineTo(130,H);b.lineTo(20,H);b.closePath();b.fill();
+ b.beginPath();b.moveTo(276,0);b.lineTo(305,H);b.lineTo(188,H);b.closePath();b.fill();
+ b.restore();
+ // Harbor skyline silhouettes & crane
+ R(0,92,72,88,'#102332');R(246,84,74,96,'#102332');
+ L(255,84,218,32,'#264354',2);L(218,32,298,42,'#264354',2);
+ hazard(0,118,68);hazard(250,114,70);
+ // Churning ocean waves
+ for(let y=126;y<H;y+=6){
+  R(0,y,W,6,y%12===0?'#153d50':'#103042');
+  for(let x=(y*7)%24;x<W;x+=28)R(x,y+1,11,2,kind==='crab'?'#75e0d8':'#72e8ff');
+ }
+ // Boss pixel artwork using native pixel cels scaled crisp 2.2x
+ b.save();
+ if(kind==='crab'){
+  const cel=kingValveCel(1,'ram',.5,1,1,false,false,false);
+  b.translate(W/2,H*.62);b.scale(2.5,2.5);
+  b.drawImage(cel,-cel.width/2,-cel.height*.62);
+ }else{
+  const ray=rayCel(.2,'wind',.4,true),eel=eelCel(.3,'fire',.5,true);
+  b.save();b.translate(W*.34,H*.56);b.scale(2.2,2.2);b.drawImage(ray,-ray.width/2,-ray.height*.55);b.restore();
+  b.save();b.translate(W*.68,H*.60);b.scale(2.2,2.2);b.drawImage(eel,-eel.width/2,-eel.height*.55);b.restore();
+ }
+ b.restore();
+ // Dramatic rim sparkles & rain streaks
+ for(let i=0;i<28;i++){
+  const sx=(i*41+17)%W,sy=(i*29+13)%(H-20);
+  star(sx,sy,i%3?'#fff2b5':kind==='crab'?'#8bf4ff':'#a0ffbe',i%4===0?2:1);
+ }
+ b=old;
+ return c.toDataURL('image/png');
+}
+
+/* ⚔ Boss Rush Mode (首领巡检: Crab -> Reef Twins -> Sunken Hall Root -> Cargo Yard Corn) */
+let bossRush=null;
+const RUSH_STAGES=[
+ {kind:'crab',name:'裂壳蟹王',area:null},
+ {kind:'reef',name:'暗礁双煞（回声电鳗 + 裂潮骨鳗）',area:null},
+ {kind:'root',name:'浅水沉殿 · 藤根主母',area:'root'},
+ {kind:'corn',name:'紫伞货场 · 糯玉米',area:'corn'}
+];
+function startBossRush(){
+ clearPlay();
+ bossRush={stage:0,elapsed:0,waitNext:0,cleared:[]};
+ unlock=3;ammo=[Infinity,24,16,18,Infinity,Infinity,6];chargeStock=3;
+ mode='play';document.body.dataset.mode=mode;$('over').hidden=true;$('nextRun').hidden=true;$('shareBtn').hidden=true;
+ size();
+ launchRushStage(0);
+}
+function launchRushStage(idx){
+ if(!bossRush)return;
+ bossRush.stage=idx;bossRush.waitNext=0;
+ const st=RUSH_STAGES[idx];
+ foes=[];shots=[];vials=[];vialPools=[];inkBeds=[];spineBeds=[];gateArrivals=[];drops=[];fx=[];popNums=[];canisters=[];decoy=mark=null;
+ areaRun=null;domainStates={};
+ if(st.area){
+  areaScene=AREA_D[st.area];flows.clear();flow=null;navT=0;
+  p.x=415;p.y=298;p.feet=null;
+ }else{
+  if(areaScene){areaScene=null;flows.clear();flow=null;navT=0}
+  p.x=474;p.y=318;p.feet=null;
+  spawnCanisters();
+ }
+ p.hp=Math.min(100,idx===0?100:p.hp+40);
+ ammo[1]=Math.max(ammo[1],22);ammo[2]=Math.max(ammo[2],14);ammo[3]=Math.max(ammo[3],16);ammo[6]=Math.max(ammo[6],5);
+ chargeStock=Math.max(chargeStock,2);
+ applyWaveShield();runStats.tookDmgSinceBoss=false;inv=1.5;gstate=gtime=0;
+ size();
+ const spawnStageBoss=()=>{
+  mode='play';document.body.dataset.mode=mode;
+  if(st.kind==='crab'){
+   enterSpawn({j:BOSS_CARDS.crab.id,boss:true,bossKind:'crab',rad:16,x:760,y:310});
+  }else if(st.kind==='reef'){
+   enterSpawn({j:BOSS_CARDS.ray.id,boss:true,bossKind:'ray',rad:16,x:760,y:230,cohort:2,cohortIndex:0});
+   enterSpawn({j:BOSS_CARDS.eel.id,boss:true,bossKind:'eel',rad:16,x:760,y:385,cohort:2,cohortIndex:1});
+  }else{
+   const z=st.kind,d=AREA_D[z],info=BOSS_CARDS[z];
+   const m={k:info.id,x:615,y:292,r:17,hp:Math.round(d.hp*.92),max:Math.round(d.hp*.92),v:info.pace||33,anim:0,dir:4,hit:0,freeze:0,at:0,
+    stage:0,cool:1.1,time:0,lx:0,ly:0,dead:0,id:na++,boss:true,bossKind:z,round:0,slow:0,cohort:0,cohortIndex:0,
+    intro:z==='corn'?1.2:0,z:z==='corn'?54:0,rootFace:-.65,artDir:4,bridgeLayer:''};
+   if(z==='root'){m.rootLook={yaw:PI/2,oct:2,lastStep:t};m.rootMotion={yaw:PI/2,v:0,angle:4,flipAt:t}}
+   foes.push(m);
+  }
+  note('⚔ 首领巡检 '+(idx+1)+'/4 · '+st.name,2.4);
+ };
+ beginBossArcadeIntro(st.kind,spawnStageBoss);
+}
+function tickBossRush(dt){
+ if(!bossRush||brRun)return;
+ const aliveBoss=foes.some(m=>m.boss&&m.hp>0);
+ if(aliveBoss)return;
+ if(!bossRush.waitNext){
+  bossRush.waitNext=1.4;
+  bossRush.cleared.push(RUSH_STAGES[bossRush.stage].name);
+  note('✦ 已击破：'+RUSH_STAGES[bossRush.stage].name,1.4);
+ }
+ bossRush.waitNext-=dt;
+ if(bossRush.waitNext<=0){
+  if(bossRush.stage+1>=RUSH_STAGES.length){finishBossRush(true)}
+  else{
+   const nxt=bossRush.stage+1;
+   openModDraft(()=>launchRushStage(nxt),'首领巡检 '+(nxt+1)+'/4 · 战前改件');
+  }
+ }
+}
+function finishBossRush(win){
+ const r=bossRush;
+ Sound.cue(win?'won':'lost');
+ mode=win?'won':'lost';document.body.dataset.mode=mode;cleanInput();
+ if(win){
+  unlockExtraMerit('bossRushWin');
+  if(r.elapsed<=240)unlockExtraMerit('bossRushFast');
+  if(!rushBestSec||r.elapsed<rushBestSec){
+   rushBestSec=r.elapsed;
+   try{localStorage.setItem(RUSH_BEST_KEY,String(rushBestSec.toFixed(1)))}catch{}
+  }
+ }
+ syncMerits();renderActiveModsBar();refreshRushRecord();
+ $('over').hidden=false;$('roster').hidden=true;$('spec').hidden=true;$('back').hidden=false;$('nextRun').hidden=true;$('shareBtn').hidden=false;
+ $('ttl').textContent=win?'⚔ 首领巡检 · 全员镇压！':'⚔ 首领巡检中断 · 第 '+(r.stage+1)+'/4 关';
+ $('sub').textContent=win?('用时 '+fmtRushTime(r.elapsed)+' 通关全部 5 位霜鲸港首领！'+(rushBestSec===r.elapsed?'（刷新个人最快纪录！）':'')):('倒在「'+RUSH_STAGES[r.stage].name+'」前，可立即重挑战或切换队员。');
+ let arr=[
+  ['巡检进度',(win?4:r.stage)+'/4 关'],
+  ['总用时',fmtRushTime(r.elapsed)],
+  ['累计得分',score.toLocaleString('zh-CN')],
+  ['极限闪避',runStats.perfectDodges+' 次'],
+  ['最高连击','×'+maxChain],
+  ['装配改件',totalMods()+' 件']
+ ];
+ for(let i=0;i<arr.length;i++){const [a,b]=arr[i];setText($('sumName'+i),a);setText($('sumValue'+i),b);}
+ $('recap').hidden=false;debriefReport(win);
+ $('go').textContent='再战首领巡检';
+}
+
+/* 📷 Pixel-Art Battle Report Share Card PNG */
+let survShareUrl='',survShareBlob=null;
+function rrect2(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+async function openSurvivalShareCard(){
+ const W=720,H=960,cv2=canvas(W,H),c=cv2.getContext('2d');
+ const bg=c.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#0f2434');bg.addColorStop(.55,'#153042');bg.addColorStop(1,'#091622');
+ c.fillStyle=bg;c.fillRect(0,0,W,H);
+ // Industrial corner brackets & hazard header
+ rrect2(c,20,20,W-40,H-40,14);c.strokeStyle='#7caaad';c.lineWidth=2.5;c.stroke();
+ rrect2(c,30,30,W-60,H-60,10);c.strokeStyle='#ffd08b55';c.lineWidth=1.2;c.stroke();
+ c.fillStyle='#93e2db';c.font='800 18px monospace';c.fillText('FROSTWHALE 07  //  逆潮警报 行动战报',48,68);
+ const isRush=!!bossRush,won=mode==='won';
+ const badgeTxt=isRush?(won?'⚔ 五王巡检通关':'⚔ 巡检中断'):(won?(pressure?'高压 '+pressure+' 镇压':'泵站供压恢复'):'巡检中断');
+ c.font='800 19px system-ui,"Microsoft YaHei",sans-serif';
+ const bw=c.measureText(badgeTxt).width+32;
+ rrect2(c,W-48-bw,42,bw,36,8);c.fillStyle=won?'#ffc97f':'#6e343c';c.fill();
+ c.fillStyle=won?'#182b36':'#fff0de';c.fillText(badgeTxt,W-48-bw+16,66);
+ // Crisp upscaled pixel hero portrait
+ const pc=canvas(140,140),pic=pc.getContext('2d');pic.imageSmoothingEnabled=false;
+ bodyStamp(pic,hero,{r:4,c:0,mir:false,dx:0,dy:0,rot:0},70,128,2.55);
+ c.save();c.imageSmoothingEnabled=false;
+ const halo=c.createRadialGradient(545,215,16,545,215,160);halo.addColorStop(0,projColor[hero]+'55');halo.addColorStop(1,'transparent');
+ c.fillStyle=halo;c.fillRect(380,60,310,310);
+ c.drawImage(pc,425,95,240,240);c.restore();
+ // Hero & grade
+ c.fillStyle='#fff0d6';c.font='900 46px system-ui,"Microsoft YaHei",sans-serif';c.fillText(heroes[hero][0],48,144);
+ c.fillStyle='#9be8d9';c.font='700 20px system-ui,"Microsoft YaHei",sans-serif';
+ c.fillText(traits[hero]+' · '+(difficulty==='hard'?'险潮模式':'标准模式'),48,180);
+ const grade=(isRush&&won&&bossRush.elapsed<=240)||score>=60000?'SSS':(won&&(isRush||pressure>=4))||score>=32000?'SS':won||score>=15000?'S':score>=7000?'A':'B';
+ rrect2(c,48,214,344,124,12);c.fillStyle='#0c1d2be8';c.fill();c.strokeStyle='#ffd08b88';c.lineWidth=1.8;c.stroke();
+ c.fillStyle='#ffd76a';c.font='900 64px monospace';c.fillText(grade,68,298);
+ c.fillStyle='#fff3db';c.font='900 32px system-ui,"Microsoft YaHei",sans-serif';
+ c.fillText(isRush?fmtRushTime(bossRush.elapsed):(score.toLocaleString('zh-CN')+' 分'),192,268);
+ c.fillStyle='#9ad6dc';c.font='600 16px system-ui,"Microsoft YaHei",sans-serif';
+ c.fillText('击破 '+kills+' 只 · 最高连击 ×'+maxChain,192,298);
+ c.fillText('极限闪避 '+runStats.perfectDodges+' 次 · 泄洪 '+gateKills+' 杀',192,324);
+ // Tactical Mods panel
+ rrect2(c,48,366,W-96,210,12);c.fillStyle='#0d202ee0';c.fill();c.strokeStyle='#63909e66';c.lineWidth=1.4;c.stroke();
+ c.fillStyle='#ffe2a8';c.font='800 19px system-ui,"Microsoft YaHei",sans-serif';
+ c.fillText('⚙ 装配战术改件（'+totalMods()+'）',68,402);
+ const mKeys=Object.keys(runMods).filter(k=>runMods[k]>0);
+ c.font='700 16px system-ui,"Microsoft YaHei",sans-serif';
+ if(!mKeys.length){c.fillStyle='#90b4bc';c.fillText('纯原始配装出勤（未装配改件）',68,446)}
+ else{
+  let mx0=68,my0=426;
+  for(const k of mKeys){
+   const m=MODS.find(x=>x.id===k);if(!m)continue;
+   const lbl=m.icon+' '+m.name+(runMods[k]>1?' ×'+runMods[k]:'');
+   const pw=c.measureText(lbl).width+24;
+   if(mx0+pw>W-68){mx0=68;my0+=42;if(my0>532)break}
+   rrect2(c,mx0,my0,pw,34,7);c.fillStyle='#19394a';c.fill();c.strokeStyle=m.color+'88';c.lineWidth=1.2;c.stroke();
+   c.fillStyle='#eefaf8';c.fillText(lbl,mx0+12,my0+23);mx0+=pw+10;
+  }
+ }
+ // Bosses & Achievements summary
+ rrect2(c,48,602,W-96,256,12);c.fillStyle='#0d202ee0';c.fill();c.strokeStyle='#63909e66';c.lineWidth=1.4;c.stroke();
+ const achDone=MERIT_IDS.filter(x=>meritArchive[x]).length+Object.keys(areaArchive).length+EXTRA_MERITS.filter(m=>extraMeritArchive[m.id]).length;
+ c.fillStyle='#9be8d9';c.font='800 19px system-ui,"Microsoft YaHei",sans-serif';
+ c.fillText('✦ 本局讨伐首领与港区档案（成就 '+achDone+'/'+(4+EXTRA_MERITS.length)+'）',68,638);
+ const bossList=[['crab','裂壳蟹王'],['ray','回声电鳗'],['eel','裂潮骨鳗'],['root','藤根主母'],['corn','糯玉米']];
+ bossList.forEach(([bk,bn],idx)=>{
+  const killed=runStats.bossesSlain.has(bk)||(isRush&&bossRush.cleared.some(s=>s.includes(bn.slice(0,2))));
+  const bx=68+(idx%3)*200,by=664+Math.floor(idx/3)*64;
+  rrect2(c,bx,by,188,50,8);c.fillStyle=killed?'#263c3e':'#132430';c.fill();
+  c.strokeStyle=killed?'#ffd57a':'#3b5966';c.lineWidth=1.4;c.stroke();
+  c.fillStyle=killed?'#ffebb5':'#6f919c';c.font='800 16px system-ui,"Microsoft YaHei",sans-serif';
+  c.fillText((killed?'✓ ':'○ ')+bn,bx+14,by+31);
+ });
+ // Footer
+ const dt2=new Date(),ds=dt2.getFullYear()+'-'+String(dt2.getMonth()+1).padStart(2,'0')+'-'+String(dt2.getDate()).padStart(2,'0');
+ c.fillStyle='#89b3be';c.font='600 15px monospace';
+ c.fillText('xiaomo72.cc.cd/survival · frostwhale-v2',48,906);
+ c.textAlign='right';c.fillText(ds+' · 逆潮警报战绩卡',W-48,906);c.textAlign='left';
+ survShareUrl=cv2.toDataURL('image/png');
+ survShareBlob=await new Promise(res=>cv2.toBlob?cv2.toBlob(res,'image/png'):res(null));
+ $('shareImg').src=survShareUrl;
+ $('over').hidden=true;$('shareSheet').hidden=false;
+}
+function closeShareSheet(){$('shareSheet').hidden=true;$('over').hidden=false}
+function saveSurvivalShareCard(){
+ if(!survShareUrl)return;
+ const a=document.createElement('a');a.href=survShareUrl;a.download='undertow-'+heroes[hero][0]+'-'+score+'.png';
+ document.body.append(a);a.click();a.remove();note('已开始保存战绩卡 PNG',1.4);
+}
+async function copySurvivalShareCard(){
+ try{if(survShareBlob&&navigator.clipboard&&window.ClipboardItem){await navigator.clipboard.write([new ClipboardItem({'image/png':survShareBlob})]);note('战绩卡已复制到剪贴板！',1.5);return}}catch{}
+ note('请点「保存 PNG」或长按图片保存',1.6);
+}
 
 charTex.onload=()=>{try{prepareHeroAtlas()}catch(e){console.warn('玩家图层保持原样',e)}init();$('go').disabled=false;};charTex.onerror=()=>{$('sub').textContent='角色资源未能解码，请使用支持 WebP 的浏览器打开。'};charTex.src="./media/four-heroes-r1.webp";

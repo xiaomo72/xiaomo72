@@ -682,3 +682,55 @@ body:not([data-mode=menu]) #rushBtn{display:none!important}
  .modChoice{padding:6px 7px;min-height:0}.modChoice small{font-size:10.5px}
 }
 @media(prefers-reduced-motion:reduce){#odRank,#kit.lowAmmo,#achToast{animation:none!important}}
+
+/* frostwhale-v4: Hero Awakenings, Synergies, Forge Meta-Bench, Daily Challenge, Damage Report & Training Dock */
+.dialogTop #forgeButton{position:static;min-height:32px;padding:3px 7px;font-size:11px;color:#9ef2ff;border-color:#53919c;background:#183747;white-space:nowrap}
+body:not([data-mode=menu]) #forgeButton,body:not([data-mode=menu]) #dailyStrip{display:none!important}
+#crystalBal{color:#7ef2ff;font-weight:800;white-space:nowrap}
+.dailyStrip{display:flex;gap:7px;margin:0 0 7px}
+.dailyStrip button{flex:1;min-height:36px;padding:5px 8px;font-size:12px;white-space:nowrap}
+#dailyBtn{background:linear-gradient(135deg,#1d4054,#2a345a);border-color:#7be0ff88;color:#dcf7ff}
+#dailyBtn:hover{border-color:#ffd76a;filter:brightness(1.12)}
+#trainBtn{background:linear-gradient(135deg,#1d3d42,#284038);border-color:#88e8be88;color:#d8ffea}
+#trainBtn:hover{border-color:#ffd76a;filter:brightness(1.12)}
+.modHeadBtns{display:flex;align-items:center;gap:6px;flex:none}
+#modReroll{background:#233e54;border-color:#78c8e6;color:#d6f7ff;font-size:12px;padding:5px 9px;white-space:nowrap}
+#modReroll:disabled{opacity:.42;cursor:not-allowed}
+.modChoice.heroMod{border-color:#d89cff;border-top-color:#ffd76a;background:linear-gradient(160deg,#2d2248,#142336);box-shadow:0 4px 0 #110b22,0 0 12px #c87bff33}
+.modChoice.heroMod b{color:#ffe8ff}
+.modPill.synPill{background:linear-gradient(120deg,#4d3314,#6b285c);border-color:#ffd76a;color:#fff4c2;box-shadow:0 0 8px #ffd76a44}
+.modPill.heroPill{background:linear-gradient(120deg,#2d2248,#203b54);border-color:#d89cff;color:#f5e4ff}
+.forgePanel{width:min(96%,610px)!important}
+.forgeWallet{display:inline-flex;align-items:center;padding:4px 9px;border-radius:4px;background:#0e2534;border:1px solid #6ad8f088;color:#9ef6ff;font:800 13px/1 monospace}
+#forgeReset{background:#3c2a30;border-color:#c98a88;color:#ffdcd6;font-size:12px;padding:5px 8px}
+.forgeGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.forgeCard{display:flex;flex-direction:column;gap:4px;padding:9px 10px;border-radius:4px;border:1px solid #4c7482;background:#132a38;text-align:left}
+.forgeCard header{display:flex;justify-content:space-between;align-items:center;padding:0;min-height:0;border:0}
+.forgeCard strong{font-size:13px;color:#fff0d4}
+.forgeCard .forgeLv{font:800 11px/1 monospace;color:#ffd76a;padding:2px 5px;border-radius:3px;background:#2a3424;border:1px solid #ffd76a66}
+.forgeCard small{font:500 11px/1.35 system-ui;letter-spacing:0;color:#bad6d9;min-height:30px}
+.forgeCard button{margin-top:auto;min-height:34px;font-size:12px;background:#1d4252;border-color:#6bc6d8;color:#dcf9ff}
+.forgeCard button:disabled{opacity:.48;background:#1a2e38;border-color:#44616c;color:#95b0b6}
+.dmgReport{margin:6px 0 8px;padding:7px 9px;border-radius:4px;background:#0f2331;border:1px solid #4b748266;text-align:left}
+.dmgHead{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:#b8dbe0;margin-bottom:5px}
+.dmgHead strong{color:#ffd885;font-variant-numeric:tabular-nums}
+#dmgRows{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+#dmgRows li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;padding:2px 6px;border-radius:3px;font-size:11px;color:#eef8f5;background:linear-gradient(90deg,var(--dc,#3c7a8c) var(--dp,0%),#162d3b var(--dp,0%))}
+#dmgRows li b{font-variant-numeric:tabular-nums;color:#fff2cc;white-space:nowrap}
+.crystalReward{margin:5px 0 6px;padding:5px 9px;border-radius:4px;background:linear-gradient(90deg,#123447,#1b2a47);border:1px solid #7ef2ff66;color:#bff8ff;font:700 12px/1.35 system-ui;text-align:center}
+#trainBar{position:absolute;top:6px;left:6px;right:96px;z-index:8;display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px 6px;border-radius:4px;background:#0e2331e8;border:1px solid #72c4be88;pointer-events:auto}
+#trainDps{font:800 11px/1 monospace;color:#ffd76a;padding:3px 6px;border-radius:3px;background:#1d3024;border:1px solid #ffd76a66;white-space:nowrap}
+#trainBar button{padding:3px 7px;min-height:28px;font-size:11px;background:#1c3d4b;border-color:#5d949e;color:#e6faf6;white-space:nowrap}
+#trainBar button:hover{border-color:#ffd76a;background:#265062}
+#trainBar #trExit{margin-left:auto;background:#442c34;border-color:#cf8e8c;color:#ffe6e0}
+@media(max-width:560px){
+ .forgeGrid{grid-template-columns:1fr}
+ .dialogTop #forgeButton{min-height:36px;padding:2px 6px;font-size:10.5px}
+ .dailyStrip{gap:5px;margin-bottom:5px}
+ .dailyStrip button{min-height:34px;font-size:11px;padding:4px 6px}
+ #trainBar{right:6px;top:4px;gap:3px;padding:3px 4px}
+ #trainBar button{padding:2px 5px;min-height:26px;font-size:10px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .dailyStrip{margin-bottom:3px}.dailyStrip button{min-height:28px;padding:2px 6px;font-size:10.5px}
+}

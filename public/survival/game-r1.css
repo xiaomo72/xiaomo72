@@ -790,3 +790,30 @@ body:not([data-mode=menu]) #forgeButton,body:not([data-mode=menu]) #dailyStrip{d
  .shrineActions{grid-template-columns:1fr}
  #bossMoveTag{top:31px;font-size:9.5px}
 }
+
+/* frostwhale-v10: Boss Stagger Bar, Training HUD Separation, Live HUD Mod Strip & Weapon ★★★ Glow */
+.bossBars{display:flex;flex-direction:column;gap:2px;min-width:0}
+#boss[data-multi="1"] .bossBars{width:100%}
+.bossBars .stag{display:block;width:clamp(58px,14vw,135px);height:3px;background:#262328;border-radius:1px;overflow:hidden}
+#boss[data-multi="1"] .bossBars .stag{width:100%}
+.bossBars .stag em{display:block;height:100%;width:0%;background:linear-gradient(90deg,#f5b942,#ffe98a);transition:width .08s linear}
+.bossLine[data-broken="1"] .bossBars .stag em{background:linear-gradient(90deg,#7ef6ff,#ffffff)!important;box-shadow:0 0 6px #8ef8ff}
+.bossLine[data-broken="1"] strong{color:#9efcff!important}
+#bossMoveTag[data-broken="1"]{background:#122e3ee8;border-color:#7ef4ff;color:#e8ffff;box-shadow:0 0 12px #7ef4ff66}
+#trainBar:not([hidden])~#boss{top:44px}
+#trainBar:not([hidden])~#bossMoveTag{top:76px}
+#hudMods{position:absolute;left:7px;bottom:7px;z-index:5;display:flex;flex-wrap:wrap;gap:3px;max-width:min(340px,62%);pointer-events:none}
+#hudMods[hidden]{display:none}
+.hmChip{display:inline-flex;align-items:center;gap:2px;padding:1.5px 5px;border-radius:3px;background:#132634d8;border:1px solid #567d88aa;color:#e6f4f0;font:700 9.5px/1.25 system-ui,"Microsoft YaHei",sans-serif;white-space:nowrap;box-shadow:0 2px 6px #0006}
+.hmChip em{font-style:normal;color:#ffe694;font-size:9px;margin-left:1px}
+.hmChip.hmSyn{background:linear-gradient(120deg,#3d2f12e0,#2b2040e0);border-color:#ffd76a;color:#fff0b2}
+.hmChip.hmRed{background:linear-gradient(120deg,#521222e6,#321024e6);border-color:#ff6b82;color:#ffd8de}
+.hmChip.hmHero{background:#18324ae0;border-color:#7ee8ff;color:#dffaff}
+#kit[data-max="1"]{border-color:#ffd76a!important;box-shadow:inset 0 0 0 1px #ffd76a55,0 0 10px #ffd76a33}
+#kit[data-max="1"] #kitLabel{color:#ffe88c}
+@media(max-width:560px){
+ #trainBar:not([hidden])~#boss{top:62px}
+ #trainBar:not([hidden])~#bossMoveTag{top:94px}
+ #hudMods{bottom:5px;left:5px;max-width:74%;gap:2px}
+ .hmChip{padding:1px 4px;font-size:8.5px}
+}

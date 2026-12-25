@@ -653,6 +653,7 @@ const App = (() => {
     const curHero = getCurrentHero();
     const stage=$('mascotStage'), portraitKey=save.equipped.skinId+'/'+mascotMood+'/'+WinterWardrobe.enabled;
     stage.parentElement?.classList.toggle('singerHome',save.equipped.skinId==='diva');
+    stage.parentElement?.classList.toggle('fei-home',curHero.id==='feiyue');
     stage.title='点一点和'+curHero.name+'互动';
     if (stage.dataset.portrait!==portraitKey) {
       stage.innerHTML=Art.renderWhalePortraitSVG(save.equipped.skinId,mascotMood);

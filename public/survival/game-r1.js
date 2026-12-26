@@ -7287,7 +7287,7 @@ function syncMoveAimLayout(){
 
 
 function clearPlay(trialLayout=false){if(areaScene){areaScene=null;flows.clear();flow=null;navT=0;}domainClear();worksMemory.clear();pressureCheckpoint=null;meritReset();beginLedger();resetEastGear();trial=false;kingTrial=false;gearTrial=false;bossRush=null;dailyRun=null;trainingMode=false;runMods={};synergiesActive=new Set();runRerolls=1+forgeLv('rerollUp');dmgTrack=freshDmgTrack();dmgLog=[];crystalsAwarded=false;waveEvent=null;waveEventSpawned=false;doubleScoreT=0;pyreZones=[];casings=[];crates=[];wallScars=[];shrine=null;hpPenalty=0;bloodCurses=0;trialMarks=0;bleedClock=0;bridgeCampT=domainCampT=vaultBridgeCampT=bridgeBlastCd=domainFlankCd=0;bridgeAmbushes=[];shuttleFlight=null;shuttleFatigue=0;shuttlePads=[];breakCovers=[];bossDropCrates=[];blackTideZone=null;careerRecorded=false;gearKills=[0,0,0,0,0,0,0];hitArc={ang:0,t:0,max:.55};ultCharge=0;bossSlowT=0;bossFlash=0;ultBanner={t:0,max:1.6,title:'',sub:'',col:'#ffe48c'};recentKills=[];multiKillCd=0;runStats=freshRunStats();canisters=[];popNums=[];decals=[];eliteHazards=[];weatherStrikes=[];facilities=[];waveWeather='calm';sonarMarkT=0;steamBoostT=0;curZoneId='';zoneBanner={t:0,max:2.6,title:'',sub:'',col:'#93e2db'};if($('trainBar'))$('trainBar').hidden=true;if($('dmgReport'))$('dmgReport').hidden=true;if($('crystalReward'))$('crystalReward').hidden=true;if($('bossMoveTag'))$('bossMoveTag').hidden=true;if($('hudMods'))$('hudMods').hidden=true;lastHudModsSig='';shakeT=shakeMag=hitstopT=hurtFlash=0;prevOverdriveTier=0;vialPools=[];inkBeds=[];trialIndex=0;seenMutants.clear();if(pressure)configureDeck(0);pressure=0;setPatrolArchitecture(!trialLayout);vials=[];foes=[];gateArrivals=[];spineBeds=[];shots=[];particles=[];fx=[];drops=[];decoy=null;mark=null;p=mplayer();chargeStock=2+forgeLv('chargeUp');inv=1.1;t=0;w=1;sp=0;kills=0;chain=0;chainTime=0;maxChain=0;score=0;unlock=kit=0;ammo=[Infinity,0,0,0,Infinity,Infinity,5];gstate=gtime=gateKills=0;waitEnd=pending=0;rnd=7407;na=0;flow=null;aim={x:1,y:0};cleanInput();navT=0;camera.x=bound(p.x-viewW/2,0,Math.max(0,MW-viewW));camera.y=bound(p.y-viewH/2,0,Math.max(0,worldHeight()-viewH))}
-function menu(){$('controlSheet').hidden=true;$('armory').hidden=true;$('modSheet').hidden=true;$('shareSheet').hidden=true;$('forgeSheet').hidden=true;$('codexSheet').hidden=true;$('careerSheet').hidden=true;$('heatSheet').hidden=true;$('shrineSheet').hidden=true;applyDifficulty();$('nextRun').hidden=true;$('shareBtn').hidden=true;$('activeModsBar').hidden=true;clearPlay();mode='menu';document.body.dataset.mode=mode;$('ttl').textContent='霜鲸港 · 失压泵站';$('label').textContent='07　／　出勤编队';$('sub').textContent='选一位队员，再选难度。';$('guidePermit').hidden=!domainUnlocked;$('go').textContent='进入泵站 →';$('over').hidden=false;$('back').hidden=true;$('roster').hidden=false;$('spec').hidden=false;pick(hero);refreshRushRecord();refreshMetaUi();refreshHeatUi();note('霜鲸港 · 失压泵站',0);$('note').hidden=true}
+function menu(){$('controlSheet').hidden=true;$('armory').hidden=true;$('modSheet').hidden=true;$('shareSheet').hidden=true;$('forgeSheet').hidden=true;$('codexSheet').hidden=true;$('careerSheet').hidden=true;$('rankSheet').hidden=true;$('heatSheet').hidden=true;$('shrineSheet').hidden=true;applyDifficulty();$('nextRun').hidden=true;$('shareBtn').hidden=true;$('activeModsBar').hidden=true;clearPlay();mode='menu';document.body.dataset.mode=mode;$('ttl').textContent='霜鲸港 · 失压泵站';$('label').textContent='07　／　出勤编队';$('sub').textContent='选一位队员，再选难度。';$('guidePermit').hidden=!domainUnlocked;$('go').textContent='进入泵站 →';$('over').hidden=false;$('back').hidden=true;$('roster').hidden=false;$('spec').hidden=false;pick(hero);refreshRushRecord();refreshMetaUi();refreshHeatUi();note('霜鲸港 · 失压泵站',0);$('note').hidden=true}
 function pick(i){hero=i;Sound.cue('pick');[...$('roster').children].forEach((e,j)=>e.setAttribute('aria-pressed',j===i));if($('over')){$('over').dataset.hero=String(i);$('over').style.setProperty('--hero-accent',projColor[i]);}$('spec').innerHTML='<strong>'+traits[i]+'</strong><span>'+heroes[i][1]+'</span>'+heroes[i][2];refreshRecord();rosterTime=-1;portraits()}
 function begin(){clearPlay();mode='play';document.body.dataset.mode=mode;$('over').hidden=true;$('nextRun').hidden=true;size();meritStart();beginWave();domainSpawnAll();}
 const brDefs={
@@ -8415,7 +8415,7 @@ function patrolResult(win,opened){
  $('sub').textContent=opened?('双领地已开放。可走南侧高桥前往，或继续高压 '+(pressure+1)+'。'):win?('下一轮：高压 '+(pressure+1)+'（含战术改件三选一）。保留装备和分数，最多恢复 35 生命。'+(pressure===3&&!domainUnlocked?' 通关后开放双领地。':'')):pressure&&pressureCheckpoint?'重试将恢复到本轮高压开局；本次新补给和分数不会叠加。':'可用同一队员和难度再战。';
  $('go').textContent=!win&&pressure&&pressureCheckpoint?'重试高压 '+pressure:'重开首轮';
 }
-function pause(){if(!$('shrineSheet').hidden){closeShrine();return}if(!$('heatSheet').hidden){closeHeat();return}if(!$('careerSheet').hidden){closeCareer();return}if(!$('codexSheet').hidden){closeCodex();return}if(!$('forgeSheet').hidden){closeForge();return}if(!$('shareSheet').hidden){closeShareSheet();return}if(!$('modSheet').hidden){return}if(!$('meritSheet').hidden){meritClose();return}if(!$('controlSheet').hidden){controlsClose();return}if(mode==='pause'){mode='play';document.body.dataset.mode=mode;$('over').hidden=true;$('shareBtn').hidden=true;cleanInput();return}if(mode!=='play'||p.hp<=0)return;mode='pause';document.body.dataset.mode=mode;cleanInput();renderActiveModsBar();renderDmgReport();if($('crystalReward'))$('crystalReward').hidden=true;$('over').hidden=false;$('nextRun').hidden=true;$('shareBtn').hidden=true;$('roster').hidden=true;$('spec').hidden=true;$('back').hidden=false;$('ttl').textContent='泵站已暂停';$('sub').textContent='暂停时不会推进本局战斗。';$('go').textContent='继续作战';}
+function pause(){if(!$('shrineSheet').hidden){closeShrine();return}if(!$('heatSheet').hidden){closeHeat();return}if(!$('rankSheet').hidden){closeRank();return}if(!$('careerSheet').hidden){closeCareer();return}if(!$('codexSheet').hidden){closeCodex();return}if(!$('forgeSheet').hidden){closeForge();return}if(!$('shareSheet').hidden){closeShareSheet();return}if(!$('modSheet').hidden){return}if(!$('meritSheet').hidden){meritClose();return}if(!$('controlSheet').hidden){controlsClose();return}if(mode==='pause'){mode='play';document.body.dataset.mode=mode;$('over').hidden=true;$('shareBtn').hidden=true;cleanInput();return}if(mode!=='play'||p.hp<=0)return;mode='pause';document.body.dataset.mode=mode;cleanInput();renderActiveModsBar();renderDmgReport();if($('crystalReward'))$('crystalReward').hidden=true;$('over').hidden=false;$('nextRun').hidden=true;$('shareBtn').hidden=true;$('roster').hidden=true;$('spec').hidden=true;$('back').hidden=false;$('ttl').textContent='泵站已暂停';$('sub').textContent='暂停时不会推进本局战斗。';$('go').textContent='继续作战';}
 function step(dt){if(mode==='domainTour'){domainRevealStep(dt);return}if(mode!=='play'||!$('modSheet').hidden||!$('shrineSheet').hidden)return;
  if(hitstopT>0){hitstopT=Math.max(0,hitstopT-dt);shakeT=Math.max(0,shakeT-dt);hurtFlash=Math.max(0,hurtFlash-dt);return}
  t+=dt;if(bossRush)bossRush.elapsed+=dt;shakeT=Math.max(0,shakeT-dt);hurtFlash=Math.max(0,hurtFlash-dt);showT-=dt;if(showT<=0)$('note').hidden=true;else $('note').hidden=false;
@@ -9204,6 +9204,12 @@ function installUi(){
  $('codexClose').onclick=closeCodex;
  $('careerButton').onclick=openCareer;
  $('careerClose').onclick=closeCareer;
+ $('rankButton').onclick=()=>openRank('score');
+ $('rankClose').onclick=closeRank;
+ $('rankRefresh').onclick=()=>loadRankBoard(rankCurrentBy);
+ for(const btn of $('rankTabs').querySelectorAll('button[data-by]')){
+  btn.onclick=()=>loadRankBoard(btn.dataset.by);
+ }
  $('heatBtn').onclick=openHeat;
  $('heatClose').onclick=closeHeat;
  $('shrineLeave').onclick=closeShrine;
@@ -12141,6 +12147,13 @@ function recordCareerRun(win,isRush=false){
  c.history.unshift({at:ds,hero,win:!!win,tag,score:score||0,kills:kills||0,build:computeBuildTitle(),curses:bloodCurses||0});
  if(c.history.length>8)c.history.length=8;
  saveCareer();
+ submitSurvivalScore({
+  score:score||0,hard:difficulty==='hard',win:!!win,isRush:!!isRush,isDaily:!!dailyRun,
+  heat:hl,pressure:pressure||0,hero,kills:kills||0,
+  rushMs:isRush&&win&&bossRush?Math.round(bossRush.elapsed*1000):0,
+  dailyKey:dailyRun?Number(String(dailyRun.key||'').replace(/-/g,''))||0:0,
+  build:computeBuildTitle()
+ });
 }
 function openCareer(){
  if(mode!=='menu'&&mode!=='won'&&mode!=='lost'&&mode!=='pause')return;
@@ -12175,6 +12188,141 @@ function renderCareer(){
   '<div class="careerBosses">'+bossHtml+'</div>'+
   '<div class="careerSecTitle"><span>🗂 最近 8 局战史</span><span>本地永久归档</span></div>'+
   '<div class="careerHist">'+histHtml+'</div>';
+}
+
+/* ================= frostwhale-v19: Global Whale Hall Leaderboard Integration ================= */
+const SURVIVAL_CLOUD_API='https://whale-cloud.2441736283bb.workers.dev';
+let rankCurrentBy='score',rankLoading=false;
+function rankEsc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function rankAvatarUrl(raw){
+ try{
+  const u=new URL(raw);
+  if(u.origin!=='https://cdn.discordapp.com'||u.username||u.password||u.hash)return '';
+  if(/^\/avatars\/\d{17,20}\/(?:a_)?[a-f0-9]{32}\.png$/.test(u.pathname)&&(u.search===''||u.search==='?size=64'||u.search==='?size=128'))return u.href;
+  if(/^\/embed\/avatars\/[0-5]\.png$/.test(u.pathname)&&u.search==='')return u.href;
+ }catch{}
+ return '';
+}
+function readHubSession(){
+ if(location.protocol==='file:')return {loggedIn:false,username:'',token:'',apiUrl:SURVIVAL_CLOUD_API};
+ try{
+  if(window.WhaleDC&&typeof WhaleDC.getSession==='function'){
+   const s=WhaleDC.getSession();
+   if(s&&s.loggedIn&&s.username&&s.token)return {loggedIn:true,username:String(s.username),token:String(s.token),apiUrl:String(s.apiUrl||SURVIVAL_CLOUD_API).replace(/\/+$/,'')};
+  }
+  const c=JSON.parse(localStorage.getItem('whale_cloud_cfg_v1')||'null');
+  if(c&&c.username&&c.token)return {loggedIn:true,username:String(c.username),token:String(c.token),apiUrl:String(c.apiUrl||SURVIVAL_CLOUD_API).replace(/\/+$/,'')};
+ }catch{}
+ return {loggedIn:false,username:'',token:'',apiUrl:SURVIVAL_CLOUD_API};
+}
+async function submitSurvivalScore(payload,silent=true){
+ const ses=readHubSession();
+ if(!ses.loggedIn||!ses.token)return {ok:false,guest:true};
+ try{
+  const res=await fetch(ses.apiUrl+'/api/survival/submit',{
+   method:'POST',
+   headers:{'Content-Type':'application/json',Authorization:'Bearer '+ses.token},
+   body:JSON.stringify(payload)
+  });
+  const data=await res.json().catch(()=>null);
+  if(data&&data.ok){
+   if(!silent)note('🏆 战绩已同步至鲸渊全服排行榜！',2.2);
+   return data;
+  }
+  return data||{ok:false};
+ }catch{return {ok:false}}
+}
+async function syncLocalRecordToCloud(){
+ const ses=readHubSession();
+ if(!ses.loggedIn){note('请先前往鲸渊游戏厅使用 Discord 登录',2.2);return}
+ const c=careerData;
+ const bestLocal=Math.max(c.bestScore||0,Number(localStorage.getItem(RECORD_KEYS.hard)||0)||0,Number(localStorage.getItem(RECORD_KEYS.normal)||0)||0);
+ const rushMs=rushBestSec>0?Math.round(rushBestSec*1000):0;
+ const hlBest=Math.max(c.bestHeat||0,heatBest||0);
+ if(!bestLocal&&!rushMs&&!hlBest){note('本地暂无可上传的战绩纪录，先完成一局吧！',2.2);return}
+ const r=await submitSurvivalScore({
+  score:bestLocal,hard:true,win:hlBest>0||c.wins>0||rushMs>0,isRush:rushMs>0,isDaily:false,
+  heat:hlBest,pressure:c.bestPressure||0,hero,kills:0,rushMs,
+  wins:c.wins||0,runs:c.runs||0,totalKills:c.totalKills||0,
+  build:c.history?.[0]?.build||'霜鲸巡检员',syncOnly:true
+ },false);
+ if(r&&r.ok)loadRankBoard(rankCurrentBy);
+ else note('同步失败：'+(r?.error||'请稍后再试'),2.4);
+}
+function openRank(by='score'){
+ if(mode!=='menu'&&mode!=='won'&&mode!=='lost'&&mode!=='pause')return;
+ $('over').hidden=true;$('rankSheet').hidden=false;
+ loadRankBoard(by);
+}
+function closeRank(){$('rankSheet').hidden=true;$('over').hidden=false}
+function fmtRankName(r){return r.discordName||r.discordGlobalName||r.discordUsername||r.nickname||r.username||'匿名队员'}
+async function loadRankBoard(by='score'){
+ rankCurrentBy=by;
+ for(const btn of $('rankTabs').querySelectorAll('button[data-by]')){
+  btn.setAttribute('aria-pressed',String(btn.dataset.by===by));
+ }
+ const listEl=$('rankList'),meEl=$('rankMeBar');
+ if(!listEl||!meEl)return;
+ const ses=readHubSession();
+ meEl.innerHTML=ses.loggedIn
+  ?('<span>已连接鲸渊账号：<strong>'+rankEsc(ses.username)+'</strong> · 正在查询排名…</span><button type="button" class="rankSyncBtn" id="rankSyncNow">📤 同步本地纪录</button>')
+  :('<span>当前为本地游客模式，登录后每局自动参与全服冲榜</span><a href="/hub/#games">前往游戏厅登录 →</a>');
+ if($('rankSyncNow'))$('rankSyncNow').onclick=syncLocalRecordToCloud;
+ listEl.innerHTML='<div class="careerEmpty">正在拉取鲸渊全服排行榜…</div>';
+ rankLoading=true;
+ try{
+  const headers=ses.loggedIn?{Authorization:'Bearer '+ses.token}:{};
+  const res=await fetch(ses.apiUrl+'/api/survival/leaderboard?by='+encodeURIComponent(by),{method:'GET',headers,cache:'no-store'});
+  const data=await res.json().catch(()=>null);
+  rankLoading=false;
+  if(!data||!data.ok){
+   listEl.innerHTML='<div class="careerEmpty">暂时无法连接全服榜：'+rankEsc(data?.error||'网络波动，请稍后刷新')+'</div>';
+   return;
+  }
+  const rows=Array.isArray(data.list)?data.list:[];
+  if(ses.loggedIn){
+   const me=data.me;
+   const myRankTxt=me&&me.rank?('当前全服 <strong>第 '+me.rank+' 名</strong> / 共 '+data.totalCount+' 人'):('暂未进入本榜（共 '+data.totalCount+' 人上榜）');
+   meEl.innerHTML='<span>'+rankEsc(me?fmtRankName(me):ses.username)+' · '+myRankTxt+'</span><button type="button" class="rankSyncBtn" id="rankSyncNow">📤 同步本地纪录</button>';
+   if($('rankSyncNow'))$('rankSyncNow').onclick=syncLocalRecordToCloud;
+  }else{
+   meEl.innerHTML='<span>当前共 <strong>'+data.totalCount+'</strong> 位巡检员上榜 · 登录后自动冲击全服排名</span><a href="/hub/#games">前往游戏厅登录 →</a>';
+  }
+  if(!rows.length){
+   listEl.innerHTML='<div class="careerEmpty">本榜虚位以待，成为首位登顶霜鲸港全服榜的巡检员吧！</div>';
+   return;
+  }
+  const renderRow=r=>{
+   const isMe=ses.loggedIn&&r.username===ses.username;
+   const nm=fmtRankName(r),av=rankAvatarUrl(r.discordAvatarUrl||'');
+   const heroIdx=by==='rush'?r.rushHero:by==='daily'?r.dailyHero:r.bestHero;
+   const heroName=heroes[heroIdx]?.[0]||'汐鲸';
+   const posCls=r.rank===1?' p1':r.rank===2?' p2':r.rank===3?' p3':'';
+   let mainVal='',subVal='',hotCls='';
+   if(by==='rush'){
+    mainVal=fmtRushTime((r.rushBestMs||0)/1000);subVal='⚔ 巡检通关 · '+heroName;
+   }else if(by==='heat'){
+    mainVal=(r.bestHeat>0?('☠ 热 '+r.bestHeat):'高压 '+r.bestPressure);
+    subVal=(r.bestPressure>0?('高压 '+r.bestPressure+' · '):'')+r.bestScore.toLocaleString('zh-CN')+' 分';
+    if(r.bestHeat>=10)hotCls=' hot';
+   }else if(by==='daily'){
+    mainVal=r.dailyScore.toLocaleString('zh-CN');subVal=(r.dailyWin?'✦ 通关':'挑战')+' · '+heroName;
+   }else{
+    mainVal=r.bestScore.toLocaleString('zh-CN');
+    subVal=(r.bestHeat>0?'☠热'+r.bestHeat+' ':'')+(r.bestPressure>0?'压'+r.bestPressure+' ':'')+heroName;
+   }
+   const subLine=(r.bestBuild?rankEsc(r.bestBuild)+' · ':'')+'通关 '+(r.wins||0)+' 局 · 击破 '+(r.totalKills||0).toLocaleString('zh-CN');
+   return '<div class="rankRow'+(isMe?' isMe':'')+'"><span class="rankPos'+posCls+'">#'+r.rank+'</span><span class="rankAv">'+(av?'<img src="'+av+'" alt="" referrerpolicy="no-referrer" decoding="async">':rankEsc(nm.slice(0,2)))+'</span><div class="rankInfo"><strong>'+rankEsc(nm)+(isMe?'（我）':'')+'</strong><small>'+subLine+'</small></div><div class="rankVal"><b>'+mainVal+'</b><em class="'+hotCls+'">'+subVal+'</em></div></div>';
+  };
+  let html=rows.map(renderRow).join('');
+  if(data.me&&data.me.rank&&!rows.some(x=>x.username===data.me.username)){
+   html+='<div class="careerSecTitle"><span>我的全服排名</span></div>'+renderRow(data.me);
+  }
+  listEl.innerHTML=html;
+ }catch{
+  rankLoading=false;
+  listEl.innerHTML='<div class="careerEmpty">连接鲸渊全服榜失败，请检查网络后点击「↻ 刷新」。</div>';
+ }
 }
 
 charTex.onload=()=>{try{prepareHeroAtlas()}catch(e){console.warn('玩家图层保持原样',e)}init();$('go').disabled=false;};charTex.onerror=()=>{$('sub').textContent='角色资源未能解码，请使用支持 WebP 的浏览器打开。'};charTex.src="./media/four-heroes-r1.webp";

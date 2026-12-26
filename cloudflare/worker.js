@@ -128,6 +128,33 @@ async function ensureSchema(db) {
     await db.prepare('CREATE INDEX IF NOT EXISTS idx_chaota_abyss ON chaota_saves(max_abyss DESC, won_count DESC, best_score DESC, username ASC)').run();
     await db.prepare('CREATE INDEX IF NOT EXISTS idx_chaota_daily ON chaota_saves(daily_key, daily_score DESC, daily_floor DESC, updated_at ASC)').run();
   } catch {}
+  await db.prepare(
+    `CREATE TABLE IF NOT EXISTS survival_scores (
+      username TEXT PRIMARY KEY,
+      best_score INTEGER NOT NULL DEFAULT 0,
+      best_hard_score INTEGER NOT NULL DEFAULT 0,
+      best_heat INTEGER NOT NULL DEFAULT 0,
+      best_pressure INTEGER NOT NULL DEFAULT 0,
+      best_hero INTEGER NOT NULL DEFAULT 0,
+      best_build TEXT NOT NULL DEFAULT '',
+      rush_best_ms INTEGER NOT NULL DEFAULT 0,
+      rush_hero INTEGER NOT NULL DEFAULT 0,
+      daily_key INTEGER NOT NULL DEFAULT 0,
+      daily_score INTEGER NOT NULL DEFAULT 0,
+      daily_hero INTEGER NOT NULL DEFAULT 0,
+      daily_win INTEGER NOT NULL DEFAULT 0,
+      wins INTEGER NOT NULL DEFAULT 0,
+      runs INTEGER NOT NULL DEFAULT 0,
+      total_kills INTEGER NOT NULL DEFAULT 0,
+      updated_at INTEGER NOT NULL DEFAULT 0
+    )`
+  ).run();
+  try {
+    await db.prepare('CREATE INDEX IF NOT EXISTS idx_survival_score ON survival_scores(best_score DESC, best_heat DESC, best_pressure DESC, username ASC)').run();
+    await db.prepare('CREATE INDEX IF NOT EXISTS idx_survival_heat ON survival_scores(best_heat DESC, best_pressure DESC, best_score DESC, username ASC)').run();
+    await db.prepare('CREATE INDEX IF NOT EXISTS idx_survival_rush ON survival_scores(rush_best_ms ASC, best_score DESC, username ASC)').run();
+    await db.prepare('CREATE INDEX IF NOT EXISTS idx_survival_daily ON survival_scores(daily_key, daily_score DESC, daily_win DESC, updated_at ASC)').run();
+  } catch {}
   schemaInitialized = true;
 }
 
@@ -1254,7 +1281,7 @@ async function frozen(db,user){
 }
 async function throttle(request,env,path){
   const ip=request.headers.get('CF-Connecting-IP')||'unknown';
-  const bucket=path==='/api/auth'?'AUTH_LIMIT':path==='/api/save'||path==='/api/chaota/save'||path==='/api/corn/redeem'||path==='/api/collection-room/expand'||path.startsWith('/api/feiyue/')&&request.method==='POST'||path.startsWith('/api/eclipse/')&&request.method==='POST'?'WRITE_LIMIT':'READ_LIMIT';
+  const bucket=path==='/api/auth'?'AUTH_LIMIT':path==='/api/save'||path==='/api/chaota/save'||path==='/api/survival/submit'||path==='/api/corn/redeem'||path==='/api/collection-room/expand'||path.startsWith('/api/feiyue/')&&request.method==='POST'||path.startsWith('/api/eclipse/')&&request.method==='POST'?'WRITE_LIMIT':'READ_LIMIT';
   const limit=env[bucket];
   if(!limit)return jsonRes({ok:false,error:'请求保护尚未就绪'},503);
   const check=await limit.limit({key:ip});
@@ -1776,6 +1803,7 @@ function chaotaSummary(save) {
 }
 
 const chaotaBoardCache = new Map();
+const survivalBoardCache = new Map();
 
 function chaotaTodayKey(nowMs = Date.now()) {
   const d = new Date(nowMs + 8 * 3600 * 1000);
@@ -2156,6 +2184,237 @@ export default {
         await attachDiscordProfiles(env.DB, me ? [...list, me] : list);
         const data = { ok: true, by, todayKey, limit: LB_LIMIT, totalCount, serverNow: now, list, me };
         if (cacheable) chaotaBoardCache.set(cacheKey, { data, expires: now + 10000 });
+        return jsonRes(data);
+      }
+
+      // 《逆潮警报｜霜鲸港失压泵站》全服战绩提交接口（需游戏厅登录凭证，防篡改边界校验）
+      if (request.method === 'POST' && path === '/api/survival/submit') {
+        const authHeader = request.headers.get('Authorization') || '';
+        const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+        const body = await request.json().catch(() => null);
+        if (!isPlainObj(body)) return jsonRes({ ok: false, error: '请求格式错误' }, 400);
+
+        const token = bearerToken || String(body.token || '').trim();
+        if (!token) return jsonRes({ ok: false, error: '未登录，请先在鲸渊游戏厅使用 Discord 登录' }, 401);
+
+        const player = await env.DB.prepare('SELECT username FROM players WHERE token = ?').bind(token).first();
+        if (!player) return jsonRes({ ok: false, error: '登录凭证无效或已过期，请重新登录' }, 401);
+        if (guarded && await frozen(env.DB, player.username)) return blocked();
+
+        const now = Date.now();
+        const todayKey = chaotaTodayKey(now);
+        const score = clampInt(body.score, 0, 2000000);
+        const hard = !!body.hard;
+        const win = !!body.win;
+        const isRush = !!body.isRush;
+        const isDaily = !!body.isDaily;
+        const syncOnly = !!body.syncOnly;
+        const heat = clampInt(body.heat, 0, 10);
+        const pressure = clampInt(body.pressure, 0, 30);
+        const hero = clampInt(body.hero, 0, 3);
+        const kills = clampInt(body.kills, 0, 5000);
+        const rawRushMs = Math.floor(Number(body.rushMs) || 0);
+        const rushMs = (isRush && win && rawRushMs >= 25000 && rawRushMs <= 3600000) ? rawRushMs : 0;
+        const build = String(body.build || '').replace(/[\r\n\t<>]/g, '').trim().slice(0, 24);
+        const reqDailyKey = clampInt(body.dailyKey, 0, 29991231);
+        const validDaily = isDaily && score > 0 && (reqDailyKey === todayKey || !reqDailyKey);
+
+        const existing = await env.DB.prepare(
+          'SELECT * FROM survival_scores WHERE username = ?'
+        ).bind(player.username).first();
+
+        if (!existing) {
+          await env.DB.prepare(
+            `INSERT INTO survival_scores (
+              username, best_score, best_hard_score, best_heat, best_pressure, best_hero, best_build,
+              rush_best_ms, rush_hero, daily_key, daily_score, daily_hero, daily_win,
+              wins, runs, total_kills, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          ).bind(
+            player.username,
+            score,
+            hard ? score : 0,
+            win ? heat : 0,
+            win ? pressure : 0,
+            hero,
+            build,
+            rushMs,
+            rushMs > 0 ? hero : 0,
+            validDaily ? todayKey : 0,
+            validDaily ? score : 0,
+            validDaily ? hero : 0,
+            validDaily && win ? 1 : 0,
+            syncOnly ? clampInt(body.wins, 0, 100000) : (win ? 1 : 0),
+            syncOnly ? clampInt(body.runs, 0, 100000) : 1,
+            syncOnly ? clampInt(body.totalKills, 0, 10000000) : kills,
+            now
+          ).run();
+        } else {
+          const nextBestScore = Math.max(Number(existing.best_score) || 0, score);
+          const beatScore = score >= (Number(existing.best_score) || 0) && score > 0;
+          const nextBestHard = Math.max(Number(existing.best_hard_score) || 0, hard ? score : 0);
+          const nextBestHeat = Math.max(Number(existing.best_heat) || 0, win ? heat : 0);
+          const nextBestPressure = Math.max(Number(existing.best_pressure) || 0, win ? pressure : 0);
+          const nextBestHero = beatScore ? hero : clampInt(existing.best_hero, 0, 3);
+          const nextBestBuild = beatScore && build ? build : String(existing.best_build || '');
+          const prevRush = Number(existing.rush_best_ms) || 0;
+          const beatRush = rushMs > 0 && (prevRush <= 0 || rushMs < prevRush);
+          const nextRushMs = beatRush ? rushMs : prevRush;
+          const nextRushHero = beatRush ? hero : clampInt(existing.rush_hero, 0, 3);
+
+          let nextDailyKey = Number(existing.daily_key) || 0;
+          let nextDailyScore = Number(existing.daily_score) || 0;
+          let nextDailyHero = clampInt(existing.daily_hero, 0, 3);
+          let nextDailyWin = Number(existing.daily_win) || 0;
+          if (validDaily) {
+            if (nextDailyKey !== todayKey || score > nextDailyScore || (score === nextDailyScore && win && !nextDailyWin)) {
+              nextDailyKey = todayKey;
+              nextDailyScore = score;
+              nextDailyHero = hero;
+              nextDailyWin = win ? 1 : 0;
+            }
+          }
+
+          const nextWins = syncOnly
+            ? Math.max(Number(existing.wins) || 0, clampInt(body.wins, 0, 100000))
+            : (Number(existing.wins) || 0) + (win ? 1 : 0);
+          const nextRuns = syncOnly
+            ? Math.max(Number(existing.runs) || 0, clampInt(body.runs, 0, 100000))
+            : (Number(existing.runs) || 0) + 1;
+          const nextTotalKills = syncOnly
+            ? Math.max(Number(existing.total_kills) || 0, clampInt(body.totalKills, 0, 10000000))
+            : (Number(existing.total_kills) || 0) + kills;
+
+          await env.DB.prepare(
+            `UPDATE survival_scores
+             SET best_score = ?, best_hard_score = ?, best_heat = ?, best_pressure = ?, best_hero = ?, best_build = ?,
+                 rush_best_ms = ?, rush_hero = ?, daily_key = ?, daily_score = ?, daily_hero = ?, daily_win = ?,
+                 wins = ?, runs = ?, total_kills = ?, updated_at = ?
+             WHERE username = ?`
+          ).bind(
+            nextBestScore, nextBestHard, nextBestHeat, nextBestPressure, nextBestHero, nextBestBuild,
+            nextRushMs, nextRushHero, nextDailyKey, nextDailyScore, nextDailyHero, nextDailyWin,
+            nextWins, nextRuns, nextTotalKills, now, player.username
+          ).run();
+        }
+
+        survivalBoardCache.clear();
+        return jsonRes({ ok: true, username: player.username, todayKey, updatedAt: now });
+      }
+
+      // 《逆潮警报｜霜鲸港失压泵站》全服排行榜接口（score 综合高分 / heat 满热度与高压征服 / rush 首领巡检速通 / daily 每日险潮今日榜）
+      if (request.method === 'GET' && path === '/api/survival/leaderboard') {
+        const now = Date.now();
+        const LB_LIMIT = 20;
+        const reqBy = url.searchParams.get('by');
+        const by = ['score', 'heat', 'rush', 'daily'].includes(reqBy) ? reqBy : 'score';
+        const reqDay = clampInt(url.searchParams.get('day'), 0, 29991231);
+        const todayKey = reqDay >= 20240101 && reqDay <= 20991231 ? reqDay : chaotaTodayKey(now);
+        const cacheKey = by === 'daily' ? `${by}:${todayKey}` : by;
+        const cacheable = !request.headers.has('Authorization');
+        const cached = cacheable && survivalBoardCache.get(cacheKey);
+        if (cached && cached.expires > now) return jsonRes(cached.data);
+
+        const guardCond = "AND ss.username NOT IN ('222','xiao','xiao无版本')" + (guarded
+          ? ' AND NOT EXISTS (SELECT 1 FROM guard_state gs WHERE gs.username = ss.username AND (gs.hidden = 1 OR gs.frozen = 1 OR gs.review = 1))'
+          : '');
+        const whereSql = by === 'daily'
+          ? `WHERE ss.daily_key = ? AND ss.daily_score > 0 ${guardCond}`
+          : by === 'rush'
+            ? `WHERE ss.rush_best_ms > 0 ${guardCond}`
+            : by === 'heat'
+              ? `WHERE (ss.best_heat > 0 OR ss.best_pressure > 0) ${guardCond}`
+              : `WHERE ss.best_score > 0 ${guardCond}`;
+        const orderSql = by === 'daily'
+          ? 'ss.daily_score DESC, ss.daily_win DESC, ss.updated_at ASC, ss.username ASC'
+          : by === 'rush'
+            ? 'ss.rush_best_ms ASC, ss.best_score DESC, ss.username ASC'
+            : by === 'heat'
+              ? 'ss.best_heat DESC, ss.best_pressure DESC, ss.best_score DESC, ss.username ASC'
+              : 'ss.best_score DESC, ss.best_heat DESC, ss.best_pressure DESC, ss.username ASC';
+        const bindArgs = by === 'daily' ? [todayKey] : [];
+
+        const formatRow = (row, rank) => ({
+          rank,
+          username: row.username,
+          nickname: displayNickname(row.nickname, row.username),
+          bestScore: Number(row.best_score) || 0,
+          bestHardScore: Number(row.best_hard_score) || 0,
+          bestHeat: Number(row.best_heat) || 0,
+          bestPressure: Number(row.best_pressure) || 0,
+          bestHero: clampInt(row.best_hero, 0, 3),
+          bestBuild: String(row.best_build || ''),
+          rushBestMs: Number(row.rush_best_ms) || 0,
+          rushHero: clampInt(row.rush_hero, 0, 3),
+          dailyKey: Number(row.daily_key) || 0,
+          dailyScore: Number(row.daily_score) || 0,
+          dailyHero: clampInt(row.daily_hero, 0, 3),
+          dailyWin: Number(row.daily_win) || 0,
+          wins: Number(row.wins) || 0,
+          runs: Number(row.runs) || 0,
+          totalKills: Number(row.total_kills) || 0,
+          updatedAt: Number(row.updated_at) || 0,
+        });
+
+        const baseSelect = `
+          SELECT ss.username, ss.best_score, ss.best_hard_score, ss.best_heat, ss.best_pressure,
+                 ss.best_hero, ss.best_build, ss.rush_best_ms, ss.rush_hero,
+                 ss.daily_key, ss.daily_score, ss.daily_hero, ss.daily_win,
+                 ss.wins, ss.runs, ss.total_kills, ss.updated_at,
+                 CASE WHEN json_valid(p.save_json) THEN json_extract(p.save_json, '$.nickname') END AS nickname
+          FROM survival_scores ss
+          LEFT JOIN players p ON p.username = ss.username`;
+
+        const listStmt = env.DB.prepare(`${baseSelect} ${whereSql} ORDER BY ${orderSql} LIMIT ${LB_LIMIT}`);
+        const listRes = bindArgs.length ? await listStmt.bind(...bindArgs).all() : await listStmt.all();
+        const list = (listRes.results || []).map((row, idx) => formatRow(row, idx + 1));
+
+        const countStmt = env.DB.prepare(`SELECT COUNT(*) AS cnt FROM survival_scores ss ${whereSql}`);
+        const countRes = bindArgs.length ? await countStmt.bind(...bindArgs).first() : await countStmt.first();
+        const totalCount = Number(countRes?.cnt) || list.length;
+
+        let me = null;
+        const authHeader = request.headers.get('Authorization') || '';
+        const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+        if (token) {
+          const selfAcc = await env.DB.prepare(
+            `SELECT username, CASE WHEN json_valid(save_json) THEN json_extract(save_json, '$.nickname') END AS nickname FROM players WHERE token = ?`
+          ).bind(token).first();
+          if (selfAcc) {
+            const inTop = list.find(r => r.username === selfAcc.username);
+            if (inTop) {
+              me = inTop;
+            } else {
+              const rankStmt = env.DB.prepare(
+                `SELECT * FROM (
+                   SELECT ROW_NUMBER() OVER (ORDER BY ${orderSql}) AS rank,
+                          ss.username, ss.best_score, ss.best_hard_score, ss.best_heat, ss.best_pressure,
+                          ss.best_hero, ss.best_build, ss.rush_best_ms, ss.rush_hero,
+                          ss.daily_key, ss.daily_score, ss.daily_hero, ss.daily_win,
+                          ss.wins, ss.runs, ss.total_kills, ss.updated_at,
+                          CASE WHEN json_valid(p.save_json) THEN json_extract(p.save_json, '$.nickname') END AS nickname
+                   FROM survival_scores ss
+                   LEFT JOIN players p ON p.username = ss.username
+                   ${whereSql}
+                 ) ranked
+                 WHERE username = ?`
+              );
+              const rankedRow = await rankStmt.bind(...bindArgs, selfAcc.username).first();
+              if (rankedRow) {
+                me = formatRow(rankedRow, Number(rankedRow.rank) || null);
+              } else {
+                const rawSelf = await env.DB.prepare(`${baseSelect} WHERE ss.username = ?`).bind(selfAcc.username).first();
+                me = rawSelf
+                  ? { ...formatRow(rawSelf, null), unranked: true }
+                  : { ...formatRow({ username: selfAcc.username, nickname: selfAcc.nickname }, null), unranked: true };
+              }
+            }
+          }
+        }
+
+        await attachDiscordProfiles(env.DB, me ? [...list, me] : list);
+        const data = { ok: true, by, todayKey, limit: LB_LIMIT, totalCount, serverNow: now, list, me };
+        if (cacheable) survivalBoardCache.set(cacheKey, { data, expires: now + 10000 });
         return jsonRes(data);
       }
 

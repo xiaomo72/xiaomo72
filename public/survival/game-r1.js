@@ -990,25 +990,52 @@ function cornLookTick(m,target,dt){
  }
 }
 function cornParachute(x,y,phase,fold=false){
- const w=fold?Math.max(12,28-14*phase):27+2*Math.sin(phase*TA),s=fold?phase*6:0;
+ const w=fold?Math.max(14,34-16*phase):35+2.5*Math.sin(phase*TA),s=fold?phase*7:0;
  const old=b;b=cx;
- path('#705269',1,[x-w,y+6,x-11,y+37-s,x,y+53-s,x+9,y+37-s,x+w,y+5]);
- path('#bf8a9d',1,[x-w*.62,y+4,x-8,y+38-s,x,y+53-s,x+8,y+38-s,x+w*.63,y+4]);
- O('#392846',x-w-4,y+6,x-w+1,y-2,x-w*.51,y-8-s,x,y-12-s,x+w*.54,y-8-s,x+w-1,y-2,x+w+4,y+6,x+w*.61,y+3,x+w*.24,y+7,x,y+4,x-w*.25,y+7,x-w*.62,y+3);
- P('#6c3a64',x-w-2,y+4,x-w*.56,y-6-s,x,y-11-s,x+w*.55,y-6-s,x+w+2,y+4,x+w*.59,y+2,x,y+3,x-w*.58,y+2);
- P('#88485f',x-w*.50,y-6-s,x,y-10-s,x+w*.49,y-6-s,x+w*.29,y+1,x,y+3,x-w*.25,y+1);
- path('#cc8295',1,[x-w*.63,y-4-s,x-w*.45,y-7-s,x,y-11-s,x+w*.47,y-7-s,x+w*.62,y-4-s]);
- path('#341e4c',1,[x-w*.44,y-7-s,x-w*.23,y+5,x,y-11-s,x+w*.28,y+5,x+w*.47,y-7-s]);
- for(const a of [-1,1])R(x+a*w*.62,y+3,2,1,'#c394a5');
+ // Glowing silk cords connecting to the triple-dome dark-violet umbrella
+ path('#5a3966',1,[x-w*.95,y+7,x-14,y+39-s,x,y+56-s,x+14,y+39-s,x+w*.95,y+7]);
+ path('#d894c8',1,[x-w*.55,y+5,x-7,y+40-s,x,y+56-s,x+7,y+40-s,x+w*.55,y+5]);
+ // Triple-dome gothic purple canopy matching corn-entrance CG
+ cx.save();
+ cx.fillStyle='#2b173c';
+ for(const [ox,oy,rx,ry] of [[-w*.56,y+1-s*.4,w*.50,12],[w*.56,y+1-s*.4,w*.50,12],[0,y-4-s,w*.58,15]]){
+  cx.beginPath();cx.ellipse(x+ox,oy,rx,ry,0,PI,TA);cx.closePath();cx.fill();
+ }
+ cx.fillStyle='#5f2e78';
+ for(const [ox,oy,rx,ry] of [[-w*.56,y+1-s*.4,w*.44,10],[w*.56,y+1-s*.4,w*.44,10],[0,y-4-s,w*.52,13]]){
+  cx.beginPath();cx.ellipse(x+ox,oy,rx,ry,0,PI,TA);cx.closePath();cx.fill();
+ }
+ cx.fillStyle='#8c4ba6';
+ cx.beginPath();cx.ellipse(x,y-5-s,w*.32,9,0,PI,TA);cx.closePath();cx.fill();
+ // Luminous violet-gold umbrella ribs & scalloped lace rim
+ cx.strokeStyle='#e8a8ff';cx.lineWidth=1.1;
+ for(const ox of [-w*.56,0,w*.56]){
+  cx.beginPath();cx.moveTo(x+ox,y-14-s*.7);cx.lineTo(x+ox*.9,y+4-s*.2);cx.stroke();
+ }
+ for(let i=-4;i<=4;i++){
+  const lx=x+i*(w*.23),ly=y+3+(i%2?2:0)-s*.2;
+  R(lx-2,ly,4,2,i%2?'#f4b8e6':'#9e5bc2');
+ }
+ // Floating dark-purple ribbons & crown glint
+ const sway=Math.sin(phase*TA*1.5)*4;
+ path('#b86be0',1.5,[x-w*.92,y+6,x-w*.98+sway,y+15,x-w*.90-sway*.5,y+23]);
+ path('#b86be0',1.5,[x+w*.92,y+6,x+w*.98-sway,y+15,x+w*.90+sway*.5,y+23]);
+ star(x,y-17-s,'#ffd2ff',2);
+ cx.restore();
  b=old
 }
 
 
 // Two optional rooms attached to formal patrol by visible doors. The main patrol stays paused.
 const AREA_D={
- root:{id:'root',map:'浅水沉殿',port:'西泵站西侧',title:'沉殿断根',x:70,y:320,ink:'#a4e5b2',fill:'#275050',edge:'#586d60',hp:166,mobs:['攀苔根虾','扎地藤苞','沉钟壳卫','幽灯盲鳗'],walls:[[393,206,39,40],[668,206,39,40],[394,363,35,40],[670,363,35,40]]},
- corn:{id:'corn',map:'紫伞货场',port:'外港灯塔南侧',title:'朱月收伞',x:1494,y:233,ink:'#e3bef2',fill:'#433451',edge:'#7a5c71',hp:180,mobs:['碎伞玉米仔','撒粒伞囊','卷索搬运仔','补伞小章'],walls:[[390,212,44,27],[656,214,49,25],[400,371,40,33],[661,379,40,29]]}
+ root:{id:'root',map:'浅水沉殿',port:'西泵站西侧',title:'沉殿断根',x:70,y:320,ink:'#a4e5b2',fill:'#275050',edge:'#586d60',hp:280,mobs:['攀苔根虾','扎地藤苞','沉钟壳卫','幽灯盲鳗'],walls:[[393,206,39,40],[668,206,39,40],[394,363,35,40],[670,363,35,40]]},
+ corn:{id:'corn',map:'紫伞货场',port:'外港灯塔南侧',title:'朱月收伞',x:1494,y:233,ink:'#e3bef2',fill:'#433451',edge:'#7a5c71',hp:310,mobs:['碎伞玉米仔','撒粒伞囊','卷索搬运仔','补伞小章'],walls:[[390,212,44,27],[656,214,49,25],[400,371,40,33],[661,379,40,29]]}
 };
+function domainBossHp(id,isRush=false){
+ const base=AREA_D[id]?.hp||280;
+ const hm=(difficulty==='hard'?1.26:1)*(1+pressure*.24)*(1+heatLevel()*.06)*(heatOn('hBoss')?1.38:1)*(isRush?1.32:1);
+ return Math.round(base*hm);
+}
 const AREA_B=[305,137,760,476],AREA_KEY='undertow-domain-merits-v1';
 let areaRun=null,areaScene=null,areaArchive=areaRead(),areaSaved=true;
 // Optional domains are dry annexes on the same world coordinates and update loop.
@@ -1296,6 +1323,18 @@ function vaultGround(){
  for(const [x,y] of [[445,174],[469,407],[685,326]]){
   L(x-9,y+2,x+12,y+2,'#344e51',2);R(x-7,y,15,1,ink);R(x-5,y-5,2,8,'#6a8d83');R(x+6,y-5,2,8,'#6a8d83');
  }
+ // Bioluminescent crimson spore coral clusters & ancient altar rune inlays
+ for(const [cx0,cy0] of [[358,236],[372,386],[714,252],[702,398],[486,184],[634,424]]){
+  E(cx0,cy0+2,8,3,'#1b353c');
+  for(let k=-2;k<=2;k++){
+   const h=5+Math.abs((k*7+cx0)%6);
+   path('#4e3c48',1,[cx0+k*3,cy0+1,cx0+k*3.6,cy0-h]);
+   R(cx0+k*3.6-1,cy0-h-1,2,2,k%2?'#ff7888':'#8ef4c8');
+  }
+ }
+ // Inscribed emerald altar inner sigil ring
+ b.save();b.strokeStyle='#7ee8c266';b.lineWidth=1.2;b.setLineDash([4,4]);
+ b.beginPath();b.ellipse(mx,my+1,48,16,0,0,TA);b.stroke();b.setLineDash([]);b.restore();
  dockLabel('#c9d3ae',471,218,'沉殿 · 祭台',10);
 }
 function sceneMoss(x,y){
@@ -1386,6 +1425,16 @@ function yardGround(){
  path('#e6b887',2,[x-44,y+18,x-44,y+24,x+41,y+24,x+41,y+18]);
  L(x-12,y+6,x+12,y+6,'#cbb48a');
  for(const k of [-1,1])L(x+12*k,y-5,x+8*k,y+6,'#b89973');
+ // Neon violet landing diamond & harbor floodlight puddles + covered purple corn crates
+ b.save();b.strokeStyle='#d488f066';b.lineWidth=1.4;
+ b.beginPath();b.moveTo(x,y-20);b.lineTo(x+32,y+1);b.lineTo(x,y+21);b.lineTo(x-32,y+1);b.closePath();b.stroke();
+ b.restore();
+ for(const [px,py,rx,ry] of [[428,236,16,6],[678,342,18,6],[458,418,14,5],[664,196,15,5]]){
+  E(px,py,rx,ry,'#293c4d99');E(px-2,py-1,rx*.55,ry*.45,'#9e7ec244');
+ }
+ for(const [kx,ky] of [[338,162],[728,164],[334,436],[726,438]]){
+  R(kx-5,ky-4,10,8,'#2c2238');R(kx-4,ky-3,8,5,'#6b3c82');R(kx-3,ky-2,6,2,'#c788e6');
+ }
  dockLabel('#d8c2a2',556,318,'伞降卸货线',10)
 }
 function yardCrate(x,y,w,h,variant=0,rise=22){
@@ -1448,6 +1497,7 @@ function sceneDynamic(T){
      R(xx+(p0|0),yy,5+j%3,1,p0<6?'#689796':'#528287');
     }
    }
+   drawDomainAtmosphere('root',T0);
   }else{
    // Parallax is a fixed ground shadow plus a tall diagonal truss and free-swinging cloth.
    const x=427,y=129;
@@ -1466,9 +1516,68 @@ function sceneDynamic(T){
    path('#e2a8bd',1,[ox-17,oy+8,ox-10,oy+1,ox,oy-2,ox+12,oy+1,ox+18,oy+7]);
    path('#b39b8e',1,[ox-16,oy+9,ox+swing,oy+28,ox+17,oy+9]);R(ox+swing-2,oy+27,4,4,'#bd9b77');
    E(ox+swing*.5,oy+59,14,3,'#2c3b4980');
+   drawDomainAtmosphere('corn',T0);
   }
   b.restore();if(q.id==='corn')yardLiftInk(q,T0)
  }
+}
+function drawDomainAtmosphere(id,T0){
+ if(worksQuiet.matches)return;
+ b.save();
+ if(id==='root'){
+  // Diagonal sunken-cathedral god rays piercing down into the flooded hall
+  b.globalCompositeOperation='lighter';
+  for(let i=0;i<4;i++){
+   const rx=370+i*108+Math.sin(T0*.35+i)*8;
+   const grd=b.createLinearGradient(rx,120,rx-54,430);
+   grd.addColorStop(0,'rgba(124,238,216,0.14)');
+   grd.addColorStop(0.65,'rgba(82,204,180,0.05)');
+   grd.addColorStop(1,'rgba(82,204,180,0)');
+   b.fillStyle=grd;
+   b.beginPath();b.moveTo(rx-12,118);b.lineTo(rx+22,118);b.lineTo(rx-26,440);b.lineTo(rx-66,440);b.closePath();b.fill();
+  }
+  b.globalCompositeOperation='source-over';
+  // Drifting emerald & crimson bioluminescent spores + water drip ripples
+  for(let i=0;i<14;i++){
+   const sx=330+((i*73+T0*8)%410),sy=175+((i*53+Math.sin(T0*1.4+i)*14)%270);
+   b.globalAlpha=.38+.35*Math.sin(T0*3.2+i*1.7);
+   R(sx,sy,2,2,i%3===0?'#ff8698':'#98ffd8');
+  }
+  for(let i=0;i<3;i++){
+   const cyc=(T0*.8+i*.33)%1,rx=358+i*172,ry=220+(i%2)*145;
+   b.globalAlpha=(1-cyc)*.42;b.strokeStyle='#9ef4e0';b.lineWidth=1;
+   b.beginPath();b.ellipse(rx,ry,3+cyc*13,1.5+cyc*5,0,0,TA);b.stroke();
+  }
+ }else{
+  // Warm harbor spotlight cones sweeping the Purple Umbrella Cargo Yard
+  b.globalCompositeOperation='lighter';
+  for(const [lx,ly,sw] of [[335,165,1],[732,168,-1]]){
+   const ang=(sw>0?.72:2.42)+Math.sin(T0*.75+lx)*.22;
+   const gx=lx+Math.cos(ang)*175,gy=ly+Math.sin(ang)*145;
+   const grd=b.createLinearGradient(lx,ly,gx,gy);
+   grd.addColorStop(0,'rgba(255,214,148,0.16)');
+   grd.addColorStop(0.7,'rgba(220,132,248,0.06)');
+   grd.addColorStop(1,'rgba(220,132,248,0)');
+   b.fillStyle=grd;
+   b.beginPath();b.moveTo(lx,ly);b.lineTo(gx-28,gy+18);b.lineTo(gx+28,gy-18);b.closePath();b.fill();
+  }
+  b.globalCompositeOperation='source-over';
+  // Animated marquee lights around the parachute drop pad + drifting violet embers
+  const padX=584,padY=281;
+  for(let i=0;i<8;i++){
+   const lit=Math.floor(T0*6+i)%4===0;
+   const lx=padX-42+i*12;
+   b.globalAlpha=lit?.95:.35;
+   R(lx,padY-24,3,2,lit?'#ffe69c':'#a86ed4');
+   R(lx,padY+23,3,2,lit?'#ff96d2':'#a86ed4');
+  }
+  for(let i=0;i<14;i++){
+   const ex=330+((i*61+T0*11)%410),ey=455-((T0*18+i*37)%295);
+   b.globalAlpha=.42+.35*Math.sin(T0*4.2+i);
+   R(ex,ey,2,2,i%3===0?'#ffb8e8':i%2?'#c482ff':'#ff9466');
+  }
+ }
+ b.restore();
 }
 
 // Each domain has a visible reserve echelon. Its members already occupy set posts before combat.
@@ -1478,12 +1587,12 @@ const GUARD_RESERVE={
 };
 const GUARD_SPEC={
  root:[
-  {name:'沉钟壳卫',hp:12,speed:42,keep:29,reach:66,cast:.49,rest:.56,rearm:1.12,color:'#d8d5a2'},
-  {name:'幽灯盲鳗',hp:9,speed:44,keep:71,reach:119,cast:.59,rest:.47,rearm:1.73,color:'#a9e9cc'}
+  {name:'沉钟壳卫',hp:22,speed:52,keep:29,reach:72,cast:.42,rest:.44,rearm:.92,color:'#d8d5a2'},
+  {name:'幽灯盲鳗',hp:16,speed:54,keep:71,reach:132,cast:.48,rest:.38,rearm:1.38,color:'#a9e9cc'}
  ],
  corn:[
-  {name:'卷索搬运仔',hp:12,speed:43,keep:59,reach:118,cast:.55,rest:.46,rearm:1.48,color:'#f2c287'},
-  {name:'补伞小章',hp:8,speed:39,keep:96,reach:78,cast:.50,rest:.47,rearm:3.45,color:'#efb3dc'}
+  {name:'卷索搬运仔',hp:22,speed:54,keep:59,reach:128,cast:.46,rest:.38,rearm:1.18,color:'#f2c287'},
+  {name:'补伞小章',hp:15,speed:48,keep:96,reach:88,cast:.42,rest:.38,rearm:2.65,color:'#efb3dc'}
  ]
 };
 function specialGuard(m){return m.zoneMob&&m.role>=2?GUARD_SPEC[m.domain.id][m.role-2]:null}
@@ -1776,8 +1885,8 @@ function domainStateReset(zone){
  const z=zone.id,d=AREA_D[z],s={id:z,zone,phase:'quiet',backup:false,backupAt:0,boss:null};
  domainStates[z]=s;
  const x=582+zone.dx,y=279+zone.dy;
- const info=BOSS_CARDS[z],m={k:info.id,x,y,r:17,hp:d.hp,max:d.hp,v:info.pace||33,anim:.18,dir:4,hit:0,freeze:0,at:0,
-  stage:0,cool:1.04,time:0,lx:0,ly:0,dead:0,id:na++,boss:true,bossKind:z,round:0,slow:0,cohort:0,cohortIndex:0,
+ const info=BOSS_CARDS[z],bHp=domainBossHp(z,false),m={k:info.id,x,y,r:17,hp:bHp,max:bHp,v:info.pace||40,anim:.18,dir:4,hit:0,freeze:0,at:0,
+  stage:0,cool:.78,time:0,lx:0,ly:0,dead:0,id:na++,boss:true,bossKind:z,round:0,slow:0,cohort:0,cohortIndex:0,
   intro:0,z:0,rootFace:-.65,artDir:4,domain:s,neutral:true,bridgeLayer:''};
  if(z==='root'){m.rootLook={yaw:PI/2,oct:2,lastStep:t};m.rootMotion={yaw:PI/2,v:0,angle:4,flipAt:t};}
  s.boss=m;foes.push(m);
@@ -5455,13 +5564,20 @@ function rootStep(m,target,dt){
   return true;
  }
  if(m.stage===3&&q){
-  if(m.time<=0){m.stage=0;m.time=0;m.rootPlan=null;m.attack='';m.cool=.46;}
+  if(m.time<=0){
+   const enraged=m.hp<=m.max*.55;
+   if(enraged&&p&&p.hp>0&&sight(m,p,1)){
+    const ba=Math.atan2(p.y-m.y,p.x-m.x);
+    for(const off of [-.34,-.11,.11,.34])shotFrom(m,ba+off,148,12,2.4);
+   }
+   m.stage=0;m.time=0;m.rootPlan=null;m.attack='';m.cool=enraged?.22:.32;
+  }
   return true;
  }
  const d=dist(m,target),face=norm(target.x-m.x,target.y-m.y);
  m.rootFace=(m.rootFace??-.45)+(bound(face.x,-1,1)-(m.rootFace??-.45))*Math.min(1,dt*8);
  m.rootDown=face.y;
- const seen=sight(m,target,3),close=d<149;
+ const seen=sight(m,target,3),close=d<196;
  if(m.cool<=0&&close&&seen&&bossInFrame(m)){
   if(!rootStrokeAligned(m,target,d))return true;
   const order=rootChoices(m,target,read);
@@ -5774,7 +5890,7 @@ function paintRootBody(m,g){
   if(phase==='cut'||m.hit>.1&&phase==='idle')n=7;
  }
  // No scaling of head or body in attack/recovery. Only the aerial head clearance naturally varies between painted cels.
- return bossCel(g,NEW_ROOT_BODY,n,0,4,1,side)
+ return bossCel(g,NEW_ROOT_BODY,n,0,4,1.16,side)
 }
 function paintCornBody(g,name,f,x,y,side,scale,view,turnDir){
  const front=view==='front'||view==='turn'&&turnDir===2;
@@ -5799,15 +5915,28 @@ function paintCornBody(g,name,f,x,y,side,scale,view,turnDir){
   case 'restBlend':n=f<.34?6:f<.67?2:front?0:1;break;
  }
  const base=n===0?1:side;
- return bossCel(g,NEW_CORN_BODY,n,x,y+j,scale,base,tilt)
+ return bossCel(g,NEW_CORN_BODY,n,x,y+j,scale*1.24,base,tilt)
 }
 
 function rootWorldArt(m,x,y){
- const X=Math.round(x),Y=Math.round(y);
- rootPoly(cx,'#172c3490',[[X-59,Y+4],[X-39,Y-2],[X+26,Y-5],[X+50,Y],[X+55,Y+6],[X+24,Y+10],[X-37,Y+10]]);
+ const X=Math.round(x),Y=Math.round(y),enraged=m.hp>0&&m.hp<=m.max*.55;
+ rootPoly(cx,'#172c3498',[[X-66,Y+5],[X-44,Y-3],[X+30,Y-6],[X+56,Y],[X+62,Y+7],[X+28,Y+12],[X-42,Y+12]]);
+ // Bioluminescent emerald-sea aura & Phase-2 Deep-Tide sigil
+ if(m.hp>0){
+  cx.save();
+  cx.strokeStyle=enraged?'#7ef8c6':'#7ad4b4';cx.lineWidth=enraged?1.8:1.2;
+  cx.globalAlpha=enraged?(.55+.25*Math.sin(clock*8)):.32;
+  cx.beginPath();cx.ellipse(X,Y+3,56,18,0,0,TA);cx.stroke();
+  if(enraged){
+   cx.strokeStyle='#ff7c90';cx.setLineDash([5,4]);
+   cx.beginPath();cx.ellipse(X,Y+3,64,21,0,0,TA);cx.stroke();cx.setLineDash([]);
+  }
+  cx.restore();
+ }
  const q=m.rootPlan,pose=rootPoseFrame(m);
  if(rootCartoonImg.complete&&rootCartoonImg.naturalWidth===124){
   cx.save();cx.translate(X,Y);cx.imageSmoothingEnabled=false;
+  if(m.hp>0&&!worksQuiet.matches){cx.shadowColor=enraged?'#6ef8c4aa':'#5ad8b855';cx.shadowBlur=enraged?12:6}
   if(paintRootBody(m,cx)){}else if(rootWeightPaint(m)){}else if(ROOT_MOTION_SHEET.naturalWidth===864&&ROOT_TURN_SHEET.naturalWidth===1296){
    const dir=m.rootMotion?.angle??rootSeenOct(m)*2,
     [base,inc,mirror]=ROOT_MOTION_ART[dir],cel=rootMotionCel(m);
@@ -5844,6 +5973,22 @@ function rootWorldArt(m,x,y){
   cx.restore();
  }
  rootCoreArt(m,X,Y);
+ // Cascading waterfall streams off Root Witch's root-skirt + orbiting glowing crimson spore buds
+ if(m.hp>0&&!worksQuiet.matches){
+  cx.save();
+  const wf=(clock*16)%12;
+  for(const wx of [-24,4,26]){
+   cx.globalAlpha=.58;
+   R(X+wx,Y-16+wf,3,6,'#9cf6ec');R(X+wx+1,Y-22+(wf+6)%12,2,5,'#d6ffff');
+   cx.globalAlpha=.42;E(X+wx+1,Y+6,7,2.5,'#a6f4ec');
+  }
+  for(let i=0;i<(enraged?6:4);i++){
+   const a=clock*(enraged?2.8:1.8)+i*TA/(enraged?6:4);
+   const bx=X+Math.cos(a)*46,by=Y-38+Math.sin(a)*16;
+   cx.globalAlpha=.78;star(bx,by,i%2?'#ff7c90':'#9ef8d2',enraged?2:1.5);
+  }
+  cx.restore();
+ }
  if(m.hit>.01&&!q?.open){
   cx.save();cx.globalAlpha*=Math.min(1,m.hit*7);
   for(const P of [[X-34,Y-14],[X-26,Y-10],[X-29,Y-18]])rootDot(cx,'#f8d091',P[0],P[1],2,1);
@@ -5916,16 +6061,16 @@ const BOSS_CARDS={
  crab:{name:'裂壳蟹王',short:'蟹王',id:1,color:'#efbd8b',score:2400,tip:'甲壳型 · 重钳与潮汐'},
  ray:{name:'回声电鳐',short:'电鳐',id:9,color:'#c6b4ff',score:2400,hp:57,pace:33,tip:'放电型 · 双翼与回声'},
  eel:{name:'裂潮骨鳗',short:'骨鳗',id:10,color:'#9ee5d5',score:2400,hp:61,pace:36,tip:'猎游型 · 曲线突进'},
- corn:{name:'糯玉米 · 坠机之神',short:'糯玉米',id:11,color:'#df9ab7',score:0,hp:96,pace:45,tip:'独立高难 · 五式玉米恶作剧'},
- root:{name:'藤根主母',short:'藤根主母',id:12,color:'#bad48d',score:0,hp:89,pace:22,tip:'扣爪、牵引、潮脉'}
+ corn:{name:'糯玉米 · 坠机之神',short:'糯玉米',id:11,color:'#df9ab7',score:3600,hp:310,pace:56,tip:'独立高难 · 紫月狂岚与五式玉米恶作剧'},
+ root:{name:'藤根主母',short:'藤根主母',id:12,color:'#bad48d',score:3400,hp:280,pace:36,tip:'扣爪、牵引、潮脉与深栖荆棘齐射'}
 };
-const BOSS_TRIAL_TUNE=Object.freeze({root:{hp:111,harm:2},corn:{hp:120,harm:2}});
+const BOSS_TRIAL_TUNE=Object.freeze({root:{hp:260,harm:2},corn:{hp:290,harm:2}});
 
 const bossInfo=m=>BOSS_CARDS[m?.bossKind]||BOSS_CARDS.crab;
 
 
 // Isolated trial moves. Floor cobs are real objects with opposite responses to stepping and striking.
-const CORN_HP=96,CORN_STUDY='corn',CORN_CAP=2;
+const CORN_HP=310,CORN_STUDY='corn',CORN_CAP=4;
 // User-authored single-facing cels; horizontal reflection is locked on startup, not recalculated on contact.
 const CORN_CEL_SIZE=[84,88];
 const CORN_CEL_KEYS=["idle","move","hit","sweep","barrage","dive","vortex","rage","ult","winlose","arrival","plant","roll","feint","caught","stop1","stop2"];
@@ -5959,12 +6104,12 @@ function cornContact(m,x,y,z,k,f,side,view,turnDir){
  groundInk(cx,{leg});
 }
 const CORN_SKILL={
- sweep:{marks:[5],hurt:17,start:5,rest:.31},
- barrage:{marks:[5,8,11],hurt:9,start:5,rest:.37},
- dive:{marks:[9],hurt:22,start:5,rest:.49},
- vortex:{marks:[4],hurt:14,start:4,rest:.43},
- ult:{marks:[4,6,8],hurt:23,start:4,rest:.68},
- rage:{marks:[6],hurt:0,start:6,rest:.23}
+ sweep:{marks:[5],hurt:21,start:5,rest:.23},
+ barrage:{marks:[5,8,11],hurt:12,start:5,rest:.27},
+ dive:{marks:[9],hurt:27,start:5,rest:.35},
+ vortex:{marks:[4],hurt:18,start:4,rest:.31},
+ ult:{marks:[4,6,8],hurt:28,start:4,rest:.48},
+ rage:{marks:[6],hurt:0,start:6,rest:.18}
 };
 function cornStartClip(m,type,target){
  const data=CORN_SKILL[type],a=Math.atan2(target.y-m.y,target.x-m.x),hot=!!m.cornRaged;
@@ -6213,7 +6358,7 @@ function cornStep(m,target,dt){
  cornTickSkillFields(m,dt);
  const q=m.plan;
  if(q?.data)return cornClipStep(m,q,dt);
- if(!m.stage&&!m.cornRaged&&m.hp<=m.max*.48&&m.cool<=0&&bossInFrame(m)&&sight(m,target,2))
+ if(!m.stage&&!m.cornRaged&&m.hp<=m.max*.55&&m.cool<=0&&bossInFrame(m)&&sight(m,target,2))
   return cornStartClip(m,'rage',target);
  if(m.stage===1){
   if(!q){cornResetMove(m,.51);return true}
@@ -6234,11 +6379,11 @@ function cornStep(m,target,dt){
   if(q.type==='feint'){cornBeginTwist(m,q,target);return true}
   if(q.type==='roll'){
    if(q.pod.state==='loaded'){
-    q.pod.age=0;q.pod.state='rolling';q.pod.life=Math.min(1.04,q.distance/(q.hot?173:153)+.16);
-    q.pod.vx=Math.cos(q.a)*(q.hot?173:153);q.pod.vy=Math.sin(q.a)*(q.hot?173:153);
+    q.pod.age=0;q.pod.state='rolling';q.pod.life=Math.min(1.04,q.distance/(q.hot?215:185)+.16);
+    q.pod.vx=Math.cos(q.a)*(q.hot?215:185);q.pod.vy=Math.sin(q.a)*(q.hot?215:185);
     Sound.cue('cornTwang');
    }
-   cornResetMove(m,q.hot?.49:.60,'rolled');return true
+   cornResetMove(m,q.hot?.34:.44,'rolled');return true
   }
   if(q.type==='twist'){m.stage=2;m.time=q.duration;Sound.cue('cornSkip');return true}
   cornResetMove(m,.54);return true
@@ -6258,9 +6403,14 @@ function cornStep(m,target,dt){
    return true
   }
   if(m.time>0)return true;
-  m.stage=0;m.cool=m.hp<=m.max*.48?.30:.43;m.attack='';m.cornHold=null;return true
+  const enraged=m.hp<=m.max*.55;
+  if(enraged&&p&&p.hp>0&&sight(m,p,1)){
+   const ba=Math.atan2(p.y-m.y,p.x-m.x);
+   for(const off of [-.24,0,.24])shotFrom(m,ba+off,162,11,2.2);
+  }
+  m.stage=0;m.cool=enraged?.18:.27;m.attack='';m.cornHold=null;return true
  }
- if(m.cool<=0&&!gstateActive()&&bossInFrame(m)&&dist(m,target)<149&&sight(m,target,2))return cornPickSkill(m,target);
+ if(m.cool<=0&&!gstateActive()&&bossInFrame(m)&&dist(m,target)<196&&sight(m,target,2))return cornPickSkill(m,target);
  if(!m.stage&&dist(m,target)<33&&sight(m,target,1)){
   const n=norm(m.x-target.x,m.y-target.y),a=(n.x||n.y)?Math.atan2(n.y,n.x):0;
   const edge=cornOpenLane(m,a,22,m.r+1)||cornOpenLane(m,a+.79,22,m.r+1)||cornOpenLane(m,a-.79,22,m.r+1);
@@ -6420,8 +6570,8 @@ function cornActualView(m,v){
 function drawCorn(m,x,y){
  if(furyCornArt(m,x,y))return;
  const v=cornVisual(m),z=(m.z||0)+(m.plan?.artZ||0),c= (p&&cornCurrentCel(m,v))||['idle',0,-1],face=cornActualView(m,v);
- if(v.mode==='parachute'&&m.hp>0)cornParachute(x,y-z-82,m.intro/1.31,false);
- if(v.mode==='feint'&&m.hp>0&&v.k>.14&&v.k<.64)cornParachute(x,y-z-78,.65+v.k*.26,true);
+ if(v.mode==='parachute'&&m.hp>0)cornParachute(x,y-z-96,m.intro/1.31,false);
+ if(v.mode==='feint'&&m.hp>0&&v.k>.14&&v.k<.64)cornParachute(x,y-z-92,.65+v.k*.26,true);
  const old=cx.globalAlpha;if(m.hp<=0)cx.globalAlpha=m.dead>.14?1:bound(m.dead/.14,0,1);
  const a=face==='turn'?cornLookOf(m):null;
  const f=a?(a.turnIntoFront?(a.turnShow>.054?2:5):(a.turnShow>.054?4:1)):c[1];
@@ -6440,7 +6590,39 @@ function drawCorn(m,x,y){
  else if(v.mode==='caught'&&m.hp>0&&p.hp>0){k='caught';beat=Math.floor(v.k*15)}
  const nearMid=face==='turn'&&a?.turnIntoFront&&a.turnShow<.029?2:0;
  cornContact(m,x,y,z,k==='restBlend'?(beat<.34?'stop1':beat<.67?'stop2':'idle'):k,k==='restBlend'?0:beat,c[2],face,nearMid);
- cornSeparationFX(m,x,y,z,face,false);cornCel(cx,k,beat,x,y-z,c[2],1,face,nearMid);cornSeparationFX(m,x,y,z,face,true);cx.globalAlpha=old;
+ // Upgraded Corn Boss aura, Red Moon Phase-2 halo & orbiting dark-violet flame kernels
+ const cornEnraged=m.hp>0&&(m.cornRaged||m.hp<=m.max*.55);
+ if(m.hp>0){
+  cx.save();
+  if(cornEnraged){
+   cx.globalAlpha=.34+.14*Math.sin(clock*5);
+   cornMoon(cx,Math.round(x),Math.round(y-z-56),26);
+   cx.globalAlpha=.62+.22*Math.sin(clock*9);
+   cx.strokeStyle='#ff6b92';cx.lineWidth=1.8;
+   cx.beginPath();cx.ellipse(x,y+1,38,13,0,0,TA);cx.stroke();
+  }
+  cx.globalAlpha=.48+.18*Math.sin(clock*6);
+  cx.strokeStyle='#c97aff';cx.lineWidth=1.3;
+  cx.beginPath();cx.ellipse(x,y+1,29,10,0,0,TA);cx.stroke();
+  cx.restore();
+ }
+ cornSeparationFX(m,x,y,z,face,false);
+ cx.save();
+ if(m.hp>0&&!worksQuiet.matches){cx.shadowColor=cornEnraged?'#ff5a88aa':'#c46eff77';cx.shadowBlur=cornEnraged?13:7}
+ cornCel(cx,k,beat,x,y-z,c[2],1,face,nearMid);
+ cx.restore();
+ if(m.hp>0&&!worksQuiet.matches){
+  cx.save();
+  const cnt=cornEnraged?5:3;
+  for(let i=0;i<cnt;i++){
+   const a=clock*(cornEnraged?3.6:2.3)+i*TA/cnt;
+   const kx=x+Math.cos(a)*32,ky=y-z-32+Math.sin(a)*11;
+   E(kx,ky,3.5,2.5,'#261036');R(kx-1.5,ky-1.5,3,2,cornEnraged?'#ff70a2':'#d488ff');
+   star(kx,ky-2,cornEnraged?'#ffe0a6':'#f4c4ff',1);
+  }
+  cx.restore();
+ }
+ cornSeparationFX(m,x,y,z,face,true);cx.globalAlpha=old;
 }
 
 function cornMoon(c,x,y,r){
@@ -7097,20 +7279,36 @@ const brDefs={
  root:{name:'藤根主母',call:'SUNKEN HALL  //  05',tag:'沉厅水位异常　／　破水',art:'./media/root-entrance-r1.webp'},
  corn:{name:'糯玉米',call:'PORT AIRSPACE  //  04',tag:'港口上空异动　／　伞降',art:'./media/corn-entrance-r1.webp'}
 };
+const BR_PRELOAD={root:new Image(),corn:new Image()};
+BR_PRELOAD.root.src=brDefs.root.art;BR_PRELOAD.corn.src=brDefs.corn.art;
 let brRun=null,brClickGuard=0;const brKeys=new Set(),brPointers=new Set();
-function brStop(kind){if(!brRun||brRun.kind!==kind)return;const finish=brRun.finish;cancelAnimationFrame(brRun.frame);brRun=null;Sound.stopIntro();const layer=$('brIntro');layer.hidden=true;layer.classList.remove('br-out');$('brSkip').blur();if(finish)finish();cleanInput();Sound.run()}
+function brStop(kind){if(!brRun||brRun.kind!==kind)return;const finish=brRun.finish;cancelAnimationFrame(brRun.frame);brRun=null;Sound.stopIntro();const layer=$('brIntro'),art=$('brArt');layer.hidden=true;layer.classList.remove('br-out');if(art){art.onload=null;art.onerror=null;art.style.opacity='0';art.removeAttribute('src')}$('brSkip').blur();if(finish)finish();cleanInput();Sound.run()}
 function beginBossArcadeIntro(kind,finish=null){
  if(!brDefs[kind]||typeof finish!=='function')return;
  if(brRun||mode!=='play')return;
  const d=brDefs[kind],layer=$('brIntro'),art=$('brArt');
  if(!d.art&&(kind==='crab'||kind==='reef'))d.art=buildBossSplashUrl(kind);
  cleanInput();$('over').hidden=true;mode='bossIntro';document.body.dataset.mode=mode;
+ layer.hidden=true;
  layer.dataset.kind=kind;layer.classList.remove('br-out');$('brName').textContent=d.name;$('brTag').textContent=d.tag;$('brCall').textContent=d.call;
- art.alt=d.name+'登场';art.src=d.art;$('brLoad').style.transform='scaleX(0)';
- const run={kind,ms:0,last:null,frame:0,finish};brRun=run;layer.hidden=false;$('brSkip').focus({preventScroll:true});
+ // Clear stale image immediately so previous boss CG can NEVER flash on Corn/Root!
+ art.onload=null;art.onerror=null;art.style.opacity='0';art.removeAttribute('src');
+ art.alt=d.name+'登场';$('brLoad').style.transform='scaleX(0)';
+ const run={kind,ms:0,waitMs:0,last:null,frame:0,ready:false,finish};brRun=run;
+ const revealArt=()=>{if(brRun!==run)return;run.ready=true;art.style.opacity='1'};
+ art.onload=revealArt;art.onerror=revealArt;
+ art.src=d.art;
+ if(art.complete&&art.naturalWidth>0)revealArt();
+ // Force reflow so shutter, trace, and art animations restart cleanly on consecutive boss intros
+ layer.hidden=false;void layer.offsetWidth;
+ $('brSkip').focus({preventScroll:true});
  Sound.cue(kind==='root'?'brRoot':kind==='corn'?'brCorn':kind==='crab'?'brCrab':'brReef');
  function tick(now){if(brRun!==run)return;
-  if(!document.hidden&&run.last!==null&&(art.complete||run.ms>0))run.ms+=Math.max(0,Math.min(100,now-run.last));
+  if(!document.hidden&&run.last!==null){
+   const dtMs=Math.max(0,Math.min(100,now-run.last));
+   if(run.ready||run.waitMs>900)run.ms+=dtMs;
+   else run.waitMs+=dtMs;
+  }
   run.last=document.hidden?null:now;const k=Math.min(1,run.ms/2870);$('brLoad').style.transform='scaleX('+k.toFixed(3)+')';
   if(run.ms>2680)layer.classList.add('br-out');if(k>=1){brStop(kind);return}run.frame=requestAnimationFrame(tick)
  }run.frame=requestAnimationFrame(tick)
@@ -9015,7 +9213,7 @@ function draw(){if(!p)return;if(!areaScene&&domainArtMode!==domainEnabled()){reb
   const panY=bound(300+Math.cos(clock*.08)*70-viewH*.5,0,Math.max(0,PATROL_H-viewH));
   camera.x=panX;camera.y=panY;
  }
- let f=Math.round(camera.x*2)/2,v=Math.round(camera.y*2)/2;let shx=0,shy=0;if(shakeT>0&&!worksQuiet.matches){const amp=shakeMag*(shakeT/.32);shx=Math.round((Math.sin(clock*117)*amp)*2)/2;shy=Math.round((Math.cos(clock*139)*amp)*2)/2}cx.fillStyle='#172c38';cx.fillRect(0,0,viewW,viewH);cx.save();cx.translate(-f+shx,-v+shy);cx.drawImage(areaScene?areaFloor(areaScene):floor,f,v,viewW,viewH,f,v,viewW,viewH);if(!areaScene)water(cx,mode==='menu'?clock:t,gstate===1?-1:gstate===2?1:0);let old=b;b=cx;const worksTime=mode==='menu'?clock:t;drawDecals();drawMapLandmarks(worksTime);if(!areaScene){worksOutlets(worksTime);sceneDynamic(worksTime);drawHarborLife(worksTime);drawWaterPolish(worksTime);}domainWaypoint();drawBridgeAntiCamp(worksTime);
+ let f=Math.round(camera.x*2)/2,v=Math.round(camera.y*2)/2;let shx=0,shy=0;if(shakeT>0&&!worksQuiet.matches){const amp=shakeMag*(shakeT/.32);shx=Math.round((Math.sin(clock*117)*amp)*2)/2;shy=Math.round((Math.cos(clock*139)*amp)*2)/2}cx.fillStyle='#172c38';cx.fillRect(0,0,viewW,viewH);cx.save();cx.translate(-f+shx,-v+shy);cx.drawImage(areaScene?areaFloor(areaScene):floor,f,v,viewW,viewH,f,v,viewW,viewH);if(!areaScene)water(cx,mode==='menu'?clock:t,gstate===1?-1:gstate===2?1:0);let old=b;b=cx;const worksTime=mode==='menu'?clock:t;drawDecals();drawMapLandmarks(worksTime);if(!areaScene){worksOutlets(worksTime);sceneDynamic(worksTime);drawHarborLife(worksTime);drawWaterPolish(worksTime);}else if(areaScene){drawDomainAtmosphere(areaScene.id,worksTime)}domainWaypoint();drawBridgeAntiCamp(worksTime);
  const visibleFoes=foes.filter(m=>m.x>f-(m.boss?74:58)&&m.x<f+viewW+(m.boss?74:58)&&m.y>v-28&&m.y<v+viewH+78);
  const below=visibleFoes.filter(deckHidesSwimmer);
  for(const m of below.sort((a,b)=>a.y-b.y))displayFoe(m);
@@ -9741,9 +9939,9 @@ function launchRushStage(idx){
    enterSpawn({j:BOSS_CARDS.ray.id,boss:true,bossKind:'ray',rad:16,x:760,y:230,cohort:2,cohortIndex:0});
    enterSpawn({j:BOSS_CARDS.eel.id,boss:true,bossKind:'eel',rad:16,x:760,y:385,cohort:2,cohortIndex:1});
   }else{
-   const z=st.kind,d=AREA_D[z],info=BOSS_CARDS[z];
-   const m={k:info.id,x:615,y:292,r:17,hp:Math.round(d.hp*1.16),max:Math.round(d.hp*1.16),v:info.pace||33,anim:0,dir:4,hit:0,freeze:0,at:0,
-    stage:0,cool:1.1,time:0,lx:0,ly:0,dead:0,id:na++,boss:true,bossKind:z,round:0,slow:0,cohort:0,cohortIndex:0,
+   const z=st.kind,info=BOSS_CARDS[z],bHp=domainBossHp(z,true);
+   const m={k:info.id,x:615,y:292,r:17,hp:bHp,max:bHp,v:info.pace||42,anim:0,dir:4,hit:0,freeze:0,at:0,
+    stage:0,cool:.78,time:0,lx:0,ly:0,dead:0,id:na++,boss:true,bossKind:z,round:0,slow:0,cohort:0,cohortIndex:0,
     intro:z==='corn'?1.2:0,z:z==='corn'?54:0,rootFace:-.65,artDir:4,bridgeLayer:''};
    if(z==='root'){m.rootLook={yaw:PI/2,oct:2,lastStep:t};m.rootMotion={yaw:PI/2,v:0,angle:4,flipAt:t}}
    foes.push(m);
@@ -10647,6 +10845,17 @@ function drawWaterPolish(T){
   cx.globalAlpha=.36;
   L(gx-5,gy+flap,gx,gy,'#e2f2ee',1);L(gx,gy,gx+5,gy+flap,'#e2f2ee',1);
  }
+ // Slow sweeping lighthouse & pump-station searchlight cones across main harbor
+ cx.globalCompositeOperation='lighter';
+ for(const [lx,ly,baseA,span,col] of [[84,116,.55,.32,'rgba(148,238,236,0.085)'],[918,118,2.45,.28,'rgba(255,214,140,0.08)'],[1425,135,2.25,.34,'rgba(218,158,255,0.09)']]){
+  if(lx<camera.x-220||lx>camera.x+viewW+220||ly<camera.y-220||ly>camera.y+viewH+220)continue;
+  const a=baseA+Math.sin(T*.48+lx*.01)*span,gx=lx+Math.cos(a)*210,gy=ly+Math.sin(a)*165;
+  const grd=cx.createLinearGradient(lx,ly,gx,gy);
+  grd.addColorStop(0,col);grd.addColorStop(1,'rgba(0,0,0,0)');
+  cx.fillStyle=grd;
+  cx.beginPath();cx.moveTo(lx,ly);cx.lineTo(gx-32,gy+22);cx.lineTo(gx+32,gy-22);cx.closePath();cx.fill();
+ }
+ cx.globalCompositeOperation='source-over';
  cx.restore();
 }
 function drawDynamicLighting(T){

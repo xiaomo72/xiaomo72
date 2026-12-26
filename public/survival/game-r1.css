@@ -817,3 +817,78 @@ body:not([data-mode=menu]) #forgeButton,body:not([data-mode=menu]) #dailyStrip{d
  #hudMods{bottom:5px;left:5px;max-width:74%;gap:2px}
  .hmChip{padding:1px 4px;font-size:8.5px}
 }
+
+/* frostwhale-v17: Menu Harbor Atmosphere Header & Per-Hero Neon Roster Cards */
+body[data-mode="menu"] #over .dialog{
+ position:relative;
+ border:1px solid color-mix(in srgb,var(--hero-accent,#7ef2ff) 52%,#5c7c85);
+ border-top:3px solid var(--hero-accent,#ffd08b);
+ background:
+  radial-gradient(ellipse 85% 42% at 50% 0%,color-mix(in srgb,var(--hero-accent,#7ef2ff) 20%,transparent),transparent 72%),
+  linear-gradient(180deg,#1c3242fa 0%,#142533fc 42%,#101f2cfc 100%);
+ box-shadow:0 16px 42px #050d15cc,0 0 22px color-mix(in srgb,var(--hero-accent,#7ef2ff) 18%,transparent),inset 0 1px 0 #ffffff1c;
+ transition:border-color .22s ease,box-shadow .22s ease;
+}
+body[data-mode="menu"] #over .dialog::before,
+body[data-mode="menu"] #over .dialog::after{
+ content:"";position:absolute;width:12px;height:12px;pointer-events:none;
+ border-color:color-mix(in srgb,var(--hero-accent,#ffd08b) 78%,#fff);border-style:solid;opacity:.78;
+}
+body[data-mode="menu"] #over .dialog::before{top:6px;left:6px;border-width:2px 0 0 2px}
+body[data-mode="menu"] #over .dialog::after{bottom:6px;right:6px;border-width:0 2px 2px 0}
+body[data-mode="menu"] #over #ttl{
+ background:linear-gradient(90deg,#fff7e4 0%,color-mix(in srgb,var(--hero-accent,#9ef8ff) 55%,#fff4d6) 100%);
+ -webkit-background-clip:text;background-clip:text;color:transparent;
+ letter-spacing:.06em;
+}
+body[data-mode="menu"] #over #label{
+ display:inline-flex;align-items:center;gap:5px;
+ color:color-mix(in srgb,var(--hero-accent,#9ef8ff) 75%,#d8eee8);
+}
+body[data-mode="menu"] #over #label::before{
+ content:"";width:6px;height:6px;border-radius:50%;
+ background:var(--hero-accent,#7ef2ff);
+ box-shadow:0 0 8px var(--hero-accent,#7ef2ff);
+}
+#roster button{
+ position:relative;overflow:hidden;
+ background:linear-gradient(180deg,#1a2f3e,#12222f);
+ border:1px solid #446472;
+ transition:transform .16s ease,border-color .18s ease,box-shadow .18s ease,background .18s ease;
+}
+#roster button::after{
+ content:"";position:absolute;inset:auto 8% 0;height:2px;border-radius:2px;
+ background:var(--accent,#7ef2ff);opacity:.28;transition:opacity .18s ease,height .18s ease;
+}
+#roster button:hover{
+ border-color:color-mix(in srgb,var(--accent,#7ef2ff) 70%,#7ea2ab);
+ transform:translateY(-1px);
+}
+#roster button[aria-pressed="true"]{
+ color:#fff8eb;
+ border-color:var(--accent,#7ef2ff);
+ background:
+  radial-gradient(circle at 50% 34%,color-mix(in srgb,var(--accent,#7ef2ff) 26%,transparent),transparent 72%),
+  linear-gradient(180deg,#233e52,#162a3b);
+ box-shadow:0 0 0 1px color-mix(in srgb,var(--accent,#7ef2ff) 45%,transparent),0 6px 18px color-mix(in srgb,var(--accent,#7ef2ff) 32%,#0008),inset 0 1px 0 #ffffff2a;
+ transform:translateY(-2px);
+}
+#roster button[aria-pressed="true"]::after{
+ height:3px;opacity:1;box-shadow:0 0 8px var(--accent,#7ef2ff);
+}
+#roster button[aria-pressed="true"] span{
+ color:#ffffff;text-shadow:0 0 8px color-mix(in srgb,var(--accent,#7ef2ff) 85%,transparent);
+}
+#roster button[aria-pressed="true"] canvas{
+ animation:heroFloat 2.4s ease-in-out infinite;
+}
+@keyframes heroFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.5px)}}
+body[data-mode="menu"] #spec{
+ border-left:3px solid var(--hero-accent,#7ef2ff);
+ background:linear-gradient(90deg,color-mix(in srgb,var(--hero-accent,#7ef2ff) 14%,#122532),#122431cc);
+ padding:6px 9px;border-radius:0 4px 4px 0;
+}
+body[data-mode="menu"] #spec strong{color:var(--hero-accent,#9ef8ff)}
+@media(prefers-reduced-motion:reduce){
+ #roster button[aria-pressed="true"] canvas{animation:none!important}
+}

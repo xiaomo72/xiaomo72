@@ -7288,7 +7288,7 @@ function syncMoveAimLayout(){
 
 function clearPlay(trialLayout=false){if(areaScene){areaScene=null;flows.clear();flow=null;navT=0;}domainClear();worksMemory.clear();pressureCheckpoint=null;meritReset();beginLedger();resetEastGear();trial=false;kingTrial=false;gearTrial=false;bossRush=null;dailyRun=null;trainingMode=false;runMods={};synergiesActive=new Set();runRerolls=1+forgeLv('rerollUp');dmgTrack=freshDmgTrack();dmgLog=[];crystalsAwarded=false;waveEvent=null;waveEventSpawned=false;doubleScoreT=0;pyreZones=[];casings=[];crates=[];wallScars=[];shrine=null;hpPenalty=0;bloodCurses=0;trialMarks=0;bleedClock=0;bridgeCampT=domainCampT=vaultBridgeCampT=bridgeBlastCd=domainFlankCd=0;bridgeAmbushes=[];shuttleFlight=null;shuttleFatigue=0;shuttlePads=[];breakCovers=[];bossDropCrates=[];blackTideZone=null;gearKills=[0,0,0,0,0,0,0];hitArc={ang:0,t:0,max:.55};ultCharge=0;bossSlowT=0;bossFlash=0;ultBanner={t:0,max:1.6,title:'',sub:'',col:'#ffe48c'};recentKills=[];multiKillCd=0;runStats=freshRunStats();canisters=[];popNums=[];decals=[];eliteHazards=[];weatherStrikes=[];facilities=[];waveWeather='calm';sonarMarkT=0;steamBoostT=0;curZoneId='';zoneBanner={t:0,max:2.6,title:'',sub:'',col:'#93e2db'};if($('trainBar'))$('trainBar').hidden=true;if($('dmgReport'))$('dmgReport').hidden=true;if($('crystalReward'))$('crystalReward').hidden=true;if($('bossMoveTag'))$('bossMoveTag').hidden=true;if($('hudMods'))$('hudMods').hidden=true;lastHudModsSig='';shakeT=shakeMag=hitstopT=hurtFlash=0;prevOverdriveTier=0;vialPools=[];inkBeds=[];trialIndex=0;seenMutants.clear();if(pressure)configureDeck(0);pressure=0;setPatrolArchitecture(!trialLayout);vials=[];foes=[];gateArrivals=[];spineBeds=[];shots=[];particles=[];fx=[];drops=[];decoy=null;mark=null;p=mplayer();chargeStock=2+forgeLv('chargeUp');inv=1.1;t=0;w=1;sp=0;kills=0;chain=0;chainTime=0;maxChain=0;score=0;unlock=kit=0;ammo=[Infinity,0,0,0,Infinity,Infinity,5];gstate=gtime=gateKills=0;waitEnd=pending=0;rnd=7407;na=0;flow=null;aim={x:1,y:0};cleanInput();navT=0;camera.x=bound(p.x-viewW/2,0,Math.max(0,MW-viewW));camera.y=bound(p.y-viewH/2,0,Math.max(0,worldHeight()-viewH))}
 function menu(){$('controlSheet').hidden=true;$('armory').hidden=true;$('modSheet').hidden=true;$('shareSheet').hidden=true;$('forgeSheet').hidden=true;$('codexSheet').hidden=true;$('heatSheet').hidden=true;$('shrineSheet').hidden=true;applyDifficulty();$('nextRun').hidden=true;$('shareBtn').hidden=true;$('activeModsBar').hidden=true;clearPlay();mode='menu';document.body.dataset.mode=mode;$('ttl').textContent='霜鲸港 · 失压泵站';$('label').textContent='07　／　出勤编队';$('sub').textContent='选一位队员，再选难度。';$('guidePermit').hidden=!domainUnlocked;$('go').textContent='进入泵站 →';$('over').hidden=false;$('back').hidden=true;$('roster').hidden=false;$('spec').hidden=false;pick(hero);refreshRushRecord();refreshMetaUi();refreshHeatUi();note('霜鲸港 · 失压泵站',0);$('note').hidden=true}
-function pick(i){hero=i;Sound.cue('pick');[...$('roster').children].forEach((e,j)=>e.setAttribute('aria-pressed',j===i));$('spec').innerHTML='<strong>'+traits[i]+'</strong><span>'+heroes[i][1]+'</span>'+heroes[i][2];refreshRecord();rosterTime=-1;portraits()}
+function pick(i){hero=i;Sound.cue('pick');[...$('roster').children].forEach((e,j)=>e.setAttribute('aria-pressed',j===i));if($('over')){$('over').dataset.hero=String(i);$('over').style.setProperty('--hero-accent',projColor[i]);}$('spec').innerHTML='<strong>'+traits[i]+'</strong><span>'+heroes[i][1]+'</span>'+heroes[i][2];refreshRecord();rosterTime=-1;portraits()}
 function begin(){clearPlay();mode='play';document.body.dataset.mode=mode;$('over').hidden=true;$('nextRun').hidden=true;size();meritStart();beginWave();domainSpawnAll();}
 const brDefs={
  crab:{name:'裂壳蟹王',call:'SLUICE GATE  //  01',tag:'主闸重甲巨兽　／　破浪',art:''},
@@ -8995,9 +8995,18 @@ function portraits(){
   g.clearRect(0,0,188,162);g.imageSmoothingEnabled=false;
   const old=b;b=g;
   const edge=sel?projColor[i]:'#597486';
+  if(sel){
+   const rg=g.createRadialGradient(94,96,10,94,96,74);
+   rg.addColorStop(0,edge+'44');rg.addColorStop(1,'rgba(0,0,0,0)');
+   g.fillStyle=rg;g.fillRect(0,0,188,162);
+  }
   E(94,139,58,10,'#0d1e2c');E(94,137,58,9,edge);E(94,136,56,8,'#223948');
   E(94,136,36,5,'#0e2231');R(83,145,23,2,edge);
-  for(let j=0;j<6;j++){let x=17+(i*3+j*47)%154,y=122-((j*67+T*16)%105);if(sel&&j%2)star(x,y,edge,2);else R(x,y,2,2,'#617886')}
+  if(sel){
+   g.save();g.strokeStyle=edge;g.lineWidth=2;g.globalAlpha=.55+.25*Math.sin(T*4);
+   g.beginPath();g.ellipse(94,136,66,13,0,0,TA);g.stroke();g.restore();
+  }
+  for(let j=0;j<(sel?10:6);j++){let x=17+(i*3+j*47)%154,y=124-((j*67+T*(sel?22:16))%108);if(sel&&j%2)star(x,y,edge,j%4===1?3:2);else R(x,y,2,2,sel?'#fff1be':'#617886')}
   const r=4,raw=SOLES[i][r],motion=sel?1:.57,osc=Math.sin(T*2.21);
   const q={r,c:0,mir:false,dx:0,dy:0,rot:0,feet:[0,1].map(j=>({dx:0,dy:0,z:0,groundY:raw[2*j+1],sole:raw[2*j+1]+1})),
     v:{walkX:0,walkY:0,liftL:0,liftR:0,bob:osc*1.17*motion,drift:Math.sin(T*1.9)*.65*motion,armX:0,armY:Math.cos(T*2.4)*1.1*motion,hair:Math.sin(T*2.25-.71)*2.22*motion,hem:Math.sin(T*2.25-1)*1.05*motion,tilt:0}};
@@ -9286,7 +9295,7 @@ function draw(){if(!p)return;if(!areaScene&&domainArtMode!==domainEnabled()){reb
  drawPopNums();
  cx.restore();b=old;
  drawAtmosphere(worksTime);
- if(mode==='play'){drawScreenEffects();drawEdgePointers();drawZoneBanner();drawWeatherChip();drawWaveEventHud();drawUltBanner();if(areaScene)areaRadar();else{radar();edgeGuide();salvageDirection();}if((kingTrial&&trialBoss==='corn'||domainLiveCorn()||(bossRush&&bossRush.stage===3))){const m=activeCorn()||(kingTrial?foes[0]:null);if(m?.hp>0&&(m.intro>0||m.hp/m.max<=.48))cornMoon(cx,29,24,11)}}
+ if(mode==='play'){drawWeatherAtmosphere();drawScreenEffects();drawEdgePointers();drawZoneBanner();drawWeatherChip();drawWaveEventHud();drawUltBanner();if(areaScene)areaRadar();else{radar();edgeGuide();salvageDirection();}if((kingTrial&&trialBoss==='corn'||domainLiveCorn()||(bossRush&&bossRush.stage===3))){const m=activeCorn()||(kingTrial?foes[0]:null);if(m?.hp>0&&(m.intro>0||m.hp/m.max<=.48))cornMoon(cx,29,24,11)}}
  else if(mode==='menu')portraits();
  updateDisplay();
 }
@@ -11992,6 +12001,75 @@ function tickMapV15(dt){
    }
   }
  }
+}
+
+/* ================= frostwhale-v17: Dynamic Foreground Weather Atmosphere (Storm Rain / Sea Fog / Boiling Steam) ================= */
+function drawWeatherAtmosphere(){
+ if(worksQuiet.matches||areaScene||trial||bossRush)return;
+ const T=clock;
+ const effWeather=(waveWeather==='calm'&&pressure>=2)?'drizzle':waveWeather;
+ cx.save();
+ if(effWeather==='storm'||effWeather==='drizzle'){
+  // Diagonal 2-layer pixel rain streaks (crisp, fast, non-blocking)
+  const count=effWeather==='storm'?44:18;
+  cx.lineCap='butt';
+  for(let i=0;i<count;i++){
+   const near=i%3===0;
+   const spd=near?340:230,len=near?14:8;
+   const rx=((i*97.3-T*spd*.38)%viewW+viewW)%viewW;
+   const ry=((i*61.7+T*spd)%viewH+viewH)%viewH;
+   cx.strokeStyle=near?'rgba(176,238,255,0.34)':'rgba(130,204,232,0.20)';
+   cx.lineWidth=near?1.2:0.9;
+   cx.beginPath();cx.moveTo(rx,ry);cx.lineTo(rx-len*.36,ry+len);cx.stroke();
+  }
+  if(effWeather==='storm'){
+   // Occasional subtle distant sky lightning flash + cool storm top tint
+   const flashPhase=(T*.62)%4.7;
+   if(flashPhase<.14){
+    const fa=(.14-flashPhase)/.14*.16;
+    cx.fillStyle='rgba(196,240,255,'+fa.toFixed(3)+')';cx.fillRect(0,0,viewW,viewH);
+   }
+   const sg=cx.createLinearGradient(0,0,0,viewH*.28);
+   sg.addColorStop(0,'rgba(20,56,96,0.16)');sg.addColorStop(1,'rgba(20,56,96,0)');
+   cx.fillStyle=sg;cx.fillRect(0,0,viewW,viewH*.28);
+  }
+ }else if(effWeather==='fog'){
+  // Slow drifting translucent harbor sea-mist bands (atmospheric without obscuring bullets)
+  for(let i=0;i<4;i++){
+   const fx=((i*viewW*.38+T*(10+i*4))%(viewW+180))-90;
+   const fy=viewH*(.16+i*.22)+Math.sin(T*.45+i)*10;
+   const rad=Math.max(viewW*.28,110);
+   const fg=cx.createRadialGradient(fx,fy,rad*.15,fx,fy,rad);
+   fg.addColorStop(0,'rgba(176,222,226,0.14)');
+   fg.addColorStop(0.6,'rgba(148,198,208,0.06)');
+   fg.addColorStop(1,'rgba(148,198,208,0)');
+   cx.fillStyle=fg;cx.fillRect(fx-rad,fy-rad,rad*2,rad*2);
+  }
+  for(let i=0;i<14;i++){
+   const mx0=((i*89+T*16)%viewW+viewW)%viewW,my0=((i*53+Math.sin(T+i)*12)%viewH+viewH)%viewH;
+   cx.fillStyle='rgba(204,242,240,0.22)';cx.fillRect(Math.round(mx0),Math.round(my0),2,1);
+  }
+ }else if(effWeather==='boil'){
+  // Rising orange-amber industrial heat haze & glowing embers along lower harbor
+  const bg=cx.createLinearGradient(0,viewH,0,viewH*.68);
+  bg.addColorStop(0,'rgba(255,112,62,0.15)');bg.addColorStop(1,'rgba(255,112,62,0)');
+  cx.fillStyle=bg;cx.fillRect(0,viewH*.68,viewW,viewH*.32);
+  for(let i=0;i<26;i++){
+   const ex=((i*73.1+Math.sin(T*1.6+i)*14)%viewW+viewW)%viewW;
+   const ey=viewH-((T*(28+(i%5)*7)+i*39)%viewH);
+   cx.globalAlpha=.30+.38*Math.sin(T*5+i);
+   cx.fillStyle=i%3===0?'#ffe292':i%2?'#ff8c58':'#ff5c6c';
+   cx.fillRect(Math.round(ex),Math.round(ey),i%4===0?2:1.5,i%4===0?2:1.5);
+  }
+ }else{
+  // Calm sea-night subtle salt-mist motes
+  for(let i=0;i<10;i++){
+   const sx=((i*107+T*8)%viewW+viewW)%viewW,sy=((i*71-T*6)%viewH+viewH)%viewH;
+   cx.globalAlpha=.14+.10*Math.sin(T*2.2+i);
+   cx.fillStyle='#c8f2f0';cx.fillRect(Math.round(sx),Math.round(sy),1.5,1.5);
+  }
+ }
+ cx.restore();
 }
 
 charTex.onload=()=>{try{prepareHeroAtlas()}catch(e){console.warn('玩家图层保持原样',e)}init();$('go').disabled=false;};charTex.onerror=()=>{$('sub').textContent='角色资源未能解码，请使用支持 WebP 的浏览器打开。'};charTex.src="./media/four-heroes-r1.webp";

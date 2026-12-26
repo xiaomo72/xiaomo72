@@ -1033,7 +1033,7 @@ const AREA_D={
 };
 function domainBossHp(id,isRush=false){
  const base=AREA_D[id]?.hp||280;
- const hm=(difficulty==='hard'?1.26:1)*(1+pressure*.24)*(1+heatLevel()*.06)*(heatOn('hBoss')?1.38:1)*(isRush?1.32:1);
+ const hm=(difficulty==='hard'?1.30:1)*(1+pressure*.25)*(1+heatLevel()*.065)*(heatOn('hBoss')?1.40:1)*(isRush?1.34:1);
  return Math.round(base*hm);
 }
 const AREA_B=[305,137,760,476],AREA_KEY='undertow-domain-merits-v1';
@@ -4724,7 +4724,7 @@ function signatureVfx(q){
 }
 
 const $=i=>document.getElementById(i),cv=$('game'),cx=cv.getContext('2d',{alpha:false}),PI=Math.PI,TA=PI*2,dist=(a,c)=>Math.hypot(a.x-c.x,a.y-c.y),bound=(n,a,h)=>Math.min(h,Math.max(a,n)),norm=(x,y)=>{let h=Math.hypot(x,y);return h?{x:x/h,y:y/h}:{x:0,y:0}},dirs=n=>((Math.round(Math.atan2(n.y,n.x)/(PI/4))+8)%8);
-const heroes=[['汐鲸','鲸歌聚能炮','近身声浪推潮防身，并向前轰出穿透清弹的高压连环声波炮！'],['星龙','霜枪破潮刺','周身极寒冰环冻结敌群，同时刺出 3 道穿透冰晶长枪！'],['星猫','星影星阵','留下自动连射星矢的星光分身脱身，并瞬发 3 道追踪星芒箭！'],['绯语','炽环焚潮','刻下黄金炽页引爆敌群，并在周身燃起 4.2 秒烈焰护身火环！']],items=['环鸣器','扇潮器','贯流梭','引雷针','潮钢短刃','珊骨长叉','裂潮投瓶'],enemyNames=['空眼沙丁鱼','裂壳藤壶蟹','拖须螳螂虾','逆浮水母',...Object.values(NEW_MOBS).map(o=>o.name)];
+const heroes=[['汐鲸','鲸歌聚能炮','近身声浪推潮防身，并向前轰出穿透清弹的高压连环声波炮！'],['星龙','霜枪破潮刺','周身极寒冰环冻结敌群，同时刺出 3 道高穿透极霜冰枪！'],['星猫','星影星阵','留下自动连射星矢的星光分身脱身，并瞬发 3 道追踪星芒箭！'],['绯语','炽环焚潮','刻下黄金炽页引爆敌群，并在周身燃起 3.5 秒烈焰护身火环！']],items=['环鸣器','扇潮器','贯流梭','引雷针','潮钢短刃','珊骨长叉','裂潮投瓶'],enemyNames=['空眼沙丁鱼','裂壳藤壶蟹','拖须螳螂虾','逆浮水母',...Object.values(NEW_MOBS).map(o=>o.name)];
 let trial=false,kingTrial=false,trialBoss='crab',trialIndex=0;const seenMutants=new Set();
 let mode='menu',hero=0,p,foes=[],gateArrivals=[],spineBeds=[],shots=[],particles=[],fx=[],drops=[],decoy=null,mark=null,t=0,w=1,sp=0,spawnCD=0,remaining=0,kills=0,chain=0,chainTime=0,maxChain=0,score=0,unlock=0,kit=0,ammo=[Infinity,0,0,0,Infinity,Infinity,5],gstate=0,gtime=0,gateKills=0,showT=0,pending=0,rnd=1,camera={x:0,y:0},aim={x:1,y:0},mx=null,mouse=false,locked=false,keys=new Set(),padM={x:0,y:0},padA={x:0,y:0},joyA=false,pid=null,inv=0,waitEnd=0,flow=null,navT=0,na=0,an=0,clock=0,base,background,camW=0,camH=0;
 
@@ -4804,14 +4804,14 @@ function challenge(){
  if(trial&&kingTrial&&trialBoss==='corn')return {spawn:1,speed:1.06,wait:1,harm:1.23,hp:0,boss:0,heal:0};
  if(trial)return {spawn:1,speed:1,wait:1,harm:1,hp:0,boss:0,heal:9};
  const hard=difficulty==='hard',i=w-1,hl=heatLevel();
- const pExtra=pressure>=5?(pressure-4)*.085:0;
- const hHarmExtra=hl>=8?(hl-7)*.042:0;
+ const pExtra=pressure>=5?(pressure-4)*.09:0;
+ const hHarmExtra=hl>=8?(hl-7)*.052:0;
  return {
-  spawn:[1,.86,.78,.72][i]*(hard?.88:1)/(1+hl*.010),
-  speed:[1,1.06,1.11,1.15][i]*(hard?1.10:1)*(heatOn('hSpeed')?1.18:1),
-  wait:[1,.96,.89,.84][i]*(hard?.85:1)*Math.max(.58,1-pressure*.065)*Math.max(.76,1-hl*.010),
-  harm:[1,1.05,1.10,1.15][i]*(hard?1.20:1)*(1+pressure*.058+pExtra)*(1+hl*.052+hHarmExtra)*(bossRush?1.18:1),
-  hp:hard&&w>=2?1:0,boss:hard?24:9,heal:Math.max(2,Math.round((hard?5:8)*healMult()))
+  spawn:[1,.86,.78,.72][i]*(hard?.87:1)/(1+hl*.011),
+  speed:[1,1.06,1.11,1.15][i]*(hard?1.11:1)*(heatOn('hSpeed')?1.19:1),
+  wait:[1,.96,.89,.84][i]*(hard?.84:1)*Math.max(.56,1-pressure*.068)*Math.max(.74,1-hl*.011),
+  harm:[1,1.05,1.10,1.15][i]*(hard?1.24:1)*(1+pressure*.062+pExtra)*(1+hl*.055+hHarmExtra)*(bossRush?1.20:1),
+  hp:hard&&w>=2?1:0,boss:hard?28:10,heal:Math.max(2,Math.round((hard?5:8)*healMult()))
  }
 }
 function gearAvailable(id){return Number.isInteger(id)&&id>=0&&id<items.length&&(id>=4||id<=unlock)&&ammo[id]>0}
@@ -5161,17 +5161,17 @@ function stepShot(s,dt){
      m.slow=1.6;ring(m.x,m.y,projColor[1],s.frostBurst?18:12,.26,'ice');
      if(s.frostBurst&&!s.burstDone){
       s.burstDone=true;puff(m.x,m.y-8,'#c8f4ff',6);
-      for(const f of foes)if(f!==m&&f.hp>0&&domainEngaged(f)&&dist(f,m)<=28){hurt(f,1.2,'shot',s.intent);f.slow=Math.max(f.slow||0,1.2)}
+      for(const f of foes)if(f!==m&&f.hp>0&&domainEngaged(f)&&dist(f,m)<=30){hurt(f,1.4,'shot',s.intent);f.slow=Math.max(f.slow||0,1.25)}
      }
      if(modCount('dragonTwin')>0){m.chillCount=(m.chillCount||0)+1;if(m.chillCount>=3){m.chillCount=0;m.freeze=Math.max(m.freeze||0,m.boss?.42:1.45);popNum(m.x,m.y-20,'❄ 冰封!','#9ef8ff',false)}}
     }
     if(s.id===3){
      ring(x,y,'#ffc177',30,.28);
-     for(let f of foes)if(f!==m&&f.hp>0&&dist(f,m)<31&&sight(m,f,1))hurt(f,1.4,'page');
+     for(let f of foes)if(f!==m&&f.hp>0&&dist(f,m)<30&&sight(m,f,1))hurt(f,1.08,'page');
      if(modCount('crimsonPyre')>0)spawnPyre(x,y);
-     else if(s.miniPyre&&!s.pyreDone){s.pyreDone=true;spawnPyre(x,y,1.5,22)}
+     else if(s.miniPyre&&!s.pyreDone){s.pyreDone=true;spawnPyre(x,y,1.25,22,.95)}
     }
-    if(s.returnable||s.id===0&&s.seen.size<3+(s.extraPierce||0))continue
+    if(s.returnable||s.id===0&&s.seen.size<3+(s.extraPierce||0)||s.id===1&&s.seen.size<2+(s.extraPierce||0))continue
    }
    if((s.extraPierce||0)>0){s.extraPierce--;continue}
    if(s.k!==2){s.t=0;return}
@@ -8081,7 +8081,7 @@ function fire(){
  const k=kit,a=Math.atan2(aim.y,aim.x);
  if(ADD_GEAR[k]){attackWithGear(k,a);return true}
  meritUse(k);p.visualGear={k,a,at:t};Sound.cue('fire');p.dir=dirs(aim);p.recoil=.18;p.armV=Math.min(56,p.armV+[34,45,52,44][k]);p.shotA=a;p.shotTick++;
- p.cd=[ [.213,.311,.25,.307][hero],.419,.493,.45][k]/fireRateMult();if(k)ammo[k]--;
+ p.cd=[ [.206,.298,.252,.332][hero],.419,.493,.45][k]/fireRateMult();if(k)ammo[k]--;
  const mount=gearMount(hero,p,poseNow(),k),anchor={x:mount.mx,y:mount.my-bridgeHeight(p.x,p.y)},dx=Math.cos(a),dy=Math.sin(a);
  let sx=p.x+dx*7,sy=p.y+dy*7;
  if(isBlock(sx,sy,1)||!sight(p,{x:sx,y:sy},1)){sx=p.x;sy=p.y}
@@ -8093,18 +8093,18 @@ function fire(){
  for(const off of twinOffsets)for(const o of fanAngles){
   const px=-dy*off,py=dx*off;
   const isCatSide=k===0&&hero===2&&o!==0;
-  let basePwr=[[1.25,1.9,.95,1.95][hero],1,4,3][k];
+  let basePwr=[[1.24,1.92,.90,1.70][hero],1,4,3][k];
   if(k===0&&hero===0&&o!==0)basePwr=.85;
-  if(k===0&&hero===0&&o===0&&p.shotTick%4===0)basePwr=1.85;
-  if(k===0&&hero===1&&twinOffsets.length>1)basePwr=1.4;
+  if(k===0&&hero===0&&o===0&&p.shotTick%4===0)basePwr=2.0;
+  if(k===0&&hero===1&&twinOffsets.length>1)basePwr=1.38;
   if(isCatSide)basePwr=.42;
   shots.push({x:sx+px,y:sy+py,ox:sx+px,oy:sy+py,born:t,hx:anchor.x-(sx+px),hy:anchor.y-(sy+py-10),vx:Math.cos(a+o)*v*(isCatSide?.94:1),vy:Math.sin(a+o)*v*(isCatSide?.94:1),
   t:[hero===2?(isCatSide?.82:1.026):1.06,.61,1.26,.99][k],k,id:hero,power:basePwr,returnable:k===0&&hero===2&&o===0,
-  homing:isCatSide?4.6:0,
+  homing:isCatSide?4.5:0,
   megaWave:k===0&&hero===0&&o===0&&p.shotTick%4===0,
   frostBurst:k===0&&hero===1&&p.shotTick%3===0,
-  miniPyre:k===0&&hero===3&&p.shotTick%3===0,
-  bounces:extraBnc,extraPierce:modCount('pierce'),
+  miniPyre:k===0&&hero===3&&p.shotTick%4===0,
+  bounces:extraBnc,extraPierce:modCount('pierce')+(isCatSide?1:0),
   col:k===1?GOLD:k===2?ICE:projColor[hero],volley:p.shotTick,seen:new Set(),intent:domainIntent(activeAim())})
  }
  if(k===0&&gearStars(0)>=3&&p.shotTick%3===0){
@@ -8120,7 +8120,7 @@ function fire(){
   if(mode!=='play'||p.hp<=0)return;
   if(p.dash>0){p.nextSkill=t+.23;return}
   if(p.scd>0){note('专技回充 '+Math.ceil(p.scd)+' 秒',.8);return}
-  meritUse('skill');p.scd=[5.5,5.5,5.8,5.2][hero]*Math.pow(.78,modCount('skillAmp'))*(modCount('redSoul')>0?.65:1)*(dailyRun?.rule==='haste'||trainingMode?.55:1);Sound.cue('skill');p.cast=.48;p.castA=p.yaw;
+  meritUse('skill');p.scd=[5.4,5.4,5.7,6.2][hero]*Math.pow(.78,modCount('skillAmp'))*(modCount('redSoul')>0?.65:1)*(dailyRun?.rule==='haste'||trainingMode?.55:1);Sound.cue('skill');p.cast=.48;p.castA=p.yaw;
   if(modCount('redSoul')>0&&p.hp>1){const cost=Math.min(6,p.hp-1);p.hp-=cost;popNum(p.x,p.y-22,'🔥 焚魂 -'+cost,'#ff7a8a',false)}
   addShake(2.0,.14);
   p.castSector=p.dispDir;p.castStand=!p.walking&&!p.dash;p.castAim={...aim};p.castTarget=null;p.castDomain=domainIntent();
@@ -8167,7 +8167,7 @@ function pulse(){let q=poseNow(),pt=tapPoint(hero,p,q);fx.push({x:pt.x,y:pt.y-br
      for(let z=0;z<steps;z++)swim(m,u.x*5,u.y*5,m.r);
      if(modCount('whaleBulwark')>0&&!m.boss)m.freeze=Math.max(m.freeze||0,.75);
     }
-    hurt(m,inBeam?3:2,'skill',p.castDomain);
+    hurt(m,inBeam?3.5:2.1,'skill',p.castDomain);
    }
   }
  }else if(hero===1){
@@ -8176,25 +8176,25 @@ function pulse(){let q=poseNow(),pt=tapPoint(hero,p,q);fx.push({x:pt.x,y:pt.y-br
   ring(p.x,p.y,'#b9b3ff',rad,.58,'ice');
   for(let m of foes)if(m.hp>0&&dist(m,p)<=rad&&(!m.domain||sight(p,m,1)&&(domainEngaged(m)||m.domain.id===p.castDomain))){
    if(domainEngaged(m))m.freeze=m.boss?.54:2.4;
-   hurt(m,1.5,'skill',p.castDomain);
+   hurt(m,1.65,'skill',p.castDomain);
   }
   const da=Math.atan2(p.castAim.y,p.castAim.x);
   for(const o of [-.18,0,.18]){
-   shots.push({x:p.x+Math.cos(da+o)*8,y:p.y+Math.sin(da+o)*8,ox:p.x,oy:p.y,born:t,hx:0,hy:-10,vx:Math.cos(da+o)*355,vy:Math.sin(da+o)*355,t:.72,k:0,id:1,power:2.4,frostLance:true,frostBurst:o===0,bounces:modCount('ricochet'),extraPierce:3+modCount('pierce'),col:'#a8ecff',volley:p.shotTick,seen:new Set(),intent:p.castDomain});
+   shots.push({x:p.x+Math.cos(da+o)*8,y:p.y+Math.sin(da+o)*8,ox:p.x,oy:p.y,born:t,hx:0,hy:-10,vx:Math.cos(da+o)*355,vy:Math.sin(da+o)*355,t:.72,k:0,id:1,power:2.55,frostLance:true,frostBurst:o===0,bounces:modCount('ricochet'),extraPierce:3+modCount('pierce'),col:'#a8ecff',volley:p.shotTick,seen:new Set(),intent:p.castDomain});
   }
  }else if(hero===2){
   // 星猫 · 星影星阵：留自动连射星矢的分身 + 瞬发 3 道追踪紫金星芒箭！
-  decoy={x:p.x,y:p.y,t:3.4,fireCd:.35,pose:{...poseNow()}};inv=.65;ring(p.x,p.y,'#d8a4f2',30,.42,'after');
+  decoy={x:p.x,y:p.y,t:3.3,fireCd:.40,pose:{...poseNow()}};inv=.58;ring(p.x,p.y,'#d8a4f2',30,.42,'after');
   const da=Math.atan2(p.castAim.y,p.castAim.x);
   for(const o of [-.34,0,.34]){
-   shots.push({x:p.x,y:p.y,ox:p.x,oy:p.y,born:t,hx:0,hy:-10,vx:Math.cos(da+o)*325,vy:Math.sin(da+o)*325,t:.95,k:0,id:2,power:1.5,returnable:false,homing:6.2,bounces:modCount('ricochet'),extraPierce:modCount('pierce'),col:'#e8a8ff',volley:p.shotTick,seen:new Set(),intent:p.castDomain});
+   shots.push({x:p.x,y:p.y,ox:p.x,oy:p.y,born:t,hx:0,hy:-10,vx:Math.cos(da+o)*325,vy:Math.sin(da+o)*325,t:.92,k:0,id:2,power:1.45,returnable:false,homing:5.8,bounces:modCount('ricochet'),extraPierce:1+modCount('pierce'),col:'#e8a8ff',volley:p.shotTick,seen:new Set(),intent:p.castDomain});
   }
  }else{
-  // 绯语 · 炽环焚潮：瞄准处黄金书印轰爆 + 周身燃起 4.2 秒封面同款旋转黄金烈焰火环！
+  // 绯语 · 炽环焚潮：瞄准处黄金书印轰爆 + 周身燃起 3.5 秒封面同款旋转黄金烈焰火环！
   let g=p.castTarget||{x:p.x+p.castAim.x*78,y:p.y+p.castAim.y*78};
   mark={x:bound(g.x,X0+4,X1-4),y:bound(g.y,Y0+4,Y1-4),t:.48,intent:p.castDomain};
-  p.fireAuraT=Math.max(p.fireAuraT||0,4.2);p.fireAuraTick=0;p.fireAuraWard=0;
-  ring(p.x,p.y,'#ffad5c',44,.42,'folio');puff(p.x,p.y-8,'#ffe699',10);
+  p.fireAuraT=Math.max(p.fireAuraT||0,3.5);p.fireAuraTick=0;p.fireAuraWard=0;
+  ring(p.x,p.y,'#ffad5c',42,.42,'folio');puff(p.x,p.y-8,'#ffe699',10);
  }
 }
 function gate(automatic=false){if(mode!=='play'||p.hp<=0)return;if(areaScene){note('本区不接泵站主闸',.95);return;}if(gstate!==0){note(gstate===3?'回压剩 '+Math.ceil(gtime)+' 秒':'泄洪已开始',1);return}if(automatic!==true)meritUse('gate');Sound.cue('gate');worksWindSpan=automatic===true?1.84:1.15;gstate=1;gtime=1.15;note('泄洪预警：离开浅水，站黄边桥、岸或木栈道。',1.25);}
@@ -8606,11 +8606,11 @@ function step(dt){if(mode==='domainTour'){domainRevealStep(dt);return}if(mode!==
   decoy.fireCd=(decoy.fireCd||.4)-dt;
   if(decoy.fireCd<=0){
    const boosted=modCount('catMirage')>0;
-   decoy.fireCd=boosted?.55:.95;
+   decoy.fireCd=boosted?.60:1.00;
    const tgt=foes.filter(m=>m.hp>0&&domainEngaged(m)).sort((a,b)=>dist(a,decoy)-dist(b,decoy))[0];
    if(tgt){
     const da=Math.atan2(tgt.y-decoy.y,tgt.x-decoy.x);
-    shots.push({x:decoy.x,y:decoy.y,ox:decoy.x,oy:decoy.y,born:t,hx:0,hy:-10,vx:Math.cos(da)*335,vy:Math.sin(da)*335,t:.9,k:0,id:2,power:boosted?2.2:1.6,returnable:false,homing:4.8,bounces:modCount('ricochet'),extraPierce:modCount('pierce'),col:'#e4a6ff',volley:p.shotTick,seen:new Set(),intent:''});
+    shots.push({x:decoy.x,y:decoy.y,ox:decoy.x,oy:decoy.y,born:t,hx:0,hy:-10,vx:Math.cos(da)*335,vy:Math.sin(da)*335,t:.9,k:0,id:2,power:boosted?2.1:1.50,returnable:false,homing:4.6,bounces:modCount('ricochet'),extraPierce:modCount('pierce'),col:'#e4a6ff',volley:p.shotTick,seen:new Set(),intent:''});
    }
   }
   if(decoy.t<=0){
@@ -8626,22 +8626,22 @@ function step(dt){if(mode==='domainTour'){domainRevealStep(dt);return}if(mode!==
   p.fireAuraTick=(p.fireAuraTick||0)-dt;
   p.fireAuraWard=(p.fireAuraWard||0)-dt;
   if(p.fireAuraTick<=0){
-   p.fireAuraTick=.45;
-   for(const m of foes)if(m.hp>0&&domainEngaged(m)&&dist(m,p)<=46){hurt(m,1.2,'page');puff(m.x,m.y-8,'#ffb35c',2)}
+   p.fireAuraTick=.50;
+   for(const m of foes)if(m.hp>0&&domainEngaged(m)&&dist(m,p)<=42){hurt(m,.95,'page');puff(m.x,m.y-8,'#ffb35c',2)}
   }
   if(p.fireAuraWard<=0){
-   for(const q of shots)if(q.k===9&&q.t>0&&dist(q,p)<=36){q.t=0;p.fireAuraWard=.65;ring(q.x,q.y-6,'#ffd87a',10,.2);puff(q.x,q.y-8,'#ff9c42',4);break}
+   for(const q of shots)if(q.k===9&&q.t>0&&dist(q,p)<=34){q.t=0;p.fireAuraWard=1.10;ring(q.x,q.y-6,'#ffd87a',10,.2);puff(q.x,q.y-8,'#ff9c42',4);break}
   }
  }
  if(mark){
   mark.t-=dt;
   if(mark.t<=0){
-   const r0=modCount('crimsonDouble')>0?68:52;
+   const r0=modCount('crimsonDouble')>0?66:50;
    ring(mark.x,mark.y,'#ffb374',r0,.52,'folio');
-   for(let m of foes)if(m.hp>0&&dist(m,mark)<r0&&(!m.domain||sight(mark,m,1)))hurt(m,5,'skill',mark.intent);
+   for(let m of foes)if(m.hp>0&&dist(m,mark)<r0&&(!m.domain||sight(mark,m,1)))hurt(m,4.4,'skill',mark.intent);
    if(modCount('crimsonDouble')>0&&!mark.echo){
     const mx0=mark.x,my0=mark.y,mi0=mark.intent;
-    setTimeout(()=>{if(mode!=='play')return;ring(mx0,my0,'#ff8c52',68,.46,'folio');addShake(2.8,.16);Sound.cue('flaskPop');for(const m of foes)if(m.hp>0&&dist(m,{x:mx0,y:my0})<68)hurt(m,6,'skill',mi0)},380);
+    setTimeout(()=>{if(mode!=='play')return;ring(mx0,my0,'#ff8c52',66,.46,'folio');addShake(2.8,.16);Sound.cue('flaskPop');for(const m of foes)if(m.hp>0&&dist(m,{x:mx0,y:my0})<66)hurt(m,5.2,'skill',mi0)},380);
    }
    mark=null;
   }
@@ -10760,8 +10760,8 @@ function awardCrystals(win){
 
 /* 🔥 Crimson Pyre Persistent Burn Zones */
 let pyreZones=[];
-function spawnPyre(x,y,ttl=2.6,r=34){
- pyreZones.push({x,y,r,t:ttl,tick:.25,kind:'pyre'});
+function spawnPyre(x,y,ttl=2.6,r=34,dmg=1.6){
+ pyreZones.push({x,y,r,t:ttl,tick:.25,kind:'pyre',dmg});
  if(pyreZones.length>6)pyreZones.shift();
 }
 function drawFireAura(){
@@ -10813,7 +10813,7 @@ function tickPyreZones(dt){
   q.t-=dt;q.tick-=dt;
   if(q.tick<=0){
    q.tick=q.kind==='arc'?.35:.50;
-   for(const m of foes)if(m.hp>0&&domainEngaged(m)&&dist(m,q)<=q.r&&!(m.pyreCd>0)){m.pyreCd=q.kind==='arc'?.30:.42;hurt(m,q.kind==='arc'?1.4:1.6,q.kind==='arc'?'arc':'page');if(m.hp>0&&q.kind!=='arc')m.slow=Math.max(m.slow||0,.55)}
+   for(const m of foes)if(m.hp>0&&domainEngaged(m)&&dist(m,q)<=q.r&&!(m.pyreCd>0)){m.pyreCd=q.kind==='arc'?.30:.42;hurt(m,q.kind==='arc'?1.4:(q.dmg??1.6),q.kind==='arc'?'arc':'page');if(m.hp>0&&q.kind!=='arc')m.slow=Math.max(m.slow||0,.55)}
   }
  }
  pyreZones=pyreZones.filter(q=>q.t>0);
@@ -11187,7 +11187,7 @@ const HERO_ULTS=[
  {name:'🌊 霜鲸鸣海啸',col:'#7ef8ec',desc:'释放双层 155px 翡翠声浪海啸清弹护盾，并沿瞄准方向连轰超频声波主炮！'},
  {name:'❄️ 绝对零度域',col:'#a8e8ff',desc:'冰封视野内全体敌人（首领短冻），天降 10 道极霜晶枪贯穿轰炸！'},
  {name:'✨ 幻影千星斩',col:'#e6a8ff',desc:'获得 2.2 秒无敌幻影态，留下星矢分身并齐射 16 道追踪紫金星芒箭！'},
- {name:'🔥 烬典天启录',col:'#ffad6b',desc:'周身燃起 6 秒超频烈焰护环，并召唤 5 座黄金炽页法阵连环轰爆火海！'}
+ {name:'🔥 烬典天启录',col:'#ffad6b',desc:'周身燃起 4.8 秒超频烈焰护环，并召唤 5 座黄金炽页法阵连环轰爆火海！'}
 ];
 function addUltCharge(amt){
  if(mode!=='play'||!p||p.hp<=0||amt<=0)return;
@@ -11247,8 +11247,8 @@ function castUltimate(){
    shots.push({x:p.x,y:p.y,ox:p.x,oy:p.y,born:t,hx:0,hy:-10,vx:Math.cos(a)*355,vy:Math.sin(a)*355,t:1.05,k:0,id:2,power:4.5,returnable:false,homing:7.2,bounces:2,extraPierce:2,col:'#f0b8ff',volley:p.shotTick,seen:new Set(),intent:''});
   }
  }else{
-  // Crimson Apocalypse: 6s supercharged golden fire ring + 5 golden fiery seals + burning pyres
-  p.fireAuraT=Math.max(p.fireAuraT||0,6.0);p.fireAuraTick=0;p.fireAuraWard=0;
+  // Crimson Apocalypse: 4.8s supercharged golden fire ring + 5 golden fiery seals + burning pyres
+  p.fireAuraT=Math.max(p.fireAuraT||0,4.8);p.fireAuraTick=0;p.fireAuraWard=0;
   ring(p.x,p.y,'#ffad5c',56,.52,'folio');
   const targets=foes.filter(m=>m.hp>0&&domainEngaged(m)&&dist(m,p)<=220);
   for(let i=0;i<5;i++){
@@ -11256,9 +11256,9 @@ function castUltimate(){
    const gx=tgt?tgt.x:p.x+Math.cos(i*TA/5)*72,gy=tgt?tgt.y:p.y+Math.sin(i*TA/5)*58;
    setTimeout(()=>{
     if(mode!=='play')return;
-    ring(gx,gy,'#ffad6b',58,.48,'folio');puff(gx,gy-8,'#ffe699',14);addShake(3.2,.16);Sound.cue('flaskPop');
+    ring(gx,gy,'#ffad6b',56,.48,'folio');puff(gx,gy-8,'#ffe699',14);addShake(3.2,.16);Sound.cue('flaskPop');
     spawnPyre(gx,gy);
-    for(const m of foes)if(m.hp>0&&domainEngaged(m)&&dist(m,{x:gx,y:gy})<=60)hurt(m,10,'ult');
+    for(const m of foes)if(m.hp>0&&domainEngaged(m)&&dist(m,{x:gx,y:gy})<=58)hurt(m,9,'ult');
    },i*120);
   }
  }

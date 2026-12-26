@@ -260,3 +260,254 @@ html.moonsea[data-whale-theme=feiyue] #lobbyView #tabPanel[data-page=skins] .her
  html[data-whale-theme=feiyue] body.compact-landscape #lobbyView .fei-palace-entry img{object-position:50% 21%}
  html[data-whale-theme=feiyue] body.compact-landscape #lobbyView .fei-palace-entry strong{padding:.7rem .9rem}
 }
+
+/* Ruby Tide production palette. Scope chrome to this theme; character art, loot
+   tiers and gameplay status keep their own colors. */
+html[data-whale-theme=feiyue]{
+  --ruby-surface:#fff3e4;--ruby-raised:#f6e3d8;--ruby-inset:#eed8cf;
+  --ruby-ink:#492d3c;--ruby-muted:#76545a;--ruby-edge:#b98a80;--ruby-accent:#8c304a;
+  --ruby-select:#f1d6ca;--ruby-hot:#a24b56;--ruby-gold:#87552e;--ruby-shadow:#66415145;
+  --ruby-focus:#ac573d;--ruby-mast:#593647;--ruby-mast-edge:#a37975;--ruby-mast-ink:#fff0de;
+  --ruby-mast-gold:#ffdc9e;--ruby-night-glint:#e7bfa9;--ruby-warn-bg:#fae4cb;--ruby-warn:#803f23;--ruby-warn-edge:#bb855d;
+  --ruby-ink-deep:#ffefdc;--ruby-hero-edge:#c69577;--ruby-hero-low:#382633;--ruby-hero-high:#764052;
+  --ruby-good-bg:#e2efdf;--ruby-good-edge:#8ca689;--ruby-good-ink:#27523d;
+  --ruby-bad-bg:#f6d8dc;--ruby-bad-edge:#bd7c85;--ruby-bad-ink:#802b43;
+}
+html.moonsea[data-whale-theme=feiyue]{
+  --ruby-surface:#291f2d;--ruby-raised:#372737;--ruby-inset:#211b28;
+  --ruby-ink:#fff0de;--ruby-muted:#e0c5c7;--ruby-edge:#926c7d;--ruby-accent:#ffc4a2;
+  --ruby-select:#533344;--ruby-hot:#e0a786;--ruby-gold:#ffd6a0;--ruby-shadow:#150e199c;
+  --ruby-focus:#f7ca97;--ruby-mast:#463043;--ruby-mast-edge:#9d7585;
+  --ruby-warn-bg:#462d2d;--ruby-warn:#ffd5ad;--ruby-warn-edge:#b57c61;
+  --ruby-hero-edge:#bc8f79;--ruby-hero-low:#2a2231;--ruby-hero-high:#693a50;
+  --ruby-good-bg:#263e39;--ruby-good-edge:#628f7e;--ruby-good-ink:#bceada;
+  --ruby-bad-bg:#543044;--ruby-bad-edge:#b77589;--ruby-bad-ink:#ffcad5;
+}
+html[data-whale-theme=feiyue] #lobbyView{
+  --reef:var(--ruby-inset);--tide:var(--ruby-raised);--wave:var(--ruby-edge);
+  --foam:var(--ruby-ink);--mist:var(--ruby-muted);
+}
+html[data-whale-theme=feiyue] :is(#settingsDialog,#onlineDialog,#createRoomDialog,#roomPassDialog,#renameDialog,
+ #galleryDialog,#adornmentDialog,#helpModal,#heroPickModal,#matchModal):not(.snowtide){
+  --reef:var(--ruby-inset);--tide:var(--ruby-raised);--wave:var(--ruby-edge);
+  --foam:var(--ruby-ink);--mist:var(--ruby-muted);
+}
+
+/* Signed-in masthead. Online presence deliberately stays distinct. */
+html[data-whale-theme=feiyue] #lobbyView .top-stats :is(.pill:not(#onlinePill),a.btn,button.btn){
+  background:linear-gradient(150deg,var(--ruby-mast),#322637)!important;
+  color:var(--ruby-mast-ink);border-color:var(--ruby-mast-edge);
+  box-shadow:0 2px 0 var(--ruby-shadow);
+}
+html[data-whale-theme=feiyue] #lobbyView .top-stats .pill-money,
+html[data-whale-theme=feiyue] #lobbyView .top-stats #topMoney{color:var(--ruby-mast-gold)}
+html[data-whale-theme=feiyue] #lobbyView .top-stats #onlinePill{
+  background:#234c44;color:#d3f3da;border-color:#6d9c8a;box-shadow:0 2px 0 #192924
+}
+html[data-whale-theme=feiyue] #lobbyView .top-stats #cloudTopBtn .dc-avatar{border-color:var(--ruby-night-glint)}
+html[data-whale-theme=feiyue] #lobbyView .topbar :is(#lobbyWinter,#settingsLobbyBtn){box-shadow:0 2px 0 var(--ruby-shadow)}
+html[data-whale-theme=feiyue] #lobbyView .top-stats :is(a.btn,button.btn):hover{
+  border-color:var(--ruby-night-glint);filter:brightness(1.12)
+}
+
+/* Five stable navigation targets, with separate selected and keyboard-focused states. */
+html[data-whale-theme=feiyue] #lobbyView .lobby-body .base-nav-shell{
+  background:var(--ruby-inset);border-radius:13px;box-shadow:0 2px 0 var(--ruby-shadow)
+}
+html[data-whale-theme=feiyue] #lobbyView .base-nav-shell :is(.nav-tabs,.base-subnav){
+  background:var(--ruby-inset);border-color:var(--ruby-edge)
+}
+html[data-whale-theme=feiyue] #lobbyView .base-nav-shell .tab-btn:not(.active),
+html[data-whale-theme=feiyue] #lobbyView #tabPanel :is(.wardrobe-subnav,.base-subnav,.supply-nav,.gear-browse-tabs) :is(button,.tab-btn):not(.active):not([aria-pressed=true]){
+  color:var(--ruby-ink);background:var(--ruby-raised)!important;border-color:var(--ruby-edge);box-shadow:none
+}
+html[data-whale-theme=feiyue] #lobbyView .base-nav-shell .tab-btn.active,
+html[data-whale-theme=feiyue] #lobbyView #tabPanel :is(.wardrobe-subnav,.base-subnav,.supply-nav,.gear-browse-tabs) :is(button,.tab-btn):is(.active,[aria-pressed=true]){
+  color:#fff0dc;background:linear-gradient(140deg,#a0485a,#743247)!important;
+  border-color:#e9b48e!important;box-shadow:inset 0 0 0 1px #e5ac8348;outline:none
+}
+html[data-whale-theme=feiyue] #lobbyView .base-nav-shell #moreNavBtn[aria-expanded=true]{
+  color:var(--ruby-accent);background:var(--ruby-select)!important;border-color:var(--ruby-hot)
+}
+html[data-whale-theme=feiyue] :is(#lobbyView,#settingsDialog,#onlineDialog,#createRoomDialog,#roomPassDialog,#renameDialog,#adornmentDialog,#helpModal) :focus-visible{
+  outline:2px solid var(--ruby-focus)!important;outline-offset:2px
+}
+@media(max-width:780px){
+  html[data-whale-theme=feiyue] body:not(.compact-landscape) #lobbyView .base-nav-shell{
+    position:relative;top:auto;z-index:auto;margin-bottom:2px
+  }
+}
+@media(orientation:landscape) and (max-height:510px){
+  html[data-whale-theme=feiyue] body.compact-landscape #lobbyView .main-col{scroll-padding-top:48px}
+}
+
+/* Stage panels: different hierarchy, one material language. The Queen keeps her artwork. */
+html[data-whale-theme=feiyue] #lobbyView #tabPanel:not([data-page=coop]){
+  border-color:var(--ruby-edge);background:var(--ruby-surface);color:var(--ruby-ink);
+}
+html[data-whale-theme=feiyue] #lobbyView .fei-palace-entry{
+  border-color:var(--ruby-hero-edge);margin-bottom:.66rem
+}
+html[data-whale-theme=feiyue] #lobbyView .fei-palace-entry strong{
+  max-width:66%;padding-block:.75rem;color:var(--ruby-ink-deep)
+}
+html[data-whale-theme=feiyue] #lobbyView #royalBanner{
+  background:radial-gradient(ellipse at 13% 115%,#b4807959,transparent 53%),linear-gradient(106deg,#352535,#694150 58%,#432b41);
+  color:var(--ruby-ink-deep);border-color:var(--ruby-hero-edge);
+  box-shadow:0 2px 0 var(--ruby-shadow);margin-bottom:.66rem
+}
+html[data-whale-theme=feiyue] #lobbyView #royalBanner .royalTitle small{color:#f6cba7}
+html[data-whale-theme=feiyue] #lobbyView #royalBanner .royalTitle b{color:#fff0cb;text-shadow:0 2px #352134}
+html[data-whale-theme=feiyue] #lobbyView #royalBanner .royalEnter{color:#ffddad}
+html[data-whale-theme=feiyue] #lobbyView .tide-launch{
+  background:linear-gradient(120deg,var(--ruby-hero-low),var(--ruby-hero-high));
+  color:var(--ruby-ink-deep);border:1px solid var(--ruby-hero-edge);
+  box-shadow:0 2px 0 var(--ruby-shadow)
+}
+html[data-whale-theme=feiyue] #lobbyView .tide-launch :is(.tide-summary,.launch-kicker,.tide-return,.launch-difficulty){color:#ffe3c4}
+html[data-whale-theme=feiyue] #lobbyView .tide-launch .tide-return{opacity:1}
+html[data-whale-theme=feiyue] #lobbyView :is(.readiness,.warning-options,.launch-extra,.launch-kit,.gear-limit-info){
+  background:var(--ruby-raised)!important;color:var(--ruby-ink);border-color:var(--ruby-edge)
+}
+html[data-whale-theme=feiyue] #lobbyView .readiness.below{
+  background:var(--ruby-warn-bg)!important;color:var(--ruby-warn);border-color:var(--ruby-warn-edge)!important
+}
+html[data-whale-theme=feiyue] #lobbyView .readiness.below .btn{
+  color:var(--ruby-warn);background:var(--ruby-surface);border-color:var(--ruby-warn-edge)
+}
+html[data-whale-theme=feiyue] #lobbyView .readiness>span{line-height:1.45}
+html[data-whale-theme=feiyue] #lobbyView .expedition-maps .section-h>span:last-child{color:var(--ruby-muted)!important}
+html[data-whale-theme=feiyue] #lobbyView .expedition-picker :is(.map-card,.diff-card){
+  background:var(--ruby-raised)!important;color:var(--ruby-ink);border-color:var(--ruby-edge)!important;
+}
+html[data-whale-theme=feiyue] #lobbyView .expedition-picker :is(.map-card,.diff-card).selected{
+  background:var(--ruby-select)!important;border-color:var(--ruby-hot)!important;box-shadow:inset 0 0 0 1px var(--ruby-hot)
+}
+html[data-whale-theme=feiyue] #lobbyView .expedition-picker .tide-map-head .map-tag,
+html[data-whale-theme=feiyue] #lobbyView .expedition-picker .tide-tier b{
+  background:var(--ruby-surface)!important;color:var(--ruby-ink);border:1px solid var(--ruby-edge)
+}
+html[data-whale-theme=feiyue] #lobbyView .expedition-picker .diff-card .tide-tier>strong::before{
+  content:'';display:inline-block;width:.42em;height:.42em;margin-inline-end:.45em;vertical-align:.13em;
+  border-radius:50%;background:var(--diff-color,#ac6267);box-shadow:0 0 0 1px var(--ruby-edge)
+}
+html[data-whale-theme=feiyue] #lobbyView .expedition-picker :is(.tide-strength,.tide-route,.map-meta){color:var(--ruby-muted)}
+html[data-whale-theme=feiyue] #lobbyView .expedition-picker .tide-reward{color:var(--ruby-accent)}
+
+/* Secondary screens and dialogs: no inherited bright marine-blue frame or buttons. */
+html[data-whale-theme=feiyue] #lobbyView :is(.base-page-head,.cloud-box,.hall-box,.hall-room-card,.gear-browse-card,.gear-preview,.gear-browse-tools,
+ .room-ready-bar,.lobby-bulletin summary,.bulletin-notes li,.holiday-shop-strip,.trial-strip,.stash-accessory,.stash-tools details){
+  background-color:var(--ruby-raised);border-color:var(--ruby-edge);color:var(--ruby-ink)
+}
+html[data-whale-theme=feiyue] #lobbyView :is(.lobby-bulletin,#courtWire,.base-nav-shell,.cloud-box,.hall-box,.tide-launch,.readiness,.trial-strip){scroll-margin-top:4px}
+html[data-whale-theme=feiyue] #lobbyView .lobby-bulletin summary :is(.bulletin-headline,.bulletin-bell,.bulletin-caret),
+html[data-whale-theme=feiyue] #lobbyView #dailyDungeon summary small{color:var(--ruby-accent)}
+html[data-whale-theme=feiyue] #lobbyView .lobby-bulletin .bulletin-bell{background:var(--ruby-inset)!important}
+html[data-whale-theme=feiyue] #lobbyView :is(.hall-room-meta,.hall-hint,.tide-connection,.stash-totals,.gear-browse-count,#stashFilterCount,.filter-empty,.loot-desc){color:var(--ruby-muted)}
+html[data-whale-theme=feiyue] #lobbyView .hall-badge:is(.open,.wait){
+  background:var(--ruby-good-bg);color:var(--ruby-good-ink);border-color:var(--ruby-good-edge)
+}
+html[data-whale-theme=feiyue] #lobbyView .hall-badge.locked{
+  background:var(--ruby-warn-bg);color:var(--ruby-warn);border-color:var(--ruby-warn-edge)
+}
+html[data-whale-theme=feiyue] #lobbyView :is(.hall-badge.raid,.hall-slots.full){
+  background:var(--ruby-bad-bg);color:var(--ruby-bad-ink);border-color:var(--ruby-bad-edge)
+}
+html[data-whale-theme=feiyue] :is(#lobbyView,#settingsDialog,#onlineDialog,#createRoomDialog,#roomPassDialog,
+  #renameDialog,#galleryDialog,#adornmentDialog,#helpModal,#heroPickModal,#matchModal) :is(input:not([type=range],[type=checkbox],[type=radio]),select,textarea){
+  background:var(--ruby-inset);color:var(--ruby-ink);border-color:var(--ruby-edge);
+}
+html[data-whale-theme=feiyue] :is(#lobbyView,#settingsDialog,#onlineDialog,#createRoomDialog,#roomPassDialog,
+  #renameDialog,#galleryDialog,#adornmentDialog) :is(input,textarea)::placeholder{color:var(--ruby-muted)}
+html[data-whale-theme=feiyue] :is(#lobbyView,#settingsDialog,#onlineDialog,#createRoomDialog,#roomPassDialog,#renameDialog,
+  #galleryDialog,#adornmentDialog,#helpModal,#heroPickModal,#matchModal)
+  .btn:not(.btn-primary,.btn-gold,.btn-green,.btn-red,.btn-pink,.btn-deploy,#lobbyWinter,#settingsLobbyBtn,.holiday-card-btn){
+  background:var(--ruby-raised);color:var(--ruby-ink);border-color:var(--ruby-edge);box-shadow:0 2px 0 var(--ruby-shadow)
+}
+html[data-whale-theme=feiyue] #lobbyView .top-stats :is(a.btn,button.btn){color:var(--ruby-mast-ink);border-color:var(--ruby-mast-edge)}
+html[data-whale-theme=feiyue] #lobbyView .lobby-tools #seaToggle,
+html[data-whale-theme=feiyue] #lobbyView .lobby-tools #helpLobbyBtn{color:var(--ruby-mast-ink);background:var(--ruby-mast)}
+html[data-whale-theme=feiyue] :is(#lobbyView,#settingsDialog,#onlineDialog,#createRoomDialog,#roomPassDialog,#renameDialog,
+  #galleryDialog,#adornmentDialog,#helpModal,#heroPickModal,#matchModal) .btn-primary:not(.btn-deploy){
+  color:#fff0de;background:#87374e;border-color:#bd817c
+}
+html[data-whale-theme=feiyue] :is(#settingsDialog,#onlineDialog,#createRoomDialog,#roomPassDialog,#renameDialog,#galleryDialog,#adornmentDialog),
+html[data-whale-theme=feiyue] :is(#helpModal,#matchModal) .modal-card{
+  background:var(--ruby-surface);color:var(--ruby-ink);border-color:var(--ruby-edge);box-shadow:0 18px 48px var(--ruby-shadow)
+}
+html[data-whale-theme=feiyue] #settingsDialog :is(.settings-group,.settings-head,.settings-value){
+  background:var(--ruby-raised);color:var(--ruby-ink);border-color:var(--ruby-edge)
+}
+html[data-whale-theme=feiyue] #settingsDialog :is(.settings-group p,.settings-head small,.settings-credits){color:var(--ruby-muted)}
+html[data-whale-theme=feiyue] #settingsDialog :is(.perf-seg button)[aria-pressed=true],
+html[data-whale-theme=feiyue] #lobbyView :is(.gear-filter-row button,.hall-filters button)[aria-pressed=true]{
+  background:var(--ruby-select)!important;color:var(--ruby-accent);border-color:var(--ruby-hot)!important;box-shadow:none
+}
+html[data-whale-theme=feiyue] #lobbyView .fei-workshop{
+  background:var(--ruby-raised)!important;color:var(--ruby-ink);border-color:var(--ruby-edge)
+}
+html[data-whale-theme=feiyue] #lobbyView .fei-workshop :is(h2,h3,strong){color:var(--ruby-ink)}
+html[data-whale-theme=feiyue] #lobbyView .fei-workshop .supply-nav{display:flex;flex-wrap:wrap;gap:.38rem}
+html[data-whale-theme=feiyue] #lobbyView .fei-workshop .supply-nav .btn{
+  min-height:38px;background:linear-gradient(145deg,#754151,#4e2b41)!important;color:#fff1db;border:1px solid #ce9b78
+}
+html[data-whale-theme=feiyue] #lobbyView .ocean-floor-window{
+  background:linear-gradient(160deg,var(--ruby-raised),var(--ruby-inset));box-shadow:inset 0 0 0 1px var(--ruby-edge);
+}
+html[data-whale-theme=feiyue] #lobbyView :is(#oceanFloorLife,#oceanSideLife){opacity:.36}
+
+/* Explicit shell rules where older night chrome painted over the semantic colors. */
+html[data-whale-theme=feiyue] #lobbyView .lobby-body .base-nav-shell .nav-tabs{
+  background:var(--ruby-inset);border-color:var(--ruby-edge)
+}
+html[data-whale-theme=feiyue] #lobbyView .lobby-body .main-col .tide-launch{
+  background:linear-gradient(120deg,var(--ruby-hero-low),var(--ruby-hero-high));border-color:var(--ruby-hero-edge);
+  box-shadow:0 2px 0 var(--ruby-shadow)
+}
+html[data-whale-theme=feiyue] #lobbyView .tide-launch .tide-lines{color:var(--ruby-hero-edge)}
+html[data-whale-theme=feiyue] #courtWire{background:transparent;box-shadow:none}
+html[data-whale-theme=feiyue] #lobbyView #royalBanner::before{border-color:#e0ad9670}
+html[data-whale-theme=feiyue] #lobbyView #royalBanner .tideSeal{background:radial-gradient(closest-side,#e5b19763,transparent)}
+html[data-whale-theme=feiyue] #lobbyView #royalBanner .tideSeal::before{background:linear-gradient(15deg,#ae70866b,#dfbb9d34)}
+html[data-whale-theme=feiyue] #lobbyView #lobbyBulletin .bulletin-caret{border-color:var(--ruby-accent)}
+html[data-whale-theme=feiyue] #lobbyView #tabPanel .section-h::before{background:var(--ruby-hot)}
+html[data-whale-theme=feiyue] #lobbyView .hero-col #mascotSpeech{color:var(--ruby-ink)}
+html[data-whale-theme=feiyue] #lobbyView .gear-browse-card,
+html[data-whale-theme=feiyue] #lobbyView .stash-accessory{
+  background:var(--ruby-raised);color:var(--ruby-ink);border-color:var(--ruby-edge)
+}
+html[data-whale-theme=feiyue] #settingsDialog.sea-settings{
+  background:linear-gradient(151deg,var(--ruby-inset),var(--ruby-surface));color:var(--ruby-ink);
+}
+html[data-whale-theme=feiyue] #settingsDialog::backdrop,
+html[data-whale-theme=feiyue] :is(#onlineDialog,#createRoomDialog,#roomPassDialog,#renameDialog,#galleryDialog,#adornmentDialog)::backdrop{
+  background:#201620b8
+}
+html[data-whale-theme=feiyue] #settingsDialog .settings-controls small{color:var(--ruby-muted)}
+html[data-whale-theme=feiyue] #settingsDialog #perfCurrent{background:var(--ruby-inset)!important;color:var(--ruby-accent)}
+html[data-whale-theme=feiyue] #settingsDialog .perf-seg button:not([aria-pressed=true]){
+  background:var(--ruby-inset);border-color:var(--ruby-edge);color:var(--ruby-ink);box-shadow:0 2px 0 var(--ruby-shadow)
+}
+html[data-whale-theme=feiyue] #settingsDialog .sea-options [aria-pressed=true]{
+  background:var(--ruby-select);border-color:var(--ruby-hot);color:var(--ruby-accent)
+}
+html[data-whale-theme=feiyue] #settingsDialog input[type=range]{accent-color:var(--ruby-hot)}
+html[data-whale-theme=feiyue] #heroPickModal .modal-card{
+  background:var(--ruby-surface);color:var(--ruby-ink);border-color:var(--ruby-edge)
+}
+html[data-whale-theme=feiyue] #heroPickModal .hero-pick-card{
+  background:var(--ruby-raised);color:var(--ruby-ink);border-color:var(--ruby-edge)
+}
+html[data-whale-theme=feiyue] #heroPickModal .hero-pick-card.selected{
+  background:var(--ruby-select)!important;border-color:var(--ruby-hot)!important;box-shadow:inset 0 0 0 1px var(--ruby-hot)
+}
+html[data-whale-theme=feiyue] #heroPickModal .hero-pick-card .map-tag{
+  background:var(--ruby-inset)!important;color:var(--ruby-ink)
+}
+html[data-whale-theme=feiyue] #heroPickModal .tide-skills{color:var(--ruby-muted)}
+html[data-whale-theme=feiyue] #heroPickModal .tide-skills summary{
+  background:var(--ruby-inset);color:var(--ruby-accent)
+}
+html[data-whale-theme=feiyue] #lobbyView .lobby-body .base-nav-shell .nav-tabs{
+  box-shadow:inset 0 1px 0 var(--ruby-edge)
+}

@@ -7286,8 +7286,8 @@ function syncMoveAimLayout(){
 }
 
 
-function clearPlay(trialLayout=false){if(areaScene){areaScene=null;flows.clear();flow=null;navT=0;}domainClear();worksMemory.clear();pressureCheckpoint=null;meritReset();beginLedger();resetEastGear();trial=false;kingTrial=false;gearTrial=false;bossRush=null;dailyRun=null;trainingMode=false;runMods={};synergiesActive=new Set();runRerolls=1+forgeLv('rerollUp');dmgTrack=freshDmgTrack();dmgLog=[];crystalsAwarded=false;waveEvent=null;waveEventSpawned=false;doubleScoreT=0;pyreZones=[];casings=[];crates=[];wallScars=[];shrine=null;hpPenalty=0;bloodCurses=0;trialMarks=0;bleedClock=0;bridgeCampT=domainCampT=vaultBridgeCampT=bridgeBlastCd=domainFlankCd=0;bridgeAmbushes=[];shuttleFlight=null;shuttleFatigue=0;shuttlePads=[];breakCovers=[];bossDropCrates=[];blackTideZone=null;gearKills=[0,0,0,0,0,0,0];hitArc={ang:0,t:0,max:.55};ultCharge=0;bossSlowT=0;bossFlash=0;ultBanner={t:0,max:1.6,title:'',sub:'',col:'#ffe48c'};recentKills=[];multiKillCd=0;runStats=freshRunStats();canisters=[];popNums=[];decals=[];eliteHazards=[];weatherStrikes=[];facilities=[];waveWeather='calm';sonarMarkT=0;steamBoostT=0;curZoneId='';zoneBanner={t:0,max:2.6,title:'',sub:'',col:'#93e2db'};if($('trainBar'))$('trainBar').hidden=true;if($('dmgReport'))$('dmgReport').hidden=true;if($('crystalReward'))$('crystalReward').hidden=true;if($('bossMoveTag'))$('bossMoveTag').hidden=true;if($('hudMods'))$('hudMods').hidden=true;lastHudModsSig='';shakeT=shakeMag=hitstopT=hurtFlash=0;prevOverdriveTier=0;vialPools=[];inkBeds=[];trialIndex=0;seenMutants.clear();if(pressure)configureDeck(0);pressure=0;setPatrolArchitecture(!trialLayout);vials=[];foes=[];gateArrivals=[];spineBeds=[];shots=[];particles=[];fx=[];drops=[];decoy=null;mark=null;p=mplayer();chargeStock=2+forgeLv('chargeUp');inv=1.1;t=0;w=1;sp=0;kills=0;chain=0;chainTime=0;maxChain=0;score=0;unlock=kit=0;ammo=[Infinity,0,0,0,Infinity,Infinity,5];gstate=gtime=gateKills=0;waitEnd=pending=0;rnd=7407;na=0;flow=null;aim={x:1,y:0};cleanInput();navT=0;camera.x=bound(p.x-viewW/2,0,Math.max(0,MW-viewW));camera.y=bound(p.y-viewH/2,0,Math.max(0,worldHeight()-viewH))}
-function menu(){$('controlSheet').hidden=true;$('armory').hidden=true;$('modSheet').hidden=true;$('shareSheet').hidden=true;$('forgeSheet').hidden=true;$('codexSheet').hidden=true;$('heatSheet').hidden=true;$('shrineSheet').hidden=true;applyDifficulty();$('nextRun').hidden=true;$('shareBtn').hidden=true;$('activeModsBar').hidden=true;clearPlay();mode='menu';document.body.dataset.mode=mode;$('ttl').textContent='霜鲸港 · 失压泵站';$('label').textContent='07　／　出勤编队';$('sub').textContent='选一位队员，再选难度。';$('guidePermit').hidden=!domainUnlocked;$('go').textContent='进入泵站 →';$('over').hidden=false;$('back').hidden=true;$('roster').hidden=false;$('spec').hidden=false;pick(hero);refreshRushRecord();refreshMetaUi();refreshHeatUi();note('霜鲸港 · 失压泵站',0);$('note').hidden=true}
+function clearPlay(trialLayout=false){if(areaScene){areaScene=null;flows.clear();flow=null;navT=0;}domainClear();worksMemory.clear();pressureCheckpoint=null;meritReset();beginLedger();resetEastGear();trial=false;kingTrial=false;gearTrial=false;bossRush=null;dailyRun=null;trainingMode=false;runMods={};synergiesActive=new Set();runRerolls=1+forgeLv('rerollUp');dmgTrack=freshDmgTrack();dmgLog=[];crystalsAwarded=false;waveEvent=null;waveEventSpawned=false;doubleScoreT=0;pyreZones=[];casings=[];crates=[];wallScars=[];shrine=null;hpPenalty=0;bloodCurses=0;trialMarks=0;bleedClock=0;bridgeCampT=domainCampT=vaultBridgeCampT=bridgeBlastCd=domainFlankCd=0;bridgeAmbushes=[];shuttleFlight=null;shuttleFatigue=0;shuttlePads=[];breakCovers=[];bossDropCrates=[];blackTideZone=null;careerRecorded=false;gearKills=[0,0,0,0,0,0,0];hitArc={ang:0,t:0,max:.55};ultCharge=0;bossSlowT=0;bossFlash=0;ultBanner={t:0,max:1.6,title:'',sub:'',col:'#ffe48c'};recentKills=[];multiKillCd=0;runStats=freshRunStats();canisters=[];popNums=[];decals=[];eliteHazards=[];weatherStrikes=[];facilities=[];waveWeather='calm';sonarMarkT=0;steamBoostT=0;curZoneId='';zoneBanner={t:0,max:2.6,title:'',sub:'',col:'#93e2db'};if($('trainBar'))$('trainBar').hidden=true;if($('dmgReport'))$('dmgReport').hidden=true;if($('crystalReward'))$('crystalReward').hidden=true;if($('bossMoveTag'))$('bossMoveTag').hidden=true;if($('hudMods'))$('hudMods').hidden=true;lastHudModsSig='';shakeT=shakeMag=hitstopT=hurtFlash=0;prevOverdriveTier=0;vialPools=[];inkBeds=[];trialIndex=0;seenMutants.clear();if(pressure)configureDeck(0);pressure=0;setPatrolArchitecture(!trialLayout);vials=[];foes=[];gateArrivals=[];spineBeds=[];shots=[];particles=[];fx=[];drops=[];decoy=null;mark=null;p=mplayer();chargeStock=2+forgeLv('chargeUp');inv=1.1;t=0;w=1;sp=0;kills=0;chain=0;chainTime=0;maxChain=0;score=0;unlock=kit=0;ammo=[Infinity,0,0,0,Infinity,Infinity,5];gstate=gtime=gateKills=0;waitEnd=pending=0;rnd=7407;na=0;flow=null;aim={x:1,y:0};cleanInput();navT=0;camera.x=bound(p.x-viewW/2,0,Math.max(0,MW-viewW));camera.y=bound(p.y-viewH/2,0,Math.max(0,worldHeight()-viewH))}
+function menu(){$('controlSheet').hidden=true;$('armory').hidden=true;$('modSheet').hidden=true;$('shareSheet').hidden=true;$('forgeSheet').hidden=true;$('codexSheet').hidden=true;$('careerSheet').hidden=true;$('heatSheet').hidden=true;$('shrineSheet').hidden=true;applyDifficulty();$('nextRun').hidden=true;$('shareBtn').hidden=true;$('activeModsBar').hidden=true;clearPlay();mode='menu';document.body.dataset.mode=mode;$('ttl').textContent='霜鲸港 · 失压泵站';$('label').textContent='07　／　出勤编队';$('sub').textContent='选一位队员，再选难度。';$('guidePermit').hidden=!domainUnlocked;$('go').textContent='进入泵站 →';$('over').hidden=false;$('back').hidden=true;$('roster').hidden=false;$('spec').hidden=false;pick(hero);refreshRushRecord();refreshMetaUi();refreshHeatUi();note('霜鲸港 · 失压泵站',0);$('note').hidden=true}
 function pick(i){hero=i;Sound.cue('pick');[...$('roster').children].forEach((e,j)=>e.setAttribute('aria-pressed',j===i));if($('over')){$('over').dataset.hero=String(i);$('over').style.setProperty('--hero-accent',projColor[i]);}$('spec').innerHTML='<strong>'+traits[i]+'</strong><span>'+heroes[i][1]+'</span>'+heroes[i][2];refreshRecord();rosterTime=-1;portraits()}
 function begin(){clearPlay();mode='play';document.body.dataset.mode=mode;$('over').hidden=true;$('nextRun').hidden=true;size();meritStart();beginWave();domainSpawnAll();}
 const brDefs={
@@ -8406,6 +8406,7 @@ function patrolResult(win,opened){
  Sound.cue(win?'won':'lost');
  if(dailyRun&&win){markDailyWin(score);unlockExtraMerit('dailyClear')}
  if(win&&!trial&&heatLevel()>0){saveHeatBest(heatLevel());if(heatLevel()>=6)unlockExtraMerit('heatConqueror')}
+ recordCareerRun(win,false);
  mode=win?'won':'lost';document.body.dataset.mode=mode;cleanInput();syncMerits();renderActiveModsBar();renderDmgReport();awardCrystals(win);
  $('over').hidden=false;$('roster').hidden=true;$('spec').hidden=true;$('back').hidden=false;$('shareBtn').hidden=false;
  $('nextRun').hidden=!win||trial||!!dailyRun;
@@ -8414,7 +8415,7 @@ function patrolResult(win,opened){
  $('sub').textContent=opened?('双领地已开放。可走南侧高桥前往，或继续高压 '+(pressure+1)+'。'):win?('下一轮：高压 '+(pressure+1)+'（含战术改件三选一）。保留装备和分数，最多恢复 35 生命。'+(pressure===3&&!domainUnlocked?' 通关后开放双领地。':'')):pressure&&pressureCheckpoint?'重试将恢复到本轮高压开局；本次新补给和分数不会叠加。':'可用同一队员和难度再战。';
  $('go').textContent=!win&&pressure&&pressureCheckpoint?'重试高压 '+pressure:'重开首轮';
 }
-function pause(){if(!$('shrineSheet').hidden){closeShrine();return}if(!$('heatSheet').hidden){closeHeat();return}if(!$('codexSheet').hidden){closeCodex();return}if(!$('forgeSheet').hidden){closeForge();return}if(!$('shareSheet').hidden){closeShareSheet();return}if(!$('modSheet').hidden){return}if(!$('meritSheet').hidden){meritClose();return}if(!$('controlSheet').hidden){controlsClose();return}if(mode==='pause'){mode='play';document.body.dataset.mode=mode;$('over').hidden=true;$('shareBtn').hidden=true;cleanInput();return}if(mode!=='play'||p.hp<=0)return;mode='pause';document.body.dataset.mode=mode;cleanInput();renderActiveModsBar();renderDmgReport();if($('crystalReward'))$('crystalReward').hidden=true;$('over').hidden=false;$('nextRun').hidden=true;$('shareBtn').hidden=true;$('roster').hidden=true;$('spec').hidden=true;$('back').hidden=false;$('ttl').textContent='泵站已暂停';$('sub').textContent='暂停时不会推进本局战斗。';$('go').textContent='继续作战';}
+function pause(){if(!$('shrineSheet').hidden){closeShrine();return}if(!$('heatSheet').hidden){closeHeat();return}if(!$('careerSheet').hidden){closeCareer();return}if(!$('codexSheet').hidden){closeCodex();return}if(!$('forgeSheet').hidden){closeForge();return}if(!$('shareSheet').hidden){closeShareSheet();return}if(!$('modSheet').hidden){return}if(!$('meritSheet').hidden){meritClose();return}if(!$('controlSheet').hidden){controlsClose();return}if(mode==='pause'){mode='play';document.body.dataset.mode=mode;$('over').hidden=true;$('shareBtn').hidden=true;cleanInput();return}if(mode!=='play'||p.hp<=0)return;mode='pause';document.body.dataset.mode=mode;cleanInput();renderActiveModsBar();renderDmgReport();if($('crystalReward'))$('crystalReward').hidden=true;$('over').hidden=false;$('nextRun').hidden=true;$('shareBtn').hidden=true;$('roster').hidden=true;$('spec').hidden=true;$('back').hidden=false;$('ttl').textContent='泵站已暂停';$('sub').textContent='暂停时不会推进本局战斗。';$('go').textContent='继续作战';}
 function step(dt){if(mode==='domainTour'){domainRevealStep(dt);return}if(mode!=='play'||!$('modSheet').hidden||!$('shrineSheet').hidden)return;
  if(hitstopT>0){hitstopT=Math.max(0,hitstopT-dt);shakeT=Math.max(0,shakeT-dt);hurtFlash=Math.max(0,hurtFlash-dt);return}
  t+=dt;if(bossRush)bossRush.elapsed+=dt;shakeT=Math.max(0,shakeT-dt);hurtFlash=Math.max(0,hurtFlash-dt);showT-=dt;if(showT<=0)$('note').hidden=true;else $('note').hidden=false;
@@ -8822,7 +8823,15 @@ const Sound=(()=>{
   }else if(name==='fork'){tone(218,117,.12,.15,'triangle');tone(688,780,.104,.07)
   }else if(name==='flask'){tone(262,494,.15,.086,'sine')
   }else if(name==='flaskPop'){tone(138,77,.19,.13,'triangle');tone(625,234,.12,.065)
-  }else if(name==='kill'){tone(571,216,.15,.075,'triangle');tone(133,41,.164,.144)}
+  }else if(name==='kill'){
+   const scale=[0,2,4,7,9,12,14,16,19,21,24];
+   const semi=scale[Math.min(scale.length-1,Math.floor((chain||0)/2))];
+   const mult=Math.pow(2,semi/12);
+   tone(520*mult,220*mult,.14,.076,'triangle');
+   tone(136,42,.155,.140);
+   const od=overdriveTier();
+   if(od>=1)tone(pitch(74+od*2+Math.min(5,semi>>1)),pitch(79+od*2),.12,.055,'sine',.018);
+  }
   else if(name==='hurt'||name==='lost'){
    tone(150,42,.29,.28,'triangle');if(name==='lost')[62,60,57,50].forEach((x,i)=>tone(pitch(x),pitch(x),.54,.18,'sine',i*.128))
   }else if(name==='rush'||name==='dash'){tone(370,76,name==='rush'?.74:.17,.145,'triangle');tone(80,39,.32,.186)}
@@ -8895,7 +8904,7 @@ const Sound=(()=>{
    if(step===5&&hot){voice('pulse',notes[2]+19,.078,.061,.04);voice('pulse',notes[1]+19,.088,.041,.105);}
   }
  }
- let resumeTrack='',resumeBeat=0,resumeFoe=null;
+ let resumeTrack='',resumeBeat=0,resumeFoe=null,nextHeart=0;
  function fadeBed(){
   if(!bed)return;
   const old=bed;bed=null;
@@ -8920,23 +8929,34 @@ const Sound=(()=>{
   }
   if(id&&foe!==resumeFoe){resumeFoe=foe;resumeTrack=id;resumeBeat=0;}
   if(!playing)return;
+  // Low-HP physiological double-thump heartbeat when <= 30% HP
+  if(live&&p&&p.hp>0&&p.hp<=playerMaxHp()*.30&&ac.currentTime>=nextHeart){
+   const urgency=1-bound(p.hp/(playerMaxHp()*.30),0,1);
+   nextHeart=ac.currentTime+(.92-urgency*.28);
+   tone(68,36,.11,.22,'sine',0);
+   tone(56,31,.13,.16,'sine',.16);
+  }
   if(next<ac.currentTime-.12)next=ac.currentTime;
   if(finalThemes[playing]){
-   const hot=foe.hp<=foe.max*.48,delta=finalThemes[playing].beat;
+   const hot=foe.hp<=foe.max*.55,delta=finalThemes[playing].beat*(hot?.90:1);
    while(next<ac.currentTime+.087){scoredStep(playing,Math.max(0,next-ac.currentTime),beat++,hot,!!foe.areaFury);next+=delta;}
    return;
   }
 
 
-  const boss=foes.some(a=>a.boss&&a.hp>0&&domainEngaged(a)),delta=30/(boss?138:97+3*w+Math.min(pressure*4,14));
+  const boss=foes.some(a=>a.boss&&a.hp>0&&domainEngaged(a));
+  const bossRage=foes.some(a=>a.boss&&a.hp>0&&domainEngaged(a)&&a.hp<=a.max*.55);
+  const hl=heatLevel();
+  const bpm=boss?(bossRage?154:138+hl*1.2):(97+3*w+Math.min(pressure*4,14)+hl*2.1);
+  const delta=30/bpm;
   if(next<ac.currentTime-.12)next=ac.currentTime;
   while(next<ac.currentTime+.093){
    const bar=Math.floor(beat/8)%8,k=beat%8,root=[38,34,41,36,38,34,36,33][bar];
    let time=Math.max(0,next-ac.currentTime);
-   if(!(k%4)||k===6||boss&&k%2===0){
-    let v=pitch(root+(k===6?7:0));tone(v,v*.994,delta*2.35,.174,'triangle',time,true)
+   if(!(k%4)||k===6||boss&&k%2===0||hl>=6&&k%2===0){
+    let v=pitch(root+(k===6?7:0));tone(v,v*.994,delta*2.35,(bossRage||hl>=6)?.195:.174,'triangle',time,true)
    }
-   if(!(k%4)||boss&&k===5)tone(138,38,.208,.26,'sine',time,true);
+   if(!(k%4)||boss&&k===5||(bossRage&&k===2))tone(138,38,.208,.26,'sine',time,true);
    if(k===2||k===6)tone(554,147,.098,.046,'triangle',time,true);
    const rel=[[12,19,24,26],[19,24,28,26],[16,19,24,31],[19,26,24,19],[15,19,24,31],[19,24,28,31],[19,26,28,19],[16,19,24,28]][bar];
    if(k%2||boss){
@@ -9182,6 +9202,8 @@ function installUi(){
  $('codexFromMod').onclick=()=>openCodex('mod');
  $('codexFromForge').onclick=()=>openCodex('forge');
  $('codexClose').onclick=closeCodex;
+ $('careerButton').onclick=openCareer;
+ $('careerClose').onclick=closeCareer;
  $('heatBtn').onclick=openHeat;
  $('heatClose').onclick=closeHeat;
  $('shrineLeave').onclick=closeShrine;
@@ -10015,7 +10037,7 @@ function finishBossRush(win){
    try{localStorage.setItem(RUSH_BEST_KEY,String(rushBestSec.toFixed(1)))}catch{}
   }
  }
- syncMerits();renderActiveModsBar();renderDmgReport();awardCrystals(win);refreshRushRecord();
+ syncMerits();renderActiveModsBar();renderDmgReport();awardCrystals(win);refreshRushRecord();recordCareerRun(win,true);
  $('over').hidden=false;$('roster').hidden=true;$('spec').hidden=true;$('back').hidden=false;$('nextRun').hidden=true;$('shareBtn').hidden=false;
  $('ttl').textContent=win?'⚔ 首领巡检 · 全员镇压！':'⚔ 首领巡检中断 · 第 '+(r.stage+1)+'/4 关';
  $('sub').textContent=win?('用时 '+fmtRushTime(r.elapsed)+' 通关全部 5 位霜鲸港首领！'+(rushBestSec===r.elapsed?'（刷新个人最快纪录！）':'')):('倒在「'+RUSH_STAGES[r.stage].name+'」前，可立即重挑战或切换队员。');
@@ -12070,6 +12092,89 @@ function drawWeatherAtmosphere(){
   }
  }
  cx.restore();
+}
+
+/* ================= frostwhale-v18: Harbor Career Archive & Hall of Fame ================= */
+const CAREER_KEY='undertow-career-v1';
+let careerRecorded=false;
+function freshCareer(){
+ return {
+  runs:0,wins:0,totalKills:0,totalBreaks:0,totalDodges:0,
+  bestHeat:heatBest||0,bestPressure:0,bestScore:0,
+  heroes:[0,1,2,3].map(()=>({runs:0,wins:0,best:0,bestHeat:0})),
+  bosses:{crab:0,ray:0,eel:0,root:0,corn:0},
+  history:[]
+ };
+}
+let careerData=(()=>{
+ const base=freshCareer();
+ const saved=readJsonKey(CAREER_KEY,null);
+ if(!saved)return base;
+ return {
+  ...base,...saved,
+  bestHeat:Math.max(base.bestHeat,saved.bestHeat||0,heatBest||0),
+  heroes:[0,1,2,3].map(i=>({...base.heroes[i],...(saved.heroes?.[i]||{})})),
+  bosses:{...base.bosses,...(saved.bosses||{})},
+  history:Array.isArray(saved.history)?saved.history.slice(0,8):[]
+ };
+})();
+function saveCareer(){try{localStorage.setItem(CAREER_KEY,JSON.stringify(careerData))}catch{}}
+function recordCareerRun(win,isRush=false){
+ if(careerRecorded||trainingMode||trial)return;
+ careerRecorded=true;
+ const c=careerData,hl=heatLevel(),hs=c.heroes[hero]||(c.heroes[hero]={runs:0,wins:0,best:0,bestHeat:0});
+ c.runs++;if(win)c.wins++;
+ c.totalKills+=(kills||0);
+ c.totalBreaks+=(runStats.bossBreaks||0);
+ c.totalDodges+=(runStats.perfectDodges||0);
+ c.bestScore=Math.max(c.bestScore,score||0);
+ if(win){
+  c.bestHeat=Math.max(c.bestHeat,hl);
+  c.bestPressure=Math.max(c.bestPressure,pressure||0);
+ }
+ hs.runs++;if(win)hs.wins++;
+ hs.best=Math.max(hs.best,score||0);
+ if(win)hs.bestHeat=Math.max(hs.bestHeat,hl);
+ if(runStats.bossesSlain)for(const bk of runStats.bossesSlain){if(c.bosses[bk]!=null)c.bosses[bk]++}
+ const tag=isRush?'⚔ 首领巡检':dailyRun?'📅 每日险潮':(hl>0?('☠ 热度 '+hl):pressure>0?('高压 '+pressure):(difficulty==='hard'?'险潮':'标准'));
+ const d=new Date(),ds=String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+ c.history.unshift({at:ds,hero,win:!!win,tag,score:score||0,kills:kills||0,build:computeBuildTitle(),curses:bloodCurses||0});
+ if(c.history.length>8)c.history.length=8;
+ saveCareer();
+}
+function openCareer(){
+ if(mode!=='menu'&&mode!=='won'&&mode!=='lost'&&mode!=='pause')return;
+ renderCareer();
+ $('over').hidden=true;$('careerSheet').hidden=false;
+}
+function closeCareer(){$('careerSheet').hidden=true;$('over').hidden=false}
+function renderCareer(){
+ const body=$('careerBody');if(!body)return;
+ const c=careerData;
+ const wr=c.runs>0?Math.round(100*c.wins/c.runs)+'%':'—';
+ const kpis=[
+  ['出战 / 胜率',c.runs+' 局 · '+wr],
+  ['生涯总击杀',c.totalKills.toLocaleString('zh-CN')],
+  ['最高通关热度',c.bestHeat>0?('☠ 热 '+c.bestHeat):'—'],
+  ['最高高压层数',c.bestPressure>0?('高压 '+c.bestPressure):'—'],
+  ['累计首领破防',String(c.totalBreaks)+' 次'],
+  ['累计极限闪避',String(c.totalDodges)+' 次']
+ ];
+ const heroHtml=[0,1,2,3].map(i=>{
+  const hs=c.heroes[i],hwr=hs.runs>0?Math.round(100*hs.wins/hs.runs)+'%':'—';
+  return '<div class="careerHeroCard" style="--hc:'+projColor[i]+'"><header><strong>'+heroes[i][0]+'</strong><em>胜率 '+hwr+'</em></header><small>出战 '+hs.runs+' · 通关 '+hs.wins+' · 最高 '+hs.best.toLocaleString('zh-CN')+(hs.bestHeat>0?' · ☠热'+hs.bestHeat:'')+'</small></div>';
+ }).join('');
+ const bossList=[['crab','裂壳蟹王'],['ray','回声电鳐'],['eel','裂潮骨鳗'],['root','藤根主母'],['corn','糯玉米']];
+ const bossHtml=bossList.map(([k,nm])=>'<div class="careerBossChip"><span>'+nm+'</span><b>'+(c.bosses[k]||0)+'</b></div>').join('');
+ const histHtml=c.history.length?c.history.map(h=>'<div class="careerRow"><span class="crBadge '+(h.win?'win':'loss')+'">'+(h.win?'通关':'阵亡')+'</span><div class="crMain"><strong>'+heroes[h.hero][0]+' · '+h.tag+(h.curses>0?' · 🩸×'+h.curses:'')+'</strong><small>'+h.build+' · 击破 '+h.kills+' · '+h.at+'</small></div><div class="crScore">'+h.score.toLocaleString('zh-CN')+'</div></div>').join(''):'<div class="careerEmpty">暂无历史对局记录，完成首场行动后将自动归档至荣誉殿堂。</div>';
+ body.innerHTML=
+  '<div class="careerKpi">'+kpis.map(([k,v])=>'<div class="careerStat"><small>'+k+'</small><strong>'+v+'</strong></div>').join('')+'</div>'+
+  '<div class="careerSecTitle"><span>👥 四位队员履历</span><span>最高分 '+c.bestScore.toLocaleString('zh-CN')+'</span></div>'+
+  '<div class="careerHeroes">'+heroHtml+'</div>'+
+  '<div class="careerSecTitle"><span>👑 五大首领讨伐榜</span><span>'+(rushBestSec>0?('⚔ 巡检最快 '+fmtRushTime(rushBestSec)):'首领巡检待挑战')+'</span></div>'+
+  '<div class="careerBosses">'+bossHtml+'</div>'+
+  '<div class="careerSecTitle"><span>🗂 最近 8 局战史</span><span>本地永久归档</span></div>'+
+  '<div class="careerHist">'+histHtml+'</div>';
 }
 
 charTex.onload=()=>{try{prepareHeroAtlas()}catch(e){console.warn('玩家图层保持原样',e)}init();$('go').disabled=false;};charTex.onerror=()=>{$('sub').textContent='角色资源未能解码，请使用支持 WebP 的浏览器打开。'};charTex.src="./media/four-heroes-r1.webp";

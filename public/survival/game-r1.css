@@ -892,3 +892,39 @@ body[data-mode="menu"] #spec strong{color:var(--hero-accent,#9ef8ff)}
 @media(prefers-reduced-motion:reduce){
  #roster button[aria-pressed="true"] canvas{animation:none!important}
 }
+
+/* frostwhale-v18: Harbor Career Archive & Hall of Fame */
+#careerSheet{z-index:13}
+.careerPanel{width:min(96%,640px)!important;max-height:90%;overflow:auto}
+#careerButton{background:#1b3342;border-color:#74a8b8;color:#d6f4f8}
+.dialogTools{flex-wrap:wrap;justify-content:flex-end}
+.careerKpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0 10px}
+.careerStat{padding:7px 9px;border-radius:4px;background:#122431;border:1px solid #416270;text-align:left}
+.careerStat small{display:block;font:700 9.5px/1.2 system-ui;letter-spacing:.04em;color:#93b6bc}
+.careerStat strong{display:block;margin-top:3px;font:800 15px/1.15 monospace,system-ui;color:#ffe7a8}
+.careerSecTitle{margin:10px 0 5px;font:800 11.5px/1.2 system-ui;letter-spacing:.08em;color:#8ee8e0;text-align:left;display:flex;justify-content:space-between;align-items:center}
+.careerHeroes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.careerHeroCard{padding:7px 9px;border-radius:4px;background:#132735;border:1px solid #3f606e;border-left:3px solid var(--hc,#7ef2ff);text-align:left}
+.careerHeroCard header{display:flex;justify-content:space-between;align-items:center;padding:0;margin-bottom:3px}
+.careerHeroCard strong{font-size:13px;color:#fff4dc}
+.careerHeroCard em{font:800 10.5px/1 monospace;font-style:normal;color:#9ef2d8}
+.careerHeroCard small{display:block;font:500 11px/1.35 system-ui;letter-spacing:0;color:#b8d2d8}
+.careerBosses{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.careerBossChip{padding:6px 4px;border-radius:4px;background:#122330;border:1px solid #3d5d6b;text-align:center}
+.careerBossChip span{display:block;font-size:10.5px;color:#c9dde2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.careerBossChip b{display:block;margin-top:2px;font:800 13px/1 monospace;color:#ffd886}
+.careerHist{display:grid;gap:4px;margin-top:4px}
+.careerRow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:7px;padding:6px 8px;border-radius:4px;background:#11222e;border:1px solid #355462;font-size:11.5px;text-align:left}
+.careerRow .crBadge{padding:2px 5px;border-radius:3px;font:800 10px/1 system-ui;white-space:nowrap}
+.careerRow .crBadge.win{background:#1b4d3e;color:#9effc6;border:1px solid #63d8a066}
+.careerRow .crBadge.loss{background:#4d1e2b;color:#ffb0bc;border:1px solid #ff6b8266}
+.careerRow .crMain{min-width:0}
+.careerRow .crMain strong{color:#fff0d4;font-size:12px}
+.careerRow .crMain small{display:block;color:#9ebec6;font:500 10.5px/1.3 system-ui;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.careerRow .crScore{font:800 12px/1.2 monospace;color:#ffe08a;text-align:right;white-space:nowrap}
+.careerEmpty{padding:12px;border-radius:4px;background:#11222e;border:1px dashed #3f606e;color:#97b6be;font-size:12px;text-align:center}
+@media(max-width:560px){
+ .careerKpi{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .careerHeroes{grid-template-columns:1fr}
+ .careerBosses{grid-template-columns:repeat(3,minmax(0,1fr))}
+}

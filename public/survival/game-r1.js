@@ -4080,25 +4080,33 @@ const PALM_SKIN=['#e5b89d','#ead0bd','#deb1a4','#eab58c'];
 function signatureArt(id,bright=false,compact=false){
  const gold=bright?'#fff1c0':'#dfb16d';
  if(id===0){
-  O('#376474',-8,-3,-3,-4,4,-4,7,-2,7,2,4,4,-3,4,-7,2);
-  P('#7aaab1',-7,-2,-2,-3,4,-3,6,-1,3,0,-4,0,-7,1);
-  R(-4,1,5,2,'#243f61');R(0,-2,1,5,'#81dae2');R(4,-2,2,4,bright?'#e1ffff':'#a0deeb');
-  if(!compact){R(-2,-3,3,1,'#d0e5e2');R(5,0,2,1,'#e1f7e8')}
+  // 汐鲸 · 高压环鸣炮 (cover-accurate cyan acoustic cannon with glowing ring emitter)
+  O('#234c64',-8,-4,-2,-5,6,-5,10,-3,10,3,6,5,-2,5,-8,3);
+  P('#5b9cb8',-7,-3,-2,-4,5,-4,9,-2,9,1,4,2,-4,2,-7,1);
+  R(-5,1,6,2,'#1e3654');R(-1,-3,2,6,'#54d9f0');R(3,-3,2,6,bright?'#eaffff':'#7eeeff');
+  R(7,-3,2,6,bright?'#ffffff':'#9ef8ff');
+  if(!compact){R(-3,-4,4,1,'#d4f6ff');R(8,-1,2,2,'#ffffff')}
  }else if(id===1){
-  path('#84759a',2,[-9,1,5,0]);R(-6,0,4,1,'#cbb5d3');
-  O('#9d84c4',-3,-1,2,-3,4,-5,7,-4,5,-1,3,0,6,1,7,3,4,4,2,2,-3,1);
-  P('#dcd2ef',1,-2,4,-4,6,-4,4,-1,2,0);R(3,2,3,1,'#bed9e4');R(3,-1,2,2,bright?'#f6fbff':'#e9dfff')
+  // 星龙 · 极霜晶枪 (elongated crystalline frost lance matching cover art)
+  path('#6f72a8',2.2,[-10,1,4,0]);R(-7,0,5,1,'#d8dcff');
+  O('#4a86b8',-1,-2,4,-4,7,-6,11,-2,15,0,11,2,7,6,4,4,-1,2);
+  P('#9ce4ff',1,-1,5,-3,8,-4,13,0,8,4,5,3,1,1);
+  P('#e8fcff',4,-1,8,-2,13,0,8,1,4,1);
+  R(6,-1,4,2,bright?'#ffffff':'#d6f8ff');
  }else if(id===2){
-  O('#66518a',-7,1,-5,-4,0,-5,4,-4,6,-1,6,2,4,4,1,4,1,1,3,-1,0,-2,-3,-1,-4,2);
-  P('#ae85be',-6,0,-4,-3,0,-4,5,-2,2,-2,-1,-1,-3,1,-4,2);
-  R(-2,-3,2,2,gold);R(4,1,2,1,'#fbda96');
-  if(bright)star(2,-1,'#ffe6a1',1)
+  // 星猫 · 星穹星杖 (violet-gold star-tipped magic staff matching cover art)
+  path('#4b3478',2.2,[-9,1,3,0]);R(-6,0,5,1,'#b58cf2');
+  O('#5d3d94',2,-5,6,-2,10,-1,6,2,2,5,0,1,-2,-1,0,-2);
+  P('#c78cff',3,-3,5,-1,8,0,5,1,3,3,1,0);
+  star(4,0,bright?'#fff9d0':'#ffe48c',bright?3:2);
+  R(3,-1,2,2,'#ffffff');
  }else{
-  O('#66485a',-7,-4,-3,-6,4,-5,7,-3,7,4,4,6,-3,5,-7,3);
-  P('#382e45',-6,-3,-2,-5,3,-4,5,-3,4,3,2,4,-3,3,-6,2);
-  P('#b38357',-5,3,-2,4,4,5,6,3,7,3,4,6,-4,5,-6,4);
-  path(gold,1,[-4,-3,-2,-4,3,-3]);R(-1,-1,3,1,gold);R(0,-2,1,3,gold);
-  if(bright){R(5,-4,2,2,'#fff0ba');R(7,-5,1,1,'#ffe5aa')}
+  // 绯语 · 烈焰魔导典 (open glowing golden spellbook wreathed in amber flame)
+  O('#6b3828',-7,-4,-3,-6,4,-5,8,-3,8,4,4,6,-3,5,-7,3);
+  P('#42241c',-6,-3,-2,-5,3,-4,6,-3,5,3,2,4,-3,3,-6,2);
+  P('#f5c97a',-5,2,-2,4,4,5,7,3,7,2,4,5,-4,4,-6,3);
+  path(gold,1,[-4,-3,-2,-4,3,-3]);R(-1,-1,3,1,'#ffe496');R(0,-2,1,3,'#ffe496');
+  R(5,-4,2,2,bright?'#fff6cc':'#ffae52');R(7,-5,1,1,'#ffdf8a');
  }
 }
 function gearArt(k,glow=0,actor=hero){
@@ -4650,16 +4658,59 @@ function boltDrawPoint(s,clock){
  return {x:x+exit*s.hx,y:y-10+exit*s.hy}
 }
 function drawnBolt(s){
- const u=norm(s.vx,s.vy),{x,y}=boltDrawPoint(s,t);
+ const u=norm(s.vx,s.vy),{x,y}=boltDrawPoint(s,t),ang=Math.atan2(u.y,u.x);
  if(s.k===1){
   L(x-5*u.x,y-5*u.y,x,y,'#ebb581',1.7);R(x-1,y-1,2,2,'#fff0c4')
  }else if(s.k===2){
   L(x-13*u.x,y-13*u.y,x+4*u.x,y+4*u.y,'#6abac7',2.65);
   L(x-7*u.x,y-7*u.y,x+3*u.x,y+3*u.y,'#c7fff0',1.3);R(x,y,1,1,'#fffcda')
- }else if(s.k===3){star(x,y,ICE,4);star(x,y,WHT,2);L(x-7*u.x,y-7*u.y,x,y,"#dc99ff")}else if(s.id===3){const z=t*16,ww=2+Math.abs(Math.sin(z))*2;O('#f3a45a',x-ww,y-3,x+ww,y-4,x+ww+1,y+1,x-ww+1,y+3);L(x-ww+1,y-1,x+ww-1,y-2,'#fff2ba');}
- else if(s.id===1){P('#c7acf4',x+u.x*4,y+u.y*4,x-u.x*3-u.y*2,y-u.y*3+u.x*2,x-u.x*5,y-u.y*5,x-u.x*3+u.y*2,y-u.y*3-u.x*2);R(x,y,1,1,'#fff6ff');}
- else if(s.id===2){const a=t*16;for(let i=0;i<4;i++){let v=a+i*PI/2;L(x,y,x+Math.cos(v)*4,y+Math.sin(v)*4,i%2?'#df9bff':s.col,1)}star(x,y,'#fff6dc',1)}
- else{if(s.k===0){const i=Math.atan2(u.y,u.x);cx.beginPath();cx.arc(x-6*u.x,y-6*u.y,7,i-.73,i+.73);cx.lineWidth=1.6;cx.strokeStyle=ICE;cx.stroke()}L(x-4*u.x,y-4*u.y,x,y,s.col,2);if(s.k===2)L(x-10*u.x,y-10*u.y,x-5*u.x,y-5*u.y,ICE,1);R(x,y,2,1,'#fcfff1');}
+ }else if(s.k===3){
+  star(x,y,ICE,4);star(x,y,WHT,2);L(x-7*u.x,y-7*u.y,x,y,"#dc99ff")
+ }else if(s.id===3){
+  // 绯语 · 炽焰魔导页 (blazing golden tome page wreathed in amber flame)
+  const z=t*18,ww=2.4+Math.abs(Math.sin(z))*2.2;
+  cx.save();cx.globalAlpha=.38;cx.fillStyle='#ff8833';cx.beginPath();cx.arc(x,y,6.5,0,TA);cx.fill();cx.restore();
+  L(x-8*u.x,y-8*u.y,x-2*u.x,y-2*u.y,'#ff7426',2.6);
+  O('#ff9d42',x-ww,y-3,x+ww,y-4,x+ww+1,y+1,x-ww+1,y+3);
+  L(x-ww+1,y-1,x+ww-1,y-2,'#fff5c4',1.4);
+  if(Math.sin(z*1.7)>0)star(x-4*u.x,y-4*u.y,'#ffe58a',1.5);
+ }else if(s.id===1){
+  // 星龙 · 极霜晶枪 (elongated crystalline ice lance with frost wake)
+  const big=s.frostLance?1.35:1;
+  L(x-11*big*u.x,y-11*big*u.y,x+2*u.x,y+2*u.y,'#74c8ff',2.2*big);
+  P('#a8ecff',x+u.x*7.5*big,y+u.y*7.5*big,x-u.x*2.5*big-u.y*3*big,y-u.y*2.5*big+u.x*3*big,x-u.x*6*big,y-u.y*6*big,x-u.x*2.5*big+u.y*3*big,y-u.y*2.5*big-u.x*3*big);
+  L(x-4*big*u.x,y-4*big*u.y,x+6.5*big*u.x,y+6.5*big*u.y,'#ffffff',1.15);
+  star(x+3*u.x,y+3*u.y,'#e2fbff',s.frostLance?2.5:1.6);
+ }else if(s.id===2){
+  // 星猫 · 紫金星穹箭 / 回旋星芒
+  if(s.returnable){
+   const a=t*19;
+   cx.save();cx.globalAlpha=.28;cx.fillStyle='#d98cff';cx.beginPath();cx.arc(x,y,6,0,TA);cx.fill();cx.restore();
+   L(x-7*u.x,y-7*u.y,x,y,'#c87cff',2.2);
+   for(let i=0;i<4;i++){let v=a+i*PI/2;L(x,y,x+Math.cos(v)*5.2,y+Math.sin(v)*5.2,i%2?'#e29bff':'#ffe894',1.35)}
+   star(x,y,'#fffbe6',2);
+  }else{
+   // Homing violet star bolt (cover-accurate starlight arrow)
+   L(x-9*u.x,y-9*u.y,x+1*u.x,y+1*u.y,'#c97eff',2.1);
+   L(x-5*u.x,y-5*u.y,x+2*u.x,y+2*u.y,'#ffe999',1.1);
+   star(x+1.5*u.x,y+1.5*u.y,'#fff4cf',2.1);
+  }
+ }else{
+  // 汐鲸 · 高压同心声波环 (cover-accurate expanding cyan acoustic rings!)
+  const age=Math.min(1,Math.max(0,(t-(s.born||t))*1.9)),rad=(s.megaWave?11:7.5)+age*(s.megaWave?9:5);
+  cx.save();cx.translate(x,y);cx.rotate(ang);
+  cx.strokeStyle='#6be8ff';cx.lineWidth=s.megaWave?2.3:1.7;
+  cx.beginPath();cx.ellipse(0,0,rad*.38,rad,0,0,TA);cx.stroke();
+  cx.strokeStyle='#e6ffff';cx.lineWidth=s.megaWave?1.3:1;
+  cx.beginPath();cx.ellipse(-3.5,0,rad*.28,rad*.7,0,0,TA);cx.stroke();
+  if(s.megaWave){
+   cx.strokeStyle='#a5f8ff';cx.globalAlpha=.72;cx.lineWidth=1.1;
+   cx.beginPath();cx.ellipse(-7,0,rad*.22,rad*.5,0,0,TA);cx.stroke();
+  }
+  cx.restore();
+  L(x-6*u.x,y-6*u.y,x+3*u.x,y+3*u.y,'#c8ffff',s.megaWave?2.6:1.8);
+  R(x+1,y-1,2,2,'#ffffff');
+ }
 }
 function signatureVfx(q){
  const z=1-q.t/q.max;
@@ -4673,7 +4724,7 @@ function signatureVfx(q){
 }
 
 const $=i=>document.getElementById(i),cv=$('game'),cx=cv.getContext('2d',{alpha:false}),PI=Math.PI,TA=PI*2,dist=(a,c)=>Math.hypot(a.x-c.x,a.y-c.y),bound=(n,a,h)=>Math.min(h,Math.max(a,n)),norm=(x,y)=>{let h=Math.hypot(x,y);return h?{x:x/h,y:y/h}:{x:0,y:0}},dirs=n=>((Math.round(Math.atan2(n.y,n.x)/(PI/4))+8)%8);
-const heroes=[['汐鲸','鲸歌推潮','近身声浪把整群挤出通道。'],['星龙','霜汐封流','冰环截住身边敌群，争取换位。'],['星猫','折光留影','留下引怪的残像，自己快步脱身。'],['绯语','烬页演算','在瞄准处预刻书印，引爆一片潮影。']],items=['环鸣器','扇潮器','贯流梭','引雷针','潮钢短刃','珊骨长叉','裂潮投瓶'],enemyNames=['空眼沙丁鱼','裂壳藤壶蟹','拖须螳螂虾','逆浮水母',...Object.values(NEW_MOBS).map(o=>o.name)];
+const heroes=[['汐鲸','鲸歌聚能炮','近身声浪推潮防身，并向前轰出穿透清弹的高压连环声波炮！'],['星龙','霜枪破潮刺','周身极寒冰环冻结敌群，同时刺出 3 道穿透冰晶长枪！'],['星猫','星影星阵','留下自动连射星矢的星光分身脱身，并瞬发 3 道追踪星芒箭！'],['绯语','炽环焚潮','刻下黄金炽页引爆敌群，并在周身燃起 4.2 秒烈焰护身火环！']],items=['环鸣器','扇潮器','贯流梭','引雷针','潮钢短刃','珊骨长叉','裂潮投瓶'],enemyNames=['空眼沙丁鱼','裂壳藤壶蟹','拖须螳螂虾','逆浮水母',...Object.values(NEW_MOBS).map(o=>o.name)];
 let trial=false,kingTrial=false,trialBoss='crab',trialIndex=0;const seenMutants=new Set();
 let mode='menu',hero=0,p,foes=[],gateArrivals=[],spineBeds=[],shots=[],particles=[],fx=[],drops=[],decoy=null,mark=null,t=0,w=1,sp=0,spawnCD=0,remaining=0,kills=0,chain=0,chainTime=0,maxChain=0,score=0,unlock=0,kit=0,ammo=[Infinity,0,0,0,Infinity,Infinity,5],gstate=0,gtime=0,gateKills=0,showT=0,pending=0,rnd=1,camera={x:0,y:0},aim={x:1,y:0},mx=null,mouse=false,locked=false,keys=new Set(),padM={x:0,y:0},padA={x:0,y:0},joyA=false,pid=null,inv=0,waitEnd=0,flow=null,navT=0,na=0,an=0,clock=0,base,background,camW=0,camH=0;
 
@@ -4959,7 +5010,7 @@ function drawVial(v){
  E(x,y,4,2,'#141d33');const h=11+Math.sin(u*PI)*34;
  cx.save();cx.translate(x+(v.hx??0)*offset,y-h+(v.hy??0)*offset);cx.rotate((v.launchA||0)+u*TA*1.1);const k=1-.24*ease01(0,.23,u);cx.scale(k,k);gearArt(6);cx.restore()
 }
-const traits=['声浪穿透','冰晶减速','回旋星刃','烬页溅射'];
+const traits=['高压环鸣炮','极霜晶枪','星穹星杖','烈焰魔导典'];
 let assist=matchMedia('(pointer:coarse)').matches;
 function autoTarget(){
  let best=null,low=Infinity;
@@ -5036,6 +5087,19 @@ function stepShot(s,dt){
    const dir=norm(p.x-s.x,p.y-s.y);s.vx=dir.x*341;s.vy=dir.y*341
   }
  }
+ if(!hostile&&s.homing>0){
+  let near=null,bestD=165;
+  for(const m of foes){if(m.hp>0&&domainEngaged(m)&&!s.seen.has(m.id)){const d0=dist(s,m);if(d0<bestD){bestD=d0;near=m}}}
+  if(near){
+   const curA=Math.atan2(s.vy,s.vx),wantA=Math.atan2(near.y-s.y,near.x-s.x),spd=Math.hypot(s.vx,s.vy);
+   const diff=Math.atan2(Math.sin(wantA-curA),Math.cos(wantA-curA));
+   const nextA=curA+bound(diff,-s.homing*dt,s.homing*dt);
+   s.vx=Math.cos(nextA)*spd;s.vy=Math.sin(nextA)*spd;
+  }
+ }
+ if(!hostile&&s.megaWave&&!s.clearedShot){
+  for(const q of shots)if(q.k===9&&q.t>0&&(q.x-s.x)**2+(q.y-s.y)**2<=196){q.t=0;s.clearedShot=true;ring(q.x,q.y-6,'#9ef8ff',10,.18);break}
+ }
  const n=Math.max(1,Math.ceil(Math.hypot(s.vx,s.vy)*dt/3));
  for(let i=0;i<n&&s.t>0;i++){
   const x=s.x+s.vx*dt/n,y=s.y+s.vy*dt/n;
@@ -5067,7 +5131,8 @@ function stepShot(s,dt){
   if(waveEvent?.kind==='smuggler'&&waveEvent.hp>0&&(x-waveEvent.x)**2+(y-waveEvent.y)**2<=225){hitSmuggler(s.power||2);s.t=0;return}
   if((kingTrial&&trialBoss===CORN_STUDY||domainLiveCorn())&&cornShotPods(s))return;
   for(const m of foes){
-   if(m.hp<=0||!domainEngaged(m)&&m.domain.id!==s.intent||s.seen.has(m.id)||(x-m.x)**2+(y-m.y)**2>(m.r+4)**2)continue;
+   const hitPad=s.megaWave?9:s.frostLance?6:4;
+   if(m.hp<=0||!domainEngaged(m)&&m.domain.id!==s.intent||s.seen.has(m.id)||(x-m.x)**2+(y-m.y)**2>(m.r+hitPad)**2)continue;
    s.seen.add(m.id);
    let dmg0=s.k===2?Math.min(5,2+s.seen.size):s.k===3?2:s.power;
    if(s.returnable&&s.back&&modCount('catReturn')>0)dmg0*=1.7;
@@ -5093,13 +5158,18 @@ function stepShot(s,dt){
    if(s.k===3)arcJump(m,s);
    else if(s.k===0){
     if(s.id===1&&domainEngaged(m)){
-     m.slow=1.55;ring(m.x,m.y,projColor[1],12,.24,'ice');
+     m.slow=1.6;ring(m.x,m.y,projColor[1],s.frostBurst?18:12,.26,'ice');
+     if(s.frostBurst&&!s.burstDone){
+      s.burstDone=true;puff(m.x,m.y-8,'#c8f4ff',6);
+      for(const f of foes)if(f!==m&&f.hp>0&&domainEngaged(f)&&dist(f,m)<=28){hurt(f,1.2,'shot',s.intent);f.slow=Math.max(f.slow||0,1.2)}
+     }
      if(modCount('dragonTwin')>0){m.chillCount=(m.chillCount||0)+1;if(m.chillCount>=3){m.chillCount=0;m.freeze=Math.max(m.freeze||0,m.boss?.42:1.45);popNum(m.x,m.y-20,'❄ 冰封!','#9ef8ff',false)}}
     }
     if(s.id===3){
-     ring(x,y,'#ffc177',29,.26);
-     for(let f of foes)if(f!==m&&f.hp>0&&dist(f,m)<31&&sight(m,f,1))hurt(f,1.5,'page');
+     ring(x,y,'#ffc177',30,.28);
+     for(let f of foes)if(f!==m&&f.hp>0&&dist(f,m)<31&&sight(m,f,1))hurt(f,1.4,'page');
      if(modCount('crimsonPyre')>0)spawnPyre(x,y);
+     else if(s.miniPyre&&!s.pyreDone){s.pyreDone=true;spawnPyre(x,y,1.5,22)}
     }
     if(s.returnable||s.id===0&&s.seen.size<3+(s.extraPierce||0))continue
    }
@@ -8017,16 +8087,23 @@ function fire(){
  if(isBlock(sx,sy,1)||!sight(p,{x:sx,y:sy},1)){sx=p.x;sy=p.y}
  const v=[[284,315,347,241][hero],245,379,313][k];
  const extraBnc=modCount('ricochet')+(dailyRun?.rule==='ricochet'?2:0);
- const fanAngles=k===1?[-.255,-.1275,0,.1275,.255]:(k===0&&hero===0&&modCount('whaleSplit')>0)?[-.24,0,.24]:[0];
+ const fanAngles=k===1?[-.255,-.1275,0,.1275,.255]:(k===0&&hero===0&&modCount('whaleSplit')>0)?[-.24,0,.24]:(k===0&&hero===2)?[-.22,0,.22]:[0];
  const twinOffsets=(k===0&&hero===1&&modCount('dragonTwin')>0)?[-5,5]:[0];
  spawnCasing(p.x,p.y-9,a,k);
  for(const off of twinOffsets)for(const o of fanAngles){
   const px=-dy*off,py=dx*off;
-  let basePwr=[[1.25,2,1.2,2][hero],1,4,3][k];
+  const isCatSide=k===0&&hero===2&&o!==0;
+  let basePwr=[[1.25,1.9,.95,1.95][hero],1,4,3][k];
   if(k===0&&hero===0&&o!==0)basePwr=.85;
-  if(k===0&&hero===1&&twinOffsets.length>1)basePwr=1.45;
-  shots.push({x:sx+px,y:sy+py,ox:sx+px,oy:sy+py,born:t,hx:anchor.x-(sx+px),hy:anchor.y-(sy+py-10),vx:Math.cos(a+o)*v,vy:Math.sin(a+o)*v,
-  t:[hero===2?1.026:1.06,.61,1.26,.99][k],k,id:hero,power:basePwr,returnable:k===0&&hero===2,
+  if(k===0&&hero===0&&o===0&&p.shotTick%4===0)basePwr=1.85;
+  if(k===0&&hero===1&&twinOffsets.length>1)basePwr=1.4;
+  if(isCatSide)basePwr=.42;
+  shots.push({x:sx+px,y:sy+py,ox:sx+px,oy:sy+py,born:t,hx:anchor.x-(sx+px),hy:anchor.y-(sy+py-10),vx:Math.cos(a+o)*v*(isCatSide?.94:1),vy:Math.sin(a+o)*v*(isCatSide?.94:1),
+  t:[hero===2?(isCatSide?.82:1.026):1.06,.61,1.26,.99][k],k,id:hero,power:basePwr,returnable:k===0&&hero===2&&o===0,
+  homing:isCatSide?4.6:0,
+  megaWave:k===0&&hero===0&&o===0&&p.shotTick%4===0,
+  frostBurst:k===0&&hero===1&&p.shotTick%3===0,
+  miniPyre:k===0&&hero===3&&p.shotTick%3===0,
   bounces:extraBnc,extraPierce:modCount('pierce'),
   col:k===1?GOLD:k===2?ICE:projColor[hero],volley:p.shotTick,seen:new Set(),intent:domainIntent(activeAim())})
  }
@@ -8043,7 +8120,7 @@ function fire(){
   if(mode!=='play'||p.hp<=0)return;
   if(p.dash>0){p.nextSkill=t+.23;return}
   if(p.scd>0){note('专技回充 '+Math.ceil(p.scd)+' 秒',.8);return}
-  meritUse('skill');p.scd=[5,5.5,5.5,4][hero]*Math.pow(.78,modCount('skillAmp'))*(modCount('redSoul')>0?.65:1)*(dailyRun?.rule==='haste'||trainingMode?.55:1);Sound.cue('skill');p.cast=.48;p.castA=p.yaw;
+  meritUse('skill');p.scd=[5.5,5.5,5.8,5.2][hero]*Math.pow(.78,modCount('skillAmp'))*(modCount('redSoul')>0?.65:1)*(dailyRun?.rule==='haste'||trainingMode?.55:1);Sound.cue('skill');p.cast=.48;p.castA=p.yaw;
   if(modCount('redSoul')>0&&p.hp>1){const cost=Math.min(6,p.hp-1);p.hp-=cost;popNum(p.x,p.y-22,'🔥 焚魂 -'+cost,'#ff7a8a',false)}
   addShake(2.0,.14);
   p.castSector=p.dispDir;p.castStand=!p.walking&&!p.dash;p.castAim={...aim};p.castTarget=null;p.castDomain=domainIntent();
@@ -8066,7 +8143,60 @@ function pulse(){let q=poseNow(),pt=tapPoint(hero,p,q);fx.push({x:pt.x,y:pt.y-br
    shots.push({x:p.x,y:p.y,ox:p.x,oy:p.y,born:t,hx:0,hy:-10,vx:Math.cos(pa)*310,vy:Math.sin(pa)*310,t:.95,k:0,id:hero,power:2.5,returnable:false,bounces:2,extraPierce:1,col:'#ffe48c',volley:p.shotTick,seen:new Set(),intent:p.castDomain});
   }
  }
- if(hero===0||hero===1){let rad=hero===0?(modCount('whaleBulwark')>0?92:74):82;if(hero===0&&modCount('whaleBulwark')>0){p.shield=Math.min(playerMaxHp(),(p.shield||0)+16);popNum(p.x,p.y-24,'🛡 +16','#7ef2ff',false)}ring(p.x,p.y,hero===0?ICE:'#b9b3ff',rad,.58,hero===1?'ice':'sonic');for(let m of foes)if(m.hp>0&&dist(m,p)<=rad&&(!m.domain||sight(p,m,1)&&(domainEngaged(m)||m.domain.id===p.castDomain))){let u=norm(m.x-p.x,m.y-p.y);if(hero===0&&domainEngaged(m)){const steps=m.boss?1:(modCount('whaleBulwark')>0?11:7);for(let z=0;z<steps;z++)swim(m,u.x*5,u.y*5,m.r);if(modCount('whaleBulwark')>0&&!m.boss)m.freeze=Math.max(m.freeze||0,.75)}else if(hero===1&&domainEngaged(m))m.freeze=m.boss?.54:2.4;hurt(m,hero===0?2:1,'skill',p.castDomain)}}else if(hero===2){decoy={x:p.x,y:p.y,t:3.2,fireCd:.4,pose:{...poseNow()}};inv=.65;ring(p.x,p.y,'#d8a4f2',26,.4,'after');}else{let g=p.castTarget||{x:p.x+p.castAim.x*78,y:p.y+p.castAim.y*78};mark={x:bound(g.x,X0+4,X1-4),y:bound(g.y,Y0+4,Y1-4),t:.5,intent:p.castDomain};}}
+ if(hero===0){
+  // 汐鲸 · 鲸歌聚能炮：近身声浪推潮 + 沿瞄准方向轰出 150px 清弹声波主炮！
+  let rad=modCount('whaleBulwark')>0?92:74;
+  if(modCount('whaleBulwark')>0){p.shield=Math.min(playerMaxHp(),(p.shield||0)+16);popNum(p.x,p.y-24,'🛡 +16','#7ef2ff',false)}
+  ring(p.x,p.y,ICE,rad,.56,'sonic');
+  const da=Math.atan2(p.castAim.y,p.castAim.x),dx=Math.cos(da),dy=Math.sin(da);
+  fx.push({type:'sonicBlast',x:p.x+dx*10,y:p.y-10+dy*10,a:da,len:150,t:.44,max:.44});
+  // Clear enemy bullets inside the directional acoustic wave cone
+  for(const s of shots){
+   if(s.k!==9||s.t<=0)continue;
+   const rx=s.x-p.x,ry=s.y-p.y,proj=rx*dx+ry*dy,perp=Math.abs(rx*dy-ry*dx);
+   if(proj>0&&proj<=155&&perp<=26+proj*.12){s.t=0;puff(s.x,s.y-6,'#9ef8ff',2)}
+  }
+  for(let m of foes){
+   if(m.hp<=0||m.domain&&!(sight(p,m,1)&&(domainEngaged(m)||m.domain.id===p.castDomain)))continue;
+   const d0=dist(m,p),rx=m.x-p.x,ry=m.y-p.y,proj=rx*dx+ry*dy,perp=Math.abs(rx*dy-ry*dx);
+   const inBeam=proj>0&&proj<=155&&perp<=24+m.r+proj*.11;
+   if(d0<=rad||inBeam){
+    let u=inBeam?{x:dx,y:dy}:norm(rx,ry);
+    if(domainEngaged(m)){
+     const steps=m.boss?1:(modCount('whaleBulwark')>0?10:7);
+     for(let z=0;z<steps;z++)swim(m,u.x*5,u.y*5,m.r);
+     if(modCount('whaleBulwark')>0&&!m.boss)m.freeze=Math.max(m.freeze||0,.75);
+    }
+    hurt(m,inBeam?3:2,'skill',p.castDomain);
+   }
+  }
+ }else if(hero===1){
+  // 星龙 · 霜枪破潮刺：周身极寒冰封 + 扇形刺出 3 道穿透极霜冰枪！
+  let rad=82;
+  ring(p.x,p.y,'#b9b3ff',rad,.58,'ice');
+  for(let m of foes)if(m.hp>0&&dist(m,p)<=rad&&(!m.domain||sight(p,m,1)&&(domainEngaged(m)||m.domain.id===p.castDomain))){
+   if(domainEngaged(m))m.freeze=m.boss?.54:2.4;
+   hurt(m,1.5,'skill',p.castDomain);
+  }
+  const da=Math.atan2(p.castAim.y,p.castAim.x);
+  for(const o of [-.18,0,.18]){
+   shots.push({x:p.x+Math.cos(da+o)*8,y:p.y+Math.sin(da+o)*8,ox:p.x,oy:p.y,born:t,hx:0,hy:-10,vx:Math.cos(da+o)*355,vy:Math.sin(da+o)*355,t:.72,k:0,id:1,power:2.4,frostLance:true,frostBurst:o===0,bounces:modCount('ricochet'),extraPierce:3+modCount('pierce'),col:'#a8ecff',volley:p.shotTick,seen:new Set(),intent:p.castDomain});
+  }
+ }else if(hero===2){
+  // 星猫 · 星影星阵：留自动连射星矢的分身 + 瞬发 3 道追踪紫金星芒箭！
+  decoy={x:p.x,y:p.y,t:3.4,fireCd:.35,pose:{...poseNow()}};inv=.65;ring(p.x,p.y,'#d8a4f2',30,.42,'after');
+  const da=Math.atan2(p.castAim.y,p.castAim.x);
+  for(const o of [-.34,0,.34]){
+   shots.push({x:p.x,y:p.y,ox:p.x,oy:p.y,born:t,hx:0,hy:-10,vx:Math.cos(da+o)*325,vy:Math.sin(da+o)*325,t:.95,k:0,id:2,power:1.5,returnable:false,homing:6.2,bounces:modCount('ricochet'),extraPierce:modCount('pierce'),col:'#e8a8ff',volley:p.shotTick,seen:new Set(),intent:p.castDomain});
+  }
+ }else{
+  // 绯语 · 炽环焚潮：瞄准处黄金书印轰爆 + 周身燃起 4.2 秒封面同款旋转黄金烈焰火环！
+  let g=p.castTarget||{x:p.x+p.castAim.x*78,y:p.y+p.castAim.y*78};
+  mark={x:bound(g.x,X0+4,X1-4),y:bound(g.y,Y0+4,Y1-4),t:.48,intent:p.castDomain};
+  p.fireAuraT=Math.max(p.fireAuraT||0,4.2);p.fireAuraTick=0;p.fireAuraWard=0;
+  ring(p.x,p.y,'#ffad5c',44,.42,'folio');puff(p.x,p.y-8,'#ffe699',10);
+ }
+}
 function gate(automatic=false){if(mode!=='play'||p.hp<=0)return;if(areaScene){note('本区不接泵站主闸',.95);return;}if(gstate!==0){note(gstate===3?'回压剩 '+Math.ceil(gtime)+' 秒':'泄洪已开始',1);return}if(automatic!==true)meritUse('gate');Sound.cue('gate');worksWindSpan=automatic===true?1.84:1.15;gstate=1;gtime=1.15;note('泄洪预警：离开浅水，站黄边桥、岸或木栈道。',1.25);}
 const homeDeck=blocks.map(a=>a.slice()),dryBridges=channels.map(c=>[...c.bridges]);
 let pressure=0,surgeIn=0;
@@ -8473,15 +8603,14 @@ function step(dt){if(mode==='domainTour'){domainRevealStep(dt);return}if(mode!==
  if(held&&freshTrigger()&&p.cast<.11&&p.dash<=0&&Math.abs(angGap(p.yaw,Math.atan2(aim.y,aim.x)))<.52&&Math.abs(angGap(p.dispDir*PI/4,Math.atan2(aim.y,aim.x)))<.81&&fire())p.gearRearmAt=null;
  if(decoy){
   decoy.t-=dt;
-  if(modCount('catMirage')>0){
-   decoy.fireCd=(decoy.fireCd||.4)-dt;
-   if(decoy.fireCd<=0){
-    decoy.fireCd=.72;
-    const tgt=foes.filter(m=>m.hp>0&&domainEngaged(m)).sort((a,b)=>dist(a,decoy)-dist(b,decoy))[0];
-    if(tgt){
-     const da=Math.atan2(tgt.y-decoy.y,tgt.x-decoy.x);
-     shots.push({x:decoy.x,y:decoy.y,ox:decoy.x,oy:decoy.y,born:t,hx:0,hy:-10,vx:Math.cos(da)*330,vy:Math.sin(da)*330,t:.9,k:0,id:2,power:2.2,returnable:false,bounces:modCount('ricochet'),extraPierce:modCount('pierce'),col:'#e4a6ff',volley:p.shotTick,seen:new Set(),intent:''});
-    }
+  decoy.fireCd=(decoy.fireCd||.4)-dt;
+  if(decoy.fireCd<=0){
+   const boosted=modCount('catMirage')>0;
+   decoy.fireCd=boosted?.55:.95;
+   const tgt=foes.filter(m=>m.hp>0&&domainEngaged(m)).sort((a,b)=>dist(a,decoy)-dist(b,decoy))[0];
+   if(tgt){
+    const da=Math.atan2(tgt.y-decoy.y,tgt.x-decoy.x);
+    shots.push({x:decoy.x,y:decoy.y,ox:decoy.x,oy:decoy.y,born:t,hx:0,hy:-10,vx:Math.cos(da)*335,vy:Math.sin(da)*335,t:.9,k:0,id:2,power:boosted?2.2:1.6,returnable:false,homing:4.8,bounces:modCount('ricochet'),extraPierce:modCount('pierce'),col:'#e4a6ff',volley:p.shotTick,seen:new Set(),intent:''});
    }
   }
   if(decoy.t<=0){
@@ -8490,6 +8619,18 @@ function step(dt){if(mode==='domainTour'){domainRevealStep(dt);return}if(mode!==
     for(const m of foes)if(m.hp>0&&domainEngaged(m)&&dist(m,decoy)<=62)hurt(m,8,'skill');
    }
    decoy=null;
+  }
+ }
+ if(p.fireAuraT>0){
+  p.fireAuraT=Math.max(0,p.fireAuraT-dt);
+  p.fireAuraTick=(p.fireAuraTick||0)-dt;
+  p.fireAuraWard=(p.fireAuraWard||0)-dt;
+  if(p.fireAuraTick<=0){
+   p.fireAuraTick=.45;
+   for(const m of foes)if(m.hp>0&&domainEngaged(m)&&dist(m,p)<=46){hurt(m,1.2,'page');puff(m.x,m.y-8,'#ffb35c',2)}
+  }
+  if(p.fireAuraWard<=0){
+   for(const q of shots)if(q.k===9&&q.t>0&&dist(q,p)<=36){q.t=0;p.fireAuraWard=.65;ring(q.x,q.y-6,'#ffd87a',10,.2);puff(q.x,q.y-8,'#ff9c42',4);break}
   }
  }
  if(mark){
@@ -9300,6 +9441,7 @@ function draw(){if(!p)return;if(!areaScene&&domainArtMode!==domainEnabled()){reb
  if(!areaScene){drawSalvage();worksCrane(worksTime);}
  if(chargePad)drawChargePad(chargePad);
  if(mark)bookSeal(mark);
+ if(p&&p.fireAuraT>0)drawFireAura();
  if(decoy){drawHeroEcho();for(let j=0;j<5;j++){let a=decoy.t*2.7+j*TA/5;star(decoy.x+18*Math.cos(a),decoy.y-17+14*Math.sin(a),j%2?GOLD:'#cd89ff',1.45)}}
  for(const q of gateArrivals){
    const v=bound(1-q.t/(q.warning||GATE_WARNING),0,1),r=q.boss?25:18;
@@ -9316,7 +9458,7 @@ function draw(){if(!p)return;if(!areaScene&&domainArtMode!==domainEnabled()){reb
  drawMobHpBars(visibleFoes);
  for(let s of shots){if(s.x<f-44||s.x>f+viewW+44||s.y<v-20||s.y>v+viewH+51)continue;if(s.k!==9){drawnBolt(s);continue;}if(s.areaSeed){E(s.x,s.y-8,4,3,'#815171');R(s.x-2,s.y-10,4,3,'#e9ab9f');R(s.x,s.y-10,1,1,'#fff0c3');continue;}if(s.cornCorn){const sx=Math.round(s.x),sy=Math.round(s.y)-10-Math.round(16*bound(1-(t-s.cornBorn)/.092,0,1)),k=norm(s.vx,s.vy);path('#9a63b4',1,[sx-8*k.x,sy-8*k.y,sx-2*k.x,sy-2*k.y]);E(sx,sy,5,4,'#472d63');E(sx,sy,3,2,'#e7a9fc');R(sx,sy-1,1,1,'#fff4ef');continue;}let x=s.x|0,y=(s.y|0)-10-(s.k===9?0:Math.round(14*Math.max(0,1-Math.hypot(s.x-s.ox,s.y-s.oy)/68))),u=norm(s.vx,s.vy),big=s.k===2?11:4;if(s.k===9){E(x,y,5,4,'#341e35');E(x,y,3,2,'#ff92a0');R(x,y-1,1,1,'#fff4cb')}else{L(x-big*u.x,y-big*u.y,x,y,'#354c68',3);L(x-big*u.x,y-big*u.y,x,y,s.col,2);R(x,y,2,1,'#fffce6')}}
  for(const m of visibleFoes)if(specialGuard(m))guardStroke(m);
- for(let q of fx){if(q.type==='guardPatch'){guardPatchArt(q);continue;}if(q.type==='sceneRipple'){const a=1-q.t/q.max,R=2+a*q.r;cx.save();cx.strokeStyle=q.col;cx.lineWidth=1;cx.globalAlpha=q.t/q.max*.72;cx.beginPath();cx.ellipse(q.x,q.y,R,R*.52,0,0,TA);cx.stroke();cx.restore();continue;}if(q.type==='domainBriar'){areaBriar(q);continue;}if(q.type==='pressureBurst'){drawPressureBurst(q);continue}if(['slash','thrust','vialCloud'].includes(q.type)){cx.save();if(q.deckLift)cx.translate(0,-q.deckLift);gearFx(q);cx.restore();continue}if(q.type==='lure'||q.type==='starSweep'||q.type==='puffBurst'||q.type==='crossQuake')continue;if(q.type==='link'){drawLink(q);continue}if(['folio','ice','sonic','after'].includes(q.type)){specialRing(q);continue}if(q.type==="signature"){signatureVfx(q);continue}let z=1-q.t/q.max,r=4+z*q.r;cx.strokeStyle=q.col;cx.lineWidth=1;cx.beginPath();let n=q.type==='ice'?6:18;for(let i=0;i<=n;i++){let a=i*TA/n,X=Math.round(q.x+Math.cos(a)*r),Y=Math.round(q.y+Math.sin(a)*r*.69);i?cx.lineTo(X,Y):cx.moveTo(X,Y)}cx.stroke();if(q.type==='ice')for(let i=0;i<6;i++)star(q.x+Math.cos(i*TA/6)*r,q.y+Math.sin(i*TA/6)*r*.69,q.col,2)}
+ for(let q of fx){if(q.type==='guardPatch'){guardPatchArt(q);continue;}if(q.type==='sceneRipple'){const a=1-q.t/q.max,R=2+a*q.r;cx.save();cx.strokeStyle=q.col;cx.lineWidth=1;cx.globalAlpha=q.t/q.max*.72;cx.beginPath();cx.ellipse(q.x,q.y,R,R*.52,0,0,TA);cx.stroke();cx.restore();continue;}if(q.type==='domainBriar'){areaBriar(q);continue;}if(q.type==='pressureBurst'){drawPressureBurst(q);continue}if(['slash','thrust','vialCloud'].includes(q.type)){cx.save();if(q.deckLift)cx.translate(0,-q.deckLift);gearFx(q);cx.restore();continue}if(q.type==='lure'||q.type==='starSweep'||q.type==='puffBurst'||q.type==='crossQuake')continue;if(q.type==='link'){drawLink(q);continue}if(q.type==='sonicBlast'){drawSonicBlast(q);continue}if(q.type==='frostDrop'){drawFrostDrop(q);continue}if(['folio','ice','sonic','after'].includes(q.type)){specialRing(q);continue}if(q.type==="signature"){signatureVfx(q);continue}let z=1-q.t/q.max,r=4+z*q.r;cx.strokeStyle=q.col;cx.lineWidth=1;cx.beginPath();let n=q.type==='ice'?6:18;for(let i=0;i<=n;i++){let a=i*TA/n,X=Math.round(q.x+Math.cos(a)*r),Y=Math.round(q.y+Math.sin(a)*r*.69);i?cx.lineTo(X,Y):cx.moveTo(X,Y)}cx.stroke();if(q.type==='ice')for(let i=0;i<6;i++)star(q.x+Math.cos(i*TA/6)*r,q.y+Math.sin(i*TA/6)*r*.69,q.col,2)}
  for(let q of particles)if(q.x>=f-2&&q.x<=f+viewW&&q.y>=v-2&&q.y<=v+viewH)R(q.x,q.y,2,2,q.color);
  drawCasings();
  drawWallScars();
@@ -9535,12 +9677,12 @@ const MODS=[
 ];
 const HERO_MODS=[
  {id:'whaleSplit',hero:0,isHero:true,icon:'🌊',name:'鲸歌裂变',color:'#80f0ff',desc:'【汐鲸专属】声浪主炮额外分裂 2 道 ±15° 侧波，扇面清群。'},
- {id:'whaleBulwark',hero:0,isHero:true,icon:'🛡',name:'潮音壁垒',color:'#a8e8ff',desc:'【汐鲸专属】鲸歌推潮范围扩大、击退附带眩晕并立刻获得 +16 护盾。'},
+ {id:'whaleBulwark',hero:0,isHero:true,icon:'🛡',name:'潮音壁垒',color:'#a8e8ff',desc:'【汐鲸专属】鲸歌聚能炮近身推潮范围扩大、附带震晕并立刻获得 +16 护盾。'},
  {id:'dragonShatter',hero:1,isHero:true,icon:'❄️',name:'极霜碎裂',color:'#b8d8ff',desc:'【星龙专属】击破减速或冻结敌人触发 58px 冰晶爆裂并冻结周围。'},
- {id:'dragonTwin',hero:1,isHero:true,icon:'💠',name:'双棱齐射',color:'#9ef8ff',desc:'【星龙专属】主武连发双道并行冰晶，同目标受击 3 次直接冰封！'},
- {id:'catMirage',hero:2,isHero:true,icon:'🐾',name:'镜像连射',color:'#e4a6ff',desc:'【星猫专属】分身持续自动发射回旋星刃，结束时引发 62px 紫光爆破。'},
- {id:'catReturn',hero:2,isHero:true,icon:'✨',name:'折光返刃',color:'#ffd6ff',desc:'【星猫专属】回旋星刃返程伤害 +70%，触发极限闪避额外缩减专技 1 秒。'},
- {id:'crimsonPyre',hero:3,isHero:true,icon:'🔥',name:'炽页焚海',color:'#ff9f72',desc:'【绯语专属】主武烬页命中落地留下 2.6 秒灼烧火环，持续灼伤减速。'},
+ {id:'dragonTwin',hero:1,isHero:true,icon:'💠',name:'双棱齐射',color:'#9ef8ff',desc:'【星龙专属】极霜晶枪连发双道并行冰枪，同目标受击 3 次直接冰封！'},
+ {id:'catMirage',hero:2,isHero:true,icon:'🐾',name:'镜像连射',color:'#e4a6ff',desc:'【星猫专属】分身星矢射速大幅加快、威力提升，结束时引发 62px 紫金星爆。'},
+ {id:'catReturn',hero:2,isHero:true,icon:'✨',name:'折光返刃',color:'#ffd6ff',desc:'【星猫专属】回旋主星芒返程伤害 +70%，触发极限闪避额外缩减专技 1 秒。'},
+ {id:'crimsonPyre',hero:3,isHero:true,icon:'🔥',name:'炽页焚海',color:'#ff9f72',desc:'【绯语专属】每发炽焰魔导页命中必留 2.6 秒大范围灼烧火海，持续灼伤减速。'},
  {id:'crimsonDouble',hero:3,isHero:true,icon:'📜',name:'禁忌重阵',color:'#ffd07a',desc:'【绯语专属】烬页法阵范围扩大至 68px 并在 0.38 秒后追加二次强爆！'}
 ];
 const ALL_MODS=MODS.concat(HERO_MODS);
@@ -10618,9 +10760,48 @@ function awardCrystals(win){
 
 /* 🔥 Crimson Pyre Persistent Burn Zones */
 let pyreZones=[];
-function spawnPyre(x,y){
- pyreZones.push({x,y,r:34,t:2.6,tick:.25,kind:'pyre'});
- if(pyreZones.length>5)pyreZones.shift();
+function spawnPyre(x,y,ttl=2.6,r=34){
+ pyreZones.push({x,y,r,t:ttl,tick:.25,kind:'pyre'});
+ if(pyreZones.length>6)pyreZones.shift();
+}
+function drawFireAura(){
+ const a=Math.min(1,p.fireAuraT/.55),rad=42,py=p.y-bridgeHeight(p.x,p.y);
+ cx.save();cx.globalAlpha=.86*a;cx.translate(p.x,py-4);
+ // Layered glowing amber-gold flame ring matching cover art
+ cx.strokeStyle='#ff7b29';cx.lineWidth=3.2;
+ cx.beginPath();cx.ellipse(0,0,rad,rad*.66,0,0,TA);cx.stroke();
+ cx.strokeStyle='#ffde7a';cx.lineWidth=1.4;
+ cx.beginPath();cx.ellipse(0,0,rad-2.5,(rad-2.5)*.66,0,0,TA);cx.stroke();
+ for(let i=0;i<10;i++){
+  const ang=t*3.8+i*TA/10,fx=Math.cos(ang)*rad,fy=Math.sin(ang)*rad*.66;
+  const fh=5+Math.sin(t*14+i*1.7)*3;
+  O('#ff6d1f',fx-3,fy+1,fx,fy-fh,fx+3,fy+1,fx,fy+2);
+  R(fx-1,fy-fh*.55,2,2,'#fff3b0');
+ }
+ cx.restore();
+}
+function drawSonicBlast(q){
+ const z=1-q.t/q.max;
+ cx.save();cx.translate(q.x,q.y);cx.rotate(q.a);cx.globalAlpha=Math.min(1,q.t/q.max*1.6);
+ for(let i=0;i<4;i++){
+  const u=bound(z*1.25-i*.14,0,1);if(u<=0)continue;
+  const dist0=10+u*q.len,ry=9+u*28,rx=ry*.38;
+  cx.strokeStyle=i%2?'#e2ffff':'#66e8ff';cx.lineWidth=Math.max(1,2.6-u*1.3);
+  cx.beginPath();cx.ellipse(dist0,0,rx,ry,0,0,TA);cx.stroke();
+ }
+ cx.strokeStyle='#c4ffff88';cx.lineWidth=2.5*(1-z*.6);
+ cx.beginPath();cx.moveTo(0,0);cx.lineTo(14+z*q.len,0);cx.stroke();
+ cx.restore();
+}
+function drawFrostDrop(q){
+ const z=1-q.t/q.max;
+ cx.save();cx.globalAlpha=Math.min(1,q.t/q.max*1.8);
+ const topY=q.y-58*(1-z*.45),botY=q.y;
+ L(q.x,topY,q.x,botY,'#7ce0ff',4.2);
+ L(q.x,topY+4,q.x,botY,'#ffffff',1.8);
+ P('#c2f6ff',q.x,botY+2,q.x-5,botY-12,q.x,botY-26,q.x+5,botY-12);
+ star(q.x,botY-2,'#ffffff',3);
+ cx.restore();
 }
 function spawnArcResidue(x,y){
  pyreZones.push({x,y,r:28,t:1.65,tick:.20,kind:'arc'});
@@ -11003,10 +11184,10 @@ function computeBuildTitle(){
 let ultCharge=0,bossSlowT=0,bossFlash=0,recentKills=[],multiKillCd=0,codexReturnTo='forge';
 let ultBanner={t:0,max:1.8,title:'',sub:'',col:'#ffe48c'};
 const HERO_ULTS=[
- {name:'🌊 霜鲸鸣海啸',col:'#7ef8ec',desc:'释放双层 155px 翡翠声浪海啸，清空周围弹幕、重创并击退全场敌人，同时获得 +18 吸收护盾。'},
- {name:'❄️ 绝对零度域',col:'#a8e8ff',desc:'冰封视野内全体敌人（首领短冻），并召唤 10 道追踪极霜冰枪连环轰炸！'},
- {name:'✨ 幻影千星斩',col:'#e6a8ff',desc:'获得 2.2 秒无敌幻影态，瞬发 14 道紫金折光星刃连斩并留下爆裂分身！'},
- {name:'🔥 烬典天启录',col:'#ffad6b',desc:'在敌群位置召唤 5 座黄金炽页法阵连环轰爆，并留下大片持续灼烧火海！'}
+ {name:'🌊 霜鲸鸣海啸',col:'#7ef8ec',desc:'释放双层 155px 翡翠声浪海啸清弹护盾，并沿瞄准方向连轰超频声波主炮！'},
+ {name:'❄️ 绝对零度域',col:'#a8e8ff',desc:'冰封视野内全体敌人（首领短冻），天降 10 道极霜晶枪贯穿轰炸！'},
+ {name:'✨ 幻影千星斩',col:'#e6a8ff',desc:'获得 2.2 秒无敌幻影态，留下星矢分身并齐射 16 道追踪紫金星芒箭！'},
+ {name:'🔥 烬典天启录',col:'#ffad6b',desc:'周身燃起 6 秒超频烈焰护环，并召唤 5 座黄金炽页法阵连环轰爆火海！'}
 ];
 function addUltCharge(amt){
  if(mode!=='play'||!p||p.hp<=0||amt<=0)return;
@@ -11029,9 +11210,11 @@ function castUltimate(){
  Sound.cue('ult');haptic([20,30,45]);addHitstop(.048);addShake(6.0,.36);bossFlash=.26;
  ultBanner={t:1.75,max:1.75,title:'⚡ 逆潮超限 · '+u.name,sub:heroes[hero][0].toUpperCase()+' // OVERLIMIT',col:u.col};
  if(hero===0){
-  // Whale Tsunami: dual 155px bullet-clearing sonic waves + shield
+  // Whale Tsunami: dual 155px bullet-clearing sonic waves + shield + forward mega sonic cannon!
   p.shield=Math.min(playerMaxHp(),(p.shield||0)+18);
   ring(p.x,p.y,'#7ef8ec',155,.65,'sonic');ring(p.x,p.y,'#ffffff',105,.48,'sonic');
+  const da=Math.atan2(aim.y,aim.x);
+  fx.push({type:'sonicBlast',x:p.x+Math.cos(da)*12,y:p.y-10+Math.sin(da)*12,a:da,len:185,t:.58,max:.58});
   for(const s of shots)if(s.k===9&&dist(s,p)<=165)s.t=0;
   for(const m of foes){
    if(m.hp<=0||!domainEngaged(m)||dist(m,p)>165)continue;
@@ -11039,7 +11222,7 @@ function castUltimate(){
    if(m.hp>0){pushEnemy(m,m.x-p.x,m.y-p.y,m.boss?12:48);m.freeze=Math.max(m.freeze||0,m.boss?.45:1.2)}
   }
  }else if(hero===1){
-  // Absolute Zero: freeze all visible foes + 10 staggered homing frost lances
+  // Absolute Zero: freeze all visible foes + 10 falling crystalline frost lances!
   ring(p.x,p.y,'#a8e8ff',170,.62,'ice');
   const targets=foes.filter(m=>m.hp>0&&domainEngaged(m)&&dist(m,p)<=240);
   for(const m of targets)m.freeze=Math.max(m.freeze||0,m.boss?1.2:3.5);
@@ -11049,21 +11232,24 @@ function castUltimate(){
     const live=foes.filter(m=>m.hp>0&&domainEngaged(m)&&dist(m,p)<=260);
     const tgt=live[i%Math.max(1,live.length)];
     const tx=tgt?tgt.x:p.x+Math.cos(i*TA/10)*85,ty=tgt?tgt.y:p.y+Math.sin(i*TA/10)*85;
+    fx.push({type:'frostDrop',x:tx,y:ty,t:.34,max:.34});
     ring(tx,ty,'#b8f6ff',32,.34,'ice');puff(tx,ty-8,'#e2ffff',8);
     if(tgt)hurt(tgt,6,'ult');
    },i*75);
   }
  }else if(hero===2){
-  // Phantom Thousand-Star Slash: 14 violet prism blades + decoy
-  decoy={x:p.x,y:p.y,t:3.4,fireCd:.2,pose:{...poseNow()}};
+  // Phantom Thousand-Star Slash: 16 homing violet starlight arrows + active star decoy
+  decoy={x:p.x,y:p.y,t:3.8,fireCd:.25,pose:{...poseNow()}};
   ring(p.x,p.y,'#e6a8ff',90,.48,'after');
-  for(let i=0;i<14;i++){
+  for(let i=0;i<16;i++){
    const tgt=foes.filter(m=>m.hp>0&&domainEngaged(m)).sort((a,b)=>dist(a,p)-dist(b,p))[i%Math.max(1,foes.length)];
-   const a=tgt?Math.atan2(tgt.y-p.y,tgt.x-p.x)+(rr()-.5)*.22:i*TA/14;
-   shots.push({x:p.x,y:p.y,ox:p.x,oy:p.y,born:t,hx:0,hy:-10,vx:Math.cos(a)*360,vy:Math.sin(a)*360,t:1.0,k:0,id:2,power:5,returnable:false,bounces:2,extraPierce:2,col:'#f0b8ff',volley:p.shotTick,seen:new Set(),intent:''});
+   const a=tgt?Math.atan2(tgt.y-p.y,tgt.x-p.x)+(rr()-.5)*.42:i*TA/16;
+   shots.push({x:p.x,y:p.y,ox:p.x,oy:p.y,born:t,hx:0,hy:-10,vx:Math.cos(a)*355,vy:Math.sin(a)*355,t:1.05,k:0,id:2,power:4.5,returnable:false,homing:7.2,bounces:2,extraPierce:2,col:'#f0b8ff',volley:p.shotTick,seen:new Set(),intent:''});
   }
  }else{
-  // Crimson Apocalypse: 5 golden fiery seals + burning pyres
+  // Crimson Apocalypse: 6s supercharged golden fire ring + 5 golden fiery seals + burning pyres
+  p.fireAuraT=Math.max(p.fireAuraT||0,6.0);p.fireAuraTick=0;p.fireAuraWard=0;
+  ring(p.x,p.y,'#ffad5c',56,.52,'folio');
   const targets=foes.filter(m=>m.hp>0&&domainEngaged(m)&&dist(m,p)<=220);
   for(let i=0;i<5;i++){
    const tgt=targets[i%Math.max(1,targets.length)];

@@ -347,9 +347,10 @@ body[data-mode=won] #nextRun{background:#af6047;color:#fff1df;border-color:#f3c0
 }
 @media(max-width:570px) and (orientation:portrait){#bossPickGrid{grid-template-columns:1fr}#bossPickGrid #fightCorn{min-height:56px}}
 @media(max-height:540px) and (orientation:landscape){#bossPickGrid button{min-height:44px}#bossPickGrid button strong{font-size:12px}}
- .dialogTop{display:flex;justify-content:space-between;align-items:center;min-height:31px;gap:4px;margin:-4px 0 3px}
-.dialogTop .dialogTools{display:flex;gap:5px;flex:none;align-items:center;margin-left:auto}
-.dialogTop #meritButton,.dialogTop #controlsButton{position:static;top:auto;left:auto;right:auto;min-height:32px;padding:3px 7px;font-size:11px}
+ .dialogTop{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;min-height:31px;gap:4px;row-gap:5px;margin:-4px 0 3px}
+.dialogTop .dialogTools{display:flex;gap:4px;flex:1 1 auto;min-width:0;max-width:100%;flex-wrap:wrap;align-items:center;justify-content:flex-end;margin-left:auto}
+.dialogTop #meritButton,.dialogTop #controlsButton,.dialogTop #rankButton,.dialogTop #careerButton{position:static;top:auto;left:auto;right:auto;min-height:32px;padding:3px 7px;font-size:11px;white-space:nowrap}
+.dialogTop #hubReturn{min-height:32px}
 #meritButton{color:#e9d799;border-color:#887849;background:#233c45}
 @media(pointer:coarse){.dialogTop #meritButton,.dialogTop #controlsButton{min-height:40px}}
 #meritSheet{z-index:11}
@@ -956,6 +957,9 @@ body[data-mode="menu"] #spec strong{color:var(--hero-accent,#9ef8ff)}
 .rankVal em{display:block;font:700 10px/1.2 system-ui;font-style:normal;color:#98e8d4}
 .rankVal em.hot{color:#ff8ea6}
 @media(max-width:560px){
+ .dialogTop{align-items:flex-start}
+ .dialogTop .dialogTools{flex:1 1 100%;width:100%;margin-left:0;justify-content:flex-start;gap:4px}
+ .dialogTop .dialogTools > *{min-height:32px!important;padding:2px 6px!important;font-size:10.5px!important}
  .rankTabs{grid-template-columns:repeat(2,minmax(0,1fr))}
  .rankRow{grid-template-columns:24px 22px minmax(0,1fr) auto;gap:5px;padding:5px 6px}
  .rankAv{width:22px;height:22px}

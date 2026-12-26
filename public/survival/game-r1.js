@@ -7270,8 +7270,9 @@ function failedPressureRetry(){
 function enterPressure(at,retry=false){
  // Restore exactly the position at the start of this lap, never the dead run's loot and score.
  const from=pressure,qualified=at===pressureCheckpoint&&(retry?mode==='lost'&&at.lap===from:mode==='won'&&at.lap===from+1);
+ if(areaScene){areaScene=null;flows.clear();flow=null;navT=0;}domainClear();
  worksMemory.clear();pressure=at.lap;meritEnterLap(at,from,qualified);configureDeck(pressure);resetEastGear();beginLedger();
- runMods=at.mods?{...at.mods}:{};hpPenalty=at.hpPenalty||0;bloodCurses=at.bloodCurses||0;trialMarks=at.trialMarks||0;bleedClock=0;bridgeCampT=domainCampT=vaultBridgeCampT=bridgeBlastCd=domainFlankCd=0;bridgeAmbushes=[];shuttleFlight=null;shuttleFatigue=0;breakCovers=[];bossDropCrates=[];blackTideZone=null;
+ runMods=at.mods?{...at.mods}:{};hpPenalty=at.hpPenalty||0;bloodCurses=at.bloodCurses||0;trialMarks=at.trialMarks||0;bleedClock=0;bridgeCampT=domainCampT=vaultBridgeCampT=bridgeBlastCd=domainFlankCd=0;bridgeAmbushes=[];shuttleFlight=null;shuttleFatigue=0;shuttlePads=[];breakCovers=[];bossDropCrates=[];blackTideZone=null;pyreZones=[];eliteHazards=[];weatherStrikes=[];crates=[];casings=[];decals=[];shrine=null;waveEvent=null;waveEventSpawned=false;doubleScoreT=0;sonarMarkT=0;steamBoostT=0;bossSlowT=0;bossFlash=0;careerRecorded=false;if(!retry)crystalsAwarded=false;if($('bossMoveTag'))$('bossMoveTag').hidden=true;
  synergiesActive=new Set();checkSynergies();bossRush=null;
  p=mplayer();p.hp=Math.min(playerMaxHp(),at.hp);p.x=474;p.y=318;score=at.score;kills=at.kills;maxChain=at.maxChain;gateKills=at.gateKills;
  unlock=at.unlock;kit=at.kit;ammo=at.ammo.slice();
@@ -7286,7 +7287,7 @@ function syncMoveAimLayout(){
 }
 
 
-function clearPlay(trialLayout=false){if(areaScene){areaScene=null;flows.clear();flow=null;navT=0;}domainClear();worksMemory.clear();pressureCheckpoint=null;meritReset();beginLedger();resetEastGear();trial=false;kingTrial=false;gearTrial=false;bossRush=null;dailyRun=null;trainingMode=false;runMods={};synergiesActive=new Set();runRerolls=1+forgeLv('rerollUp');dmgTrack=freshDmgTrack();dmgLog=[];crystalsAwarded=false;waveEvent=null;waveEventSpawned=false;doubleScoreT=0;pyreZones=[];casings=[];crates=[];wallScars=[];shrine=null;hpPenalty=0;bloodCurses=0;trialMarks=0;bleedClock=0;bridgeCampT=domainCampT=vaultBridgeCampT=bridgeBlastCd=domainFlankCd=0;bridgeAmbushes=[];shuttleFlight=null;shuttleFatigue=0;shuttlePads=[];breakCovers=[];bossDropCrates=[];blackTideZone=null;careerRecorded=false;gearKills=[0,0,0,0,0,0,0];hitArc={ang:0,t:0,max:.55};ultCharge=0;bossSlowT=0;bossFlash=0;ultBanner={t:0,max:1.6,title:'',sub:'',col:'#ffe48c'};recentKills=[];multiKillCd=0;runStats=freshRunStats();canisters=[];popNums=[];decals=[];eliteHazards=[];weatherStrikes=[];facilities=[];waveWeather='calm';sonarMarkT=0;steamBoostT=0;curZoneId='';zoneBanner={t:0,max:2.6,title:'',sub:'',col:'#93e2db'};if($('trainBar'))$('trainBar').hidden=true;if($('dmgReport'))$('dmgReport').hidden=true;if($('crystalReward'))$('crystalReward').hidden=true;if($('bossMoveTag'))$('bossMoveTag').hidden=true;if($('hudMods'))$('hudMods').hidden=true;lastHudModsSig='';shakeT=shakeMag=hitstopT=hurtFlash=0;prevOverdriveTier=0;vialPools=[];inkBeds=[];trialIndex=0;seenMutants.clear();if(pressure)configureDeck(0);pressure=0;setPatrolArchitecture(!trialLayout);vials=[];foes=[];gateArrivals=[];spineBeds=[];shots=[];particles=[];fx=[];drops=[];decoy=null;mark=null;p=mplayer();chargeStock=2+forgeLv('chargeUp');inv=1.1;t=0;w=1;sp=0;kills=0;chain=0;chainTime=0;maxChain=0;score=0;unlock=kit=0;ammo=[Infinity,0,0,0,Infinity,Infinity,5];gstate=gtime=gateKills=0;waitEnd=pending=0;rnd=7407;na=0;flow=null;aim={x:1,y:0};cleanInput();navT=0;camera.x=bound(p.x-viewW/2,0,Math.max(0,MW-viewW));camera.y=bound(p.y-viewH/2,0,Math.max(0,worldHeight()-viewH))}
+function clearPlay(trialLayout=false){if(areaScene){areaScene=null;flows.clear();flow=null;navT=0;}domainClear();worksMemory.clear();pressureCheckpoint=null;meritReset();beginLedger();resetEastGear();trial=false;kingTrial=false;gearTrial=false;bossRush=null;dailyRun=null;trainingMode=false;runMods={};synergiesActive=new Set();runRerolls=1+forgeLv('rerollUp');dmgTrack=freshDmgTrack();dmgLog=[];crystalsAwarded=false;waveEvent=null;waveEventSpawned=false;doubleScoreT=0;pyreZones=[];casings=[];crates=[];wallScars=[];shrine=null;hpPenalty=0;bloodCurses=0;trialMarks=0;bleedClock=0;bridgeCampT=domainCampT=vaultBridgeCampT=bridgeBlastCd=domainFlankCd=0;bridgeAmbushes=[];shuttleFlight=null;shuttleFatigue=0;shuttlePads=[];breakCovers=[];bossDropCrates=[];blackTideZone=null;careerRecorded=false;careerLapBase={kills:0,breaks:0,dodges:0,bosses:{},recorded:false,histAdded:false};gearKills=[0,0,0,0,0,0,0];hitArc={ang:0,t:0,max:.55};ultCharge=0;bossSlowT=0;bossFlash=0;ultBanner={t:0,max:1.6,title:'',sub:'',col:'#ffe48c'};recentKills=[];multiKillCd=0;runStats=freshRunStats();canisters=[];popNums=[];decals=[];eliteHazards=[];weatherStrikes=[];facilities=[];waveWeather='calm';sonarMarkT=0;steamBoostT=0;curZoneId='';zoneBanner={t:0,max:2.6,title:'',sub:'',col:'#93e2db'};if($('trainBar'))$('trainBar').hidden=true;if($('dmgReport'))$('dmgReport').hidden=true;if($('crystalReward'))$('crystalReward').hidden=true;if($('bossMoveTag'))$('bossMoveTag').hidden=true;if($('hudMods'))$('hudMods').hidden=true;lastHudModsSig='';shakeT=shakeMag=hitstopT=hurtFlash=0;prevOverdriveTier=0;vialPools=[];inkBeds=[];trialIndex=0;seenMutants.clear();if(pressure)configureDeck(0);pressure=0;setPatrolArchitecture(!trialLayout);vials=[];foes=[];gateArrivals=[];spineBeds=[];shots=[];particles=[];fx=[];drops=[];decoy=null;mark=null;p=mplayer();chargeStock=2+forgeLv('chargeUp');inv=1.1;t=0;w=1;sp=0;kills=0;chain=0;chainTime=0;maxChain=0;score=0;unlock=kit=0;ammo=[Infinity,0,0,0,Infinity,Infinity,5];gstate=gtime=gateKills=0;waitEnd=pending=0;rnd=7407;na=0;flow=null;aim={x:1,y:0};cleanInput();navT=0;camera.x=bound(p.x-viewW/2,0,Math.max(0,MW-viewW));camera.y=bound(p.y-viewH/2,0,Math.max(0,worldHeight()-viewH))}
 function menu(){$('controlSheet').hidden=true;$('armory').hidden=true;$('modSheet').hidden=true;$('shareSheet').hidden=true;$('forgeSheet').hidden=true;$('codexSheet').hidden=true;$('careerSheet').hidden=true;$('rankSheet').hidden=true;$('heatSheet').hidden=true;$('shrineSheet').hidden=true;applyDifficulty();$('nextRun').hidden=true;$('shareBtn').hidden=true;$('activeModsBar').hidden=true;clearPlay();mode='menu';document.body.dataset.mode=mode;$('ttl').textContent='霜鲸港 · 失压泵站';$('label').textContent='07　／　出勤编队';$('sub').textContent='选一位队员，再选难度。';$('guidePermit').hidden=!domainUnlocked;$('go').textContent='进入泵站 →';$('over').hidden=false;$('back').hidden=true;$('roster').hidden=false;$('spec').hidden=false;pick(hero);refreshRushRecord();refreshMetaUi();refreshHeatUi();note('霜鲸港 · 失压泵站',0);$('note').hidden=true}
 function pick(i){hero=i;Sound.cue('pick');[...$('roster').children].forEach((e,j)=>e.setAttribute('aria-pressed',j===i));if($('over')){$('over').dataset.hero=String(i);$('over').style.setProperty('--hero-accent',projColor[i]);}$('spec').innerHTML='<strong>'+traits[i]+'</strong><span>'+heroes[i][1]+'</span>'+heroes[i][2];refreshRecord();rosterTime=-1;portraits()}
 function begin(){clearPlay();mode='play';document.body.dataset.mode=mode;$('over').hidden=true;$('nextRun').hidden=true;size();meritStart();beginWave();domainSpawnAll();}
@@ -8404,7 +8405,7 @@ function end(win){
 }
 function patrolResult(win,opened){
  Sound.cue(win?'won':'lost');
- if(dailyRun&&win){markDailyWin(score);unlockExtraMerit('dailyClear')}
+ if(dailyRun){recordDailyAttempt(score,win);if(win)unlockExtraMerit('dailyClear')}
  if(win&&!trial&&heatLevel()>0){saveHeatBest(heatLevel());if(heatLevel()>=6)unlockExtraMerit('heatConqueror')}
  recordCareerRun(win,false);
  mode=win?'won':'lost';document.body.dataset.mode=mode;cleanInput();syncMerits();renderActiveModsBar();renderDmgReport();awardCrystals(win);
@@ -9344,6 +9345,8 @@ const bindings=new Set(['KeyA','KeyD','KeyS','KeyW','ArrowLeft','ArrowDown','Arr
 window.addEventListener('keydown',e=>{if(!bindings.has(e.code))return;
  if(!$('shrineSheet').hidden){if(e.code==='Escape'){e.preventDefault();closeShrine()}return}
  if(!$('heatSheet').hidden){if(e.code==='Escape'){e.preventDefault();closeHeat()}return}
+ if(!$('rankSheet').hidden){if(e.code==='Escape'){e.preventDefault();closeRank()}return}
+ if(!$('careerSheet').hidden){if(e.code==='Escape'){e.preventDefault();closeCareer()}return}
  if(!$('codexSheet').hidden){if(e.code==='Escape'){e.preventDefault();closeCodex()}return}
  if(!$('forgeSheet').hidden){if(e.code==='Escape'){e.preventDefault();closeForge()}return}
  if(!$('shareSheet').hidden){if(e.code==='Escape'){e.preventDefault();closeShareSheet()}return}
@@ -9389,7 +9392,7 @@ function stick(id,isAim){let el=$(id);function move(e){if(el.dataset.pointer!==S
  align()
 })();
 
-function init(){heroes.forEach((h,i)=>{let el=document.createElement('button'),c=canvas(124,120),text=document.createElement('span');let ic=c.getContext('2d');ic.imageSmoothingEnabled=false;bodyStamp(ic,i,{r:4,c:0,mir:false,dx:0,dy:0,rot:0},62,115,2.15);text.textContent=h[0];c.width=188;c.height=162;el.style.setProperty('--accent',projColor[i]);el.append(c,text);el.onclick=()=>pick(i);$('roster').append(el)});for(let [i,fn] of [['go',()=>mode==='pause'?pause():begin()],['back',menu],['pause',pause],['swap',swap],['sw',swap],['special',skill],['sk',skill],['gate',gate],['ga',gate]])$(i).onclick=fn;installUi();newFoeGuide();stick('move',false);stick('aim',true);$('archive').ontoggle=()=>{if($('archive').open&&!$('sheets').children.length)for(let s of diagrams){let im=new Image;im.alt='港区原始概念图鉴';im.src=s;$('sheets').append(im)}};prime();size();menu();new ResizeObserver(size).observe($('box'));{let last=performance.now(),nextRender=0,priorMode=null;function frame(now){let dt=bound((now-last)/1000,0,.08);last=now;clock+=dt;if(bossSlowT>0){bossSlowT=Math.max(0,bossSlowT-dt);dt*=worksQuiet.matches?1:.24}if(dt>.00001){const parts=Math.max(1,Math.ceil(dt*60-.01));for(let i=0;i<parts;i++)step(dt/parts)}
+function init(){heroes.forEach((h,i)=>{let el=document.createElement('button'),c=canvas(124,120),text=document.createElement('span');let ic=c.getContext('2d');ic.imageSmoothingEnabled=false;bodyStamp(ic,i,{r:4,c:0,mir:false,dx:0,dy:0,rot:0},62,115,2.15);text.textContent=h[0];c.width=188;c.height=162;el.style.setProperty('--accent',projColor[i]);el.append(c,text);el.onclick=()=>pick(i);$('roster').append(el)});for(let [i,fn] of [['go',()=>mode==='pause'?pause():begin()],['back',menu],['pause',pause],['swap',swap],['sw',swap],['special',skill],['sk',skill],['gate',gate],['ga',gate]])$(i).onclick=fn;installUi();newFoeGuide();stick('move',false);stick('aim',true);$('archive').ontoggle=()=>{if($('archive').open&&!$('sheets').children.length)for(let s of diagrams){let im=new Image;im.alt='港区原始概念图鉴';im.src=s;$('sheets').append(im)}};prime();size();menu();if(location.hash==='#rank')openRank('score');new ResizeObserver(size).observe($('box'));{let last=performance.now(),nextRender=0,priorMode=null;function frame(now){let dt=bound((now-last)/1000,0,.08);last=now;clock+=dt;if(bossSlowT>0){bossSlowT=Math.max(0,bossSlowT-dt);dt*=worksQuiet.matches?1:.24}if(dt>.00001){const parts=Math.max(1,Math.ceil(dt*60-.01));for(let i=0;i<parts;i++)step(dt/parts)}
  if(!document.hidden&&(mode==='play'||mode==='domainTour'||now>=nextRender||mode!==priorMode)){
   draw();priorMode=mode;nextRender=now+(mode==='menu'?49:150)
  }
@@ -9961,7 +9964,7 @@ function buildBossSplashUrl(kind){
 let bossRush=null;
 const RUSH_STAGES=[
  {kind:'crab',name:'裂壳蟹王',area:null},
- {kind:'reef',name:'暗礁双煞（回声电鳗 + 裂潮骨鳗）',area:null},
+ {kind:'reef',name:'暗礁双煞（回声电鳐 + 裂潮骨鳗）',area:null},
  {kind:'root',name:'浅水沉殿 · 藤根主母',area:'root'},
  {kind:'corn',name:'紫伞货场 · 糯玉米',area:'corn'}
 ];
@@ -9977,7 +9980,7 @@ function launchRushStage(idx){
  if(!bossRush)return;
  bossRush.stage=idx;bossRush.waitNext=0;
  const st=RUSH_STAGES[idx];
- foes=[];shots=[];vials=[];vialPools=[];inkBeds=[];spineBeds=[];gateArrivals=[];drops=[];fx=[];popNums=[];canisters=[];decals=[];eliteHazards=[];weatherStrikes=[];decoy=mark=null;
+ foes=[];shots=[];vials=[];vialPools=[];inkBeds=[];spineBeds=[];gateArrivals=[];drops=[];fx=[];popNums=[];canisters=[];decals=[];eliteHazards=[];weatherStrikes=[];pyreZones=[];bossDropCrates=[];breakCovers=[];shuttleFlight=null;shuttleFatigue=0;shuttlePads=[];blackTideZone=null;crates=[];shrine=null;waveEvent=null;waveEventSpawned=false;doubleScoreT=0;sonarMarkT=0;steamBoostT=0;bossSlowT=0;bossFlash=0;if($('bossMoveTag'))$('bossMoveTag').hidden=true;decoy=mark=null;
  areaRun=null;domainStates={};
  if(st.area){
   areaScene=AREA_D[st.area];flows.clear();flow=null;navT=0;facilities=[];
@@ -10761,19 +10764,20 @@ const DAILY_RULES=[
  {rule:'shield',short:'铁壁护盾',name:'铁壁电容护盾日',mod:'shieldCap',desc:'每潮开局自带 +35 额外护盾，起手赠送「护盾电容器」！'}
 ];
 function getTodayDailyInfo(){
- const d=new Date(),y=d.getFullYear(),m=d.getMonth()+1,day=d.getDate();
+ const d=new Date(Date.now()+8*3600000),y=d.getUTCFullYear(),m=d.getUTCMonth()+1,day=d.getUTCDate();
  const key=y+'-'+String(m).padStart(2,'0')+'-'+String(day).padStart(2,'0');
  const seed=y*10000+m*100+day;
  const ruleObj=DAILY_RULES[seed%DAILY_RULES.length];
  return {key,seed,ruleObj};
 }
-function markDailyWin(sc){
+function recordDailyAttempt(sc,win){
  const info=getTodayDailyInfo();
  const prev=dailyArchive[info.key]||{best:0,won:false};
- dailyArchive[info.key]={won:true,best:Math.max(prev.best||0,sc)};
+ dailyArchive[info.key]={won:!!(prev.won||win),best:Math.max(prev.best||0,sc||0)};
  try{localStorage.setItem(DAILY_KEY,JSON.stringify(dailyArchive))}catch{}
  refreshMetaUi();
 }
+function markDailyWin(sc){recordDailyAttempt(sc,true)}
 function startDailyRun(){
  const info=getTodayDailyInfo();
  chooseDifficulty('hard');
@@ -11331,8 +11335,8 @@ const HEAT_DEFS=[
 ];
 let heatPacts=readJsonKey(HEAT_KEY,{});
 let heatBest=Number(localStorage.getItem(HEAT_BEST_KEY)||0)||0;
-function heatOn(id){return !trial&&!trainingMode&&!dailyRun&&!!heatPacts[id]}
-function heatLevel(){return trial||trainingMode||dailyRun?0:HEAT_DEFS.filter(h=>heatPacts[h.id]).length*2}
+function heatOn(id){return !trial&&!trainingMode&&!dailyRun&&!bossRush&&!!heatPacts[id]}
+function heatLevel(){return trial||trainingMode||dailyRun||bossRush?0:HEAT_DEFS.filter(h=>heatPacts[h.id]).length*2}
 function heatMult(){return 1+heatLevel()*.125}
 function saveHeatBest(lv){if(lv>heatBest){heatBest=lv;try{localStorage.setItem(HEAT_BEST_KEY,String(lv))}catch{}}}
 function refreshHeatUi(){
@@ -12102,7 +12106,7 @@ function drawWeatherAtmosphere(){
 
 /* ================= frostwhale-v18: Harbor Career Archive & Hall of Fame ================= */
 const CAREER_KEY='undertow-career-v1';
-let careerRecorded=false;
+let careerRecorded=false,careerLapBase={kills:0,breaks:0,dodges:0,bosses:{},recorded:false,histAdded:false};
 function freshCareer(){
  return {
   runs:0,wins:0,totalKills:0,totalBreaks:0,totalDodges:0,
@@ -12129,29 +12133,41 @@ function recordCareerRun(win,isRush=false){
  if(careerRecorded||trainingMode||trial)return;
  careerRecorded=true;
  const c=careerData,hl=heatLevel(),hs=c.heroes[hero]||(c.heroes[hero]={runs:0,wins:0,best:0,bestHeat:0});
- c.runs++;if(win)c.wins++;
- c.totalKills+=(kills||0);
- c.totalBreaks+=(runStats.bossBreaks||0);
- c.totalDodges+=(runStats.perfectDodges||0);
+ const firstInRun=!careerLapBase.recorded;
+ const dk=Math.max(0,(kills||0)-careerLapBase.kills);
+ const db=Math.max(0,(runStats.bossBreaks||0)-careerLapBase.breaks);
+ const dd=Math.max(0,(runStats.perfectDodges||0)-careerLapBase.dodges);
+ careerLapBase.kills=Math.max(careerLapBase.kills,kills||0);
+ careerLapBase.breaks=Math.max(careerLapBase.breaks,runStats.bossBreaks||0);
+ careerLapBase.dodges=Math.max(careerLapBase.dodges,runStats.perfectDodges||0);
+ if(firstInRun){c.runs++;hs.runs++;if(win){c.wins++;hs.wins++}}
+ c.totalKills+=dk;
+ c.totalBreaks+=db;
+ c.totalDodges+=dd;
  c.bestScore=Math.max(c.bestScore,score||0);
  if(win){
   c.bestHeat=Math.max(c.bestHeat,hl);
   c.bestPressure=Math.max(c.bestPressure,pressure||0);
  }
- hs.runs++;if(win)hs.wins++;
  hs.best=Math.max(hs.best,score||0);
  if(win)hs.bestHeat=Math.max(hs.bestHeat,hl);
- if(runStats.bossesSlain)for(const bk of runStats.bossesSlain){if(c.bosses[bk]!=null)c.bosses[bk]++}
- const tag=isRush?'⚔ 首领巡检':dailyRun?'📅 每日险潮':(hl>0?('☠ 热度 '+hl):pressure>0?('高压 '+pressure):(difficulty==='hard'?'险潮':'标准'));
+ if(runStats.bossesSlain)for(const bk of runStats.bossesSlain){
+  if(c.bosses[bk]!=null&&!careerLapBase.bosses[bk]){c.bosses[bk]++;careerLapBase.bosses[bk]=1}
+ }
+ const tag=isRush?'⚔ 首领巡检':dailyRun?'📅 每日险潮':(hl>0?('☠ 热度 '+hl+(pressure>0?'·压'+pressure:'')):pressure>0?('高压 '+pressure):(difficulty==='hard'?'险潮':'标准'));
  const d=new Date(),ds=String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
- c.history.unshift({at:ds,hero,win:!!win,tag,score:score||0,kills:kills||0,build:computeBuildTitle(),curses:bloodCurses||0});
- if(c.history.length>8)c.history.length=8;
+ const entry={at:ds,hero,win:!!win,tag,score:score||0,kills:kills||0,build:computeBuildTitle(),curses:bloodCurses||0};
+ if(careerLapBase.histAdded&&c.history.length)c.history[0]=entry;
+ else{c.history.unshift(entry);careerLapBase.histAdded=true;if(c.history.length>8)c.history.length=8}
+ careerLapBase.recorded=true;
  saveCareer();
  submitSurvivalScore({
   score:score||0,hard:difficulty==='hard',win:!!win,isRush:!!isRush,isDaily:!!dailyRun,
-  heat:hl,pressure:pressure||0,hero,kills:kills||0,
+  heat:hl,pressure:pressure||0,hero,kills:dk,
   rushMs:isRush&&win&&bossRush?Math.round(bossRush.elapsed*1000):0,
   dailyKey:dailyRun?Number(String(dailyRun.key||'').replace(/-/g,''))||0:0,
+  wins:c.wins||0,runs:c.runs||0,totalKills:c.totalKills||0,
+  syncOnly:!firstInRun,
   build:computeBuildTitle()
  });
 }
@@ -12239,13 +12255,27 @@ async function syncLocalRecordToCloud(){
  const bestLocal=Math.max(c.bestScore||0,Number(localStorage.getItem(RECORD_KEYS.hard)||0)||0,Number(localStorage.getItem(RECORD_KEYS.normal)||0)||0);
  const rushMs=rushBestSec>0?Math.round(rushBestSec*1000):0;
  const hlBest=Math.max(c.bestHeat||0,heatBest||0);
- if(!bestLocal&&!rushMs&&!hlBest){note('本地暂无可上传的战绩纪录，先完成一局吧！',2.2);return}
- const r=await submitSurvivalScore({
-  score:bestLocal,hard:true,win:hlBest>0||c.wins>0||rushMs>0,isRush:rushMs>0,isDaily:false,
-  heat:hlBest,pressure:c.bestPressure||0,hero,kills:0,rushMs,
-  wins:c.wins||0,runs:c.runs||0,totalKills:c.totalKills||0,
-  build:c.history?.[0]?.build||'霜鲸巡检员',syncOnly:true
- },false);
+ const dInfo=getTodayDailyInfo(),dRec=dailyArchive[dInfo.key];
+ const hasDaily=!!(dRec&&dRec.best>0);
+ if(!bestLocal&&!rushMs&&!hlBest&&!hasDaily){note('本地暂无可上传的战绩纪录，先完成一局吧！',2.2);return}
+ let r=null;
+ if(bestLocal||rushMs||hlBest){
+  r=await submitSurvivalScore({
+   score:bestLocal,hard:true,win:hlBest>0||c.wins>0||rushMs>0||c.bestPressure>0,isRush:rushMs>0,isDaily:false,
+   heat:hlBest,pressure:c.bestPressure||0,hero,kills:0,rushMs,
+   wins:c.wins||0,runs:c.runs||0,totalKills:c.totalKills||0,
+   build:c.history?.[0]?.build||'霜鲸巡检员',syncOnly:true
+  },hasDaily);
+ }
+ if(hasDaily){
+  const rd=await submitSurvivalScore({
+   score:dRec.best,hard:true,win:!!dRec.won,isRush:false,isDaily:true,
+   dailyKey:dInfo.seed,heat:0,pressure:0,hero,kills:0,
+   wins:c.wins||0,runs:c.runs||0,totalKills:c.totalKills||0,
+   build:c.history?.[0]?.build||'霜鲸巡检员',syncOnly:true
+  },false);
+  if(!r||!r.ok)r=rd;
+ }
  if(r&&r.ok)loadRankBoard(rankCurrentBy);
  else note('同步失败：'+(r?.error||'请稍后再试'),2.4);
 }
@@ -12254,7 +12284,7 @@ function openRank(by='score'){
  $('over').hidden=true;$('rankSheet').hidden=false;
  loadRankBoard(by);
 }
-function closeRank(){$('rankSheet').hidden=true;$('over').hidden=false}
+function closeRank(){$('rankSheet').hidden=true;$('over').hidden=false;if(location.hash==='#rank')try{history.replaceState(null,'',location.pathname+location.search)}catch{}}
 function fmtRankName(r){return r.discordName||r.discordGlobalName||r.discordUsername||r.nickname||r.username||'匿名队员'}
 async function loadRankBoard(by='score'){
  rankCurrentBy=by;

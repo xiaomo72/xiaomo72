@@ -14,7 +14,7 @@
  let api,readyAccount='',busy=false,picker=false,discordEnabled=false,needsSync=false;
  let generation=0,redirecting=false,canRecover=false,otherProfile='';
  const plainVisit=!location.search && (!location.hash||location.hash==='#games');
- const fromGame=plainVisit && (location.hash==='#games'||[location.origin+'/',location.origin+'/fighter/',location.origin+'/chaota/',location.origin+'/idle/'].includes(document.referrer.split('?')[0]));
+ const fromGame=plainVisit && (location.hash==='#games'||[location.origin+'/',location.origin+'/fighter/',location.origin+'/chaota/',location.origin+'/idle/',location.origin+'/survival/'].includes(document.referrer.split('?')[0]));
 
  const originalQuery=new URLSearchParams(location.search);
  let callback=null;
@@ -69,6 +69,9 @@
   library.inert=busy||!(verified||picker);
   library.setAttribute('aria-busy',String(busy));
   accountOpen.disabled=action.disabled=library.inert;
+  accountOpen.classList.toggle('has-sync',!!(verified&&needsSync));
+  const syncDot=$('hub-sync-dot');
+  if(syncDot)syncDot.hidden=!(verified&&needsSync);
   $('account-close').disabled=busy;
   $('signOut').disabled=sync.disabled=!enabled||!verified;
   entry.hidden=!guest||!discordEnabled;

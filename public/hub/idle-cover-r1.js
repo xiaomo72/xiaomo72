@@ -200,7 +200,7 @@ function draw(now){
   const cyCorn=32+Math.sin(tt*2.2)*5;
   drawSpr("corn_"+animF,346,cyCorn,0.88,false);
 
-  // 7. Draw Majestic Pixel Boss + Aura + Crisp Boss HP Bar + Floating Crit Numbers!
+  // 7. Draw Majestic Pixel Boss + Aura + Impact Bursts + Crisp Boss HP Bar + Floating Crit Numbers!
   ctx.strokeStyle=boss.accent;
   ctx.globalAlpha=0.35+Math.sin(tt*5)*0.15;
   ctx.lineWidth=1.8;
@@ -209,6 +209,17 @@ function draw(now){
   ctx.fillStyle="rgba(3,10,24,0.5)";
   ctx.beginPath();ctx.ellipse(bx,by+34,27,5.5,0,0,Math.PI*2);ctx.fill();
   drawSpr(boss.id+"_"+animF,bx+(bossHit?(Math.sin(tt*60)>0?2:-2):0),by,boss.sc,bossHit);
+  if(bossHit){
+    const pulse=(tt*9)%1;
+    ctx.strokeStyle="rgba(254,240,138,"+(0.75-pulse*0.65)+")";
+    ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.arc(bx-8,by-2,10+pulse*18,0,Math.PI*2);ctx.stroke();
+    for(let k=0;k<6;k++){
+      const a=k*Math.PI/3+tt*4;
+      ctx.fillStyle=k%2?"#fef08a":"#7dd3fc";
+      ctx.fillRect(Math.round(bx-8+Math.cos(a)*(8+pulse*16)),Math.round(by-2+Math.sin(a)*(8+pulse*16)),2,2);
+    }
+  }
 
   // Mini Boss HP bar
   const hpRatio=1-((tt*0.18)%0.72);

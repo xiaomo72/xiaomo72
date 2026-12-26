@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta name="referrer" content="no-referrer"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: https://cdn.discordapp.com; media-src data: blob:; frame-src 'self'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
-<title>鲸渊 · 游戏大厅</title><meta name="whale-hub-registration" content="hub-register-r20261218"><meta name="robots" content="noindex,nofollow"><meta name="whale-hub-release" content="hub-aaa-r20261226b">
+<title>鲸渊 · 游戏大厅</title><meta name="whale-hub-registration" content="hub-register-r20261218"><meta name="robots" content="noindex,nofollow"><meta name="whale-hub-release" content="hub-aaa-r20261226c">
 <style>
 :root{--ink:#eff6f1;--quiet:#9db9c1;--gold:#f0d5a3;--sea:#8fe8da;--line:#a6d4d52e;--base:#080f1a;--panel:#0d1822;--font:system-ui,-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;--serif:"Songti SC","Noto Serif CJK SC","STSong",serif}
 *,*::before,*::after{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--base);font-family:var(--font);line-height:1.45}button,a{font:inherit}button{cursor:pointer}[hidden]{display:none!important}button:focus-visible,a:focus-visible,[tabindex="0"]:focus-visible{outline:2px solid var(--sea);outline-offset:5px}button,summary,a{-webkit-tap-highlight-color:#98ffee20}h1,h2,p{margin:0}a{color:inherit}
@@ -1076,23 +1076,13 @@ h1[tabindex="-1"]:focus,h2[tabindex="-1"]:focus{outline:none}
  #library .shelf .pan.p-survival:hover .survival-cover img{transform:scale(1.045)}
 }
 #library .shelf .pan.p-survival::after{
- display:block!important;z-index:1;
- background:linear-gradient(92deg,#061422f2 0%,#091b2dbb 34%,#091b2d34 55%,transparent 75%),
-            linear-gradient(0deg,#05101db8 0%,transparent 40%)!important;
+ display:block!important;z-index:2;
+ background:linear-gradient(92deg,#061422f2 0%,#091b2db8 32%,#091b2d2e 50%,transparent 68%),
+            linear-gradient(0deg,#05101db0 0%,transparent 36%)!important;
 }
-.surv-fx{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
-.surv-fx::before{
- content:'';position:absolute;right:8%;top:-12%;width:38%;aspect-ratio:1;border-radius:50%;
- background:radial-gradient(circle,#ff4d6a52 0%,#ff3b5c1c 44%,transparent 72%);
- mix-blend-mode:screen;animation:survMoonBreath 4.6s ease-in-out infinite alternate;
+#library .shelf .pan.p-survival .surv-canvas{
+ position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;display:block;
 }
-.surv-fx::after{
- content:'';position:absolute;inset:-40% -20%;opacity:.26;
- background-image:repeating-linear-gradient(106deg,transparent 0 26px,#a8f0ff88 26px 27px,transparent 27px 54px);
- background-size:120px 120px;animation:survRainFall 1.15s linear infinite;
-}
-@keyframes survMoonBreath{from{opacity:.55;transform:scale(.94)}to{opacity:1;transform:scale(1.12)}}
-@keyframes survRainFall{from{transform:translate(16px,-36px)}to{transform:translate(-16px,36px)}}
 
 .survival-quick-actions{
  position:absolute;top:12px;right:14px;z-index:9;
@@ -1997,7 +1987,7 @@ h1[tabindex="-1"]:focus,h2[tabindex="-1"]:focus{outline:none}
   <picture aria-hidden="true" class="survival-cover">
    <img src="/hub/hub-survival-bg-r2.jpg" loading="lazy" decoding="async" alt="">
   </picture>
-  <i class="surv-fx" aria-hidden="true"></i>
+  <canvas class="surv-canvas" aria-hidden="true"></canvas>
   <span class="survival-copy"><small>黑潮热度 · 每日险潮 · 全服冲榜</small><strong class="survival-mark"><picture><source media="(max-width:600px) and (orientation:portrait)" srcset="/hub/undertow-wordmark-compact-r1.svg"><img src="/hub/undertow-wordmark-wide-r1.svg" width="4240" height="1070" alt="逆潮警报"></picture></strong><b>进入游戏<svg aria-hidden="true"><use href="#arrow"/></svg></b></span>
  </a>
  <div class="survival-quick-actions">
@@ -2028,4 +2018,4 @@ h1[tabindex="-1"]:focus,h2[tabindex="-1"]:focus{outline:none}
 <p id="account-status" role="status"></p>
 <div class="dlg-actions"><button type="button" id="sync-account" class="out">核对云档</button><button type="button" id="signOut" class="out">退出 / 切换 Discord</button></div></div></dialog>
 <iframe hidden title="原账号服务" id="legacy-auth" data-session-src="/hub/session-bridge.html" data-sync-src="/hub/account-bridge.html?v=profile-r1222a"></iframe>
-<script src="/hub/dc-profile.js?v=hub-session-r1221a" defer></script><script src="/hub/portal.js?v=hub-r20261226" defer></script><script src="/hub/five-crisp-scene-r1.js" defer></script><script src="/hub/idle-cover-r1.js?v=r20261226" defer></script><script src="/hub/hub-ui-r2.js?v=r20261226" defer></script></body></html>
+<script src="/hub/dc-profile.js?v=hub-session-r1221a" defer></script><script src="/hub/portal.js?v=hub-r20261226" defer></script><script src="/hub/five-crisp-scene-r1.js" defer></script><script src="/hub/idle-cover-r1.js?v=r20261226" defer></script><script src="/hub/hub-ui-r2.js?v=r20261226" defer></script><script src="/hub/survival-cover-r2.js?v=r20261226c" defer></script></body></html>

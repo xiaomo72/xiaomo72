@@ -3184,6 +3184,8 @@ function loadState() {
       bounties: Array.isArray(parsed.bounties) && parsed.bounties.length === 3 ? parsed.bounties : [],
       stats: { ...def.stats, ...(parsed.stats || {}) },
     };
+    if (state.buyMult === 25) state.buyMult = 'NEXT';
+    if (![1, 10, 'NEXT', 'MAX'].includes(state.buyMult)) state.buyMult = 1;
     state.endless=swellClean(parsed.endless);
     state.bossSequel=sequelClean(parsed.bossSequel);
     document.body.classList.toggle('moonsea', !!state.moonsea);
@@ -3397,7 +3399,7 @@ function getHeroUpgradeCost(h, count) {
     }
     return { count: Math.max(1, n), cost: n > 0 ? total : h.baseCost * Math.pow(r, cur) };
   }
-  const n = cur === 0 ? 1 : count;
+  const n = cur === 0 ? 1 : (count === 'NEXT' ? (Math.floor(cur / 25) + 1) * 25 - cur : count);
   let total = 0;
   for (let i = 0; i < n; i++) total += h.baseCost * Math.pow(r, cur + i);
   return { count: n, cost: total };
@@ -4977,12 +4979,13 @@ function renderSquadPanel(body) {
     return;
   }
 
-  const mults = [1, 10, 25, 'MAX'];
+  const mults = [1, 10, 'NEXT', 'MAX'];
+  const multLabel = m => m === 'MAX' ? 'MAX' : (m === 'NEXT' ? '突破' : '×' + m);
   body.innerHTML = subHtml + `
     <div class="section-head">
       <div class="section-title">⚔️ 鲸渊八人小队 <span style="font-size:10px;color:var(--muted);font-weight:500">每 25 级 ×2.2 突破</span></div>
       <div class="mult-tabs">
-        ${mults.map(m => `<button class="mult-btn ${state.buyMult === m ? 'on' : ''}" data-mult="${m}">${m === 'MAX' ? 'MAX' : '×' + m}</button>`).join('')}
+        ${mults.map(m => `<button class="mult-btn ${state.buyMult === m ? 'on' : ''}" data-mult="${m}"${m === 'NEXT' ? ' title="一键升至下个 25 级突破点"' : ''}>${multLabel(m)}</button>`).join('')}
       </div>
     </div>
     <div id="heroList" style="display:flex;flex-direction:column;gap:6px">
@@ -4991,6 +4994,7 @@ function renderSquadPanel(body) {
         const nextMile = (Math.floor(lv / 25) + 1) * 25;
         const { count, cost } = getHeroUpgradeCost(h, state.buyMult);
         const dps = getHeroDps(h, lv);
+        const btnText = lv === 0 ? '招募入队' : (state.buyMult === 'NEXT' ? `突破 +${count}` : `升级 +${count}`);
         return `
           <div class="hero-card ${lv === 0 ? 'locked' : ''}" data-hero="${h.id}">
             <div class="hero-ava"><canvas width="38" height="38" data-hero-ava="${h.id}"></canvas></div>
@@ -5004,7 +5008,7 @@ function renderSquadPanel(body) {
               <div class="hero-dps">${lv === 0 ? `招募基础 DPS ${fmt(h.baseDps * getGlobalDpsMult())}` : `当前 DPS ${fmt(dps)}`}</div>
             </div>
             <button class="buy-btn ${lv === 0 ? 'gold' : ''}" data-buy-hero="${h.id}" ${state.gold < cost ? 'disabled' : ''}>
-              <span>${lv === 0 ? '招募入队' : `升级 +${count}`}</span>
+              <span>${btnText}</span>
               <span class="cost">¥${fmt(cost)}</span>
             </button>
           </div>
@@ -5037,7 +5041,9 @@ function renderSquadPanel(body) {
     const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(sp, 0, 0);
   });
   body.querySelectorAll('[data-mult]').forEach(b => b.addEventListener('click', () => {
-    state.buyMult = b.dataset.mult === 'MAX' ? 'MAX' : Number(b.dataset.mult);
+    const m = b.dataset.mult;
+    state.buyMult = (m === 'MAX' || m === 'NEXT') ? m : Number(m);
+    saveState();
     renderPanel();
   }));
   body.querySelectorAll('[data-buy-hero]').forEach(b => b.addEventListener('click', () => {

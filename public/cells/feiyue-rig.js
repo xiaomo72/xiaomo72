@@ -611,8 +611,8 @@
       }
       this.lastAx = bunX; this.lastAy = bunY;
 
-      const wx = -facing * 42 - vx * 0.45;
-      const wy = -vy * 0.22 - 6;
+      const wx = -facing * 64 - vx * 0.48;
+      const wy = -vy * 0.22 - 8;
       this.hairMain.step(bunX, bunY, wx, wy, dt, time, 0);
       this.hairCrim.step(bunX - 2 * facing, bunY + 4, wx * 1.12, wy + 4, dt, time, 1.3);
       this.ribbonA.step(obiX, obiY, wx * 1.25, wy * 0.8, dt, time, 0.6);
@@ -655,14 +655,12 @@
       const bHndY = bElbY + Math.sin(pose.bFore) * 10;
       this._drawSleeveArm(rc, shX - 4, shY + 2, bElbX, bElbY, bHndX, bHndY, true, pose.skirtFlare, rim);
 
-      // 4) Back Leg (sleek thigh + dark plum stocking + crimson-trimmed gold-buckle boot)
+      // 4) Both Legs drawn cleanly beneath the battle kimono skirt (natural drape + slit peek!)
       this._drawLeg(rc, hx - 3, hy + 2, pose.lKnee[0], pose.lKnee[1], pose.lFoot[0], pose.lFoot[1], true);
-
-      // 5) Graceful Layered Battle Kimono Skirt (red lining + ivory floral split panels)
-      this._drawSkirt(rc, hx, hy, pose.lean, pose.lFoot[0], pose.rFoot[0], pose.skirtFlare, rim);
-
-      // 6) Front Leg (properly tucked cleanly inside the split kimono!)
       this._drawLeg(rc, hx + 3, hy + 2, pose.rKnee[0], pose.rKnee[1], pose.rFoot[0], pose.rFoot[1], false);
+
+      // 5) Graceful Layered Battle Kimono Skirt draping naturally over upper thighs
+      this._drawSkirt(rc, hx, hy, pose.lean, pose.lFoot[0], pose.rFoot[0], pose.skirtFlare, rim);
 
       // 7) Sculpted Torso Bodice (off-shoulder ivory kimono + red crossover collar + ornate obi + golden butterfly clasp)
       this._drawTorso(rc, hx, hy, shX, shY, rim);

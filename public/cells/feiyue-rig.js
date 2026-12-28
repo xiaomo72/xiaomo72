@@ -97,9 +97,9 @@
       // Legs: front-facing far leg (r) stepped slightly forward, near leg (l) supporting gracefully
       lThigh: 1.66, lShin: 1.56,
       rThigh: 1.43, rShin: 1.54,
-      // Arms: near arm rests gracefully down-back toward katana hilt so bust & obi are 100% unobstructed!
-      bUpper: 1.32, bFore: 1.06,
-      fUpper: 1.88, fFore: 1.46,
+      // Arms: near arm rests gracefully on katana hilt; far arm relaxed naturally at side
+      bUpper: 1.48, bFore: 1.72,
+      fUpper: 1.84, fFore: 0.96,
       drawn: false,
       swordAng: 2.55,
       scabAng: 2.66,
@@ -173,8 +173,8 @@
 
   // Torso-local anatomical anchor offsets (derived from torso.png proportions)
   const NECK_LOC   = { x:  1.9, y: -42.5 };
-  const SH_NEAR    = { x: -13.2, y: -38.0 };
-  const SH_FAR     = { x:  10.8, y: -39.2 };
+  const SH_NEAR    = { x: -10.8, y: -36.5 };
+  const SH_FAR     = { x:  10.4, y: -38.8 };
   const SKIRT_BLOC = { x: -8.6, y: -7.5 };
   const SKIRT_FLOC = { x:  5.8, y: -5.5 };
   const SCAB_LOC   = { x: -7.5, y: -3.5 };
@@ -233,9 +233,9 @@
         p.headAng = -0.02 + b2 * 0.028;
         p.lThigh = 1.66; p.lShin = 1.56;
         p.rThigh = 1.43; p.rShin = 1.54;
-        // Near arm gently rests down-back toward scabbard hilt so bust/obi/hips stay fully showcased
-        p.fUpper = 1.88 + b * 0.03; p.fFore = 1.46 + b2 * 0.035;
-        p.bUpper = 1.32 - b * 0.03; p.bFore = 1.08 - b2 * 0.025;
+        // Near arm rests gracefully on the katana hilt; far arm relaxed cleanly by hip (bust/obi/hips 100% unobstructed)
+        p.fUpper = 1.84 + b * 0.028; p.fFore = 0.96 + b2 * 0.03;
+        p.bUpper = 1.48 - b * 0.026; p.bFore = 1.72 - b2 * 0.025;
         p.scabAng = 2.66 + b * 0.02;
       } else if (action === 'run') {
         const ph = t * Math.PI * 2;
@@ -835,27 +835,25 @@
       c.save();
       if (isBack) c.filter = 'brightness(0.82)';
 
-      // ---- 1) CURVACEOUS ADULT FEMALE THIGH (Bare upper porcelain thigh -> Gold Lace Garter -> Sheer Dark Stocking) ----
+      // ---- 1) CURVACEOUS ADULT FEMALE THIGH (Seamless knee blend, NO horizontal puppet line!) ----
       c.save();
       c.translate(hx, hy);
       c.rotate(thAng);
 
-      // Build voluptuous natural thigh silhouette (x: 0..thLen, -y = front/quad, +y = back/hamstring curve!)
       const traceThigh = () => {
         c.beginPath();
-        c.moveTo(-4, -5.2);
-        // Rounded upper hip into smooth feminine front quadricep curve
-        c.bezierCurveTo(thLen * 0.22, -7.8, thLen * 0.62, -6.4, thLen + 2.5, -4.0);
-        // Rounded knee cap
-        c.quadraticCurveTo(thLen + 5.2, 0, thLen + 2.2, 3.8);
+        c.moveTo(-4.5, -5.8);
+        // Full rounded upper hip into smooth feminine front quadricep curve
+        c.bezierCurveTo(thLen * 0.22, -8.4, thLen * 0.62, -6.6, thLen + 3.0, -3.9);
+        // Smooth rounded knee cap
+        c.quadraticCurveTo(thLen + 5.6, 0, thLen + 2.8, 3.8);
         // Fuller curvaceous posterior thigh / buttock-to-hamstring swell!
-        c.bezierCurveTo(thLen * 0.66, 6.2, thLen * 0.24, 9.6, -4.5, 6.6);
-        c.quadraticCurveTo(-8.5, 0.8, -4, -5.2);
+        c.bezierCurveTo(thLen * 0.64, 6.6, thLen * 0.22, 10.4, -5.0, 7.2);
+        c.quadraticCurveTo(-9.0, 1.0, -4.5, -5.8);
         c.closePath();
       };
 
-      // Bare porcelain upper thigh skin gradient matching torso.png collarbone (#fff0e8 -> #f4cab4 -> #ba736a)
-      const skinG = c.createLinearGradient(0, -8, 0, 9);
+      const skinG = c.createLinearGradient(0, -8.5, 0, 9.5);
       skinG.addColorStop(0,    PAL.skinHi);
       skinG.addColorStop(0.28, PAL.skinBase);
       skinG.addColorStop(0.72, PAL.skinMid);
@@ -864,30 +862,29 @@
       c.fillStyle = skinG;
       c.fill();
 
-      // Clip inside thigh for sheer dark-crimson thigh-high stocking & gold garter band!
       c.save();
       traceThigh();
       c.clip();
 
-      const sockStart = thLen * 0.46;
-      // Soft skin indentation blush right above stocking cuff (subtle zettai-ryouiki plush curve!)
-      const blushG = c.createLinearGradient(sockStart - 5, 0, sockStart + 1, 0);
+      const sockStart = thLen * 0.48;
+      // Soft skin indentation blush right above stocking cuff (zettai-ryouiki plush curve!)
+      const blushG = c.createLinearGradient(sockStart - 5.5, 0, sockStart + 1, 0);
       blushG.addColorStop(0, 'rgba(186, 115, 106, 0)');
-      blushG.addColorStop(1, 'rgba(165, 86, 84, 0.34)');
+      blushG.addColorStop(1, 'rgba(165, 84, 82, 0.36)');
       c.fillStyle = blushG;
-      c.fillRect(sockStart - 5, -12, 6, 24);
+      c.fillRect(sockStart - 5.5, -12, 6.5, 24);
 
-      // Sheer espresso-crimson silk stocking with translucent skin sheen down the center ridge
+      // Sheer espresso-crimson silk stocking with translucent skin highlight down center ridge
       const sockG = c.createLinearGradient(0, -7, 0, 7);
       sockG.addColorStop(0,    PAL.stockEdge);
       sockG.addColorStop(0.28, PAL.stockSheer);
-      sockG.addColorStop(0.46, '#874852');
+      sockG.addColorStop(0.46, '#8c4c56');
       sockG.addColorStop(0.76, PAL.stockMid);
       sockG.addColorStop(1,    PAL.stockEdge);
       c.fillStyle = sockG;
       c.fillRect(sockStart, -12, thLen + 10 - sockStart, 24);
 
-      // Delicate crimson-and-gold embroidered lace garter band
+      // Delicate crimson-and-gold lace garter band
       c.fillStyle = PAL.crimBase;
       c.fillRect(sockStart - 1.2, -10, 3.0, 20);
       c.fillStyle = PAL.goldHi;
@@ -895,10 +892,14 @@
       c.fillRect(sockStart + 1.4, -10, 0.8, 20);
       c.restore();
 
-      // Fine colored anatomical outline
-      traceThigh();
+      // Stroke ONLY outer front & back anatomical edges (leave knee open so stocking flows seamlessly!)
       c.strokeStyle = PAL.skinLine;
-      c.lineWidth = 1.05;
+      c.lineWidth = 1.0;
+      c.beginPath();
+      c.moveTo(-4.0, -5.8);
+      c.bezierCurveTo(thLen * 0.22, -8.4, thLen * 0.62, -6.6, thLen + 1.0, -3.9);
+      c.moveTo(thLen + 1.0, 3.8);
+      c.bezierCurveTo(thLen * 0.64, 6.6, thLen * 0.22, 10.4, -4.5, 7.2);
       c.stroke();
       c.restore();
 
@@ -907,25 +908,31 @@
       c.translate(kx, ky);
       c.rotate(shAng);
 
-      // Calf in sheer stocking (knee to ankle)
+      // Calf in matching sheer stocking (overlapping knee cleanly with NO dark seam line!)
       const calfG = c.createLinearGradient(0, -5, 0, 5.5);
       calfG.addColorStop(0,    PAL.stockEdge);
-      calfG.addColorStop(0.32, PAL.stockSheer);
-      calfG.addColorStop(0.50, '#7c3f4a');
-      calfG.addColorStop(0.82, PAL.stockMid);
+      calfG.addColorStop(0.30, PAL.stockSheer);
+      calfG.addColorStop(0.48, '#874852');
+      calfG.addColorStop(0.80, PAL.stockMid);
       calfG.addColorStop(1,    PAL.stockEdge);
       c.fillStyle = calfG;
-      c.strokeStyle = PAL.line;
-      c.lineWidth = 1.05;
       c.beginPath();
-      c.moveTo(-2, -3.7);
+      c.moveTo(-2.5, -3.7);
       c.bezierCurveTo(shLen * 0.28, -4.4, shLen * 0.65, -3.2, shLen - 8, -2.5);
       c.lineTo(shLen - 8, 2.8);
-      // Graceful curved feminine calf muscle tapering to dainty ankle
-      c.bezierCurveTo(shLen * 0.62, 4.4, shLen * 0.30, 5.8, -2, 3.6);
-      c.quadraticCurveTo(-4.8, 0, -2, -3.7);
+      c.bezierCurveTo(shLen * 0.62, 4.5, shLen * 0.30, 5.9, -2.5, 3.6);
+      c.quadraticCurveTo(-5.2, 0, -2.5, -3.7);
       c.closePath();
       c.fill();
+
+      // Stroke ONLY front & back calf contours (NO top cap line across knee!)
+      c.strokeStyle = PAL.line;
+      c.lineWidth = 1.0;
+      c.beginPath();
+      c.moveTo(-0.5, -3.8);
+      c.bezierCurveTo(shLen * 0.28, -4.4, shLen * 0.65, -3.2, shLen - 8, -2.5);
+      c.moveTo(shLen - 8, 2.8);
+      c.bezierCurveTo(shLen * 0.62, 4.5, shLen * 0.30, 5.9, -0.5, 3.7);
       c.stroke();
 
       // Glossy dark-maroon heeled battle boot (starts at mid-lower calf -> sleek high heel & pointed toe)
@@ -939,10 +946,8 @@
       c.beginPath();
       c.moveTo(bootY0, -3.5);
       c.lineTo(shLen - 4, -3.0);
-      // Pointed toe jutting forward (-y is forward when shin points downward at ~PI/2!)
       c.quadraticCurveTo(shLen + 1.0, -8.5, shLen + 1.5, -11.8);
       c.quadraticCurveTo(shLen + 3.6, -12.6, shLen + 3.8, -9.2);
-      // Arch of sole into slim sculpted high heel!
       c.lineTo(shLen + 2.2, -1.6);
       c.lineTo(shLen + 3.6, 2.2);
       c.lineTo(shLen + 3.6, 4.4);
@@ -951,7 +956,7 @@
       c.closePath();
       c.fill();
       c.strokeStyle = PAL.line;
-      c.lineWidth = 1.1;
+      c.lineWidth = 1.05;
       c.stroke();
 
       // Folded crimson silk boot cuff with antique gold trim & crisscross ribbon
@@ -985,21 +990,20 @@
       c.save();
       if (isBack) c.filter = 'brightness(0.80)';
 
-      // 1) Upper arm draped ivory silk kimono sleeve matching torso.png's off-shoulder collar
+      // 1) Upper arm draped ivory silk kimono sleeve seamlessly blended into torso.png's off-shoulder collar
       c.save();
       c.translate(sx, sy);
       c.rotate(uAng);
 
-      // Soft hanging furisode wing behind elbow (graceful crimson inner lining + ivory peony silk)
-      const drapeW = 14 + flare * 3.5;
-      const innerG = c.createLinearGradient(0, 0, uLen + 8, drapeW);
+      const drapeW = 13 + flare * 3.2;
+      const innerG = c.createLinearGradient(0, 0, uLen + 7, drapeW);
       innerG.addColorStop(0, PAL.crimDeep);
       innerG.addColorStop(0.55, PAL.crimBase);
       innerG.addColorStop(1, '#c41d34');
       c.fillStyle = innerG;
       c.beginPath();
       c.moveTo(2, 2);
-      c.quadraticCurveTo(uLen * 0.55, drapeW * 0.92, uLen + 7, drapeW * 0.72);
+      c.quadraticCurveTo(uLen * 0.55, drapeW * 0.88, uLen + 6, drapeW * 0.68);
       c.lineTo(uLen + 2, 1);
       c.closePath();
       c.fill();
@@ -1010,69 +1014,76 @@
       silkG.addColorStop(0.85, PAL.silkMid);
       silkG.addColorStop(1,    PAL.silkShade);
       c.fillStyle = silkG;
-      c.strokeStyle = PAL.line;
-      c.lineWidth = 1.05;
       c.beginPath();
-      c.moveTo(-3.5, -4.6);
-      c.quadraticCurveTo(uLen * 0.5, -5.8, uLen + 2, -4.4);
-      c.lineTo(uLen + 5, drapeW * 0.56);
-      c.quadraticCurveTo(uLen * 0.45, drapeW * 0.74, -2.5, 4.6);
-      c.quadraticCurveTo(-6.2, 0.2, -3.5, -4.6);
+      c.moveTo(-2.5, -4.4);
+      c.quadraticCurveTo(uLen * 0.5, -5.5, uLen + 2, -4.2);
+      c.lineTo(uLen + 4.8, drapeW * 0.52);
+      c.quadraticCurveTo(uLen * 0.45, drapeW * 0.70, -2.0, 4.4);
+      c.quadraticCurveTo(-5.2, 0.2, -2.5, -4.4);
       c.closePath();
       c.fill();
+
+      // Stroke ONLY outer/lower sleeve edges (leave top shoulder join soft so it melts into torso collar!)
+      c.strokeStyle = PAL.line;
+      c.lineWidth = 1.0;
+      c.beginPath();
+      c.moveTo(0, -4.6);
+      c.quadraticCurveTo(uLen * 0.5, -5.5, uLen + 2, -4.2);
+      c.lineTo(uLen + 4.8, drapeW * 0.52);
+      c.quadraticCurveTo(uLen * 0.45, drapeW * 0.70, -1.5, 4.3);
       c.stroke();
 
       // Crimson edge trim & delicate plum blossom motif on sleeve
       c.strokeStyle = PAL.crimBase;
-      c.lineWidth = 1.4;
+      c.lineWidth = 1.35;
       c.beginPath();
-      c.moveTo(uLen + 1.5, -4.2);
-      c.lineTo(uLen + 4.4, drapeW * 0.54);
+      c.moveTo(uLen + 1.5, -4.0);
+      c.lineTo(uLen + 4.2, drapeW * 0.50);
       c.stroke();
-      this._drawTinyBlossom(c, uLen * 0.54, 4.5, 2.5);
+      this._drawTinyBlossom(c, uLen * 0.54, 4.0, 2.3);
       c.restore();
 
-      // 2) Slender forearm & delicate porcelain hand
+      // 2) Slender forearm & graceful tapered anime hand
       c.save();
       c.translate(ex, ey);
       c.rotate(fAng);
 
-      // Fitted floral ivory forearm cuff transitioning to bare wrist
-      const cuffLen = fLen * 0.56;
+      const cuffLen = fLen * 0.54;
       const cuffG = c.createLinearGradient(0, -4, 0, 5);
-      c.fillStyle = PAL.silkBase;
       cuffG.addColorStop(0, PAL.silkHi);
       cuffG.addColorStop(0.6, PAL.silkBase);
       cuffG.addColorStop(1, PAL.silkShade);
       c.fillStyle = cuffG;
       c.strokeStyle = PAL.line;
-      c.lineWidth = 1.0;
+      c.lineWidth = 0.95;
       c.beginPath();
-      c.moveTo(-2, -3.5);
-      c.lineTo(cuffLen, -3.0);
-      c.lineTo(cuffLen, 3.8);
-      c.lineTo(-2, 4.2);
+      c.moveTo(-2, -3.2);
+      c.lineTo(cuffLen, -2.7);
+      c.lineTo(cuffLen, 3.5);
+      c.lineTo(-2, 3.8);
       c.closePath();
       c.fill();
       c.stroke();
       c.strokeStyle = PAL.crimBase;
-      c.lineWidth = 1.3;
-      c.beginPath(); c.moveTo(cuffLen, -2.9); c.lineTo(cuffLen, 3.7); c.stroke();
+      c.lineWidth = 1.25;
+      c.beginPath(); c.moveTo(cuffLen, -2.6); c.lineTo(cuffLen, 3.4); c.stroke();
 
-      // Bare porcelain wrist & delicate hand
-      const handG = c.createLinearGradient(cuffLen, -3, cuffLen, 4);
+      // Slender porcelain wrist & sculpted delicate hand with tapered fingers
+      const handG = c.createLinearGradient(cuffLen, -2.8, cuffLen, 3.5);
       handG.addColorStop(0, PAL.skinHi);
       handG.addColorStop(0.55, PAL.skinBase);
       handG.addColorStop(1, PAL.skinMid);
       c.fillStyle = handG;
       c.strokeStyle = PAL.skinLine;
-      c.lineWidth = 0.95;
+      c.lineWidth = 0.9;
       c.beginPath();
-      c.moveTo(cuffLen - 0.5, -2.3);
-      c.lineTo(fLen - 2, -2.0);
-      c.quadraticCurveTo(fLen + 3.2, -2.4, fLen + 3.6, 0.2);
-      c.quadraticCurveTo(fLen + 2.8, 3.0, fLen - 1.5, 2.6);
-      c.lineTo(cuffLen - 0.5, 2.5);
+      c.moveTo(cuffLen - 0.5, -2.0);
+      c.lineTo(fLen - 3.0, -1.7);
+      // Graceful tapered palm & slender curved fingers
+      c.quadraticCurveTo(fLen + 1.2, -2.3, fLen + 3.8, -0.7);
+      c.quadraticCurveTo(fLen + 4.4, 0.5, fLen + 2.6, 1.9);
+      c.quadraticCurveTo(fLen + 0.5, 2.7, fLen - 2.6, 2.1);
+      c.lineTo(cuffLen - 0.5, 2.2);
       c.closePath();
       c.fill();
       c.stroke();

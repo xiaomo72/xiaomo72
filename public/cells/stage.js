@@ -202,10 +202,10 @@
 
   function addAfterimage(spriteCanvas, x, y, facing, tint = '#e8294b') {
     const snap = document.createElement('canvas');
-    snap.width = spriteCanvas.width;
-    snap.height = spriteCanvas.height;
+    snap.width = CELL.W;
+    snap.height = CELL.H;
     const sc = snap.getContext('2d');
-    sc.drawImage(spriteCanvas, 0, 0);
+    sc.drawImage(spriteCanvas, 0, 0, CELL.W, CELL.H);
     sc.globalCompositeOperation = 'source-atop';
     sc.fillStyle = tint;
     sc.globalAlpha = 0.64;
@@ -813,8 +813,8 @@
   }
 
   function updateCamera(dt) {
-    const tx = state.zoom <= 1.05 ? W / 2 : Math.max(W / (2 * state.zoom), Math.min(W - W / (2 * state.zoom), hero.x + hero.facing * 14));
-    const ty = state.zoom <= 1.05 ? H / 2 : Math.max(H / (2 * state.zoom), Math.min(H - H / (2 * state.zoom), hero.y - 68));
+    const tx = state.zoom <= 1.05 ? W / 2 : Math.max(W / (2 * state.zoom), Math.min(W - W / (2 * state.zoom), hero.x + hero.facing * 12));
+    const ty = state.zoom <= 1.05 ? H / 2 : Math.max(H / (2 * state.zoom), Math.min(H - H / (2 * state.zoom), hero.y - 84));
     state.camX += (tx - state.camX) * Math.min(1, dt * 9);
     state.camY += (ty - state.camY) * Math.min(1, dt * 9);
   }
@@ -1242,7 +1242,7 @@
   function drawHitboxes() {
     if (!state.showHitbox) return;
     ctx.strokeStyle = '#6effa8'; ctx.lineWidth = 1.5;
-    ctx.strokeRect(Math.round(hero.x - 20), Math.round(hero.y - 102), 40, 102);
+    ctx.strokeRect(Math.round(hero.x - 22), Math.round(hero.y - 134), 44, 134);
     const meta = ACTIONS[hero.action];
     const u = hero.actT / (meta?.dur || 1);
     if (meta && meta.box && ((meta.hit && u >= meta.hit[0] && u <= meta.hit[1]) || (meta.parryWin && u >= meta.parryWin[0] && u <= meta.parryWin[1]))) {
@@ -1289,7 +1289,7 @@
       ctx.save();
       ctx.globalAlpha = ag.alpha;
       ctx.translate(ag.x, ag.y); ctx.scale(ag.facing, 1);
-      ctx.drawImage(ag.img, -CELL.AX, -CELL.AY);
+      ctx.drawImage(ag.img, -CELL.AX, -CELL.AY, CELL.W, CELL.H);
       ctx.restore();
     }
 

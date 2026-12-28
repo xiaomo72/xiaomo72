@@ -1,18 +1,18 @@
 /* ============================================================================
- * 绯月细胞 · Feiyue Illustrated HD-2D Sprite Rig & 12-Action Animator (r3)
- * Uses hand-crafted 16-frame sprite atlas (assets/feiyue-atlas.png, 4x4, 240x200)
- * layered with real-time breathing/squash juice, crimson crescent slash smears,
- * golden butterfly parry ward, sheath glint stars, and sprite-accurate ghosts!
+ * 绯月细胞 · Feiyue Illustrated HD-2D Sprite Rig & World-Integrated Renderer (r4)
+ * - 16-frame illustrated sprite atlas (assets/feiyue-atlas.png, 4x4, 240x200)
+ * - World-integrated ambient night lighting & warm lantern rim shading (zero "sticker" look!)
+ * - Subtle cross-frame motion echo for fluid melee transitions + spring squash-and-stretch
+ * - Wet-stone floor reflection helper + multi-layer anime crescent slash smears & parry ward
  * ========================================================================== */
 (function (global) {
   'use strict';
 
   const CELL_W = 240;
   const CELL_H = 200;
-  const ANCHOR_X = 115; // Body torso X inside each 240x200 cell
-  const ANCHOR_Y = 186; // Foot baseline Y inside each 240x200 cell
+  const ANCHOR_X = 115;
+  const ANCHOR_Y = 186;
 
-  // Frame index map in 4x4 atlas
   const F = {
     IDLE: 0, RUN_A: 1, RUN_B: 2, RUN_C: 3,
     JUMP_RISE: 4, JUMP_FALL: 5, WALL: 6, DASH: 7,
@@ -20,10 +20,9 @@
     DIVE: 12, PARRY: 13, FLASK: 14, HURT: 15,
   };
 
-  // Hitboxes scaled for 960x540 HD-2D stage (Feiyue ~148px tall)
   const ACTION_META = {
-    idle:   { name: '待机呼吸 · IDLE',          dur: 1.50, loop: true },
-    run:    { name: '疾跑前倾 · RUN',           dur: 0.48, loop: true },
+    idle:   { name: '待机呼吸 · IDLE',          dur: 1.60, loop: true },
+    run:    { name: '疾跑前倾 · RUN',           dur: 0.46, loop: true },
     jump:   { name: '跃起二段跳 · JUMP',        dur: 0.96, loop: true },
     wall:   { name: '贴墙滑行 · WALL SLIDE',    dur: 0.60, loop: true },
     roll:   { name: '翻滚无敌 · ROLL (iFrame)', dur: 0.36, loop: false, iframe: [0.03, 0.78] },
@@ -47,20 +46,25 @@
       this.atlas = new Image();
       this.ready = false;
       this.atlas.onload = () => { this.ready = true; };
-      this.atlas.src = './assets/feiyue-atlas.png?v=r3';
+      this.atlas.src = './assets/feiyue-atlas.png?v=r4';
 
-      // Offscreen tint/ghost helper buffer (one single sprite cell)
       this.buf = document.createElement('canvas');
       this.buf.width = CELL_W;
       this.buf.height = CELL_H;
       this.bctx = this.buf.getContext('2d');
+
+      // Previous-frame motion echo buffer (softens fast frame transitions!)
+      this.prevBuf = document.createElement('canvas');
+      this.prevBuf.width = CELL_W;
+      this.prevBuf.height = CELL_H;
+      this.pctx = this.prevBuf.getContext('2d');
+
       this.lastFrameIdx = F.IDLE;
+      this.echoAlpha = 0;
     }
 
-    // No-op hook retained for stage compatibility
     updatePhysics() {}
 
-    // Evaluate which atlas frame + subtle animation squash/offset/VFX to render
     evalFrame(action, u, opts = {}) {
       const t = clamp(u, 0, 1);
       const vy = opts.vy || 0;
@@ -81,14 +85,18 @@
       if (action === 'idle') {
         const b = Math.sin(t * Math.PI * 2);
         r.frame = F.IDLE;
-        r.sy = 1 + b * 0.015;
+        r.sy = 1 + b * 0.016;
         r.sx = 1 - b * 0.008;
+        r.rot = Math.sin(t * Math.PI * 2 - 0.6) * 0.012;
       } else if (action === 'run') {
         const seq = [F.RUN_A, F.RUN_B, F.RUN_C, F.RUN_B];
         const idx = Math.floor(t * 4) % 4;
+        const sub = (t * 4) % 1;
         r.frame = seq[idx];
-        r.oy = (idx === 0 || idx === 2) ? -4 : 0;
-        r.rot = 0.03;
+        r.oy = -Math.sin(t * Math.PI * 4) * 4.5;
+        r.rot = 0.035 + Math.sin(sub * Math.PI) * 0.015;
+        r.sx = 1 + Math.sin(sub * Math.PI) * 0.025;
+        r.sy = 1 - Math.sin(sub * Math.PI) * 0.02;
       } else if (action === 'jump') {
         const phase = opts.preview ? t : (vy < -50 ? 0.22 : vy > 60 ? 0.78 : 0.5);
         if (doubleSpin > 0 || (opts.preview && t > 0.36 && t < 0.68)) {
@@ -98,7 +106,7 @@
           r.oy = -18;
         } else if (phase < 0.45) {
           r.frame = F.JUMP_RISE;
-          r.sx = 0.97; r.sy = 1.03;
+          r.sx = 0.96; r.sy = 1.04;
         } else {
           r.frame = F.JUMP_FALL;
           r.oy = opts.preview ? -16 * Math.sin(t * Math.PI) : 0;
@@ -109,18 +117,19 @@
         r.oy = Math.sin(t * Math.PI * 2) * 1.5;
       } else if (action === 'roll') {
         r.frame = F.DASH;
-        r.rot = t < 0.78 ? lerp(0.08, 0.24, Math.sin(t * Math.PI)) : 0;
-        r.sx = 1.06; r.sy = 0.92;
+        r.rot = t < 0.78 ? lerp(0.08, 0.26, Math.sin(t * Math.PI)) : 0;
+        r.sx = 1.07; r.sy = 0.91;
         r.oy = 4;
       } else if (action === 'slash1') {
         if (t < 0.22) {
           r.frame = F.COIL;
-          r.ox = -6 * (t / 0.22);
-          r.sx = 1.03; r.sy = 0.96;
+          r.ox = -7 * (t / 0.22);
+          r.sx = 1.04; r.sy = 0.95;
         } else {
           const k = easeOut((t - 0.22) / 0.78);
           r.frame = F.SLASH1;
-          r.ox = lerp(12, 2, k);
+          r.ox = lerp(14, 2, k);
+          r.sx = lerp(1.06, 1, k); r.sy = lerp(0.96, 1, k);
           if (t < 0.64) {
             const sk = (t - 0.22) / 0.42;
             r.smear = { alpha: 1 - sk * 0.72, cx: 34, cy: -74, rx: 108, ry: 34, a0: -1.12, a1: 0.68, hot: false };
@@ -131,13 +140,12 @@
       } else if (action === 'slash2') {
         if (t < 0.20) {
           r.frame = F.COIL;
-          r.ox = -4;
-          r.sy = 0.95;
+          r.ox = -4; r.sy = 0.94;
         } else {
           const k = easeOut((t - 0.20) / 0.80);
           r.frame = F.SLASH2;
-          r.ox = lerp(10, 2, k);
-          r.oy = -Math.sin(k * Math.PI) * 8;
+          r.ox = lerp(12, 2, k);
+          r.oy = -Math.sin(k * Math.PI) * 9;
           if (t < 0.66) {
             const sk = (t - 0.20) / 0.46;
             r.smear = { alpha: 1 - sk * 0.70, cx: 32, cy: -82, rx: 104, ry: 72, a0: 0.95, a1: -1.55, hot: false };
@@ -154,8 +162,8 @@
         } else {
           const k = easeOut((t - 0.34) / 0.66);
           r.frame = F.SLASH3;
-          r.ox = lerp(20, 4, k);
-          r.sx = lerp(1.06, 1, k); r.sy = lerp(0.95, 1, k);
+          r.ox = lerp(22, 4, k);
+          r.sx = lerp(1.07, 1, k); r.sy = lerp(0.94, 1, k);
           if (t < 0.72) {
             const sk = (t - 0.34) / 0.38;
             r.smear = { alpha: 1 - sk * 0.60, cx: 36, cy: -74, rx: 126, ry: 96, a0: -2.25, a1: 0.82, hot: true };
@@ -172,8 +180,8 @@
         } else {
           const k = opts.preview ? smooth((t - 0.44) / 0.56) : easeOut(t);
           r.frame = F.COIL;
-          r.sx = lerp(1.14, 1, k);
-          r.sy = lerp(0.86, 1, k);
+          r.sx = lerp(1.16, 1, k);
+          r.sy = lerp(0.84, 1, k);
           r.slamAura = Math.max(0, 1 - k * 1.6);
         }
       } else if (action === 'parry') {
@@ -205,7 +213,7 @@
       } else if (action === 'flask') {
         const b = Math.sin(t * Math.PI);
         r.frame = F.FLASK;
-        r.sy = 1 + b * 0.02;
+        r.sy = 1 + b * 0.022;
       } else if (action === 'hurt') {
         const k = Math.sin(t * Math.PI);
         r.frame = F.HURT;
@@ -216,16 +224,53 @@
       return r;
     }
 
-    // Prepare single frame into this.buf (also used for sprite-accurate afterimages!)
-    _blitFrameToBuf(frameIdx, hurtFlash, parryFlash) {
+    // Blit single sprite cell + apply palace night-moon ambient shading & warm lantern wash
+    // so Feiyue genuinely melts into the Crimson-Moon Palace atmosphere!
+    _blitFrameToBuf(frameIdx, opts) {
       const bc = this.bctx;
+      if (frameIdx !== this.lastFrameIdx && this.ready) {
+        this.pctx.clearRect(0, 0, CELL_W, CELL_H);
+        this.pctx.drawImage(this.buf, 0, 0);
+        this.echoAlpha = 0.28;
+        this.lastFrameIdx = frameIdx;
+      } else {
+        this.echoAlpha = Math.max(0, this.echoAlpha - 0.045);
+      }
+
       bc.globalCompositeOperation = 'source-over';
       bc.clearRect(0, 0, CELL_W, CELL_H);
       if (!this.ready) return;
+
       const sx = (frameIdx % 4) * CELL_W;
       const sy = Math.floor(frameIdx / 4) * CELL_H;
       bc.drawImage(this.atlas, sx, sy, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H);
 
+      // 1) World-Integrated Palace Ambient Lighting (removes harsh daytime "sticker" brightness!)
+      if (opts.palaceLighting) {
+        bc.globalCompositeOperation = 'source-atop';
+        // Subtle vertical gradient: crimson-moon top rim -> deep palace teal-indigo mid -> grounded shadow feet!
+        const lg = bc.createLinearGradient(0, 34, 0, ANCHOR_Y);
+        const warm = opts.lanternWarmth || 0;
+        lg.addColorStop(0, 'rgba(255, 118, 128, ' + (0.14 + warm * 0.08) + ')');
+        lg.addColorStop(0.45, 'rgba(32, 34, 62, ' + (0.16 - warm * 0.06) + ')');
+        lg.addColorStop(1, 'rgba(14, 18, 34, 0.30)');
+        bc.fillStyle = lg;
+        bc.fillRect(0, 0, CELL_W, CELL_H);
+
+        // Warm amber bounce when standing near palace lanterns
+        if (warm > 0.08) {
+          const wg = bc.createLinearGradient(CELL_W * 0.2, 40, CELL_W * 0.85, 140);
+          wg.addColorStop(0, 'rgba(255, 186, 88, 0)');
+          wg.addColorStop(1, 'rgba(255, 186, 88, ' + (warm * 0.22) + ')');
+          bc.fillStyle = wg;
+          bc.fillRect(0, 0, CELL_W, CELL_H);
+        }
+        bc.globalCompositeOperation = 'source-over';
+      }
+
+      // 2) Hurt / Parry combat flash
+      const hurtFlash = opts.hurtFlash || 0;
+      const parryFlash = opts.parryFlash || 0;
       if (hurtFlash > 0.05 || parryFlash > 0.05) {
         bc.globalCompositeOperation = 'source-atop';
         bc.fillStyle = parryFlash > hurtFlash
@@ -234,46 +279,70 @@
         bc.fillRect(0, 0, CELL_W, CELL_H);
         bc.globalCompositeOperation = 'source-over';
       }
-      this.lastFrameIdx = frameIdx;
     }
 
     draw(ctx, worldX, worldY, facing, action, u, opts = {}) {
       const r = this.evalFrame(action, u, opts);
-      this._blitFrameToBuf(r.frame, opts.hurtFlash || 0, opts.parryFlash || 0);
+      this._blitFrameToBuf(r.frame, opts);
+
+      const dynSx = r.sx * (opts.squashX || 1);
+      const dynSy = r.sy * (opts.squashY || 1);
 
       ctx.save();
       ctx.translate(Math.round(worldX), Math.round(worldY));
       ctx.scale(facing, 1);
 
-      // Optional subtle crimson-moon aura rim glow behind Feiyue
-      if (opts.rimLight !== false && this.ready) {
+      if (this.ready) {
+        // Subtle 1-frame motion echo on fast transitions (eliminates stiff frame-pop!)
+        if (this.echoAlpha > 0.04) {
+          ctx.save();
+          ctx.globalAlpha = this.echoAlpha;
+          ctx.translate(r.ox - 4, r.oy);
+          ctx.scale(dynSx, dynSy);
+          ctx.drawImage(this.prevBuf, -ANCHOR_X, -ANCHOR_Y);
+          ctx.restore();
+        }
+
+        // Main Character Sprite with subtle directional red-moon rim bloom
         ctx.save();
         ctx.translate(r.ox, r.oy);
         if (r.rot) { ctx.translate(0, -70); ctx.rotate(r.rot); ctx.translate(0, 70); }
-        ctx.scale(r.sx, r.sy);
-        ctx.shadowColor = 'rgba(255, 68, 100, 0.42)';
-        ctx.shadowBlur = 10;
-        ctx.shadowOffsetX = 2;
-        ctx.shadowOffsetY = -2;
-        ctx.drawImage(this.buf, -ANCHOR_X, -ANCHOR_Y);
-        ctx.restore();
-      } else if (this.ready) {
-        ctx.save();
-        ctx.translate(r.ox, r.oy);
-        if (r.rot) { ctx.translate(0, -70); ctx.rotate(r.rot); ctx.translate(0, 70); }
-        ctx.scale(r.sx, r.sy);
+        ctx.scale(dynSx, dynSy);
+        if (opts.rimLight !== false) {
+          ctx.shadowColor = 'rgba(255, 86, 114, 0.36)';
+          ctx.shadowBlur = 9;
+          ctx.shadowOffsetX = 1.5;
+          ctx.shadowOffsetY = -1.5;
+        }
         ctx.drawImage(this.buf, -ANCHOR_X, -ANCHOR_Y);
         ctx.restore();
       }
 
-      // Dynamic Glowing Combat VFX layered over the illustrated sprite!
+      // Dynamic Glowing Combat VFX layered over Feiyue
       if (r.smear) this._drawSlashSmear(ctx, r.smear);
       if (r.parryWard > 0.05) this._drawParryWard(ctx, r.parryWard, opts.time || 0, opts.parryFlash || 0);
       if (r.glint) this._drawGlintStar(ctx, r.glint.x, r.glint.y, r.glint.size, r.glint.c1, r.glint.c2);
       if (r.slamAura > 0.05) this._drawSlamTrail(ctx, r.slamAura, opts.time || 0);
 
       ctx.restore();
-      return { spriteCanvas: this.buf, footX: ANCHOR_X, footY: ANCHOR_Y };
+      return { spriteCanvas: this.buf, footX: ANCHOR_X, footY: ANCHOR_Y, sx: dynSx, sy: dynSy, ox: r.ox, oy: r.oy };
+    }
+
+    // Draw subtle inverted reflection on the moonlit palace stone floor
+    drawFloorReflection(ctx, worldX, floorY, heroY, facing, info) {
+      if (!this.ready || !info) return;
+      const dist = Math.max(0, floorY - heroY);
+      if (dist > 140) return;
+      const alpha = 0.17 * (1 - dist / 140);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, floorY, 2000, 70);
+      ctx.clip();
+      ctx.globalAlpha = alpha;
+      ctx.translate(Math.round(worldX), floorY + dist * 0.35);
+      ctx.scale(facing * info.sx, -0.42 * info.sy);
+      ctx.drawImage(this.buf, -ANCHOR_X, -ANCHOR_Y);
+      ctx.restore();
     }
 
     _drawSlashSmear(ctx, s) {
@@ -299,7 +368,7 @@
           ctx.lineTo(x, y);
         }
         ctx.closePath();
-        if (glow) { ctx.shadowColor = glow; ctx.shadowBlur = 14; }
+        if (glow) { ctx.shadowColor = glow; ctx.shadowBlur = 16; }
         ctx.fillStyle = fillCol;
         ctx.fill();
         ctx.shadowBlur = 0;
@@ -315,10 +384,8 @@
       const x = 44, y = -76;
       const pulse = 1 + Math.sin(time * 22) * 0.06 + flash * 0.35;
       ctx.globalAlpha = clamp(strength * 0.92, 0, 1);
-
-      // Glowing golden-crimson vertical crescent guard
       ctx.shadowColor = flash > 0.2 ? '#ffffff' : '#ffcf66';
-      ctx.shadowBlur = 14;
+      ctx.shadowBlur = 16;
       ctx.strokeStyle = flash > 0.2 ? '#ffffff' : '#ffe38a';
       ctx.lineWidth = 4;
       ctx.beginPath();
@@ -331,7 +398,6 @@
       ctx.ellipse(x - 18, y, 24 * pulse, 46 * pulse, 0, -0.95, 0.95);
       ctx.stroke();
 
-      // Golden-Crimson Butterfly Emblem in center of parry ward
       const w = 15 * pulse;
       ctx.fillStyle = flash > 0.2 ? '#ffffff' : '#ff4668';
       ctx.beginPath();

@@ -1257,21 +1257,110 @@
     }
 
     for (const sl of slashLines) {
+      const p = Math.max(0, Math.min(1, sl.life / sl.max));
+      const dx = sl.x2 - sl.x1;
+      const dy = sl.y2 - sl.y1;
+      const len = Math.hypot(dx, dy);
+      if (len < 2) continue;
+      const ang = Math.atan2(dy, dx);
+      const halfL = len * (0.52 + (1 - p) * 0.08);
+      const midX = (sl.x1 + sl.x2) * 0.5;
+      const midY = (sl.y1 + sl.y2) * 0.5;
+      const outerW = (4.6 + p * 4.4) * Math.min(1, p * 1.45);
+      const coreW = outerW * 0.38;
+
       ctx.save();
-      ctx.globalAlpha = sl.life / sl.max;
-      ctx.shadowColor = sl.col; ctx.shadowBlur = 12;
-      ctx.strokeStyle = sl.col; ctx.lineWidth = 6;
-      ctx.beginPath(); ctx.moveTo(sl.x1, sl.y1); ctx.lineTo(sl.x2, sl.y2); ctx.stroke();
-      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(sl.x1, sl.y1); ctx.lineTo(sl.x2, sl.y2); ctx.stroke();
+      ctx.translate(midX, midY);
+      ctx.rotate(ang);
+
+      // Sumi-crimson ink backing blade flash
+      ctx.globalAlpha = p * 0.55;
+      ctx.fillStyle = '#4f081a';
+      ctx.beginPath();
+      ctx.moveTo(-halfL * 1.06, 0);
+      ctx.quadraticCurveTo(0, -outerW * 1.35, halfL * 1.06, 0);
+      ctx.quadraticCurveTo(0, outerW * 1.35, -halfL * 1.06, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Additive razor crimson-gold flash beam
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = Math.min(1, p * 1.15);
+      const beamGrad = ctx.createLinearGradient(-halfL, 0, halfL, 0);
+      beamGrad.addColorStop(0, 'rgba(210, 22, 62, 0)');
+      beamGrad.addColorStop(0.24, sl.col);
+      beamGrad.addColorStop(0.68, '#ff7348');
+      beamGrad.addColorStop(1, 'rgba(255, 226, 178, 0)');
+      ctx.fillStyle = beamGrad;
+      ctx.beginPath();
+      ctx.moveTo(-halfL, 0);
+      ctx.quadraticCurveTo(halfL * 0.08, -outerW, halfL, 0);
+      ctx.quadraticCurveTo(halfL * 0.08, outerW, -halfL, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Razor white needle core
+      ctx.globalAlpha = Math.min(1, p * 1.35);
+      ctx.fillStyle = '#fff9f2';
+      ctx.beginPath();
+      ctx.moveTo(-halfL * 0.88, 0);
+      ctx.quadraticCurveTo(halfL * 0.12, -coreW, halfL * 0.96, 0);
+      ctx.quadraticCurveTo(halfL * 0.12, coreW, -halfL * 0.88, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Forward cross-glint star
+      if (p > 0.32) {
+        const gx = halfL * 0.34;
+        const gs = (10 + p * 12) * p;
+        ctx.globalAlpha = p * 0.85;
+        ctx.fillStyle = '#fff5df';
+        ctx.beginPath();
+        ctx.moveTo(gx - gs * 1.5, 0);
+        ctx.lineTo(gx, -gs * 0.18);
+        ctx.lineTo(gx + gs * 1.5, 0);
+        ctx.lineTo(gx, gs * 0.18);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(gx, -gs * 0.85);
+        ctx.lineTo(gx + gs * 0.14, 0);
+        ctx.lineTo(gx, gs * 0.85);
+        ctx.lineTo(gx - gs * 0.14, 0);
+        ctx.closePath();
+        ctx.fill();
+      }
       ctx.restore();
     }
 
     for (const sw of shockwaves) {
+      const p = Math.max(0, Math.min(1, sw.life / sw.max));
+      const ry = sw.r * 0.34;
       ctx.save();
-      ctx.globalAlpha = sw.life / sw.max;
-      ctx.strokeStyle = sw.col; ctx.lineWidth = 3.5;
-      ctx.beginPath(); ctx.ellipse(sw.x, sw.y, sw.r, sw.r * 0.42, 0, 0, Math.PI * 2); ctx.stroke();
+      // Subtle dark-crimson ground ink ring
+      ctx.globalAlpha = p * 0.45;
+      ctx.strokeStyle = '#4e081a';
+      ctx.lineWidth = 4.5 + p * 3.5;
+      ctx.beginPath();
+      ctx.ellipse(sw.x, sw.y, sw.r, ry, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Additive molten crimson-gold energy shock ring
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = p * 0.86;
+      ctx.strokeStyle = sw.col;
+      ctx.lineWidth = 2.4 + p * 2.4;
+      ctx.beginPath();
+      ctx.ellipse(sw.x, sw.y, sw.r * 0.98, ry * 0.98, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Crisp hot-white inner rim
+      ctx.globalAlpha = p * 0.65;
+      ctx.strokeStyle = '#ffeed8';
+      ctx.lineWidth = 1.2 + p * 0.8;
+      ctx.beginPath();
+      ctx.ellipse(sw.x, sw.y, sw.r * 0.94, ry * 0.94, 0, Math.PI * 0.08, Math.PI * 0.92);
+      ctx.stroke();
       ctx.restore();
     }
 

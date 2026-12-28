@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="cells-build" content="crimson-cells-r1">
+<title>绯月细胞 · 角色建模与动作试炼场</title>
+<link rel="stylesheet" href="./style.css?v=r1">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <img class="brand-avatar" src="/feiyue/media/portrait-hero.webp" alt="绯月立绘">
+      <div>
+        <div class="brand-kicker">CRIMSON CELLS // 死亡细胞风新作原型</div>
+        <h1>绯月 · 角色建模与动作试炼场</h1>
+      </div>
+    </div>
+    <div class="top-controls">
+      <div class="seg" role="group" aria-label="镜头缩放">
+        <button type="button" data-zoom="1" class="active">试炼场 1×</button>
+        <button type="button" data-zoom="2">近景 2×</button>
+        <button type="button" data-zoom="3.4">建模特写 3.4×</button>
+      </div>
+      <div class="seg" role="group" aria-label="播放倍速">
+        <button type="button" data-speed="1" class="active">1.0×</button>
+        <button type="button" data-speed="0.5">0.5×</button>
+        <button type="button" data-speed="0.25">0.25× 慢放</button>
+      </div>
+      <button type="button" id="btnBackdrop" class="chip">🌙 朱汐宫夜月</button>
+      <button type="button" id="btnRim" class="chip on">✨ 红月边缘光</button>
+      <button type="button" id="btnHitbox" class="chip">📐 判定框</button>
+      <button type="button" id="btnSound" class="chip on">🔊 音效</button>
+      <a class="chip link" href="/hub/#games">‹ 游戏厅</a>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="stage-wrap">
+      <div class="hud-strip">
+        <div class="hud-left">
+          <span class="badge crimson" id="hudMode">自由操控</span>
+          <span class="badge gold" id="hudAction">待机呼吸 · IDLE</span>
+          <span class="badge" id="hudFrame">帧进度 0%</span>
+        </div>
+        <div class="hud-right">
+          <span class="badge" id="hudCombo">连击 0</span>
+          <span class="badge" id="hudFps">60 FPS</span>
+        </div>
+      </div>
+
+      <div class="canvas-shell" id="canvasShell">
+        <canvas id="stage" width="480" height="270" aria-label="绯月像素角色建模与动作试炼画布"></canvas>
+        <div class="hint-overlay" id="hintOverlay">
+          <span><kbd>A</kbd><kbd>D</kbd> 疾跑</span>
+          <span><kbd>W</kbd>/<kbd>Space</kbd> 跳跃·二段跳·蹬墙</span>
+          <span><kbd>J</kbd>/左键 三连斩</span>
+          <span><kbd>Shift</kbd>/<kbd>K</kbd> 翻滚无敌</span>
+          <span><kbd>E</kbd>/右键 红蝶弹反</span>
+          <span><kbd>S</kbd>+<kbd>Space</kbd> 空中下砸</span>
+          <span><kbd>Q</kbd> 红月居合</span>
+          <span><kbd>R</kbd> 饮红瓶</span>
+        </div>
+      </div>
+
+      <!-- Mobile / Quick Touch Pad -->
+      <div class="touch-bar" aria-label="快捷操作按键">
+        <div class="touch-group">
+          <button type="button" data-hold="left">◀</button>
+          <button type="button" data-hold="down">▼</button>
+          <button type="button" data-hold="right">▶</button>
+        </div>
+        <div class="touch-group">
+          <button type="button" data-tap="jump" class="t-gold">跳</button>
+          <button type="button" data-tap="roll" class="t-cyan">翻滚</button>
+          <button type="button" data-tap="attack" class="t-red">斩击</button>
+          <button type="button" data-tap="parry" class="t-amber">弹反</button>
+          <button type="button" data-tap="iai" class="t-crimson">居合</button>
+          <button type="button" data-tap="slam" class="t-purple">下砸</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="studio-panel">
+      <div class="panel-head">
+        <h2>动作鉴赏台 · 12 套骨骼动作</h2>
+        <button type="button" id="btnPlayMode" class="mode-pill">切回自由操控</button>
+      </div>
+      <p class="panel-sub">点击任意动作可立刻<b>循环演示</b>（支持 3.4× 放大与 0.25× 逐帧慢放），按键盘方向/攻击键可随时接管手操！</p>
+
+      <div class="action-grid" id="actionGrid">
+        <button type="button" data-act="idle"><b>待机呼吸</b><small>发丝飘动 · 扶刀待阵</small></button>
+        <button type="button" data-act="run"><b>疾跑前倾</b><small>袖摆后掠 · 红尾曳影</small></button>
+        <button type="button" data-act="jump"><b>跃起二段跳</b><small>空中旋身 · 红瓣踏空</small></button>
+        <button type="button" data-act="wall"><b>贴墙滑行</b><small>足蹬青砖 · 火花摩擦</small></button>
+        <button type="button" data-act="roll"><b>翻滚无敌</b><small>低身滚翻 · 残影消硬直</small></button>
+        <button type="button" data-act="slash1"><b>绯月斩Ⅰ</b><small>拔刀横掠 · 瞬发起手</small></button>
+        <button type="button" data-act="slash2"><b>绯月斩Ⅱ</b><small>回身上挑 · 绯樱弧斩</small></button>
+        <button type="button" data-act="slash3"><b>绯月斩Ⅲ · 暴击</b><small>红月重劈 · 顿帧暴击</small></button>
+        <button type="button" data-act="slam"><b>空中下砸</b><small>坠剑震地 · 红莲波纹</small></button>
+        <button type="button" data-act="parry"><b>红蝶弹反</b><small>架刀生蝶 · 招架反击</small></button>
+        <button type="button" data-act="iai"><b>红月居合</b><small>瞬步穿身 · 纳刀延迟斩</small></button>
+        <button type="button" data-act="flask"><b>饮红瓶 / 受击</b><small>朱汐血瓶 · 恢复演示</small></button>
+      </div>
+
+      <div class="panel-section">
+        <div class="section-row">
+          <h3>试炼场机关</h3>
+          <span class="mini-note">实测手感与弹反</span>
+        </div>
+        <div class="tool-row">
+          <button type="button" id="btnTurret" class="tool-btn on">🔥 弹反炮台：开</button>
+          <button type="button" id="btnDummy" class="tool-btn">🎯 重置木桩</button>
+          <button type="button" id="btnHurtTest" class="tool-btn">🩸 试看受击</button>
+        </div>
+      </div>
+
+      <div class="panel-section spec-card">
+        <div class="spec-head">
+          <img src="/feiyue/media/front-hero.webp" alt="绯月参考">
+          <div>
+            <strong>绯月 · 像素建模设定</strong>
+            <small>480×270 原生像素渲染 · 46px 敏捷头身比</small>
+          </div>
+        </div>
+        <ul class="spec-list">
+          <li><span>发饰与物理</span><b>7 节黑红挑染高马尾 + 金边红蝶发簪</b></li>
+          <li><span>服饰层次</span><b>象牙红梅战袍 + 金蝶玄红腰带 + 5 节飘带</b></li>
+          <li><span>拔刀机制</span><b>常规收刀腰间，出招瞬间拔刀 + 纳刀叮光</b></li>
+        </ul>
+        <div class="palette-row" aria-label="绯月色板">
+          <i style="background:#1b0c15" title="深梅墨描边"></i>
+          <i style="background:#3e1a24" title="黑褐主发"></i>
+          <i style="background:#e62945" title="绯红挑染/刀光"></i>
+          <i style="background:#fff0dc" title="象牙和服"></i>
+          <i style="background:#d9b498" title="衣褶暗部"></i>
+          <i style="background:#ffd978" title="赤金蝶饰"></i>
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script src="./feiyue-rig.js?v=r1"></script>
+<script src="./stage.js?v=r1"></script>
+</body>
+</html>

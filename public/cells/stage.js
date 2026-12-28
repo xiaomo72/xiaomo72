@@ -814,7 +814,7 @@
 
   function updateCamera(dt) {
     const tx = state.zoom <= 1.05 ? W / 2 : Math.max(W / (2 * state.zoom), Math.min(W - W / (2 * state.zoom), hero.x + hero.facing * 14));
-    const ty = state.zoom <= 1.05 ? H / 2 : Math.max(H / (2 * state.zoom), Math.min(H - H / (2 * state.zoom), hero.y - 60));
+    const ty = state.zoom <= 1.05 ? H / 2 : Math.max(H / (2 * state.zoom), Math.min(H - H / (2 * state.zoom), hero.y - 68));
     state.camX += (tx - state.camX) * Math.min(1, dt * 9);
     state.camY += (ty - state.camY) * Math.min(1, dt * 9);
   }
@@ -1107,7 +1107,7 @@
 
     const flash = dummy.flash > 0.15;
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = '#1a0a14'; ctx.lineWidth = 2.2;
+    ctx.strokeStyle = '#2b121c'; ctx.lineWidth = 1.35;
 
     ctx.fillStyle = flash ? '#fff6eb' : '#4a261f';
     ctx.beginPath(); ctx.roundRect(-24, -8, 48, 8, 3); ctx.fill(); ctx.stroke();
@@ -1136,7 +1136,7 @@
     ctx.lineTo(0, -65); ctx.lineTo(5, -63); ctx.lineTo(8, -74); ctx.closePath();
     ctx.fill();
 
-    ctx.strokeStyle = '#1a0a14'; ctx.lineWidth = 2.2;
+    ctx.strokeStyle = '#2b121c'; ctx.lineWidth = 1.35;
     ctx.fillStyle = flash ? '#ffffff' : '#f4e0c8';
     ctx.beginPath(); ctx.ellipse(0, -104, 14, 14.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.fillStyle = flash ? '#ffe38a' : '#c91b39';
@@ -1157,7 +1157,7 @@
     ctx.save();
     ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
     ctx.beginPath(); ctx.ellipse(x, FLOOR_Y + 1, 22, 5, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#1a0a14'; ctx.lineWidth = 2.2;
+    ctx.strokeStyle = '#2b121c'; ctx.lineWidth = 1.35;
 
     ctx.fillStyle = f ? '#ffffff' : '#2d293d';
     ctx.beginPath();
@@ -1296,6 +1296,7 @@
     // Draw 60 FPS Modular Spine Feiyue + Real Blade-Tip Ribbon Trail!
     const u = (hero.actT / (ACTIONS[hero.action]?.dur || 1)) % 1;
     rig.draw(ctx, hero.x, hero.y, hero.facing, hero.action, u, {
+      vx: hero.vx,
       vy: hero.vy,
       time: state.time,
       preview: state.mode === 'showcase',

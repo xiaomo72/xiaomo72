@@ -222,6 +222,7 @@
 
       // Real world-space blade ribbon trail samples!
       this.bladeTrail = [];
+      this.lastBladeSample = null;
 
       // Natural blinking timer
       this.blinkTimer = 2.6;
@@ -596,19 +597,47 @@
       this.ribbonA.step(obiX, obiY, wx * 1.25, wy * 0.8, dt, time, 0.6);
       this.ribbonB.step(obiX - 3 * facing, obiY + 3, wx * 1.05, wy * 0.9, dt, time, 2.2);
 
-      // Sample real-time world-space katana blade-tip & hilt for organic Ribbon Sword Trail!
+      // Sample real-time world-space katana blade-tip & hilt with 6x angular arc subdivision!
+      // Guarantees silky smooth curved crescent ribbons even on ultra-fast 2-frame swings.
       if (p.drawn && p.trailOn) {
         const fElbX = p.hipX + Math.sin(p.torsoAng) * 26 + 3 + Math.cos(p.fUpper) * 14;
         const fElbY = p.hipY - Math.cos(p.torsoAng) * 26 + 3 + Math.sin(p.fUpper) * 14;
         const fHndX = fElbX + Math.cos(p.fFore) * 13;
         const fHndY = fElbY + Math.sin(p.fFore) * 13;
         const bLen = p.trailHot ? 66 : 56;
-        const bx = worldX + (fHndX + Math.cos(p.swordAng) * 12) * facing;
-        const by = worldY + fHndY + Math.sin(p.swordAng) * 12;
-        const tx = worldX + (fHndX + Math.cos(p.swordAng) * bLen) * facing;
-        const ty = worldY + fHndY + Math.sin(p.swordAng) * bLen;
-        this.bladeTrail.unshift({ bx, by, tx, ty, hot: p.trailHot, life: p.trailHot ? 0.22 : 0.16, max: p.trailHot ? 0.22 : 0.16 });
-        if (this.bladeTrail.length > 14) this.bladeTrail.pop();
+        const hxW = worldX + fHndX * facing;
+        const hyW = worldY + fHndY;
+        const ang = p.swordAng;
+        const maxLife = p.trailHot ? 0.22 : 0.16;
+
+        const prev = this.lastBladeSample;
+        if (prev && prev.facing === facing) {
+          let dAng = ang - prev.ang;
+          while (dAng > Math.PI) dAng -= Math.PI * 2;
+          while (dAng < -Math.PI) dAng += Math.PI * 2;
+          const steps = Math.max(1, Math.min(8, Math.ceil(Math.abs(dAng) / 0.16)));
+          for (let s = 1; s <= steps; s++) {
+            const frac = s / steps;
+            const a = prev.ang + dAng * frac;
+            const cx = lerp(prev.hxW, hxW, frac);
+            const cy = lerp(prev.hyW, hyW, frac);
+            const bx = cx + Math.cos(a) * 12 * facing;
+            const by = cy + Math.sin(a) * 12;
+            const tx = cx + Math.cos(a) * bLen * facing;
+            const ty = cy + Math.sin(a) * bLen;
+            this.bladeTrail.unshift({ bx, by, tx, ty, hot: p.trailHot, life: maxLife * (0.78 + 0.22 * frac), max: maxLife });
+          }
+        } else {
+          const bx = hxW + Math.cos(ang) * 12 * facing;
+          const by = hyW + Math.sin(ang) * 12;
+          const tx = hxW + Math.cos(ang) * bLen * facing;
+          const ty = hyW + Math.sin(ang) * bLen;
+          this.bladeTrail.unshift({ bx, by, tx, ty, hot: p.trailHot, life: maxLife, max: maxLife });
+        }
+        this.lastBladeSample = { hxW, hyW, ang, facing };
+        if (this.bladeTrail.length > 26) this.bladeTrail.length = 26;
+      } else {
+        this.lastBladeSample = null;
       }
       for (let i = this.bladeTrail.length - 1; i >= 0; i--) {
         this.bladeTrail[i].life -= dt;

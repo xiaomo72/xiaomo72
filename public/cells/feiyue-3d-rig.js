@@ -12,6 +12,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
+import { dressStarterVRMAsFeiyue } from './feiyue-3d-costume.js?v=3d3';
 
 const ACTION_META = {
   idle:     { name: '待机呼吸 · IDLE',           dur: 2.00, loop: true },
@@ -224,14 +225,14 @@ function neutral3DPose() {
     chest:         [0.02,  0.08, 0.0],
     neck:          [-0.02, -0.06, 0.0],
     head:          [-0.02, -0.16, 0.03], // Gentle turn toward viewer & forward so anime face/eyes shine!
-    // Left arm relaxed naturally close to hip
-    leftUpperArm:  [0.06,  0.08, -1.40],
-    leftLowerArm:  [0.0,   0.26,  0.0],
+    // Left arm relaxed naturally close to far hip
+    leftUpperArm:  [0.08,  0.14, -1.42],
+    leftLowerArm:  [0.10,  0.42,  0.0],
     leftHand:      [0.0,   0.0,  -0.08],
-    // Right arm resting gracefully near katana hilt on left waist
-    rightUpperArm: [0.14, -0.28,  1.34],
-    rightLowerArm: [0.0,  -0.56,  0.0],
-    rightHand:     [0.08,  0.0,   0.12],
+    // Right arm poised gracefully with bent elbow near waist/katana hilt (no stiff straight dangle!)
+    rightUpperArm: [0.14, -0.14,  1.38],
+    rightLowerArm: [0.22, -0.82,  0.12],
+    rightHand:     [0.12,  0.0,   0.12],
     // Graceful contrapposto stance (right leg slightly forward, left supporting)
     leftUpperLeg:  [-0.10,  0.06, -0.05],
     leftLowerLeg:  [-0.06,  0.0,   0.0],
@@ -288,9 +289,10 @@ function eval3DPose(action, u, opts = {}) {
     p.spine = [0.03 + b * 0.024, 0.06, -0.02];
     p.chest = [0.02 + b * 0.022, 0.08, 0];
     p.head  = [-0.02 - b2 * 0.025, -0.16 + b2 * 0.035, 0.03];
-    p.leftUpperArm  = [0.06 + b * 0.02, 0.08, -1.40 + b * 0.02];
-    p.rightUpperArm = [0.14 + b * 0.02, -0.28, 1.34 - b * 0.02];
-    p.rightLowerArm = [0, -0.56 - b2 * 0.035, 0];
+    p.leftUpperArm  = [0.08 + b * 0.02, 0.14, -1.42 + b * 0.02];
+    p.leftLowerArm  = [0.10, 0.42 + b2 * 0.03, 0];
+    p.rightUpperArm = [0.14 + b * 0.02, -0.14, 1.38 - b * 0.02];
+    p.rightLowerArm = [0.22, -0.82 - b2 * 0.035, 0.12];
   } else if (action === 'run') {
     const ph = t * Math.PI * 2;
     const s = Math.sin(ph), c = Math.cos(ph);
@@ -674,6 +676,10 @@ class Feiyue3DRig {
     this.loader = new GLTFLoader();
     this.loader.register((parser) => new VRMLoaderPlugin(parser));
 
+    this.feiyueCostume = null;
+    this.tasselGroup = null;
+    this.timeSec = 0;
+
     // Boot: load persisted custom model from IndexedDB if present, else official starter VRM
     this._bootLoad();
   }
@@ -704,7 +710,7 @@ class Feiyue3DRig {
         console.warn('Stored custom model failed to load, falling back to starter:', e);
       }
     }
-    await this.loadFromUrl('./assets/models/starter-feiyue.vrm', '内置二次元基础体（绯月红黑染色）', false);
+    await this.loadFromUrl('./assets/models/starter-feiyue.vrm', '绯月 3D（雕塑和服·蝶簪·黑丝战靴）', false);
   }
 
   _clearCurrentModel() {
@@ -744,7 +750,7 @@ class Feiyue3DRig {
 
   async resetToStarter() {
     await clearStoredModel();
-    await this.loadFromUrl('./assets/models/starter-feiyue.vrm', '内置二次元基础体（绯月红黑染色）', false);
+    await this.loadFromUrl('./assets/models/starter-feiyue.vrm', '绯月 3D（雕塑和服·蝶簪·黑丝战靴）', false);
   }
 
   setRenderStyle(style) {
@@ -810,10 +816,16 @@ class Feiyue3DRig {
     this.rawModel = model;
     this.heroRoot.add(model);
 
-    // Apply Feiyue's crimson/ivory theme palette on built-in starter VRM (leave user's custom Feiyue VRM untouched!)
-    if (!isCustom) {
+    // Dress built-in VRM into full 3D Feiyue (sculpted bust/hips, off-shoulder peony kimono, butterfly obi, stockings, heeled boots, hairpin)!
+    this.feiyueCostume = null;
+    this.tasselGroup = null;
+    if (!isCustom && this.vrm) {
       this._captureOrigMaterialColors(model);
-      if (this.feiyueTintOn) this._applyStarterFeiyuePalette(model, true);
+      const res = dressStarterVRMAsFeiyue(this.vrm, model);
+      if (res) {
+        this.feiyueCostume = res.costumeGroup;
+        this.tasselGroup = res.tasselGroup;
+      }
     }
 
     // Socket 3D Crimson Katana to Right Hand & Lacquered Scabbard to Left Hip!
@@ -934,9 +946,10 @@ class Feiyue3DRig {
     }
     const hips = this._getRawBone('hips');
     if (hips) {
-      this.scabbard.group.scale.setScalar(invS * 0.92);
-      this.scabbard.group.position.set(0.16 * invS, -0.02 * invS, -0.02 * invS);
-      this.scabbard.group.rotation.set(1.18, 0.12, -0.18);
+      // Iconic diagonal samurai waist scabbard carry (hilt angled up-forward, tip sweeping down-back!)
+      this.scabbard.group.scale.setScalar(invS * 0.90);
+      this.scabbard.group.position.set(0.145 * invS, -0.02 * invS, 0.02 * invS);
+      this.scabbard.group.rotation.set(0.72, 0.16, 0.24);
       hips.add(this.scabbard.group);
     }
   }
@@ -965,6 +978,28 @@ class Feiyue3DRig {
           this._euler.set(vec[0], vec[1], vec[2], 'YXZ');
           b.quaternion.setFromEuler(this._euler);
         }
+      }
+
+      // Natural curled anime fingers on both hands (firm sword-grip fist on right hand when drawn!)
+      const rCurl = p.drawn ? 1.18 : 0.34;
+      const lCurl = 0.28;
+      for (const side of ['left', 'right']) {
+        const sign = side === 'left' ? -1 : 1;
+        const curl = side === 'right' ? rCurl : lCurl;
+        for (const f of ['Index', 'Middle', 'Ring', 'Little']) {
+          for (const seg of ['Proximal', 'Intermediate', 'Distal']) {
+            const fb = this.vrm.humanoid.getNormalizedBoneNode(side + f + seg);
+            if (fb) fb.rotation.set(0, 0, sign * curl * (seg === 'Proximal' ? 0.95 : 0.80));
+          }
+        }
+        const th = this.vrm.humanoid.getNormalizedBoneNode(side + 'ThumbProximal');
+        if (th) th.rotation.set(0, -sign * curl * 0.45, sign * curl * 0.28);
+      }
+
+      // Gentle swaying gold pearl hairpin tassels
+      if (this.tasselGroup) {
+        this.tasselGroup.rotation.z = Math.sin(this.timeSec * 4.4) * 0.14;
+        this.tasselGroup.rotation.x = Math.cos(this.timeSec * 3.8) * 0.08;
       }
 
       // Facial expressions (blink, battle glare, hurt wince, relaxed flask heal)
@@ -1027,6 +1062,7 @@ class Feiyue3DRig {
     if (this.blinkTimer <= 0) { this.blinkTimer = 3.1 + Math.random() * 2.8; this.blinkAmt = 1.0; }
     if (this.blinkAmt > 0) this.blinkAmt = Math.max(0, this.blinkAmt - dt * 7.5);
 
+    this.timeSec = time || (this.timeSec + dt);
     if (this.ready) {
       // Feed gentle horizontal velocity impulse to VRM SpringBones so hair/skirt trail dynamically!
       if (this.vrm && this.vrm.springBoneManager) {
@@ -1133,6 +1169,7 @@ class Feiyue3DRig {
     bc.globalCompositeOperation = 'source-over';
     bc.clearRect(0, 0, this.W, this.H);
 
+    this.timeSec = time || (this.timeSec + dt);
     if (this.ready) {
       // Dynamic Palace Moon / Lantern lighting sync
       const warm = opts.lanternWarmth || 0;

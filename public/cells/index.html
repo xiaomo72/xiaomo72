@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<meta name="cells-build" content="crimson-cells-2d-r3">
-<title>绯月细胞 · 2D 精绘动作试炼场</title>
-<link rel="stylesheet" href="./style.css?v=2d3">
+<meta name="cells-build" content="crimson-cells-2d-r4">
+<title>绯月细胞 · 2D 精绘动作与红月演武试炼场</title>
+<link rel="stylesheet" href="./style.css?v=2d4">
 </head>
 <body>
 <div class="app">
@@ -33,6 +33,7 @@
         <button type="button" data-speed="0.5">0.5×</button>
         <button type="button" data-speed="0.25">0.25× 慢放</button>
       </div>
+      <button type="button" id="btnArena" class="chip arena-chip">⚔ 红月演武</button>
       <button type="button" id="btnBackdrop" class="chip">🌙 朱汐宫夜月</button>
       <button type="button" id="btnRim" class="chip on">✨ 红月边缘光</button>
       <button type="button" id="btnHitbox" class="chip">📐 判定框</button>
@@ -57,6 +58,13 @@
 
       <div class="canvas-shell" id="canvasShell">
         <canvas id="stage" width="960" height="540" aria-label="绯月纯 2D 精绘动作试炼画布"></canvas>
+        <div class="scroll-overlay" id="scrollOverlay">
+          <div class="scroll-modal">
+            <div class="scroll-kicker">CRIMSON SCROLL // 波次肃清 · 死亡细胞三选一卷轴</div>
+            <h3>选择一枚红月卷轴强化绯月</h3>
+            <div class="scroll-grid" id="scrollGrid"></div>
+          </div>
+        </div>
         <div class="hint-overlay" id="hintOverlay">
           <span><kbd>A</kbd><kbd>D</kbd> 疾跑</span>
           <span><kbd>W</kbd>/<kbd>Space</kbd> 跳跃·二段跳·蹬墙</span>
@@ -115,6 +123,7 @@
           <span class="mini-note">实测手感与弹反</span>
         </div>
         <div class="tool-row">
+          <button type="button" id="btnArenaPanel" class="tool-btn import-btn">⚔ 开启红月实战波次</button>
           <button type="button" id="btnTurret" class="tool-btn on">🔥 弹反炮台：开</button>
           <button type="button" id="btnDummy" class="tool-btn">🎯 重置木桩</button>
           <button type="button" id="btnHurtTest" class="tool-btn">🩸 试看受击</button>
@@ -139,7 +148,8 @@
   </main>
 </div>
 
-<script src="./feiyue-2d-rig.js?v=2d3"></script>
-<script src="./stage.js?v=2d3"></script>
+<script src="./feiyue-2d-rig.js?v=2d4"></script>
+<script src="./combat-arena.js?v=2d4"></script>
+<script src="./stage.js?v=2d4"></script>
 </body>
 </html>

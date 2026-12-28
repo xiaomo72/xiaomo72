@@ -556,6 +556,102 @@ html, body {
   font-family: ui-monospace, Consolas, monospace;
 }
 
+.chip.arena-chip {
+  background: linear-gradient(135deg, rgba(186, 26, 56, 0.85), rgba(114, 18, 44, 0.92));
+  border-color: rgba(255, 138, 158, 0.65);
+  color: #fff3f6;
+}
+
+.chip.arena-chip.on {
+  background: linear-gradient(135deg, #ffe38a, #d88a28);
+  border-color: #fff2be;
+  color: #26100a;
+}
+
+.scroll-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(10, 4, 14, 0.82);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.scroll-overlay.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.scroll-modal {
+  width: min(92%, 680px);
+  padding: 20px 22px;
+  border-radius: 16px;
+  background: linear-gradient(160deg, rgba(32, 12, 26, 0.96), rgba(16, 8, 22, 0.98));
+  border: 1.5px solid rgba(255, 214, 130, 0.42);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.72);
+  text-align: center;
+}
+
+.scroll-kicker {
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: #ffe38a;
+  font-weight: 800;
+}
+
+.scroll-modal h3 {
+  margin: 6px 0 14px;
+  font-size: 18px;
+  color: #fff4ec;
+}
+
+.scroll-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.scroll-opt {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 13px 12px;
+  border-radius: 12px;
+  border: 1.5px solid color-mix(in srgb, var(--sc, #ff4d6a) 55%, transparent);
+  background: linear-gradient(160deg, rgba(44, 18, 36, 0.88), rgba(20, 10, 26, 0.94));
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.scroll-opt:hover {
+  transform: translateY(-3px);
+  border-color: var(--sc, #ffe38a);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5), 0 0 18px color-mix(in srgb, var(--sc, #ff4d6a) 35%, transparent);
+}
+
+.scroll-opt .sc-tag {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--sc, #ffe38a);
+}
+
+.scroll-opt strong {
+  font-size: 15px;
+  color: #fff6ee;
+}
+
+.scroll-opt small {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #d6c2cc;
+}
+
 @media (max-width: 1080px) {
   .workspace {
     grid-template-columns: 1fr;

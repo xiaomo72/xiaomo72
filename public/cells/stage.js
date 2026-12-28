@@ -99,6 +99,10 @@
     sheath() { this.tone(1820, 2940, 0.12, 'sine', 0.06); },
     flask() { this.tone(420, 660, 0.12, 'sine', 0.06); this.tone(660, 990, 0.18, 'sine', 0.06, 0.11); },
     hurt() { this.tone(190, 75, 0.16, 'sawtooth', 0.08); },
+    perfectDodge() { this.tone(740, 260, 0.24, 'sine', 0.09); this.tone(1120, 1680, 0.18, 'triangle', 0.07, 0.04); },
+    enemyDie() { this.noise(0.14, 720, 0.10); this.tone(240, 62, 0.18, 'sawtooth', 0.07); },
+    cell() { this.tone(1320, 1760, 0.07, 'sine', 0.038); },
+    warn() { this.tone(880, 1320, 0.08, 'triangle', 0.05); },
   };
 
   // ---------------- World & Player State ----------------
@@ -232,6 +236,7 @@
   }
 
   function startShowcase(act) {
+    if (arena && arena.active) toggleArenaMode();
     state.mode = 'showcase';
     state.showcaseAct = act;
     hero.action = act;
@@ -287,10 +292,15 @@
       hero.vy = 940;
       SFX.slash(true);
     } else if (act === 'flask') {
+      if (arena && arena.active) {
+        if (arena.dead) { arena.startArena(); hero.action = 'idle'; return; }
+        if (!arena.useFlask()) { hero.action = 'idle'; return; }
+      } else {
+        spawnPopup(hero.x, hero.y - 114, '+45% HP', '#8cffbe', false);
+      }
       hero.vx *= 0.25;
       SFX.flask();
       spawnBurst(hero.x, hero.y - 54, 15, '#ff6884', '#ffe48f', 115, -90);
-      spawnPopup(hero.x, hero.y - 114, '+45% HP', '#8cffbe', false);
     } else if (act === 'hurt') {
       hero.hurtFlash = 1.0;
       hero.vx = -hero.facing * 230;
@@ -345,6 +355,11 @@
   function triggerIai() {
     enterPlayMode();
     if (hero.action === 'iai' || hero.action === 'hurt') return;
+    if (arena && arena.active && !arena.canUseIai()) {
+      spawnPopup(hero.x, hero.y - 122, '居合冷却中', '#b9a3ae', false);
+      return;
+    }
+    if (arena && arena.active) arena.consumeIai();
     startAction('iai');
   }
 
@@ -407,6 +422,9 @@
     const b = customBox;
     const bx = hero.facing === 1 ? hero.x + b.x : hero.x - b.x - b.w;
     const by = hero.y + b.y;
+    if (arena && arena.active) {
+      return arena.applyHeroHit(dmg, crit, knockDir, bx, by, b.w, b.h) > 0;
+    }
     const dx1 = dummy.x - 26, dy1 = dummy.y - 118, dw = 52, dh = 118;
     if (bx < dx1 + dw && bx + b.w > dx1 && by < dy1 + dh && by + b.h > dy1) {
       dummy.flash = 1.0;
@@ -442,7 +460,7 @@
       return;
     }
 
-    const dt = dt0 * state.timeScale;
+    const dt = dt0 * state.timeScale * (arena ? arena.getTimeScaleMultiplier() : 1);
     state.time += dt;
     state.flashAlpha = Math.max(0, state.flashAlpha - dt0 * 1.9);
     hero.hurtFlash = Math.max(0, hero.hurtFlash - dt * 3.8);
@@ -463,6 +481,7 @@
     else stepPlay(dt);
 
     stepWorldEntities(dt);
+    if (arena && arena.active) arena.step(dt0, dt);
     updateShake(dt0);
     updateCamera(dt0);
   }
@@ -715,7 +734,7 @@
     }
 
     turret.flash = Math.max(0, turret.flash - dt * 5);
-    if (state.mode === 'play' && state.turretOn) {
+    if (state.mode === 'play' && state.turretOn && (!arena || !arena.active)) {
       if (turret.warn > 0) {
         turret.warn -= dt;
         if (turret.warn <= 0) {
@@ -765,15 +784,22 @@
           }
           const rollU = hero.actT / ACTIONS.roll.dur;
           if ((hero.action === 'roll' && rollU >= 0.02 && rollU <= 0.80) || hero.action === 'iai') {
-            if (!pr.dodged) { pr.dodged = true; spawnPopup(hero.x, hero.y - 114, '闪避!', '#79f2e6', false); }
+            if (!pr.dodged) {
+              pr.dodged = true;
+              if (arena && arena.active && hero.action === 'roll') arena.onHeroDamage(pr.dmg || 14, Math.sign(pr.vx) || 1);
+              else spawnPopup(hero.x, hero.y - 114, '闪避!', '#79f2e6', false);
+            }
             continue;
           }
           projectiles.splice(i, 1);
-          startAction('hurt');
+          if (arena && arena.active) arena.onHeroDamage(pr.dmg || 14, Math.sign(pr.vx) || 1);
+          else startAction('hurt');
           continue;
         }
       } else if (pr.reflected) {
-        if (Math.abs(pr.x - dummy.x) < 34 && Math.abs(pr.y - (dummy.y - 60)) < 62) {
+        if (arena && arena.active && arena.hitEnemyByProjectile(pr)) {
+          projectiles.splice(i, 1);
+        } else if ((!arena || !arena.active) && Math.abs(pr.x - dummy.x) < 34 && Math.abs(pr.y - (dummy.y - 60)) < 62) {
           dummy.flash = 1; dummy.wobbleV = Math.sign(pr.vx) * 28;
           state.hitstop = 0.06; triggerShake(9.5); SFX.hit(true);
           spawnBurst(dummy.x, dummy.y - 64, 24, '#ffe38a', '#ff4d6a', 270, -55);
@@ -957,32 +983,36 @@
   function drawPalacePlatform(pl) {
     const { x, y, w } = pl;
     ctx.save();
-    ctx.fillStyle = 'rgba(8, 4, 14, 0.55)';
-    ctx.fillRect(x + 6, y + 14, w - 12, 6);
-    ctx.fillStyle = '#2b0f18';
-    ctx.strokeStyle = '#1a0a14'; ctx.lineWidth = 2;
+    // Soft ambient shadow cast onto palace corridor behind ledge
+    ctx.fillStyle = 'rgba(6, 3, 12, 0.52)';
+    ctx.fillRect(x + 4, y + 12, w - 8, 7);
+    // Dark-walnut carved timber underside
+    ctx.fillStyle = '#240c14';
+    ctx.strokeStyle = '#14060c'; ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.moveTo(x - 8, y + 2); ctx.lineTo(x + w + 8, y + 2);
-    ctx.lineTo(x + w - 4, y + 16); ctx.lineTo(x + 4, y + 16); ctx.closePath();
+    ctx.moveTo(x - 6, y + 2); ctx.lineTo(x + w + 6, y + 2);
+    ctx.lineTo(x + w - 4, y + 14); ctx.lineTo(x + 4, y + 14); ctx.closePath();
     ctx.fill(); ctx.stroke();
 
-    const bg = ctx.createLinearGradient(0, y, 0, y + 12);
-    bg.addColorStop(0, '#c43242'); bg.addColorStop(0.5, '#8a1b2b'); bg.addColorStop(1, '#4d0e1a');
+    // Deep aged-vermilion lacquered eave beam (blends seamlessly with stage-palace-bg.jpg!)
+    const bg = ctx.createLinearGradient(0, y, 0, y + 10);
+    bg.addColorStop(0, '#8f2232'); bg.addColorStop(0.55, '#5e1320'); bg.addColorStop(1, '#360a14');
     ctx.fillStyle = bg;
     ctx.beginPath();
-    ctx.moveTo(x - 14, y - 3); ctx.quadraticCurveTo(x - 4, y + 1, x, y);
-    ctx.lineTo(x + w, y); ctx.quadraticCurveTo(x + w + 4, y + 1, x + w + 14, y - 3);
-    ctx.lineTo(x + w + 8, y + 8); ctx.lineTo(x - 8, y + 8); ctx.closePath();
+    ctx.moveTo(x - 12, y - 2); ctx.quadraticCurveTo(x - 4, y + 1, x, y);
+    ctx.lineTo(x + w, y); ctx.quadraticCurveTo(x + w + 4, y + 1, x + w + 12, y - 2);
+    ctx.lineTo(x + w + 6, y + 7); ctx.lineTo(x - 6, y + 7); ctx.closePath();
     ctx.fill(); ctx.stroke();
 
-    ctx.fillStyle = '#ffe28e'; ctx.fillRect(x - 2, y + 1, w + 4, 2);
-    ctx.fillStyle = '#e09e3a'; ctx.fillRect(x + 4, y + 8, 12, 5); ctx.fillRect(x + w - 16, y + 8, 12, 5);
+    // Subtle aged-bronze & lantern-lit top rim (no garish bright yellow!)
+    ctx.fillStyle = 'rgba(226, 174, 96, 0.72)'; ctx.fillRect(x - 2, y + 1, w + 4, 1.8);
+    ctx.fillStyle = '#9c682b'; ctx.fillRect(x + 6, y + 7, 10, 4); ctx.fillRect(x + w - 16, y + 7, 10, 4);
 
-    const sw = Math.sin(state.time * 3.1 + x) * 2.5;
-    for (const tx of [x - 5, x + w + 5]) {
-      ctx.strokeStyle = '#d92844'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(tx, y + 7); ctx.quadraticCurveTo(tx + sw * 0.5, y + 16, tx + sw, y + 24); ctx.stroke();
-      ctx.fillStyle = '#ffe38a'; ctx.beginPath(); ctx.arc(tx, y + 9, 2.2, 0, Math.PI * 2); ctx.fill();
+    const sw = Math.sin(state.time * 3.1 + x) * 2.2;
+    for (const tx of [x - 4, x + w + 4]) {
+      ctx.strokeStyle = '#9e1c34'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(tx, y + 6); ctx.quadraticCurveTo(tx + sw * 0.5, y + 14, tx + sw, y + 21); ctx.stroke();
+      ctx.fillStyle = '#d9a452'; ctx.beginPath(); ctx.arc(tx, y + 8, 1.8, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
   }
@@ -1180,8 +1210,12 @@
     if (isPalace) drawPalaceBackdrop();
     else drawStudioBackdrop();
 
-    drawDummy();
-    drawTurret();
+    if (!arena || !arena.active) {
+      drawDummy();
+      drawTurret();
+    } else {
+      arena.drawEnemies(ctx, state.time);
+    }
 
     // Dual-layer grounded contact shadow under Feiyue
     if (hero.y <= FLOOR_Y + 4) {
@@ -1280,6 +1314,10 @@
       ctx.fillStyle = state.flashCol;
       ctx.fillRect(0, 0, W, H);
       ctx.restore();
+    }
+
+    if (arena && arena.active) {
+      arena.drawOverlayHud(ctx, W, H);
     }
   }
 
@@ -1438,6 +1476,56 @@
 
     requestAnimationFrame(frame);
   }
+
+  // ---------------- Dead Cells Live Combat Arena & 3-Scroll Upgrade Picker ----------------
+  const scrollOverlay = document.getElementById('scrollOverlay');
+  const scrollGrid = document.getElementById('scrollGrid');
+  const btnArena = document.getElementById('btnArena');
+  const btnArenaPanel = document.getElementById('btnArenaPanel');
+
+  function renderScrollChoices(pool) {
+    if (!scrollOverlay || !scrollGrid) return;
+    if (!pool) { scrollOverlay.classList.remove('show'); return; }
+    scrollGrid.innerHTML = pool.map((sc) =>
+      '<button type="button" class="scroll-opt" data-scroll="' + sc.id + '" style="--sc:' + sc.col + '">' +
+      '<span class="sc-tag">' + sc.tag + '</span>' +
+      '<strong>' + sc.title + '</strong>' +
+      '<small>' + sc.desc + '</small>' +
+      '</button>'
+    ).join('');
+    scrollGrid.querySelectorAll('[data-scroll]').forEach((b) => {
+      b.addEventListener('click', () => arena.chooseScroll(b.dataset.scroll));
+    });
+    scrollOverlay.classList.add('show');
+  }
+
+  const arena = window.FeiyueCombatArena ? new window.FeiyueCombatArena({
+    FLOOR_Y, WALL_L, WALL_R, hero, projectiles, particles, shockwaves, SFX,
+    spawnBurst, spawnPopup, triggerShake,
+    flash: (col, a) => { state.flashCol = col; state.flashAlpha = Math.max(state.flashAlpha, a); },
+    setHitstop: (t) => { state.hitstop = Math.max(state.hitstop, t); },
+    onScrollChoice: renderScrollChoices,
+  }) : null;
+
+  function toggleArenaMode() {
+    if (!arena) return;
+    if (arena.active) {
+      arena.stopArena();
+      if (btnArena) { btnArena.classList.remove('on'); btnArena.textContent = '⚔ 红月演武'; }
+      if (btnArenaPanel) { btnArenaPanel.classList.remove('on'); btnArenaPanel.textContent = '⚔ 开启红月实战波次'; }
+    } else {
+      enterPlayMode();
+      state.targetZoom = 1;
+      document.querySelectorAll('[data-zoom]').forEach((x) => x.classList.toggle('active', x.dataset.zoom === '1'));
+      arena.startArena();
+      if (btnArena) { btnArena.classList.add('on'); btnArena.textContent = '⚔ 退出演武'; }
+      if (btnArenaPanel) { btnArenaPanel.classList.add('on'); btnArenaPanel.textContent = '⚔ 演武进行中（点击退出）'; }
+    }
+    syncUi();
+  }
+
+  if (btnArena) btnArena.addEventListener('click', toggleArenaMode);
+  if (btnArenaPanel) btnArenaPanel.addEventListener('click', toggleArenaMode);
 
   // ---------------- 3D Render Pipeline & Custom VRM / GLB Model Controls ----------------
   document.querySelectorAll('[data-style]').forEach((btn) => {

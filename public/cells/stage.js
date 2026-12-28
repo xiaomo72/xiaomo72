@@ -814,7 +814,7 @@
 
   function updateCamera(dt) {
     const tx = state.zoom <= 1.05 ? W / 2 : Math.max(W / (2 * state.zoom), Math.min(W - W / (2 * state.zoom), hero.x + hero.facing * 10));
-    const ty = state.zoom <= 1.05 ? H / 2 : Math.max(H / (2 * state.zoom), Math.min(H - H / (2 * state.zoom), hero.y - 66));
+    const ty = state.zoom <= 1.05 ? H / 2 : Math.max(H / (2 * state.zoom), Math.min(H - H / (2 * state.zoom), hero.y - 76));
     state.camX += (tx - state.camX) * Math.min(1, dt * 9);
     state.camY += (ty - state.camY) * Math.min(1, dt * 9);
   }
@@ -1242,7 +1242,7 @@
   function drawHitboxes() {
     if (!state.showHitbox) return;
     ctx.strokeStyle = '#6effa8'; ctx.lineWidth = 1.5;
-    ctx.strokeRect(Math.round(hero.x - 22), Math.round(hero.y - 134), 44, 134);
+    ctx.strokeRect(Math.round(hero.x - 22), Math.round(hero.y - 156), 44, 156);
     const meta = ACTIONS[hero.action];
     const u = hero.actT / (meta?.dur || 1);
     if (meta && meta.box && ((meta.hit && u >= meta.hit[0] && u <= meta.hit[1]) || (meta.parryWin && u >= meta.parryWin[0] && u <= meta.parryWin[1]))) {

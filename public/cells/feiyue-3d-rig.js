@@ -218,26 +218,26 @@ const BONE_NAMES = [
 
 function neutral3DPose() {
   return {
-    rootX: 0, rootY: 0, rootYaw: 1.08, rootRoll: 0, // ~62° 3/4 right-facing side view!
-    hips:          [0.03, -0.14, 0.02],
-    spine:         [0.04,  0.10, -0.02],
-    chest:         [0.03,  0.16, 0.0],
-    neck:          [-0.02, 0.14, 0.0],
-    head:          [-0.03, 0.24, 0.04], // Subtle 3/4 gaze toward viewer & forward!
-    // Left arm relaxed poised gracefully by hip
-    leftUpperArm:  [0.14,  0.16, -1.24],
-    leftLowerArm:  [0.0,   0.38,  0.0],
-    leftHand:      [0.0,   0.0,  -0.12],
-    // Right arm resting gracefully near katana hilt on left waist!
-    rightUpperArm: [0.18, -0.44,  1.16],
-    rightLowerArm: [0.0,  -0.68,  0.0],
-    rightHand:     [0.10,  0.0,   0.18],
-    // Contrapposto swordswoman stance (right leg slightly forward, left leg supporting back)
-    leftUpperLeg:  [-0.14,  0.06, -0.06],
-    leftLowerLeg:  [-0.08,  0.0,   0.0],
-    leftFoot:      [ 0.16,  0.0,   0.0],
-    rightUpperLeg: [ 0.20, -0.10,  0.06],
-    rightLowerLeg: [-0.22,  0.0,   0.0],
+    rootX: 0, rootY: 0, rootYaw: 0.74, rootRoll: 0, // ~42° classic 3/4 front-right Bloodstained/Guilty Gear hero angle!
+    hips:          [0.02, -0.10, 0.02],
+    spine:         [0.03,  0.06, -0.02],
+    chest:         [0.02,  0.08, 0.0],
+    neck:          [-0.02, -0.06, 0.0],
+    head:          [-0.02, -0.16, 0.03], // Gentle turn toward viewer & forward so anime face/eyes shine!
+    // Left arm relaxed naturally close to hip
+    leftUpperArm:  [0.06,  0.08, -1.40],
+    leftLowerArm:  [0.0,   0.26,  0.0],
+    leftHand:      [0.0,   0.0,  -0.08],
+    // Right arm resting gracefully near katana hilt on left waist
+    rightUpperArm: [0.14, -0.28,  1.34],
+    rightLowerArm: [0.0,  -0.56,  0.0],
+    rightHand:     [0.08,  0.0,   0.12],
+    // Graceful contrapposto stance (right leg slightly forward, left supporting)
+    leftUpperLeg:  [-0.10,  0.06, -0.05],
+    leftLowerLeg:  [-0.06,  0.0,   0.0],
+    leftFoot:      [ 0.12,  0.0,   0.0],
+    rightUpperLeg: [ 0.16, -0.08,  0.05],
+    rightLowerLeg: [-0.18,  0.0,   0.0],
     rightFoot:     [ 0.02,  0.0,   0.0],
     drawn: false,
     swordRot: [0.22, 0.0, 0.0],
@@ -284,17 +284,17 @@ function eval3DPose(action, u, opts = {}) {
   if (action === 'idle') {
     const b = Math.sin(t * Math.PI * 2);
     const b2 = Math.sin(t * Math.PI * 2 - 0.7);
-    p.rootY = b * 0.014;
-    p.spine = [0.04 + b * 0.028, 0.10, -0.02];
-    p.chest = [0.03 + b * 0.025, 0.16, 0];
-    p.head  = [-0.03 - b2 * 0.03, 0.24 + b2 * 0.04, 0.04];
-    p.leftUpperArm  = [0.14 + b * 0.03, 0.16, -1.24 + b * 0.03];
-    p.rightUpperArm = [0.18 + b * 0.02, -0.44, 1.16 - b * 0.025];
-    p.rightLowerArm = [0, -0.68 - b2 * 0.04, 0];
+    p.rootY = b * 0.012;
+    p.spine = [0.03 + b * 0.024, 0.06, -0.02];
+    p.chest = [0.02 + b * 0.022, 0.08, 0];
+    p.head  = [-0.02 - b2 * 0.025, -0.16 + b2 * 0.035, 0.03];
+    p.leftUpperArm  = [0.06 + b * 0.02, 0.08, -1.40 + b * 0.02];
+    p.rightUpperArm = [0.14 + b * 0.02, -0.28, 1.34 - b * 0.02];
+    p.rightLowerArm = [0, -0.56 - b2 * 0.035, 0];
   } else if (action === 'run') {
     const ph = t * Math.PI * 2;
     const s = Math.sin(ph), c = Math.cos(ph);
-    p.rootYaw = 1.36; // Sleek side profile sprint!
+    p.rootYaw = 1.18; // Sleek 3/4 side sprint!
     p.rootX = 0.05;
     p.rootY = -0.07 + Math.abs(s) * 0.075;
     p.hips  = [0.14, s * 0.18, 0];
@@ -608,12 +608,13 @@ class Feiyue3DRig {
     this.renderer.setClearColor(0x000000, 0);
 
     this.scene = new THREE.Scene();
-    // Place camera so feet at world y=0 land cleanly at logical AY=262 (from bottom: 300-262 = 38px = 0.348m)
+    // Place camera so feet at world y=0 land cleanly at logical AY=262 (from bottom: 300-262 = 38px)
+    // NOTE: OrthographicCamera top/bottom are in CAMERA-LOCAL space, so do NOT add camCenterY twice!
     const camCenterY = FRUSTUM_H * 0.5 - FRUSTUM_H * ((this.H - this.AY) / this.H);
     this.camCenterY = camCenterY;
     this.camera = new THREE.OrthographicCamera(
       -FRUSTUM_W * 0.5, FRUSTUM_W * 0.5,
-      camCenterY + FRUSTUM_H * 0.5, camCenterY - FRUSTUM_H * 0.5,
+      FRUSTUM_H * 0.5, -FRUSTUM_H * 0.5,
       0.1, 20
     );
     this.camera.position.set(0, camCenterY, 5.2);

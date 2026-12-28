@@ -1512,14 +1512,14 @@
     if (arena.active) {
       arena.stopArena();
       if (btnArena) { btnArena.classList.remove('on'); btnArena.textContent = '⚔ 红月演武'; }
-      if (btnArenaPanel) { btnArenaPanel.classList.remove('on'); btnArenaPanel.textContent = '⚔ 开启红月实战波次'; }
+      if (btnArenaPanel) { btnArenaPanel.classList.remove('on'); btnArenaPanel.textContent = '⚔ 红月演武'; }
     } else {
       enterPlayMode();
       state.targetZoom = 1;
       document.querySelectorAll('[data-zoom]').forEach((x) => x.classList.toggle('active', x.dataset.zoom === '1'));
       arena.startArena();
       if (btnArena) { btnArena.classList.add('on'); btnArena.textContent = '⚔ 退出演武'; }
-      if (btnArenaPanel) { btnArenaPanel.classList.add('on'); btnArenaPanel.textContent = '⚔ 演武进行中（点击退出）'; }
+      if (btnArenaPanel) { btnArenaPanel.classList.add('on'); btnArenaPanel.textContent = '⚔ 退出演武'; }
     }
     syncUi();
   }

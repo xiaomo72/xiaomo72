@@ -172,6 +172,41 @@ function createObiBrocadeTexture() {
   return tex;
 }
 
+function createFeiyueHairGradientTexture() {
+  const cv = document.createElement('canvas');
+  cv.width = 256; cv.height = 512;
+  const c = cv.getContext('2d');
+  // VRoid hair strand UV: top (y=0) = roots -> bottom (y=512) = fiery crimson tips!
+  const g = c.createLinearGradient(0, 0, 0, 512);
+  g.addColorStop(0.00, '#1c070f');
+  g.addColorStop(0.42, '#2d0a15');
+  g.addColorStop(0.68, '#5e1022');
+  g.addColorStop(0.86, '#b81834');
+  g.addColorStop(1.00, '#e62442');
+  c.fillStyle = g;
+  c.fillRect(0, 0, 256, 512);
+
+  // Delicate vertical silky hair strand highlights & depth lines
+  for (let x = 0; x < 256; x += 4) {
+    const bright = (x * 17) % 11 === 0;
+    c.fillStyle = bright ? 'rgba(255, 168, 184, 0.14)' : 'rgba(12, 2, 6, 0.18)';
+    c.fillRect(x, 0, bright ? 2 : 1, 512);
+  }
+  // Subtle glossy angel-ring highlight band near crown
+  const halo = c.createLinearGradient(0, 85, 0, 155);
+  halo.addColorStop(0, 'rgba(255, 190, 200, 0)');
+  halo.addColorStop(0.5, 'rgba(255, 170, 185, 0.22)');
+  halo.addColorStop(1, 'rgba(255, 190, 200, 0)');
+  c.fillStyle = halo;
+  c.fillRect(0, 85, 256, 70);
+
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  return tex;
+}
+
 function createRubyIrisTexture() {
   const cv = document.createElement('canvas');
   cv.width = 256; cv.height = 256;
@@ -415,28 +450,28 @@ function buildOffShoulderKimonoBodice(torsoGeo) {
   return geo;
 }
 
-// 3) Ornate Cinched Butterfly Obi Sash (Wraps cleanly OUTSIDE kimono bodice & skirt top!)
+// 3) Ornate Cinched Butterfly Obi Sash (Wraps boldly OUTSIDE kimono bodice & skirt waist!)
 function buildButterflyObi() {
-  const geo = new THREE.CylinderGeometry(0.138, 0.148, 0.165, 36, 8, false);
+  const geo = new THREE.CylinderGeometry(0.146, 0.158, 0.165, 36, 8, false);
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
     const ang = Math.atan2(x, z);
     const f = (y + 0.0825) / 0.165; // 0 bottom -> 1 top
-    const pinch = 1 - Math.sin(f * Math.PI) * 0.08;
+    const pinch = 1 - Math.sin(f * Math.PI) * 0.07;
     x *= pinch;
-    z = z * 0.84 * pinch;
+    z = z * 0.94 * pinch;
     if (Math.cos(ang) < 0) z -= Math.abs(Math.cos(ang)) * 0.010;
-    pos.setXYZ(i, x, y + 0.990, z);
+    pos.setXYZ(i, x, y + 0.985, z);
   }
   geo.computeVertexNormals();
   return geo;
 }
 
 // 4) Curvy Hip-Wrap + Open-Front Split Flowing Peony Kimono Skirt
-// Upper hip band (y: 0.78..0.96) wraps smoothly around pelvis, opening into an alluring front thigh slit below y=0.80!
+// Upper hip band wraps cleanly across pelvis, opening smoothly over bare upper thighs!
 function buildOpenSlitKimonoSkirt() {
-  const slitHalf = 0.42; // radians open below pelvis
+  const slitHalf = 0.42;
   const thetaStart = slitHalf;
   const thetaLen = Math.PI * 2 - slitHalf * 2;
   const segR = 38, segY = 20;
@@ -450,24 +485,23 @@ function buildOpenSlitKimonoSkirt() {
     const f = (h * 0.5 - y) / h; // 0 waist -> 1 bottom hem
     let ang = Math.atan2(x, z);
 
-    // Pull upper hip slit edges tightly closed above f < 0.28 so pelvis is smoothly draped, opening dramatically over thighs!
-    const slitOpen = smoothstep(0.18, 0.42, f);
+    // Keep upper pelvis hip-wrap smoothly draped until below f = 0.32, then open gracefully over thighs!
+    const slitOpen = smoothstep(0.30, 0.54, f);
     if (slitOpen < 0.99) {
-      // Compress gap toward ang=0 in upper hip region
       const sign = ang >= 0 ? 1 : -1;
       const absA = Math.abs(ang);
-      const tEdge = smoothstep(slitHalf + 0.45, slitHalf, absA);
-      ang = sign * (absA - (1 - slitOpen) * slitHalf * tEdge * 0.96);
+      const tEdge = smoothstep(slitHalf + 0.48, slitHalf, absA);
+      ang = sign * (absA - (1 - slitOpen) * slitHalf * tEdge * 0.98);
     }
 
     const hipCurve = f < 0.28
-      ? (1.02 + Math.sin((f / 0.28) * Math.PI * 0.65) * 0.20)
-      : (1.16 + Math.pow((f - 0.28) / 0.72, 1.15) * 0.48);
+      ? (1.00 + Math.sin((f / 0.28) * Math.PI * 0.65) * 0.18)
+      : (1.14 + Math.pow((f - 0.28) / 0.72, 1.15) * 0.48);
 
     const backFactor = Math.max(0, -Math.cos(ang));
     const foldWave = Math.sin(ang * 7.0) * 0.012 * f;
-    const rx = (0.134 * hipCurve + foldWave);
-    const rz = (0.106 * hipCurve + backFactor * 0.058 * f + foldWave);
+    const rx = (0.132 * hipCurve + foldWave);
+    const rz = (0.104 * hipCurve + backFactor * 0.058 * f + foldWave);
 
     x = Math.sin(ang) * rx;
     z = Math.cos(ang) * rz - backFactor * 0.034 * f;
@@ -643,9 +677,9 @@ function buildObiAccessories(obiTex) {
   const goldMat = new THREE.MeshStandardMaterial({ color: 0xf7cf72, metalness: 0.85, roughness: 0.22, emissive: 0x4a2c06, emissiveIntensity: 0.25 });
   const crimMat = new THREE.MeshStandardMaterial({ color: 0xb8162e, metalness: 0.2, roughness: 0.42, map: obiTex });
 
-  // Front Golden Butterfly Obi Clasp (normalized spine: +Z forward, -Z back)
+  // Front Golden Butterfly Obi Clasp (flush on outer front of obi!)
   const clasp = new THREE.Group();
-  clasp.position.set(0, 0.015, 0.122);
+  clasp.position.set(0, 0.015, 0.140);
   for (const [sx, sy, ox, oy, rz] of [
     [1.1, 0.78, -0.026, 0.014, 0.35],
     [1.1, 0.78,  0.026, 0.014, -0.35],
@@ -671,7 +705,7 @@ function buildObiAccessories(obiTex) {
 
   // Voluminous Sculpted 3D Rear Crimson-Gold Obi Bow (帯結び!)
   const bow = new THREE.Group();
-  bow.position.set(0, 0.01, -0.126);
+  bow.position.set(0, 0.01, -0.144);
   const knot = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.075, 0.045), crimMat);
   bow.add(knot);
   for (const sx of [-1, 1]) {
@@ -699,6 +733,7 @@ export function dressStarterVRMAsFeiyue(vrm, model) {
   const peonyTex = createPeonySilkTexture();
   const obiTex   = createObiBrocadeTexture();
   const irisTex  = createRubyIrisTexture();
+  const hairTex  = createFeiyueHairGradientTexture();
 
   // 1) Hide baggy white T-shirt, gym shorts & flat sneakers cleanly (make transparent & invisible)!
   const mats = Array.isArray(bodyMesh.material) ? bodyMesh.material : [bodyMesh.material];
@@ -726,38 +761,24 @@ export function dressStarterVRMAsFeiyue(vrm, model) {
         if (m.shadeColorFactor) m.shadeColorFactor.setHex(0xb81430);
         m.needsUpdate = true;
       } else if (n.includes('hair')) {
-        // Glossy deep obsidian-crimson Feiyue hair!
-        if (m.color) m.color.setHex(0x3a1019);
-        if (m.shadeColorFactor) m.shadeColorFactor.setHex(0x9e162e);
+        // Glossy deep obsidian-to-fiery-crimson Feiyue silk hair gradient texture!
+        m.map = hairTex;
+        if (m.color) m.color.setHex(0xffffff);
+        if (m.shadeColorFactor) m.shadeColorFactor.setHex(0x6e0c1e);
         m.needsUpdate = true;
       }
     }
   });
 
-  // 3) Paint Vertical Glossy Obsidian-to-Fiery-Crimson Silk Hair Gradient onto 12,868-vertex SpringBone Hair!
-  if (hairMesh && hairMesh.geometry) {
-    const hGeo = hairMesh.geometry;
-    const hPos = hGeo.attributes.position;
-    const colors = new Float32Array(hPos.count * 3);
-    const cRoot = new THREE.Color(0x1f0810);
-    const cMid  = new THREE.Color(0x420d1a);
-    const cTip  = new THREE.Color(0xe61e3c);
-    const tmp = new THREE.Color();
-    for (let i = 0; i < hPos.count; i++) {
-      const y = hPos.getY(i);
-      const t = clamp((1.38 - y) / 0.34, 0, 1); // Obsidian crown -> deep wine mid -> fiery crimson tips!
-      if (t < 0.5) tmp.lerpColors(cRoot, cMid, t * 2);
-      else tmp.lerpColors(cMid, cTip, (t - 0.5) * 2);
-      colors[i * 3] = tmp.r; colors[i * 3 + 1] = tmp.g; colors[i * 3 + 2] = tmp.b;
-    }
-    hGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  // 3) Apply Obsidian-to-Crimson Hair Gradient Texture onto SpringBone Hair & Back Hair cleanly!
+  if (hairMesh) {
     const hMats = Array.isArray(hairMesh.material) ? hairMesh.material : [hairMesh.material];
     for (const m of hMats) {
       if (!m) continue;
-      m.map = null; // Clear starter brown texture so obsidian-to-crimson silk gradient shines purely!
-      m.vertexColors = true;
+      m.map = hairTex;
+      m.vertexColors = false;
       if (m.color) m.color.setHex(0xffffff);
-      if (m.shadeColorFactor) m.shadeColorFactor.setHex(0x881026);
+      if (m.shadeColorFactor) m.shadeColorFactor.setHex(0x6e0c1e);
       m.needsUpdate = true;
     }
   }

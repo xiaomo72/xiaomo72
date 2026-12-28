@@ -12,7 +12,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
-import { dressStarterVRMAsFeiyue } from './feiyue-3d-costume.js?v=3d4';
+import { dressStarterVRMAsFeiyue } from './feiyue-3d-costume.js?v=3d5';
 
 const ACTION_META = {
   idle:     { name: '待机呼吸 · IDLE',           dur: 2.00, loop: true },

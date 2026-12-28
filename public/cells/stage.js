@@ -14,18 +14,23 @@
 
   const W = 960;
   const H = 540;
-  const FLOOR_Y = 466;
-  const WALL_L = 54;
-  const WALL_R = 906;
+  const FLOOR_Y = 472;
+  const WALL_L = 42;
+  const WALL_R = 918;
   const PLATFORMS = [
-    { x: 158, y: 336, w: 190 },
-    { x: 564, y: 310, w: 196 },
+    { x: 158, y: 342, w: 186 },
+    { x: 586, y: 318, w: 190 },
   ];
+  // Aligned pixel-for-pixel with the 3 painted amber palace lanterns in stage-palace-bg.jpg!
   const LANTERNS = [
-    { x: 248, y: 174 },
-    { x: 516, y: 162 },
-    { x: 786, y: 174 },
+    { x: 238, y: 334 },
+    { x: 480, y: 334 },
+    { x: 724, y: 334 },
   ];
+
+  const palaceBg = new Image();
+  palaceBg.decoding = 'async';
+  palaceBg.src = './assets/stage-palace-bg.jpg?v=2d1';
 
   const canvas = document.getElementById('stage');
   const ctx = canvas.getContext('2d', { alpha: false });
@@ -819,7 +824,7 @@
 
   function updateCamera(dt) {
     const tx = state.zoom <= 1.05 ? W / 2 : Math.max(W / (2 * state.zoom), Math.min(W - W / (2 * state.zoom), hero.x + hero.facing * 10));
-    const ty = state.zoom <= 1.05 ? H / 2 : Math.max(H / (2 * state.zoom), Math.min(H - H / (2 * state.zoom), hero.y - 76));
+    const ty = state.zoom <= 1.05 ? H / 2 : Math.max(H / (2 * state.zoom), Math.min(H - H / (2 * state.zoom), hero.y - 72));
     state.camX += (tx - state.camX) * Math.min(1, dt * 9);
     state.camY += (ty - state.camY) * Math.min(1, dt * 9);
   }
@@ -839,167 +844,64 @@
   }
 
   function drawPalaceBackdrop() {
-    const par = ((hero.x / W) - 0.5) * -16;
+    const par = ((hero.x / W) - 0.5) * -12;
 
-    // 1) Deep Painterly Crimson-Indigo Night Sky
-    const sky = ctx.createLinearGradient(0, 0, 0, FLOOR_Y);
-    sky.addColorStop(0, '#0a0918');
-    sky.addColorStop(0.45, '#1d0d24');
-    sky.addColorStop(0.82, '#2d1025');
-    sky.addColorStop(1, '#150c1d');
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, W, FLOOR_Y);
+    if (palaceBg.complete && palaceBg.naturalWidth > 0) {
+      // Draw hand-painted orthographic Crimson Moon Palace corridor with subtle parallax overscan!
+      ctx.drawImage(palaceBg, -14 + par * 0.55, 0, W + 28, H);
 
-    // 2) Luminous Crimson Blood Moon + Soft Ink Cloud Bands
-    const mx = 695 + par * 0.25, my = 116;
-    const mg = ctx.createRadialGradient(mx, my, 20, mx, my, 175);
-    mg.addColorStop(0, 'rgba(255, 92, 118, 0.42)');
-    mg.addColorStop(0.42, 'rgba(205, 28, 62, 0.16)');
-    mg.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = mg;
-    ctx.beginPath(); ctx.arc(mx, my, 175, 0, Math.PI * 2); ctx.fill();
+      // Subtle animated blood-moon aura breathing in upper sky
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const moonPulse = 0.14 + Math.sin(state.time * 1.6) * 0.035;
+      const mg = ctx.createRadialGradient(576 + par * 0.3, 86, 14, 576 + par * 0.3, 86, 175);
+      mg.addColorStop(0, 'rgba(255, 92, 114, ' + moonPulse + ')');
+      mg.addColorStop(0.55, 'rgba(210, 32, 68, ' + (moonPulse * 0.35) + ')');
+      mg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = mg;
+      ctx.beginPath(); ctx.arc(576 + par * 0.3, 86, 175, 0, Math.PI * 2); ctx.fill();
 
-    const moonG = ctx.createRadialGradient(mx - 14, my - 14, 6, mx, my, 52);
-    moonG.addColorStop(0, '#ffb4bd');
-    moonG.addColorStop(0.5, '#e83856');
-    moonG.addColorStop(1, '#9e1430');
-    ctx.fillStyle = moonG;
-    ctx.beginPath(); ctx.arc(mx, my, 50, 0, Math.PI * 2); ctx.fill();
-
-    // Soft drifting watercolor night clouds
-    ctx.fillStyle = 'rgba(28, 12, 34, 0.55)';
-    for (const [cx, cy, rx, ry] of [[240, 124, 150, 18], [580, 152, 170, 16], [790, 94, 130, 14]]) {
-      const x = ((cx + state.time * 4 + par * 0.3) % (W + 240)) - 120;
-      ctx.beginPath(); ctx.ellipse(x, cy, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
-    }
-
-    // 3) Distant Side-View Ink-Wash Palace Pagoda Roofs (strict orthographic silhouette!)
-    ctx.save();
-    ctx.translate(par * 0.45, 0);
-    ctx.fillStyle = '#140a1d';
-    const pagodas = [[140, 260, 160], [420, 232, 210], [720, 250, 185]];
-    for (const [px, py, pw] of pagodas) {
-      ctx.fillRect(px, py, pw, FLOOR_Y - py);
-      // Curved traditional side-view eaves
-      ctx.beginPath();
-      ctx.moveTo(px - 26, py - 2);
-      ctx.quadraticCurveTo(px + pw * 0.5, py - 22, px + pw + 26, py - 2);
-      ctx.lineTo(px + pw + 10, py + 12);
-      ctx.lineTo(px - 10, py + 12);
-      ctx.closePath();
-      ctx.fill();
-      // Upper tier
-      ctx.beginPath();
-      ctx.moveTo(px + 12, py - 34);
-      ctx.quadraticCurveTo(px + pw * 0.5, py - 52, px + pw - 12, py - 34);
-      ctx.lineTo(px + pw - 22, py - 20);
-      ctx.lineTo(px + 22, py - 20);
-      ctx.closePath();
-      ctx.fill();
-    }
-    ctx.restore();
-
-    // 4) Midground Orthographic Side-View Palace Corridor Gallery (Shoji Lattice + Vermilion Pillars)
-    ctx.save();
-    ctx.translate(par * 0.8, 0);
-    // Horizontal dark-wood upper corridor cornice beam
-    ctx.fillStyle = '#240c16';
-    ctx.fillRect(-30, 56, W + 60, 22);
-    ctx.fillStyle = '#751c2c';
-    ctx.fillRect(-30, 74, W + 60, 6);
-    ctx.fillStyle = '#cf913e';
-    ctx.fillRect(-30, 79, W + 60, 2);
-
-    // Repeating side-view warm-lit shoji palace bays & crimson railing
-    for (let bx = 92; bx < W - 80; bx += 268) {
-      // Recessed warm-glowing paper shoji screen
-      const sg = ctx.createLinearGradient(bx, 186, bx, 388);
-      sg.addColorStop(0, 'rgba(130, 52, 46, 0.34)');
-      sg.addColorStop(0.55, 'rgba(218, 128, 72, 0.24)');
-      sg.addColorStop(1, 'rgba(62, 24, 34, 0.42)');
-      ctx.fillStyle = sg;
-      ctx.fillRect(bx, 188, 178, 200);
-      // Crisp wooden lattice grid on shoji
-      ctx.strokeStyle = 'rgba(28, 10, 20, 0.72)';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(bx, 188, 178, 200);
-      for (let gx = bx + 44; gx < bx + 178; gx += 44) {
-        ctx.beginPath(); ctx.moveTo(gx, 188); ctx.lineTo(gx, 388); ctx.stroke();
+      // Live pulsing golden light halos around the 3 painted amber palace lanterns!
+      for (const ln of LANTERNS) {
+        const lx = ln.x + par * 0.55;
+        const flk = 0.22 + Math.sin(state.time * 4.6 + ln.x * 0.03) * 0.045;
+        const lg = ctx.createRadialGradient(lx, ln.y, 4, lx, ln.y, 125);
+        lg.addColorStop(0, 'rgba(255, 224, 138, ' + flk + ')');
+        lg.addColorStop(0.42, 'rgba(255, 146, 62, ' + (flk * 0.42) + ')');
+        lg.addColorStop(1, 'rgba(255, 110, 40, 0)');
+        ctx.fillStyle = lg;
+        ctx.beginPath(); ctx.arc(lx, ln.y, 125, 0, Math.PI * 2); ctx.fill();
       }
-      for (let gy = 228; gy < 388; gy += 40) {
-        ctx.beginPath(); ctx.moveTo(bx, gy); ctx.lineTo(bx + 178, gy); ctx.stroke();
-      }
+      ctx.restore();
+
+      // Subtle drifting low night mist along corridor balustrade
+      const mistG = ctx.createLinearGradient(0, 385, 0, FLOOR_Y);
+      mistG.addColorStop(0, 'rgba(28, 18, 42, 0)');
+      mistG.addColorStop(0.65, 'rgba(42, 22, 54, 0.20)');
+      mistG.addColorStop(1, 'rgba(18, 10, 26, 0.32)');
+      ctx.fillStyle = mistG;
+      ctx.fillRect(0, 385, W, FLOOR_Y - 385);
+    } else {
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, '#0a0918');
+      sky.addColorStop(0.7, '#220e22');
+      sky.addColorStop(1, '#120a18');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
     }
 
-    // Low crimson-lacquered corridor balustrade along back edge of floor
-    ctx.fillStyle = '#38101c';
-    ctx.fillRect(-30, 388, W + 60, 78);
-    ctx.fillStyle = '#7a1c2d';
-    ctx.fillRect(-30, 384, W + 60, 7);
-    ctx.fillStyle = '#d4943a';
-    ctx.fillRect(-30, 384, W + 60, 1.5);
-    for (let rx = 74; rx < W; rx += 96) {
-      ctx.fillStyle = '#5c1524';
-      ctx.fillRect(rx, 388, 12, 78);
-      ctx.fillStyle = '#d4943a';
-      ctx.fillRect(rx + 1, 382, 10, 3);
-    }
-
-    // Midground Vermilion Timber Pillars
-    for (const px of [92, 360, 628, 864]) {
-      const pg = ctx.createLinearGradient(px, 0, px + 26, 0);
-      pg.addColorStop(0, '#290c16'); pg.addColorStop(0.4, '#6b1a29'); pg.addColorStop(0.85, '#47101d'); pg.addColorStop(1, '#1a0810');
-      ctx.fillStyle = pg;
-      ctx.fillRect(px, 78, 26, FLOOR_Y - 78);
-      ctx.fillStyle = '#c98830';
-      ctx.fillRect(px - 2, 120, 30, 5);
-      ctx.fillRect(px - 2, 376, 30, 5);
-    }
-    ctx.restore();
-
-    // 5) Hanging Animated Palace Paper Lanterns (warm golden light cones!)
-    for (const ln of LANTERNS) {
-      const lx = ln.x + par * 0.8;
-      const sw = Math.sin(state.time * 2.1 + ln.x) * 3;
-      const flk = 0.24 + Math.sin(state.time * 5.2 + ln.x) * 0.04;
-      // Soft golden atmospheric light pool
-      const lg = ctx.createRadialGradient(lx + sw, ln.y + 12, 6, lx + sw, ln.y + 12, 118);
-      lg.addColorStop(0, 'rgba(255, 206, 112, ' + flk + ')');
-      lg.addColorStop(0.5, 'rgba(240, 118, 56, ' + (flk * 0.35) + ')');
-      lg.addColorStop(1, 'rgba(240, 118, 56, 0)');
-      ctx.fillStyle = lg;
-      ctx.beginPath(); ctx.arc(lx + sw, ln.y + 12, 118, 0, Math.PI * 2); ctx.fill();
-
-      // Cord + Inked Crimson-Gold Palace Lantern
-      ctx.strokeStyle = '#1a0a14'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(lx, 78); ctx.quadraticCurveTo(lx + sw * 0.5, (78 + ln.y) * 0.5, lx + sw, ln.y); ctx.stroke();
-      const bodyG = ctx.createRadialGradient(lx + sw, ln.y + 12, 2, lx + sw, ln.y + 12, 16);
-      bodyG.addColorStop(0, '#fff7cf'); bodyG.addColorStop(0.55, '#ff9848'); bodyG.addColorStop(1, '#a81c34');
-      ctx.fillStyle = bodyG;
-      ctx.beginPath(); ctx.ellipse(lx + sw, ln.y + 13, 10, 14, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#260d17';
-      ctx.fillRect(lx + sw - 7, ln.y - 2, 14, 4);
-      ctx.fillRect(lx + sw - 6, ln.y + 25, 12, 3);
-      // Hanging red lantern tassel
-      ctx.strokeStyle = '#d92844'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(lx + sw, ln.y + 28); ctx.lineTo(lx + sw + sw * 0.4, ln.y + 42); ctx.stroke();
-    }
-
-    // 6) Floating Golden Motes & Midground Rotating Crimson Petals
+    // Floating Golden Motes & Midground Rotating Crimson Petals
     for (const m of motes) {
-      const a = 0.25 + 0.45 * (0.5 + 0.5 * Math.sin(state.time * 2.4 + m.ph));
+      const a = 0.26 + 0.46 * (0.5 + 0.5 * Math.sin(state.time * 2.4 + m.ph));
       const my = m.y + Math.sin(state.time * 1.3 + m.ph) * 9;
       ctx.fillStyle = 'rgba(255, 224, 146, ' + a + ')';
       ctx.beginPath(); ctx.arc(m.x, my, m.r, 0, Math.PI * 2); ctx.fill();
     }
     for (const p of bgPetals) {
-      drawPetalShape(p.x, p.y, p.sz, p.rot, '#e83d5e', 0.72);
+      drawPetalShape(p.x, p.y, p.sz, p.rot, '#e83d5e', 0.76);
     }
 
-    // 7) Foreground Framing Climbable Columns, Carved Stone Floor & Curved-Eaves Platforms
-    drawPalaceColumn(0, WALL_L, true);
-    drawPalaceColumn(WALL_R, W - WALL_R, false);
-    drawPalaceBridgeFloor();
+    // Harmonized carved wood combat platforms (drawn cleanly over painted corridor without covering floor!)
     for (const pl of PLATFORMS) drawPalacePlatform(pl);
   }
 

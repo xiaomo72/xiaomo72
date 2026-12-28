@@ -12,7 +12,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
-import { dressStarterVRMAsFeiyue } from './feiyue-3d-costume.js?v=3d3';
+import { dressStarterVRMAsFeiyue } from './feiyue-3d-costume.js?v=3d4';
 
 const ACTION_META = {
   idle:     { name: '待机呼吸 · IDLE',           dur: 2.00, loop: true },
@@ -229,10 +229,10 @@ function neutral3DPose() {
     leftUpperArm:  [0.08,  0.14, -1.42],
     leftLowerArm:  [0.10,  0.42,  0.0],
     leftHand:      [0.0,   0.0,  -0.08],
-    // Right arm poised gracefully with bent elbow near waist/katana hilt (no stiff straight dangle!)
-    rightUpperArm: [0.14, -0.14,  1.38],
-    rightLowerArm: [0.22, -0.82,  0.12],
-    rightHand:     [0.12,  0.0,   0.12],
+    // Right arm poised gracefully with bent elbow hugging near obi/katana hilt
+    rightUpperArm: [0.18, -0.32,  1.46],
+    rightLowerArm: [0.20, -1.05,  0.22],
+    rightHand:     [0.10,  0.0,   0.10],
     // Graceful contrapposto stance (right leg slightly forward, left supporting)
     leftUpperLeg:  [-0.10,  0.06, -0.05],
     leftLowerLeg:  [-0.06,  0.0,   0.0],
@@ -291,8 +291,8 @@ function eval3DPose(action, u, opts = {}) {
     p.head  = [-0.02 - b2 * 0.025, -0.16 + b2 * 0.035, 0.03];
     p.leftUpperArm  = [0.08 + b * 0.02, 0.14, -1.42 + b * 0.02];
     p.leftLowerArm  = [0.10, 0.42 + b2 * 0.03, 0];
-    p.rightUpperArm = [0.14 + b * 0.02, -0.14, 1.38 - b * 0.02];
-    p.rightLowerArm = [0.22, -0.82 - b2 * 0.035, 0.12];
+    p.rightUpperArm = [0.18 + b * 0.02, -0.32, 1.46 - b * 0.02];
+    p.rightLowerArm = [0.20, -1.05 - b2 * 0.035, 0.22];
   } else if (action === 'run') {
     const ph = t * Math.PI * 2;
     const s = Math.sin(ph), c = Math.cos(ph);

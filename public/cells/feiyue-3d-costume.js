@@ -108,11 +108,16 @@ function createPeonySilkTexture() {
   ];
   for (const [x, y, r, p] of blooms) drawFlower(x, y, r, p);
 
-  // Crimson silk border hem at bottom & top edge for clean kimono trim
+  // Crimson & gold silk collar lapel trim at TOP edge (v≈1 -> y=0..34) AND bottom hem (v≈0 -> y=482..512)!
+  c.fillStyle = '#9e1026';
+  c.fillRect(0, 0, 512, 34);
+  c.fillStyle = '#f2c86b';
+  c.fillRect(0, 32, 512, 6);
+
   c.fillStyle = '#9c1226';
-  c.fillRect(0, 488, 512, 24);
+  c.fillRect(0, 486, 512, 26);
   c.fillStyle = '#e8ba62';
-  c.fillRect(0, 484, 512, 5);
+  c.fillRect(0, 481, 512, 6);
 
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -410,29 +415,28 @@ function buildOffShoulderKimonoBodice(torsoGeo) {
   return geo;
 }
 
-// 3) Ornate Cinched Butterfly Obi Sash + Sculpted Rear Bow
+// 3) Ornate Cinched Butterfly Obi Sash (Wraps cleanly OUTSIDE kimono bodice & skirt top!)
 function buildButterflyObi() {
-  const geo = new THREE.CylinderGeometry(0.114, 0.126, 0.145, 36, 8, false);
+  const geo = new THREE.CylinderGeometry(0.138, 0.148, 0.165, 36, 8, false);
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
     const ang = Math.atan2(x, z);
-    const f = (y + 0.0725) / 0.145; // 0 bottom -> 1 top
-    const pinch = 1 - Math.sin(f * Math.PI) * 0.07;
+    const f = (y + 0.0825) / 0.165; // 0 bottom -> 1 top
+    const pinch = 1 - Math.sin(f * Math.PI) * 0.08;
     x *= pinch;
-    z = z * 0.78 * pinch;
-    // Slight sculptural swell over lower back
-    if (Math.cos(ang) < 0) z -= Math.abs(Math.cos(ang)) * 0.008;
-    pos.setXYZ(i, x, y + 0.995, z);
+    z = z * 0.84 * pinch;
+    if (Math.cos(ang) < 0) z -= Math.abs(Math.cos(ang)) * 0.010;
+    pos.setXYZ(i, x, y + 0.990, z);
   }
   geo.computeVertexNormals();
   return geo;
 }
 
-// 4) Open-Front Split Flowing Peony Kimono Skirt (High front slit revealing curvy bare thighs + lush rear train!)
+// 4) Curvy Hip-Wrap + Open-Front Split Flowing Peony Kimono Skirt
+// Upper hip band (y: 0.78..0.96) wraps smoothly around pelvis, opening into an alluring front thigh slit below y=0.80!
 function buildOpenSlitKimonoSkirt() {
-  // Open cylinder leaving a 64° alluring front slit facing +Z (ang in [-0.55, +0.55] open!)
-  const slitHalf = 0.48; // radians open at front center
+  const slitHalf = 0.42; // radians open below pelvis
   const thetaStart = slitHalf;
   const thetaLen = Math.PI * 2 - slitHalf * 2;
   const segR = 38, segY = 20;
@@ -444,23 +448,30 @@ function buildOpenSlitKimonoSkirt() {
   for (let i = 0; i < pos.count; i++) {
     let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
     const f = (h * 0.5 - y) / h; // 0 waist -> 1 bottom hem
-    const ang = Math.atan2(x, z);
+    let ang = Math.atan2(x, z);
 
-    // Hug curvy hips tightly in upper 28%, then flare gracefully into flowing kimono panels!
+    // Pull upper hip slit edges tightly closed above f < 0.28 so pelvis is smoothly draped, opening dramatically over thighs!
+    const slitOpen = smoothstep(0.18, 0.42, f);
+    if (slitOpen < 0.99) {
+      // Compress gap toward ang=0 in upper hip region
+      const sign = ang >= 0 ? 1 : -1;
+      const absA = Math.abs(ang);
+      const tEdge = smoothstep(slitHalf + 0.45, slitHalf, absA);
+      ang = sign * (absA - (1 - slitOpen) * slitHalf * tEdge * 0.96);
+    }
+
     const hipCurve = f < 0.28
-      ? (1.0 + Math.sin((f / 0.28) * Math.PI * 0.65) * 0.18)
-      : (1.14 + Math.pow((f - 0.28) / 0.72, 1.15) * 0.48);
+      ? (1.02 + Math.sin((f / 0.28) * Math.PI * 0.65) * 0.20)
+      : (1.16 + Math.pow((f - 0.28) / 0.72, 1.15) * 0.48);
 
-    // Extra flowing drape length & graceful wave folds along the rear train (-Z)
     const backFactor = Math.max(0, -Math.cos(ang));
     const foldWave = Math.sin(ang * 7.0) * 0.012 * f;
-    const rx = (0.132 * hipCurve + foldWave);
-    const rz = (0.104 * hipCurve + backFactor * 0.055 * f + foldWave);
+    const rx = (0.134 * hipCurve + foldWave);
+    const rz = (0.106 * hipCurve + backFactor * 0.058 * f + foldWave);
 
     x = Math.sin(ang) * rx;
-    z = Math.cos(ang) * rz - backFactor * 0.032 * f;
-    // Asymmetric diagonal hem: shorter near front thigh slit, sweeping longer in back!
-    const worldY = 0.96 - f * (0.48 + backFactor * 0.19);
+    z = Math.cos(ang) * rz - backFactor * 0.034 * f;
+    const worldY = 0.96 - f * (0.48 + backFactor * 0.20);
     pos.setXYZ(i, x, worldY, z);
     uv.setXY(i, (ang / (Math.PI * 2) + 0.5) * 1.6, 1 - f);
   }
@@ -551,27 +562,27 @@ function buildHeadOrnaments(toonGrad) {
   const crimMat    = new THREE.MeshStandardMaterial({ color: 0xd61c38, metalness: 0.25, roughness: 0.32, emissive: 0x420612, emissiveIntensity: 0.35 });
   const goldMat    = new THREE.MeshStandardMaterial({ color: 0xf7cf72, metalness: 0.85, roughness: 0.22, emissive: 0x4a2c06, emissiveIntensity: 0.30 });
 
-  // Lush high hair bun perched cleanly at back-top of crown
-  const bun = new THREE.Mesh(new THREE.SphereGeometry(0.088, 18, 14), hairBunMat);
+  // Lush high hair bun perched cleanly at BACK-TOP of crown (normalized head bone: +Y up, -Z back, +X left!)
+  const bun = new THREE.Mesh(new THREE.SphereGeometry(0.076, 18, 14), hairBunMat);
   bun.scale.set(1.02, 1.12, 0.94);
-  bun.position.set(0, 0.215, -0.068);
+  bun.position.set(0, 0.225, -0.095);
   group.add(bun);
 
   // Crimson silk ribbon & gold filigree ring wrapping the bun base
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.072, 0.011, 8, 22), crimMat);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.064, 0.010, 8, 22), crimMat);
   ring.rotation.set(Math.PI * 0.42, 0, 0);
-  ring.position.set(0, 0.168, -0.055);
+  ring.position.set(0, 0.185, -0.082);
   group.add(ring);
 
-  const goldRing = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.005, 8, 22), goldMat);
+  const goldRing = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.005, 8, 22), goldMat);
   goldRing.rotation.set(Math.PI * 0.42, 0, 0);
-  goldRing.position.set(0, 0.178, -0.055);
+  goldRing.position.set(0, 0.194, -0.082);
   group.add(goldRing);
 
-  // Ornate 3D Gold-Filigree Crimson Butterfly Hairpin (on right-top side of hair bun so clearly visible in 3/4 view!)
+  // Ornate 3D Gold-Filigree Crimson Butterfly Hairpin on right-side crown facing camera in 3/4 view!
   const bfly = new THREE.Group();
-  bfly.position.set(-0.078, 0.195, -0.015);
-  bfly.rotation.set(0.18, -0.82, 0.26);
+  bfly.position.set(-0.074, 0.205, -0.052);
+  bfly.rotation.set(0.16, -0.68, 0.24);
 
   const makeWing = (sx, sy, ox, oy, rz) => {
     const wg = new THREE.Group();
@@ -632,9 +643,9 @@ function buildObiAccessories(obiTex) {
   const goldMat = new THREE.MeshStandardMaterial({ color: 0xf7cf72, metalness: 0.85, roughness: 0.22, emissive: 0x4a2c06, emissiveIntensity: 0.25 });
   const crimMat = new THREE.MeshStandardMaterial({ color: 0xb8162e, metalness: 0.2, roughness: 0.42, map: obiTex });
 
-  // Front Golden Butterfly Obi Clasp
+  // Front Golden Butterfly Obi Clasp (normalized spine: +Z forward, -Z back)
   const clasp = new THREE.Group();
-  clasp.position.set(0, 0.02, 0.098);
+  clasp.position.set(0, 0.015, 0.122);
   for (const [sx, sy, ox, oy, rz] of [
     [1.1, 0.78, -0.026, 0.014, 0.35],
     [1.1, 0.78,  0.026, 0.014, -0.35],
@@ -660,7 +671,7 @@ function buildObiAccessories(obiTex) {
 
   // Voluminous Sculpted 3D Rear Crimson-Gold Obi Bow (帯結び!)
   const bow = new THREE.Group();
-  bow.position.set(0, 0.01, -0.105);
+  bow.position.set(0, 0.01, -0.126);
   const knot = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.075, 0.045), crimMat);
   bow.add(knot);
   for (const sx of [-1, 1]) {
@@ -723,18 +734,18 @@ export function dressStarterVRMAsFeiyue(vrm, model) {
     }
   });
 
-  // 3) Paint Vertical Obsidian-to-Fiery-Crimson Vertex Gradient onto 12,868-vertex SpringBone Hair!
+  // 3) Paint Vertical Glossy Obsidian-to-Fiery-Crimson Silk Hair Gradient onto 12,868-vertex SpringBone Hair!
   if (hairMesh && hairMesh.geometry) {
     const hGeo = hairMesh.geometry;
     const hPos = hGeo.attributes.position;
     const colors = new Float32Array(hPos.count * 3);
-    const cRoot = new THREE.Color(0x280c14);
-    const cMid  = new THREE.Color(0x521222);
-    const cTip  = new THREE.Color(0xd8203c);
+    const cRoot = new THREE.Color(0x1f0810);
+    const cMid  = new THREE.Color(0x420d1a);
+    const cTip  = new THREE.Color(0xe61e3c);
     const tmp = new THREE.Color();
     for (let i = 0; i < hPos.count; i++) {
       const y = hPos.getY(i);
-      const t = clamp((1.42 - y) / 0.36, 0, 1); // 0 crown -> 1 fiery crimson tips!
+      const t = clamp((1.38 - y) / 0.34, 0, 1); // Obsidian crown -> deep wine mid -> fiery crimson tips!
       if (t < 0.5) tmp.lerpColors(cRoot, cMid, t * 2);
       else tmp.lerpColors(cMid, cTip, (t - 0.5) * 2);
       colors[i * 3] = tmp.r; colors[i * 3 + 1] = tmp.g; colors[i * 3 + 2] = tmp.b;
@@ -743,8 +754,10 @@ export function dressStarterVRMAsFeiyue(vrm, model) {
     const hMats = Array.isArray(hairMesh.material) ? hairMesh.material : [hairMesh.material];
     for (const m of hMats) {
       if (!m) continue;
+      m.map = null; // Clear starter brown texture so obsidian-to-crimson silk gradient shines purely!
       m.vertexColors = true;
       if (m.color) m.color.setHex(0xffffff);
+      if (m.shadeColorFactor) m.shadeColorFactor.setHex(0x881026);
       m.needsUpdate = true;
     }
   }
@@ -762,8 +775,8 @@ export function dressStarterVRMAsFeiyue(vrm, model) {
     return sm;
   };
 
-  // Skin-matched warm porcelain material for sculpted bare shoulders, collarbone & bust
-  const skinMat = new THREE.MeshToonMaterial({ color: 0xffe3d8, gradientMap: toonGrad });
+  // Skin-matched warm porcelain material for sculpted bare shoulders, collarbone & voluptuous bust
+  const skinMat = new THREE.MeshToonMaterial({ color: 0xfbd3c4, gradientMap: toonGrad });
   const torsoGeo = buildSculptedFeiyueBodyTorso();
   makeSkinned(torsoGeo, skinMat, 'torso');
 
@@ -841,17 +854,17 @@ export function dressStarterVRMAsFeiyue(vrm, model) {
   // Add costume SkinnedMeshes to bodyMesh's parent so they share identical world transform
   (bodyMesh.parent || model).add(costumeGroup);
 
-  // 5) Attach 3D High Hair Bun + Gold-Filigree Butterfly Hairpin + Earrings to Head Bone!
+  // 5) Attach 3D High Hair Bun + Gold-Filigree Butterfly Hairpin + Earrings to NORMALIZED Head Bone (+Y up, -Z back)!
   let tasselGroup = null;
-  const headBone = vrm.humanoid ? (vrm.humanoid.getRawBoneNode('head') || vrm.humanoid.getNormalizedBoneNode('head')) : null;
+  const headBone = vrm.humanoid ? (vrm.humanoid.getNormalizedBoneNode('head') || vrm.humanoid.getRawBoneNode('head')) : null;
   if (headBone) {
     const ornaments = buildHeadOrnaments(toonGrad);
     headBone.add(ornaments.group);
     tasselGroup = ornaments.tasselGroup;
   }
 
-  // 6) Attach 3D Front Golden Butterfly Clasp & Sculpted Rear Obi Bow to Spine Bone!
-  const spineBone = vrm.humanoid ? (vrm.humanoid.getRawBoneNode('spine') || vrm.humanoid.getNormalizedBoneNode('spine')) : null;
+  // 6) Attach 3D Front Golden Butterfly Clasp & Sculpted Rear Obi Bow to NORMALIZED Spine Bone (+Z front, -Z back)!
+  const spineBone = vrm.humanoid ? (vrm.humanoid.getNormalizedBoneNode('spine') || vrm.humanoid.getRawBoneNode('spine')) : null;
   if (spineBone) {
     const obiAcc = buildObiAccessories(obiTex);
     spineBone.add(obiAcc);

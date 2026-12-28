@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<meta name="cells-build" content="crimson-cells-r2b">
+<meta name="cells-build" content="crimson-cells-r3">
 <title>绯月细胞 · 角色建模与动作试炼场</title>
-<link rel="stylesheet" href="./style.css?v=r2">
+<link rel="stylesheet" href="./style.css?v=r3">
 </head>
 <body>
 <div class="app">
@@ -21,8 +21,8 @@
     <div class="top-controls">
       <div class="seg" role="group" aria-label="镜头缩放">
         <button type="button" data-zoom="1" class="active">试炼场 1×</button>
-        <button type="button" data-zoom="1.75">近景 1.8×</button>
-        <button type="button" data-zoom="2.6">建模特写 2.6×</button>
+        <button type="button" data-zoom="1.5">近景 1.5×</button>
+        <button type="button" data-zoom="2.2">建模特写 2.2×</button>
       </div>
       <div class="seg" role="group" aria-label="播放倍速">
         <button type="button" data-speed="1" class="active">1.0×</button>
@@ -52,7 +52,7 @@
       </div>
 
       <div class="canvas-shell" id="canvasShell">
-        <canvas id="stage" width="640" height="360" aria-label="绯月像素角色建模与动作试炼画布"></canvas>
+        <canvas id="stage" width="960" height="540" aria-label="绯月实绘高清动作试炼画布"></canvas>
         <div class="hint-overlay" id="hintOverlay">
           <span><kbd>A</kbd><kbd>D</kbd> 疾跑</span>
           <span><kbd>W</kbd>/<kbd>Space</kbd> 跳跃·二段跳·蹬墙</span>
@@ -88,7 +88,7 @@
         <h2>动作鉴赏台 · 12 套骨骼动作</h2>
         <button type="button" id="btnPlayMode" class="mode-pill">切回自由操控</button>
       </div>
-      <p class="panel-sub">点击任意动作可立刻<b>循环演示</b>（支持 2.6× 放大与 0.25× 逐帧慢放），按键盘方向/攻击键可随时接管手操！</p>
+      <p class="panel-sub">点击任意动作可立刻<b>循环演示</b>（支持 2.2× 放大与 0.25× 逐帧慢放），按键盘方向/攻击键可随时接管手操！</p>
 
       <div class="action-grid" id="actionGrid">
         <button type="button" data-act="idle"><b>待机呼吸</b><small>发丝飘动 · 扶刀待阵</small></button>
@@ -121,14 +121,14 @@
         <div class="spec-head">
           <img src="/feiyue/media/front-hero.webp" alt="绯月参考">
           <div>
-            <strong>绯月 · 高精像素建模 r2</strong>
-            <small>640×360 HD-Pixel · 86px 4.5头身剑姬比例</small>
+            <strong>绯月 · 实绘 16 帧精灵图集 r3</strong>
+            <small>960×540 HD-2D · 32-bit 日系高精像素手绘</small>
           </div>
         </div>
         <ul class="spec-list">
-          <li><span>头模与发饰</span><b>手绘像素五官红瞳 + 金边红蝶发簪流苏</b></li>
-          <li><span>双层物理发</span><b>9 节黑褐主发 + 8 节绯红内层瀑布长马尾</b></li>
-          <li><span>服饰与拔刀</span><b>象牙红梅振袖 · 背后大蝶结 · 黑袜金靴 · 朱鞘太刀</b></li>
+          <li><span>建模管线</span><b>16 帧实绘透明图集 + 脚底/躯干重心自动对齐</b></li>
+          <li><span>立绘还原</span><b>黑红高马尾 · 金边红蝶簪 · 象牙红梅振袖 · 黑袜金靴</b></li>
+          <li><span>动态特效</span><b>实绘残影 · 弧形绯红剑气 · 金蝶弹反盾 · 顿帧震屏</b></li>
         </ul>
         <div class="palette-row" aria-label="绯月色板">
           <i style="background:#1b0c15" title="深梅墨描边"></i>
@@ -143,7 +143,7 @@
   </main>
 </div>
 
-<script src="./feiyue-rig.js?v=r2b"></script>
-<script src="./stage.js?v=r2b"></script>
+<script src="./feiyue-rig.js?v=r3"></script>
+<script src="./stage.js?v=r3"></script>
 </body>
 </html>

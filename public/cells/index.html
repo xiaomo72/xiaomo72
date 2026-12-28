@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<meta name="cells-build" content="crimson-cells-r1">
+<meta name="cells-build" content="crimson-cells-r2">
 <title>绯月细胞 · 角色建模与动作试炼场</title>
-<link rel="stylesheet" href="./style.css?v=r1">
+<link rel="stylesheet" href="./style.css?v=r2">
 </head>
 <body>
 <div class="app">
@@ -21,8 +21,8 @@
     <div class="top-controls">
       <div class="seg" role="group" aria-label="镜头缩放">
         <button type="button" data-zoom="1" class="active">试炼场 1×</button>
-        <button type="button" data-zoom="2">近景 2×</button>
-        <button type="button" data-zoom="3.4">建模特写 3.4×</button>
+        <button type="button" data-zoom="1.75">近景 1.8×</button>
+        <button type="button" data-zoom="2.6">建模特写 2.6×</button>
       </div>
       <div class="seg" role="group" aria-label="播放倍速">
         <button type="button" data-speed="1" class="active">1.0×</button>
@@ -52,7 +52,7 @@
       </div>
 
       <div class="canvas-shell" id="canvasShell">
-        <canvas id="stage" width="480" height="270" aria-label="绯月像素角色建模与动作试炼画布"></canvas>
+        <canvas id="stage" width="640" height="360" aria-label="绯月像素角色建模与动作试炼画布"></canvas>
         <div class="hint-overlay" id="hintOverlay">
           <span><kbd>A</kbd><kbd>D</kbd> 疾跑</span>
           <span><kbd>W</kbd>/<kbd>Space</kbd> 跳跃·二段跳·蹬墙</span>
@@ -121,14 +121,14 @@
         <div class="spec-head">
           <img src="/feiyue/media/front-hero.webp" alt="绯月参考">
           <div>
-            <strong>绯月 · 像素建模设定</strong>
-            <small>480×270 原生像素渲染 · 46px 敏捷头身比</small>
+            <strong>绯月 · 高精像素建模 r2</strong>
+            <small>640×360 HD-Pixel · 86px 4.5头身剑姬比例</small>
           </div>
         </div>
         <ul class="spec-list">
-          <li><span>发饰与物理</span><b>7 节黑红挑染高马尾 + 金边红蝶发簪</b></li>
-          <li><span>服饰层次</span><b>象牙红梅战袍 + 金蝶玄红腰带 + 5 节飘带</b></li>
-          <li><span>拔刀机制</span><b>常规收刀腰间，出招瞬间拔刀 + 纳刀叮光</b></li>
+          <li><span>头模与发饰</span><b>手绘像素五官红瞳 + 金边红蝶发簪流苏</b></li>
+          <li><span>双层物理发</span><b>9 节黑褐主发 + 8 节绯红内层瀑布长马尾</b></li>
+          <li><span>服饰与拔刀</span><b>象牙红梅振袖 · 背后大蝶结 · 黑袜金靴 · 朱鞘太刀</b></li>
         </ul>
         <div class="palette-row" aria-label="绯月色板">
           <i style="background:#1b0c15" title="深梅墨描边"></i>
@@ -143,7 +143,7 @@
   </main>
 </div>
 
-<script src="./feiyue-rig.js?v=r1"></script>
-<script src="./stage.js?v=r1"></script>
+<script src="./feiyue-rig.js?v=r2"></script>
+<script src="./stage.js?v=r2"></script>
 </body>
 </html>

@@ -12,27 +12,27 @@
 (function (global) {
   'use strict';
 
-  const ATLAS_COLS = 7;
+  const ATLAS_COLS = 6;
   const ATLAS_CW = 360;
   const ATLAS_CH = 320;
   const ATLAS_FOOT_X = 180;
   const ATLAS_FOOT_Y = 302;
 
-  // Logical character cell on stage (scale ≈ 0.56 -> 268 * 0.56 ≈ 150px tall adult heroine!)
-  const SCALE = 0.56;
+  // Logical character cell on stage (scale ≈ 0.57 -> 256 * 0.57 ≈ 146px tall cohesive adult heroine!)
+  const SCALE = 0.57;
   const CELL = {
-    W: Math.round(ATLAS_CW * SCALE),       // 202
-    H: Math.round(ATLAS_CH * SCALE),       // 179
-    AX: Math.round(ATLAS_FOOT_X * SCALE),  // 101
-    AY: Math.round(ATLAS_FOOT_Y * SCALE),  // 169
+    W: Math.round(ATLAS_CW * SCALE),       // 205
+    H: Math.round(ATLAS_CH * SCALE),       // 182
+    AX: Math.round(ATLAS_FOOT_X * SCALE),  // 103
+    AY: Math.round(ATLAS_FOOT_Y * SCALE),  // 172
   };
 
-  // Frame index map matching FeiyueUnifiedAtlasBuilder (7x4 = 26 frames)
+  // Frame index map matching FeiyueSameSourceAtlasBuilder (6x4 = 24 frames, 100% single character family!)
   const F = {
-    idle0: 0, idle1: 1, idle2: 2, idle3: 3, jump: 4, doubleJump: 5, fall: 6,
-    dash: 7, run0: 8, run1: 9, run2: 10, run3: 11, run4: 12, run5: 13,
-    run6: 14, run7: 15, wall: 16, windup: 17, slash1: 18, slash2: 19, slash3: 20,
-    airSlash: 21, slam: 22, parry: 23, flask: 24, hurt: 25,
+    idle0: 0, idle1: 1, idle2: 2, jump: 3, doubleJump: 4, fall: 5,
+    run0: 6, run1: 7, run2: 8, run3: 9, run4: 10, run5: 11,
+    wall: 12, dash0: 13, dash1: 14, windup: 15, slash1: 16, slash2: 17,
+    slash3: 18, airSlash: 19, slam: 20, parry: 21, flask: 22, hurt: 23,
   };
 
   const ACTION_META = {
@@ -84,7 +84,7 @@
       this.atlas.decoding = 'async';
       this.ready = false;
       this.atlas.onload = () => { this.ready = true; };
-      this.atlas.src = './assets/feiyue-hd-atlas.png?v=2d2';
+      this.atlas.src = './assets/feiyue-hd-atlas.png?v=2d3';
 
       this.curState = {
         frame: F.idle0,
@@ -110,22 +110,20 @@
       };
 
       if (action === 'idle') {
-        // Smooth 6-step ping-pong breeze loop over 4 hand-drawn idle frames!
-        const seq = [F.idle0, F.idle1, F.idle2, F.idle3, F.idle2, F.idle1];
+        // Smooth breathing & wind-swept ping-pong loop over 3 identical-source idle frames!
+        const seq = [F.idle0, F.idle1, F.idle2, F.idle1];
         st.frame = seq[Math.floor(t * seq.length) % seq.length];
         const b = Math.sin(t * Math.PI * 2);
         st.sy = 1 + b * 0.008;
         st.sx = 1 - b * 0.004;
       } else if (action === 'run') {
-        // Silky 8-frame master-matched sprint cycle (same exact artist/face as Idle!)
-        // Harmonize subtle forward lean on upright passing frames so the sprint flows smoothly
-        const seq  = [F.run0, F.run1, F.run2, F.run3, F.run4, F.run5, F.run6, F.run7];
-        const lean = [0.10,   0.11,   0.10,   0.02,   0.10,   0.11,   0.06,   0.02];
-        const bob  = [0,      -2,     -4.5,   -7,     0,      -2,     -4.5,   -7];
+        // Silky 6-frame cohesive forward-leaning sprint cycle (100% same face/outline/outfit as Idle & Attacks!)
+        const seq = [F.run0, F.run1, F.run2, F.run3, F.run4, F.run5];
         const idx = Math.floor(t * seq.length) % seq.length;
         st.frame = seq[idx];
-        st.oy = bob[idx];
-        st.rot = lean[idx];
+        const ph = t * Math.PI * 2;
+        st.oy = -Math.abs(Math.sin(ph)) * 5.0;
+        st.rot = Math.sin(ph * 2) * 0.015;
       } else if (action === 'jump') {
         const phase = opts.preview ? t : (vy < -50 ? 0.20 : vy > 60 ? 0.80 : 0.50);
         const lotus = (opts.doubleJumpSpin || 0) > 0 || (opts.preview && t > 0.35 && t < 0.65);
@@ -145,8 +143,8 @@
         st.frame = F.wall;
         st.ox = 6;
       } else if (action === 'roll') {
-        // Sleek BlazBlue / Katana ZERO low dash-evade (zero goofy spinning ball!)
-        st.frame = F.dash;
+        // Sleek BlazBlue / Katana ZERO 2-frame low dash-evade
+        st.frame = t < 0.5 ? F.dash0 : F.dash1;
         const k = Math.sin(t * Math.PI);
         st.ox = k * 8;
         st.sx = 1 + k * 0.06;
@@ -226,7 +224,7 @@
           st.glint = k;
         } else if (t < 0.58) {
           const k = easeOut((t - 0.26) / 0.32);
-          st.frame = k < 0.38 ? F.dash : F.slash1;
+          st.frame = k < 0.38 ? F.dash0 : F.slash1;
           st.ox = opts.preview ? lerp(-10, 26, k) : 14;
           st.slashArc = { kind: 'iai', p: k, hot: true };
         } else {

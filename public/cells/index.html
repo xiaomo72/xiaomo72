@@ -4,9 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<meta name="cells-build" content="crimson-cells-r8">
-<title>绯月细胞 · 角色建模与动作试炼场</title>
-<link rel="stylesheet" href="./style.css?v=r8">
+<meta name="cells-build" content="crimson-cells-3d-r1">
+<title>绯月细胞 · 真 3D 骨骼与动作试炼场</title>
+<link rel="stylesheet" href="./style.css?v=3d1">
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three.module.min.js",
+    "three/addons/loaders/GLTFLoader.js": "./vendor/GLTFLoader.js",
+    "@pixiv/three-vrm": "./vendor/three-vrm.module.min.js"
+  }
+}
+</script>
 </head>
 <body>
 <div class="app">
@@ -14,11 +23,15 @@
     <div class="brand">
       <img class="brand-avatar" src="/feiyue/media/portrait-hero.webp" alt="绯月立绘">
       <div>
-        <div class="brand-kicker">CRIMSON CELLS // 死亡细胞风新作原型</div>
-        <h1>绯月 · 角色建模与动作试炼场</h1>
+        <div class="brand-kicker">CRIMSON CELLS // 死亡细胞 / 血污 3D 骨骼管线</div>
+        <h1>绯月 · 真 3D 骨骼与动作试炼场</h1>
       </div>
     </div>
     <div class="top-controls">
+      <div class="seg" role="group" aria-label="渲染管线">
+        <button type="button" data-style="toon" class="active">✨ 三渲二</button>
+        <button type="button" data-style="deadcells">🧱 死亡细胞像素化</button>
+      </div>
       <div class="seg" role="group" aria-label="镜头缩放">
         <button type="button" data-zoom="1" class="active">试炼场 1×</button>
         <button type="button" data-zoom="1.7">近景 1.7×</button>
@@ -52,7 +65,13 @@
       </div>
 
       <div class="canvas-shell" id="canvasShell">
-        <canvas id="stage" width="960" height="540" aria-label="绯月实绘高清动作试炼画布"></canvas>
+        <canvas id="stage" width="960" height="540" aria-label="绯月真 3D 骨骼动作试炼画布"></canvas>
+        <div class="drop-overlay" id="dropOverlay">
+          <div class="drop-box">
+            <strong>松手导入 3D 角色模型</strong>
+            <small>支持 .vrm (VRM 0.x / 1.0) 与 .glb，自动绑定 12 套骨骼动作并本地持久保存</small>
+          </div>
+        </div>
         <div class="hint-overlay" id="hintOverlay">
           <span><kbd>A</kbd><kbd>D</kbd> 疾跑</span>
           <span><kbd>W</kbd>/<kbd>Space</kbd> 跳跃·二段跳·蹬墙</span>
@@ -85,24 +104,24 @@
 
     <aside class="studio-panel">
       <div class="panel-head">
-        <h2>动作鉴赏台 · 12 套骨骼动作</h2>
+        <h2>动作鉴赏台 · 12 套 3D 骨骼动作</h2>
         <button type="button" id="btnPlayMode" class="mode-pill">切回自由操控</button>
       </div>
-      <p class="panel-sub">点击任意动作可立刻<b>循环演示</b>（支持 2.6× 放大与 0.25× 逐帧慢放），按键盘方向/攻击键可随时接管手操！</p>
+      <p class="panel-sub">点击任意动作可立刻<b>循环演示</b>（支持 2.4× 放大、0.25× 慢放与三渲二/像素化一键切换），按键盘方向/攻击键可随时接管手操！</p>
 
       <div class="action-grid" id="actionGrid">
-        <button type="button" data-act="idle"><b>待机呼吸</b><small>发丝飘动 · 扶刀待阵</small></button>
-        <button type="button" data-act="run"><b>疾跑前倾</b><small>袖摆后掠 · 红尾曳影</small></button>
+        <button type="button" data-act="idle"><b>待机呼吸</b><small>SpringBone 发丝飘动</small></button>
+        <button type="button" data-act="run"><b>疾跑前倾</b><small>3D 骨盆摆动 · 真实跨步</small></button>
         <button type="button" data-act="jump"><b>跃起二段跳</b><small>空中旋身 · 红瓣踏空</small></button>
-        <button type="button" data-act="wall"><b>贴墙滑行</b><small>足蹬青砖 · 火花摩擦</small></button>
-        <button type="button" data-act="roll"><b>翻滚无敌</b><small>低身滚翻 · 残影消硬直</small></button>
-        <button type="button" data-act="slash1"><b>绯月斩Ⅰ</b><small>拔刀横掠 · 瞬发起手</small></button>
+        <button type="button" data-act="wall"><b>贴墙滑行</b><small>单手撑墙 · 火花摩擦</small></button>
+        <button type="button" data-act="roll"><b>翻滚无敌</b><small>3D 团身滚翻 · 残影消硬直</small></button>
+        <button type="button" data-act="slash1"><b>绯月斩Ⅰ</b><small>腰胯拧转 · 拔刀横掠</small></button>
         <button type="button" data-act="slash2"><b>绯月斩Ⅱ</b><small>回身上挑 · 绯樱弧斩</small></button>
-        <button type="button" data-act="slash3"><b>绯月斩Ⅲ · 暴击</b><small>红月重劈 · 顿帧暴击</small></button>
+        <button type="button" data-act="slash3"><b>绯月斩Ⅲ · 暴击</b><small>双手高举重劈 · 顿帧暴击</small></button>
         <button type="button" data-act="slam"><b>空中下砸</b><small>坠剑震地 · 红莲波纹</small></button>
-        <button type="button" data-act="parry"><b>红蝶弹反</b><small>架刀生蝶 · 招架反击</small></button>
-        <button type="button" data-act="iai"><b>红月居合</b><small>瞬步穿身 · 纳刀延迟斩</small></button>
-        <button type="button" data-act="flask"><b>饮红瓶 / 受击</b><small>朱汐血瓶 · 恢复演示</small></button>
+        <button type="button" data-act="parry"><b>红蝶弹反</b><small>斜架太刀 · 招架反击</small></button>
+        <button type="button" data-act="iai"><b>红月居合</b><small>低身拔刀瞬步 · 纳刀收锋</small></button>
+        <button type="button" data-act="flask"><b>饮红瓶 / 受击</b><small>朱汐血瓶 · 表情联动</small></button>
       </div>
 
       <div class="panel-section">
@@ -117,33 +136,27 @@
         </div>
       </div>
 
-      <div class="panel-section spec-card">
-        <div class="spec-head">
-          <img src="/feiyue/media/portrait-hero.webp" alt="绯月立绘">
-          <div>
-            <strong>绯月 · 混合手绘 Spine 建模 r8</strong>
-            <small>60 FPS 真骨骼驱动 · 7.2头身真实御姐比例 · 3× 超采样高清</small>
-          </div>
+      <div class="panel-section model-card">
+        <div class="section-row">
+          <h3>3D 模型工坊（VRM / GLB）</h3>
+          <span class="mini-note">支持直接拖入画布</span>
         </div>
-        <ul class="spec-list">
-          <li><span>手绘核心分件</span><b>原画级 3/4 侧颜美型头模 · 丰满露肩 S 曲线躯干 · 蝶纹腰封与翘臀包裙</b></li>
-          <li><span>动态网格形变</span><b>黑红瀑布长发与牡丹花纹裙摆 14 段实时风阻弯曲 · 黑丝吊带高跟战靴</b></li>
-          <li><span>手感与刀光</span><b>6 段圆弧剑尖真刀光 · 跑动无缝挥刀/翻滚/弹反/空月斩</b></li>
-        </ul>
-        <div class="palette-row" aria-label="绯月色板">
-          <i style="background:#1b0c15" title="深梅墨描边"></i>
-          <i style="background:#3e1a24" title="黑褐主发"></i>
-          <i style="background:#e62945" title="绯红挑染/刀光"></i>
-          <i style="background:#fff0dc" title="象牙和服"></i>
-          <i style="background:#d9b498" title="衣褶暗部"></i>
-          <i style="background:#ffd978" title="赤金蝶饰"></i>
+        <div class="model-status" id="modelStatusText">正在加载内置 VRM 3D 骨骼...</div>
+        <input type="file" id="modelFileInput" accept=".vrm,.glb,.gltf" hidden>
+        <div class="tool-row">
+          <button type="button" id="btnImportModel" class="tool-btn import-btn">📦 导入 .vrm / .glb</button>
+          <button type="button" id="btnFeiyueTint" class="tool-btn on">🎨 绯月红黑配色：开</button>
+          <button type="button" id="btnResetModel" class="tool-btn">↺ 恢复内置</button>
         </div>
+        <p class="model-tip">
+          用 <b>VRoid Studio</b>（免费捏人）或 <b>Tripo3D / Meshy</b>（拿绯月立绘一键图生 3D 绑骨）导出 <code>.vrm</code> / <code>.glb</code>，直接拖进左侧画布即可自动套用全部 12 套动作、物理发丝与 3D 绯红太刀（刷新自动保留）。
+        </p>
       </div>
     </aside>
   </main>
 </div>
 
-<script src="./feiyue-rig.js?v=r8"></script>
-<script src="./stage.js?v=r8"></script>
+<script type="module" src="./feiyue-3d-rig.js?v=3d1"></script>
+<script defer src="./stage.js?v=3d1"></script>
 </body>
 </html>

@@ -7,6 +7,11 @@
 (function () {
   'use strict';
 
+  function bootStage() {
+    if (!window.FeiyueRig || !window.FEIYUE_ACTIONS) return;
+    if (window.__cellsStageBooted) return;
+    window.__cellsStageBooted = true;
+
   const W = 960;
   const H = 540;
   const FLOOR_Y = 466;
@@ -1532,6 +1537,93 @@
     requestAnimationFrame(frame);
   }
 
+  // ---------------- 3D Render Pipeline & Custom VRM / GLB Model Controls ----------------
+  document.querySelectorAll('[data-style]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-style]').forEach((x) => x.classList.remove('active'));
+      btn.classList.add('active');
+      if (typeof rig.setRenderStyle === 'function') rig.setRenderStyle(btn.dataset.style);
+    });
+  });
+
+  const modelFileInput = document.getElementById('modelFileInput');
+  const btnImportModel = document.getElementById('btnImportModel');
+  const btnFeiyueTint = document.getElementById('btnFeiyueTint');
+  const btnResetModel = document.getElementById('btnResetModel');
+  const modelStatusEl = document.getElementById('modelStatusText');
+  const canvasShell = document.getElementById('canvasShell');
+  const dropOverlay = document.getElementById('dropOverlay');
+
+  if (rig) {
+    rig.onModelChange = (info) => {
+      if (modelStatusEl) {
+        if (info.error) modelStatusEl.textContent = '加载失败：' + info.error;
+        else if (!info.ready) modelStatusEl.textContent = '正在加载 3D 骨骼与材质...';
+        else modelStatusEl.textContent = (info.isVrm ? 'VRM 骨骼 · ' : 'GLB 3D · ') + info.name;
+      }
+      if (btnFeiyueTint) btnFeiyueTint.disabled = !!info.isCustom;
+    };
+  }
+
+  async function importModelFile(file) {
+    if (!file) return;
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+    if (!['vrm', 'glb', 'gltf'].includes(ext)) {
+      if (modelStatusEl) modelStatusEl.textContent = '仅支持 .vrm / .glb / .gltf 格式';
+      return;
+    }
+    try {
+      if (modelStatusEl) modelStatusEl.textContent = '正在解析 ' + file.name + ' ...';
+      const buf = await file.arrayBuffer();
+      await rig.loadFromArrayBuffer(buf, file.name, true);
+    } catch (err) {
+      console.error('Model import failed:', err);
+      if (modelStatusEl) modelStatusEl.textContent = '解析失败：请确认是标准 .vrm 或 .glb 模型';
+    }
+  }
+
+  if (btnImportModel && modelFileInput) {
+    btnImportModel.addEventListener('click', () => modelFileInput.click());
+    modelFileInput.addEventListener('change', (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (f) importModelFile(f);
+      e.target.value = '';
+    });
+  }
+
+  if (btnFeiyueTint) {
+    btnFeiyueTint.addEventListener('click', () => {
+      const next = !rig.feiyueTintOn;
+      rig.setFeiyueTint(next);
+      btnFeiyueTint.classList.toggle('on', next);
+      btnFeiyueTint.textContent = next ? '🎨 绯月红黑配色：开' : '🎨 绯月红黑配色：关';
+    });
+  }
+
+  if (btnResetModel) {
+    btnResetModel.addEventListener('click', () => {
+      if (typeof rig.resetToStarter === 'function') rig.resetToStarter();
+    });
+  }
+
+  if (canvasShell) {
+    let dragDepth = 0;
+    const showDrop = (on) => { if (dropOverlay) dropOverlay.classList.toggle('show', on); };
+    canvasShell.addEventListener('dragenter', (e) => { e.preventDefault(); dragDepth++; showDrop(true); });
+    canvasShell.addEventListener('dragover', (e) => { e.preventDefault(); });
+    canvasShell.addEventListener('dragleave', (e) => { e.preventDefault(); dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) showDrop(false); });
+    canvasShell.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dragDepth = 0; showDrop(false);
+      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) importModelFile(f);
+    });
+  }
+
   syncUi();
   requestAnimationFrame(frame);
+  }
+
+  if (window.FeiyueRig && window.FEIYUE_ACTIONS) bootStage();
+  else window.addEventListener('feiyue-3d-ready', bootStage, { once: true });
 })();

@@ -126,23 +126,65 @@
       this.bossRef = null;
       this.eliteRef = null;
 
-      // Multi-frame hand-drawn RGBA sprite atlases!
+      // Multi-frame hand-drawn RGBA sprite atlases + 60FPS Pre-Baked Night-Lit & White-Flash Atlases!
+      this.litEnemyAtlas = null;
+      this.whiteEnemyAtlas = null;
+      this.litBossAtlas = null;
+      this.whiteBossAtlas = null;
+
       this.enemyAtlas = new Image();
       this.enemyAtlas.decoding = 'async';
-      this.enemyAtlas.src = './assets/stage1-enemies-atlas.png?v=2d9';
+      this.enemyAtlas.onload = () => {
+        this.litEnemyAtlas = this._bakeNightAtlas(this.enemyAtlas, 400, 400);
+        this.whiteEnemyAtlas = this._bakeWhiteAtlas(this.enemyAtlas);
+      };
+      this.enemyAtlas.src = './assets/stage1-enemies-atlas.png?v=2d10';
+
       this.bossAtlas = new Image();
       this.bossAtlas.decoding = 'async';
-      this.bossAtlas.src = './assets/stage1-boss-atlas.png?v=2d9';
-
-      // Offscreen compositor for Palace Moonlight + Live Amber Lantern Bounce Lighting + Hit Flash!
-      this.litBuf = document.createElement('canvas');
-      this.litBuf.width = 520;
-      this.litBuf.height = 440;
-      this.lctx = this.litBuf.getContext('2d');
+      this.bossAtlas.onload = () => {
+        this.litBossAtlas = this._bakeNightAtlas(this.bossAtlas, 520, 440);
+        this.whiteBossAtlas = this._bakeWhiteAtlas(this.bossAtlas);
+      };
+      this.bossAtlas.src = './assets/stage1-boss-atlas.png?v=2d10';
 
       this.meta = this._loadMeta();
       this._applyVfxTheme();
       this.stats = this._freshStats();
+    }
+
+    _bakeNightAtlas(img, cw, ch) {
+      const c = document.createElement('canvas');
+      c.width = img.naturalWidth; c.height = img.naturalHeight;
+      const g = c.getContext('2d');
+      g.drawImage(img, 0, 0);
+      g.globalCompositeOperation = 'source-atop';
+      const cols = Math.round(c.width / cw), rows = Math.round(c.height / ch);
+      for (let r = 0; r < rows; r++) {
+        for (let col = 0; col < cols; col++) {
+          const x = col * cw, y = r * ch;
+          const ng = g.createLinearGradient(0, y + 18, 0, y + ch);
+          ng.addColorStop(0,    'rgba(255, 118, 138, 0.16)'); // crimson moon rim top
+          ng.addColorStop(0.45, 'rgba(30, 12, 36, 0.28)');    // deep night palace shadow
+          ng.addColorStop(1,    'rgba(8, 4, 16, 0.48)');      // heavy grounded foot AO
+          g.fillStyle = ng;
+          g.fillRect(x, y, cw, ch);
+        }
+      }
+      g.globalCompositeOperation = 'source-over';
+      return c;
+    }
+
+    _bakeWhiteAtlas(img) {
+      const c = document.createElement('canvas');
+      c.width = img.naturalWidth; c.height = img.naturalHeight;
+      const g = c.getContext('2d');
+      g.drawImage(img, 0, 0);
+      g.globalCompositeOperation = 'source-atop';
+      g.fillStyle = '#fff6eb';
+      g.fillRect(0, 0, c.width, c.height);
+      g.globalCompositeOperation = 'source-over';
+      return c;
     }
 
     _stage() { return global.FEIYUE_STAGE1 || (global.FEIYUE_STAGES && global.FEIYUE_STAGES[0]); }
@@ -763,6 +805,7 @@
           const dmg = Math.round(baseDmg * this.stats.dmgMult * comboMult * (crit ? (1.42 + this.stats.critBonus) : 1.0));
           e.hp -= dmg;
           e.flash = 1.0;
+          e.hitJitter = crit ? 1.0 : 0.65;
 
           // Hyper-Armor check: Elite & Boss during windup/strike CANNOT be cheaply stunlocked by light hits!
           const inArmor = e.hyperArmor && (e.state === 'windup' || e.state === 'strike' || e.state === 'bossJump' || e.state === 'bossIaiWarn');
@@ -809,10 +852,13 @@
 
           const pal = this._pal();
           const hitY = e.y - e.h * 0.54;
-          spawnSlashScar(e.x, hitY, strikeMeta.scarAng || (knockDir > 0 ? -0.48 : 0.48), crit ? 108 : 74);
+          const cutAng = strikeMeta.scarAng || (knockDir > 0 ? -0.48 : 0.48);
+          spawnSlashScar(e.x, hitY, cutAng, crit ? 114 : 78);
           const label = inArmor ? (dmg + ' 霸体') : (strikeMeta.launch && !e.boss && !e.elite ? (dmg + ' 挑空!') : isStunCrit ? (dmg + ' 破招暴击!') : isBackstab ? (dmg + ' 背刺暴击!') : crit ? (dmg + ' 暴击!') : String(dmg));
-          spawnBurst(e.x, hitY, crit ? 24 : 13, crit ? pal.slashAccent : pal.slashCol, '#ffffff', crit ? 290 : 195, -85);
-          spawnPopup(e.x + (Math.random() * 16 - 8), e.y - e.h - 14, label, crit ? pal.slashAccent : '#fff3e4', crit);
+          // Directional blade-vector ink-splatter + white-hot cooling sparks (NOT circular confetti!)
+          const sprayAng = knockDir > 0 ? cutAng * 0.5 : (Math.PI - cutAng * 0.5);
+          spawnBurst(e.x, hitY, crit ? 26 : 15, crit ? pal.slashAccent : pal.slashCol, '#ff6884', crit ? 340 : 230, -55, sprayAng);
+          spawnPopup(e.x + (Math.random() * 14 - 7), e.y - e.h - 14, label, crit ? pal.slashAccent : '#fff3e4', crit);
           if (crit) shockwaves.push({ x: e.x, y: hitY, r: 8, maxR: 72, col: pal.slashAccent, life: 0.22, max: 0.22 });
 
           if (e.hp <= 0) { killedAny = true; this._killEnemy(e, knockDir, false); }
@@ -1144,7 +1190,8 @@
         const dx = hero.x - e.x, dy = hero.y - e.y, absDx = Math.abs(dx), absDy = Math.abs(dy);
         if (absDx > 960 && !e.alerted) continue;
 
-        e.flash = Math.max(0, e.flash - dtGame * 4.5);
+        e.flash = Math.max(0, e.flash - dtGame * 5.2);
+        e.hitJitter = Math.max(0, (e.hitJitter || 0) - dtGame * 6.5);
         e.cd = Math.max(0, e.cd - dtGame);
         e.guardCd = Math.max(0, (e.guardCd || 0) - dtGame);
         e.alertFlash = Math.max(0, e.alertFlash - dtGame * 2.2);
@@ -1421,7 +1468,9 @@
         ctx.beginPath(); ctx.ellipse(x, Math.min(y + 1, fy + 1), shRad * 0.58, 4, 0, 0, Math.PI * 2); ctx.fill();
 
         ctx.save();
-        ctx.translate(x, y + bob);
+        // Authentic Dead Cells / Nine Sols impact hitstop micro-vibration!
+        const jitX = (e.hitJitter || 0) > 0.05 ? Math.sin(time * 95 + e.x) * (e.hitJitter * 5.2) : 0;
+        ctx.translate(x + jitX, y + bob);
         // Subtle organic breath/stride squash only (REAL action poses come from multi-frame atlas!)
         const breath = Math.sin(time * 3.6 + e.walkPh) * 0.015;
         let sx = 1 - breath, sy = 1 + breath;
@@ -1441,6 +1490,21 @@
 
         if (e.slashArcT > 0 && !e.ranged) this._drawEnemySlashArc(ctx, e, e.slashArcT / 0.26);
         ctx.restore();
+
+        // Subtle wet-stone palace floor reflection under Elites & Boss (grounds them into the floor!)
+        if ((e.boss || e.elite) && e.grounded) {
+          const rImg = e.boss ? (this.litBossAtlas || this.bossAtlas) : (this.litEnemyAtlas || this.enemyAtlas);
+          if (rImg && (rImg.width || rImg.naturalWidth)) {
+            const sw = e.boss ? 520 : 400, sh = e.boss ? 440 : 400;
+            const sy = e.boss ? 0 : e.tpl.row * 400;
+            ctx.save();
+            ctx.beginPath(); ctx.rect(x - 160, fy, 320, 62); ctx.clip();
+            ctx.globalAlpha = 0.16;
+            ctx.translate(x, fy + 2); ctx.scale(e.facing, -0.34);
+            ctx.drawImage(rImg, 0, sy, sw, sh, -e.tpl.drawW * 0.5, -e.tpl.footY, e.tpl.drawW, e.tpl.drawH);
+            ctx.restore();
+          }
+        }
 
         // Compact HP Bar
         if (!e.boss && (e.alerted || e.hp < e.maxHp)) {
@@ -1495,16 +1559,46 @@
         }
       }
 
-      // 7) Delayed Perk VFX & Boss Ground Fire-Waves
+      // 7) Delayed Perk VFX & Roaring Jagged Ink-Rimmed Boss Fire-Waves!
       for (const fx of this.delayedFx) {
         const p = clamp(fx.t / fx.max, 0, 1);
         ctx.save();
         if (fx.kind === 'bossFireWave') {
+          const dir = Math.sign(fx.vx) || 1;
+          const flick = Math.sin(time * 38 + fx.x * 0.08) * 9;
+          ctx.translate(fx.x, fx.y);
+          ctx.scale(dir, 1);
+          // Dark sumi-crimson outer roaring jagged flame silhouette (replaces orange gumdrop!)
+          ctx.fillStyle = 'rgba(42, 6, 16, 0.82)';
+          ctx.beginPath();
+          ctx.moveTo(-48, 2);
+          ctx.lineTo(-26, -34 + flick * 0.5);
+          ctx.lineTo(-14, -20);
+          ctx.lineTo(4, -76 - flick);
+          ctx.lineTo(14, -36);
+          ctx.lineTo(28, -52 + flick * 0.6);
+          ctx.lineTo(36, 2);
+          ctx.closePath(); ctx.fill();
+
+          // Blazing crimson-amber jagged tongues (screen blend)
           ctx.globalCompositeOperation = 'screen';
-          const fg = ctx.createRadialGradient(fx.x, fx.y - 26, 4, fx.x, fx.y - 26, 48);
-          fg.addColorStop(0, '#fff7c2'); fg.addColorStop(0.45, '#ff5424'); fg.addColorStop(1, 'rgba(255, 24, 48, 0)');
+          const fg = ctx.createLinearGradient(0, -74, 0, 0);
+          fg.addColorStop(0, '#ffe38a'); fg.addColorStop(0.45, '#ff4624'); fg.addColorStop(1, '#a80d2c');
           ctx.fillStyle = fg;
-          ctx.beginPath(); ctx.moveTo(fx.x - 28, fx.y); ctx.quadraticCurveTo(fx.x, fx.y - 84, fx.x + 28, fx.y); ctx.closePath(); ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(-36, 0);
+          ctx.lineTo(-18, -28 + flick * 0.4);
+          ctx.lineTo(-8, -14);
+          ctx.lineTo(6, -66 - flick);
+          ctx.lineTo(14, -28);
+          ctx.lineTo(24, -42 + flick * 0.5);
+          ctx.lineTo(30, 0);
+          ctx.closePath(); ctx.fill();
+
+          // Razor white-gold inner core tongue
+          ctx.fillStyle = '#fff9e0';
+          ctx.beginPath();
+          ctx.moveTo(-12, 0); ctx.lineTo(6, -42 - flick * 0.6); ctx.lineTo(16, 0); ctx.closePath(); ctx.fill();
         } else if (fx.kind === 'sakuraMark') {
           ctx.translate(fx.x, fx.y); ctx.rotate((1 - p) * 3.2);
           const r = 12 + (1 - p) * 18;
@@ -1537,23 +1631,21 @@
       }
     }
 
-    // Selects exact multi-frame pose AND applies live Crimson Palace night-lighting & lantern bounce!
+    // LOCKED 60FPS single-blit pre-baked Night-Lit multi-frame sprite + zero-alloc White Hit-Flash!
     _drawLitMultiFrameSprite(ctx, e) {
       const tpl = e.tpl;
       const isBoss = tpl.row === -1;
-      const img = isBoss ? this.bossAtlas : this.enemyAtlas;
-      if (!img.complete || img.naturalWidth === 0) return;
+      const litImg = isBoss ? (this.litBossAtlas || this.bossAtlas) : (this.litEnemyAtlas || this.enemyAtlas);
+      if (!litImg || !(litImg.width || litImg.naturalWidth)) return;
 
       let col = 0;
       if (isBoss) {
-        // Boss 5-frame poses: 0=Idle, 1=AdvanceGuard, 2=OverheadWindup, 3=ForwardCleave, 4=KneelStagger!
         if (e.state === 'stun') col = 4;
         else if (e.state === 'windup' || e.state === 'bossIaiWarn' || e.state === 'bossJump') col = 2;
         else if (e.state === 'strike' || e.state === 'bossIaiDash') col = 3;
         else if (Math.abs(e.vx) > 25) col = 1;
         else col = 0;
       } else {
-        // Mobs & Elite 3-frame poses: 0=Idle/Patrol, 1=Windup/Aim, 2=LungeStrike/Pounce/Recoil!
         if (e.state === 'windup') col = 1;
         else if (e.state === 'strike') col = 2;
         else col = 0;
@@ -1564,42 +1656,19 @@
       const sx = col * sw;
       const sy = isBoss ? 0 : tpl.row * 400;
 
-      // Composite onto offscreen litBuf with Crimson Palace night shading + warm amber lantern light!
-      const lc = this.lctx;
-      lc.clearRect(0, 0, sw, sh);
-      lc.globalCompositeOperation = 'source-over';
-      lc.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+      // Single hardware-accelerated blit — ZERO per-frame offscreen buffer allocations!
+      ctx.drawImage(litImg, sx, sy, sw, sh, -tpl.drawW * 0.5, -tpl.footY, tpl.drawW, tpl.drawH);
 
-      // Exact same atmospheric night integration as Feiyue (eliminates bright daylight cutout look!)
-      const warm = this.hooks.computeLanternWarmth ? this.hooks.computeLanternWarmth(e.x) : 0.25;
-      lc.globalCompositeOperation = 'source-atop';
-      const ng = lc.createLinearGradient(0, 20, 0, sh);
-      ng.addColorStop(0,    'rgba(255, 118, 138, ' + (0.14 + warm * 0.08) + ')'); // subtle red moon top rim
-      ng.addColorStop(0.45, 'rgba(34, 14, 38, '   + (0.28 - warm * 0.08) + ')'); // night palace ambient shadow
-      ng.addColorStop(1,    'rgba(10, 5, 18, 0.44)');                            // deep ground AO at feet!
-      lc.fillStyle = ng;
-      lc.fillRect(0, 0, sw, sh);
-
-      if (warm > 0.05) {
-        const wg = lc.createRadialGradient(sw * 0.5, sh * 0.42, 16, sw * 0.5, sh * 0.42, sw * 0.48);
-        wg.addColorStop(0, 'rgba(255, 186, 94, ' + (warm * 0.22) + ')');
-        wg.addColorStop(1, 'rgba(255, 130, 52, 0)');
-        lc.fillStyle = wg;
-        lc.fillRect(0, 0, sw, sh);
-      }
-
+      // Zero-cost crisp white impact flash blit when struck!
       if (e.flash > 0.14) {
-        lc.fillStyle = 'rgba(255, 245, 232, ' + clamp(e.flash * 0.86, 0, 0.86) + ')';
-        lc.fillRect(0, 0, sw, sh);
+        const wImg = isBoss ? this.whiteBossAtlas : this.whiteEnemyAtlas;
+        if (wImg) {
+          ctx.save();
+          ctx.globalAlpha = clamp(e.flash * 0.82, 0, 0.82);
+          ctx.drawImage(wImg, sx, sy, sw, sh, -tpl.drawW * 0.5, -tpl.footY, tpl.drawW, tpl.drawH);
+          ctx.restore();
+        }
       }
-      lc.globalCompositeOperation = 'source-over';
-
-      // Crimson moon rim shadow matching Feiyue
-      ctx.shadowColor = e.boss ? 'rgba(255, 56, 86, 0.42)' : (e.elite ? 'rgba(255, 198, 92, 0.34)' : 'rgba(255, 72, 108, 0.28)');
-      ctx.shadowBlur = e.boss ? 14 : 8;
-      ctx.shadowOffsetX = 1.5; ctx.shadowOffsetY = -1.5;
-      ctx.drawImage(this.litBuf, 0, 0, sw, sh, -tpl.drawW * 0.5, -tpl.footY, tpl.drawW, tpl.drawH);
-      ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0;
     }
 
     _drawInteractable(ctx, it, time) {
@@ -1678,18 +1747,48 @@
       ctx.restore();
     }
 
+    // Calligraphic Muramasa / Nine Sols Sumi-Ink Enemy Slash Arc (matches Feiyue's blade VFX quality!)
     _drawEnemySlashArc(ctx, e, p) {
+      const env = Math.pow(clamp(p, 0, 1), 0.72);
+      if (env <= 0.04) return;
+      const rx = e.boss ? 166 : (e.elite ? 132 : 90);
+      const ry = e.boss ? 126 : (e.elite ? 94 : 62);
+      const cy = e.moveKind === 'antiAir' ? -e.h * 0.82 : -e.h * 0.54;
+      const a0 = e.moveKind === 'antiAir' ? -2.35 : -1.55;
+      const a1 = e.moveKind === 'antiAir' ? -0.22 : 0.72;
+      const tail = a0 + (a1 - a0) * (1 - p) * 0.55;
+      const head = a1;
+
+      const buildArc = (radScale, maxTh) => {
+        const steps = 20;
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const f = i / steps, a = tail + (head - tail) * f;
+          const x = 14 + Math.cos(a) * rx * radScale, y = cy + Math.sin(a) * ry * radScale;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        for (let i = steps; i >= 0; i--) {
+          const f = i / steps, a = tail + (head - tail) * f;
+          const prof = Math.pow(f, 1.3) * Math.pow(1 - f, 0.45) * 2.55;
+          const th = clamp(prof, 0, 1) * maxTh * env;
+          ctx.lineTo(14 + Math.cos(a) * (rx * radScale - th * 1.1), cy + Math.sin(a) * (ry * radScale - th));
+        }
+        ctx.closePath();
+      };
+
       ctx.save();
-      ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = p * 0.92;
-      const r = e.boss ? 156 : (e.elite ? 122 : 82);
-      const cy = e.moveKind === 'antiAir' ? -e.h * 0.85 : -e.h * 0.54;
-      const a0 = e.moveKind === 'antiAir' ? -2.35 : -1.25;
-      const a1 = e.moveKind === 'antiAir' ? -0.35 : 0.68;
-      ctx.shadowColor = '#ff2448'; ctx.shadowBlur = 16;
-      ctx.fillStyle = e.boss ? '#ff3456' : '#e61e44';
-      ctx.beginPath(); ctx.arc(16, cy, r, a0, a1); ctx.arc(2, cy, r * 0.72, a1, a0, true); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#ffecc8';
-      ctx.beginPath(); ctx.arc(16, cy, r * 0.96, a0 + 0.2, a1 - 0.1); ctx.arc(10, cy, r * 0.88, a1 - 0.1, a0 + 0.2, true); ctx.closePath(); ctx.fill();
+      // Sumi-crimson ink backing
+      ctx.globalAlpha = env * 0.78;
+      ctx.fillStyle = '#3b0514';
+      buildArc(1.03, e.boss ? 42 : 28); ctx.fill();
+
+      // Blazing crimson-amber molten core + razor white leading edge
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = env * 0.94;
+      ctx.fillStyle = e.boss ? '#ff3448' : '#e61c42';
+      buildArc(1.0, e.boss ? 24 : 16); ctx.fill();
+      ctx.fillStyle = '#fff5e0';
+      buildArc(1.0, e.boss ? 7.5 : 5.0); ctx.fill();
       ctx.restore();
     }
 

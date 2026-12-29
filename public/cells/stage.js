@@ -59,7 +59,13 @@
   }
 
   const canvas = document.getElementById('stage');
+  const DPR = 2; // Crisp 1920x1080 Retina 2x supersampled Canvas 2D rendering!
+  canvas.width = W * DPR;
+  canvas.height = H * DPR;
   const ctx = canvas.getContext('2d', { alpha: false });
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
 
   const ACTIONS = window.FEIYUE_ACTIONS;
   const CELL = window.FEIYUE_CELL;
@@ -251,6 +257,7 @@
   const shockwaves = [];
   const slashLines = [];
   const slashScars = [];
+  const cutFlashes = [];
   const popups = [];
 
   const bgPetals = Array.from({ length: 28 }, (_, i) => ({
@@ -292,27 +299,43 @@
       accent: pal.slashAccent,
       life: 0.34, max: 0.34,
     });
+    // Nine Sols / Katana ZERO signature blinding 250px razor cut-line hairline flash!
+    cutFlashes.push({
+      x, y, ang, len: Math.max(210, len * 2.4),
+      col: col || pal.slashCol,
+      life: 0.11, max: 0.11,
+    });
   }
 
-  // ---------------- VFX Helpers ----------------
-  function spawnBurst(x, y, count, col1, col2, speed = 200, upBias = -60) {
+  // ---------------- VFX Helpers (Directional Ink-Splatter & Cooling Metal Sparks!) ----------------
+  function spawnBurst(x, y, count, col1, col2, speed = 220, upBias = -60, dirAng = null) {
     for (let i = 0; i < count; i++) {
-      const a = Math.random() * Math.PI * 2;
-      const sp = (0.35 + Math.random() * 0.85) * speed;
+      const spread = dirAng !== null ? (dirAng + (Math.random() - 0.5) * 0.92) : (Math.random() * Math.PI * 2);
+      const sp = (0.42 + Math.random() * 0.95) * speed;
+      const r = i % 5;
+      const kind = r === 0 ? 'petal' : (r === 1 ? 'ink' : 'spark');
+      const maxL = kind === 'ink' ? (0.28 + Math.random() * 0.24) : (0.18 + Math.random() * 0.28);
       particles.push({
-        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp + upBias,
-        life: 0.22 + Math.random() * 0.34, max: 0.56,
+        x, y, vx: Math.cos(spread) * sp, vy: Math.sin(spread) * sp + upBias,
+        life: maxL, max: maxL,
         col: i % 2 === 0 ? col1 : col2,
-        len: 5 + Math.random() * 7,
-        kind: i % 4 === 0 ? 'petal' : 'spark',
+        len: kind === 'spark' ? (8 + Math.random() * 11) : (5 + Math.random() * 6),
+        kind,
         rot: Math.random() * Math.PI * 2,
-        grav: i % 4 === 0 ? 110 : 380,
+        grav: kind === 'petal' ? 105 : (kind === 'ink' ? 520 : 420),
       });
     }
   }
 
   function spawnPopup(x, y, text, col = '#fff4e0', big = false) {
-    popups.push({ x, y, vy: -60, text, col, big, life: big ? 0.88 : 0.65, max: big ? 0.88 : 0.65 });
+    // Smart anti-overlap stacking so damage numbers NEVER collide into an unreadable blob!
+    let py = y;
+    for (let k = 0; k < 5; k++) {
+      const clash = popups.some((p) => p.life > 0.25 && Math.abs(p.x - x) < 74 && Math.abs(p.y - py) < 24);
+      if (!clash) break;
+      py -= 24;
+    }
+    popups.push({ x, y: py, vy: -52, text, col, big, life: big ? 0.92 : 0.68, max: big ? 0.92 : 0.68 });
   }
 
   function addAfterimage(spriteCanvas, x, y, facing, tint = '#e8294b') {
@@ -1015,6 +1038,10 @@
       slashScars[i].life -= dt;
       if (slashScars[i].life <= 0) slashScars.splice(i, 1);
     }
+    for (let i = cutFlashes.length - 1; i >= 0; i--) {
+      cutFlashes[i].life -= dt;
+      if (cutFlashes[i].life <= 0) cutFlashes.splice(i, 1);
+    }
     for (let i = popups.length - 1; i >= 0; i--) {
       const pp = popups[i];
       pp.y += pp.vy * dt; pp.vy *= 0.94; pp.life -= dt;
@@ -1101,6 +1128,16 @@
         ctx.beginPath(); ctx.arc(ln.x, ln.y, 124, 0, Math.PI * 2); ctx.fill();
       }
       ctx.restore();
+
+      // Cinematic Atmospheric Depth-Separation Veil (Dead Cells / Nine Sols figure-ground separation!)
+      // Pushes the busy painted background gracefully back so Feiyue, enemies, and blade VFX POP!
+      const depthG = ctx.createLinearGradient(0, 0, 0, FLOOR_Y + 20);
+      depthG.addColorStop(0, 'rgba(10, 5, 18, 0.28)');
+      depthG.addColorStop(0.58, 'rgba(16, 7, 24, 0.36)');
+      depthG.addColorStop(0.88, 'rgba(26, 9, 26, 0.26)');
+      depthG.addColorStop(1, 'rgba(8, 4, 14, 0.08)');
+      ctx.fillStyle = depthG;
+      ctx.fillRect(Math.max(0, camLeft - 40), 0, W * 1.4 + 80, FLOOR_Y + 20);
     }
 
     // ==================== Distinct Architectural Zones across 5200px ====================
@@ -1583,37 +1620,74 @@
   }
 
   function drawProjectiles() {
+    // Sleek feathered Japanese crimson-gold spirit war-arrows (replaces cheap round balls!)
     for (const pr of projectiles) {
-      for (let i = 0; i < pr.trail.length; i++) {
-        const tp = pr.trail[i];
-        const frac = 1 - i / pr.trail.length;
-        ctx.fillStyle = pr.reflected
-          ? 'rgba(255, 224, 128, ' + (frac * 0.42) + ')'
-          : 'rgba(255, 58, 92, ' + (frac * 0.42) + ')';
-        ctx.beginPath(); ctx.arc(tp.x, tp.y, 10 * frac, 0, Math.PI * 2); ctx.fill();
+      const ang = Math.atan2(pr.vy, pr.vx);
+      const colMain = pr.reflected ? '#ffe38a' : '#ff3254';
+      const colGlow = pr.reflected ? 'rgba(255, 226, 132, ' : 'rgba(255, 52, 86, ';
+
+      // Tapered glowing aerodynamic slipstream ribbon
+      if (pr.trail.length > 1) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        for (let i = 0; i < pr.trail.length - 1; i++) {
+          const p0 = pr.trail[i], p1 = pr.trail[i + 1];
+          const frac = 1 - i / pr.trail.length;
+          ctx.strokeStyle = colGlow + (frac * 0.55) + ')';
+          ctx.lineWidth = Math.max(0.8, 4.2 * frac);
+          ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
+        }
+        ctx.restore();
       }
+
       ctx.save();
-      ctx.shadowColor = pr.reflected ? '#ffe38a' : '#ff3254';
-      ctx.shadowBlur = 18;
-      ctx.fillStyle = pr.reflected ? '#ffe38a' : '#ff385c';
-      ctx.beginPath(); ctx.arc(pr.x, pr.y, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.translate(pr.x, pr.y);
+      ctx.rotate(ang);
+      // Dark-ink arrow shaft + gold collar + steel barbed warhead
+      ctx.strokeStyle = '#18050d'; ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(14, 0); ctx.stroke();
+      ctx.strokeStyle = pr.reflected ? '#fff5cc' : '#e6a84c'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(-19, 0); ctx.lineTo(12, 0); ctx.stroke();
+
+      // Split crimson/gold fletching feathers at tail
+      ctx.fillStyle = colMain;
+      ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(-24, -5.5); ctx.lineTo(-19, 0); ctx.lineTo(-24, 5.5); ctx.closePath(); ctx.fill();
+
+      // Razor pointed glowing warhead
+      ctx.shadowColor = colMain; ctx.shadowBlur = 12;
       ctx.fillStyle = '#ffffff';
-      ctx.beginPath(); ctx.arc(pr.x, pr.y, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(19, 0); ctx.lineTo(7, -4.2); ctx.lineTo(10, 0); ctx.lineTo(7, 4.2); ctx.closePath(); ctx.fill();
       ctx.restore();
     }
   }
 
   function drawParticles() {
     for (const p of particles) {
-      const a = Math.min(1, (p.life / p.max) * 1.4);
+      const f = Math.max(0, Math.min(1, p.life / p.max));
       if (p.kind === 'petal') {
-        drawPetalShape(p.x, p.y, 4.2, p.rot, p.col, a);
-      } else {
-        const spd = Math.hypot(p.vx, p.vy) || 1;
-        const dx = (p.vx / spd) * p.len, dy = (p.vy / spd) * p.len;
+        drawPetalShape(p.x, p.y, 4.4, p.rot, p.col, Math.min(1, f * 1.4));
+      } else if (p.kind === 'ink') {
+        // Tapered sumi-crimson ink splatter droplet!
+        const ang = Math.atan2(p.vy, p.vx);
         ctx.save();
-        ctx.globalAlpha = a;
-        ctx.strokeStyle = p.col; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+        ctx.globalAlpha = Math.min(1, f * 1.35) * 0.85;
+        ctx.translate(p.x, p.y); ctx.rotate(ang);
+        ctx.fillStyle = '#240510';
+        ctx.beginPath(); ctx.ellipse(0, 0, p.len * 0.85, 2.3 * f + 0.8, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#a81432';
+        ctx.beginPath(); ctx.ellipse(1, 0, p.len * 0.55, 1.4 * f + 0.5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      } else {
+        // Cooling metallic blade spark (white-hot -> gold -> crimson ember!)
+        const spd = Math.hypot(p.vx, p.vy) || 1;
+        const dx = (p.vx / spd) * (p.len * (0.5 + f * 0.7));
+        const dy = (p.vy / spd) * (p.len * (0.5 + f * 0.7));
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = Math.min(1, f * 1.5);
+        ctx.strokeStyle = f > 0.65 ? '#fff8e8' : p.col;
+        ctx.lineWidth = Math.max(1.0, 2.6 * f);
+        ctx.lineCap = 'round';
         ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - dx, p.y - dy); ctx.stroke();
         ctx.restore();
       }
@@ -1836,6 +1910,26 @@
       ctx.restore();
     }
 
+    // Nine Sols / Katana ZERO Blinding Hairline Cut-Line Flashes!
+    for (const cf of cutFlashes) {
+      const p = Math.max(0, Math.min(1, cf.life / cf.max));
+      const halfL = cf.len * (0.45 + (1 - p) * 0.28);
+      ctx.save();
+      ctx.translate(cf.x, cf.y);
+      ctx.rotate(cf.ang);
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = p;
+      ctx.fillStyle = cf.col;
+      ctx.beginPath();
+      ctx.moveTo(-halfL, 0); ctx.lineTo(0, -3.2 * p); ctx.lineTo(halfL, 0); ctx.lineTo(0, 3.2 * p);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(-halfL * 0.92, 0); ctx.lineTo(0, -1.2 * p); ctx.lineTo(halfL * 0.92, 0); ctx.lineTo(0, 1.2 * p);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+
     drawProjectiles();
     drawParticles();
 
@@ -1848,14 +1942,21 @@
     drawHitboxes();
 
     for (const pp of popups) {
+      const frac = Math.max(0, Math.min(1, pp.life / pp.max));
+      const age = 1 - frac;
+      const sc = age < 0.14 ? (1.35 - (age / 0.14) * 0.35) : 1.0;
       ctx.save();
-      ctx.globalAlpha = Math.min(1, (pp.life / pp.max) * 1.6);
-      ctx.font = pp.big ? '900 22px system-ui, sans-serif' : '800 16px system-ui, sans-serif';
+      ctx.globalAlpha = Math.min(1, frac * 1.8);
+      ctx.translate(Math.round(pp.x), Math.round(pp.y));
+      ctx.scale(sc, sc);
+      ctx.font = pp.big ? '900 20px system-ui, sans-serif' : '800 15px system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#1b0c15';
-      ctx.fillText(pp.text, Math.round(pp.x) + 2, Math.round(pp.y) + 2);
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#12040a';
+      ctx.lineWidth = pp.big ? 4.5 : 3.5;
+      ctx.strokeText(pp.text, 0, 0);
       ctx.fillStyle = pp.col;
-      ctx.fillText(pp.text, Math.round(pp.x), Math.round(pp.y));
+      ctx.fillText(pp.text, 0, 0);
       ctx.restore();
     }
 
@@ -2322,25 +2423,56 @@
   }
   syncAltarUi();
 
+  // ---------------- Collapsible Side Drawer (Cell Altar & Action Showcase) ----------------
+  const workspaceEl = document.getElementById('workspace');
+  const btnDrawer = document.getElementById('btnDrawer');
+  const btnDrawerClose = document.getElementById('btnDrawerClose');
+
+  function toggleDrawer(force) {
+    if (!workspaceEl) return;
+    const open = typeof force === 'boolean' ? force : !workspaceEl.classList.contains('drawer-open');
+    workspaceEl.classList.toggle('drawer-open', open);
+    if (btnDrawer) btnDrawer.classList.toggle('on', open);
+  }
+  if (btnDrawer) btnDrawer.addEventListener('click', () => toggleDrawer());
+  if (btnDrawerClose) btnDrawerClose.addEventListener('click', () => toggleDrawer(false));
+
   function toggleArenaMode() {
     if (!arena) return;
     if (arena.active) {
-      arena.stopArena();
-      if (btnArena) { btnArena.classList.remove('on'); btnArena.textContent = '⚔ 闯关：朱汐宫全境'; }
-      if (btnArenaPanel) { btnArenaPanel.classList.remove('on'); btnArenaPanel.textContent = '⚔ 闯关：朱汐宫'; }
+      // Top button restarts cleanly; panel button toggles sandbox!
+      enterPlayMode();
+      state.targetZoom = 1;
+      document.querySelectorAll('[data-zoom]').forEach((x) => x.classList.toggle('active', x.dataset.zoom === '1'));
+      arena.startArena('gate');
     } else {
       enterPlayMode();
       state.targetZoom = 1;
       document.querySelectorAll('[data-zoom]').forEach((x) => x.classList.toggle('active', x.dataset.zoom === '1'));
       arena.startArena('gate');
-      if (btnArena) { btnArena.classList.add('on'); btnArena.textContent = '⚔ 退出闯关'; }
+      if (btnArena) { btnArena.classList.add('on'); btnArena.textContent = '⚔ 重开朱汐宫'; }
       if (btnArenaPanel) { btnArenaPanel.classList.add('on'); btnArenaPanel.textContent = '⚔ 退出闯关'; }
     }
     syncUi();
   }
 
   if (btnArena) btnArena.addEventListener('click', toggleArenaMode);
-  if (btnArenaPanel) btnArenaPanel.addEventListener('click', toggleArenaMode);
+  if (btnArenaPanel) btnArenaPanel.addEventListener('click', () => {
+    if (!arena) return;
+    if (arena.active) {
+      arena.stopArena();
+      if (btnArena) { btnArena.classList.remove('on'); btnArena.textContent = '⚔ 闯关：朱汐宫'; }
+      if (btnArenaPanel) { btnArenaPanel.classList.remove('on'); btnArenaPanel.textContent = '⚔ 进入朱汐宫'; }
+      syncUi();
+    } else {
+      toggleArenaMode();
+    }
+  });
+
+  // Auto-boot directly into playable Stage 1 Crimson Palace so the page opens as a REAL game!
+  if (arena) {
+    arena.startArena('gate');
+  }
 
   // ---------------- 3D Render Pipeline & Custom VRM / GLB Model Controls ----------------
   document.querySelectorAll('[data-style]').forEach((btn) => {

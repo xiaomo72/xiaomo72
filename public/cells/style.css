@@ -23,12 +23,20 @@ html, body {
 }
 
 .app {
-  max-width: 1480px;
+  max-width: 1380px;
   margin: 0 auto;
-  padding: 12px 16px 18px;
+  padding: 10px 14px 16px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
 }
 
 .topbar {
@@ -137,9 +145,61 @@ html, body {
 
 .workspace {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 356px;
-  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
   align-items: start;
+}
+
+.workspace.drawer-open {
+  grid-template-columns: minmax(0, 1fr) 348px;
+}
+
+.studio-panel {
+  display: none;
+}
+
+.workspace.drawer-open .studio-panel {
+  display: flex;
+}
+
+.stage-meta-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.meta-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.bottom-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.chip.drawer-chip {
+  border-color: rgba(99, 245, 255, 0.42);
+  color: #a6f6ff;
+  background: rgba(18, 34, 46, 0.72);
+}
+
+.chip.drawer-chip.on {
+  background: linear-gradient(135deg, #1b7e91, #2bc4d8);
+  color: #06161d;
+  border-color: #9bf8ff;
+}
+
+.panel-section.first {
+  border-top: none;
+  padding-top: 0;
 }
 
 .stage-wrap {
@@ -488,7 +548,6 @@ html, body {
   border: 1px solid var(--line);
   border-radius: 16px;
   padding: 13px;
-  display: flex;
   flex-direction: column;
   gap: 11px;
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);

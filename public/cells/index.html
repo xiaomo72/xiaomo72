@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<meta name="cells-build" content="crimson-cells-2d-r6">
-<title>绯月细胞 · 2D 精绘动作与红月演武试炼场</title>
-<link rel="stylesheet" href="./style.css?v=2d6">
+<meta name="cells-build" content="crimson-cells-2d-r7">
+<title>绯月细胞 · 四大朱汐关卡战役与 2D 精绘动作试炼</title>
+<link rel="stylesheet" href="./style.css?v=2d7">
 </head>
 <body>
 <div class="app">
@@ -56,6 +56,22 @@
         </div>
       </div>
 
+      <div class="biome-bar">
+        <div class="biome-stages" id="stageBar" role="group" aria-label="四大关卡选择">
+          <button type="button" data-stage="palace" class="active">① 朱汐宫回廊</button>
+          <button type="button" data-stage="bamboo">② 血竹荒林</button>
+          <button type="button" data-stage="clocktower">③ 沉月钟楼</button>
+          <button type="button" data-stage="tenshu">④ 血月天守阁</button>
+        </div>
+        <div class="bc-seg" id="bcBar" role="group" aria-label="红月细胞难度">
+          <button type="button" data-bc="0" class="active">0BC</button>
+          <button type="button" data-bc="1">1BC</button>
+          <button type="button" data-bc="2">2BC</button>
+          <button type="button" data-bc="3">3BC</button>
+        </div>
+      </div>
+      <div class="biome-feature-strip" id="stageFeatureDesc">第一关 · 朱汐宫回廊 · 🔥 火油宫灯连锁爆燃</div>
+
       <div class="canvas-shell" id="canvasShell">
         <canvas id="stage" width="960" height="540" aria-label="绯月纯 2D 精绘动作试炼画布"></canvas>
         <div class="scroll-overlay" id="scrollOverlay">
@@ -63,6 +79,18 @@
             <div class="scroll-kicker">CRIMSON SCROLL // 波次肃清 · 死亡细胞三选一卷轴</div>
             <h3>选择一枚红月卷轴强化绯月</h3>
             <div class="scroll-grid" id="scrollGrid"></div>
+          </div>
+        </div>
+        <div class="scroll-overlay" id="victoryOverlay">
+          <div class="scroll-modal victory-modal">
+            <div class="scroll-kicker">CRIMSON MOON CONQUERED // 四大朱汐关卡全部肃清</div>
+            <h3>🏆 红月凯旋 · 血樱修罗讨伐达成！</h3>
+            <p class="victory-sub" id="victorySub">已征服 0BC · 四大朱汐关卡全部肃清！</p>
+            <div class="victory-stats" id="victoryStats"></div>
+            <div class="victory-actions">
+              <button type="button" id="btnVictoryNext" class="tool-btn import-btn">⚔ 挑战下一难度再战</button>
+              <button type="button" id="btnVictoryClose" class="tool-btn">返回试炼场</button>
+            </div>
           </div>
         </div>
         <div class="hint-overlay" id="hintOverlay">
@@ -162,8 +190,9 @@
   </main>
 </div>
 
-<script src="./feiyue-2d-rig.js?v=2d6"></script>
-<script src="./combat-arena.js?v=2d6"></script>
-<script src="./stage.js?v=2d6"></script>
+<script src="./stages-data.js?v=2d7"></script>
+<script src="./feiyue-2d-rig.js?v=2d7"></script>
+<script src="./combat-arena.js?v=2d7"></script>
+<script src="./stage.js?v=2d7"></script>
 </body>
 </html>

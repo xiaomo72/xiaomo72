@@ -14,28 +14,46 @@
 
   const W = 960;
   const H = 540;
-  const WORLD_W = 1680;
   const FLOOR_Y = 472;
   const WALL_L = 42;
-  const WALL_R = WORLD_W - 42;
-  const PLATFORMS = [
-    { x: 158,  y: 344, w: 188 },
-    { x: 560,  y: 292, w: 204 },
-    { x: 968,  y: 342, w: 196 },
-    { x: 1320, y: 298, w: 190 },
-  ];
-  // Aligned with painted amber lanterns across the 1680px mirrored Crimson Palace corridor!
-  const LANTERNS = [
-    { x: 238,  y: 334 },
-    { x: 480,  y: 334 },
-    { x: 724,  y: 334 },
-    { x: 1196, y: 334 },
-    { x: 1440, y: 334 },
-  ];
 
-  const palaceBg = new Image();
-  palaceBg.decoding = 'async';
-  palaceBg.src = './assets/stage-palace-bg.jpg?v=2d1';
+  const STAGES = window.FEIYUE_STAGES || [{
+    id: 'palace', index: 0, shortName: '① 朱汐宫', title: '第一关 · 朱汐宫回廊', subtitle: '绯月灯阵 · 火油爆燃',
+    bgSrc: './assets/stage-palace-bg.jpg?v=2d1', shFrac: 1.0, worldW: 1840, mirrorTile: true,
+    themeCol: '#ff4d6a', mistCol: 'rgba(42, 20, 50, 0.26)', petalCol: '#e83d5e', fgPetalCol: '#ff5978',
+    particleKind: 'petal', platformStyle: 'palace',
+    moonSpots: [{ x: 576, y: 86, r: 175 }, { x: 1310, y: 86, r: 175 }],
+    lanterns: [{ x: 238, y: 334 }, { x: 480, y: 334 }, { x: 724, y: 334 }],
+    platforms: [{ x: 162, y: 344, w: 192 }, { x: 564, y: 292, w: 204 }],
+    braziers: [425, 920], hazards: { toxicMist: false, soulBells: [], pendulums: [], moonLightning: false }, waves: [],
+  }];
+
+  const stageImages = {};
+  STAGES.forEach((st) => {
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = st.bgSrc;
+    stageImages[st.id] = img;
+  });
+
+  let currentStage = STAGES[0];
+  let WORLD_W = currentStage.worldW;
+  let WALL_R = WORLD_W - 42;
+  let LANTERNS = currentStage.lanterns;
+  let PLATFORMS = currentStage.platforms.map((p) => Object.assign({ baseX: p.x, baseY: p.y, dx: 0, dy: 0 }, p));
+
+  function updateMovingPlatforms(t) {
+    for (const pl of PLATFORMS) {
+      const oldX = pl.x, oldY = pl.y;
+      if (pl.moveAxis === 'y') {
+        pl.y = pl.baseY + Math.sin(t * pl.spd + pl.ph) * pl.amp;
+      } else if (pl.moveAxis === 'x') {
+        pl.x = pl.baseX + Math.sin(t * pl.spd + pl.ph) * pl.amp;
+      }
+      pl.dx = pl.x - oldX;
+      pl.dy = pl.y - oldY;
+    }
+  }
 
   const canvas = document.getElementById('stage');
   const ctx = canvas.getContext('2d', { alpha: false });
@@ -137,6 +155,24 @@
     enemyDie() { this.noise(0.16, 760, 0.11); this.tone(220, 52, 0.20, 'sawtooth', 0.08); },
     cell() { this.tone(1380, 1840, 0.075, 'sine', 0.042); },
     warn() { this.tone(940, 1480, 0.09, 'triangle', 0.06); },
+    bell() {
+      // Deep resonant temple bronze bell DUOOOONG!
+      this.tone(220, 214, 1.15, 'sine', 0.14);
+      this.tone(332, 326, 0.92, 'triangle', 0.085, 0.01);
+      this.tone(587, 578, 0.68, 'sine', 0.06, 0.015);
+      this.tone(880, 864, 0.42, 'sine', 0.04, 0.02);
+      this.noise(0.08, 1200, 0.09);
+    },
+    portal() {
+      this.tone(523, 784, 0.24, 'sine', 0.08);
+      this.tone(784, 1175, 0.34, 'triangle', 0.075, 0.09);
+      this.tone(1046, 1568, 0.44, 'sine', 0.065, 0.18);
+    },
+    victory() {
+      [523, 659, 784, 1046].forEach((f, idx) => {
+        this.tone(f, f * 1.01, 0.45, 'triangle', 0.08, idx * 0.11);
+      });
+    },
   };
 
   // ---------------- World & Player State ----------------
@@ -152,6 +188,8 @@
     zoomPunch: 0,
     impactFrame: 0,
     impactStyle: 'crimson',
+    stageBannerT: 0,
+    stageFade: 0,
     timeScale: 1,
     time: 0,
     hitstop: 0,
@@ -382,6 +420,8 @@
   function triggerExecute() {
     enterPlayMode();
     if (!arena || !arena.active || arena.dead) return false;
+    // If standing at the glowing Torii Gate portal, F enters the next stage!
+    if (arena.tryEnterPortal && arena.tryEnterPortal()) return true;
     if (hero.action === 'hurt') return false;
     return arena.tryExecute ? arena.tryExecute() : false;
   }
@@ -548,6 +588,9 @@
 
     const dt = dt0 * state.timeScale * (arena ? arena.getTimeScaleMultiplier() : 1);
     state.time += dt;
+    state.stageBannerT = Math.max(0, state.stageBannerT - dt0);
+    state.stageFade = Math.max(0, state.stageFade - dt0 * 1.8);
+    updateMovingPlatforms(state.time);
     state.flashAlpha = Math.max(0, state.flashAlpha - dt0 * 1.9);
     hero.hurtFlash = Math.max(0, hero.hurtFlash - dt * 3.8);
     hero.parryFlash = Math.max(0, hero.parryFlash - dt * 3.2);
@@ -777,8 +820,9 @@
 
     if (hero.vy >= 0 && !isDown() && hero.action !== 'slam') {
       for (const pl of PLATFORMS) {
-        if (hero.x >= pl.x - 12 && hero.x <= pl.x + pl.w + 12 && prevY <= pl.y + 8 && hero.y >= pl.y) {
+        if (hero.x >= pl.x - 14 && hero.x <= pl.x + pl.w + 14 && prevY <= pl.y + 12 && hero.y >= pl.y - 4) {
           hero.y = pl.y;
+          hero.x = Math.max(WALL_L + 24, Math.min(WALL_R - 24, hero.x + (pl.dx || 0)));
           if (!wasGrounded && hero.vy > 180) { hero.squashX = 1.12; hero.squashY = 0.88; }
           hero.vy = 0; hero.grounded = true; hero.jumpsLeft = 2;
         }
@@ -978,48 +1022,61 @@
   }
 
   function drawPalaceBackdrop() {
+    const st = currentStage;
+    const bgImg = stageImages[st.id];
     const par = ((state.camX / WORLD_W) - 0.5) * -28;
 
-    if (palaceBg.complete && palaceBg.naturalWidth > 0) {
-      // Seamless 1680px hand-painted Crimson Moon Palace corridor (bay 1 normal + bay 2 mirrored seamlessly!)
-      ctx.drawImage(palaceBg, -14 + par * 0.4, 0, W + 28, H);
-      ctx.save();
-      ctx.translate(W * 2 - 28 + par * 0.4, 0);
-      ctx.scale(-1, 1);
-      ctx.drawImage(palaceBg, 0, 0, W + 28, H);
-      ctx.restore();
+    if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
+      const sw = bgImg.naturalWidth;
+      const sh = Math.round(bgImg.naturalHeight * (st.shFrac || 1.0));
+      if (st.mirrorTile) {
+        // Seamless multi-bay scrolling orthographic backdrop (bay 1 normal + bay 2 mirrored + bay 3 normal!)
+        const bayW = W + 28;
+        ctx.drawImage(bgImg, 0, 0, sw, sh, -14 + par * 0.4, 0, bayW, H);
+        ctx.save();
+        ctx.translate(bayW * 2 - 28 + par * 0.4, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(bgImg, 0, 0, sw, sh, 0, 0, bayW, H);
+        ctx.restore();
+        if (WORLD_W > bayW * 2 - 40) {
+          ctx.drawImage(bgImg, 0, 0, sw, sh, bayW * 2 - 42 + par * 0.4, 0, bayW, H);
+        }
+      } else {
+        // Symmetrical grand final boss rooftop (Tenshu) spanning WORLD_W cleanly with subtle parallax!
+        ctx.drawImage(bgImg, 0, 0, sw, sh, -24 + par * 0.45, 0, WORLD_W + 48, H);
+      }
 
-      // Subtle animated blood-moon aura breathing in upper sky (parallax across hall)
+      // Subtle animated blood-moon aura breathing in upper sky
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
       const moonPulse = 0.14 + Math.sin(state.time * 1.6) * 0.035;
-      for (const mx of [576, 1310]) {
-        const mg = ctx.createRadialGradient(mx + par * 0.3, 86, 14, mx + par * 0.3, 86, 175);
+      for (const ms of (st.moonSpots || [])) {
+        const mg = ctx.createRadialGradient(ms.x + par * 0.3, ms.y, 14, ms.x + par * 0.3, ms.y, ms.r);
         mg.addColorStop(0, 'rgba(255, 92, 114, ' + moonPulse + ')');
         mg.addColorStop(0.55, 'rgba(210, 32, 68, ' + (moonPulse * 0.35) + ')');
         mg.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = mg;
-        ctx.beginPath(); ctx.arc(mx + par * 0.3, 86, 175, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(ms.x + par * 0.3, ms.y, ms.r, 0, Math.PI * 2); ctx.fill();
       }
 
-      // Live pulsing golden light halos around all glowing palace lanterns across the 1680px hall!
+      // Live pulsing amber lantern / brazier glow halos tailored to each biome!
       for (const ln of LANTERNS) {
         const lx = ln.x + par * 0.4;
-        const flk = 0.22 + Math.sin(state.time * 4.6 + ln.x * 0.03) * 0.045;
-        const lg = ctx.createRadialGradient(lx, ln.y, 4, lx, ln.y, 125);
+        const flk = 0.20 + Math.sin(state.time * 4.6 + ln.x * 0.03) * 0.045;
+        const lg = ctx.createRadialGradient(lx, ln.y, 4, lx, ln.y, 118);
         lg.addColorStop(0, 'rgba(255, 224, 138, ' + flk + ')');
         lg.addColorStop(0.42, 'rgba(255, 146, 62, ' + (flk * 0.42) + ')');
         lg.addColorStop(1, 'rgba(255, 110, 40, 0)');
         ctx.fillStyle = lg;
-        ctx.beginPath(); ctx.arc(lx, ln.y, 125, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(lx, ln.y, 118, 0, Math.PI * 2); ctx.fill();
       }
       ctx.restore();
 
-      // Subtle drifting low night mist along corridor balustrade
+      // Biome atmospheric low ground mist
       const mistG = ctx.createLinearGradient(0, 385, 0, FLOOR_Y);
       mistG.addColorStop(0, 'rgba(28, 18, 42, 0)');
-      mistG.addColorStop(0.65, 'rgba(42, 22, 54, 0.20)');
-      mistG.addColorStop(1, 'rgba(18, 10, 26, 0.32)');
+      mistG.addColorStop(0.68, st.mistCol || 'rgba(42, 22, 54, 0.22)');
+      mistG.addColorStop(1, 'rgba(14, 8, 22, 0.32)');
       ctx.fillStyle = mistG;
       ctx.fillRect(0, 385, WORLD_W, FLOOR_Y - 385);
     } else {
@@ -1031,18 +1088,24 @@
       ctx.fillRect(0, 0, WORLD_W, H);
     }
 
-    // Floating Golden Motes & Midground Rotating Crimson Petals
+    // Biome atmospheric floating motes / fireflies / embers
     for (const m of motes) {
-      const a = 0.26 + 0.46 * (0.5 + 0.5 * Math.sin(state.time * 2.4 + m.ph));
-      const my = m.y + Math.sin(state.time * 1.3 + m.ph) * 9;
-      ctx.fillStyle = 'rgba(255, 224, 146, ' + a + ')';
+      const a = 0.28 + 0.50 * (0.5 + 0.5 * Math.sin(state.time * 2.6 + m.ph));
+      const my = st.particleKind === 'ember'
+        ? ((m.y - state.time * 48) % FLOOR_Y + FLOOR_Y) % FLOOR_Y
+        : (m.y + Math.sin(state.time * 1.4 + m.ph) * 10);
+      ctx.fillStyle = st.particleKind === 'leaf'
+        ? 'rgba(130, 255, 198, ' + a + ')'
+        : st.particleKind === 'ember'
+          ? 'rgba(255, 168, 76, ' + a + ')'
+          : 'rgba(255, 224, 146, ' + a + ')';
       ctx.beginPath(); ctx.arc(m.x, my, m.r, 0, Math.PI * 2); ctx.fill();
     }
     for (const p of bgPetals) {
-      drawPetalShape(p.x, p.y, p.sz, p.rot, '#e83d5e', 0.76);
+      drawPetalShape(p.x, p.y, p.sz, p.rot, st.petalCol || '#e83d5e', 0.78);
     }
 
-    // Harmonized carved wood combat platforms (drawn cleanly over painted corridor without covering floor!)
+    // Biome-harmonized hand-crafted combat platforms (4 unique visual styles!)
     for (const pl of PLATFORMS) drawPalacePlatform(pl);
   }
 
@@ -1097,19 +1160,93 @@
 
   function drawPalacePlatform(pl) {
     const { x, y, w } = pl;
+    const style = currentStage.platformStyle || 'palace';
     ctx.save();
-    // Soft ambient shadow cast onto palace corridor behind ledge
     ctx.fillStyle = 'rgba(6, 3, 12, 0.52)';
     ctx.fillRect(x + 4, y + 12, w - 8, 7);
-    // Dark-walnut carved timber underside
-    ctx.fillStyle = '#240c14';
     ctx.strokeStyle = '#14060c'; ctx.lineWidth = 1.6;
+
+    if (style === 'bamboo') {
+      // Stage 2: Lashed dark-jade bamboo bridge platform with fluttering red ofuda talismans!
+      const bg = ctx.createLinearGradient(0, y, 0, y + 12);
+      bg.addColorStop(0, '#446354'); bg.addColorStop(0.55, '#263d34'); bg.addColorStop(1, '#14211e');
+      ctx.fillStyle = bg;
+      ctx.beginPath(); ctx.roundRect(x - 6, y, w + 12, 11, 4); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(150, 212, 176, 0.45)'; ctx.fillRect(x, y + 1.5, w, 1.8);
+      // Bamboo nodes & hemp rope ties
+      ctx.fillStyle = '#9c7848';
+      for (let bx = x + 18; bx < x + w - 12; bx += 42) {
+        ctx.fillRect(bx, y - 1, 6, 13); ctx.strokeRect(bx, y - 1, 6, 13);
+      }
+      const sw = Math.sin(state.time * 3.8 + x) * 3.5;
+      for (const tx of [x + 12, x + w - 16]) {
+        ctx.fillStyle = '#c92638';
+        ctx.beginPath();
+        ctx.moveTo(tx, y + 10); ctx.lineTo(tx + 7, y + 10);
+        ctx.lineTo(tx + 7 + sw, y + 29); ctx.lineTo(tx + sw, y + 27);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#f5e4c8'; ctx.fillRect(tx + 2.5 + sw * 0.4, y + 14, 2, 9);
+      }
+      ctx.restore();
+      return;
+    }
+
+    if (style === 'clocktower') {
+      // Stage 3: Riveted antique-bronze clockwork gantry with LIVE rotating gears underneath!
+      if (pl.moveAxis) {
+        for (const gx of [x + 26, x + w - 26]) {
+          ctx.save();
+          ctx.translate(gx, y + 15);
+          ctx.rotate(state.time * (pl.moveAxis === 'y' ? 2.4 : 1.8) * (gx > x + w * 0.5 ? -1 : 1));
+          ctx.fillStyle = '#6e4a22'; ctx.strokeStyle = '#1c0f0a'; ctx.lineWidth = 1.3;
+          ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          for (let k = 0; k < 6; k++) {
+            ctx.rotate(Math.PI / 3);
+            ctx.fillRect(-2, -13, 4, 4);
+          }
+          ctx.fillStyle = '#e0b05c'; ctx.beginPath(); ctx.arc(0, 0, 3.5, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+      }
+      const cg = ctx.createLinearGradient(0, y, 0, y + 13);
+      cg.addColorStop(0, '#a67b3c'); cg.addColorStop(0.45, '#5c3c1e'); cg.addColorStop(1, '#29170e');
+      ctx.fillStyle = cg;
+      ctx.beginPath();
+      ctx.moveTo(x - 8, y); ctx.lineTo(x + w + 8, y);
+      ctx.lineTo(x + w, y + 12); ctx.lineTo(x, y + 12); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(255, 224, 146, 0.72)'; ctx.fillRect(x - 4, y + 1, w + 8, 2);
+      ctx.fillStyle = '#f2c86b';
+      for (let rx = x + 12; rx < x + w - 8; rx += 26) {
+        ctx.beginPath(); ctx.arc(rx, y + 6.5, 1.8, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+      return;
+    }
+
+    if (style === 'tenshu') {
+      // Stage 4: Black-slate Tenshu castle roof eave with gilded shachihoko finials!
+      const tg = ctx.createLinearGradient(0, y, 0, y + 14);
+      tg.addColorStop(0, '#464358'); tg.addColorStop(0.55, '#252232'); tg.addColorStop(1, '#120e1a');
+      ctx.fillStyle = tg;
+      ctx.beginPath();
+      ctx.moveTo(x - 16, y - 5); ctx.quadraticCurveTo(x - 4, y + 1, x, y);
+      ctx.lineTo(x + w, y); ctx.quadraticCurveTo(x + w + 4, y + 1, x + w + 16, y - 5);
+      ctx.lineTo(x + w + 6, y + 11); ctx.lineTo(x - 6, y + 11); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#d9a446'; ctx.fillRect(x - 2, y + 1, w + 4, 2);
+      ctx.fillStyle = '#9e1c34'; ctx.fillRect(x + 4, y + 8, w - 8, 4);
+      ctx.restore();
+      return;
+    }
+
+    // Stage 1: Carved aged-vermilion lacquered Palace eave beam with hanging crimson tassels
+    ctx.fillStyle = '#240c14';
     ctx.beginPath();
     ctx.moveTo(x - 6, y + 2); ctx.lineTo(x + w + 6, y + 2);
     ctx.lineTo(x + w - 4, y + 14); ctx.lineTo(x + 4, y + 14); ctx.closePath();
     ctx.fill(); ctx.stroke();
 
-    // Deep aged-vermilion lacquered eave beam (blends seamlessly with stage-palace-bg.jpg!)
     const bg = ctx.createLinearGradient(0, y, 0, y + 10);
     bg.addColorStop(0, '#8f2232'); bg.addColorStop(0.55, '#5e1320'); bg.addColorStop(1, '#360a14');
     ctx.fillStyle = bg;
@@ -1119,7 +1256,6 @@
     ctx.lineTo(x + w + 6, y + 7); ctx.lineTo(x - 6, y + 7); ctx.closePath();
     ctx.fill(); ctx.stroke();
 
-    // Subtle aged-bronze & lantern-lit top rim (no garish bright yellow!)
     ctx.fillStyle = 'rgba(226, 174, 96, 0.72)'; ctx.fillRect(x - 2, y + 1, w + 4, 1.8);
     ctx.fillStyle = '#9c682b'; ctx.fillRect(x + 6, y + 7, 10, 4); ctx.fillRect(x + w - 16, y + 7, 10, 4);
 
@@ -1511,7 +1647,7 @@
 
     if (isPalace) {
       for (const p of fgPetals) {
-        drawPetalShape(p.x, p.y, p.sz, p.rot, '#ff5978', 0.56);
+        drawPetalShape(p.x, p.y, p.sz, p.rot, currentStage.fgPetalCol || '#ff5978', 0.58);
       }
     }
 
@@ -1571,6 +1707,41 @@
 
     if (arena && arena.active) {
       arena.drawOverlayHud(ctx, W, H);
+    }
+
+    // Cinematic Biome Entry Title Banner (fades smoothly over 2.6s when entering a stage!)
+    if (state.stageBannerT > 0.02) {
+      const a = state.stageBannerT > 2.2 ? (2.6 - state.stageBannerT) / 0.4 : Math.min(1, state.stageBannerT / 0.6);
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, a));
+      const bw = 420, bh = 74, bx = (W - bw) * 0.5, by = 92;
+      const g = ctx.createLinearGradient(bx, by, bx + bw, by);
+      g.addColorStop(0, 'rgba(12, 4, 14, 0)');
+      g.addColorStop(0.2, 'rgba(18, 6, 20, 0.86)');
+      g.addColorStop(0.8, 'rgba(18, 6, 20, 0.86)');
+      g.addColorStop(1, 'rgba(12, 4, 14, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.strokeStyle = currentStage.themeCol || '#ffe38a';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(bx + 54, by + 2); ctx.lineTo(bx + bw - 54, by + 2); ctx.moveTo(bx + 54, by + bh - 2); ctx.lineTo(bx + bw - 54, by + bh - 2); ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#fff5ea';
+      ctx.font = '900 22px system-ui, sans-serif';
+      ctx.fillText(currentStage.title, W * 0.5, by + 35);
+      ctx.fillStyle = currentStage.themeCol || '#ffe38a';
+      ctx.font = '700 12.5px system-ui, sans-serif';
+      ctx.fillText(currentStage.subtitle + '  ·  ' + (currentStage.featureTag || ''), W * 0.5, by + 58);
+      ctx.restore();
+    }
+
+    // Crimson Ink Curtain Fade on Biome Transition
+    if (state.stageFade > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, state.stageFade);
+      ctx.fillStyle = '#09030b';
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
     }
   }
 
@@ -1756,14 +1927,140 @@
     scrollOverlay.classList.add('show');
   }
 
+  function setStageById(id, opts = {}) {
+    const found = STAGES.find((s) => s.id === id) || STAGES[0];
+    currentStage = found;
+    WORLD_W = found.worldW;
+    WALL_R = WORLD_W - 42;
+    LANTERNS = found.lanterns;
+    PLATFORMS = found.platforms.map((p) => Object.assign({ baseX: p.x, baseY: p.y, dx: 0, dy: 0 }, p));
+    state.stageBannerT = 2.6;
+    state.stageFade = 0.85;
+    if (!opts.keepPos) {
+      hero.x = Math.min(WORLD_W - 120, Math.max(180, found.id === 'tenshu' ? 320 : 240));
+      hero.y = FLOOR_Y;
+      hero.vx = 0; hero.vy = 0; hero.grounded = true;
+      state.camX = Math.max(W * 0.5, Math.min(WORLD_W - W * 0.5, hero.x + 80));
+    }
+    syncStageUi();
+    return found;
+  }
+
+  function getWorldState() {
+    return { stage: currentStage, worldW: WORLD_W, wallL: WALL_L, wallR: WALL_R, floorY: FLOOR_Y, platforms: PLATFORMS };
+  }
+
+  const victoryOverlay = document.getElementById('victoryOverlay');
+  const victoryStatsEl = document.getElementById('victoryStats');
+  const victorySubEl = document.getElementById('victorySub');
+  const btnVictoryNext = document.getElementById('btnVictoryNext');
+  const btnVictoryClose = document.getElementById('btnVictoryClose');
+
+  function showVictoryModal(summary) {
+    if (!victoryOverlay) return;
+    if (!summary) { victoryOverlay.classList.remove('show'); return; }
+    if (victorySubEl) {
+      victorySubEl.textContent = summary.unlockedNewBc
+        ? ('🎉 恭喜解锁高难阶级：' + summary.nextBcName + '！')
+        : ('已征服 ' + summary.bcName + ' · 四大朱汐关卡全部肃清！');
+    }
+    if (victoryStatsEl) {
+      victoryStatsEl.innerHTML =
+        '<div><span>通关耗时</span><b>' + summary.timeStr + '</b></div>' +
+        '<div><span>演武评级</span><b style="color:' + summary.rankCol + '">' + summary.rank + ' · ' + summary.rankSub + '</b></div>' +
+        '<div><span>斩杀总数</span><b>' + summary.kills + ' 敌</b></div>' +
+        '<div><span>收集细胞</span><b style="color:#63f5ff">💠 ' + summary.cells + '</b></div>' +
+        '<div><span>最高连击</span><b style="color:#ffe38a">' + summary.maxCombo + ' 连</b></div>' +
+        '<div><span>当前难度</span><b>' + summary.bcName + '</b></div>';
+    }
+    victoryOverlay.classList.add('show');
+  }
+
+  if (btnVictoryNext) {
+    btnVictoryNext.addEventListener('click', () => {
+      showVictoryModal(null);
+      if (arena) {
+        if (arena.selectNextBc) arena.selectNextBc();
+        arena.startArena(0);
+        syncStageUi();
+        syncAltarUi();
+      }
+    });
+  }
+  if (btnVictoryClose) {
+    btnVictoryClose.addEventListener('click', () => {
+      showVictoryModal(null);
+      if (arena && arena.active) toggleArenaMode();
+    });
+  }
+
   const arena = window.FeiyueCombatArena ? new window.FeiyueCombatArena({
-    FLOOR_Y, WALL_L, WALL_R, WORLD_W, PLATFORMS, hero, rig, projectiles, particles, shockwaves, slashLines, SFX,
+    FLOOR_Y, WALL_L, hero, rig, projectiles, particles, shockwaves, slashLines, SFX,
+    getWorldState, setStageById,
     spawnBurst, spawnPopup, spawnSlashScar, triggerShake, triggerZoomPunch, triggerImpactFrame, addAfterimage,
     flash: (col, a) => { state.flashCol = col; state.flashAlpha = Math.max(state.flashAlpha, a); },
     setHitstop: (t) => { state.hitstop = Math.max(state.hitstop, t); },
     onScrollChoice: renderScrollChoices,
-    onMetaChange: () => { if (typeof syncAltarUi === 'function') syncAltarUi(); },
+    onVictory: showVictoryModal,
+    onMetaChange: () => { if (typeof syncAltarUi === 'function') syncAltarUi(); syncStageUi(); },
   }) : null;
+
+  // ---------------- Biome Stage Selector & Boss Stem Cell (0BC-3BC) Bar ----------------
+  const stageBarEl = document.getElementById('stageBar');
+  const bcBarEl = document.getElementById('bcBar');
+  const stageDescEl = document.getElementById('stageFeatureDesc');
+
+  function syncStageUi() {
+    if (stageBarEl) {
+      stageBarEl.querySelectorAll('[data-stage]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.stage === currentStage.id);
+      });
+    }
+    if (stageDescEl) {
+      stageDescEl.textContent = currentStage.title + ' · ' + (currentStage.featureTag || currentStage.subtitle);
+    }
+    if (bcBarEl && arena && arena.getMetaSnapshot) {
+      const snap = arena.getMetaSnapshot();
+      bcBarEl.querySelectorAll('[data-bc]').forEach((b) => {
+        const bc = parseInt(b.dataset.bc, 10) || 0;
+        const unlocked = bc <= (snap.maxBc || 0);
+        b.classList.toggle('active', bc === (snap.activeBc || 0));
+        b.classList.toggle('locked', !unlocked);
+        b.title = unlocked ? '点击切换红月细胞难度' : '通关上一难度血月天守阁后解锁';
+      });
+    }
+  }
+
+  if (stageBarEl) {
+    stageBarEl.querySelectorAll('[data-stage]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const stId = b.dataset.stage;
+        const stIdx = STAGES.findIndex((s) => s.id === stId);
+        if (arena && arena.active) {
+          arena.jumpToStage(stIdx >= 0 ? stIdx : 0);
+        } else {
+          setStageById(stId);
+          SFX.portal();
+        }
+      });
+    });
+  }
+
+  if (bcBarEl) {
+    bcBarEl.querySelectorAll('[data-bc]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const bc = parseInt(b.dataset.bc, 10) || 0;
+        if (!arena || !arena.selectBcTier) return;
+        if (!arena.selectBcTier(bc)) {
+          spawnPopup(hero.x, hero.y - 134, '通关上一难度天守阁解锁 ' + bc + 'BC!', '#ffe38a', false);
+        } else {
+          SFX.sheath();
+          syncStageUi();
+        }
+      });
+    });
+  }
+  syncStageUi();
 
   // ---------------- Cell Permanent Altar & Unlockable Blade VFX Theme Controls ----------------
   const altarBankEl = document.getElementById('altarCellBank');
@@ -1830,7 +2127,7 @@
       enterPlayMode();
       state.targetZoom = 1;
       document.querySelectorAll('[data-zoom]').forEach((x) => x.classList.toggle('active', x.dataset.zoom === '1'));
-      arena.startArena();
+      arena.startArena(currentStage.index || 0);
       if (btnArena) { btnArena.classList.add('on'); btnArena.textContent = '⚔ 退出演武'; }
       if (btnArenaPanel) { btnArenaPanel.classList.add('on'); btnArenaPanel.textContent = '⚔ 退出演武'; }
     }

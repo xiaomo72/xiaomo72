@@ -35,7 +35,7 @@
   // Expanded sword hitboxes matching the longer, more commanding katana reach!
   const ACTION_META = {
     idle:     { name: '待机呼吸 · IDLE',           dur: 1.45, loop: true },
-    run:      { name: '疾跑前倾 · RUN',            dur: 0.46, loop: true },
+    run:      { name: '疾跑前倾 · RUN',            dur: 0.48, loop: true },
     jump:     { name: '跃起踏莲 · JUMP',           dur: 0.90, loop: true },
     wall:     { name: '贴墙滑行 · WALL SLIDE',     dur: 0.60, loop: true },
     roll:     { name: '疾风闪避 · DASH (iFrame)',  dur: 0.34, loop: false, iframe: [0.02, 0.80] },
@@ -137,12 +137,17 @@
       this.atlas = new Image();
       this.atlas.decoding = 'async';
       this.ready = false;
-      this.atlas.onload = () => { this.ready = true; };
+      this.runTorsoBuf = null;
+      this.atlas.onload = () => {
+        this.ready = true;
+        this.runTorsoBuf = this._bakeRunTorsoSprite(this.atlas);
+      };
       this.atlas.src = './assets/feiyue-hd-atlas.png?v=2d5';
 
       this.curState = {
         frame: F.idle0,
         ox: 0, oy: 0, rot: 0, spinRot: 0, sx: 1, sy: 1,
+        smoothRun: false, runPhase: 0, runSpd: 1,
         slashArc: null,
         bladeHot: false,
         smear: null,
@@ -165,6 +170,26 @@
       this.vfxTheme = VFX_THEMES[id] ? id : 'crimson';
     }
 
+    // Pre-bake surgical leg-cutout of Feiyue's crisp run0 upper body + flowing kimono (ZERO style drift, 60FPS smooth!)
+    _bakeRunTorsoSprite(img) {
+      const c = document.createElement('canvas');
+      c.width = ATLAS_CW; c.height = ATLAS_CH;
+      const g = c.getContext('2d');
+      // Copy F.run0 (col=0, row=1)
+      g.drawImage(img, 0, ATLAS_CH, ATLAS_CW, ATLAS_CH, 0, 0, ATLAS_CW, ATLAS_CH);
+      // Surgically erase ONLY the static drawn legs strictly below her white floral back-skirt & front waist fold!
+      g.globalCompositeOperation = 'destination-out';
+      g.fillStyle = '#000';
+      g.beginPath();
+      g.moveTo(48, 244); g.lineTo(118, 232); g.lineTo(146, 222);
+      g.lineTo(178, 198); g.lineTo(196, 194); g.lineTo(212, 206);
+      g.lineTo(312, 252); g.lineTo(312, 320); g.lineTo(48, 320);
+      g.closePath();
+      g.fill();
+      g.globalCompositeOperation = 'source-over';
+      return c;
+    }
+
     getVfxPalette() {
       return VFX_THEMES[this.vfxTheme] || VFX_THEMES.crimson;
     }
@@ -179,6 +204,7 @@
       const st = {
         frame: F.idle0,
         ox: 0, oy: 0, rot: 0, spinRot: 0, sx: 1, sy: 1,
+        smoothRun: false, runPhase: 0, runSpd: 1,
         slashArc: null,
         bladeHot: false,
         smear: null,
@@ -212,37 +238,36 @@
           st.oy += lk * 5.5;
         }
       } else if (action === 'run') {
-        // Textbook 8-Step Biomechanical Samurai Sprint (Dead Cells × Muramasa):
-        // Contact(run0) -> Absorb(run4) -> Low Drive(dash0) -> Flight(run2) -> Contact(run5) -> Absorb(run4) -> Low Drive(dash1) -> Flight(run3)
-        // ZERO consecutive duplicate open-leg frames, smooth double-wave head height, fierce forward lean!
-        const seq = [F.run0, F.run4, F.dash0, F.run2, F.run5, F.run4, F.dash1, F.run3];
-        const oyWave  = [ 1.5,  3.5, -1.0, -5.5,  1.5,  3.5, -1.0, -5.0];
-        const rotWave = [0.04, 0.08, 0.04, 0.05, 0.04, 0.08, 0.04, 0.05];
-        const sxWave  = [1.01, 1.03, 1.04, 1.02, 1.01, 1.03, 1.04, 1.02];
-        const syWave  = [0.97, 0.95, 0.99, 0.99, 0.97, 0.95, 0.99, 0.99];
-        const idx = Math.floor(t * seq.length) % seq.length;
-        st.frame = seq[idx];
-        const spdFrac = opts.preview ? 1.0 : clamp(Math.abs(vx) / 345, 0.25, 1.0);
-        const startRamp = opts.preview ? 1.0 : clamp(1 - (opts.startT || 0) / 0.10, 0.35, 1.0);
-        st.oy = oyWave[idx] * spdFrac;
-        st.rot = rotWave[idx] * spdFrac * startRamp;
-        st.sx = lerp(1, sxWave[idx], spdFrac);
-        st.sy = lerp(1, syWave[idx], spdFrac);
+        // Vanillaware (Muramasa / Ender Lilies) 100% Continuous 60FPS Layered Sprint Engine!
+        // ZERO frame-switching twitch/boil: continuous cosine bob + 60FPS 2-bone alternating anime legs + live kimono flap!
+        st.frame = F.run0;
+        st.smoothRun = true;
+        const ph = t * Math.PI * 2;
+        const spdFrac = opts.preview ? 1.0 : clamp(Math.abs(vx) / 340, 0.25, 1.0);
+        const startRamp = opts.preview ? 1.0 : clamp(1 - (opts.startT || 0) / 0.11, 0.25, 1.0);
+        st.runPhase = ph;
+        st.runSpd = spdFrac;
+        // Pure smooth 60FPS cosine double-wave stride bounce (highest at flight, gently absorbing at stance)
+        const lift = Math.pow(Math.abs(Math.sin(ph - 0.35)), 1.45);
+        st.oy = (-4.8 * lift + 1.2) * spdFrac;
+        st.rot = (0.042 + Math.sin(ph * 2 - 0.5) * 0.016) * spdFrac * startRamp;
+        st.sx = 1 + (0.025 + Math.sin(ph * 2) * 0.014) * spdFrac;
+        st.sy = 1 - (0.016 + Math.sin(ph * 2) * 0.012) * spdFrac;
         // Snappy samurai turnaround pivot lean when sharply reversing left <-> right!
         if ((opts.turnT || 0) > 0.01) {
-          const tk = clamp(opts.turnT / 0.12, 0, 1);
+          const tk = clamp(opts.turnT / 0.11, 0, 1);
+          st.smoothRun = false;
           st.frame = F.windup;
-          st.rot = -0.11 * tk;
-          st.sx = 1 - 0.14 * tk;
-          st.sy = 1 + 0.09 * tk;
+          st.rot = -0.10 * tk;
+          st.sx = 1 - 0.12 * tk;
+          st.sy = 1 + 0.08 * tk;
         }
-        st.dashLines = spdFrac > 0.80 ? 0.36 : 0;
+        st.dashLines = spdFrac > 0.82 ? 0.34 : 0;
         if (landT > 0.01) {
           const lk = clamp(landT / 0.11, 0, 1);
-          st.sx *= 1 + lk * 0.14; st.sy *= 1 - lk * 0.14; st.oy += lk * 4;
+          st.sx *= 1 + lk * 0.13; st.sy *= 1 - lk * 0.13; st.oy += lk * 4;
         }
       } else if (action === 'jump') {
-        const phase = opts.preview ? t : (vy < -115 ? 0.18 : vy > 115 ? 0.82 : 0.50);
         const lotus = (opts.doubleJumpSpin || 0) > 0 || (opts.preview && t > 0.34 && t < 0.68);
         if (lotus) {
           // Center-of-mass 360-degree Crimson Lotus Aerial Somersault (rotates around waist — ZERO clipping!)
@@ -253,30 +278,19 @@
           st.sx = 1 - Math.sin(p * Math.PI) * 0.09;
           st.sy = 1 + Math.sin(p * Math.PI) * 0.09;
           st.smear = { frame: F.doubleJump, ox: -6, oy: st.oy, spinRot: st.spinRot - 0.65, alpha: 0.40 * Math.sin(p * Math.PI) };
-        } else if (phase < 0.42) {
-          // Explosive vertical takeoff stretch + horizontal momentum pitch (Celeste / Dead Cells!)
-          st.frame = F.jump;
-          const rise = opts.preview ? (1 - t / 0.42) : clamp(-vy / 620, 0, 1);
-          st.oy = -7;
-          st.sx = 1 - rise * 0.13;
-          st.sy = 1 + rise * 0.16;
-          st.rot = -0.05 * rise + clamp(vx / 355, -1, 1) * 0.07;
-        } else if (phase < 0.62) {
-          // Weightless Apex Hang Pose: graceful wide kimono flare right at zero vertical velocity!
-          st.frame = F.doubleJump;
-          st.oy = -10;
-          st.sx = 1.06;
-          st.sy = 0.95;
-          st.rot = clamp(vx / 355, -1, 1) * 0.05;
         } else {
-          // Heavy Decisive Aerodynamic Fall + High-Speed Wind-Shear Streaks!
-          st.frame = F.fall;
-          const drop = opts.preview ? clamp((t - 0.62) / 0.38, 0, 1) : clamp((vy - 115) / 620, 0, 1);
-          st.oy = -5;
-          st.sx = 1 - drop * 0.09;
-          st.sy = 1 + drop * 0.12;
-          st.rot = 0.09 * drop + clamp(vx / 355, -1, 1) * 0.04;
-          st.fallWind = drop > 0.35 ? (drop - 0.35) / 0.65 : 0;
+          // 100% Continuous Velocity-Driven Jump Curves (ZERO abrupt snap when crossing apex!)
+          const effVy = opts.preview ? lerp(-580, 620, t) : vy;
+          const rise = clamp(-effVy / 620, 0, 1);
+          const drop = clamp(effVy / 680, 0, 1);
+          const apex = Math.exp(-(effVy * effVy) / (175 * 175));
+          st.frame = effVy < -145 ? F.jump : (effVy > 155 ? F.fall : F.doubleJump);
+          st.oy = -6 - apex * 4;
+          // Smooth continuous stretch on takeoff & fall, subtle graceful open-kimono flare at apex!
+          st.sx = 1 - rise * 0.12 - drop * 0.08 + apex * 0.06;
+          st.sy = 1 + rise * 0.15 + drop * 0.11 - apex * 0.05;
+          st.rot = (-0.055 * rise + 0.085 * drop) + clamp(vx / 355, -1, 1) * 0.065;
+          st.fallWind = drop > 0.45 ? (drop - 0.45) / 0.55 : 0;
         }
       } else if (action === 'wall') {
         st.frame = F.wall;
@@ -617,7 +631,22 @@
         const prot = st.rot + (pv ? pv.rot : 0);
         const psx = (opts.squashX || 1) * st.sx * (pv ? pv.sx : 1);
         const psy = (opts.squashY || 1) * st.sy * (pv ? pv.sy : 1);
-        if (st.spinRot) {
+        if (st.smoothRun && this.runTorsoBuf) {
+          // Pure 60FPS Vanillaware Layered Run: Rear Leg -> Fluttering Crimson Kimono Lining -> Front Leg -> Seamless Upper Body!
+          bc.translate(this.AX + pox, this.AY + poy);
+          if (prot) bc.rotate(prot);
+          bc.scale(psx, psy);
+          const ph = st.runPhase;
+          const amp = 0.45 + 0.55 * (st.runSpd || 1);
+          // 1) Rear (Left) articulated 60FPS anime leg (180° opposite phase, slightly darker depth shading)
+          this._drawAnimeRunLeg(bc, -1.5, -56, ph + Math.PI, amp, true);
+          // 2) Flowing crimson inner kimono lining flap reacting smoothly to leg motion
+          this._drawRunKimonoFlap(bc, ph, amp);
+          // 3) Front (Right) articulated 60FPS anime leg
+          this._drawAnimeRunLeg(bc,  2.5, -55, ph, amp, false);
+          // 4) Original hand-drawn Feiyue upper body + white plum-blossom skirt hem drawn cleanly over hips!
+          bc.drawImage(this.runTorsoBuf, -this.AX, -this.AY, this.W, this.H);
+        } else if (st.spinRot) {
           // Mid-air center-of-mass somersault pivot (waist y = AY - 76) — ZERO clipping!
           const pivotY = this.AY - 76;
           bc.translate(this.AX + pox, pivotY + poy);
@@ -762,6 +791,129 @@
       ctx.restore();
 
       return { spriteCanvas: this.buf, footX: this.AX, footY: this.AY };
+    }
+
+    // ==================== 60FPS Vanillaware Articulated Anime Running Legs & Kimono Flap ====================
+    _drawRunKimonoFlap(ctx, ph, amp) {
+      const sway = Math.sin(ph * 2) * 5.5 * amp;
+      ctx.save();
+      const kg = ctx.createLinearGradient(-16, -60, -6, -18);
+      kg.addColorStop(0, '#8c142c');
+      kg.addColorStop(0.65, '#a81c36');
+      kg.addColorStop(1, '#5e0a1c');
+      ctx.fillStyle = kg;
+      ctx.strokeStyle = '#240c16';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-22, -46);
+      ctx.quadraticCurveTo(-18 - sway * 0.4, -28, -26 - sway, -14);
+      ctx.quadraticCurveTo(-10 - sway * 0.5, -18, 2 - sway * 0.25, -28);
+      ctx.lineTo(4, -56);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    _drawAnimeRunLeg(ctx, hx, hy, p, amp, isRear) {
+      // Pure 60FPS biomechanical 2-bone human running kinematics (180° opposite phase for Rear vs Front leg!)
+      // aThigh: angle from straight down (+Y), positive = forward (+X), negative = backward (-X)
+      const aThigh = -0.06 + Math.sin(p) * 0.72 * amp;
+      // kneeFlex: ALWAYS bends backward (never hyperextends!), peaks cleanly on rear recovery kick!
+      const kneeFlex = (0.20 + 0.56 * (1 - Math.cos(p - 0.58))) * (0.55 + 0.45 * amp);
+      const aShin = aThigh - kneeFlex;
+
+      const L1 = 29.5; // hip -> knee
+      const L2 = 28.5; // knee -> ankle
+      const kx = hx + Math.sin(aThigh) * L1;
+      const ky = hy + Math.cos(aThigh) * L1;
+      const ax = kx + Math.sin(aShin) * L2;
+      const ay = ky + Math.cos(aShin) * L2;
+
+      const skinCol  = isRear ? '#cfa08c' : '#f5d2be';
+      const stockHi  = isRear ? '#341e2c' : '#4f3345';
+      const stockLo  = isRear ? '#1e1019' : '#2e1b28';
+      const garterCol = isRear ? '#7a1228' : '#b81c3a';
+      const bootCol  = isRear ? '#1d1018' : '#2c1922';
+      const goldCol  = isRear ? '#a87c34' : '#e0aa4e';
+      const lineCol  = '#220c16';
+
+      // Helper: draw tapered smooth limb segment from (x0,y0,r0) -> (x1,y1,r1)
+      const drawTaperSeg = (x0, y0, r0, x1, y1, r1, fillStyle, strokeIt) => {
+        const dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy) || 1;
+        const nx = -dy / d, ny = dx / d;
+        ctx.beginPath();
+        ctx.moveTo(x0 + nx * r0, y0 + ny * r0);
+        ctx.lineTo(x1 + nx * r1, y1 + ny * r1);
+        ctx.arc(x1, y1, r1, Math.atan2(ny, nx), Math.atan2(-ny, -nx), false);
+        ctx.lineTo(x0 - nx * r0, y0 - ny * r0);
+        ctx.arc(x0, y0, r0, Math.atan2(-ny, -nx), Math.atan2(ny, nx), false);
+        ctx.closePath();
+        ctx.fillStyle = fillStyle;
+        ctx.fill();
+        if (strokeIt) {
+          ctx.strokeStyle = lineCol;
+          ctx.lineWidth = 1.45;
+          ctx.lineJoin = 'round';
+          ctx.stroke();
+        }
+      };
+
+      ctx.save();
+
+      // 1) Upper Thigh: bare warm anime skin (top 34%) transitioning seamlessly into plum thigh-high stocking!
+      const sxm = lerp(hx, kx, 0.36), sym = lerp(hy, ky, 0.36);
+      const tg = ctx.createLinearGradient(hx - 6, hy, kx + 6, ky);
+      tg.addColorStop(0, stockHi); tg.addColorStop(1, stockLo);
+      drawTaperSeg(hx, hy, 6.4, kx, ky, 4.4, tg, true);
+
+      // Bare skin top thigh peeking smoothly beneath kimono hem
+      drawTaperSeg(hx, hy, 6.2, sxm, sym, 5.4, skinCol, false);
+      // Crimson-gold garter band right at stocking top edge
+      const gx0 = sxm - Math.cos(aThigh) * 5.5, gy0 = sym + Math.sin(aThigh) * 5.5;
+      const gx1 = sxm + Math.cos(aThigh) * 5.5, gy1 = sym - Math.sin(aThigh) * 5.5;
+      ctx.strokeStyle = garterCol; ctx.lineWidth = 2.6; ctx.lineCap = 'butt';
+      ctx.beginPath(); ctx.moveTo(gx0, gy0); ctx.lineTo(gx1, gy1); ctx.stroke();
+      ctx.strokeStyle = goldCol; ctx.lineWidth = 1.0;
+      ctx.beginPath(); ctx.moveTo(gx0, gy0); ctx.lineTo(gx1, gy1); ctx.stroke();
+
+      // 2) Sculpted Calf / Shin (thigh-high dark plum stocking -> slim ankle)
+      const cg = ctx.createLinearGradient(kx - 4, ky, ax + 4, ay);
+      cg.addColorStop(0, stockHi); cg.addColorStop(1, stockLo);
+      drawTaperSeg(kx, ky, 4.4, ax, ay, 2.7, cg, true);
+
+      // Seamless knee-joint fill so knee bend never shows an internal crease line
+      ctx.fillStyle = stockHi;
+      ctx.beginPath(); ctx.arc(kx, ky, 3.8, 0, Math.PI * 2); ctx.fill();
+
+      // 3) Sleek Anime Dark-Plum Ankle Boot with Gold Collar & Toe Extension!
+      const bootAng = clamp(aShin * 0.65 + Math.max(0, -Math.sin(p)) * 0.35, -0.55, 0.45);
+      ctx.save();
+      ctx.translate(ax, ay);
+      ctx.rotate(-bootAng);
+      ctx.fillStyle = bootCol;
+      ctx.strokeStyle = lineCol;
+      ctx.lineWidth = 1.45;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-3.8, -6.5);
+      ctx.lineTo(3.4, -6.5);
+      ctx.lineTo(4.6, 0.5);
+      ctx.quadraticCurveTo(10.5, 2.0, 12.2, 4.8);
+      ctx.quadraticCurveTo(11.6, 7.2, 7.5, 7.0);
+      ctx.lineTo(-4.4, 6.8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Gold ankle cuff & diagonal boot strap (matches Feiyue's exact sprite boots!)
+      ctx.strokeStyle = goldCol; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(-3.4, -4.8); ctx.lineTo(3.2, -4.8); ctx.stroke();
+      ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.moveTo(-2.2, 1.5); ctx.lineTo(4.2, 4.8); ctx.stroke();
+      ctx.restore();
+
+      ctx.restore();
     }
 
     drawFloorReflection(ctx, worldX, floorY, heroY, facing) {

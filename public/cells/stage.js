@@ -856,12 +856,12 @@
         }
         hero.actT = (hero.actT + dt) % ACTIONS[hero.action].dur;
         if (hero.action === 'run') {
-          // Exact foot-contact sync to 8-step run cycle (Step 0 = Contact A, Step 4 = Contact B)!
+          // Exact foot-contact sync to 60FPS continuous stride (Right foot plants at u≈0.28, Left foot plants at u≈0.78)!
           const stepIdx = Math.floor((hero.actT / ACTIONS.run.dur) * 8) % 8;
-          if ((stepIdx === 0 || stepIdx === 4) && hero.lastRunStep !== stepIdx) {
+          if ((stepIdx === 2 || stepIdx === 6) && hero.lastRunStep !== stepIdx) {
             hero.lastRunStep = stepIdx;
-            SFX.step(stepIdx === 4);
-            spawnBurst(hero.x - hero.facing * 12, hero.y - 3, 3, '#e2c2b0', '#ff5b76', 78, -26, hero.facing > 0 ? Math.PI - 0.35 : 0.35);
+            SFX.step(stepIdx === 6);
+            spawnBurst(hero.x - hero.facing * 10, hero.y - 3, 3, '#e2c2b0', '#ff5b76', 78, -26, hero.facing > 0 ? Math.PI - 0.35 : 0.35);
           }
         }
       } else {

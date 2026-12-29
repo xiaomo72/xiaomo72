@@ -46,6 +46,7 @@
     bamboo:     './assets/stage-bamboo-bg.jpg?v=2d1',
     clocktower: './assets/stage-clocktower-bg.jpg?v=2d1',
     vault:      './assets/stage-vault-bg.jpg?v=2d26',
+    crypt:      './assets/stage-crypt-bg.jpg?v=2d33',
     tenshu:     './assets/stage-tenshu-bg.jpg?v=2d1',
   };
   const PANO_PARALLAX = 0.78;
@@ -266,6 +267,30 @@
   }
 
   function updateMovingPlatforms(t) {
+    // Carved Edo Wooden Directional Signposts (和风古木路牌!)
+    for (const sp of (st.signposts || [])) {
+      const sx = Math.round(sp.x), sy = Math.round(sp.y);
+      ctx.save();
+      // Timber post & stone base
+      ctx.fillStyle = '#3a1b16'; ctx.strokeStyle = '#12060a'; ctx.lineWidth = 1.4;
+      ctx.fillRect(sx - 4, sy - 66, 8, 66); ctx.strokeRect(sx - 4, sy - 66, 8, 66);
+      ctx.fillStyle = '#483e54'; ctx.fillRect(sx - 11, sy - 7, 22, 7); ctx.strokeRect(sx - 11, sy - 7, 22, 7);
+      // Carved sign plaque with small pitched temple mini-roof
+      const pw = 88, ph = sp.lines.length > 1 ? 34 : 22;
+      ctx.fillStyle = '#4c221c'; ctx.beginPath(); ctx.roundRect(sx - pw * 0.5, sy - 64, pw, ph, 3); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#241822';
+      ctx.beginPath(); ctx.moveTo(sx - pw * 0.5 - 8, sy - 62); ctx.lineTo(sx, sy - 73); ctx.lineTo(sx + pw * 0.5 + 8, sy - 62); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#d9a446'; ctx.fillRect(sx - pw * 0.5 + 2, sy - 62, pw - 4, 1.5);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffe8b8'; ctx.font = '850 10.5px system-ui, sans-serif';
+      ctx.fillText(sp.lines[0], sx, sy - 50);
+      if (sp.lines[1]) {
+        ctx.fillStyle = '#d8b4be'; ctx.font = '700 9px system-ui, sans-serif';
+        ctx.fillText(sp.lines[1], sx, sy - 37);
+      }
+      ctx.restore();
+    }
+
     for (const pl of PLATFORMS) {
       const oldX = pl.x, oldY = pl.y;
       if (pl.moveAxis === 'y') pl.y = pl.baseY + Math.sin(t * pl.spd + pl.ph) * pl.amp;
@@ -1736,7 +1761,31 @@
     hero.grounded = false;
 
     if (hero.vy >= 0 && !isDown() && hero.dropThroughT <= 0 && hero.action !== 'slam') {
-      for (const pl of PLATFORMS) {
+      // Carved Edo Wooden Directional Signposts (和风古木路牌!)
+    for (const sp of (st.signposts || [])) {
+      const sx = Math.round(sp.x), sy = Math.round(sp.y);
+      ctx.save();
+      // Timber post & stone base
+      ctx.fillStyle = '#3a1b16'; ctx.strokeStyle = '#12060a'; ctx.lineWidth = 1.4;
+      ctx.fillRect(sx - 4, sy - 66, 8, 66); ctx.strokeRect(sx - 4, sy - 66, 8, 66);
+      ctx.fillStyle = '#483e54'; ctx.fillRect(sx - 11, sy - 7, 22, 7); ctx.strokeRect(sx - 11, sy - 7, 22, 7);
+      // Carved sign plaque with small pitched temple mini-roof
+      const pw = 88, ph = sp.lines.length > 1 ? 34 : 22;
+      ctx.fillStyle = '#4c221c'; ctx.beginPath(); ctx.roundRect(sx - pw * 0.5, sy - 64, pw, ph, 3); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#241822';
+      ctx.beginPath(); ctx.moveTo(sx - pw * 0.5 - 8, sy - 62); ctx.lineTo(sx, sy - 73); ctx.lineTo(sx + pw * 0.5 + 8, sy - 62); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#d9a446'; ctx.fillRect(sx - pw * 0.5 + 2, sy - 62, pw - 4, 1.5);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffe8b8'; ctx.font = '850 10.5px system-ui, sans-serif';
+      ctx.fillText(sp.lines[0], sx, sy - 50);
+      if (sp.lines[1]) {
+        ctx.fillStyle = '#d8b4be'; ctx.font = '700 9px system-ui, sans-serif';
+        ctx.fillText(sp.lines[1], sx, sy - 37);
+      }
+      ctx.restore();
+    }
+
+    for (const pl of PLATFORMS) {
         // Celeste-grade ±18px edge ledge forgiveness so near-edge jumps always land cleanly!
         if (hero.x >= pl.x - 18 && hero.x <= pl.x + pl.w + 18 && prevY <= pl.y + 16 && hero.y >= pl.y - 4) {
           hero.y = pl.y;
@@ -2078,6 +2127,7 @@
     bamboo:     BIOME_ATMOS[1],
     clocktower: BIOME_ATMOS[2],
     vault:      { top: [16, 6, 22, 0.24],  mid: [24, 8, 24, 0.32],  ray: [255, 188, 110, 0.045], petal: [188, 122, 255], mote: [122, 232, 255] },
+    crypt:      { top: [10, 8, 28, 0.24],  mid: [14, 12, 34, 0.30], ray: [132, 168, 255, 0.042], petal: [168, 110, 255], mote: [110, 245, 230] },
     tenshu:     BIOME_ATMOS[4],
   };
 
@@ -2105,7 +2155,7 @@
         ctx.beginPath(); ctx.moveTo(0, H); ctx.quadraticCurveTo(sw * 0.4, H * 0.5, sw, -10); ctx.stroke();
         ctx.lineWidth = 6.5;
         ctx.beginPath(); ctx.moveTo(22, H); ctx.quadraticCurveTo(24 + sw * 0.5, H * 0.48, 30 + sw * 1.1, -10); ctx.stroke();
-      } else if (b === 'clocktower' || b === 'vault') {
+      } else if (b === 'clocktower' || b === 'vault' || b === 'crypt') {
         const sw = Math.sin(state.time * 1.6 + wx) * 6;
         ctx.strokeStyle = 'rgba(14, 10, 24, 0.84)'; ctx.lineWidth = 6.5;
         ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(sw, 175); ctx.stroke();
@@ -2136,7 +2186,7 @@
     // Room-Adaptive Hand-Painted Backdrop with Golden-Composition Framing for Workshop/Tower/Vault & 0.78x Parallax!
     const img = biomeImages[bKey] || stageImages[st.id] || biomeImages.palace;
     if (img && img.complete && img.naturalWidth > 0) {
-      if ((bKey === 'workshop' || bKey === 'tower' || bKey === 'vault') && state.mode !== 'showcase') {
+      if ((bKey === 'workshop' || bKey === 'tower' || bKey === 'vault' || bKey === 'crypt') && state.mode !== 'showcase') {
         // Heroic centered full-composition framing so the Giant Moon Pagoda, Archive & Sunken Blood Vault NEVER get sliced!
         const drawW = Math.max(W + 240, Math.round(WORLD_W * 0.86));
         const drawH = Math.round(drawW * (9 / 16));
@@ -2165,20 +2215,41 @@
       }
     }
 
-    // Live pulsing golden light halos around room lanterns!
-    ctx.save();
-    ctx.globalCompositeOperation = 'screen';
+    // Live Physical Swaying Red Edo Paper Lanterns + Pulsing Golden Light Halos!
     for (const ln of LANTERNS) {
       if (ln.x < camLeft - 140 || ln.x > camRight + 140) continue;
-      const flk = 0.21 + Math.sin(state.time * 4.6 + ln.x * 0.03) * 0.045;
-      const lg = ctx.createRadialGradient(ln.x, ln.y, 4, ln.x, ln.y, 124);
+      const sway = Math.sin(state.time * 2.1 + ln.x * 0.025) * 4.5;
+      const lx = Math.round(ln.x + sway), ly = Math.round(ln.y);
+      const flk = 0.22 + Math.sin(state.time * 4.6 + ln.x * 0.03) * 0.045;
+      // 1) Physical swaying vermilion chochin lantern body hanging from rafters
+      ctx.save();
+      ctx.strokeStyle = 'rgba(20, 8, 16, 0.72)'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(ln.x, ly - 95); ctx.lineTo(lx, ly - 15); ctx.stroke();
+      ctx.fillStyle = '#1d0d14';
+      ctx.fillRect(lx - 7, ly - 16, 14, 4); ctx.fillRect(lx - 6, ly + 11, 12, 3.5);
+      const bg = ctx.createRadialGradient(lx, ly - 2, 2, lx, ly - 2, 16);
+      bg.addColorStop(0, '#fff2bc'); bg.addColorStop(0.55, '#e83848'); bg.addColorStop(1, '#781020');
+      ctx.fillStyle = bg; ctx.strokeStyle = '#24080e'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.ellipse(lx, ly - 2, 10.5, 13.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(36, 8, 14, 0.42)'; ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(lx - 9, ly - 6); ctx.quadraticCurveTo(lx, ly - 4, lx + 9, ly - 6);
+      ctx.moveTo(lx - 10, ly); ctx.quadraticCurveTo(lx, ly + 2, lx + 10, ly);
+      ctx.moveTo(lx - 9, ly + 6); ctx.quadraticCurveTo(lx, ly + 8, lx + 9, ly + 6);
+      ctx.stroke();
+      // Fluttering crimson silk tassel beneath lantern
+      ctx.strokeStyle = '#c41c38'; ctx.lineWidth = 2.0;
+      ctx.beginPath(); ctx.moveTo(lx, ly + 14.5); ctx.quadraticCurveTo(lx + sway * 0.6, ly + 22, lx + sway * 1.1, ly + 27); ctx.stroke();
+      // 2) Warm radial golden lantern glow spill
+      ctx.globalCompositeOperation = 'screen';
+      const lg = ctx.createRadialGradient(lx, ly, 4, lx, ly, 124);
       lg.addColorStop(0, 'rgba(255, 224, 138, ' + flk + ')');
       lg.addColorStop(0.42, 'rgba(255, 146, 62, ' + (flk * 0.42) + ')');
       lg.addColorStop(1, 'rgba(255, 110, 40, 0)');
       ctx.fillStyle = lg;
-      ctx.beginPath(); ctx.arc(ln.x, ln.y, 124, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(lx, ly, 124, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
     }
-    ctx.restore();
 
     // Room-Adaptive Atmospheric Depth Veil & Volumetric God-Rays!
     const atmos = _getCurrentRoomAtmos();
@@ -2216,6 +2287,35 @@
       ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(st.worldW * 0.56, 136, 240, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
+    if (st.id === 'r0_workshop') {
+      // Drifting Warm Incense Smoke & Golden Dust Motes in Crimson Sakura Archive!
+      ctx.save(); ctx.globalCompositeOperation = 'screen';
+      for (let i = 0; i < 4; i++) {
+        const ix = 380 + i * 240;
+        const p = (state.time * 0.35 + i * 0.27) % 1;
+        const sy = 460 - p * 180;
+        const sx = ix + Math.sin(state.time * 1.8 + i * 2.1 + p * 5) * 18;
+        ctx.fillStyle = 'rgba(255, 218, 178, ' + ((1 - p) * 0.14) + ')';
+        ctx.beginPath(); ctx.arc(sx, sy, 10 + p * 26, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+    if (st.id === 'r7_abyss' || st.id === 'r6_vault') {
+      // Shimmering Animated Crimson Blood-Pool Surface & Rising Vapor along Abyss Floor!
+      ctx.save(); ctx.globalCompositeOperation = 'screen';
+      const py = (st.id === 'r7_abyss' ? 620 : 472) + 8;
+      const bg = ctx.createLinearGradient(0, py - 24, 0, py + 18);
+      bg.addColorStop(0, 'rgba(220, 24, 64, 0)');
+      bg.addColorStop(0.6, 'rgba(196, 20, 56, 0.32)');
+      bg.addColorStop(1, 'rgba(120, 10, 38, 0.50)');
+      ctx.fillStyle = bg; ctx.fillRect(camLeft, py - 24, camRight - camLeft, 42);
+      for (let wx = Math.floor(camLeft / 90) * 90; wx < camRight + 90; wx += 90) {
+        const rw = 34 + Math.sin(state.time * 2.4 + wx * 0.04) * 12;
+        ctx.fillStyle = 'rgba(255, 96, 128, 0.28)';
+        ctx.fillRect(wx, py + 2, rw, 2);
+      }
+      ctx.restore();
+    }
     if (st.id === 'r9_elite') {
       ctx.save();
       for (const bx of [320, 620, 920, 1220]) {
@@ -2230,7 +2330,7 @@
       }
       ctx.restore();
     }
-    if (bKey === 'clocktower' || bKey === 'vault') {
+    if (bKey === 'clocktower' || bKey === 'vault' || bKey === 'crypt') {
       ctx.save();
       // Textured stone crypt masonry background below y=468 (replaces flat solid purple-black void!)
       const cg = ctx.createLinearGradient(0, 468, 0, (st.worldMaxY || 740));
@@ -2392,6 +2492,30 @@
       ctx.restore();
     }
 
+    // Carved Edo Wooden Directional Signposts (和风古木路牌!)
+    for (const sp of (st.signposts || [])) {
+      const sx = Math.round(sp.x), sy = Math.round(sp.y);
+      ctx.save();
+      // Timber post & stone base
+      ctx.fillStyle = '#3a1b16'; ctx.strokeStyle = '#12060a'; ctx.lineWidth = 1.4;
+      ctx.fillRect(sx - 4, sy - 66, 8, 66); ctx.strokeRect(sx - 4, sy - 66, 8, 66);
+      ctx.fillStyle = '#483e54'; ctx.fillRect(sx - 11, sy - 7, 22, 7); ctx.strokeRect(sx - 11, sy - 7, 22, 7);
+      // Carved sign plaque with small pitched temple mini-roof
+      const pw = 88, ph = sp.lines.length > 1 ? 34 : 22;
+      ctx.fillStyle = '#4c221c'; ctx.beginPath(); ctx.roundRect(sx - pw * 0.5, sy - 64, pw, ph, 3); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#241822';
+      ctx.beginPath(); ctx.moveTo(sx - pw * 0.5 - 8, sy - 62); ctx.lineTo(sx, sy - 73); ctx.lineTo(sx + pw * 0.5 + 8, sy - 62); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#d9a446'; ctx.fillRect(sx - pw * 0.5 + 2, sy - 62, pw - 4, 1.5);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffe8b8'; ctx.font = '850 10.5px system-ui, sans-serif';
+      ctx.fillText(sp.lines[0], sx, sy - 50);
+      if (sp.lines[1]) {
+        ctx.fillStyle = '#d8b4be'; ctx.font = '700 9px system-ui, sans-serif';
+        ctx.fillText(sp.lines[1], sx, sy - 37);
+      }
+      ctx.restore();
+    }
+
     for (const pl of PLATFORMS) {
       if (pl.x + pl.w < camLeft - 40 || pl.x > camRight + 40) continue;
       drawPalacePlatform(pl);
@@ -2451,6 +2575,28 @@
     const { x, y, w } = pl;
     const style = pl.style || currentStage.platformStyle || 'palace';
     ctx.save();
+    // Moving Elevator/Gantry Rail Track & Pulley Line so moving platforms feel grounded & readable!
+    if (pl.moveAxis) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(224, 174, 96, 0.28)';
+      ctx.lineWidth = 2.0;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      if (pl.moveAxis === 'y') {
+        const cx = x + w * 0.5;
+        ctx.moveTo(cx, pl.baseY - pl.amp); ctx.lineTo(cx, pl.baseY + pl.amp + 10);
+      } else {
+        ctx.moveTo(pl.baseX - pl.amp + 12, y + 6); ctx.lineTo(pl.baseX + pl.amp + w - 12, y + 6);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#c89242';
+      if (pl.moveAxis === 'y') {
+        const cx = x + w * 0.5;
+        ctx.beginPath(); ctx.arc(cx, pl.baseY - pl.amp, 3.5, 0, Math.PI * 2); ctx.arc(cx, pl.baseY + pl.amp + 10, 3.5, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
     ctx.fillStyle = 'rgba(6, 3, 12, 0.52)';
     ctx.fillRect(x + 4, y + 12, w - 8, 7);
     ctx.strokeStyle = '#14060c'; ctx.lineWidth = 1.6;
@@ -2563,7 +2709,17 @@
       return;
     }
 
-    // Stage 1: Carved aged-vermilion lacquered Palace eave beam with hanging crimson tassels
+    // Stage 1: Carved aged-vermilion lacquered Palace eave beam with traditional Dougong corbel brackets & crimson tassels!
+    // Ornate carved wooden corbel brackets beneath left & right ends
+    ctx.fillStyle = '#3a0e18'; ctx.strokeStyle = '#14050b'; ctx.lineWidth = 1.4;
+    for (const bx of [x + 14, x + w - 26]) {
+      ctx.beginPath();
+      ctx.moveTo(bx, y + 11); ctx.lineTo(bx + 12, y + 11);
+      ctx.lineTo(bx + 9, y + 23); ctx.lineTo(bx + 3, y + 23); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#c89444'; ctx.fillRect(bx + 2, y + 14, 8, 2);
+      ctx.fillStyle = '#3a0e18';
+    }
     ctx.fillStyle = '#240c14';
     ctx.beginPath();
     ctx.moveTo(x - 6, y + 2); ctx.lineTo(x + w + 6, y + 2);
@@ -3254,12 +3410,12 @@
         lv.addColorStop(1, 'rgba(185, 12, 38, ' + ((0.18 + beat * 0.22) * (0.45 + sev * 0.55)) + ')');
         ctx.fillStyle = lv; ctx.fillRect(0, 0, W, H);
       }
-      // DMC / Dead Cells Dynamic Calligraphy Style-Rank Plaque below Mini-Map when combo/rank heats up!
-      if ((hero.comboCount >= 4 || arena.rankScore >= 60) && !state.bossIntro) {
+      // DMC / Dead Cells Dynamic Calligraphy Style-Rank Plaque cleanly spaced below Mini-Map!
+      if ((hero.comboCount >= 4 || arena.rankScore >= 60) && !state.bossIntro && !arena.mapOpen && !arena.paused) {
         const rk = arena.getRankLabel();
         const pulse = 1 + Math.sin(state.time * 10) * 0.04;
         ctx.save();
-        ctx.translate(W - 56, 118);
+        ctx.translate(W - 56, 142);
         ctx.scale(pulse, pulse);
         ctx.fillStyle = 'rgba(12, 5, 16, 0.80)';
         ctx.strokeStyle = rk.col; ctx.lineWidth = 1.5;

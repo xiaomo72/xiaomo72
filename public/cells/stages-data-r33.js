@@ -104,6 +104,14 @@
       teleporters: [{ id: 'tp_r1', x: 430, y: 472, name: '朱汐正门石碑', activated: true }],
       shops: [],
       braziers: [{ x: 760, y: 472 }, { x: 1420, y: 472 }],
+      hangingBraziers: [
+        { x: 1320, y: 232, chainTop: 80 },
+        { x: 1620, y: 224, chainTop: 80 },
+      ],
+      signposts: [
+        { x: 170,  y: 472, lines: ['← 藏书工坊', '行商 · 秘藏'] },
+        { x: 1770, y: 472, lines: ['→ 血竹幽径', '忍鬼 · 云梢'] },
+      ],
       crates: [
         { x: 340, y: 472, drop: 'cells' },
         { x: 1290, y: 336, drop: 'food' },
@@ -261,6 +269,14 @@
       spikes: [{ x: 640, y: 472, w: 130 }, { x: 1240, y: 472, w: 130 }],
       teleporters: [], shops: [],
       braziers: [{ x: 520, y: 472 }, { x: 1580, y: 472 }],
+      hangingBraziers: [
+        { x: 960,  y: 204, chainTop: 60 },
+        { x: 1620, y: 210, chainTop: 60 },
+      ],
+      signposts: [
+        { x: 185, y: 472, lines: ['← 正门枢纽'] },
+        { x: 1930, y: 472, lines: ['→ 精英结界厅', '2:30 速通门'] },
+      ],
       crates: [{ x: 740, y: 256, drop: 'cells' }, { x: 1640, y: 332, drop: 'food' }],
       interactables: [
         { id: 'chest_r4', kind: 'chest', x: 1650, y: 332, label: '竹海绯月宝箱' },
@@ -305,6 +321,14 @@
       teleporters: [{ id: 'tp_r5', x: 520, y: 590, name: '沉月古窖石碑', activated: false }],
       shops: [],
       braziers: [{ x: 820, y: 590 }, { x: 1380, y: 590 }],
+      hangingBraziers: [
+        { x: 760,  y: 288, chainTop: 110 },
+        { x: 1320, y: 296, chainTop: 110 },
+      ],
+      signposts: [
+        { x: 175,  y: 472, lines: ['← 幽渊宝库', '☠ 诅咒宝箱'] },
+        { x: 1835, y: 472, lines: ['→ 深渊血池', '🔥 封印祭坛②'] },
+      ],
       crates: [{ x: 640, y: 590, drop: 'food' }, { x: 960, y: 382, drop: 'cells' }],
       interactables: [
         { id: 'spring_r5', kind: 'spring', x: 1350, y: 446, label: '古窖寒泉' },
@@ -424,7 +448,7 @@
     r8_crypt: {
       id: 'r8_crypt', code: '地宫', name: '咒钟地宫 · 死斗试炼',
       sub: '最深层古窖斗技场 · 肃清重甲与鬼钟合击即获双秘宝！',
-      gridX: 2, gridY: 3, col: '#b66bff', biome: 'vault', bgm: 'elite', bgmTitle: '咒钟地宫 · 幽冥死斗（重混版）',
+      gridX: 2, gridY: 3, col: '#b66bff', biome: 'crypt', bgm: 'elite', bgmTitle: '咒钟地宫 · 幽冥死斗（重混版）',
       worldW: 1620, worldMinY: 0, worldMaxY: 600, baseFloorY: 472,
       getFloorY: flatFloor(472),
       platforms: [
@@ -481,6 +505,9 @@
       teleporters: [{ id: 'tp_r9', x: 1560, y: 472, name: '天守御前石碑', activated: false }],
       shops: [{ id: 'shop_r9', x: 1450, y: 472, label: '御前细胞行商' }],
       braziers: [{ x: 680, y: 472 }, { x: 860, y: 472 }],
+      hangingBraziers: [
+        { x: 780, y: 218, chainTop: 60 },
+      ],
       crates: [{ x: 200, y: 472, drop: 'food' }, { x: 1440, y: 346, drop: 'cells' }],
       interactables: [
         { id: 'timed_r9',  kind: 'timedVault', x: 255,  y: 472, limitSec: 150, label: '⏱ 2:30 疾风速通宝门' },

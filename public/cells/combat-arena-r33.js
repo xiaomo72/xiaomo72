@@ -496,6 +496,7 @@
       });
       return {
         braziers: (room.braziers || []).map((b) => ({ x: b.x, y: b.y, alive: true })),
+        hangingBraziers: (room.hangingBraziers || []).map((hb) => ({ x: hb.x, y: hb.y, chainTop: hb.chainTop || 60, vy: 0, state: 'hanging' })),
         crates: (room.crates || []).map((c) => ({ x: c.x, y: c.y, drop: c.drop, alive: true })),
         interactables: (room.interactables || []).map((it) => Object.assign({ used: false }, it)),
         secretWalls: (room.secretWalls || []).map((sw) => Object.assign({ alive: true, flash: 0 }, sw)),
@@ -521,6 +522,7 @@
       }
       const rs = this.roomStates[room.id];
       this.braziers = rs.braziers;
+      this.hangingBraziers = rs.hangingBraziers || [];
       this.crates = rs.crates;
       this.interactables = rs.interactables;
       this.secretWalls = rs.secretWalls;
@@ -1429,11 +1431,17 @@
         }
       }
 
-      // 2) Oil Braziers
+      // 2) Oil Braziers & Overhead Cuttable Hanging Fire-Cages!
       for (const br of this.braziers) {
         if (!br.alive) continue;
         if (bx < br.x + 26 && bx + bw > br.x - 26 && by < br.y && by + bh > br.y - 68) {
           this._detonateBrazier(br); hitCount++;
+        }
+      }
+      for (const hb of (this.hangingBraziers || [])) {
+        if (hb.state !== 'hanging') continue;
+        if (bx < hb.x + 26 && bx + bw > hb.x - 26 && by < hb.y + 18 && by + bh > hb.chainTop) {
+          this._cutHangingBrazier(hb); hitCount++;
         }
       }
 
@@ -1733,6 +1741,37 @@
       this.hooks.spawnPopup(b.x, b.y - b.h - 32, '🔥 业火修罗 · 二阶段血月狂化!', '#ff4d6a', true);
     }
 
+    _cutHangingBrazier(hb) {
+      if (!hb || hb.state !== 'hanging') return;
+      hb.state = 'falling';
+      hb.vy = 140;
+      this.hooks.SFX.parry();
+      this.hooks.spawnBurst(hb.x, hb.y - 26, 14, '#ffe38a', '#ff6432', 190, -50);
+      this.hooks.spawnPopup(hb.x, hb.y - 46, '⛓ 断链落火!', '#ffe38a', false);
+    }
+
+    _detonateHangingBrazier(hb) {
+      hb.state = 'done';
+      const { SFX, spawnBurst, spawnPopup, triggerShake, triggerZoomPunch, triggerImpactFrame, shockwaves } = this.hooks;
+      SFX.explode(); SFX.slam();
+      triggerShake(15, 0, 9); triggerZoomPunch(0.10); triggerImpactFrame('crimson', 0.072);
+      if (this.hooks.spawnDebris) this.hooks.spawnDebris(hb.x, hb.y, 14, '#3d2838', 270);
+      shockwaves.push({ x: hb.x, y: hb.y - 6, r: 16, maxR: 220, col: '#ff5c28', life: 0.36, max: 0.36, kind: 'ground' });
+      shockwaves.push({ x: hb.x, y: hb.y - 24, r: 12, maxR: 165, col: '#ffe38a', life: 0.30, max: 0.30 });
+      spawnBurst(hb.x, hb.y - 28, 44, '#ff5c28', '#ffe38a', 360, -160);
+      spawnPopup(hb.x, hb.y - 98, '🔥 断链天火砸杀!', '#ffae42', true);
+      const dmg = Math.round(135 * this.stats.dmgMult);
+      for (const e of this.enemies) {
+        if (!e.dead && Math.hypot(e.x - hb.x, e.y - hb.y) < 215) {
+          if (e.frontShield) e.shieldBrokenT = 4.5;
+          if (!e.boss) { e.state = 'stun'; e.stT = 2.0; e.poise = 0; }
+          else { e.poise = Math.max(0, e.poise - 3); }
+          e.burnT = 3.5;
+          this._damageEnemyDirect(e, dmg, true, e.x >= hb.x ? 1 : -1, '天火砸杀!');
+        }
+      }
+    }
+
     _detonateBrazier(br) {
       if (!br.alive) return;
       br.alive = false;
@@ -1933,6 +1972,17 @@
       for (const g of this.gates) {
         if (g.open && g.openFrac < 1) g.openFrac = Math.min(1, g.openFrac + dtGame * 1.45);
       }
+      for (const hb of (this.hangingBraziers || [])) {
+        if (hb.state === 'falling') {
+          hb.vy += 1550 * dtGame;
+          hb.y += hb.vy * dtGame;
+          const fy = this._world().getFloorY(hb.x);
+          if (hb.y >= fy) {
+            hb.y = fy;
+            this._detonateHangingBrazier(hb);
+          }
+        }
+      }
       for (const tp of this.teleporters) {
         if (!tp.activated && Math.abs(this.hooks.hero.x - tp.x) < 92 && Math.abs(this.hooks.hero.y - tp.y) < 110) {
           tp.activated = true;
@@ -2125,6 +2175,9 @@
           }
           for (const br of this.braziers) {
             if (br.alive && Math.abs(br.x - fx.x) < 26 && Math.abs(br.y - 34 - fx.y) < 42) { this._detonateBrazier(br); deadK = true; break; }
+          }
+          for (const hb of (this.hangingBraziers || [])) {
+            if (hb.state === 'hanging' && Math.abs(hb.x - fx.x) < 28 && fx.y >= hb.chainTop && fx.y <= hb.y + 16) { this._cutHangingBrazier(hb); deadK = true; break; }
           }
           if (deadK || fx.t <= 0 || fx.x < wallL || fx.x > wallR) this.delayedFx.splice(i, 1);
         } else if (fx.kind === 'heroTalisman') {
@@ -2660,6 +2713,42 @@
       }
       for (const cr of this.crates) if (cr.alive) this._drawCrate(ctx, cr);
       for (const br of this.braziers) if (br.alive) this._drawOilBrazier(ctx, br, time);
+      for (const hb of (this.hangingBraziers || [])) {
+        if (hb.state === 'done') continue;
+        const sw = hb.state === 'hanging' ? Math.sin(time * 2.6 + hb.x * 0.02) * 5 : 0;
+        const hx = Math.round(hb.x + sw), hy = Math.round(hb.y);
+        ctx.save();
+        if (hb.state === 'hanging') {
+          // Iron suspension chain up to rafters + glowing gold weak-link cut hint!
+          ctx.strokeStyle = '#18101c'; ctx.lineWidth = 4.2;
+          ctx.beginPath(); ctx.moveTo(hb.x, hb.chainTop); ctx.lineTo(hx, hy - 22); ctx.stroke();
+          ctx.strokeStyle = '#7e7088'; ctx.lineWidth = 1.8; ctx.setLineDash([5, 4]); ctx.stroke();
+          ctx.setLineDash([]);
+          const midY = (hb.chainTop + hy - 22) * 0.5;
+          ctx.strokeStyle = 'rgba(255, 224, 138, ' + (0.45 + 0.35 * Math.sin(time * 6 + hb.x)) + ')';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.arc(hb.x + sw * 0.5, midY, 6, 0, Math.PI * 2); ctx.stroke();
+        }
+        // Hanging iron fire-cage basket + warm screen glow + roaring flame
+        ctx.save(); ctx.globalCompositeOperation = 'screen';
+        const gl = ctx.createRadialGradient(hx, hy - 8, 4, hx, hy - 8, 56);
+        gl.addColorStop(0, 'rgba(255, 132, 52, 0.45)'); gl.addColorStop(1, 'rgba(255, 62, 24, 0)');
+        ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(hx, hy - 8, 56, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        ctx.fillStyle = '#261824'; ctx.strokeStyle = '#0e060c'; ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(hx - 18, hy - 18); ctx.lineTo(hx + 18, hy - 18);
+        ctx.lineTo(hx + 12, hy + 2); ctx.lineTo(hx - 12, hy + 2); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ff6a28';
+        for (const ox of [-7, 0, 7]) ctx.fillRect(hx + ox - 2, hy - 14, 4, 9);
+        const fl = Math.sin(time * 16 + hb.x) * 4;
+        ctx.fillStyle = '#ff6428';
+        ctx.beginPath(); ctx.moveTo(hx - 11, hy - 18); ctx.lineTo(hx + fl * 0.4, hy - 40 - Math.abs(fl)); ctx.lineTo(hx + 11, hy - 18); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#fff6cc';
+        ctx.beginPath(); ctx.moveTo(hx - 5, hy - 18); ctx.lineTo(hx + fl * 0.2, hy - 31); ctx.lineTo(hx + 5, hy - 18); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
 
       // 3) Healing Dango Pickups
       for (const pk of this.pickups) {

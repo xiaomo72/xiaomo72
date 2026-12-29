@@ -137,10 +137,10 @@
       this.atlas = new Image();
       this.atlas.decoding = 'async';
       this.ready = false;
-      this.runTorsoBuf = null;
+      this.runParts = null;
       this.atlas.onload = () => {
         this.ready = true;
-        this.runTorsoBuf = this._bakeRunTorsoSprite(this.atlas);
+        this.runParts = this._bakeRunLiveParts(this.atlas);
       };
       this.atlas.src = './assets/feiyue-hd-atlas.png?v=2d5';
 
@@ -170,24 +170,93 @@
       this.vfxTheme = VFX_THEMES[id] ? id : 'crimson';
     }
 
-    // Pre-bake surgical leg-cutout of Feiyue's crisp run0 upper body + flowing kimono (ZERO style drift, 60FPS smooth!)
-    _bakeRunTorsoSprite(img) {
-      const c = document.createElement('canvas');
-      c.width = ATLAS_CW; c.height = ATLAS_CH;
-      const g = c.getContext('2d');
-      // Copy F.run0 (col=0, row=1)
-      g.drawImage(img, 0, ATLAS_CH, ATLAS_CW, ATLAS_CH, 0, 0, ATLAS_CW, ATLAS_CH);
-      // Surgically erase ONLY the static drawn legs strictly below her white floral back-skirt & front waist fold!
-      g.globalCompositeOperation = 'destination-out';
-      g.fillStyle = '#000';
-      g.beginPath();
-      g.moveTo(48, 244); g.lineTo(118, 232); g.lineTo(146, 222);
-      g.lineTo(178, 198); g.lineTo(196, 194); g.lineTo(212, 206);
-      g.lineTo(312, 252); g.lineTo(312, 320); g.lineTo(48, 320);
-      g.closePath();
-      g.fill();
-      g.globalCompositeOperation = 'source-over';
-      return c;
+    // Pre-bake 5-part Live2D / Vanillaware decomposition of Feiyue's run0 sprite
+    // (Ponytail, BackSleeve, BackSkirt, FrontArm+Sleeve, CoreTorso — with 4px overlap so joints NEVER crack!)
+    _bakeRunLiveParts(img) {
+      const makeClip = (pts) => {
+        const c = document.createElement('canvas');
+        c.width = ATLAS_CW; c.height = ATLAS_CH;
+        const g = c.getContext('2d');
+        g.beginPath();
+        pts.forEach(([x, y], i) => { if (i === 0) g.moveTo(x, y); else g.lineTo(x, y); });
+        g.closePath();
+        g.clip();
+        g.drawImage(img, 0, ATLAS_CH, ATLAS_CW, ATLAS_CH, 0, 0, ATLAS_CW, ATLAS_CH);
+        return c;
+      };
+      // Extraction masks (4px overlap into CoreTorso so waving/rotating leaves ZERO 1px seam gap!)
+      const pTailEx   = [[46,54],[194,54],[198,94],[182,116],[144,121],[46,121]];
+      const pArmEx    = [[224,132],[280,120],[280,218],[214,218],[216,164]];
+      const pSkirtEx  = [[42,191],[138,191],[174,188],[162,226],[118,238],[42,252]];
+      const pSleeveEx = [[84,121],[160,122],[156,166],[84,169]];
+
+      // Tighter erase masks on CoreTorso (4px inset from pivot roots so overlap seals every seam!)
+      const pTailCut   = [[46,54],[186,54],[190,92],[176,114],[142,121],[46,121]];
+      const pArmCut    = [[233,135],[280,120],[280,218],[216,218],[219,167]];
+      const pSkirtCut  = [[42,192],[136,192],[165,189],[155,224],[118,236],[42,250]];
+      const pSleeveCut = [[84,121],[152,122],[148,165],[84,169]];
+      const pLegsCut   = [[48,244],[118,232],[146,222],[178,198],[196,194],[212,206],[312,252],[312,320],[48,320]];
+
+      const core = document.createElement('canvas');
+      core.width = ATLAS_CW; core.height = ATLAS_CH;
+      const gc = core.getContext('2d');
+      gc.drawImage(img, 0, ATLAS_CH, ATLAS_CW, ATLAS_CH, 0, 0, ATLAS_CW, ATLAS_CH);
+      gc.globalCompositeOperation = 'destination-out';
+      gc.fillStyle = '#000';
+      for (const poly of [pLegsCut, pTailCut, pArmCut, pSkirtCut, pSleeveCut]) {
+        gc.beginPath();
+        poly.forEach(([x, y], i) => { if (i === 0) gc.moveTo(x, y); else gc.lineTo(x, y); });
+        gc.closePath();
+        gc.fill();
+      }
+      gc.globalCompositeOperation = 'source-over';
+
+      return {
+        core,
+        tail: makeClip(pTailEx),
+        arm: makeClip(pArmEx),
+        skirt: makeClip(pSkirtEx),
+        sleeve: makeClip(pSleeveEx),
+      };
+    }
+
+    // Multi-strip Live2D horizontal mesh wave (anchored at xRoot, rippling smoothly outward to xTip!)
+    _drawWavingStripMesh(ctx, src, xTip, xRoot, y0, y1, strips, phase, waveFreq, maxAmpY, pitchY) {
+      const span = xRoot - xTip;
+      const sw = span / strips;
+      const sh = y1 - y0;
+      for (let i = 0; i < strips; i++) {
+        const sx = xTip + i * sw;
+        const frac = 1 - (i + 0.5) / strips; // 0 at root -> 1 at flowing tip!
+        const powF = Math.pow(frac, 1.32);
+        const waveY = Math.sin(phase - frac * waveFreq) * maxAmpY * powF + pitchY * powF;
+        const waveX = Math.cos(phase - frac * waveFreq * 0.8) * (maxAmpY * 0.22) * powF;
+        // +1.2px bleed prevents any hairline seam between adjacent strips!
+        const dx = (sx * SCALE) - this.AX + waveX;
+        const dy = (y0 * SCALE) - this.AY + waveY;
+        ctx.drawImage(src, sx, y0, sw + 1.2, sh, dx, dy, (sw + 1.2) * SCALE, sh * SCALE);
+      }
+    }
+
+    // Subtle 14-strip live breeze / airflow cloth-hair deformation for Idle, Jump & Fall (kills rigid sticker feel!)
+    _drawBreezeWarpedFrame(ctx, sx0, sy0, time, vy, isIdle) {
+      const strips = 14;
+      const sh = ATLAS_CH / strips;
+      const airflow = isIdle ? 0 : clamp(vy / 580, -1, 1);
+      for (let i = 0; i < strips; i++) {
+        const sy = sy0 + i * sh;
+        const fy = (i + 0.5) / strips; // 0 top hair -> 1 boots
+        // Hair (top 0.15..0.44) & lower kimono skirt (0.58..0.88) ripple gently in palace night breeze; feet stay planted!
+        const hairW = Math.exp(-Math.pow((fy - 0.30) / 0.14, 2));
+        const skirtW = Math.exp(-Math.pow((fy - 0.72) / 0.13, 2));
+        const swayX = (hairW * Math.sin(time * 4.4 - fy * 6) * (isIdle ? 1.8 : 2.6))
+                    + (skirtW * Math.sin(time * 3.8 - fy * 7 + 1.2) * (isIdle ? 1.5 : 2.8));
+        // Real vertical airflow lift on hair/skirt during fast jumps & falls!
+        const airY = isIdle ? 0 : -(hairW * 4.2 + skirtW * 3.2) * airflow;
+        const dx = -this.AX + swayX;
+        const dy = -this.AY + i * sh * SCALE + airY;
+        ctx.drawImage(this.atlas, sx0, sy, ATLAS_CW, sh + 1.0, dx, dy, this.W, (sh + 1.0) * SCALE);
+      }
     }
 
     getVfxPalette() {
@@ -631,21 +700,51 @@
         const prot = st.rot + (pv ? pv.rot : 0);
         const psx = (opts.squashX || 1) * st.sx * (pv ? pv.sx : 1);
         const psy = (opts.squashY || 1) * st.sy * (pv ? pv.sy : 1);
-        if (st.smoothRun && this.runTorsoBuf) {
-          // Pure 60FPS Vanillaware Layered Run: Rear Leg -> Fluttering Crimson Kimono Lining -> Front Leg -> Seamless Upper Body!
+        if (st.smoothRun && this.runParts) {
+          // Live2D / Vanillaware 60FPS Multi-Part Animated Sprint:
+          // Living Waving Ponytail + Fluttering Back Sleeve + Billowing Skirt + Pumping Front Arm + Seamless 60FPS Legs!
           bc.translate(this.AX + pox, this.AY + poy);
           if (prot) bc.rotate(prot);
           bc.scale(psx, psy);
           const ph = st.runPhase;
           const amp = 0.45 + 0.55 * (st.runSpd || 1);
-          // 1) Rear (Left) articulated 60FPS anime leg (180° opposite phase, slightly darker depth shading)
+          const rp = this.runParts;
+
+          // 1) Rear (Left) articulated 60FPS anime leg
           this._drawAnimeRunLeg(bc, -1.5, -56, ph + Math.PI, amp, true);
-          // 2) Flowing crimson inner kimono lining flap reacting smoothly to leg motion
+          // 2) Flowing crimson inner kimono lining flap reacting smoothly to stride
           this._drawRunKimonoFlap(bc, ph, amp);
-          // 3) Front (Right) articulated 60FPS anime leg
+          // 3) Waving back kimono sleeve (8-strip traveling slipstream wave!)
+          this._drawWavingStripMesh(bc, rp.sleeve, 86, 156, 120, 168, 8, ph * 2.0 + 0.8, 3.8, 4.8 * amp, -1.5 * amp);
+          // 4) Billowing white plum-blossom back-skirt tail (10-strip traveling cloth wave!)
+          this._drawWavingStripMesh(bc, rp.skirt, 44, 170, 188, 250, 10, ph * 2.0 + 0.3, 4.6, 6.8 * amp, Math.sin(ph * 2) * 2.5 * amp);
+          // 5) Front (Right) articulated 60FPS anime leg
           this._drawAnimeRunLeg(bc,  2.5, -55, ph, amp, false);
-          // 4) Original hand-drawn Feiyue upper body + white plum-blossom skirt hem drawn cleanly over hips!
-          bc.drawImage(this.runTorsoBuf, -this.AX, -this.AY, this.W, this.H);
+          // 6) Flowing crimson-tipped high ponytail (12-strip lush traveling hair wave reacting to run bounce!)
+          this._drawWavingStripMesh(bc, rp.tail, 48, 194, 54, 122, 12, ph * 2.0 - 0.6, 5.2, 8.2 * amp, Math.cos(ph * 2) * 3.8 * amp);
+          // 7) Core upper body (face, butterfly hairpin, bodice, obi, hand-held katana scabbard)
+          bc.drawImage(rp.core, -this.AX, -this.AY, this.W, this.H);
+          // 8) Pumping front arm + floral hanging kimono sleeve pivoted cleanly at shoulder (232, 148)!
+          const shX = 232 * SCALE - this.AX;
+          const shY = 148 * SCALE - this.AY;
+          const armSwing = -Math.sin(ph) * 0.24 * amp; // Swings opposite to front leg — true human running!
+          bc.save();
+          bc.translate(shX, shY);
+          bc.rotate(armSwing);
+          // Subtle secondary hanging sleeve flutter via vertical skew
+          bc.transform(1, 0, Math.sin(ph * 2 - 0.7) * 0.08 * amp, 1, 0, 0);
+          bc.drawImage(rp.arm, -this.AX - shX, -this.AY - shY, this.W, this.H);
+          bc.restore();
+
+          // 9) Natural periodic anime eye blink during running (~every 4.2s)
+          const blinkCyc = time % 4.3;
+          if (blinkCyc > 4.18) {
+            const ex = 216 * SCALE - this.AX, ey = 110 * SCALE - this.AY;
+            bc.fillStyle = '#f5d2be';
+            bc.fillRect(ex - 6, ey - 2.5, 11, 5);
+            bc.strokeStyle = '#2a1018'; bc.lineWidth = 1.4;
+            bc.beginPath(); bc.moveTo(ex - 5.5, ey); bc.quadraticCurveTo(ex - 1, ey + 2.2, ex + 4.5, ey - 0.5); bc.stroke();
+          }
         } else if (st.spinRot) {
           // Mid-air center-of-mass somersault pivot (waist y = AY - 76) — ZERO clipping!
           const pivotY = this.AY - 76;
@@ -653,6 +752,12 @@
           bc.rotate(st.spinRot);
           bc.scale(psx, psy);
           bc.drawImage(this.atlas, sx, sy, ATLAS_CW, ATLAS_CH, -this.AX, -pivotY, this.W, this.H);
+        } else if (action === 'idle' || action === 'jump') {
+          // Living night-breeze & vertical-airflow hair/kimono wave on Idle, Jump & Fall!
+          bc.translate(this.AX + pox, this.AY + poy);
+          if (prot) bc.rotate(prot);
+          bc.scale(psx, psy);
+          this._drawBreezeWarpedFrame(bc, sx, sy, time, opts.vy || 0, action === 'idle');
         } else {
           bc.translate(this.AX + pox, this.AY + poy);
           if (prot) bc.rotate(prot);
@@ -662,19 +767,22 @@
         bc.restore();
 
         if (opts.palaceLighting) {
+          // Stage-integrated Crimson-Moon top-rim + Amber Lantern side-bounce + Deep Grounded Ankle AO (kills "pasted sticker" look!)
           const warm = opts.lanternWarmth || 0;
           bc.save();
           bc.globalCompositeOperation = 'source-atop';
-          const lg = bc.createLinearGradient(0, 14, 0, this.AY);
-          lg.addColorStop(0,    'rgba(255, 118, 138, ' + (0.11 + warm * 0.08) + ')');
-          lg.addColorStop(0.48, 'rgba(38, 18, 40, '   + (0.12 - warm * 0.06) + ')');
-          lg.addColorStop(1,    'rgba(14, 8, 22, 0.24)');
+          const lg = bc.createLinearGradient(0, 16, 0, this.AY);
+          lg.addColorStop(0,    'rgba(255, 108, 134, ' + (0.18 + warm * 0.08) + ')');
+          lg.addColorStop(0.38, 'rgba(32, 14, 38, '    + (0.16 - warm * 0.06) + ')');
+          lg.addColorStop(0.78, 'rgba(18, 8, 26, 0.24)');
+          lg.addColorStop(1,    'rgba(8, 3, 14, 0.42)');
           bc.fillStyle = lg;
           bc.fillRect(0, 0, this.W, this.H);
-          if (warm > 0.05) {
-            const wg = bc.createRadialGradient(this.AX, this.AY - 96, 10, this.AX, this.AY - 76, 110);
-            wg.addColorStop(0, 'rgba(255, 188, 98, ' + (warm * 0.16) + ')');
-            wg.addColorStop(1, 'rgba(255, 140, 60, 0)');
+          // Warm directional amber bounce from nearest palace lantern
+          if (warm > 0.04) {
+            const wg = bc.createRadialGradient(this.AX + 14, this.AY - 90, 8, this.AX, this.AY - 74, 118);
+            wg.addColorStop(0, 'rgba(255, 186, 92, ' + (warm * 0.24) + ')');
+            wg.addColorStop(1, 'rgba(255, 128, 48, 0)');
             bc.fillStyle = wg;
             bc.fillRect(0, 0, this.W, this.H);
           }
@@ -724,11 +832,12 @@
       }
 
       if (this.renderStyle === 'deadcells') ctx.imageSmoothingEnabled = false;
+      // Subtle grounded crimson-moon silhouette rim (replaces heavy floating sticker drop-shadow!)
       if (opts.rimLight !== false) {
-        ctx.shadowColor = 'rgba(255, 72, 108, 0.34)';
-        ctx.shadowBlur = this.renderStyle === 'deadcells' ? 4 : 10;
-        ctx.shadowOffsetX = 1.5;
-        ctx.shadowOffsetY = -1.5;
+        ctx.shadowColor = 'rgba(255, 92, 122, 0.22)';
+        ctx.shadowBlur = this.renderStyle === 'deadcells' ? 3 : 6;
+        ctx.shadowOffsetX = 1.0;
+        ctx.shadowOffsetY = -1.2;
       }
       ctx.drawImage(this.buf, -this.AX, -this.AY, this.W, this.H);
       ctx.shadowBlur = 0;

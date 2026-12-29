@@ -275,7 +275,94 @@ html, body {
 .touch-bar .t-cyan { background: linear-gradient(180deg, #1b6972, #10404a); border-color: #79f2e6; }
 .touch-bar .t-amber { background: linear-gradient(180deg, #9c5d18, #5f340a); border-color: #ffbd66; }
 .touch-bar .t-crimson { background: linear-gradient(180deg, #981642, #520a24); border-color: #ff82a9; }
+.touch-bar .t-exec { background: linear-gradient(180deg, #c41432, #69081b); border-color: #ffe38a; color: #fff6dc; }
 .touch-bar .t-purple { background: linear-gradient(180deg, #5d2b7b, #36174a); border-color: #d69bff; }
+
+.cell-bank {
+  color: #63f5ff;
+  font-weight: 800;
+}
+
+.vfx-theme-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.vfx-theme-row button {
+  appearance: none;
+  padding: 5px 4px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: rgba(24, 14, 30, 0.9);
+  color: #dccad2;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: 0.14s ease;
+  white-space: nowrap;
+}
+
+.vfx-theme-row button.active {
+  border-color: var(--gold);
+  background: linear-gradient(135deg, rgba(168, 26, 52, 0.72), rgba(64, 18, 42, 0.92));
+  color: #fff6e6;
+}
+
+.vfx-theme-row button.locked {
+  opacity: 0.45;
+  border-style: dashed;
+}
+
+.altar-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.altar-btn {
+  appearance: none;
+  text-align: left;
+  padding: 7px 8px;
+  border-radius: 9px;
+  border: 1px solid rgba(99, 245, 255, 0.22);
+  background: linear-gradient(155deg, rgba(24, 18, 36, 0.92), rgba(14, 10, 22, 0.95));
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: 0.14s ease;
+}
+
+.altar-btn.ready {
+  border-color: rgba(99, 245, 255, 0.68);
+  box-shadow: 0 0 12px rgba(78, 240, 255, 0.18);
+}
+
+.altar-btn.ready:hover {
+  transform: translateY(-1px);
+  border-color: #9bf8ff;
+}
+
+.altar-btn.maxed {
+  opacity: 0.62;
+  border-color: rgba(255, 217, 130, 0.3);
+  cursor: default;
+}
+
+.altar-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+}
+
+.altar-top b { font-size: 12px; color: #fff3e4; }
+.altar-top span { font-size: 10.5px; color: var(--gold); font-weight: 750; }
+.altar-btn small { font-size: 10.5px; line-height: 1.35; color: var(--muted); }
+.altar-cost { font-style: normal; font-size: 11px; font-weight: 800; color: #63f5ff; margin-top: 2px; }
 
 .studio-panel {
   background: linear-gradient(180deg, rgba(22, 13, 27, 0.96), rgba(12, 8, 17, 0.96));

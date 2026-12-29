@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<meta name="cells-build" content="crimson-cells-2d-r5b">
+<meta name="cells-build" content="crimson-cells-2d-r6">
 <title>绯月细胞 · 2D 精绘动作与红月演武试炼场</title>
-<link rel="stylesheet" href="./style.css?v=2d5">
+<link rel="stylesheet" href="./style.css?v=2d6">
 </head>
 <body>
 <div class="app">
@@ -67,13 +67,13 @@
         </div>
         <div class="hint-overlay" id="hintOverlay">
           <span><kbd>A</kbd><kbd>D</kbd> 疾跑</span>
-          <span><kbd>W</kbd>/<kbd>Space</kbd> 跳跃·二段跳·蹬墙</span>
-          <span><kbd>J</kbd>/左键 三连斩</span>
-          <span><kbd>Shift</kbd>/<kbd>K</kbd> 疾风闪避</span>
-          <span><kbd>E</kbd>/右键 红蝶弹反</span>
-          <span><kbd>S</kbd>+<kbd>Space</kbd> 空中下砸</span>
-          <span><kbd>Q</kbd> 红月居合</span>
-          <span><kbd>R</kbd> 饮红瓶</span>
+          <span><kbd>W</kbd>/<kbd>Space</kbd> 跳跃·蹬墙</span>
+          <span><kbd>J</kbd> 三连斩 / <kbd>W</kbd>+<kbd>J</kbd> 上挑</span>
+          <span><kbd>Shift</kbd>/<kbd>K</kbd> 闪避取消</span>
+          <span><kbd>E</kbd>/右键 弹反</span>
+          <span><kbd>F</kbd> 忍杀处决</span>
+          <span><kbd>S</kbd>+<kbd>Space</kbd> 下砸</span>
+          <span><kbd>Q</kbd> 居合 · <kbd>R</kbd> 血瓶</span>
         </div>
       </div>
 
@@ -89,6 +89,7 @@
           <button type="button" data-tap="roll" class="t-cyan">闪避</button>
           <button type="button" data-tap="attack" class="t-red">斩击</button>
           <button type="button" data-tap="parry" class="t-amber">弹反</button>
+          <button type="button" data-tap="execute" class="t-exec">处决</button>
           <button type="button" data-tap="iai" class="t-crimson">居合</button>
           <button type="button" data-tap="slam" class="t-purple">下砸</button>
         </div>
@@ -130,6 +131,19 @@
         </div>
       </div>
 
+      <div class="panel-section">
+        <div class="section-row">
+          <h3>💠 细胞祭坛 · 永久养成</h3>
+          <span class="mini-note cell-bank" id="altarCellBank">💠 0 细胞</span>
+        </div>
+        <div class="vfx-theme-row" id="vfxThemeSeg" role="group" aria-label="剑气配色">
+          <button type="button" data-vfx="crimson" class="active">🔴 绯月朱红</button>
+          <button type="button" data-vfx="violet">🟣 紫电幽影</button>
+          <button type="button" data-vfx="solar">🟡 煌金天照</button>
+        </div>
+        <div class="altar-list" id="altarList"></div>
+      </div>
+
       <div class="panel-section spec-card">
         <div class="spec-head">
           <img src="/feiyue/media/portrait-hero.webp" alt="绯月立绘">
@@ -148,8 +162,8 @@
   </main>
 </div>
 
-<script src="./feiyue-2d-rig.js?v=2d5b"></script>
-<script src="./combat-arena.js?v=2d5"></script>
-<script src="./stage.js?v=2d5"></script>
+<script src="./feiyue-2d-rig.js?v=2d6"></script>
+<script src="./combat-arena.js?v=2d6"></script>
+<script src="./stage.js?v=2d6"></script>
 </body>
 </html>

@@ -61,6 +61,34 @@
     [F.parry]:    { x: 36, y: -95,  ang: -1.155, k: -0.00120, len: 108, hot: false },
   };
 
+  // Three unlockable Blade VFX palettes (Crimson Moon / Violet Lightning / Solar Amaterasu)
+  const VFX_THEMES = {
+    crimson: {
+      id: 'crimson', name: '绯月朱红',
+      ink1: 'rgba(72, 6, 22, 0.78)', ink2: 'rgba(178, 16, 46, 0.92)', inkTip: 'rgba(255, 76, 108, 0.62)',
+      core: '#cc183c', coreHot: '#e82246', edge: '#ff6886', edgeHot: '#ffcf70',
+      glow: '#ff2e54', glowHot: '#ff9642', wisp: '#ff8ca4', wispHot: '#ffe38a',
+      hamon: 'rgba(255, 112, 138, 0.44)', hamonHot: 'rgba(255, 92, 110, 0.86)',
+      afterimage: '#e8294b', slashCol: '#ff2b52', slashAccent: '#ffe49c',
+    },
+    violet: {
+      id: 'violet', name: '紫电幽影',
+      ink1: 'rgba(22, 8, 58, 0.80)', ink2: 'rgba(96, 28, 186, 0.92)', inkTip: 'rgba(172, 108, 255, 0.68)',
+      core: '#7c24e8', coreHot: '#a84cff', edge: '#c688ff', edgeHot: '#7cf5ff',
+      glow: '#9c42ff', glowHot: '#63f0ff', wisp: '#b48cff', wispHot: '#8cf7ff',
+      hamon: 'rgba(164, 112, 255, 0.48)', hamonHot: 'rgba(116, 240, 255, 0.88)',
+      afterimage: '#8f34e8', slashCol: '#a64dff', slashAccent: '#7cf5ff',
+    },
+    solar: {
+      id: 'solar', name: '煌金天照',
+      ink1: 'rgba(56, 24, 6, 0.78)', ink2: 'rgba(182, 74, 14, 0.92)', inkTip: 'rgba(255, 184, 72, 0.68)',
+      core: '#d96214', coreHot: '#ff8f1c', edge: '#ffca5c', edgeHot: '#fff3ad',
+      glow: '#ff9628', glowHot: '#ffe066', wisp: '#ffd275', wispHot: '#fff6c2',
+      hamon: 'rgba(255, 188, 72, 0.50)', hamonHot: 'rgba(255, 232, 128, 0.90)',
+      afterimage: '#d97a1e', slashCol: '#ff9c2a', slashAccent: '#fff2b0',
+    },
+  };
+
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function lerp(a, b, t) { return a + (b - a) * t; }
   function easeOut(t) { t = clamp(t, 0, 1); return 1 - (1 - t) * (1 - t); }
@@ -89,6 +117,7 @@
       this.pctx = this.pixCanvas.getContext('2d', { willReadFrequently: true });
 
       this.renderStyle = 'hd2d';
+      this.vfxTheme = 'crimson';
       this.atlas = new Image();
       this.atlas.decoding = 'async';
       this.ready = false;
@@ -106,6 +135,14 @@
 
     setRenderStyle(style) {
       this.renderStyle = style === 'deadcells' ? 'deadcells' : 'hd2d';
+    }
+
+    setVfxTheme(id) {
+      this.vfxTheme = VFX_THEMES[id] ? id : 'crimson';
+    }
+
+    getVfxPalette() {
+      return VFX_THEMES[this.vfxTheme] || VFX_THEMES.crimson;
     }
 
     _evalFrame(action, u, opts = {}) {
@@ -522,7 +559,8 @@
       ctx.stroke();
 
       // 4) Fine crimson / molten-gold hamon edge highlight strictly on the convex cutting edge
-      ctx.strokeStyle = hot ? 'rgba(255, 92, 110, 0.85)' : 'rgba(255, 112, 138, 0.42)';
+      const pal = this.getVfxPalette();
+      ctx.strokeStyle = hot ? pal.hamonHot : pal.hamon;
       ctx.lineWidth = hot ? 1.35 : 0.9;
       ctx.beginPath();
       ctx.moveTo(edgePts[1][0], edgePts[1][1]);
@@ -556,14 +594,15 @@
       const env = p < 0.18 ? easeOut(p / 0.18) : Math.pow(1 - (p - 0.18) / 0.82, 1.35);
       if (env <= 0.02) return;
 
+      const pal = this.getVfxPalette();
       // Special Razor-Sharp Dimensional Flash Cut for Iai!
       if (arc.kind === 'iai') {
         ctx.save();
         ctx.globalCompositeOperation = 'screen';
         ctx.globalAlpha = env;
         const len = 190 + easeOutCubic(p) * 95;
-        this._drawNeedleSlashBeam(ctx, 40, -72, -0.04, len, 13 * env, '#e6183c', '#ffe699');
-        this._drawNeedleSlashBeam(ctx, 24, -64, 0.09, len * 0.78, 6 * env, '#ff4d70', '#ffffff');
+        this._drawNeedleSlashBeam(ctx, 40, -72, -0.04, len, 13 * env, pal.coreHot, pal.edgeHot);
+        this._drawNeedleSlashBeam(ctx, 24, -64, 0.09, len * 0.78, 6 * env, pal.edge, '#ffffff');
         ctx.restore();
         return;
       }
@@ -616,14 +655,14 @@
       const tx = Math.cos(tail) * rx, ty = Math.sin(tail) * ry;
       const hx = Math.cos(head) * rx, hy = Math.sin(head) * ry;
 
-      // Layer 1: Dark sumi-crimson ink backing (gives true Muramasa weight & contrast over bright lanterns!)
+      // Layer 1: Dark sumi-ink backing (gives true Muramasa weight & contrast over bright lanterns!)
       ctx.save();
       ctx.globalAlpha = env * 0.72;
       const inkG = ctx.createLinearGradient(tx, ty, hx, hy);
       inkG.addColorStop(0, 'rgba(34, 4, 14, 0)');
-      inkG.addColorStop(0.35, 'rgba(72, 6, 22, 0.75)');
-      inkG.addColorStop(0.85, 'rgba(178, 16, 46, 0.92)');
-      inkG.addColorStop(1, 'rgba(255, 76, 108, 0.6)');
+      inkG.addColorStop(0.35, pal.ink1);
+      inkG.addColorStop(0.85, pal.ink2);
+      inkG.addColorStop(1, pal.inkTip);
       ctx.fillStyle = inkG;
       buildBrushPath(1.02, arc.hot ? 42 : 30, 0);
       ctx.fill();
@@ -635,11 +674,11 @@
       ctx.globalAlpha = env * 0.95;
       const coreG = ctx.createLinearGradient(tx, ty, hx, hy);
       coreG.addColorStop(0, 'rgba(210, 20, 56, 0)');
-      coreG.addColorStop(0.38, arc.hot ? '#e82246' : '#cc183c');
-      coreG.addColorStop(0.78, arc.hot ? '#ffcf70' : '#ff6886');
+      coreG.addColorStop(0.38, arc.hot ? pal.coreHot : pal.core);
+      coreG.addColorStop(0.78, arc.hot ? pal.edgeHot : pal.edge);
       coreG.addColorStop(1, '#ffffff');
       ctx.fillStyle = coreG;
-      ctx.shadowColor = arc.hot ? '#ff9642' : '#ff2e54';
+      ctx.shadowColor = arc.hot ? pal.glowHot : pal.glow;
       ctx.shadowBlur = arc.hot ? 18 : 12;
       buildBrushPath(1.0, arc.hot ? 24 : 17, 0);
       ctx.fill();
@@ -652,7 +691,7 @@
 
       // Layer 4: Dry-brush ink-filament trailing wisp (飞白细丝 — makes it feel hand-animated!)
       ctx.globalAlpha = env * 0.65;
-      ctx.fillStyle = arc.hot ? '#ffe38a' : '#ff8ca4';
+      ctx.fillStyle = arc.hot ? pal.wispHot : pal.wisp;
       ctx.shadowBlur = 0;
       buildBrushPath(1.09, arc.hot ? 5.5 : 3.8, -0.06);
       ctx.fill();
@@ -661,7 +700,7 @@
 
       // Layer 5: Blinding cross-spark at the sweeping blade tip!
       if (p < 0.65) {
-        this._drawGlintStar(ctx, hx, hy, (arc.hot ? 18 : 11) * env, '#ffffff', arc.hot ? '#ffe38a' : '#ff4264');
+        this._drawGlintStar(ctx, hx, hy, (arc.hot ? 18 : 11) * env, '#ffffff', arc.hot ? pal.edgeHot : pal.glow);
       }
       ctx.restore();
 

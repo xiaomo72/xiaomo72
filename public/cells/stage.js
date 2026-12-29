@@ -36,6 +36,99 @@
     stageImages[st.id] = img;
   });
 
+  // Preload all 4 hand-painted scenic biome backdrops for seamless crossfading across the 5200px level!
+  const biomeImages = {};
+  const BIOME_SRCS = {
+    palace:     './assets/stage-palace-bg.jpg?v=2d1',
+    bamboo:     './assets/stage-bamboo-bg.jpg?v=2d1',
+    clocktower: './assets/stage-clocktower-bg.jpg?v=2d1',
+    tenshu:     './assets/stage-tenshu-bg.jpg?v=2d1',
+  };
+  Object.keys(BIOME_SRCS).forEach((k) => {
+    const im = new Image();
+    im.decoding = 'async';
+    im.src = BIOME_SRCS[k];
+    biomeImages[k] = im;
+  });
+
+  // ---------------- Dynamic Crossfading Adaptive Music Engine (5 Zone & Boss Tracks!) ----------------
+  const BGM = {
+    on: true,
+    unlocked: false,
+    curKey: null,
+    curTitle: '',
+    curAudio: null,
+    fadingOut: null,
+    toastT: 0,
+    targetVol: 0.34,
+    tracks: {
+      harbor: '/music/harbor.mp3',
+      bay:    '/music/bay.mp3',
+      ruins:  '/music/ruins.mp3',
+      elite:  '/music/elite.mp3',
+      boss:   '/music/boss.mp3',
+      secret: '/music/secret.mp3',
+    },
+    pool: {},
+    unlock() {
+      if (this.unlocked) return;
+      this.unlocked = true;
+      if (this.on && this.curKey) {
+        const key = this.curKey, title = this.curTitle;
+        this.curKey = null;
+        this.play(key, title, true);
+      }
+    },
+    setEnabled(flag) {
+      this.on = !!flag;
+      if (!this.on) {
+        if (this.curAudio) this.curAudio.pause();
+        if (this.fadingOut) this.fadingOut.pause();
+      } else if (this.unlocked && this.curKey) {
+        if (this.curAudio) { this.curAudio.volume = this.targetVol; this.curAudio.play().catch(() => {}); }
+        else { const k = this.curKey, t = this.curTitle; this.curKey = null; this.play(k, t, true); }
+      }
+    },
+    play(key, title = '', silentToast = false) {
+      if (!this.tracks[key]) return;
+      if (this.curKey === key && this.curAudio && !this.curAudio.paused) return;
+      this.curKey = key;
+      if (title) this.curTitle = title;
+      if (!silentToast && title) this.toastT = 3.0;
+      if (!this.on || !this.unlocked) return;
+      if (!this.pool[key]) {
+        const a = new Audio(this.tracks[key]);
+        a.loop = true; a.preload = 'auto'; a.volume = 0;
+        this.pool[key] = a;
+      }
+      const next = this.pool[key];
+      if (this.curAudio && this.curAudio !== next) {
+        if (this.fadingOut && this.fadingOut !== this.curAudio) { this.fadingOut.pause(); this.fadingOut.volume = 0; }
+        this.fadingOut = this.curAudio;
+      }
+      this.curAudio = next;
+      next.playbackRate = 1.0;
+      next.play().catch(() => {});
+    },
+    setBossPhase2(on) {
+      if (this.curAudio && this.curKey === 'boss') {
+        try { this.curAudio.playbackRate = on ? 1.08 : 1.0; } catch {}
+      }
+    },
+    step(dt) {
+      if (this.toastT > 0) this.toastT = Math.max(0, this.toastT - dt);
+      if (!this.on) return;
+      const rate = dt * 0.34;
+      if (this.curAudio && this.curAudio.volume < this.targetVol) {
+        this.curAudio.volume = Math.min(this.targetVol, this.curAudio.volume + rate);
+      }
+      if (this.fadingOut) {
+        this.fadingOut.volume = Math.max(0, this.fadingOut.volume - rate * 1.25);
+        if (this.fadingOut.volume <= 0.004) { this.fadingOut.pause(); this.fadingOut = null; }
+      }
+    },
+  };
+
   let currentStage = STAGES[0];
   let WORLD_W = currentStage.worldW || 5200;
   let WALL_R = currentStage.wallR || (WORLD_W - 42);
@@ -201,6 +294,7 @@
     impactStyle: 'crimson',
     stageBannerT: 0,
     stageFade: 0,
+    bossIntro: null,
     timeScale: 1,
     time: 0,
     hitstop: 0,
@@ -638,11 +732,25 @@
   // ---------------- Simulation Step ----------------
   function step(rawDt) {
     const dt0 = Math.min(0.05, rawDt);
+    BGM.step(dt0);
     state.zoom += (state.targetZoom - state.zoom) * Math.min(1, dt0 * 10);
     state.zoomPunch = Math.max(0, state.zoomPunch - dt0 * 0.65);
     state.impactFrame = Math.max(0, state.impactFrame - dt0);
     state.camKickX *= Math.pow(0.76, dt0 * 60);
     state.camKickY *= Math.pow(0.76, dt0 * 60);
+
+    // Pause combat cleanly during Boss / Elite Entrance Illustrated Cut-In CG!
+    if (state.bossIntro) {
+      state.bossIntro.t += dt0;
+      updateShake(dt0);
+      if (state.bossIntro.t >= state.bossIntro.dur) {
+        state.bossIntro = null;
+        state.flashCol = '#ffffff';
+        state.flashAlpha = 0.28;
+        triggerZoomPunch(0.07);
+      }
+      return;
+    }
 
     if (state.hitstop > 0) {
       state.hitstop -= dt0;
@@ -878,7 +986,8 @@
           }
         }
       } else {
-        hero.action = hero.wallDir !== 0 && hero.vy > 0 ? 'wall' : 'jump';
+        hero.action = (hero.wallDir !== 0 && hero.vy >= -25) ? 'wall' : 'jump';
+        if (hero.action === 'wall') hero.facing = hero.wallDir;
         hero.actT = (hero.actT + dt) % ACTIONS[hero.action].dur;
       }
     }
@@ -917,23 +1026,34 @@
     const seal = arena && arena.active && arena.getActiveSeal ? arena.getActiveSeal() : null;
     const minWall = seal ? seal.sealL + 24 : WALL_L + 24;
     const maxWall = seal ? seal.sealR - 24 : WALL_R - 24;
-    if (hero.x < minWall) {
-      hero.x = minWall; hero.vx = Math.max(0, hero.vx);
-      if (!hero.grounded && isLeft()) hero.wallDir = -1;
-    } else if (hero.x > maxWall) {
-      hero.x = maxWall; hero.vx = Math.min(0, hero.vx);
-      if (!hero.grounded && isRight()) hero.wallDir = 1;
+    // 4px stable wall-contact sensor (eliminates 60Hz wall/fall flickering phantom when holding into wall!)
+    if (hero.x <= minWall + 3) {
+      if (hero.x < minWall) { hero.x = minWall; hero.vx = Math.max(0, hero.vx); }
+      if (!hero.grounded && isLeft() && hero.wallLockT <= 0) {
+        hero.x = minWall; hero.vx = 0; hero.wallDir = -1;
+      }
+    } else if (hero.x >= maxWall - 3) {
+      if (hero.x > maxWall) { hero.x = maxWall; hero.vx = Math.min(0, hero.vx); }
+      if (!hero.grounded && isRight() && hero.wallLockT <= 0) {
+        hero.x = maxWall; hero.vx = 0; hero.wallDir = 1;
+      }
     }
 
-    // Climbable / Wall-jumpable architectural pillars inside the 5200px palace!
+    // Climbable / Wall-jumpable architectural pillars with 4px contact hysteresis (ZERO 60Hz phantom flicker!)
     for (const pil of (currentStage.pillars || [])) {
       if (hero.y > pil.y + 16 && hero.y - 110 < pil.y + pil.h) {
-        if (hero.x > pil.x - 22 && hero.x < pil.x + pil.w * 0.5 && hero.vx >= 0) {
-          hero.x = pil.x - 22; hero.vx = 0;
-          if (!hero.grounded && isRight()) hero.wallDir = 1;
-        } else if (hero.x < pil.x + pil.w + 22 && hero.x >= pil.x + pil.w * 0.5 && hero.vx <= 0) {
-          hero.x = pil.x + pil.w + 22; hero.vx = 0;
-          if (!hero.grounded && isLeft()) hero.wallDir = -1;
+        const leftEdge = pil.x - 22;
+        const rightEdge = pil.x + pil.w + 22;
+        if (hero.x >= leftEdge - 3 && hero.x < pil.x + pil.w * 0.5 && (hero.vx >= 0 || isRight())) {
+          if (hero.x > leftEdge) { hero.x = leftEdge; hero.vx = 0; }
+          if (!hero.grounded && isRight() && hero.wallLockT <= 0) {
+            hero.x = leftEdge; hero.vx = 0; hero.wallDir = 1;
+          }
+        } else if (hero.x <= rightEdge + 3 && hero.x >= pil.x + pil.w * 0.5 && (hero.vx <= 0 || isLeft())) {
+          if (hero.x < rightEdge) { hero.x = rightEdge; hero.vx = 0; }
+          if (!hero.grounded && isLeft() && hero.wallLockT <= 0) {
+            hero.x = rightEdge; hero.vx = 0; hero.wallDir = -1;
+          }
         }
       }
     }
@@ -1173,9 +1293,43 @@
     ctx.restore();
   }
 
+  function _getBiomeWeightsAtX(cx) {
+    // Seamless 4-scenery crossfade across the 5200px level:
+    // Zone 1 (0..1100): palace | Zone 2 (1100..2260): bamboo | Zone 3 (2260..3320): clocktower | Zone 4 (3320..4220): palace | Zone 5 (4220..5200): tenshu
+    const fade = 190;
+    const clamp01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v;
+    const list = [];
+    if (cx < 1100 + fade) {
+      const a = cx < 1100 - fade ? 1 : 1 - clamp01((cx - (1100 - fade)) / (fade * 2));
+      if (a > 0.01) list.push(['palace', a]);
+    }
+    if (cx > 1100 - fade && cx < 2260 + fade) {
+      const aIn = clamp01((cx - (1100 - fade)) / (fade * 2));
+      const aOut = 1 - clamp01((cx - (2260 - fade)) / (fade * 2));
+      const a = Math.min(aIn, aOut);
+      if (a > 0.01) list.push(['bamboo', a]);
+    }
+    if (cx > 2260 - fade && cx < 3320 + fade) {
+      const aIn = clamp01((cx - (2260 - fade)) / (fade * 2));
+      const aOut = 1 - clamp01((cx - (3320 - fade)) / (fade * 2));
+      const a = Math.min(aIn, aOut);
+      if (a > 0.01) list.push(['clocktower', a]);
+    }
+    if (cx > 3320 - fade && cx < 4220 + fade) {
+      const aIn = clamp01((cx - (3320 - fade)) / (fade * 2));
+      const aOut = 1 - clamp01((cx - (4220 - fade)) / (fade * 2));
+      const a = Math.min(aIn, aOut);
+      if (a > 0.01) list.push(['palace', a]);
+    }
+    if (cx > 4220 - fade) {
+      const a = clamp01((cx - (4220 - fade)) / (fade * 2));
+      if (a > 0.01) list.push(['tenshu', a]);
+    }
+    return list.length ? list : [['palace', 1]];
+  }
+
   function drawPalaceBackdrop() {
     const st = currentStage;
-    const bgImg = stageImages[st.id];
     const camLeft = state.camX - W * 0.65;
     const camRight = state.camX + W * 0.65;
 
@@ -1183,48 +1337,57 @@
     ctx.fillStyle = '#0c0612';
     ctx.fillRect(Math.max(0, camLeft - 40), 0, W * 1.4 + 80, (st.worldMaxY || 730) + 40);
 
-    if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
-      const bayW = W;
-      const startBay = Math.max(0, Math.floor(camLeft / bayW) - 1);
-      const endBay = Math.min(6, Math.ceil(camRight / bayW) + 1);
+    // Seamless 4-Biome Scenic Crossfade (Palace -> Blood Bamboo -> Clocktower Crypt -> Elite Palace -> Blood-Moon Tenshu!)
+    const weights = state.mode === 'showcase' ? [['palace', 1]] : _getBiomeWeightsAtX(state.camX);
+    const bayW = W;
+    const startBay = Math.max(0, Math.floor(camLeft / bayW) - 1);
+    const endBay = Math.min(6, Math.ceil(camRight / bayW) + 1);
+    for (const [bKey, alpha] of weights) {
+      const img = biomeImages[bKey] || stageImages[st.id];
+      if (!img || !img.complete || img.naturalWidth === 0) continue;
+      ctx.save();
+      ctx.globalAlpha = alpha;
       for (let b = startBay; b <= endBay; b++) {
         const bx = b * bayW;
         if (b % 2 === 0) {
-          ctx.drawImage(bgImg, bx, 0, bayW + 2, H);
+          ctx.drawImage(img, bx, 0, bayW + 2, H);
         } else {
           ctx.save();
           ctx.translate(bx + bayW + 2, 0);
           ctx.scale(-1, 1);
-          ctx.drawImage(bgImg, 0, 0, bayW + 2, H);
+          ctx.drawImage(img, 0, 0, bayW + 2, H);
           ctx.restore();
         }
       }
-
-      // Live pulsing golden light halos around visible lanterns across 5200px!
-      ctx.save();
-      ctx.globalCompositeOperation = 'screen';
-      for (const ln of LANTERNS) {
-        if (ln.x < camLeft - 140 || ln.x > camRight + 140) continue;
-        const flk = 0.21 + Math.sin(state.time * 4.6 + ln.x * 0.03) * 0.045;
-        const lg = ctx.createRadialGradient(ln.x, ln.y, 4, ln.x, ln.y, 124);
-        lg.addColorStop(0, 'rgba(255, 224, 138, ' + flk + ')');
-        lg.addColorStop(0.42, 'rgba(255, 146, 62, ' + (flk * 0.42) + ')');
-        lg.addColorStop(1, 'rgba(255, 110, 40, 0)');
-        ctx.fillStyle = lg;
-        ctx.beginPath(); ctx.arc(ln.x, ln.y, 124, 0, Math.PI * 2); ctx.fill();
-      }
       ctx.restore();
-
-      // Cinematic Atmospheric Depth-Separation Veil (Dead Cells / Nine Sols figure-ground separation!)
-      // Pushes the busy painted background gracefully back so Feiyue, enemies, and blade VFX POP!
-      const depthG = ctx.createLinearGradient(0, 0, 0, FLOOR_Y + 20);
-      depthG.addColorStop(0, 'rgba(10, 5, 18, 0.28)');
-      depthG.addColorStop(0.58, 'rgba(16, 7, 24, 0.36)');
-      depthG.addColorStop(0.88, 'rgba(26, 9, 26, 0.26)');
-      depthG.addColorStop(1, 'rgba(8, 4, 14, 0.08)');
-      ctx.fillStyle = depthG;
-      ctx.fillRect(Math.max(0, camLeft - 40), 0, W * 1.4 + 80, FLOOR_Y + 20);
     }
+
+    // Live pulsing golden light halos around visible lanterns across 5200px!
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    for (const ln of LANTERNS) {
+      if (ln.x < camLeft - 140 || ln.x > camRight + 140) continue;
+      const flk = 0.21 + Math.sin(state.time * 4.6 + ln.x * 0.03) * 0.045;
+      const lg = ctx.createRadialGradient(ln.x, ln.y, 4, ln.x, ln.y, 124);
+      lg.addColorStop(0, 'rgba(255, 224, 138, ' + flk + ')');
+      lg.addColorStop(0.42, 'rgba(255, 146, 62, ' + (flk * 0.42) + ')');
+      lg.addColorStop(1, 'rgba(255, 110, 40, 0)');
+      ctx.fillStyle = lg;
+      ctx.beginPath(); ctx.arc(ln.x, ln.y, 124, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+
+    // Zone-adaptive Atmospheric Depth-Separation Veil (tinted subtly per biome!)
+    const inBamboo = state.camX > 1100 && state.camX < 2260;
+    const inCellar = state.camX >= 2260 && state.camX < 3320;
+    const inTenshu = state.camX >= 4220;
+    const depthG = ctx.createLinearGradient(0, 0, 0, FLOOR_Y + 20);
+    depthG.addColorStop(0, inBamboo ? 'rgba(6, 16, 14, 0.28)' : inCellar ? 'rgba(10, 6, 26, 0.34)' : inTenshu ? 'rgba(24, 4, 14, 0.28)' : 'rgba(10, 5, 18, 0.28)');
+    depthG.addColorStop(0.58, inBamboo ? 'rgba(10, 22, 18, 0.34)' : inCellar ? 'rgba(16, 10, 32, 0.40)' : inTenshu ? 'rgba(32, 6, 16, 0.34)' : 'rgba(16, 7, 24, 0.36)');
+    depthG.addColorStop(0.88, 'rgba(26, 9, 26, 0.26)');
+    depthG.addColorStop(1, 'rgba(8, 4, 14, 0.08)');
+    ctx.fillStyle = depthG;
+    ctx.fillRect(Math.max(0, camLeft - 40), 0, W * 1.4 + 80, FLOOR_Y + 20);
 
     // ==================== Distinct Architectural Zones across 5200px ====================
     // ZONE 2 (1100..2260): 2-Story Wooden Attic Gallery Pillars & Warm Lattice Interior!
@@ -1371,17 +1534,21 @@
       ctx.restore();
     }
 
-    // Floating Golden Motes & Rotating Crimson Petals
+    // Zone-specific Atmospheric Motes & Rotating Petals / Bamboo Leaves / Crypt Fireflies!
     for (const m of motes) {
       if (m.x < camLeft - 40 || m.x > camRight + 40) continue;
       const a = 0.28 + 0.50 * (0.5 + 0.5 * Math.sin(state.time * 2.6 + m.ph));
       const my = m.y + Math.sin(state.time * 1.4 + m.ph) * 10;
-      ctx.fillStyle = 'rgba(255, 224, 146, ' + a + ')';
+      const col = (m.x >= 2260 && m.x < 3320)
+        ? ('rgba(138, 224, 255, ' + a + ')') // Blue-violet spirit fireflies in Sunken Cellar!
+        : (m.x >= 4220 ? ('rgba(255, 124, 62, ' + a + ')') : ('rgba(255, 224, 146, ' + a + ')'));
+      ctx.fillStyle = col;
       ctx.beginPath(); ctx.arc(m.x, my, m.r, 0, Math.PI * 2); ctx.fill();
     }
     for (const p of bgPetals) {
       if (p.x < camLeft - 40 || p.x > camRight + 40) continue;
-      drawPetalShape(p.x, p.y, p.sz, p.rot, '#e83d5e', 0.78);
+      const col = (p.x >= 1100 && p.x < 2260) ? '#5ea878' : (p.x >= 2260 && p.x < 3320) ? '#9e72ff' : '#e83d5e';
+      drawPetalShape(p.x, p.y, p.sz, p.rot, col, 0.78);
     }
 
     // All multi-elevation platforms (attic floors, cellar hanging catwalks, palace eaves!)
@@ -2181,6 +2348,169 @@
       ctx.fillRect(0, 0, W, H);
       ctx.restore();
     }
+
+    // Subtle Hollow Knight / Dead Cells Dynamic Music Now-Playing Toast (bottom-left)
+    if (BGM.toastT > 0.02 && BGM.curTitle && BGM.on && !state.bossIntro) {
+      const a = BGM.toastT > 2.6 ? (3.0 - BGM.toastT) / 0.4 : Math.min(1, BGM.toastT / 0.5);
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, a));
+      ctx.fillStyle = 'rgba(12, 6, 18, 0.82)';
+      ctx.strokeStyle = 'rgba(255, 214, 134, 0.36)'; ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.roundRect(16, H - 38, 224, 24, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffe38a'; ctx.font = '750 11px system-ui, sans-serif'; ctx.textAlign = 'left';
+      ctx.fillText('♪  ' + BGM.curTitle, 26, H - 22);
+      ctx.restore();
+    }
+
+    // Dramatic Sekiro / Nine Sols / Granblue Boss & Elite Entrance Illustrated Cut-In CG!
+    if (state.bossIntro) {
+      drawBossIntroCG(state.bossIntro);
+    }
+  }
+
+  function drawBossIntroCG(cg) {
+    const p = Math.max(0, Math.min(1, cg.t / cg.dur));
+    const ease = (x) => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
+    const inF = ease(p / 0.16);
+    const outF = p > 0.84 ? Math.max(0, 1 - (p - 0.84) / 0.16) : 1;
+    const isBoss = cg.kind === 'boss';
+
+    ctx.save();
+    // 1) Darkened atmospheric backdrop + Blood-Moon Tenshu sky illustration!
+    ctx.fillStyle = 'rgba(6, 2, 10, ' + (0.86 * inF * outF) + ')';
+    ctx.fillRect(0, 0, W, H);
+
+    const bgImg = isBoss ? biomeImages.tenshu : biomeImages.palace;
+    if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
+      ctx.save();
+      ctx.globalAlpha = 0.48 * inF * outF;
+      const zm = 1.06 + p * 0.08;
+      ctx.translate(W * 0.5, H * 0.5);
+      ctx.scale(zm, zm);
+      ctx.drawImage(bgImg, -W * 0.5, -H * 0.5, W, H);
+      ctx.restore();
+    }
+
+    // 2) Diagonal Sumi-Crimson Ink Split-Screen Banner tearing across the 16:9 viewport!
+    const bandH = (isBoss ? 290 : 230) * inF;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(0, H * 0.5 - bandH * 0.56);
+    ctx.lineTo(W, H * 0.5 - bandH * 0.42);
+    ctx.lineTo(W, H * 0.5 + bandH * 0.56);
+    ctx.lineTo(0, H * 0.5 + bandH * 0.42);
+    ctx.closePath();
+    const bgG = ctx.createLinearGradient(0, 0, W, 0);
+    bgG.addColorStop(0, 'rgba(18, 4, 12, 0.96)');
+    bgG.addColorStop(0.52, isBoss ? 'rgba(96, 8, 28, 0.92)' : 'rgba(84, 24, 14, 0.92)');
+    bgG.addColorStop(1, 'rgba(20, 4, 12, 0.96)');
+    ctx.fillStyle = bgG;
+    ctx.fill();
+
+    // Clip dynamic speed-lines, glowing blood-moon halo & giant Boss/Elite portrait inside the diagonal CG band!
+    ctx.clip();
+    // Dynamic blazing radial speed-lines
+    ctx.globalCompositeOperation = 'screen';
+    for (let i = 0; i < 16; i++) {
+      const ly = H * 0.5 - 150 + i * 20;
+      const shift = ((cg.t * 920 + i * 73) % (W + 260)) - 130;
+      ctx.strokeStyle = i % 2 === 0 ? 'rgba(255, 84, 108, 0.28)' : 'rgba(255, 224, 138, 0.22)';
+      ctx.lineWidth = i % 3 === 0 ? 3 : 1.5;
+      ctx.beginPath(); ctx.moveTo(shift - 180, ly); ctx.lineTo(shift + 120, ly - 14); ctx.stroke();
+    }
+    // Blazing crimson-moon aura behind Boss portrait on the right
+    const halo = ctx.createRadialGradient(W * 0.72, H * 0.5, 24, W * 0.72, H * 0.5, 230);
+    halo.addColorStop(0, isBoss ? 'rgba(255, 72, 92, 0.72)' : 'rgba(255, 152, 62, 0.65)');
+    halo.addColorStop(0.6, 'rgba(180, 16, 44, 0.25)');
+    halo.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(W * 0.72, H * 0.5, 230, 0, Math.PI * 2); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+
+    // 3) Giant High-Resolution Close-Up Portrait of the Boss / Elite sliding dramatically from the right!
+    if (cg.img && cg.img.complete && cg.img.naturalWidth > 0 && cg.srcRect) {
+      const sr = cg.srcRect;
+      const slideX = (1 - inF) * 220;
+      const driftX = -p * 26;
+      const scale = (isBoss ? 1.15 : 1.05) + p * 0.08;
+      const dw = sr.w * scale, dh = sr.h * scale;
+      ctx.save();
+      ctx.globalAlpha = inF * outF;
+      ctx.shadowColor = cg.accent; ctx.shadowBlur = 24;
+      ctx.translate(W * 0.73 + slideX + driftX, H * 0.54);
+      ctx.scale(-1, 1); // Face menacingly LEFT toward Feiyue & the title calligraphy!
+      ctx.drawImage(cg.img, sr.x, sr.y, sr.w, sr.h, -dw * 0.5, -dh * 0.52, dw, dh);
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // Razor golden-crimson diagonal slash borders framing the cut-in CG
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.strokeStyle = cg.accent; ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(0, H * 0.5 - bandH * 0.56); ctx.lineTo(W, H * 0.5 - bandH * 0.42);
+    ctx.moveTo(0, H * 0.5 + bandH * 0.42); ctx.lineTo(W, H * 0.5 + bandH * 0.56);
+    ctx.stroke();
+    ctx.strokeStyle = '#fff3d6'; ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.restore();
+
+    // 4) Cinema Letterbox Bars (top & bottom)
+    const barH = 56 * inF * outF;
+    ctx.fillStyle = '#06020a';
+    ctx.fillRect(0, 0, W, barH);
+    ctx.fillRect(0, H - barH, W, barH);
+    ctx.fillStyle = 'rgba(255, 214, 134, 0.45)';
+    ctx.fillRect(0, barH - 1.5, W, 1.5);
+    ctx.fillRect(0, H - barH, W, 1.5);
+
+    // 5) Traditional Japanese Brush-Calligraphy Boss Title Plaque (left side sliding smoothly in!)
+    const txtIn = ease((p - 0.08) / 0.20);
+    const tx = 66 - (1 - txtIn) * 68;
+    ctx.save();
+    ctx.globalAlpha = txtIn * outF;
+    ctx.textAlign = 'left';
+    // Gold kicker seal
+    ctx.fillStyle = '#ffe38a';
+    ctx.font = '800 14px system-ui, sans-serif';
+    ctx.fillText(cg.kicker, tx, H * 0.5 - 64);
+
+    // Giant brush-outlined Boss Name
+    ctx.font = '900 ' + (isBoss ? 54 : 44) + 'px "Noto Serif SC", "Songti SC", Georgia, serif';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#14030a'; ctx.lineWidth = 9;
+    ctx.strokeText(cg.name, tx, H * 0.5 - 4);
+    const tg = ctx.createLinearGradient(tx, H * 0.5 - 52, tx, H * 0.5 + 8);
+    tg.addColorStop(0, '#fff9ec'); tg.addColorStop(0.55, '#ffd784'); tg.addColorStop(1, cg.accent);
+    ctx.fillStyle = tg;
+    ctx.fillText(cg.name, tx, H * 0.5 - 4);
+
+    // Burning crimson epithet + flavor quote
+    ctx.fillStyle = cg.accent;
+    ctx.font = '900 22px system-ui, sans-serif';
+    ctx.fillText(cg.epithet, tx + 2, H * 0.5 + 32);
+
+    ctx.fillStyle = '#e8d4dc';
+    ctx.font = '600 14px system-ui, sans-serif';
+    ctx.fillText(cg.quote, tx + 2, H * 0.5 + 64);
+
+    // Subtle skip hint on bottom letterbox bar
+    ctx.textAlign = 'right';
+    ctx.fillStyle = 'rgba(255, 224, 168, 0.72)';
+    ctx.font = '600 12px system-ui, sans-serif';
+    ctx.fillText('按 Space / J 跳过演出', W - 26, H - 22);
+    ctx.restore();
+
+    // 6) Opening & Closing Blinding Horizontal Katana Flash Wipe!
+    if (p < 0.14 || p > 0.88) {
+      const fp = p < 0.14 ? (1 - p / 0.14) : ((p - 0.88) / 0.12);
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      ctx.fillStyle = 'rgba(255, 245, 230, ' + (fp * 0.85) + ')';
+      ctx.fillRect(0, H * 0.5 - 6 * fp, W, 12 * fp);
+      ctx.restore();
+    }
+    ctx.restore();
   }
 
   // ---------------- UI Bindings (with auto-blur so Space NEVER traps focus!) ----------------
@@ -2240,7 +2570,8 @@
   const btnSound = document.getElementById('btnSound');
   btnSound.addEventListener('click', () => {
     SFX.on = !SFX.on;
-    btnSound.textContent = SFX.on ? '🔊 音效' : '🔇 静音';
+    BGM.setEnabled(SFX.on);
+    btnSound.textContent = SFX.on ? '🔊 声效' : '🔇 静音';
     btnSound.classList.toggle('on', SFX.on);
   });
 
@@ -2262,9 +2593,18 @@
   });
 
   // Zero-lockout simultaneous key handler (supports e.code + lowercase e.key fallback + IME-safe!)
+  window.addEventListener('pointerdown', () => BGM.unlock(), { passive: true });
   window.addEventListener('keydown', (e) => {
+    BGM.unlock();
     const k = e.code || '';
     const ch = (e.key || '').toLowerCase();
+    // Skip Boss/Elite Entrance CG smoothly with Space / J / Escape after initial 0.35s reveal
+    if (state.bossIntro && state.bossIntro.t > 0.35 && (k === 'Space' || k === 'KeyJ' || k === 'Escape' || ch === 'j')) {
+      e.preventDefault();
+      state.bossIntro = null;
+      state.flashCol = '#ffffff'; state.flashAlpha = 0.24;
+      return;
+    }
     if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(k)) e.preventDefault();
     if (k === 'KeyA' || k === 'ArrowLeft' || ch === 'a')  { keys.left = true; enterPlayMode(); }
     if (k === 'KeyD' || k === 'ArrowRight' || ch === 'd') { keys.right = true; enterPlayMode(); }
@@ -2438,13 +2778,25 @@
     onZoneChange: (z) => {
       activeZoneBanner = { title: '第一图 · ' + z.name, sub: z.sub, col: z.col };
       state.stageBannerT = 2.4;
+      if (z.bgm) BGM.play(z.bgm, z.bgmTitle || z.name);
       syncStageUi(z.id);
+    },
+    triggerBossIntro: (cg) => {
+      state.bossIntro = Object.assign({ t: 0, dur: 2.4 }, cg);
+      if (cg.kind === 'boss') BGM.play('boss', '业火修罗 · 血月决战');
+      else if (cg.kind === 'elite') BGM.play('elite', '赤甲鬼将 · 结界死斗');
+    },
+    onBossPhase2: () => {
+      BGM.setBossPhase2(true);
     },
     spawnBurst, spawnPopup, spawnSlashScar, triggerShake, triggerZoomPunch, triggerImpactFrame, addAfterimage,
     flash: (col, a) => { state.flashCol = col; state.flashAlpha = Math.max(state.flashAlpha, a); },
     setHitstop: (t) => { state.hitstop = Math.max(state.hitstop, t); },
     onScrollChoice: renderScrollChoices,
-    onVictory: showVictoryModal,
+    onVictory: (summary) => {
+      if (summary) BGM.play('secret', '血月归寂 · 朱汐凯旋');
+      showVictoryModal(summary);
+    },
     onMetaChange: () => { if (typeof syncAltarUi === 'function') syncAltarUi(); syncStageUi(); },
   }) : null;
 

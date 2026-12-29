@@ -43,38 +43,38 @@
     getFloorY: getPalaceFloorY,
 
     zones: [
-      { id: 'gate',    name: '① 正门庭院', x1: 0,    x2: 1100, spawnX: 180,  spawnY: 472, col: '#ff6e8e', sub: '绯樱石阶 · 巡逻哨卫与隐藏阁台' },
-      { id: 'attic',   name: '② 双层阁楼', x1: 1100, x2: 2260, spawnX: 1160, spawnY: 472, col: '#ffd982', sub: '上下双层回廊 · 尖刺陷阱与卷轴祭坛' },
-      { id: 'cellar',  name: '③ 血池地窖', x1: 2260, x2: 3320, spawnX: 2470, spawnY: 632, col: '#c468ff', sub: '下沉石窟地窖 · 悬空木栈与绯月宝箱' },
-      { id: 'elite',   name: '④ 精英结界', x1: 3320, x2: 4220, spawnX: 3390, spawnY: 472, col: '#ff9642', sub: '红月封印厅 · 迎战赤甲执戟精英' },
-      { id: 'boss',    name: '⑤ 鬼门大殿', x1: 4220, x2: 5200, spawnX: 4320, spawnY: 472, col: '#ff2b52', sub: '终焉御殿 · 关底 Boss《绯铠鬼门将》' },
+      { id: 'gate',    name: '① 朱汐正门', x1: 0,    x2: 1100, spawnX: 180,  spawnY: 472, col: '#ff6e8e', sub: '绯樱石阶 · 巡逻哨卫与隐藏阁台', biome: 'palace',     bgm: 'harbor', bgmTitle: '朱汐夜月 · 正门庭院' },
+      { id: 'attic',   name: '② 血竹双阁', x1: 1100, x2: 2260, spawnX: 1160, spawnY: 472, col: '#ffd982', sub: '血竹幽径 · 升降梯高低双路线与机关', biome: 'bamboo',     bgm: 'bay',    bgmTitle: '血竹幽径 · 疾风穿林' },
+      { id: 'cellar',  name: '③ 沉月地窖', x1: 2260, x2: 3320, spawnX: 2470, spawnY: 632, col: '#c468ff', sub: '下沉暗窟 · 浮空栈桥与绯月宝箱', biome: 'clocktower', bgm: 'ruins',  bgmTitle: '沉月暗窖 · 幽渊潜行' },
+      { id: 'elite',   name: '④ 精英结界', x1: 3320, x2: 4220, spawnX: 3390, spawnY: 472, col: '#ff9642', sub: '红月封印厅 · 迎战赤甲执戟精英', biome: 'palace',     bgm: 'elite',  bgmTitle: '赤甲鬼将 · 结界死斗' },
+      { id: 'boss',    name: '⑤ 血月天守', x1: 4220, x2: 5200, spawnX: 4320, spawnY: 472, col: '#ff2b52', sub: '血月天守御殿 · 关底《绯铠鬼门将》', biome: 'tenshu',     bgm: 'boss',   bgmTitle: '业火修罗 · 血月决战' },
     ],
 
-    // Multi-elevation platforms across all 5 zones (attic floors, eaves, hanging crypt catwalks, watch balconies)
+    // Multi-elevation platforms + Moving Elevators & Gliding Crypt Catwalks for genuine non-linear vertical traversal!
     platforms: [
       // Zone 1: Courtyard secret scroll loft & mid eave
       { x: 68,   y: 318, w: 196, style: 'palace' },
       { x: 520,  y: 342, w: 220, style: 'palace' },
       { x: 890,  y: 368, w: 155, style: 'palace' },
 
-      // Zone 2: True 2-story Attic Corridor + step-up eaves
-      { x: 1095, y: 368, w: 135, style: 'palace' },
-      { x: 1215, y: 264, w: 400, style: 'attic'  }, // Upper story west gallery
-      { x: 1735, y: 264, w: 395, style: 'attic'  }, // Upper story east gallery (holds Scroll Shrine!)
-      { x: 1560, y: 374, w: 145, style: 'palace' }, // Mid jump step between floors
-      { x: 2110, y: 364, w: 130, style: 'palace' },
+      // Zone 2 (Blood Bamboo Dual-Route): Vertical Lift + High Bamboo Canopy Route vs Low Spike Courtyard!
+      { x: 1090, y: 356, w: 122, style: 'bamboo', moveAxis: 'y', amp: 56, spd: 1.85, ph: 0.0 }, // Vertical bamboo pulley lift!
+      { x: 1225, y: 264, w: 390, style: 'attic'  }, // High route west canopy gallery
+      { x: 1735, y: 264, w: 395, style: 'attic'  }, // High route east canopy gallery (Scroll Shrine!)
+      { x: 1565, y: 372, w: 145, style: 'bamboo' }, // Mid bridge between high & low routes
+      { x: 2110, y: 358, w: 132, style: 'bamboo' },
 
-      // Zone 3: Sunken Blood-Pool Cellar hanging timber catwalks & exit climb steps
-      { x: 2495, y: 494, w: 230, style: 'cellar' },
-      { x: 2790, y: 438, w: 255, style: 'cellar' },
-      { x: 2620, y: 556, w: 165, style: 'cellar' },
-      { x: 3060, y: 524, w: 150, style: 'cellar' },
+      // Zone 3 (Sunken Clocktower Cellar): Gliding Horizontal Crypt Bridge + Multi-Level Catwalks!
+      { x: 2490, y: 494, w: 215, style: 'cellar' },
+      { x: 2790, y: 438, w: 245, style: 'cellar' },
+      { x: 2680, y: 552, w: 152, style: 'cellar', moveAxis: 'x', amp: 88, spd: 1.45, ph: 0.7 }, // Gliding crypt ferry!
+      { x: 3060, y: 520, w: 145, style: 'cellar', moveAxis: 'y', amp: 46, spd: 1.65, ph: 1.2 }, // Exit vertical lift!
 
       // Zone 4: Elite Trial Hall flanking archer watch balconies
       { x: 3420, y: 330, w: 190, style: 'palace' },
       { x: 3915, y: 330, w: 190, style: 'palace' },
 
-      // Zone 5: Final Boss Grand Throne flanking gilded eaves
+      // Zone 5: Blood-Moon Tenshu Boss Roof flanking gilded eaves
       { x: 4355, y: 332, w: 190, style: 'palace' },
       { x: 4865, y: 332, w: 190, style: 'palace' },
     ],

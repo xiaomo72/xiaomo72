@@ -952,6 +952,7 @@
       b.poise = b.poiseMax;
       b.state = 'recover'; b.stT = 0.44;
       this.hooks.SFX.bossRoar();
+      if (this.hooks.onBossPhase2) this.hooks.onBossPhase2();
       this.hooks.triggerShake(18);
       this.hooks.triggerZoomPunch(0.14);
       this.hooks.triggerImpactFrame('crimson', 0.11);
@@ -1115,12 +1116,38 @@
           this.activeSeal = ea; SFX.bossRoar(); this.hooks.triggerShake(10);
           spawnPopup(hero.x, hero.y - 150, ea.title, '#ff9642', true);
           this.enemies.forEach((e) => { if (e.arenaId === 'elite') e.alerted = true; });
+          if (this.hooks.triggerBossIntro) {
+            this.hooks.triggerBossIntro({
+              kind: 'elite',
+              kicker: '【朱汐精英结界 · 守关恶将】',
+              name: '赤甲执戟鬼将',
+              epithet: '— 血 戟 镇 门 —',
+              quote: '「未经赤甲试炼者，休想踏近鬼门半步。」',
+              accent: '#ff9642',
+              dur: 1.55,
+              img: this.enemyAtlas,
+              srcRect: { x: 0, y: 1200, w: 400, h: 400 },
+            });
+          }
         }
         const ba = st.arenas && st.arenas.boss;
         if (ba && !this.clearedArenas.boss && hero.x >= ba.triggerX) {
-          this.activeSeal = ba; SFX.bossRoar(); this.hooks.triggerShake(14); this.hooks.flash('#ff2248', 0.25);
+          this.activeSeal = ba; SFX.bell(); SFX.bossRoar(); this.hooks.triggerShake(14); this.hooks.flash('#ff2248', 0.25);
           spawnPopup(hero.x, hero.y - 156, ba.title, '#ff4d6a', true);
           this.enemies.forEach((e) => { if (e.arenaId === 'boss') e.alerted = true; });
+          if (this.hooks.triggerBossIntro) {
+            this.hooks.triggerBossIntro({
+              kind: 'boss',
+              kicker: '【第一关 · 关底首领】',
+              name: '绯铠鬼门将',
+              epithet: '— 业 火 修 罗 —',
+              quote: '「凡踏朱汐鬼门者，皆化血月余烬。」',
+              accent: '#ff2e54',
+              dur: 2.55,
+              img: this.bossAtlas,
+              srcRect: { x: 1040, y: 0, w: 520, h: 440 }, // Iconic Overhead Odachi Windup Portrait!
+            });
+          }
         }
       }
 

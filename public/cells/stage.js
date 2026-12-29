@@ -37,19 +37,22 @@
   });
 
   let currentStage = STAGES[0];
-  let WORLD_W = currentStage.worldW;
-  let WALL_R = WORLD_W - 42;
-  let LANTERNS = currentStage.lanterns;
-  let PLATFORMS = currentStage.platforms.map((p) => Object.assign({ baseX: p.x, baseY: p.y, dx: 0, dy: 0 }, p));
+  let WORLD_W = currentStage.worldW || 5200;
+  let WALL_R = currentStage.wallR || (WORLD_W - 42);
+  let LANTERNS = currentStage.lanterns || [];
+  let PLATFORMS = (currentStage.platforms || []).map((p) => Object.assign({ baseX: p.x, baseY: p.y, dx: 0, dy: 0 }, p));
+  let activeZoneBanner = { title: currentStage.title, sub: currentStage.subtitle, col: '#ffe38a' };
+
+  function getFloorY(x) {
+    if (state.mode === 'showcase') return FLOOR_Y;
+    return currentStage && currentStage.getFloorY ? currentStage.getFloorY(x) : FLOOR_Y;
+  }
 
   function updateMovingPlatforms(t) {
     for (const pl of PLATFORMS) {
       const oldX = pl.x, oldY = pl.y;
-      if (pl.moveAxis === 'y') {
-        pl.y = pl.baseY + Math.sin(t * pl.spd + pl.ph) * pl.amp;
-      } else if (pl.moveAxis === 'x') {
-        pl.x = pl.baseX + Math.sin(t * pl.spd + pl.ph) * pl.amp;
-      }
+      if (pl.moveAxis === 'y') pl.y = pl.baseY + Math.sin(t * pl.spd + pl.ph) * pl.amp;
+      else if (pl.moveAxis === 'x') pl.x = pl.baseX + Math.sin(t * pl.spd + pl.ph) * pl.amp;
       pl.dx = pl.x - oldX;
       pl.dy = pl.y - oldY;
     }
@@ -805,12 +808,28 @@
 
     hero.x += hero.vx * dt;
     hero.wallDir = 0;
-    if (hero.x < WALL_L + 24) {
-      hero.x = WALL_L + 24; hero.vx = Math.max(0, hero.vx);
+    const seal = arena && arena.active && arena.getActiveSeal ? arena.getActiveSeal() : null;
+    const minWall = seal ? seal.sealL + 24 : WALL_L + 24;
+    const maxWall = seal ? seal.sealR - 24 : WALL_R - 24;
+    if (hero.x < minWall) {
+      hero.x = minWall; hero.vx = Math.max(0, hero.vx);
       if (!hero.grounded && isLeft()) hero.wallDir = -1;
-    } else if (hero.x > WALL_R - 24) {
-      hero.x = WALL_R - 24; hero.vx = Math.min(0, hero.vx);
+    } else if (hero.x > maxWall) {
+      hero.x = maxWall; hero.vx = Math.min(0, hero.vx);
       if (!hero.grounded && isRight()) hero.wallDir = 1;
+    }
+
+    // Climbable / Wall-jumpable architectural pillars inside the 5200px palace!
+    for (const pil of (currentStage.pillars || [])) {
+      if (hero.y > pil.y + 16 && hero.y - 110 < pil.y + pil.h) {
+        if (hero.x > pil.x - 22 && hero.x < pil.x + pil.w * 0.5 && hero.vx >= 0) {
+          hero.x = pil.x - 22; hero.vx = 0;
+          if (!hero.grounded && isRight()) hero.wallDir = 1;
+        } else if (hero.x < pil.x + pil.w + 22 && hero.x >= pil.x + pil.w * 0.5 && hero.vx <= 0) {
+          hero.x = pil.x + pil.w + 22; hero.vx = 0;
+          if (!hero.grounded && isLeft()) hero.wallDir = -1;
+        }
+      }
     }
 
     const prevY = hero.y;
@@ -820,22 +839,28 @@
 
     if (hero.vy >= 0 && !isDown() && hero.action !== 'slam') {
       for (const pl of PLATFORMS) {
-        if (hero.x >= pl.x - 14 && hero.x <= pl.x + pl.w + 14 && prevY <= pl.y + 12 && hero.y >= pl.y - 4) {
+        if (hero.x >= pl.x - 14 && hero.x <= pl.x + pl.w + 14 && prevY <= pl.y + 14 && hero.y >= pl.y - 4) {
           hero.y = pl.y;
-          hero.x = Math.max(WALL_L + 24, Math.min(WALL_R - 24, hero.x + (pl.dx || 0)));
+          hero.x = Math.max(minWall, Math.min(maxWall, hero.x + (pl.dx || 0)));
           if (!wasGrounded && hero.vy > 180) { hero.squashX = 1.12; hero.squashY = 0.88; }
           hero.vy = 0; hero.grounded = true; hero.jumpsLeft = 2;
         }
       }
     }
 
-    if (hero.y >= FLOOR_Y) {
-      hero.y = FLOOR_Y;
+    const curFloorY = getFloorY(hero.x);
+    // Smooth downward staircase hugging when walking down into Zone 3 Blood-Pool Cellar!
+    if (wasGrounded && !hero.grounded && hero.vy >= 0 && curFloorY > prevY && curFloorY - prevY <= 24) {
+      hero.y = curFloorY;
+    }
+
+    if (hero.y >= curFloorY) {
+      hero.y = curFloorY;
       const wasSlam = hero.action === 'slam' && !hero.slamLanded;
       if (!wasGrounded && hero.vy > 180) {
         hero.squashX = wasSlam ? 1.22 : 1.13;
         hero.squashY = wasSlam ? 0.80 : 0.87;
-        spawnBurst(hero.x, FLOOR_Y - 2, wasSlam ? 10 : 5, '#d9b8a8', '#ff5c78', 70, -24);
+        spawnBurst(hero.x, curFloorY - 2, wasSlam ? 10 : 5, '#d9b8a8', '#ff5c78', 70, -24);
       }
       hero.vy = 0; hero.grounded = true; hero.jumpsLeft = 2;
       if (wasSlam) {
@@ -845,9 +870,9 @@
         triggerShake(12);
         triggerZoomPunch(0.09);
         const pal = rig.getVfxPalette ? rig.getVfxPalette() : { slashCol: '#ff3456', slashAccent: '#ffe38a' };
-        shockwaves.push({ x: hero.x, y: FLOOR_Y - 4, r: 14, maxR: 136, col: pal.slashCol, life: 0.32, max: 0.32 });
-        shockwaves.push({ x: hero.x, y: FLOOR_Y - 4, r: 10, maxR: 92, col: pal.slashAccent, life: 0.26, max: 0.26 });
-        spawnBurst(hero.x, FLOOR_Y - 6, 28, pal.slashCol, pal.slashAccent, 290, -130);
+        shockwaves.push({ x: hero.x, y: curFloorY - 4, r: 14, maxR: 136, col: pal.slashCol, life: 0.32, max: 0.32 });
+        shockwaves.push({ x: hero.x, y: curFloorY - 4, r: 10, maxR: 92, col: pal.slashAccent, life: 0.26, max: 0.26 });
+        spawnBurst(hero.x, curFloorY - 6, 28, pal.slashCol, pal.slashAccent, 290, -130);
         applyStrikeHit(ACTIONS.slam.dmg, true, hero.facing, ACTIONS.slam.box, { kind: 'slam', launch: true, scarAng: Math.PI * 0.5 });
       }
     }
@@ -999,12 +1024,15 @@
     const halfViewW = W / (2 * effZoom);
     const halfViewH = H / (2 * effZoom);
     const maxWorldW = state.mode === 'showcase' ? W : WORLD_W;
-    const lead = state.mode === 'showcase' ? 10 : (hero.facing * 58);
+    const maxWorldY = state.mode === 'showcase' ? H : (currentStage.worldMaxY || 730);
+    const lead = state.mode === 'showcase' ? 10 : (hero.facing * 64);
     const rawX = state.mode === 'showcase' && state.zoom <= 1.05 ? W / 2 : (hero.x + lead);
     const tx = Math.max(halfViewW, Math.min(maxWorldW - halfViewW, rawX));
-    const ty = effZoom <= 1.05 ? H / 2 : Math.max(halfViewH, Math.min(H - halfViewH, hero.y - 72));
+    // Smooth 2-axis vertical follow: glides up into 2nd-story Attic (y=264) & down into Sunken Cellar (y=632)!
+    const rawY = state.mode === 'showcase' && effZoom <= 1.05 ? H / 2 : (hero.y - 115);
+    const ty = Math.max(halfViewH, Math.min(maxWorldY - halfViewH, rawY));
     state.camX += (tx - state.camX) * Math.min(1, dt * 8.5);
-    state.camY += (ty - state.camY) * Math.min(1, dt * 8.5);
+    state.camY += (ty - state.camY) * Math.min(1, dt * 7.5);
   }
 
   // ---------------- 100% Unified Side-View Ink-Watercolor Palace Corridor (1680px Scrolling Hall!) ----------------
@@ -1024,89 +1052,189 @@
   function drawPalaceBackdrop() {
     const st = currentStage;
     const bgImg = stageImages[st.id];
-    const par = ((state.camX / WORLD_W) - 0.5) * -28;
+    const camLeft = state.camX - W * 0.65;
+    const camRight = state.camX + W * 0.65;
+
+    // Deep subterranean dark-plum backing so downward cellar scrolling NEVER shows void!
+    ctx.fillStyle = '#0c0612';
+    ctx.fillRect(Math.max(0, camLeft - 40), 0, W * 1.4 + 80, (st.worldMaxY || 730) + 40);
 
     if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
-      const sw = bgImg.naturalWidth;
-      const sh = Math.round(bgImg.naturalHeight * (st.shFrac || 1.0));
-      if (st.mirrorTile) {
-        // Seamless multi-bay scrolling orthographic backdrop (bay 1 normal + bay 2 mirrored + bay 3 normal!)
-        const bayW = W + 28;
-        ctx.drawImage(bgImg, 0, 0, sw, sh, -14 + par * 0.4, 0, bayW, H);
-        ctx.save();
-        ctx.translate(bayW * 2 - 28 + par * 0.4, 0);
-        ctx.scale(-1, 1);
-        ctx.drawImage(bgImg, 0, 0, sw, sh, 0, 0, bayW, H);
-        ctx.restore();
-        if (WORLD_W > bayW * 2 - 40) {
-          ctx.drawImage(bgImg, 0, 0, sw, sh, bayW * 2 - 42 + par * 0.4, 0, bayW, H);
+      const bayW = W;
+      const startBay = Math.max(0, Math.floor(camLeft / bayW) - 1);
+      const endBay = Math.min(6, Math.ceil(camRight / bayW) + 1);
+      for (let b = startBay; b <= endBay; b++) {
+        const bx = b * bayW;
+        if (b % 2 === 0) {
+          ctx.drawImage(bgImg, bx, 0, bayW + 2, H);
+        } else {
+          ctx.save();
+          ctx.translate(bx + bayW + 2, 0);
+          ctx.scale(-1, 1);
+          ctx.drawImage(bgImg, 0, 0, bayW + 2, H);
+          ctx.restore();
         }
-      } else {
-        // Symmetrical grand final boss rooftop (Tenshu) spanning WORLD_W cleanly with subtle parallax!
-        ctx.drawImage(bgImg, 0, 0, sw, sh, -24 + par * 0.45, 0, WORLD_W + 48, H);
       }
 
-      // Subtle animated blood-moon aura breathing in upper sky
+      // Live pulsing golden light halos around visible lanterns across 5200px!
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
-      const moonPulse = 0.14 + Math.sin(state.time * 1.6) * 0.035;
-      for (const ms of (st.moonSpots || [])) {
-        const mg = ctx.createRadialGradient(ms.x + par * 0.3, ms.y, 14, ms.x + par * 0.3, ms.y, ms.r);
-        mg.addColorStop(0, 'rgba(255, 92, 114, ' + moonPulse + ')');
-        mg.addColorStop(0.55, 'rgba(210, 32, 68, ' + (moonPulse * 0.35) + ')');
-        mg.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = mg;
-        ctx.beginPath(); ctx.arc(ms.x + par * 0.3, ms.y, ms.r, 0, Math.PI * 2); ctx.fill();
-      }
-
-      // Live pulsing amber lantern / brazier glow halos tailored to each biome!
       for (const ln of LANTERNS) {
-        const lx = ln.x + par * 0.4;
-        const flk = 0.20 + Math.sin(state.time * 4.6 + ln.x * 0.03) * 0.045;
-        const lg = ctx.createRadialGradient(lx, ln.y, 4, lx, ln.y, 118);
+        if (ln.x < camLeft - 140 || ln.x > camRight + 140) continue;
+        const flk = 0.21 + Math.sin(state.time * 4.6 + ln.x * 0.03) * 0.045;
+        const lg = ctx.createRadialGradient(ln.x, ln.y, 4, ln.x, ln.y, 124);
         lg.addColorStop(0, 'rgba(255, 224, 138, ' + flk + ')');
         lg.addColorStop(0.42, 'rgba(255, 146, 62, ' + (flk * 0.42) + ')');
         lg.addColorStop(1, 'rgba(255, 110, 40, 0)');
         ctx.fillStyle = lg;
-        ctx.beginPath(); ctx.arc(lx, ln.y, 118, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(ln.x, ln.y, 124, 0, Math.PI * 2); ctx.fill();
       }
       ctx.restore();
-
-      // Biome atmospheric low ground mist
-      const mistG = ctx.createLinearGradient(0, 385, 0, FLOOR_Y);
-      mistG.addColorStop(0, 'rgba(28, 18, 42, 0)');
-      mistG.addColorStop(0.68, st.mistCol || 'rgba(42, 22, 54, 0.22)');
-      mistG.addColorStop(1, 'rgba(14, 8, 22, 0.32)');
-      ctx.fillStyle = mistG;
-      ctx.fillRect(0, 385, WORLD_W, FLOOR_Y - 385);
-    } else {
-      const sky = ctx.createLinearGradient(0, 0, 0, H);
-      sky.addColorStop(0, '#0a0918');
-      sky.addColorStop(0.7, '#220e22');
-      sky.addColorStop(1, '#120a18');
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, WORLD_W, H);
     }
 
-    // Biome atmospheric floating motes / fireflies / embers
+    // ==================== Distinct Architectural Zones across 5200px ====================
+    // ZONE 2 (1100..2260): 2-Story Wooden Attic Gallery Pillars & Warm Lattice Interior!
+    if (camRight > 1080 && camLeft < 2280) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(22, 8, 18, 0.56)';
+      ctx.fillRect(1205, 92, 935, 174);
+      // Warm glowing paper-screen attic lattice windows
+      for (let ax = 1235; ax < 2100; ax += 120) {
+        const wg = ctx.createLinearGradient(0, 120, 0, 252);
+        wg.addColorStop(0, 'rgba(255, 152, 86, 0.22)'); wg.addColorStop(1, 'rgba(130, 22, 46, 0.16)');
+        ctx.fillStyle = wg; ctx.fillRect(ax, 120, 82, 132);
+        ctx.strokeStyle = '#38121c'; ctx.lineWidth = 3;
+        ctx.strokeRect(ax, 120, 82, 132);
+        ctx.beginPath(); ctx.moveTo(ax + 41, 120); ctx.lineTo(ax + 41, 252); ctx.moveTo(ax, 186); ctx.lineTo(ax + 82, 186); ctx.stroke();
+      }
+      // Carved upper roof beam
+      ctx.fillStyle = '#3b0e19'; ctx.strokeStyle = '#14050b'; ctx.lineWidth = 2;
+      ctx.fillRect(1185, 86, 975, 18); ctx.strokeRect(1185, 86, 975, 18);
+      ctx.fillStyle = '#d49a42'; ctx.fillRect(1190, 100, 965, 3);
+      ctx.restore();
+    }
+
+    // ZONE 3 (2260..3320): Deep Subterranean Blood-Pool Cellar (Floor drops 472 -> 632!)
+    if (camRight > 2200 && camLeft < 3380) {
+      ctx.save();
+      // Deep cellar stone vault backdrop extending from y=380 down to y=740!
+      const cg = ctx.createLinearGradient(0, 380, 0, 730);
+      cg.addColorStop(0, 'rgba(18, 8, 28, 0.72)');
+      cg.addColorStop(0.32, '#1a0c22');
+      cg.addColorStop(0.80, '#140819');
+      cg.addColorStop(1, '#2a0714');
+      ctx.fillStyle = cg;
+      ctx.fillRect(2260, 468, 1060, 265);
+
+      // Vaulted stone arch pillars inside cellar
+      ctx.strokeStyle = 'rgba(108, 62, 88, 0.34)'; ctx.lineWidth = 2.5;
+      for (let vx = 2440; vx <= 3120; vx += 170) {
+        ctx.fillStyle = '#1e1026'; ctx.fillRect(vx - 16, 470, 32, 165);
+        ctx.beginPath(); ctx.arc(vx + 85, 530, 85, Math.PI, 0); ctx.stroke();
+        // Hanging iron dungeon chains
+        ctx.strokeStyle = 'rgba(145, 118, 128, 0.42)'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(vx + 55, 420); ctx.lineTo(vx + 55, 575); ctx.stroke();
+        ctx.strokeStyle = 'rgba(108, 62, 88, 0.34)'; ctx.lineWidth = 2.5;
+      }
+
+      // Stone descending & ascending staircases + cellar stone floor at y=632!
+      ctx.fillStyle = '#261c2e'; ctx.strokeStyle = '#0e0712'; ctx.lineWidth = 1.6;
+      // Left staircase (2260 -> 2440)
+      for (let s = 0; s < 6; s++) {
+        const sx = 2260 + s * 30, sy = 472 + s * 27;
+        ctx.fillRect(sx, sy, 34, 730 - sy); ctx.strokeRect(sx, sy, 34, 730 - sy);
+        ctx.fillStyle = '#b88a78'; ctx.fillRect(sx, sy, 32, 2.5); ctx.fillStyle = '#261c2e';
+      }
+      // Right staircase (3140 -> 3320)
+      for (let s = 0; s < 6; s++) {
+        const sx = 3140 + s * 30, sy = 632 - (s + 1) * 27;
+        ctx.fillRect(sx, sy, 34, 730 - sy); ctx.strokeRect(sx, sy, 34, 730 - sy);
+        ctx.fillStyle = '#b88a78'; ctx.fillRect(sx, sy, 32, 2.5); ctx.fillStyle = '#261c2e';
+      }
+      // Subterranean blood-crimson shallow water pool & stone walkway at y=632!
+      ctx.fillStyle = '#221728'; ctx.fillRect(2435, 632, 710, 100);
+      ctx.fillStyle = '#8c1a34'; ctx.fillRect(2435, 632, 710, 5);
+      ctx.fillStyle = 'rgba(255, 76, 108, 0.24)';
+      for (let rx = 2460; rx < 3120; rx += 84) {
+        const rw = 36 + Math.sin(state.time * 2.5 + rx) * 10;
+        ctx.fillRect(rx, 646, rw, 3);
+      }
+      ctx.restore();
+    }
+
+    // ZONE 4 (3320..4220): Elite Trial Hall Crimson War Banners!
+    if (camRight > 3300 && camLeft < 4240) {
+      ctx.save();
+      for (const bx of [3450, 3680, 3860, 4080]) {
+        const sw = Math.sin(state.time * 3.0 + bx * 0.02) * 5;
+        ctx.fillStyle = '#7d1228'; ctx.strokeStyle = '#18050b'; ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(bx - 18, 128); ctx.lineTo(bx + 18, 128);
+        ctx.lineTo(bx + 16 + sw, 268); ctx.lineTo(bx + sw, 246); ctx.lineTo(bx - 16 + sw, 268);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#e6b24c'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(bx + sw * 0.3, 184, 10, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // ZONE 5 (4220..5200): Grand Inner Torii Gate (x=4255) & Colossal Boss Blood Moon!
+    if (camRight > 4160) {
+      ctx.save();
+      // Colossal glowing blood-moon behind Boss Throne
+      ctx.globalCompositeOperation = 'screen';
+      const mg = ctx.createRadialGradient(4760, 146, 26, 4760, 146, 235);
+      mg.addColorStop(0, 'rgba(255, 86, 104, 0.56)');
+      mg.addColorStop(0.5, 'rgba(205, 22, 54, 0.28)');
+      mg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(4760, 146, 235, 0, Math.PI * 2); ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+
+      // Grand Inner Palace Crimson Torii Entrance Arch at x=4255
+      const tx = 4255, ty = 472;
+      ctx.strokeStyle = '#16050b'; ctx.lineWidth = 2; ctx.fillStyle = '#9e1630';
+      ctx.fillRect(tx - 58, ty - 224, 16, 224); ctx.strokeRect(tx - 58, ty - 224, 16, 224);
+      ctx.fillRect(tx + 42, ty - 224, 16, 224); ctx.strokeRect(tx + 42, ty - 224, 16, 224);
+      ctx.fillRect(tx - 72, ty - 196, 144, 14); ctx.strokeRect(tx - 72, ty - 196, 144, 14);
+      ctx.beginPath();
+      ctx.moveTo(tx - 92, ty - 236); ctx.quadraticCurveTo(tx, ty - 216, tx + 92, ty - 236);
+      ctx.lineTo(tx + 82, ty - 218); ctx.quadraticCurveTo(tx, ty - 204, tx - 82, ty - 218);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f2c45e'; ctx.fillRect(tx - 10, ty - 214, 20, 24); ctx.strokeRect(tx - 10, ty - 214, 20, 24);
+      ctx.restore();
+    }
+
+    // Climbable Crimson Architectural Pillars (Wall-Jump Shafts!)
+    for (const pil of (st.pillars || [])) {
+      ctx.save();
+      const pg = ctx.createLinearGradient(pil.x, 0, pil.x + pil.w, 0);
+      pg.addColorStop(0, '#3a0d19'); pg.addColorStop(0.5, '#8c1c30'); pg.addColorStop(1, '#260812');
+      ctx.fillStyle = pg; ctx.strokeStyle = '#14050b'; ctx.lineWidth = 1.6;
+      ctx.fillRect(pil.x, pil.y, pil.w, pil.h); ctx.strokeRect(pil.x, pil.y, pil.w, pil.h);
+      ctx.fillStyle = '#d9a446';
+      ctx.fillRect(pil.x - 2, pil.y + 4, pil.w + 4, 5);
+      ctx.fillRect(pil.x - 2, pil.y + pil.h - 9, pil.w + 4, 5);
+      ctx.restore();
+    }
+
+    // Floating Golden Motes & Rotating Crimson Petals
     for (const m of motes) {
+      if (m.x < camLeft - 40 || m.x > camRight + 40) continue;
       const a = 0.28 + 0.50 * (0.5 + 0.5 * Math.sin(state.time * 2.6 + m.ph));
-      const my = st.particleKind === 'ember'
-        ? ((m.y - state.time * 48) % FLOOR_Y + FLOOR_Y) % FLOOR_Y
-        : (m.y + Math.sin(state.time * 1.4 + m.ph) * 10);
-      ctx.fillStyle = st.particleKind === 'leaf'
-        ? 'rgba(130, 255, 198, ' + a + ')'
-        : st.particleKind === 'ember'
-          ? 'rgba(255, 168, 76, ' + a + ')'
-          : 'rgba(255, 224, 146, ' + a + ')';
+      const my = m.y + Math.sin(state.time * 1.4 + m.ph) * 10;
+      ctx.fillStyle = 'rgba(255, 224, 146, ' + a + ')';
       ctx.beginPath(); ctx.arc(m.x, my, m.r, 0, Math.PI * 2); ctx.fill();
     }
     for (const p of bgPetals) {
-      drawPetalShape(p.x, p.y, p.sz, p.rot, st.petalCol || '#e83d5e', 0.78);
+      if (p.x < camLeft - 40 || p.x > camRight + 40) continue;
+      drawPetalShape(p.x, p.y, p.sz, p.rot, '#e83d5e', 0.78);
     }
 
-    // Biome-harmonized hand-crafted combat platforms (4 unique visual styles!)
-    for (const pl of PLATFORMS) drawPalacePlatform(pl);
+    // All multi-elevation platforms (attic floors, cellar hanging catwalks, palace eaves!)
+    for (const pl of PLATFORMS) {
+      if (pl.x + pl.w < camLeft - 40 || pl.x > camRight + 40) continue;
+      drawPalacePlatform(pl);
+    }
   }
 
   function drawPalaceColumn(x, w, isLeftCol) {
@@ -1160,11 +1288,45 @@
 
   function drawPalacePlatform(pl) {
     const { x, y, w } = pl;
-    const style = currentStage.platformStyle || 'palace';
+    const style = pl.style || currentStage.platformStyle || 'palace';
     ctx.save();
     ctx.fillStyle = 'rgba(6, 3, 12, 0.52)';
     ctx.fillRect(x + 4, y + 12, w - 8, 7);
     ctx.strokeStyle = '#14060c'; ctx.lineWidth = 1.6;
+
+    if (style === 'attic') {
+      // Zone 2: Heavy 2nd-story wooden palace gallery floor with carved crimson railing & support joists!
+      ctx.fillStyle = 'rgba(20, 6, 14, 0.45)';
+      ctx.fillRect(x, y - 34, w, 34);
+      ctx.strokeStyle = '#6e1628'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(x, y - 30); ctx.lineTo(x + w, y - 30); ctx.moveTo(x, y - 16); ctx.lineTo(x + w, y - 16); ctx.stroke();
+      for (let rx = x + 14; rx < x + w; rx += 46) {
+        ctx.fillStyle = '#5e1422'; ctx.fillRect(rx - 2, y - 32, 4, 32);
+      }
+      ctx.strokeStyle = '#14060c'; ctx.lineWidth = 1.6;
+      const ag = ctx.createLinearGradient(0, y, 0, y + 16);
+      ag.addColorStop(0, '#78222e'); ag.addColorStop(0.5, '#46121c'); ag.addColorStop(1, '#20080e');
+      ctx.fillStyle = ag; ctx.fillRect(x - 4, y, w + 8, 15); ctx.strokeRect(x - 4, y, w + 8, 15);
+      ctx.fillStyle = '#e6b256'; ctx.fillRect(x - 2, y + 1, w + 4, 2);
+      ctx.restore();
+      return;
+    }
+
+    if (style === 'cellar') {
+      // Zone 3: Hanging dungeon timber catwalk suspended by iron chains!
+      ctx.strokeStyle = 'rgba(130, 108, 118, 0.65)'; ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x + 14, y - 140); ctx.lineTo(x + 14, y + 2);
+      ctx.moveTo(x + w - 14, y - 140); ctx.lineTo(x + w - 14, y + 2);
+      ctx.stroke();
+      ctx.strokeStyle = '#12070e'; ctx.lineWidth = 1.6;
+      const cg = ctx.createLinearGradient(0, y, 0, y + 12);
+      cg.addColorStop(0, '#5a3a30'); cg.addColorStop(0.6, '#361f1d'); cg.addColorStop(1, '#1b0d12');
+      ctx.fillStyle = cg; ctx.beginPath(); ctx.roundRect(x - 4, y, w + 8, 11, 3); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(210, 160, 145, 0.42)'; ctx.fillRect(x, y + 1, w, 1.8);
+      ctx.restore();
+      return;
+    }
 
     if (style === 'bamboo') {
       // Stage 2: Lashed dark-jade bamboo bridge platform with fluttering red ofuda talismans!
@@ -1469,13 +1631,14 @@
       arena.drawEnemies(ctx, state.time);
     }
 
-    // Dual-layer grounded contact shadow under Feiyue
-    if (hero.y <= FLOOR_Y + 4) {
-      const hFrac = Math.max(0.22, 1 - (FLOOR_Y - hero.y) / 280);
+    // Dual-layer grounded contact shadow under Feiyue (follows dynamic staircase/cellar floor!)
+    const heroFloorY = getFloorY(hero.x);
+    if (hero.y <= heroFloorY + 4) {
+      const hFrac = Math.max(0.22, 1 - (heroFloorY - hero.y) / 280);
       ctx.fillStyle = 'rgba(4, 3, 10, 0.34)';
-      ctx.beginPath(); ctx.ellipse(Math.round(hero.x), FLOOR_Y + 1, 30 * hFrac, 6 * hFrac, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(Math.round(hero.x), heroFloorY + 1, 30 * hFrac, 6 * hFrac, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = 'rgba(4, 3, 10, 0.56)';
-      ctx.beginPath(); ctx.ellipse(Math.round(hero.x), FLOOR_Y + 1, 16 * hFrac, 3.5 * hFrac, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(Math.round(hero.x), heroFloorY + 1, 16 * hFrac, 3.5 * hFrac, 0, 0, Math.PI * 2); ctx.fill();
     }
 
     for (const ag of afterimages) {
@@ -1505,7 +1668,7 @@
     });
 
     if (isPalace) {
-      rig.drawFloorReflection(ctx, hero.x, FLOOR_Y, hero.y, hero.facing);
+      rig.drawFloorReflection(ctx, hero.x, heroFloorY, hero.y, hero.facing);
     }
 
     for (const sl of slashLines) {
@@ -1728,10 +1891,10 @@
       ctx.textAlign = 'center';
       ctx.fillStyle = '#fff5ea';
       ctx.font = '900 22px system-ui, sans-serif';
-      ctx.fillText(currentStage.title, W * 0.5, by + 35);
-      ctx.fillStyle = currentStage.themeCol || '#ffe38a';
+      ctx.fillText(activeZoneBanner.title || currentStage.title, W * 0.5, by + 35);
+      ctx.fillStyle = activeZoneBanner.col || '#ffe38a';
       ctx.font = '700 12.5px system-ui, sans-serif';
-      ctx.fillText(currentStage.subtitle + '  ·  ' + (currentStage.featureTag || ''), W * 0.5, by + 58);
+      ctx.fillText(activeZoneBanner.sub || currentStage.subtitle, W * 0.5, by + 58);
       ctx.restore();
     }
 
@@ -1947,7 +2110,7 @@
   }
 
   function getWorldState() {
-    return { stage: currentStage, worldW: WORLD_W, wallL: WALL_L, wallR: WALL_R, floorY: FLOOR_Y, platforms: PLATFORMS };
+    return { stage: currentStage, worldW: WORLD_W, wallL: WALL_L, wallR: WALL_R, floorY: FLOOR_Y, getFloorY, platforms: PLATFORMS };
   }
 
   const victoryOverlay = document.getElementById('victoryOverlay');
@@ -1997,6 +2160,11 @@
   const arena = window.FeiyueCombatArena ? new window.FeiyueCombatArena({
     FLOOR_Y, WALL_L, hero, rig, projectiles, particles, shockwaves, slashLines, SFX,
     getWorldState, setStageById,
+    onZoneChange: (z) => {
+      activeZoneBanner = { title: '第一图 · ' + z.name, sub: z.sub, col: z.col };
+      state.stageBannerT = 2.4;
+      syncStageUi(z.id);
+    },
     spawnBurst, spawnPopup, spawnSlashScar, triggerShake, triggerZoomPunch, triggerImpactFrame, addAfterimage,
     flash: (col, a) => { state.flashCol = col; state.flashAlpha = Math.max(state.flashAlpha, a); },
     setHitstop: (t) => { state.hitstop = Math.max(state.hitstop, t); },
@@ -2005,19 +2173,21 @@
     onMetaChange: () => { if (typeof syncAltarUi === 'function') syncAltarUi(); syncStageUi(); },
   }) : null;
 
-  // ---------------- Biome Stage Selector & Boss Stem Cell (0BC-3BC) Bar ----------------
+  // ---------------- 5-Zone Quick-Jump Bar & Boss Stem Cell (0BC-3BC) Bar ----------------
   const stageBarEl = document.getElementById('stageBar');
   const bcBarEl = document.getElementById('bcBar');
   const stageDescEl = document.getElementById('stageFeatureDesc');
 
-  function syncStageUi() {
+  function syncStageUi(activeZoneId) {
+    const zId = activeZoneId || (arena && arena.currentZoneId) || 'gate';
+    const curZ = (currentStage.zones || []).find((z) => z.id === zId) || (currentStage.zones && currentStage.zones[0]);
     if (stageBarEl) {
-      stageBarEl.querySelectorAll('[data-stage]').forEach((b) => {
-        b.classList.toggle('active', b.dataset.stage === currentStage.id);
+      stageBarEl.querySelectorAll('[data-zone]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.zone === zId);
       });
     }
-    if (stageDescEl) {
-      stageDescEl.textContent = currentStage.title + ' · ' + (currentStage.featureTag || currentStage.subtitle);
+    if (stageDescEl && curZ) {
+      stageDescEl.textContent = '第一关 · 朱汐宫全境（5200px）· 当前区域：' + curZ.name + ' — ' + curZ.sub;
     }
     if (bcBarEl && arena && arena.getMetaSnapshot) {
       const snap = arena.getMetaSnapshot();
@@ -2026,22 +2196,26 @@
         const unlocked = bc <= (snap.maxBc || 0);
         b.classList.toggle('active', bc === (snap.activeBc || 0));
         b.classList.toggle('locked', !unlocked);
-        b.title = unlocked ? '点击切换红月细胞难度' : '通关上一难度血月天守阁后解锁';
+        b.title = unlocked ? '点击切换红月细胞难度' : '通关上一难度鬼门大殿后解锁';
       });
     }
   }
 
   if (stageBarEl) {
-    stageBarEl.querySelectorAll('[data-stage]').forEach((b) => {
+    stageBarEl.querySelectorAll('[data-zone]').forEach((b) => {
       b.addEventListener('click', () => {
-        const stId = b.dataset.stage;
-        const stIdx = STAGES.findIndex((s) => s.id === stId);
-        if (arena && arena.active) {
-          arena.jumpToStage(stIdx >= 0 ? stIdx : 0);
-        } else {
-          setStageById(stId);
-          SFX.portal();
+        const zId = b.dataset.zone;
+        enterPlayMode();
+        state.targetZoom = 1;
+        document.querySelectorAll('[data-zoom]').forEach((x) => x.classList.toggle('active', x.dataset.zoom === '1'));
+        if (arena && !arena.active) {
+          arena.startArena(zId);
+          if (btnArena) { btnArena.classList.add('on'); btnArena.textContent = '⚔ 退出闯关'; }
+          if (btnArenaPanel) { btnArenaPanel.classList.add('on'); btnArenaPanel.textContent = '⚔ 退出闯关'; }
+        } else if (arena && arena.teleportToZone) {
+          arena.teleportToZone(zId);
         }
+        syncUi();
       });
     });
   }
@@ -2121,15 +2295,15 @@
     if (!arena) return;
     if (arena.active) {
       arena.stopArena();
-      if (btnArena) { btnArena.classList.remove('on'); btnArena.textContent = '⚔ 红月演武'; }
-      if (btnArenaPanel) { btnArenaPanel.classList.remove('on'); btnArenaPanel.textContent = '⚔ 红月演武'; }
+      if (btnArena) { btnArena.classList.remove('on'); btnArena.textContent = '⚔ 闯关：朱汐宫全境'; }
+      if (btnArenaPanel) { btnArenaPanel.classList.remove('on'); btnArenaPanel.textContent = '⚔ 闯关：朱汐宫'; }
     } else {
       enterPlayMode();
       state.targetZoom = 1;
       document.querySelectorAll('[data-zoom]').forEach((x) => x.classList.toggle('active', x.dataset.zoom === '1'));
-      arena.startArena(currentStage.index || 0);
-      if (btnArena) { btnArena.classList.add('on'); btnArena.textContent = '⚔ 退出演武'; }
-      if (btnArenaPanel) { btnArenaPanel.classList.add('on'); btnArenaPanel.textContent = '⚔ 退出演武'; }
+      arena.startArena('gate');
+      if (btnArena) { btnArena.classList.add('on'); btnArena.textContent = '⚔ 退出闯关'; }
+      if (btnArenaPanel) { btnArenaPanel.classList.add('on'); btnArenaPanel.textContent = '⚔ 退出闯关'; }
     }
     syncUi();
   }

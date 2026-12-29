@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<meta name="cells-build" content="crimson-cells-2d-r7b">
-<title>绯月细胞 · 四大朱汐关卡战役与 2D 精绘动作试炼</title>
-<link rel="stylesheet" href="./style.css?v=2d7">
+<meta name="cells-build" content="crimson-cells-2d-r8">
+<title>绯月细胞 · 第一关朱汐宫全境（5200px立体探索大地图）</title>
+<link rel="stylesheet" href="./style.css?v=2d8">
 </head>
 <body>
 <div class="app">
@@ -33,7 +33,7 @@
         <button type="button" data-speed="0.5">0.5×</button>
         <button type="button" data-speed="0.25">0.25× 慢放</button>
       </div>
-      <button type="button" id="btnArena" class="chip arena-chip">⚔ 红月演武</button>
+      <button type="button" id="btnArena" class="chip arena-chip">⚔ 闯关：朱汐宫全境</button>
       <button type="button" id="btnBackdrop" class="chip">🌙 朱汐宫夜月</button>
       <button type="button" id="btnRim" class="chip on">✨ 红月边缘光</button>
       <button type="button" id="btnHitbox" class="chip">📐 判定框</button>
@@ -57,11 +57,12 @@
       </div>
 
       <div class="biome-bar">
-        <div class="biome-stages" id="stageBar" role="group" aria-label="四大关卡选择">
-          <button type="button" data-stage="palace" class="active">① 朱汐宫回廊</button>
-          <button type="button" data-stage="bamboo">② 血竹荒林</button>
-          <button type="button" data-stage="clocktower">③ 沉月钟楼</button>
-          <button type="button" data-stage="tenshu">④ 血月天守阁</button>
+        <div class="biome-stages" id="stageBar" role="group" aria-label="第一图五大探索区域直达">
+          <button type="button" data-zone="gate" class="active">① 正门庭院</button>
+          <button type="button" data-zone="attic">② 双层阁楼</button>
+          <button type="button" data-zone="cellar">③ 血池地窖</button>
+          <button type="button" data-zone="elite">④ 精英结界</button>
+          <button type="button" data-zone="boss">⑤ 鬼门大殿</button>
         </div>
         <div class="bc-seg" id="bcBar" role="group" aria-label="红月细胞难度">
           <button type="button" data-bc="0" class="active">0BC</button>
@@ -70,7 +71,7 @@
           <button type="button" data-bc="3">3BC</button>
         </div>
       </div>
-      <div class="biome-feature-strip" id="stageFeatureDesc">第一关 · 朱汐宫回廊 · 🔥 火油宫灯连锁爆燃</div>
+      <div class="biome-feature-strip" id="stageFeatureDesc">第一关 · 朱汐宫全境（5200px 五区立体大地图）· 实景巡逻小怪 / 精英结界 / 关底 Boss《绯铠鬼门将》</div>
 
       <div class="canvas-shell" id="canvasShell">
         <canvas id="stage" width="960" height="540" aria-label="绯月纯 2D 精绘动作试炼画布"></canvas>
@@ -152,7 +153,7 @@
           <span class="mini-note">实测手感与弹反</span>
         </div>
         <div class="tool-row">
-          <button type="button" id="btnArenaPanel" class="tool-btn import-btn">⚔ 红月演武</button>
+          <button type="button" id="btnArenaPanel" class="tool-btn import-btn">⚔ 闯关：朱汐宫</button>
           <button type="button" id="btnTurret" class="tool-btn on">🔥 弹反炮台：开</button>
           <button type="button" id="btnDummy" class="tool-btn">🎯 重置木桩</button>
           <button type="button" id="btnHurtTest" class="tool-btn">🩸 试看受击</button>
@@ -190,9 +191,9 @@
   </main>
 </div>
 
-<script src="./stages-data.js?v=2d7"></script>
-<script src="./feiyue-2d-rig.js?v=2d7"></script>
-<script src="./combat-arena.js?v=2d7b"></script>
-<script src="./stage.js?v=2d7"></script>
+<script src="./stages-data.js?v=2d8"></script>
+<script src="./feiyue-2d-rig.js?v=2d8"></script>
+<script src="./combat-arena.js?v=2d8"></script>
+<script src="./stage.js?v=2d8"></script>
 </body>
 </html>

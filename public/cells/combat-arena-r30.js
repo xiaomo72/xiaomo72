@@ -211,6 +211,10 @@
       };
       this.bossAtlas.src = './assets/stage1-boss-atlas.png?v=2d10';
 
+      this.heroPortrait = new Image();
+      this.heroPortrait.decoding = 'async';
+      this.heroPortrait.src = '/feiyue/media/portrait-hero.webp';
+
       this.meta = this._loadMeta();
       this._applyVfxTheme();
       this.stats = this._freshStats();
@@ -3813,110 +3817,233 @@
       ctx.restore();
     }
 
-    // ==================== Dead Cells HUD + True 2D Grid Metroidvania Mini-Map & Full Map (M) ====================
+    // ==================== Commercial Dark-Edo Action HUD (Hades × Dead Cells × Sekiro) ====================
     drawOverlayHud(ctx, W, H) {
       if (!this.active) return;
       const room = this.currentRoom();
       const bc = this._curBcTier();
+      const t = performance.now() * 0.001;
+      const hpFrac = clamp(this.stats.hp / Math.max(1, this.stats.maxHp), 0, 1);
+      const rallyFrac = clamp(this.stats.rallyHp / Math.max(1, this.stats.maxHp), 0, 1);
+      const isLowHp = hpFrac <= 0.30;
+      const isUnmatched = this.rankScore >= 175;
 
+      // ---- 1) TOP-LEFT: Ornate Circular Feiyue Medallion + Slanted Katana-Blade HP Bar & Jade/Ruby Resources ----
       ctx.save();
-      const x = 16, y = 14;
-      ctx.fillStyle = 'rgba(12, 6, 18, 0.86)';
-      ctx.strokeStyle = this.curseKillsLeft > 0 ? '#d46bff' : (this.shieldT > 0 ? '#4ee69a' : (this.parryRiposteT > 0 ? '#ffe38a' : 'rgba(255, 214, 134, 0.38)'));
-      ctx.lineWidth = (this.curseKillsLeft > 0 || this.shieldT > 0 || this.parryRiposteT > 0) ? 2.0 : 1.2;
-      ctx.beginPath(); ctx.roundRect(x, y, 344, 132, 12); ctx.fill(); ctx.stroke();
+      const cx = 42, cy = 42, r = 24;
+      // Soft dark atmospheric backing behind top-left HUD (NO clunky box rectangle!)
+      const bgFade = ctx.createLinearGradient(12, 16, 336, 16);
+      bgFade.addColorStop(0, 'rgba(8, 3, 12, 0.72)');
+      bgFade.addColorStop(0.75, 'rgba(8, 3, 12, 0.42)');
+      bgFade.addColorStop(1, 'rgba(8, 3, 12, 0)');
+      ctx.fillStyle = bgFade;
+      ctx.beginPath(); ctx.roundRect(14, 16, 322, 54, 27); ctx.fill();
 
-      const bx = x + 12, by = y + 11, bw = 320, bh = 14;
-      ctx.fillStyle = '#220b16'; ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 5); ctx.fill();
-      const rallyW = bw * clamp(this.stats.rallyHp / this.stats.maxHp, 0, 1);
-      if (rallyW > 0) { ctx.fillStyle = '#ff9c38'; ctx.beginPath(); ctx.roundRect(bx, by, rallyW, bh, 5); ctx.fill(); }
-      const hpW = bw * clamp(this.stats.hp / this.stats.maxHp, 0, 1);
-      if (hpW > 0) {
-        const hg = ctx.createLinearGradient(bx, by, bx + hpW, by);
-        hg.addColorStop(0, '#c81434'); hg.addColorStop(1, '#ff4d6d');
-        ctx.fillStyle = hg; ctx.beginPath(); ctx.roundRect(bx, by, hpW, bh, 5); ctx.fill();
+      // Slanted Katana-Edge HP Bar extending right from the Portrait Medallion
+      const bx = 66, by = 24, bw = 236, bh = 15, slant = 9;
+      const traceBladeBar = (x0, y0, w0, h0) => {
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x0 + w0, y0);
+        ctx.lineTo(x0 + w0 - slant, y0 + h0);
+        ctx.lineTo(x0, y0 + h0);
+        ctx.closePath();
+      };
+      // Bar dark trough
+      traceBladeBar(bx, by, bw, bh);
+      ctx.fillStyle = 'rgba(20, 7, 15, 0.92)';
+      ctx.fill();
+      // Clip rally & current HP cleanly inside slanted blade contour
+      ctx.save();
+      traceBladeBar(bx, by, bw, bh);
+      ctx.clip();
+      if (rallyFrac > 0) {
+        ctx.fillStyle = '#ff9c38';
+        ctx.fillRect(bx, by, bw * rallyFrac, bh);
       }
-      ctx.fillStyle = '#fff5ea'; ctx.font = '800 10.5px system-ui, sans-serif'; ctx.textAlign = 'center';
-      const statusTag = this.curseKillsLeft > 0
-        ? (' · ☠诅咒(' + this.curseKillsLeft + '杀解)')
-        : (this.parryRiposteT > 0 ? ' · ⚡见切就绪!' : (this.shieldT > 0 ? ' · 🛡霸体' : ''));
-      ctx.fillText('HP ' + Math.ceil(this.stats.hp) + ' / ' + this.stats.maxHp + statusTag, bx + bw * 0.5, by + 10.8);
+      if (hpFrac > 0) {
+        const hg = ctx.createLinearGradient(bx, by, bx + bw * hpFrac, by);
+        hg.addColorStop(0, '#9c0d28');
+        hg.addColorStop(0.6, '#e62448');
+        hg.addColorStop(1, '#ff6884');
+        ctx.fillStyle = hg;
+        ctx.fillRect(bx, by, bw * hpFrac, bh);
+        // Subtle glossy upper katana bevel gleam
+        ctx.fillStyle = 'rgba(255, 240, 232, 0.24)';
+        ctx.fillRect(bx, by, bw * hpFrac, 4);
+      }
+      ctx.restore();
+      // Ornate gold outer edge of slanted HP bar
+      traceBladeBar(bx, by, bw, bh);
+      ctx.strokeStyle = this.curseKillsLeft > 0 ? '#d46bff' : (this.parryRiposteT > 0 ? '#ffe38a' : 'rgba(236, 192, 108, 0.68)');
+      ctx.lineWidth = (this.curseKillsLeft > 0 || this.parryRiposteT > 0) ? 1.8 : 1.25;
+      ctx.stroke();
 
-      ctx.textAlign = 'left'; ctx.font = '750 11px system-ui, sans-serif';
-      ctx.fillStyle = '#ff8da2'; ctx.fillText('🧪 ' + this.stats.flasks + '/' + this.stats.maxFlasks, bx, y + 44);
-      ctx.fillStyle = '#63f5ff'; ctx.fillText('💠 ' + this.cells, bx + 48, y + 44);
-      ctx.fillStyle = '#ff728a'; ctx.fillText('🔥 印' + this.sealsBroken + '/2', bx + 94, y + 44);
+      // HP Value + Status Tag right on the bar
+      ctx.font = '850 10.5px system-ui, sans-serif';
+      ctx.fillStyle = '#fff8f2'; ctx.textAlign = 'left';
+      const stTag = this.curseKillsLeft > 0
+        ? ('  ☠诅咒(' + this.curseKillsLeft + '杀)')
+        : (this.parryRiposteT > 0 ? '  ⚡见切!' : (this.shieldT > 0 ? '  🛡霸体' : ''));
+      ctx.fillText(Math.ceil(this.stats.hp) + ' / ' + this.stats.maxHp + stTag, bx + 10, by + 11.2);
+      ctx.textAlign = 'right'; ctx.fillStyle = '#f2d6a0'; ctx.font = '800 9.5px system-ui, sans-serif';
+      ctx.fillText(bc.bc + 'BC · ' + (room ? room.code : ''), bx + bw - 12, by + 11);
+
+      // Resource Row beneath HP Bar: Ruby Flask Orbs + Cells + Seals + No-Hit Streak
+      const ry = 54;
+      for (let i = 0; i < this.stats.maxFlasks; i++) {
+        const fx = bx + 11 + i * 16;
+        const filled = i < this.stats.flasks;
+        ctx.beginPath(); ctx.arc(fx, ry - 3, 5.2, 0, Math.PI * 2);
+        if (filled) {
+          const fg = ctx.createRadialGradient(fx - 1.5, ry - 4.5, 1, fx, ry - 3, 5.5);
+          fg.addColorStop(0, '#ffd4de'); fg.addColorStop(0.5, '#ff345c'); fg.addColorStop(1, '#8c0c24');
+          ctx.fillStyle = fg; ctx.fill();
+          ctx.strokeStyle = '#ffe29c'; ctx.lineWidth = 1.1; ctx.stroke();
+        } else {
+          ctx.fillStyle = 'rgba(24, 12, 22, 0.75)'; ctx.fill();
+          ctx.strokeStyle = 'rgba(236, 192, 108, 0.30)'; ctx.lineWidth = 1.0; ctx.stroke();
+        }
+      }
+      const resX = bx + 18 + this.stats.maxFlasks * 16;
+      ctx.textAlign = 'left'; ctx.font = '800 11px system-ui, sans-serif';
+      ctx.fillStyle = '#63f5ff'; ctx.fillText('💠 ' + this.cells, resX, ry);
+      ctx.fillStyle = '#ff728a'; ctx.fillText('🔥 印' + this.sealsBroken + '/2', resX + 54, ry);
       ctx.fillStyle = this.noHitStreak >= 5 ? '#ffe38a' : '#d8c2ce';
-      ctx.fillText('⚡无伤×' + this.noHitStreak, bx + 148, y + 44);
-      ctx.fillStyle = room ? room.col : '#ffe38a'; ctx.textAlign = 'right';
-      ctx.fillText(bc.bc + 'BC · ' + (room ? room.code : ''), bx + bw, y + 44);
+      ctx.fillText('⚡×' + this.noHitStreak, resX + 112, ry);
 
-      const hasTal = this.delayedFx.some((f) => f.kind === 'heroTalisman');
-      const skills = [
-        { k: 'C 钩锁', ready: this.grappleCD <= 0, sub: this.grappleCD <= 0 ? (this.lockTarget ? '锁定' : '就绪') : this.grappleCD.toFixed(1) + 's', col: '#ffe38a' },
-        { k: 'U 苦无', ready: this.kunaiCharges > 0, sub: this.kunaiCharges + '/' + this.kunaiMax, col: '#ff8da4' },
-        { k: 'I 爆符', ready: hasTal || this.talismanCD <= 0, sub: hasTal ? '引爆!' : (this.talismanCD <= 0 ? '就绪' : this.talismanCD.toFixed(1) + 's'), col: hasTal ? '#ff385c' : '#d482ff' },
-        { k: 'Q 居合', ready: this.iaiCD <= 0, sub: this.iaiCD <= 0 ? '就绪' : this.iaiCD.toFixed(1) + 's', col: '#63f5ff' },
-      ];
-      const sw = 75, gap = 6;
-      skills.forEach((sk, idx) => {
-        const sx = bx + idx * (sw + gap), sy = y + 54;
-        ctx.fillStyle = sk.ready ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.35)';
-        ctx.strokeStyle = sk.ready ? sk.col : 'rgba(255, 255, 255, 0.14)';
-        ctx.lineWidth = 1.0;
-        ctx.beginPath(); ctx.roundRect(sx, sy, sw, 22, 5); ctx.fill(); ctx.stroke();
-        ctx.textAlign = 'left'; ctx.font = '800 9.5px system-ui, sans-serif';
-        ctx.fillStyle = sk.ready ? sk.col : '#7c6e78';
-        ctx.fillText(sk.k, sx + 5, sy + 14.5);
-        ctx.textAlign = 'right'; ctx.font = '700 9.5px system-ui, sans-serif';
-        ctx.fillStyle = sk.ready ? '#fff5ea' : '#7c6e78';
-        ctx.fillText(sk.sub, sx + sw - 5, sy + 14.5);
-      });
+      // Circular Feiyue Portrait Medallion (drawn LAST on top so it cleanly overlaps bar start!)
+      ctx.save();
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fillStyle = '#18091a'; ctx.fill();
+      if (this.heroPortrait && this.heroPortrait.complete && this.heroPortrait.naturalWidth > 0) {
+        ctx.save();
+        ctx.beginPath(); ctx.arc(cx, cy, r - 1.5, 0, Math.PI * 2); ctx.clip();
+        const iw = this.heroPortrait.naturalWidth, ih = this.heroPortrait.naturalHeight;
+        const side = Math.min(iw, ih) * 0.72;
+        ctx.drawImage(this.heroPortrait, (iw - side) * 0.5, ih * 0.04, side, side, cx - r, cy - r, r * 2, r * 2);
+        ctx.restore();
+      }
+      // Double Edo Gold-Crimson Ring (pulses crimson on low HP, glows gold on S/SS Unmatched Rank!)
+      const ringCol = isLowHp ? ('rgba(255, 42, 78, ' + (0.65 + 0.35 * Math.sin(t * 10)) + ')') : (isUnmatched ? '#ffe38a' : '#e6b85e');
+      ctx.strokeStyle = '#14050c'; ctx.lineWidth = 4.2;
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = ringCol; ctx.lineWidth = 2.0;
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255, 245, 224, 0.45)'; ctx.lineWidth = 0.8;
+      ctx.beginPath(); ctx.arc(cx, cy, r - 3.5, -Math.PI * 0.8, Math.PI * 0.2); ctx.stroke();
+      ctx.restore();
+      ctx.restore();
 
-      // Row 4: 4 Real-Time Switchable Primary Weapons (1 太刀 / 2 双刃 / 3 血镰 / 4 雷枪)!
+      // ---- 2) BOTTOM-LEFT: Dead Cells Signature Dual-Tier Weapon & Skill Action Bar ----
+      ctx.save();
+      const baseX = 16;
       const wState = this.hooks.getWeaponState ? this.hooks.getWeaponState() : null;
+      const kanjiMap = { katana: '刀', dual: '刃', scythe: '镰', spear: '枪' };
+
+      // Tier A (Bottom): 4 Primary Weapon Slots (1 太刀 / 2 双刃 / 3 血镰 / 4 雷枪)
+      const slotW = 58, slotH = 42, slotGap = 6;
+      const wY = H - 54;
       if (wState && wState.list) {
         wState.list.forEach((wp, idx) => {
           const isAct = wState.current && wState.current.id === wp.id;
-          const wx = bx + idx * 81, wy = y + 83;
-          ctx.fillStyle = isAct ? 'rgba(255, 255, 255, 0.14)' : 'rgba(0, 0, 0, 0.34)';
-          ctx.strokeStyle = isAct ? wp.col : 'rgba(255, 255, 255, 0.16)';
-          ctx.lineWidth = isAct ? 1.5 : 0.9;
-          ctx.beginPath(); ctx.roundRect(wx, wy, 76, 21, 5); ctx.fill(); ctx.stroke();
-          ctx.textAlign = 'center'; ctx.font = (isAct ? '850' : '700') + ' 10px system-ui, sans-serif';
-          ctx.fillStyle = isAct ? wp.col : '#a08c98';
-          ctx.fillText(wp.key + ' ' + wp.short, wx + 38, wy + 14);
+          const sx = baseX + idx * (slotW + slotGap);
+          ctx.save();
+          // Chamfered corner dark lacquer card
+          ctx.beginPath();
+          ctx.moveTo(sx + 6, wY); ctx.lineTo(sx + slotW, wY);
+          ctx.lineTo(sx + slotW, wY + slotH - 6); ctx.lineTo(sx + slotW - 6, wY + slotH);
+          ctx.lineTo(sx, wY + slotH); ctx.lineTo(sx, wY + 6); ctx.closePath();
+          ctx.fillStyle = isAct ? 'rgba(32, 16, 36, 0.92)' : 'rgba(10, 5, 16, 0.72)';
+          ctx.fill();
+          if (isAct) {
+            ctx.shadowColor = wp.col; ctx.shadowBlur = 12;
+          }
+          ctx.strokeStyle = isAct ? wp.col : 'rgba(236, 192, 108, 0.24)';
+          ctx.lineWidth = isAct ? 1.8 : 1.0;
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+
+          // Keycap Badge top-left
+          ctx.fillStyle = isAct ? wp.col : 'rgba(236, 192, 108, 0.55)';
+          ctx.font = '900 9.5px ui-monospace, Consolas, monospace'; ctx.textAlign = 'left';
+          ctx.fillText(wp.key, sx + 5, wY + 11);
+
+          // Calligraphic Weapon Kanji Seal Center
+          ctx.textAlign = 'center';
+          ctx.font = '900 17px "Noto Serif SC", Georgia, serif';
+          ctx.fillStyle = isAct ? '#fff9ee' : '#8b7788';
+          ctx.fillText(kanjiMap[wp.id] || '刀', sx + slotW * 0.5 + 3, wY + 23);
+
+          // Weapon Short Name Bottom
+          ctx.font = (isAct ? '850' : '700') + ' 9.5px system-ui, sans-serif';
+          ctx.fillStyle = isAct ? wp.col : '#a4909e';
+          ctx.fillText(wp.short, sx + slotW * 0.5, wY + 37);
+          ctx.restore();
         });
       }
 
-      // Subtle Weapon Passive Hint Bar inside HUD!
+      // Tier B (Above Weapons): 4 Compact Ninja Skill Slots (C 钩锁 / U 苦无 / I 爆符 / Q 大招)
+      const hasTal = this.delayedFx.some((f) => f.kind === 'heroTalisman');
+      const skills = [
+        { key: 'C', name: '钩锁', ready: this.grappleCD <= 0, cdFrac: clamp(this.grappleCD / 1.55, 0, 1), sub: this.grappleCD <= 0 ? (this.lockTarget ? '锁定' : '就绪') : this.grappleCD.toFixed(1), col: '#ffe38a' },
+        { key: 'U', name: '苦无', ready: this.kunaiCharges > 0, cdFrac: this.kunaiCharges > 0 ? 0 : clamp(1 - this.kunaiRegenT / 2.2, 0, 1), sub: this.kunaiCharges + '/' + this.kunaiMax, col: '#ff8da4' },
+        { key: 'I', name: '爆符', ready: hasTal || this.talismanCD <= 0, cdFrac: hasTal ? 0 : clamp(this.talismanCD / 5.2, 0, 1), sub: hasTal ? '引爆!' : (this.talismanCD <= 0 ? '就绪' : this.talismanCD.toFixed(1)), col: hasTal ? '#ff385c' : '#d482ff' },
+        { key: 'Q', name: '大招', ready: this.iaiCD <= 0, cdFrac: clamp(this.iaiCD / (4.6 * this.stats.iaiCdMult), 0, 1), sub: this.iaiCD <= 0 ? '就绪' : this.iaiCD.toFixed(1), col: '#63f5ff' },
+      ];
+      const skY = wY - 30;
+      skills.forEach((sk, idx) => {
+        const sx = baseX + idx * (slotW + slotGap);
+        ctx.fillStyle = sk.ready ? 'rgba(18, 9, 26, 0.80)' : 'rgba(8, 4, 12, 0.72)';
+        ctx.beginPath(); ctx.roundRect(sx, skY, slotW, 24, 5); ctx.fill();
+        if (sk.cdFrac > 0.01) {
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.56)';
+          ctx.beginPath(); ctx.roundRect(sx, skY + 24 * (1 - sk.cdFrac), slotW, 24 * sk.cdFrac, 4); ctx.fill();
+        }
+        ctx.strokeStyle = sk.ready ? sk.col : 'rgba(255, 255, 255, 0.14)';
+        ctx.lineWidth = sk.ready ? 1.15 : 0.8;
+        ctx.beginPath(); ctx.roundRect(sx, skY, slotW, 24, 5); ctx.stroke();
+
+        ctx.textAlign = 'left'; ctx.font = '850 9px system-ui, sans-serif';
+        ctx.fillStyle = sk.ready ? sk.col : '#746674';
+        ctx.fillText(sk.key + ' ' + sk.name, sx + 5, skY + 11);
+        ctx.textAlign = 'right'; ctx.font = '750 8.5px ui-monospace, Consolas, monospace';
+        ctx.fillStyle = sk.ready ? '#fff5ea' : '#807080';
+        ctx.fillText(sk.sub, sx + slotW - 4, skY + 20);
+      });
+
+      // Subtle Current-Weapon Passive Line cleanly above the Action Bar
       if (wState && wState.current && wState.current.desc) {
-        ctx.textAlign = 'left'; ctx.font = '700 9.5px system-ui, sans-serif';
+        ctx.textAlign = 'left'; ctx.font = '750 10px system-ui, sans-serif';
+        ctx.shadowColor = 'rgba(0,0,0,0.95)'; ctx.shadowBlur = 4;
         ctx.fillStyle = wState.current.col;
-        ctx.fillText('◆ ' + wState.current.short + '：' + wState.current.desc, bx + 2, y + 125);
+        ctx.fillText('◆ ' + wState.current.name + ' · ' + wState.current.desc, baseX + 2, skY - 7);
+        ctx.shadowBlur = 0;
       }
       ctx.restore();
 
+      // ---- 3) TOP-RIGHT: Translucent Edo Gold-Corner 2D Mini-Map ----
       this._draw2DMiniMap(ctx, W, room);
 
+      // ---- 4) TOP-CENTER: Sekiro / Hades Grand Boss Vitality & Posture Bar (Zero Bottom Overlap!) ----
       if (this.bossRef && !this.bossRef.dead && this.bossRef.alerted) {
         const b = this.bossRef;
-        const bbw = Math.min(540, W - 80);
-        const bbx = (W - bbw) * 0.5, bby = H - 76;
+        const bbw = 380;
+        const bbx = (W - bbw) * 0.5, bby = 30;
         ctx.save();
-        ctx.fillStyle = 'rgba(12, 4, 14, 0.88)';
-        ctx.strokeStyle = b.phase === 2 ? '#ff385c' : 'rgba(255, 214, 128, 0.58)'; ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.roundRect(bbx - 10, bby - 22, bbw + 20, 50, 10); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = b.phase === 2 ? '#ff647e' : '#ffe38a'; ctx.font = '850 12px system-ui, sans-serif'; ctx.textAlign = 'left';
-        ctx.fillText('☠ ' + b.name + (b.phase === 2 ? ' · 【二阶段 业火狂化】' : ' · 【第一关 关底首领】'), bbx, bby - 6);
-        ctx.textAlign = 'right'; ctx.fillStyle = '#f0d8e0';
-        ctx.fillText(Math.max(0, Math.ceil(b.hp)) + ' / ' + b.maxHp, bbx + bbw, bby - 6);
-        ctx.fillStyle = '#240812'; ctx.beginPath(); ctx.roundRect(bbx, bby + 2, bbw, 11, 4); ctx.fill();
+        ctx.fillStyle = 'rgba(10, 3, 12, 0.78)';
+        ctx.beginPath(); ctx.roundRect(bbx - 14, bby - 20, bbw + 28, 46, 8); ctx.fill();
+        ctx.strokeStyle = b.phase === 2 ? '#ff385c' : 'rgba(236, 192, 108, 0.55)'; ctx.lineWidth = 1.3; ctx.stroke();
+        ctx.fillStyle = b.phase === 2 ? '#ff647e' : '#ffe38a'; ctx.font = '900 11.5px "Noto Serif SC", Georgia, serif'; ctx.textAlign = 'left';
+        ctx.fillText('☠ ' + b.name + (b.phase === 2 ? ' · 业火狂化' : ''), bbx, bby - 5);
+        ctx.textAlign = 'right'; ctx.fillStyle = '#f0d8e0'; ctx.font = '750 10.5px ui-monospace, Consolas, monospace';
+        ctx.fillText(Math.max(0, Math.ceil(b.hp)) + ' / ' + b.maxHp, bbx + bbw, bby - 5);
+        ctx.fillStyle = '#240812'; ctx.beginPath(); ctx.roundRect(bbx, bby + 2, bbw, 10, 3); ctx.fill();
         const bg = ctx.createLinearGradient(bbx, bby, bbx + bbw, bby);
         bg.addColorStop(0, '#9e0e2c'); bg.addColorStop(1, b.phase === 2 ? '#ff5436' : '#ff385c');
-        ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(bbx, bby + 2, bbw * clamp(b.hp / b.maxHp, 0, 1), 11, 4); ctx.fill();
-        ctx.fillStyle = '#241a0d'; ctx.fillRect(bbx, bby + 16, bbw, 4);
-        ctx.fillStyle = '#ffd966'; ctx.fillRect(bbx, bby + 16, bbw * clamp(1 - b.poise / b.poiseMax, 0, 1), 4);
+        ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(bbx, bby + 2, bbw * clamp(b.hp / b.maxHp, 0, 1), 10, 3); ctx.fill();
+        ctx.fillStyle = '#241a0d'; ctx.fillRect(bbx, bby + 15, bbw, 3.5);
+        ctx.fillStyle = '#ffd966'; ctx.fillRect(bbx, bby + 15, bbw * clamp(1 - b.poise / b.poiseMax, 0, 1), 3.5);
         ctx.restore();
       }
 
@@ -3979,9 +4106,19 @@
       const cellW = 36, cellH = 16, ox = mx + 12, oy = my + 12;
 
       ctx.save();
-      ctx.fillStyle = 'rgba(10, 5, 16, 0.88)';
-      ctx.strokeStyle = 'rgba(255, 214, 134, 0.40)'; ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.roundRect(mx, my, mw, mh, 10); ctx.fill(); ctx.stroke();
+      // Translucent Dark-Edo Scroll Backing + Ornate Golden Corner Brackets (NO heavy generic rectangle!)
+      ctx.fillStyle = 'rgba(9, 4, 15, 0.68)';
+      ctx.beginPath(); ctx.roundRect(mx, my, mw, mh, 6); ctx.fill();
+      ctx.strokeStyle = 'rgba(236, 192, 108, 0.18)'; ctx.lineWidth = 1.0; ctx.stroke();
+      // Ornate L-shaped Edo Gold Corner Brackets
+      ctx.strokeStyle = 'rgba(236, 192, 108, 0.78)'; ctx.lineWidth = 1.6;
+      const cL = 10;
+      ctx.beginPath();
+      ctx.moveTo(mx, my + cL); ctx.lineTo(mx, my); ctx.lineTo(mx + cL, my);
+      ctx.moveTo(mx + mw - cL, my); ctx.lineTo(mx + mw, my); ctx.lineTo(mx + mw, my + cL);
+      ctx.moveTo(mx, my + mh - cL); ctx.lineTo(mx, my + mh); ctx.lineTo(mx + cL, my + mh);
+      ctx.moveTo(mx + mw - cL, my + mh); ctx.lineTo(mx + mw, my + mh); ctx.lineTo(mx + mw, my + mh - cL);
+      ctx.stroke();
 
       ctx.strokeStyle = 'rgba(255, 214, 134, 0.36)'; ctx.lineWidth = 1.6;
       for (const [idA, idB] of w.edges) {

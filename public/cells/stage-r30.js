@@ -3249,11 +3249,11 @@
       ctx.globalAlpha = Math.max(0, Math.min(1, a));
       ctx.font = '750 11px system-ui, sans-serif';
       const tw = Math.max(210, ctx.measureText(label).width + 24);
-      ctx.fillStyle = 'rgba(12, 6, 18, 0.84)';
-      ctx.strokeStyle = 'rgba(255, 214, 134, 0.42)'; ctx.lineWidth = 1.1;
-      ctx.beginPath(); ctx.roundRect(16, 154, tw, 24, 8); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#ffe38a'; ctx.textAlign = 'left';
-      ctx.fillText(label, 27, 170);
+      ctx.fillStyle = 'rgba(10, 5, 16, 0.72)';
+      ctx.strokeStyle = 'rgba(236, 192, 108, 0.34)'; ctx.lineWidth = 1.0;
+      ctx.beginPath(); ctx.roundRect(18, 76, tw, 22, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f6dca6'; ctx.textAlign = 'left';
+      ctx.fillText(label, 28, 91);
       ctx.restore();
     }
 
@@ -3466,7 +3466,7 @@
   btnSound.addEventListener('click', () => {
     SFX.on = !SFX.on;
     BGM.setEnabled(SFX.on);
-    btnSound.textContent = SFX.on ? '🔊 声效' : '🔇 静音';
+    btnSound.textContent = SFX.on ? '🔊' : '🔇';
     btnSound.classList.toggle('on', SFX.on);
   });
 
@@ -3561,9 +3561,9 @@
       arena.toggleWorldMap(true);
       return;
     }
-    // Click Top-Left HUD 4-Weapon Strip (1 太刀 / 2 双刃 / 3 血镰 / 4 雷枪) to hot-swap weapon!
-    if (e.button === 0 && arena && arena.active && cx >= 26 && cx <= 348 && cy >= 94 && cy <= 122) {
-      const idx = Math.floor((cx - 28) / 81);
+    // Click Bottom-Left HUD 4-Weapon Action Slots (1 太刀 / 2 双刃 / 3 血镰 / 4 雷枪) to hot-swap weapon!
+    if (e.button === 0 && arena && arena.active && cx >= 16 && cx <= 268 && cy >= H - 56 && cy <= H - 10) {
+      const idx = Math.floor((cx - 16) / 64);
       if (WEAPON_ORDER[idx]) { switchWeapon(WEAPON_ORDER[idx]); return; }
     }
     if (e.button === 0) { keys.atkHeld = true; triggerAttack(); }
@@ -3808,6 +3808,7 @@
         } else if (arena && arena.teleportToZone) {
           arena.teleportToZone(zId);
         }
+        toggleDrawer(false);
         syncUi();
       });
     });
@@ -3911,7 +3912,7 @@
       state.targetZoom = 1;
       document.querySelectorAll('[data-zoom]').forEach((x) => x.classList.toggle('active', x.dataset.zoom === '1'));
       arena.startArena('gate');
-      if (btnArena) { btnArena.classList.add('on'); btnArena.textContent = '⚔ 重开朱汐宫'; }
+      if (btnArena) { btnArena.classList.add('on'); btnArena.textContent = '↺ 重开'; }
       if (btnArenaPanel) { btnArenaPanel.classList.add('on'); btnArenaPanel.textContent = '⚔ 退出闯关'; }
     }
     syncUi();
@@ -3922,7 +3923,7 @@
     if (!arena) return;
     if (arena.active) {
       arena.stopArena();
-      if (btnArena) { btnArena.classList.remove('on'); btnArena.textContent = '⚔ 闯关：朱汐宫'; }
+      if (btnArena) { btnArena.classList.remove('on'); btnArena.textContent = '⚔ 闯关'; }
       if (btnArenaPanel) { btnArenaPanel.classList.remove('on'); btnArenaPanel.textContent = '⚔ 进入朱汐宫'; }
       syncUi();
     } else {

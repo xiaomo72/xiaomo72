@@ -4,86 +4,64 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<meta name="cells-build" content="crimson-cells-2d-r29">
-<title>绯月细胞 · 朱汐宫11房立体大迷宫</title>
-<link rel="stylesheet" href="./style.css?v=2d29">
+<meta name="cells-build" content="crimson-cells-2d-r30">
+<title>绯月细胞 · 朱汐宫</title>
+<link rel="stylesheet" href="./style.css?v=2d30">
 </head>
 <body>
 <div class="app">
+  <!-- Minimalist Commercial Action-Game Top Header (46px Cinema Bar) -->
   <header class="topbar">
     <div class="brand">
-      <img class="brand-avatar" src="/feiyue/media/portrait-hero.webp" alt="绯月立绘">
-      <div>
-        <div class="brand-kicker">CRIMSON CELLS // 绯月细胞 · 第一图朱汐宫全境</div>
-        <h1>绯月 · 朱汐宫血月试炼</h1>
+      <div class="avatar-ring">
+        <img class="brand-avatar" src="/feiyue/media/portrait-hero.webp" alt="绯月">
+      </div>
+      <div class="brand-text">
+        <div class="brand-title-row">
+          <h1>绯月细胞</h1>
+          <span class="chapter-tag">第一章 · 朱汐宫</span>
+        </div>
+        <div class="brand-sub" id="stageFeatureDesc">朱汐宫立体大迷宫（11房·4层）· 当前：朱汐正门枢纽</div>
       </div>
     </div>
+
     <div class="top-controls">
-      <button type="button" id="btnArena" class="chip arena-chip on">⚔ 重开朱汐宫</button>
-      <div class="seg" role="group" aria-label="画风渲染">
-        <button type="button" data-style="hd2d" class="active">✨ 原画 HD-2D</button>
-        <button type="button" data-style="deadcells">🧱 像素化</button>
+      <div class="status-pills">
+        <span class="pill-metric" id="hudAction">待机呼吸</span>
+        <span class="pill-metric crimson" id="hudCombo">连击 0</span>
+        <span class="pill-metric muted" id="hudFps">60 FPS</span>
+        <span class="sr-only" id="hudMode">自由操控</span>
+        <span class="sr-only" id="hudFrame">帧进度 0%</span>
       </div>
-      <div class="seg" role="group" aria-label="镜头缩放">
-        <button type="button" data-zoom="1" class="active">1×</button>
-        <button type="button" data-zoom="1.5">1.5×</button>
-        <button type="button" data-zoom="2.1">2.1×</button>
-      </div>
-      <div class="seg" role="group" aria-label="播放倍速">
-        <button type="button" data-speed="1" class="active">1×</button>
-        <button type="button" data-speed="0.5">0.5×</button>
-        <button type="button" data-speed="0.25">0.25×</button>
-      </div>
-      <button type="button" id="btnSound" class="chip on">🔊 音效</button>
-      <button type="button" id="btnDrawer" class="chip drawer-chip">💠 细胞祭坛 & 工坊</button>
-      <a class="chip link" href="/hub/#games">‹ 游戏厅</a>
+      <div class="nav-divider"></div>
+      <button type="button" id="btnWorldMap" class="nav-btn gold" title="展开 2D 立体大地图 (M)">🗺 地图</button>
+      <button type="button" id="btnDrawer" class="nav-btn cyan" title="细胞祭坛、难度、传送与工坊">💠 祭坛 & 菜单</button>
+      <button type="button" id="btnSound" class="nav-btn on" title="切换音乐与音效">🔊</button>
+      <button type="button" id="btnArena" class="nav-btn on" title="重新开始朱汐宫闯关">↺ 重开</button>
+      <a class="nav-btn link" href="/hub/#games">‹ 游戏厅</a>
     </div>
   </header>
 
   <main class="workspace" id="workspace">
+    <!-- Cinema-Scale 16:9 Game Stage -->
     <section class="stage-wrap">
-      <div class="stage-meta-bar">
-        <div class="biome-stages" id="stageBar" role="group" aria-label="朱汐宫11房立体枢纽">
-          <button type="button" id="btnWorldMap" class="on">🗺 立体大地图(M)</button>
-          <button type="button" data-zone="r0_workshop">西翼工坊</button>
-          <button type="button" data-zone="r1_gate" class="active">正门枢纽</button>
-          <button type="button" data-zone="r2_tower">↑望月高塔</button>
-          <button type="button" data-zone="r3_canopy">云梢·印①</button>
-          <button type="button" data-zone="r5_cellar">↓沉月古窖</button>
-          <button type="button" data-zone="r6_vault">幽渊宝库</button>
-          <button type="button" data-zone="r7_abyss">血池·印②</button>
-          <button type="button" data-zone="r10_boss">血月天守</button>
-        </div>
-        <div class="meta-right">
-          <div class="bc-seg" id="bcBar" role="group" aria-label="红月细胞难度">
-            <button type="button" data-bc="0" class="active">0BC</button>
-            <button type="button" data-bc="1">1BC</button>
-            <button type="button" data-bc="2">2BC</button>
-            <button type="button" data-bc="3">3BC</button>
-          </div>
-          <span class="badge gold" id="hudAction">待机呼吸</span>
-          <span class="badge crimson" id="hudCombo">连击 0</span>
-          <span class="badge" id="hudFps">60 FPS</span>
-          <span class="sr-only" id="hudMode">自由操控</span>
-          <span class="sr-only" id="hudFrame">帧进度 0%</span>
-        </div>
-      </div>
-
       <div class="canvas-shell" id="canvasShell">
         <canvas id="stage" width="960" height="540" aria-label="绯月细胞第一关朱汐宫全境画布"></canvas>
 
+        <!-- Crimson Scroll 3-Choice Modal -->
         <div class="scroll-overlay" id="scrollOverlay">
           <div class="scroll-modal">
-            <div class="scroll-kicker">CRIMSON SCROLL // 死亡细胞三选一红月潜能</div>
-            <h3>选择一枚红月卷轴强化绯月</h3>
+            <div class="scroll-kicker">CRIMSON SCROLL // 红月潜能三选一</div>
+            <h3>择一枚红月秘卷强化绯月</h3>
             <div class="scroll-grid" id="scrollGrid"></div>
           </div>
         </div>
 
+        <!-- Stage Victory Summary Modal -->
         <div class="scroll-overlay" id="victoryOverlay">
           <div class="scroll-modal victory-modal">
             <div class="scroll-kicker">STAGE 1 CONQUERED // 朱汐宫全境肃清</div>
-            <h3>🏆 斩首鬼门将 · 第一关朱汐宫通关！</h3>
+            <h3>🏆 斩首鬼门将 · 第一关通关！</h3>
             <p class="victory-sub" id="victorySub">已征服 0BC · 绯铠鬼门将伏诛！</p>
             <div class="victory-stats" id="victoryStats"></div>
             <div class="victory-actions">
@@ -92,50 +70,59 @@
             </div>
           </div>
         </div>
-
-        <div class="hint-overlay" id="hintOverlay">
-          <span><kbd>M</kbd> <b>2D大地图</b></span>
-          <span><kbd>1</kbd>-<kbd>4</kbd>/<kbd>V</kbd> <b>切武器</b>(太刀·双刃·血镰·雷枪)</span>
-          <span><kbd>A</kbd><kbd>D</kbd> 疾跑 · <kbd>W</kbd>/<kbd>Space</kbd> 跳·蹬墙</span>
-          <span><kbd>J</kbd> 连斩 / <b>长按</b>武器奥义 / 空中<kbd>S</kbd>+<kbd>J</kbd>弹跳</span>
-          <span><kbd>C</kbd> 钩锁 · <kbd>U</kbd> 苦无 · <kbd>I</kbd> 爆符</span>
-          <span><kbd>E</kbd>/右键 弹反·见切 · <kbd>Shift</kbd> 闪避</span>
-          <span><kbd>S</kbd>+<kbd>Space</kbd> 下砸 · <kbd>Q</kbd> 武器大招 · <kbd>F</kbd> 互动/处决 · <kbd>R</kbd> 血瓶</span>
-        </div>
       </div>
 
-      <div class="bottom-strip">
-        <div class="biome-feature-strip" id="stageFeatureDesc">朱汐宫立体大迷宫（11房·4层·19.3k px）· 当前：朱汐正门枢纽 — 四向十字中庭</div>
-        <div class="touch-bar" aria-label="快捷操作按键">
-          <div class="touch-group">
-            <button type="button" data-hold="left">◀</button>
-            <button type="button" data-hold="down">▼</button>
-            <button type="button" data-hold="right">▶</button>
-          </div>
-          <div class="touch-group">
-            <button type="button" data-tap="jump" class="t-gold">跳</button>
-            <button type="button" data-tap="grapple" class="t-amber">钩锁</button>
-            <button type="button" data-tap="roll" class="t-cyan">闪避</button>
-            <button type="button" data-tap="attack" class="t-red">斩击</button>
-            <button type="button" data-tap="weapon" class="t-purple">切刃</button>
-            <button type="button" data-tap="kunai" class="t-crimson">苦无</button>
-            <button type="button" data-tap="talisman" class="t-purple">爆符</button>
-            <button type="button" data-tap="parry" class="t-amber">弹反</button>
-            <button type="button" data-tap="execute" class="t-exec">处决</button>
-            <button type="button" data-tap="iai" class="t-crimson">居合</button>
-            <button type="button" data-tap="slam" class="t-purple">下砸</button>
-          </div>
+      <!-- Ultra-Clean Single-Row Controls Footer (Never Obstructs Game Canvas!) -->
+      <footer class="key-footer" id="hintOverlay">
+        <span><kbd>A</kbd><kbd>D</kbd> 疾跑</span>
+        <span><kbd>W</kbd>/<kbd>Space</kbd> 跳·蹬墙</span>
+        <span><kbd>J</kbd> 连斩 · <b>长按</b>奥义 · 空中<kbd>S</kbd>+<kbd>J</kbd>弹跳</span>
+        <span><kbd>1</kbd>-<kbd>4</kbd>/<kbd>V</kbd> 切武器</span>
+        <span><kbd>Shift</kbd> 闪避</span>
+        <span><kbd>E</kbd>/右键 弹反</span>
+        <span><kbd>C</kbd> 钩锁</span>
+        <span><kbd>U</kbd> 苦无</span>
+        <span><kbd>I</kbd> 爆符</span>
+        <span><kbd>Q</kbd> 大招</span>
+        <span><kbd>F</kbd> 互动/处决</span>
+        <span><kbd>R</kbd> 血瓶</span>
+        <span><kbd>M</kbd> 大地图</span>
+      </footer>
+
+      <!-- Touch Controls (Auto-shown ONLY on touch/small screens to keep Desktop ultra-clean!) -->
+      <div class="touch-bar" aria-label="移动端快捷按键">
+        <div class="touch-group">
+          <button type="button" data-hold="left">◀</button>
+          <button type="button" data-hold="down">▼</button>
+          <button type="button" data-hold="right">▶</button>
+        </div>
+        <div class="touch-group">
+          <button type="button" data-tap="jump" class="t-gold">跳</button>
+          <button type="button" data-tap="grapple" class="t-amber">钩锁</button>
+          <button type="button" data-tap="roll" class="t-cyan">闪避</button>
+          <button type="button" data-tap="attack" class="t-red">斩击</button>
+          <button type="button" data-tap="weapon" class="t-purple">切刃</button>
+          <button type="button" data-tap="kunai" class="t-crimson">苦无</button>
+          <button type="button" data-tap="talisman" class="t-purple">爆符</button>
+          <button type="button" data-tap="parry" class="t-amber">弹反</button>
+          <button type="button" data-tap="execute" class="t-exec">处决</button>
+          <button type="button" data-tap="iai" class="t-crimson">大招</button>
+          <button type="button" data-tap="slam" class="t-purple">下砸</button>
         </div>
       </div>
     </section>
 
-    <!-- Collapsible Side Drawer: Cell Altar + Action Showcase + Debug Tools (hidden by default for clean cinema play!) -->
+    <!-- Elegant Floating Glassmorphic Side Drawer: Cell Altar + Difficulty + Fast Travel + Studio -->
     <aside class="studio-panel" id="studioDrawer">
       <div class="panel-head">
-        <h2>💠 细胞祭坛 & 动作工坊</h2>
-        <button type="button" id="btnDrawerClose" class="mode-pill">收起 ×</button>
+        <div>
+          <div class="panel-kicker">SANCTUARY & MENU</div>
+          <h2>💠 细胞祭坛 & 试炼菜单</h2>
+        </div>
+        <button type="button" id="btnDrawerClose" class="mode-pill">关闭 ×</button>
       </div>
 
+      <!-- 1. Cell Permanent Upgrades -->
       <div class="panel-section first">
         <div class="section-row">
           <h3>💠 细胞祭坛 · 永久养成</h3>
@@ -149,10 +136,73 @@
         <div class="altar-list" id="altarList"></div>
       </div>
 
+      <!-- 2. Boss Stem Cell Difficulty & Fast-Travel Rooms -->
       <div class="panel-section">
         <div class="section-row">
-          <h3>动作鉴赏台 · 24 帧手绘序列</h3>
-          <button type="button" id="btnPlayMode" class="mode-pill">切回自由操控</button>
+          <h3>🔥 红月细胞难度 (0BC ~ 3BC)</h3>
+          <span class="mini-note">通关解锁更高阶</span>
+        </div>
+        <div class="bc-seg full" id="bcBar" role="group" aria-label="红月细胞难度">
+          <button type="button" data-bc="0" class="active">0BC</button>
+          <button type="button" data-bc="1">1BC</button>
+          <button type="button" data-bc="2">2BC</button>
+          <button type="button" data-bc="3">3BC</button>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div class="section-row">
+          <h3>🗺 朱汐宫快捷传送</h3>
+          <span class="mini-note">11房4层立体世界</span>
+        </div>
+        <div class="biome-stages drawer-grid" id="stageBar" role="group" aria-label="朱汐宫区域传送">
+          <button type="button" data-zone="r0_workshop">西翼工坊</button>
+          <button type="button" data-zone="r1_gate" class="active">正门枢纽</button>
+          <button type="button" data-zone="r2_tower">↑望月高塔</button>
+          <button type="button" data-zone="r3_canopy">云梢·印①</button>
+          <button type="button" data-zone="r5_cellar">↓沉月古窖</button>
+          <button type="button" data-zone="r6_vault">幽渊宝库</button>
+          <button type="button" data-zone="r7_abyss">血池·印②</button>
+          <button type="button" data-zone="r10_boss">血月天守</button>
+        </div>
+      </div>
+
+      <!-- 3. Display & Visual Preferences (neatly tucked inside menu!) -->
+      <div class="panel-section">
+        <div class="section-row">
+          <h3>🎨 画面与演武设置</h3>
+          <span class="mini-note">实时生效</span>
+        </div>
+        <div class="setting-row">
+          <span>画风渲染</span>
+          <div class="seg" role="group" aria-label="画风渲染">
+            <button type="button" data-style="hd2d" class="active">原画 HD-2D</button>
+            <button type="button" data-style="deadcells">像素化</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <span>镜头缩放</span>
+          <div class="seg" role="group" aria-label="镜头缩放">
+            <button type="button" data-zoom="1" class="active">1×</button>
+            <button type="button" data-zoom="1.5">1.5×</button>
+            <button type="button" data-zoom="2.1">2.1×</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <span>演武倍速</span>
+          <div class="seg" role="group" aria-label="播放倍速">
+            <button type="button" data-speed="1" class="active">1×</button>
+            <button type="button" data-speed="0.5">0.5×</button>
+            <button type="button" data-speed="0.25">0.25×</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Action Showcase & Sandbox Tools -->
+      <div class="panel-section">
+        <div class="section-row">
+          <h3>⚔ 动作鉴赏台</h3>
+          <button type="button" id="btnPlayMode" class="mode-pill">切回实战</button>
         </div>
         <div class="action-grid" id="actionGrid">
           <button type="button" data-act="idle"><b>待机呼吸</b><small>扶刀待阵</small></button>
@@ -172,8 +222,8 @@
 
       <div class="panel-section">
         <div class="section-row">
-          <h3>试炼工具</h3>
-          <span class="mini-note">训练与调试</span>
+          <h3>🛠 试炼与调试</h3>
+          <span class="mini-note">训练木桩模式</span>
         </div>
         <div class="tool-row">
           <button type="button" id="btnArenaPanel" class="tool-btn import-btn on">⚔ 退出闯关</button>
@@ -189,9 +239,9 @@
   </main>
 </div>
 
-<script src="./stages-data-r29.js"></script>
-<script src="./feiyue-2d-rig-r29.js"></script>
-<script src="./combat-arena-r29.js"></script>
-<script src="./stage-r29.js"></script>
+<script src="./stages-data-r30.js"></script>
+<script src="./feiyue-2d-rig-r30.js"></script>
+<script src="./combat-arena-r30.js"></script>
+<script src="./stage-r30.js"></script>
 </body>
 </html>

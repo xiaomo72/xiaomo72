@@ -135,6 +135,9 @@
       this.renderStyle = 'hd2d';
       this.vfxTheme = 'crimson';
       this.weaponStyle = 'katana';
+      // 60FPS Real Verlet-Chain Dual Silk Obi Ribbons (world-space trailing physics!)
+      this.ribbonMain = Array.from({ length: 7 }, () => ({ x: 0, y: 0, init: false }));
+      this.ribbonSub  = Array.from({ length: 5 }, () => ({ x: 0, y: 0, init: false }));
       this.atlas = new Image();
       this.atlas.decoding = 'async';
       this.ready = false;
@@ -167,7 +170,7 @@
     }
 
     setWeaponStyle(id) {
-      this.weaponStyle = (id === 'dual' || id === 'scythe') ? id : 'katana';
+      this.weaponStyle = (id === 'dual' || id === 'scythe' || id === 'spear') ? id : 'katana';
     }
 
     _getWeaponPalette() {
@@ -187,6 +190,15 @@
           glow: '#c23eff', glowHot: '#ff3470', wisp: '#e096ff', wispHot: '#ffaac8',
           hamon: 'rgba(218, 114, 255, 0.58)', hamonHot: 'rgba(255, 92, 146, 0.92)',
           afterimage: '#9c24d8', slashCol: '#cf52ff', slashAccent: '#ff96c0',
+        };
+      }
+      if (this.weaponStyle === 'spear') {
+        return {
+          ink1: 'rgba(10, 26, 58, 0.84)', ink2: 'rgba(24, 112, 220, 0.94)', inkTip: 'rgba(124, 228, 255, 0.78)',
+          core: '#2498ff', coreHot: '#ffbe38', edge: '#7ce4ff', edgeHot: '#fff4a8',
+          glow: '#46c6ff', glowHot: '#ffd452', wisp: '#9ceeff', wispHot: '#fff6be',
+          hamon: 'rgba(118, 224, 255, 0.65)', hamonHot: 'rgba(255, 232, 128, 0.95)',
+          afterimage: '#32a8ff', slashCol: '#58d4ff', slashAccent: '#ffe87c',
         };
       }
       return this.getVfxPalette();
@@ -566,6 +578,166 @@
 
     updatePhysics(worldX, worldY, facing, vx, vy, action, u, dt, time, opts = {}) {
       this.curState = this._evalFrame(action, u, Object.assign({ vx, vy }, opts));
+      const dtClamped = Math.min(0.035, Math.max(0.004, dt || 0.016));
+      const ax = worldX - facing * 13 + (this.curState.ox || 0) * facing;
+      const ay = worldY - 68 + (this.curState.oy || 0);
+      this._stepSilkRibbon(this.ribbonMain, ax, ay, facing, vx, vy, dtClamped, time, 10.5, 0);
+      this._stepSilkRibbon(this.ribbonSub,  ax + facing * 3, ay + 4, facing, vx, vy, dtClamped, time, 9.2, 1.9);
+    }
+
+    _stepSilkRibbon(nodes, ax, ay, facing, vx, vy, dt, time, segLen, phaseOff) {
+      if (!nodes[0].init || Math.hypot(nodes[0].x - ax, nodes[0].y - ay) > 190) {
+        for (let i = 0; i < nodes.length; i++) {
+          nodes[i].x = ax - facing * i * segLen * 0.85;
+          nodes[i].y = ay + i * segLen * 0.42;
+          nodes[i].init = true;
+        }
+        return;
+      }
+      nodes[0].x = ax;
+      nodes[0].y = ay;
+      const spd = Math.hypot(vx, vy);
+      const windX = -facing * (68 + Math.min(280, Math.abs(vx) * 0.65));
+      for (let i = 1; i < nodes.length; i++) {
+        const n = nodes[i], prev = nodes[i - 1];
+        const flutter = Math.sin(time * (6.2 + Math.min(8, spd * 0.015)) - i * 0.78 + phaseOff) * (34 + Math.min(85, spd * 0.16));
+        n.x += windX * dt * 0.85;
+        n.y += (82 + flutter - vy * 0.22) * dt;
+        const dx = n.x - prev.x, dy = n.y - prev.y;
+        const dist = Math.hypot(dx, dy) || 0.001;
+        n.x = prev.x + (dx / dist) * segLen;
+        n.y = prev.y + (dy / dist) * segLen;
+      }
+    }
+
+    _drawWorldSilkRibbons(ctx, time) {
+      const ws = this.weaponStyle || 'katana';
+      const trimCol = ws === 'dual' ? '#7cf5d0' : (ws === 'scythe' ? '#e08aff' : (ws === 'spear' ? '#8ce8ff' : '#f0c468'));
+      const drawOne = (nodes, wBase, c1, c2) => {
+        if (!nodes[0].init) return;
+        const left = [], right = [];
+        for (let i = 0; i < nodes.length; i++) {
+          const p = nodes[i];
+          const nxt = nodes[Math.min(nodes.length - 1, i + 1)];
+          const prv = nodes[Math.max(0, i - 1)];
+          const tx = nxt.x - prv.x, ty = nxt.y - prv.y;
+          const l = Math.hypot(tx, ty) || 1;
+          const nx = -ty / l, ny = tx / l;
+          const f = i / (nodes.length - 1);
+          const halfW = wBase * (1 - f * 0.72) * (i === nodes.length - 1 ? 0.35 : 1);
+          left.push([p.x + nx * halfW, p.y + ny * halfW]);
+          right.push([p.x - nx * halfW, p.y - ny * halfW]);
+        }
+        ctx.save();
+        const g = ctx.createLinearGradient(nodes[0].x, nodes[0].y, nodes[nodes.length - 1].x, nodes[nodes.length - 1].y);
+        g.addColorStop(0, c1); g.addColorStop(0.65, c2); g.addColorStop(1, '#580a1c');
+        ctx.fillStyle = g;
+        ctx.strokeStyle = '#1e0812';
+        ctx.lineWidth = 1.25;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(left[0][0], left[0][1]);
+        for (let i = 1; i < left.length; i++) ctx.lineTo(left[i][0], left[i][1]);
+        for (let i = right.length - 1; i >= 0; i--) ctx.lineTo(right[i][0], right[i][1]);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Delicate gold/elemental silk embroidery line down the ribbon spine
+        ctx.strokeStyle = trimCol;
+        ctx.globalAlpha = 0.65;
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        ctx.moveTo(nodes[0].x, nodes[0].y);
+        for (let i = 1; i < nodes.length; i++) ctx.lineTo(nodes[i].x, nodes[i].y);
+        ctx.stroke();
+        ctx.restore();
+      };
+      drawOne(this.ribbonSub,  4.2, '#7d1028', '#b81c3e');
+      drawOne(this.ribbonMain, 5.6, '#b81838', '#e62e54');
+    }
+
+    // Permanent Visible Stowed / Back-Carried Weapon Silhouette when NOT in a combat swing frame!
+    _drawStowedWeapon(ctx, st, time, opts) {
+      const ws = this.weaponStyle || 'katana';
+      if (ws === 'katana') return; // Default sprite already carries Feiyue's crimson-sheathed katana!
+      const bob = Math.sin(time * 3.4) * 2.0;
+      ctx.save();
+      ctx.translate((st.ox || 0), (st.oy || 0) + bob);
+      if (st.rot) ctx.rotate(st.rot);
+      ctx.scale((opts.squashX || 1) * (st.sx || 1), (opts.squashY || 1) * (st.sy || 1));
+
+      if (ws === 'scythe') {
+        // Commanding Dark-Iron & Violet-Crimson Reaper Scythe carried diagonally across Feiyue's back!
+        ctx.save();
+        ctx.translate(-8, -76);
+        ctx.rotate(-0.68);
+        // Subtle glowing purple spirit aura around the scythe head
+        ctx.save(); ctx.globalCompositeOperation = 'screen';
+        const ag = ctx.createRadialGradient(-44, 0, 4, -44, 0, 38);
+        ag.addColorStop(0, 'rgba(208, 86, 255, 0.52)'); ag.addColorStop(1, 'rgba(208, 86, 255, 0)');
+        ctx.fillStyle = ag; ctx.beginPath(); ctx.arc(-44, 0, 38, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        // Long reaper pole
+        ctx.fillStyle = '#240c1e'; ctx.strokeStyle = '#0e040c'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.roundRect(-52, -2.6, 114, 5.2, 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#d8a44c'; ctx.fillRect(-48, -4.5, 9, 9); ctx.strokeRect(-48, -4.5, 9, 9);
+        // Hooked crimson-violet scythe blade behind Feiyue's upper shoulder!
+        const sg = ctx.createLinearGradient(-46, -6, -12, 42);
+        sg.addColorStop(0, '#f6dcff'); sg.addColorStop(0.45, '#c842ff'); sg.addColorStop(1, '#ff2e64');
+        ctx.fillStyle = sg; ctx.strokeStyle = '#18051c'; ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-48, -7);
+        ctx.quadraticCurveTo(-58, 22, -16, 46);
+        ctx.quadraticCurveTo(-36, 20, -38, 5);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      } else if (ws === 'spear') {
+        // Regal Crimson-Gold Thunder Spear (天雷绯枪 · 穿云) strapped across back with fluttering tassel & lightning sparks!
+        ctx.save();
+        ctx.translate(-6, -74);
+        ctx.rotate(-0.56);
+        // Electric cyan-gold spear tip halo
+        ctx.save(); ctx.globalCompositeOperation = 'screen';
+        const tg = ctx.createRadialGradient(-66, 0, 3, -66, 0, 30);
+        tg.addColorStop(0, 'rgba(116, 232, 255, 0.65)'); tg.addColorStop(1, 'rgba(56, 168, 255, 0)');
+        ctx.fillStyle = tg; ctx.beginPath(); ctx.arc(-66, 0, 30, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        // Long crimson lacquered dragon-pole
+        ctx.fillStyle = '#5c1022'; ctx.strokeStyle = '#14050c'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.roundRect(-54, -2.2, 128, 4.4, 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#e6b850'; ctx.fillRect(-54, -3.5, 10, 7); ctx.fillRect(62, -3.2, 8, 6.4);
+        // Gleaming leaf-shaped thunder spearhead
+        const lg = ctx.createLinearGradient(-86, 0, -52, 0);
+        lg.addColorStop(0, '#ffffff'); lg.addColorStop(0.45, '#7ce4ff'); lg.addColorStop(1, '#2482e6');
+        ctx.fillStyle = lg; ctx.strokeStyle = '#101828'; ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(-88, 0); ctx.quadraticCurveTo(-68, -7.5, -52, -3.2);
+        ctx.lineTo(-52, 3.2); ctx.quadraticCurveTo(-68, 7.5, -88, 0);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Fluttering crimson silk tassel beneath spear collar
+        const sw = Math.sin(time * 7) * 5;
+        ctx.strokeStyle = '#ff3658'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(-50, 3); ctx.quadraticCurveTo(-44, 14 + sw * 0.5, -38, 22 + sw); ctx.stroke();
+        ctx.restore();
+      } else if (ws === 'dual') {
+        // Twin Emerald-Cyan Shinobi Kodachi hilts & spirit blades crossed crisply at Feiyue's waist!
+        ctx.save();
+        ctx.translate(-12, -56);
+        for (const [ang, ox, oy] of [[-0.45, 0, 0], [0.22, -6, 6]]) {
+          ctx.save(); ctx.translate(ox, oy); ctx.rotate(ang);
+          const dg = ctx.createLinearGradient(-34, 0, 14, 0);
+          dg.addColorStop(0, '#e8fff8'); dg.addColorStop(0.45, '#4ae6b4'); dg.addColorStop(1, '#10443c');
+          ctx.fillStyle = dg; ctx.strokeStyle = '#0c201e'; ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(-36, 0); ctx.lineTo(-26, -3.2); ctx.lineTo(14, -2.5); ctx.lineTo(14, 2.5); ctx.lineTo(-26, 3.2);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#e2b24e'; ctx.fillRect(10, -4.5, 3, 9);
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+      ctx.restore();
     }
 
     _renderDeadCellsPixelPass() {
@@ -726,10 +898,17 @@
         }
       }
 
+      // 0) 60FPS Real-Physics Trailing Silk Obi Ribbons behind Feiyue (world space, behind character!)
+      if (!opts.preview) this._drawWorldSilkRibbons(ctx, time);
+
       // Blit character onto stage (clean, razor-sharp silhouette — ZERO washed-out double-head screen ghost!)
       ctx.save();
       ctx.translate(Math.round(worldX), Math.round(worldY));
       ctx.scale(facing, 1);
+
+      // Permanent Visible Back-Carried / Waist Weapon (Scythe / Thunder Spear / Dual Blades) behind Feiyue when not swinging!
+      const bSpecPre = BLADE_EXT[st.frame];
+      if (!bSpecPre) this._drawStowedWeapon(ctx, st, time, opts);
 
       // Elegant Crimson-Lotus Air-Step Crest blooming beneath Feiyue's boots on Double-Jump!
       if (st.lotusStep > 0.04) {
@@ -754,9 +933,10 @@
 
       if (this.renderStyle === 'deadcells') ctx.imageSmoothingEnabled = false;
       if (opts.rimLight !== false) {
-        ctx.shadowColor = 'rgba(255, 92, 122, 0.22)';
-        ctx.shadowBlur = this.renderStyle === 'deadcells' ? 3 : 6;
-        ctx.shadowOffsetX = 1.0;
+        const wpalRim = this._getWeaponPalette();
+        ctx.shadowColor = this.weaponStyle === 'katana' ? 'rgba(255, 92, 122, 0.24)' : wpalRim.glow;
+        ctx.shadowBlur = this.renderStyle === 'deadcells' ? 3 : 7;
+        ctx.shadowOffsetX = 1.2;
         ctx.shadowOffsetY = -1.2;
       }
       ctx.drawImage(this.buf, -this.AX, -this.AY, this.W, this.H);
@@ -1018,6 +1198,40 @@
       const ws = this.weaponStyle || 'katana';
       const wpal = this._getWeaponPalette();
 
+      // 0) Thunder Dragon Spear (天雷绯枪 · 穿云): Extra-long crimson-gold dragon lance + crackling lightning spearhead!
+      if (ws === 'spear') {
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        ctx.rotate(b.ang * 0.45); // Forward thrust alignment!
+        const L = b.len * 1.62;
+        ctx.fillStyle = '#5c1022'; ctx.strokeStyle = '#14050c'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.roundRect(-24, -2.4, L + 10, 4.8, 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#e6b850'; ctx.fillRect(L - 16, -4.2, 10, 8.4); ctx.strokeRect(L - 16, -4.2, 10, 8.4);
+        // Fluttering crimson silk tassel
+        ctx.strokeStyle = '#ff3658'; ctx.lineWidth = 3.0;
+        ctx.beginPath(); ctx.moveTo(L - 14, 3); ctx.quadraticCurveTo(L - 22, 14, L - 30, 18 + Math.sin(time * 24) * 4); ctx.stroke();
+        // Razor blazing thunder spearhead
+        const sg = ctx.createLinearGradient(L - 8, 0, L + 40, 0);
+        sg.addColorStop(0, '#2482e6'); sg.addColorStop(0.55, '#86ecff'); sg.addColorStop(1, '#ffffff');
+        ctx.fillStyle = sg; ctx.strokeStyle = '#101828'; ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(L - 8, -4.2); ctx.quadraticCurveTo(L + 16, -8.5, L + 42, 0);
+        ctx.quadraticCurveTo(L + 16, 8.5, L - 8, 4.2); ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Crackling spiral lightning filament along spear!
+        ctx.save(); ctx.globalCompositeOperation = 'screen';
+        ctx.strokeStyle = hot ? '#ffe87c' : '#7ce8ff'; ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        for (let i = 0; i <= 8; i++) {
+          const sx = 12 + (i / 8) * (L + 28);
+          const sy = Math.sin(i * 2.1 + time * 42) * 7;
+          if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+        ctx.restore();
+        ctx.restore();
+        return;
+      }
+
       // 1) Blood Scythe (业火血镰 · 断魂): Extended dark-iron shaft + huge hooked crimson-violet reaper crescent head!
       if (ws === 'scythe') {
         ctx.save();
@@ -1203,6 +1417,39 @@
       const ws = this.weaponStyle || 'katana';
       const pal = this._getWeaponPalette();
       const reachScale = ws === 'scythe' ? 1.42 : (ws === 'dual' ? 0.92 : 1.0);
+      // Thunder Dragon Spear Signature Piercing Lightning Thrust Lance VFX (distinct from sword arcs!)
+      if (ws === 'spear' && arc.kind !== 'iai') {
+        ctx.save();
+        const len = (arc.hot ? 275 : 225) * (0.65 + easeOutCubic(p) * 0.45);
+        const yOff = arc.kind === 'rise' ? -92 : (arc.kind === 'air' ? -64 : -76);
+        const ang = arc.kind === 'rise' ? -0.34 : (arc.kind === 'air' ? 0.24 : -0.02);
+        ctx.translate(22, yOff);
+        ctx.rotate(ang);
+        ctx.globalAlpha = env * 0.72;
+        this._drawNeedleSlashBeam(ctx, len * 0.44, 0, 0, len * 1.08, (arc.hot ? 22 : 15) * env, '#0c244a', '#1b64c8');
+        ctx.globalCompositeOperation = 'screen';
+        ctx.globalAlpha = env;
+        this._drawNeedleSlashBeam(ctx, len * 0.46, 0, 0, len, (arc.hot ? 13 : 9) * env, arc.hot ? '#ffbe38' : '#46c6ff', '#ffffff');
+        // Spiral wind-shockwave rings around the thrust spear axis!
+        ctx.strokeStyle = arc.hot ? '#ffe87c' : '#8ceeff'; ctx.lineWidth = 2.0 * env;
+        for (let r = 0; r < 3; r++) {
+          const rx = 44 + r * (len * 0.24) + (1 - p) * 18;
+          const ry = (18 + r * 5) * (0.7 + p * 0.4);
+          ctx.beginPath(); ctx.ellipse(rx, 0, 7, ry, 0, 0, Math.PI * 2); ctx.stroke();
+        }
+        // Jagged crackling lightning bolt along thrust beam
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        for (let i = 0; i <= 7; i++) {
+          const lx = (i / 7) * len;
+          const ly = Math.sin(i * 3.2 + time * 50) * (10 * env);
+          if (i === 0) ctx.moveTo(lx, ly); else ctx.lineTo(lx, ly);
+        }
+        ctx.stroke();
+        if (p < 0.72) this._drawGlintStar(ctx, len * 0.92, 0, (arc.hot ? 24 : 16) * env, '#ffffff', '#63e8ff');
+        ctx.restore();
+        return;
+      }
       // Special Razor-Sharp Dimensional Flash Cut for Iai!
       if (arc.kind === 'iai') {
         ctx.save();

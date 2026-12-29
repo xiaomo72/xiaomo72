@@ -1038,6 +1038,34 @@
       });
     }
 
+    spawnSpearThunderPillars(startX, facing) {
+      if (!this.active || this.dead) return;
+      const { wallL, wallR, getFloorY } = this._world();
+      for (let i = 0; i < 3; i++) {
+        const px = clamp(startX + facing * i * 112, wallL + 42, wallR - 42);
+        const py = getFloorY(px);
+        this.delayedFx.push({
+          kind: 'spearThunderPillar',
+          x: px, y: py, facing,
+          t: 0.14 + i * 0.13, max: 0.14 + i * 0.13,
+          erupted: false, dmg: Math.round(78 * this.stats.dmgMult),
+        });
+      }
+    }
+
+    findNearestCombatMagnet(hero, reachMult = 1.0) {
+      if (!this.active || this.dead) return 999;
+      let best = 999;
+      const maxRange = 155 * Math.min(1.3, reachMult);
+      for (const e of this.enemies) {
+        if (e.dead || e.state === 'ninjaVanish') continue;
+        const dx = (e.x - hero.x) * hero.facing;
+        const dy = Math.abs(e.y - hero.y);
+        if (dx > 36 && dx < maxRange && dy < 72 && dx < best) best = dx;
+      }
+      return best;
+    }
+
     onHeroDash(x, y, facing) {
       if (!this.active || this.dead) return;
       if (this.stats.perks.dashClone) {
@@ -1331,6 +1359,19 @@
         }
       }
 
+      // 2.6) Hollow Knight Spike-Pogo Check! Down-slashing over floor spikes bounces Feiyue cleanly upward!
+      if (strikeMeta.pogo) {
+        const st = this._stage();
+        for (const sp of (st.spikes || [])) {
+          if (bx < sp.x + sp.w && bx + bw > sp.x && by + bh >= sp.y - 16 && by <= sp.y + 12) {
+            hitCount++;
+            SFX.parry();
+            spawnBurst(hero.x, sp.y - 6, 12, '#ffe38a', '#ffffff', 190, -80);
+            break;
+          }
+        }
+      }
+
       // 3) Living Enemies, Elite & Boss
       const comboMult = this.stats.perks.bloodFury ? (1 + Math.min(7, Math.floor(hero.comboCount / 5)) * 0.07) : 1.0;
       for (const e of this.enemies) {
@@ -1343,7 +1384,8 @@
           const isBackstab = !e.boss && (hero.facing === e.facing);
           const wObj = strikeMeta.weapon || (this.hooks.getWeaponState ? this.hooks.getWeaponState().current : null);
           const isAirBackDualCrit = !!(wObj && wObj.airBackCrit && (isBackstab || strikeMeta.kind === 'airSlash'));
-          const crit = baseCrit || isStunCrit || isBackstab || isAirBackDualCrit || this.perfectCritReady;
+          const isSpearTipCrit = !!(wObj && wObj.sweetSpot && Math.abs(e.x - hero.x) >= 106);
+          const crit = baseCrit || isStunCrit || isBackstab || isAirBackDualCrit || isSpearTipCrit || !!strikeMeta.switchStrike || this.perfectCritReady;
 
           // Sekiro-style Enemy & Boss Frontal Blade Deflect! Punishes careless J-mashing & creates real sword duels!
           const isFront = (hero.facing !== e.facing);
@@ -1402,11 +1444,13 @@
           }
 
           const riposteMult = (strikeMeta.kind === 'riposte' && wObj && wObj.riposteBonus) ? wObj.riposteBonus : 1.0;
-          const dmg = Math.round(baseDmg * this.stats.dmgMult * comboMult * riposteMult * (crit ? (1.42 + this.stats.critBonus) : 1.0));
+          const switchMult = strikeMeta.switchStrike ? 1.25 : 1.0;
+          const dmg = Math.round(baseDmg * this.stats.dmgMult * comboMult * riposteMult * switchMult * (crit ? (1.42 + this.stats.critBonus) : 1.0));
           e.hp -= dmg;
           e.flash = 1.0;
           e.hitJitter = crit ? 1.0 : 0.65;
           e.poiseRegenT = 2.6;
+          if (strikeMeta.shockStun && !e.boss) { e.state = 'stun'; e.stT = 1.65; e.poise = 0; }
           if (crit && wObj && wObj.lifestealCrit > 0 && this.stats.hp < this.stats.maxHp) {
             this.stats.hp = Math.min(this.stats.maxHp, this.stats.hp + wObj.lifestealCrit);
             this.stats.rallyHp = Math.max(this.stats.rallyHp, this.stats.hp);
@@ -1460,7 +1504,13 @@
           const hitY = e.y - e.h * 0.54;
           const cutAng = strikeMeta.scarAng || (knockDir > 0 ? -0.48 : 0.48);
           spawnSlashScar(e.x, hitY, cutAng, crit ? 114 : 78);
-          const label = inArmor ? (dmg + ' 霸体') : (strikeMeta.launch && !e.boss && !e.elite ? (dmg + ' 挑空!') : isStunCrit ? (dmg + ' 破招暴击!') : isBackstab ? (dmg + ' 背刺暴击!') : crit ? (dmg + ' 暴击!') : String(dmg));
+          const label = inArmor
+            ? (dmg + ' 霸体')
+            : strikeMeta.switchStrike
+              ? (dmg + ' 切刃派生!')
+              : isSpearTipCrit
+                ? (dmg + ' 枪尖穿刺!')
+                : (strikeMeta.launch && !e.boss && !e.elite ? (dmg + ' 挑空!') : isStunCrit ? (dmg + ' 破招暴击!') : isBackstab ? (dmg + ' 背刺暴击!') : crit ? (dmg + ' 暴击!') : String(dmg));
           // Directional blade-vector ink-splatter + white-hot cooling sparks (NOT circular confetti!)
           const sprayAng = knockDir > 0 ? cutAng * 0.5 : (Math.PI - cutAng * 0.5);
           spawnBurst(e.x, hitY, crit ? 26 : 15, crit ? pal.slashAccent : pal.slashCol, '#ff6884', crit ? 340 : 230, -55, sprayAng);
@@ -1488,10 +1538,11 @@
       }
 
       if (hitCount > 0) {
-        const hadCrit = baseCrit || this.perfectCritReady;
+        const hadCrit = baseCrit || this.perfectCritReady || !!strikeMeta.switchStrike;
         this.perfectCritReady = false;
         this.hooks.setHitstop(hadCrit ? 0.068 : 0.032);
-        triggerShake(hadCrit ? 9.5 : 4.5);
+        // Directional Camera Impact Kick along strike vector for visceral tactile punch!
+        triggerShake(hadCrit ? 9.5 : 4.5, knockDir * (hadCrit ? 9 : 4.5), hadCrit ? -3 : -1.5);
         if (hadCrit) { triggerZoomPunch(0.07); triggerImpactFrame('crimson', 0.048); }
         SFX.hit(hadCrit);
         if (hadCrit) flash(this._pal().slashCol, 0.14);
@@ -1951,6 +2002,26 @@
                 this._damageEnemyDirect(e, fx.dmg, true, fx.facing, '苍岚影裂!');
               }
             }
+            this.delayedFx.splice(i, 1);
+          }
+        } else if (fx.kind === 'spearThunderPillar') {
+          if (!fx.erupted && fx.t <= 0) {
+            fx.erupted = true;
+            fx.t = 0.34; fx.max = 0.34;
+            SFX.explode(); SFX.hit(true);
+            this.hooks.triggerShake(10, 0, 5);
+            shockwaves.push({ x: fx.x, y: fx.y - 4, r: 10, maxR: 108, col: '#58d4ff', life: 0.26, max: 0.26, kind: 'ground' });
+            spawnBurst(fx.x, fx.y - 46, 24, '#58d4ff', '#ffe87c', 280, -140);
+            for (const e of this.enemies) {
+              if (!e.dead && Math.abs(e.x - fx.x) < 62 && Math.abs(e.y - fx.y) < 160) {
+                if (e.frontShield) { e.shieldBrokenT = 4.0; }
+                if (!e.boss) { e.state = 'stun'; e.stT = 1.6; e.poise = 0; }
+                else { e.poise = Math.max(0, e.poise - 2); }
+                hero.comboCount++; hero.comboFade = 3.2; this.rankScore += 12;
+                this._damageEnemyDirect(e, fx.dmg, true, fx.facing, '天雷贯顶!');
+              }
+            }
+          } else if (fx.erupted && fx.t <= 0) {
             this.delayedFx.splice(i, 1);
           }
         } else if (fx.kind === 'scytheReaperWave') {
@@ -2814,6 +2885,35 @@
           ctx.strokeStyle = '#52f0be'; ctx.lineWidth = 2.6;
           ctx.beginPath(); ctx.moveTo(-26, -24); ctx.lineTo(26, 24); ctx.moveTo(-26, 24); ctx.lineTo(26, -24); ctx.stroke();
           ctx.fillStyle = '#eafffa'; ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill();
+        } else if (fx.kind === 'spearThunderPillar') {
+          ctx.translate(fx.x, fx.y);
+          if (!fx.erupted) {
+            ctx.globalCompositeOperation = 'screen';
+            ctx.strokeStyle = '#58d4ff'; ctx.lineWidth = 2.0;
+            ctx.beginPath(); ctx.ellipse(0, -2, 34, 8, 0, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = 'rgba(255, 232, 124, 0.72)'; ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.moveTo(0, -4); ctx.lineTo(0, -260); ctx.stroke();
+          } else {
+            const ep = clamp(fx.t / 0.34, 0, 1);
+            const hw = 30 * Math.sin(ep * Math.PI * 0.85) + 6;
+            ctx.fillStyle = 'rgba(10, 26, 56, ' + (0.72 * ep) + ')';
+            ctx.fillRect(-hw * 1.15, -340, hw * 2.3, 342);
+            ctx.globalCompositeOperation = 'screen';
+            const lg = ctx.createLinearGradient(-hw, 0, hw, 0);
+            lg.addColorStop(0, 'rgba(56, 178, 255, 0)'); lg.addColorStop(0.3, '#46c6ff');
+            lg.addColorStop(0.5, '#ffffff'); lg.addColorStop(0.7, '#46c6ff'); lg.addColorStop(1, 'rgba(56, 178, 255, 0)');
+            ctx.fillStyle = lg;
+            ctx.fillRect(-hw, -340, hw * 2, 340);
+            // Crackling jagged thunderbolt spine down the pillar!
+            ctx.strokeStyle = '#ffe87c'; ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            for (let s = 0; s <= 10; s++) {
+              const sy = -s * 34;
+              const sx = (s === 0 || s === 10) ? 0 : Math.sin(s * 3.7 + time * 55 + fx.x) * (hw * 0.9);
+              if (s === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+            }
+            ctx.stroke();
+          }
         } else if (fx.kind === 'scytheReaperWave') {
           // Giant Piercing Violet-Crimson Hellfire Scythe Crescent Wave!
           ctx.translate(fx.x, fx.y); ctx.scale(fx.facing, 1);
@@ -3689,10 +3789,12 @@
 
       ctx.textAlign = 'left'; ctx.font = '750 11px system-ui, sans-serif';
       ctx.fillStyle = '#ff8da2'; ctx.fillText('🧪 ' + this.stats.flasks + '/' + this.stats.maxFlasks, bx, y + 44);
-      ctx.fillStyle = '#63f5ff'; ctx.fillText('💠 ' + this.cells, bx + 50, y + 44);
-      ctx.fillStyle = '#ff728a'; ctx.fillText('🔥 印' + this.sealsBroken + '/2', bx + 98, y + 44);
+      ctx.fillStyle = '#63f5ff'; ctx.fillText('💠 ' + this.cells, bx + 48, y + 44);
+      ctx.fillStyle = '#ff728a'; ctx.fillText('🔥 印' + this.sealsBroken + '/2', bx + 94, y + 44);
+      ctx.fillStyle = this.noHitStreak >= 5 ? '#ffe38a' : '#d8c2ce';
+      ctx.fillText('⚡无伤×' + this.noHitStreak, bx + 148, y + 44);
       ctx.fillStyle = room ? room.col : '#ffe38a'; ctx.textAlign = 'right';
-      ctx.fillText(bc.bc + 'BC · ' + (room ? room.name : ''), bx + bw, y + 44);
+      ctx.fillText(bc.bc + 'BC · ' + (room ? room.code : ''), bx + bw, y + 44);
 
       const hasTal = this.delayedFx.some((f) => f.kind === 'heroTalisman');
       const skills = [
@@ -3716,30 +3818,21 @@
         ctx.fillText(sk.sub, sx + sw - 5, sy + 14.5);
       });
 
-      // Row 4: 3 Real-Time Switchable Weapons (1 太刀 / 2 双刃 / 3 血镰) + No-Hit Streak Counter!
+      // Row 4: 4 Real-Time Switchable Primary Weapons (1 太刀 / 2 双刃 / 3 血镰 / 4 雷枪)!
       const wState = this.hooks.getWeaponState ? this.hooks.getWeaponState() : null;
       if (wState && wState.list) {
         wState.list.forEach((wp, idx) => {
           const isAct = wState.current && wState.current.id === wp.id;
-          const wx = bx + idx * 76, wy = y + 83;
+          const wx = bx + idx * 81, wy = y + 83;
           ctx.fillStyle = isAct ? 'rgba(255, 255, 255, 0.14)' : 'rgba(0, 0, 0, 0.34)';
           ctx.strokeStyle = isAct ? wp.col : 'rgba(255, 255, 255, 0.16)';
           ctx.lineWidth = isAct ? 1.5 : 0.9;
-          ctx.beginPath(); ctx.roundRect(wx, wy, 71, 21, 5); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.roundRect(wx, wy, 76, 21, 5); ctx.fill(); ctx.stroke();
           ctx.textAlign = 'center'; ctx.font = (isAct ? '850' : '700') + ' 10px system-ui, sans-serif';
           ctx.fillStyle = isAct ? wp.col : '#a08c98';
-          ctx.fillText(wp.key + ' ' + wp.short, wx + 35.5, wy + 14);
+          ctx.fillText(wp.key + ' ' + wp.short, wx + 38, wy + 14);
         });
       }
-      const nhX = bx + 231, nhY = y + 83;
-      const nhHot = this.noHitStreak >= 5;
-      ctx.fillStyle = nhHot ? 'rgba(255, 196, 68, 0.18)' : 'rgba(0, 0, 0, 0.34)';
-      ctx.strokeStyle = nhHot ? '#ffe38a' : 'rgba(255, 214, 134, 0.25)';
-      ctx.lineWidth = 1.0;
-      ctx.beginPath(); ctx.roundRect(nhX, nhY, 89, 21, 5); ctx.fill(); ctx.stroke();
-      ctx.textAlign = 'center'; ctx.font = '800 10px system-ui, sans-serif';
-      ctx.fillStyle = nhHot ? '#ffe38a' : '#d8c2ce';
-      ctx.fillText('🔥 无伤 ×' + this.noHitStreak, nhX + 44.5, nhY + 14);
 
       // Subtle Weapon Passive Hint Bar inside HUD!
       if (wState && wState.current && wState.current.desc) {

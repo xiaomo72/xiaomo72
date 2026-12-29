@@ -329,7 +329,28 @@
       src.connect(flt).connect(g).connect(ac.destination);
       src.start();
     },
-    slash(heavy) {
+    slash(heavy, weaponId = 'katana') {
+      if (weaponId === 'spear') {
+        // High-voltage snapping thunder lance thrust!
+        this.noise(heavy ? 0.16 : 0.085, heavy ? 2800 : 3400, heavy ? 0.11 : 0.075);
+        this.tone(heavy ? 1240 : 1680, heavy ? 260 : 420, heavy ? 0.16 : 0.09, 'sawtooth', heavy ? 0.06 : 0.042);
+        this.tone(2400, 920, 0.08, 'square', 0.025, 0.01);
+        return;
+      }
+      if (weaponId === 'dual') {
+        // Crisp twin-blade wind-slicing double whoosh!
+        this.noise(0.065, 2900, 0.075);
+        this.tone(920, 340, 0.065, 'triangle', 0.045);
+        this.tone(1180, 480, 0.055, 'sine', 0.032, 0.035);
+        return;
+      }
+      if (weaponId === 'scythe') {
+        // Deep ominous reaping crescent howl!
+        this.noise(heavy ? 0.22 : 0.14, 520, heavy ? 0.14 : 0.10);
+        this.tone(heavy ? 240 : 310, heavy ? 64 : 88, heavy ? 0.24 : 0.15, 'sawtooth', heavy ? 0.08 : 0.055);
+        this.tone(86, 32, 0.22, 'sine', 0.11);
+        return;
+      }
       this.noise(heavy ? 0.17 : 0.095, heavy ? 820 : 2100, heavy ? 0.12 : 0.08);
       this.tone(heavy ? 460 : 680, heavy ? 96 : 195, heavy ? 0.16 : 0.085, 'sawtooth', heavy ? 0.065 : 0.042);
       if (heavy) this.tone(112, 36, 0.20, 'sine', 0.11);
@@ -438,21 +459,26 @@
   const WEAPONS = {
     katana: {
       id: 'katana', key: '1', name: '绯月太刀·红莲', short: '太刀', col: '#ff5274',
-      spdMult: 1.0, dmgMult: 1.0, reachMult: 1.0, riposteBonus: 1.25, doubleHit: false, airBackCrit: false, lifestealCrit: 0, shieldBreak3: false,
+      spdMult: 1.0, dmgMult: 1.0, reachMult: 1.0, riposteBonus: 1.25, doubleHit: false, airBackCrit: false, lifestealCrit: 0, shieldBreak3: false, sweetSpot: false, tripleThrust3: false,
       desc: '均衡见切+25% · 长按J一闪',
     },
     dual: {
       id: 'dual', key: '2', name: '幽影双刃·苍岚', short: '双刃', col: '#52f0be',
-      spdMult: 1.35, dmgMult: 0.62, reachMult: 0.92, riposteBonus: 1.0, doubleHit: true, airBackCrit: true, lifestealCrit: 0, shieldBreak3: false,
+      spdMult: 1.35, dmgMult: 0.62, reachMult: 0.92, riposteBonus: 1.0, doubleHit: true, airBackCrit: true, lifestealCrit: 0, shieldBreak3: false, sweetSpot: false, tripleThrust3: false,
       desc: '空背必暴 · 长按J五连乱舞 · Q影裂',
     },
     scythe: {
       id: 'scythe', key: '3', name: '业火血镰·断魂', short: '血镰', col: '#d870ff',
-      spdMult: 0.80, dmgMult: 1.44, reachMult: 1.44, riposteBonus: 1.0, doubleHit: false, airBackCrit: false, lifestealCrit: 4, shieldBreak3: true,
+      spdMult: 0.80, dmgMult: 1.44, reachMult: 1.44, riposteBonus: 1.0, doubleHit: false, airBackCrit: false, lifestealCrit: 4, shieldBreak3: true, sweetSpot: false, tripleThrust3: false,
       desc: '暴击吸血 · 长按J聚怪破盾 · Q冥火浪',
     },
+    spear: {
+      id: 'spear', key: '4', name: '天雷绯枪·穿云', short: '雷枪', col: '#58d4ff',
+      spdMult: 1.08, dmgMult: 0.96, reachMult: 1.82, riposteBonus: 1.15, doubleHit: false, airBackCrit: false, lifestealCrit: 0, shieldBreak3: false, sweetSpot: true, tripleThrust3: true,
+      desc: '枪尖必暴 · 三段三连刺 · Q落雷狱',
+    },
   };
-  const WEAPON_ORDER = ['katana', 'dual', 'scythe'];
+  const WEAPON_ORDER = ['katana', 'dual', 'scythe', 'spear'];
 
   const hero = {
     x: 320,
@@ -461,7 +487,10 @@
     vy: 0,
     facing: 1,
     weapon: 'katana',
-    echoHit: null,
+    echoQueue: [],
+    switchStrikeT: 0,
+    cmdBuf: null,
+    pogoActive: false,
     grounded: true,
     wallDir: 0,
     wallJumpsLeft: 2,
@@ -655,15 +684,22 @@
     if (dir !== 0 && act !== 'hurt') hero.facing = dir;
 
     if (act === 'slash1' || act === 'slash2' || act === 'slash3') {
-      const baseStep = act === 'slash3' ? 185 : 140;
+      const curW = getWeapon();
+      let baseStep = act === 'slash3' ? 185 : 140;
+      // Dead Cells / Hades Soft Combat Magnetism: gently closes a 50~148px gap so strikes feel razor-sticky!
+      if (arena && arena.active && arena.findNearestCombatMagnet) {
+        const gap = arena.findNearestCombatMagnet(hero, curW.reachMult);
+        if (gap > 45 && gap < 155) baseStep = Math.max(baseStep, Math.min(315, gap * 2.15));
+      }
       hero.vx = hero.facing * Math.max(baseStep, Math.abs(hero.vx) * 0.78);
-      SFX.slash(act === 'slash3');
-      // Subtle petal & air-spark wisps shed along the blade swing!
-      const pal = rig.getVfxPalette ? rig.getVfxPalette() : { slashCol: '#ff4d6a', slashAccent: '#ffe38a' };
+      SFX.slash(act === 'slash3', curW.id);
+      const pal = rig._getWeaponPalette ? rig._getWeaponPalette() : { slashCol: '#ff4d6a', slashAccent: '#ffe38a' };
       spawnBurst(hero.x + hero.facing * 56, hero.y - 76, act === 'slash3' ? 10 : 5, pal.slashCol, pal.slashAccent, 145, -30, hero.facing > 0 ? -0.2 : Math.PI + 0.2);
       if (arena && arena.active && arena.onHeroSlash) arena.onHeroSlash(act, hero.x, hero.y, hero.facing);
     } else if (act === 'airSlash') {
-      SFX.slash(false);
+      const curW = getWeapon();
+      hero.pogoActive = isDown();
+      SFX.slash(false, curW.id);
       hero.airSlashesLeft = Math.max(0, hero.airSlashesLeft - 1);
       // Real physics! NEVER boost upward; only 1 brief downward-fall damp on first air slash!
       if (!hero.airStallUsed) {
@@ -727,16 +763,17 @@
     const w = getWeapon();
     if (rig && rig.setWeaponStyle) rig.setWeaponStyle(w.id);
 
-    // DMC-Style Switch-Cancel Flash: swapping weapon mid-recovery cancels slash end-lag for stylish combos!
+    // DMC-Style Switch-Cancel Flash: swapping weapon mid-recovery cancels slash end-lag & primes a Switch-Strike!
     let canceled = false;
     if (isSlashAction(hero.action)) {
       const u = hero.actT / (ACTIONS[hero.action].dur || 0.3);
-      if (u >= 0.30) {
+      if (u >= 0.28) {
         canceled = true;
         hero.action = hero.grounded ? 'idle' : 'jump';
         hero.actT = 0;
         hero.comboQueued = false;
-        hero.comboResetT = 0.45;
+        hero.comboResetT = 0.48;
+        hero.switchStrikeT = 0.36;
       }
     }
     SFX.sheath();
@@ -828,11 +865,32 @@
       shockwaves.push({ x: endX + hero.facing * 36, y: hero.y - 70, r: 10, maxR: 120, col: '#52f0be', life: 0.26, max: 0.26 });
       spawnBurst(endX + hero.facing * 36, hero.y - 70, 32, '#52f0be', '#eafffa', 300, -70);
       spawnPopup(endX, hero.y - 138, '🌪 苍岚乱舞 · 疾风五连斩!', '#52f0be', true);
-      // 3 rapid flurry bursts + 2 delayed echo bursts (5 hits total!)
+      // 3 rapid flurry bursts + delayed echo bursts (5 hits total!)
       const flurryBox = { x: -30, y: -145, w: 185, h: 155 };
       applyStrikeHit(30, true, hero.facing, flurryBox, { kind: 'chargedDraw', scarAng: -0.62, weapon: w });
       applyStrikeHit(28, true, hero.facing, flurryBox, { kind: 'chargedDraw', scarAng: 0.58, weapon: w });
-      hero.echoHit = { t: 0.09, dmg: 38, crit: true, facing: hero.facing, box: flurryBox, meta: { kind: 'chargedDraw', scarAng: -0.25, weapon: w } };
+      hero.echoQueue.push({ t: 0.08, dmg: 38, crit: true, facing: hero.facing, box: flurryBox, meta: { kind: 'chargedDraw', scarAng: -0.25, weapon: w } });
+      return true;
+    }
+
+    // 1.5) Thunder Dragon Spear Charged Ultimate: 「⚡ 穿云雷枪 · 贯日龙翔!」
+    if (w.id === 'spear') {
+      const endX = Math.max(minW, Math.min(maxW, hero.x + hero.facing * 340));
+      for (let i = 0; i < 7; i++) addAfterimage(rig.buf, startX + ((endX - startX) * i) / 7, hero.y, hero.facing, '#32a8ff');
+      hero.x = endX;
+      hero.action = 'slash1';
+      hero.actT = ACTIONS.slash1.dur * 0.20;
+      hero.hitDone = true;
+      hero.vx = hero.facing * 140;
+      SFX.slash(true, 'spear'); SFX.explode();
+      triggerShake(12.5, hero.facing * 11, -3); triggerZoomPunch(0.11); triggerImpactFrame('parry', 0.062);
+      slashLines.push({ x1: startX, y1: hero.y - 74, x2: endX + hero.facing * 42, y2: hero.y - 74, life: 0.42, max: 0.42, col: '#58d4ff' });
+      slashLines.push({ x1: startX, y1: hero.y - 62, x2: endX + hero.facing * 42, y2: hero.y - 84, life: 0.36, max: 0.36, col: '#ffe87c' });
+      shockwaves.push({ x: endX + hero.facing * 24, y: hero.y - 74, r: 10, maxR: 130, col: '#58d4ff', life: 0.28, max: 0.28 });
+      spawnBurst(endX + hero.facing * 24, hero.y - 74, 34, '#58d4ff', '#ffe87c', 330, -60);
+      spawnPopup(endX, hero.y - 140, '⚡ 穿云雷枪 · 贯日龙翔!', '#7ce8ff', true);
+      const span = Math.abs(endX - startX) + 120;
+      applyStrikeHit(108, true, hero.facing, { x: -(Math.abs(endX - startX) + 46), y: -136, w: span + 54, h: 146 }, { kind: 'chargedDraw', shieldBreak: true, shockStun: true, scarAng: 0.0, weapon: w });
       return true;
     }
 
@@ -930,21 +988,30 @@
 
   function triggerRoll() {
     enterPlayMode();
-    if (hero.rollCD > 0 || hero.action === 'hurt') return;
+    if (hero.rollCD > 0 || hero.action === 'hurt') {
+      hero.cmdBuf = { cmd: 'roll', t: 0.16 };
+      return;
+    }
     // Instant Dead-Cells / Hades cancel out of ANY attack/parry/flask/run!
     startAction('roll');
   }
 
   function triggerParry() {
     enterPlayMode();
-    if (hero.parryCD > 0 || hero.action === 'hurt') return;
+    if (hero.parryCD > 0 || hero.action === 'hurt') {
+      hero.cmdBuf = { cmd: 'parry', t: 0.16 };
+      return;
+    }
     // Instant Parry cancel even out of slash/roll/flask so player reacts with 0ms lag!
     startAction('parry');
   }
 
   function triggerIai() {
     enterPlayMode();
-    if (hero.action === 'iai' || hero.action === 'hurt') return;
+    if (hero.action === 'iai' || hero.action === 'hurt') {
+      hero.cmdBuf = { cmd: 'iai', t: 0.16 };
+      return;
+    }
     if (arena && arena.active && !arena.canUseIai()) {
       spawnPopup(hero.x, hero.y - 122, '居合冷却中', '#b9a3ae', false);
       return;
@@ -1099,6 +1166,17 @@
     hero.parryFlash = Math.max(0, hero.parryFlash - dt * 3.2);
     hero.parryCD = Math.max(0, hero.parryCD - dt);
     hero.rollCD = Math.max(0, hero.rollCD - dt);
+    hero.switchStrikeT = Math.max(0, hero.switchStrikeT - dt);
+    if (hero.cmdBuf) {
+      hero.cmdBuf.t -= dt0;
+      if (hero.cmdBuf.t <= 0) hero.cmdBuf = null;
+      else if (hero.action !== 'hurt') {
+        const c = hero.cmdBuf.cmd;
+        if (c === 'roll' && hero.rollCD <= 0) { hero.cmdBuf = null; triggerRoll(); }
+        else if (c === 'parry' && hero.parryCD <= 0) { hero.cmdBuf = null; triggerParry(); }
+        else if (c === 'iai' && hero.action !== 'iai') { hero.cmdBuf = null; triggerIai(); }
+      }
+    }
     hero.comboResetT = Math.max(0, hero.comboResetT - dt);
     hero.doubleSpin = Math.max(0, hero.doubleSpin - dt * 2.5);
     hero.landT = Math.max(0, hero.landT - dt);
@@ -1243,14 +1321,16 @@
       if (!isLockedAction(hero.action)) { hero.atkBuf = 0; triggerAttack(); }
     }
 
-    // Dual Shadow Blades Delayed 2nd Cross-Echo Strike!
-    if (hero.echoHit) {
-      hero.echoHit.t -= dt;
-      if (hero.echoHit.t <= 0) {
-        const eh = hero.echoHit;
-        hero.echoHit = null;
-        SFX.slash(false);
-        applyStrikeHit(eh.dmg, eh.crit, eh.facing, eh.box, eh.meta);
+    // Delayed Multi-Strike Echo Queue (Dual Blades Cross-Echo & Thunder Spear Triple-Thrust!)
+    if (hero.echoQueue.length > 0) {
+      for (let i = hero.echoQueue.length - 1; i >= 0; i--) {
+        const eh = hero.echoQueue[i];
+        eh.t -= dt;
+        if (eh.t <= 0) {
+          hero.echoQueue.splice(i, 1);
+          SFX.slash(false, eh.meta && eh.meta.weapon ? eh.meta.weapon.id : 'katana');
+          applyStrikeHit(eh.dmg, eh.crit, eh.facing, eh.box, eh.meta);
+        }
       }
     }
 
@@ -1276,13 +1356,28 @@
           hero.vx = Math.max(-355, Math.min(355, hero.vx));
         }
         if (!hero.hitDone && u >= meta.hit[0] && u <= meta.hit[1]) {
-          const wBox = { x: meta.box.x, y: meta.box.y, w: Math.round(meta.box.w * curW.reachMult), h: meta.box.h };
+          const isPogo = hero.pogoActive || isDown();
+          const wBox = isPogo
+            ? { x: -46, y: -54, w: 120, h: 98 }
+            : { x: meta.box.x, y: meta.box.y, w: Math.round(meta.box.w * curW.reachMult), h: meta.box.h };
           const wDmg = Math.round(meta.dmg * curW.dmgMult);
-          const sMeta = { kind: 'airSlash', juggle: true, scarAng: hero.facing * 0.42, weapon: curW };
-          if (applyStrikeHit(wDmg, meta.crit || curW.airBackCrit, hero.facing, wBox, sMeta)) {
+          const isSw = hero.switchStrikeT > 0;
+          if (isSw) hero.switchStrikeT = 0;
+          const sMeta = { kind: 'airSlash', juggle: true, pogo: isPogo, switchStrike: isSw, scarAng: isPogo ? 1.35 : (hero.facing * 0.42), weapon: curW };
+          if (applyStrikeHit(wDmg, meta.crit || curW.airBackCrit || isSw, hero.facing, wBox, sMeta)) {
             hero.hitDone = true;
+            if (isPogo) {
+              // Hollow Knight Pogo Bounce! Resets Air Jumps & Air Slashes!
+              hero.vy = -525;
+              hero.jumpsLeft = Math.max(hero.jumpsLeft, 1);
+              hero.airSlashesLeft = 2;
+              hero.airStallUsed = false;
+              SFX.jump(true);
+              shockwaves.push({ x: hero.x, y: hero.y + 4, r: 8, maxR: 54, col: '#ffe38a', life: 0.20, max: 0.20, kind: 'ground' });
+              spawnPopup(hero.x, hero.y - 126, '⚡ 下劈弹跳!', '#ffe38a', false);
+            }
             if (curW.doubleHit) {
-              hero.echoHit = { t: 0.075, dmg: Math.max(8, Math.round(wDmg * 0.88)), crit: curW.airBackCrit, facing: hero.facing, box: wBox, meta: Object.assign({}, sMeta, { scarAng: -hero.facing * 0.55 }) };
+              hero.echoQueue.push({ t: 0.075, dmg: Math.max(8, Math.round(wDmg * 0.88)), crit: curW.airBackCrit, facing: hero.facing, box: wBox, meta: Object.assign({}, sMeta, { pogo: false, scarAng: -hero.facing * 0.55 }) });
             }
           }
         }
@@ -1293,17 +1388,25 @@
         if (!hero.hitDone && u >= meta.hit[0] && u <= meta.hit[1]) {
           const wBox = { x: meta.box.x, y: meta.box.y, w: Math.round(meta.box.w * curW.reachMult), h: Math.round(meta.box.h * (curW.id === 'scythe' ? 1.15 : 1.0)) };
           const wDmg = Math.round(meta.dmg * curW.dmgMult);
+          const isSw = hero.switchStrikeT > 0;
+          if (isSw) hero.switchStrikeT = 0;
           const strikeMeta = {
             kind: hero.action,
             launch: hero.action === 'slash2',
             scarAng: hero.action === 'slash1' ? -0.08 : hero.action === 'slash2' ? -0.92 : 0.68,
             weapon: curW,
+            switchStrike: isSw,
             shieldBreak: curW.shieldBreak3 && hero.action === 'slash3',
           };
-          if (applyStrikeHit(wDmg, meta.crit, hero.facing, wBox, strikeMeta)) {
+          if (applyStrikeHit(wDmg, meta.crit || isSw, hero.facing, wBox, strikeMeta)) {
             hero.hitDone = true;
             if (curW.doubleHit) {
-              hero.echoHit = { t: 0.075, dmg: Math.max(8, Math.round(wDmg * 0.88)), crit: meta.crit, facing: hero.facing, box: wBox, meta: Object.assign({}, strikeMeta, { scarAng: -strikeMeta.scarAng + 0.35 }) };
+              hero.echoQueue.push({ t: 0.075, dmg: Math.max(8, Math.round(wDmg * 0.88)), crit: meta.crit, facing: hero.facing, box: wBox, meta: Object.assign({}, strikeMeta, { switchStrike: false, scarAng: -strikeMeta.scarAng + 0.35 }) });
+            } else if (curW.tripleThrust3 && hero.action === 'slash3') {
+              // Thunder Spear 3rd-Hit Signature Rapid Triple-Thrust!
+              const tDmg = Math.max(18, Math.round(wDmg * 0.44));
+              hero.echoQueue.push({ t: 0.065, dmg: tDmg, crit: true, facing: hero.facing, box: wBox, meta: Object.assign({}, strikeMeta, { switchStrike: false, scarAng: 0.08 }) });
+              hero.echoQueue.push({ t: 0.135, dmg: Math.round(tDmg * 1.15), crit: true, facing: hero.facing, box: wBox, meta: Object.assign({}, strikeMeta, { switchStrike: false, scarAng: -0.08, shieldBreak: true }) });
             }
           }
         }
@@ -1331,7 +1434,18 @@
           const minW = seal ? seal.sealL + 30 : WALL_L + 30;
           const maxW = seal ? seal.sealR - 30 : WALL_R - 30;
           const startX = hero.x;
-          if (w.id === 'scythe') {
+          if (w.id === 'spear') {
+            // Thunder Dragon Spear Q Ultimate: 「🌩 天雷落枪 · 雷狱天降!」
+            SFX.slash(true, 'spear'); SFX.explode();
+            triggerShake(13, hero.facing * 8, 5); triggerZoomPunch(0.10); triggerImpactFrame('parry', 0.064);
+            shockwaves.push({ x: hero.x + hero.facing * 42, y: hero.y - 68, r: 12, maxR: 138, col: '#58d4ff', life: 0.28, max: 0.28 });
+            spawnBurst(hero.x + hero.facing * 48, hero.y - 72, 30, '#58d4ff', '#ffe87c', 300, -90);
+            spawnPopup(hero.x, hero.y - 140, '🌩 天雷落枪 · 雷狱天降!', '#7ce8ff', true);
+            if (arena && arena.active && arena.spawnSpearThunderPillars) {
+              arena.spawnSpearThunderPillars(hero.x + hero.facing * 115, hero.facing);
+            }
+            applyStrikeHit(72, true, hero.facing, { x: 0, y: -140, w: 235, h: 146 }, { kind: 'iai', shieldBreak: true, shockStun: true, scarAng: 0.0, weapon: w });
+          } else if (w.id === 'scythe') {
             // Blood Scythe Q Ultimate: 「🔥 业火镰狱 · 冥火断魂波!」
             SFX.slash(true); SFX.explode();
             triggerShake(12.5); triggerZoomPunch(0.09); triggerImpactFrame('crimson', 0.06);
@@ -3273,6 +3387,7 @@
     if ((k === 'Digit1' || ch === '1') && !e.repeat) switchWeapon('katana');
     if ((k === 'Digit2' || ch === '2') && !e.repeat) switchWeapon('dual');
     if ((k === 'Digit3' || ch === '3') && !e.repeat) switchWeapon('scythe');
+    if ((k === 'Digit4' || ch === '4') && !e.repeat) switchWeapon('spear');
     if ((k === 'KeyV' || ch === 'v') && !e.repeat) switchWeapon();
     if ((k === 'KeyR' || ch === 'r') && !e.repeat) { enterPlayMode(); startAction('flask'); }
   });
@@ -3304,9 +3419,9 @@
       arena.toggleWorldMap(true);
       return;
     }
-    // Click Top-Left HUD Weapon Strip (1 太刀 / 2 双刃 / 3 血镰) to hot-swap weapon!
-    if (e.button === 0 && arena && arena.active && cx >= 26 && cx <= 258 && cy >= 94 && cy <= 122) {
-      const idx = Math.floor((cx - 28) / 76);
+    // Click Top-Left HUD 4-Weapon Strip (1 太刀 / 2 双刃 / 3 血镰 / 4 雷枪) to hot-swap weapon!
+    if (e.button === 0 && arena && arena.active && cx >= 26 && cx <= 348 && cy >= 94 && cy <= 122) {
+      const idx = Math.floor((cx - 28) / 81);
       if (WEAPON_ORDER[idx]) { switchWeapon(WEAPON_ORDER[idx]); return; }
     }
     if (e.button === 0) { keys.atkHeld = true; triggerAttack(); }

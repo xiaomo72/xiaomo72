@@ -43,10 +43,10 @@
     getFloorY: getPalaceFloorY,
 
     zones: [
-      { id: 'gate',    name: '① 朱汐正门', x1: 0,    x2: 1100, spawnX: 180,  spawnY: 472, col: '#ff6e8e', sub: '绯樱石阶 · 巡逻哨卫与隐藏阁台', biome: 'palace',     bgm: 'palace', bgmTitle: '绯樱夜月 · 朱汐正门（和风重混）' },
-      { id: 'attic',   name: '② 血竹双阁', x1: 1100, x2: 2260, spawnX: 1160, spawnY: 472, col: '#ffd982', sub: '血竹幽径 · 升降梯高低双路线与机关', biome: 'bamboo',     bgm: 'bamboo', bgmTitle: '血竹幽径 · 太鼓疾风（重混版）' },
-      { id: 'cellar',  name: '③ 沉月地窖', x1: 2260, x2: 3320, spawnX: 2470, spawnY: 632, col: '#c468ff', sub: '下沉暗窟 · 浮空栈桥与绯月宝箱', biome: 'clocktower', bgm: 'cellar', bgmTitle: '沉月暗窖 · 幽渊石窟（暗调版）' },
-      { id: 'elite',   name: '④ 精英结界', x1: 3320, x2: 4220, spawnX: 3390, spawnY: 472, col: '#ff9642', sub: '红月封印厅 · 迎战赤甲执戟精英', biome: 'palace',     bgm: 'elite',  bgmTitle: '赤甲鬼将 · 武士战鼓（重混版）' },
+      { id: 'gate',    name: '① 朱汐正门', x1: 0,    x2: 1100, spawnX: 180,  spawnY: 472, col: '#ff6e8e', sub: '绯樱石阶 · 宫廷哨卫与隐藏阁台', biome: 'palace',     bgm: 'palace', bgmTitle: '绯樱夜月 · 朱汐正门（和风重混）' },
+      { id: 'attic',   name: '② 血竹双阁', x1: 1100, x2: 2260, spawnX: 1160, spawnY: 472, col: '#7ce8a8', sub: '血竹幽径 · 竹影忍鬼伏击与高低双路线', biome: 'bamboo',     bgm: 'bamboo', bgmTitle: '血竹幽径 · 太鼓疾风（重混版）' },
+      { id: 'cellar',  name: '③ 沉月地窖', x1: 2260, x2: 3320, spawnX: 2470, spawnY: 632, col: '#c468ff', sub: '沉月古窖 · 青铜巨偶与悬魂鬼钟', biome: 'clocktower', bgm: 'cellar', bgmTitle: '沉月暗窖 · 幽渊石窟（暗调版）' },
+      { id: 'elite',   name: '④ 精英结界', x1: 3320, x2: 4220, spawnX: 3390, spawnY: 472, col: '#ff9642', sub: '红月封印厅 · 赤甲鬼将与忍鬼鬼钟合击', biome: 'palace',     bgm: 'elite',  bgmTitle: '赤甲鬼将 · 武士战鼓（重混版）' },
       { id: 'boss',    name: '⑤ 血月天守', x1: 4220, x2: 5200, spawnX: 4320, spawnY: 472, col: '#ff2b52', sub: '血月天守御殿 · 关底《绯铠鬼门将》', biome: 'tenshu',     bgm: 'boss',   bgmTitle: '业火修罗 · 血月太鼓决战' },
     ],
 
@@ -140,34 +140,33 @@
       },
     },
 
-    // Pre-placed patrolling / perched enemies living naturally across the entire 5200px level!
+    // Pre-placed biome-exclusive enemies living naturally across the entire 5200px level!
     spawns: [
-      // Zone 1: Courtyard patrol
-      { type: 'palaceRonin',   x: 560,  y: 472, pMin: 430,  pMax: 760,  zone: 'gate' },
-      { type: 'lanternArcher', x: 645,  y: 342, pMin: 540,  pMax: 720,  zone: 'gate' },
-      { type: 'crimsonHound',  x: 910,  y: 472, pMin: 760,  pMax: 1060, zone: 'gate' },
+      // Zone 1 (朱汐正门): Palace Gate Garrison
+      { type: 'palaceRonin',     x: 560,  y: 472, pMin: 430,  pMax: 760,  zone: 'gate' },
+      { type: 'lanternArcher',   x: 645,  y: 342, pMin: 540,  pMax: 720,  zone: 'gate' },
+      { type: 'crimsonHound',    x: 910,  y: 472, pMin: 760,  pMax: 1055, zone: 'gate' },
 
-      // Zone 2: 2-Story Attic & Lower Corridor
-      { type: 'palaceRonin',   x: 1270, y: 472, pMin: 1140, pMax: 1380, zone: 'attic' },
-      { type: 'lanternArcher', x: 1475, y: 264, pMin: 1260, pMax: 1590, zone: 'attic' },
-      { type: 'crimsonHound',  x: 1690, y: 472, pMin: 1550, pMax: 1830, zone: 'attic' },
-      { type: 'palaceRonin',   x: 1860, y: 264, pMin: 1760, pMax: 2050, zone: 'attic' },
-      { type: 'lanternArcher', x: 2060, y: 264, pMin: 1920, pMax: 2110, zone: 'attic' },
-      { type: 'palaceRonin',   x: 2090, y: 472, pMin: 1990, pMax: 2220, zone: 'attic' },
+      // Zone 2 (血竹双阁): Blood Bamboo Shinobi Ambush Ecosystem!
+      { type: 'bambooNinja',     x: 1320, y: 472, pMin: 1165, pMax: 1410, zone: 'attic' },
+      { type: 'bambooNinja',     x: 1465, y: 264, pMin: 1255, pMax: 1595, zone: 'attic' },
+      { type: 'crimsonHound',    x: 1690, y: 472, pMin: 1550, pMax: 1830, zone: 'attic' },
+      { type: 'bambooNinja',     x: 1915, y: 264, pMin: 1755, pMax: 2095, zone: 'attic' },
+      { type: 'bambooNinja',     x: 2085, y: 472, pMin: 1980, pMax: 2210, zone: 'attic' },
 
-      // Zone 3: Sunken Blood-Pool Cellar
-      { type: 'crimsonHound',  x: 2610, y: 632, pMin: 2470, pMax: 2820, zone: 'cellar' },
-      { type: 'palaceRonin',   x: 2795, y: 632, pMin: 2560, pMax: 3040, zone: 'cellar' },
-      { type: 'lanternArcher', x: 2915, y: 438, pMin: 2810, pMax: 3020, zone: 'cellar' },
-      { type: 'crimsonHound',  x: 2995, y: 632, pMin: 2740, pMax: 3110, zone: 'cellar' },
+      // Zone 3 (沉月地窖): Sunken Crypt Clockwork Golems & Floating Soul-Bell Wraiths!
+      { type: 'clockGolem',      x: 2640, y: 632, pMin: 2475, pMax: 2845, zone: 'cellar' },
+      { type: 'cryptBellWraith', x: 2610, y: 494, pMin: 2510, pMax: 2690, zone: 'cellar' },
+      { type: 'cryptBellWraith', x: 2915, y: 438, pMin: 2810, pMax: 3025, zone: 'cellar' },
+      { type: 'clockGolem',      x: 2985, y: 632, pMin: 2780, pMax: 3115, zone: 'cellar' },
 
-      // Zone 4: Sealed Elite Trial Hall (unlocks scroll & healing spring on defeat!)
-      { type: 'palaceElite',   x: 3820, y: 472, pMin: 3420, pMax: 4120, zone: 'elite', arenaId: 'elite' },
-      { type: 'lanternArcher', x: 3515, y: 330, pMin: 3435, pMax: 3595, zone: 'elite', arenaId: 'elite' },
-      { type: 'lanternArcher', x: 4010, y: 330, pMin: 3930, pMax: 4090, zone: 'elite', arenaId: 'elite' },
+      // Zone 4 (精英结界): Sealed Elite Trial Hall (Crimson Halberd Elite + Shinobi & Bell Wraith support!)
+      { type: 'palaceElite',     x: 3820, y: 472, pMin: 3420, pMax: 4120, zone: 'elite', arenaId: 'elite' },
+      { type: 'bambooNinja',     x: 3515, y: 330, pMin: 3435, pMax: 3595, zone: 'elite', arenaId: 'elite' },
+      { type: 'cryptBellWraith', x: 4010, y: 330, pMin: 3930, pMax: 4090, zone: 'elite', arenaId: 'elite' },
 
-      // Zone 5: Final Boss Grand Throne Hall
-      { type: 'palaceBoss',    x: 4860, y: 472, pMin: 4280, pMax: 5110, zone: 'boss',  arenaId: 'boss' },
+      // Zone 5 (血月天守): Final Boss Grand Throne Hall
+      { type: 'palaceBoss',      x: 4860, y: 472, pMin: 4280, pMax: 5110, zone: 'boss',  arenaId: 'boss' },
     ],
 
     lanterns: [

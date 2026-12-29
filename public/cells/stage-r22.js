@@ -36,7 +36,7 @@
     stageImages[st.id] = img;
   });
 
-  // Preload all 4 hand-painted scenic biome backdrops for seamless crossfading across the 5200px level!
+  // Preload all 4 hand-painted scenic biome backdrops & bake into ONE Seamless World-Space Feathered Panorama!
   const biomeImages = {};
   const BIOME_SRCS = {
     palace:     './assets/stage-palace-bg.jpg?v=2d1',
@@ -44,9 +44,92 @@
     clocktower: './assets/stage-clocktower-bg.jpg?v=2d1',
     tenshu:     './assets/stage-tenshu-bg.jpg?v=2d1',
   };
+  const PANO_PARALLAX = 0.78;
+  const PANO_PAD = 480;
+  const PANO_W = Math.ceil(5200 * PANO_PARALLAX + PANO_PAD + W * 0.5 + 96);
+  let biomePanorama = null;
+  let biomeLoadedCount = 0;
+
+  function _tileBiomeOnto(targetCtx, img, xStart, xEnd, h) {
+    const bayW = W;
+    const b0 = Math.max(0, Math.floor(xStart / bayW) - 1);
+    const b1 = Math.ceil(xEnd / bayW) + 1;
+    for (let b = b0; b <= b1; b++) {
+      const bx = b * bayW;
+      if (bx + bayW < xStart || bx > xEnd) continue;
+      if (b % 2 === 0) {
+        targetCtx.drawImage(img, bx, 0, bayW + 2, h);
+      } else {
+        targetCtx.save();
+        targetCtx.translate(bx + bayW + 2, 0);
+        targetCtx.scale(-1, 1);
+        targetCtx.drawImage(img, 0, 0, bayW + 2, h);
+        targetCtx.restore();
+      }
+    }
+  }
+
+  function rebuildBiomePanorama() {
+    // Bake a continuous world-space feathered scroll so biomes blend physically in world space
+    // (left stays Palace while right seamlessly reveals Blood Bamboo — ZERO full-screen ghost fade!)
+    const segs = [
+      { key: 'palace',     wx1: -600, wx2: 1100 },
+      { key: 'bamboo',     wx1: 1100, wx2: 2260 },
+      { key: 'clocktower', wx1: 2260, wx2: 3320 },
+      { key: 'palace',     wx1: 3320, wx2: 4220 },
+      { key: 'tenshu',     wx1: 4220, wx2: 6000 },
+    ];
+    const FEATHER = 310;
+    const pano = document.createElement('canvas');
+    pano.width = PANO_W;
+    pano.height = H;
+    const pg = pano.getContext('2d');
+    pg.fillStyle = '#0c0612';
+    pg.fillRect(0, 0, PANO_W, H);
+
+    const tmp = document.createElement('canvas');
+    tmp.width = PANO_W;
+    tmp.height = H;
+    const tg = tmp.getContext('2d');
+
+    for (let i = 0; i < segs.length; i++) {
+      const s = segs[i];
+      const img = biomeImages[s.key] || stageImages[STAGES[0].id];
+      if (!img || !img.complete || img.naturalWidth === 0) continue;
+      const px1 = i === 0 ? 0 : Math.max(0, Math.round(s.wx1 * PANO_PARALLAX + PANO_PAD - FEATHER * 0.5));
+      const px2 = i === segs.length - 1 ? PANO_W : Math.min(PANO_W, Math.round(s.wx2 * PANO_PARALLAX + PANO_PAD + FEATHER * 0.5));
+
+      if (i === 0) {
+        pg.save();
+        pg.beginPath(); pg.rect(0, 0, px2, H); pg.clip();
+        _tileBiomeOnto(pg, img, 0, px2, H);
+        pg.restore();
+      } else {
+        tg.clearRect(0, 0, PANO_W, H);
+        tg.save();
+        tg.beginPath(); tg.rect(px1, 0, px2 - px1, H); tg.clip();
+        _tileBiomeOnto(tg, img, px1, px2, H);
+        tg.restore();
+        // Horizontal feathered alpha mask along left transition seam
+        tg.globalCompositeOperation = 'destination-in';
+        const mg = tg.createLinearGradient(px1, 0, px1 + FEATHER, 0);
+        mg.addColorStop(0, 'rgba(0,0,0,0)');
+        mg.addColorStop(0.28, 'rgba(0,0,0,0.22)');
+        mg.addColorStop(0.72, 'rgba(0,0,0,0.82)');
+        mg.addColorStop(1, 'rgba(0,0,0,1)');
+        tg.fillStyle = mg;
+        tg.fillRect(px1, 0, px2 - px1, H);
+        tg.globalCompositeOperation = 'source-over';
+        pg.drawImage(tmp, 0, 0);
+      }
+    }
+    biomePanorama = pano;
+  }
+
   Object.keys(BIOME_SRCS).forEach((k) => {
     const im = new Image();
     im.decoding = 'async';
+    im.onload = () => { biomeLoadedCount++; rebuildBiomePanorama(); };
     im.src = BIOME_SRCS[k];
     biomeImages[k] = im;
   });
@@ -1337,39 +1420,250 @@
     ctx.restore();
   }
 
-  function _getBiomeWeightsAtX(cx) {
-    // Seamless 4-scenery crossfade across the 5200px level:
-    // Zone 1 (0..1100): palace | Zone 2 (1100..2260): bamboo | Zone 3 (2260..3320): clocktower | Zone 4 (3320..4220): palace | Zone 5 (4220..5200): tenshu
-    const fade = 190;
-    const clamp01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v;
-    const list = [];
-    if (cx < 1100 + fade) {
-      const a = cx < 1100 - fade ? 1 : 1 - clamp01((cx - (1100 - fade)) / (fade * 2));
-      if (a > 0.01) list.push(['palace', a]);
+  function _smoothstep(a, b, x) {
+    const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  }
+  function _lerpArr(a, b, t) {
+    return a.map((v, i) => v + (b[i] - v) * t);
+  }
+  function _rgba(arr, multA = 1) {
+    return `rgba(${Math.round(arr[0])},${Math.round(arr[1])},${Math.round(arr[2])},${(arr[3] * multA).toFixed(3)})`;
+  }
+  function _rgbHex(arr) {
+    return `rgb(${Math.round(arr[0])},${Math.round(arr[1])},${Math.round(arr[2])})`;
+  }
+
+  // Smooth continuous atmosphere color grading across all 5 zones (ZERO 1-frame snap at borders!)
+  const BIOME_ATMOS = [
+    { top: [10, 5, 18, 0.25], mid: [16, 7, 24, 0.34], ray: [255, 198, 152, 0.056], petal: [232, 61, 94],  mote: [255, 224, 146] }, // 0: Palace
+    { top: [6, 18, 15, 0.25], mid: [10, 24, 19, 0.32], ray: [148, 228, 184, 0.062], petal: [94, 168, 120], mote: [182, 244, 206] }, // 1: Bamboo
+    { top: [10, 6, 26, 0.35], mid: [18, 10, 36, 0.42], ray: [142, 114, 255, 0.022], petal: [158, 114, 255], mote: [138, 224, 255] }, // 2: Cellar
+    { top: [18, 5, 16, 0.27], mid: [28, 8, 22, 0.35],  ray: [255, 146, 112, 0.058], petal: [242, 74, 98],  mote: [255, 202, 132] }, // 3: Elite
+    { top: [26, 4, 14, 0.28], mid: [36, 6, 16, 0.36],  ray: [255, 86, 104, 0.068],  petal: [255, 82, 92],  mote: [255, 124, 62]  }, // 4: Tenshu
+  ];
+  const BIOME_SEAMS = [1100, 2260, 3320, 4220];
+
+  function _sampleAtmosAtX(wx) {
+    const HALF = 260;
+    let cur = BIOME_ATMOS[0];
+    for (let i = 0; i < BIOME_SEAMS.length; i++) {
+      const t = _smoothstep(BIOME_SEAMS[i] - HALF, BIOME_SEAMS[i] + HALF, wx);
+      if (t <= 0) break;
+      const nxt = BIOME_ATMOS[i + 1];
+      if (t >= 1) { cur = nxt; }
+      else {
+        cur = {
+          top: _lerpArr(cur.top, nxt.top, t),
+          mid: _lerpArr(cur.mid, nxt.mid, t),
+          ray: _lerpArr(cur.ray, nxt.ray, t),
+          petal: _lerpArr(cur.petal, nxt.petal, t),
+          mote: _lerpArr(cur.mote, nxt.mote, t),
+        };
+      }
     }
-    if (cx > 1100 - fade && cx < 2260 + fade) {
-      const aIn = clamp01((cx - (1100 - fade)) / (fade * 2));
-      const aOut = 1 - clamp01((cx - (2260 - fade)) / (fade * 2));
-      const a = Math.min(aIn, aOut);
-      if (a > 0.01) list.push(['bamboo', a]);
+    return cur;
+  }
+
+  // Architectural transition portals & biome-tailored ground dressings so each seam feels physically grounded!
+  function drawBiomeArchways(camLeft, camRight) {
+    // 1) x=1100: Palace Moon-Gate Side Pavilion leading out into the Blood Bamboo Forest!
+    if (camRight > 950 && camLeft < 1260) {
+      const gx = 1100, fy = 472;
+      ctx.save();
+      // Left & right carved vermilion gateway columns
+      for (const px of [gx - 56, gx + 38]) {
+        const pg = ctx.createLinearGradient(px, 0, px + 18, 0);
+        pg.addColorStop(0, '#22060e'); pg.addColorStop(0.4, '#7a1628'); pg.addColorStop(0.85, '#460b16'); pg.addColorStop(1, '#140308');
+        ctx.fillStyle = pg; ctx.fillRect(px, fy - 252, 18, 252);
+        ctx.strokeStyle = '#100308'; ctx.lineWidth = 1.6; ctx.strokeRect(px, fy - 252, 18, 252);
+        ctx.fillStyle = '#241c2c'; ctx.fillRect(px - 4, fy - 24, 26, 24); ctx.strokeRect(px - 4, fy - 24, 26, 24);
+        ctx.fillStyle = '#cf9642'; ctx.fillRect(px - 2, fy - 28, 22, 4);
+      }
+      // Tiered dark-slate Japanese curved gate roof
+      const rg = ctx.createLinearGradient(0, fy - 284, 0, fy - 236);
+      rg.addColorStop(0, '#262436'); rg.addColorStop(0.6, '#171422'); rg.addColorStop(1, '#0c0914');
+      ctx.fillStyle = rg; ctx.strokeStyle = '#0c0408'; ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(gx - 96, fy - 248); ctx.quadraticCurveTo(gx, fy - 278, gx + 96, fy - 248);
+      ctx.lineTo(gx + 80, fy - 232); ctx.lineTo(gx - 80, fy - 232); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#6e1424'; ctx.fillRect(gx - 68, fy - 232, 136, 12); ctx.strokeRect(gx - 68, fy - 232, 136, 12);
+      ctx.fillStyle = '#d9a448'; ctx.fillRect(gx - 64, fy - 224, 128, 2.5);
+      // Warm swaying paper lantern hung beneath the gate lintel
+      const sw = Math.sin(state.time * 2.8) * 3;
+      ctx.strokeStyle = '#240b12'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(gx, fy - 220); ctx.lineTo(gx + sw, fy - 196); ctx.stroke();
+      ctx.fillStyle = '#ff6b4a'; ctx.beginPath(); ctx.ellipse(gx + sw, fy - 186, 10, 13, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffe59c'; ctx.beginPath(); ctx.ellipse(gx + sw, fy - 186, 5, 8, 0, 0, Math.PI * 2); ctx.fill();
+      // Overhanging jade-green bamboo stalks leaning from right side of gate to announce Bamboo Forest
+      ctx.strokeStyle = '#264638'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(gx + 68, fy); ctx.quadraticCurveTo(gx + 62, fy - 160, gx + 88, fy - 330); ctx.stroke();
+      ctx.strokeStyle = '#3c6e56'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(gx + 80, fy); ctx.quadraticCurveTo(gx + 86, fy - 140, gx + 108, fy - 310); ctx.stroke();
+      ctx.restore();
     }
-    if (cx > 2260 - fade && cx < 3320 + fade) {
-      const aIn = clamp01((cx - (2260 - fade)) / (fade * 2));
-      const aOut = 1 - clamp01((cx - (3320 - fade)) / (fade * 2));
-      const a = Math.min(aIn, aOut);
-      if (a > 0.01) list.push(['clocktower', a]);
+
+    // 2) x=2260: Ancient Stone Crypt Archway with Iron Chains descending into Sunken Cellar!
+    if (camRight > 2110 && camLeft < 2430) {
+      const gx = 2260, fy = 472;
+      ctx.save();
+      for (const px of [gx - 58, gx + 36]) {
+        const sg = ctx.createLinearGradient(px, 0, px + 22, 0);
+        sg.addColorStop(0, '#161120'); sg.addColorStop(0.5, '#3b3048'); sg.addColorStop(1, '#120d1a');
+        ctx.fillStyle = sg; ctx.fillRect(px, fy - 240, 22, 240);
+        ctx.strokeStyle = '#0d0814'; ctx.lineWidth = 1.8; ctx.strokeRect(px, fy - 240, 22, 240);
+        // Stone block joints
+        ctx.strokeStyle = 'rgba(12,6,18,0.65)'; ctx.lineWidth = 1.2;
+        for (let sy = fy - 210; sy < fy; sy += 34) { ctx.beginPath(); ctx.moveTo(px, sy); ctx.lineTo(px + 22, sy); ctx.stroke(); }
+      }
+      // Heavy stone arch lintel & ghostly violet lantern
+      ctx.fillStyle = '#2c2238'; ctx.strokeStyle = '#0d0814'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(gx - 78, fy - 238); ctx.lineTo(gx + 78, fy - 238);
+      ctx.lineTo(gx + 66, fy - 208); ctx.quadraticCurveTo(gx, fy - 224, gx - 66, fy - 208);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Hanging rusted iron chains & eerie violet spirit flame
+      ctx.strokeStyle = 'rgba(148, 126, 146, 0.62)'; ctx.lineWidth = 2.6;
+      for (const cx of [gx - 34, gx + 34]) {
+        ctx.beginPath(); ctx.moveTo(cx, fy - 214); ctx.lineTo(cx, fy - 138); ctx.stroke();
+      }
+      const flk = 0.72 + Math.sin(state.time * 5.2) * 0.22;
+      ctx.save(); ctx.globalCompositeOperation = 'screen';
+      const vg = ctx.createRadialGradient(gx, fy - 188, 2, gx, fy - 188, 42);
+      vg.addColorStop(0, 'rgba(182, 138, 255, ' + flk + ')'); vg.addColorStop(1, 'rgba(110, 62, 210, 0)');
+      ctx.fillStyle = vg; ctx.beginPath(); ctx.arc(gx, fy - 188, 42, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      ctx.restore();
     }
-    if (cx > 3320 - fade && cx < 4220 + fade) {
-      const aIn = clamp01((cx - (3320 - fade)) / (fade * 2));
-      const aOut = 1 - clamp01((cx - (4220 - fade)) / (fade * 2));
-      const a = Math.min(aIn, aOut);
-      if (a > 0.01) list.push(['palace', a]);
+
+    // 3) x=3320: Inner Palace Crimson Trial Archway ascending out of Sunken Cellar into Elite Hall!
+    if (camRight > 3180 && camLeft < 3460) {
+      const gx = 3320, fy = 472;
+      ctx.save();
+      for (const px of [gx - 54, gx + 36]) {
+        const pg = ctx.createLinearGradient(px, 0, px + 18, 0);
+        pg.addColorStop(0, '#2a0710'); pg.addColorStop(0.45, '#8a1a2e'); pg.addColorStop(1, '#1a040a');
+        ctx.fillStyle = pg; ctx.fillRect(px, fy - 246, 18, 246);
+        ctx.strokeStyle = '#120408'; ctx.lineWidth = 1.6; ctx.strokeRect(px, fy - 246, 18, 246);
+        ctx.fillStyle = '#d9a446'; ctx.fillRect(px - 2, fy - 220, 22, 6); ctx.fillRect(px - 2, fy - 32, 22, 6);
+      }
+      ctx.fillStyle = '#5e1120'; ctx.strokeStyle = '#120408'; ctx.lineWidth = 1.8;
+      ctx.fillRect(gx - 72, fy - 238, 144, 16); ctx.strokeRect(gx - 72, fy - 238, 144, 16);
+      ctx.fillStyle = '#e6b252'; ctx.fillRect(gx - 68, fy - 225, 136, 3);
+      ctx.restore();
     }
-    if (cx > 4220 - fade) {
-      const a = clamp01((cx - (4220 - fade)) / (fade * 2));
-      if (a > 0.01) list.push(['tenshu', a]);
+  }
+
+  function drawBiomeFloorDressings(camLeft, camRight) {
+    // Ground-surface continuity across all 5 zones (Bamboo mossy timber -> Cellar stone -> Elite crimson carpet -> Tenshu charred obsidian!)
+    // Zone 2 (1100..2260): Mossy dark-timber bamboo bridge planks overlaid smoothly onto the floor
+    if (camRight > 1060 && camLeft < 2280) {
+      const x1 = Math.max(1100, camLeft - 20), x2 = Math.min(2260, camRight + 20);
+      if (x2 > x1) {
+        ctx.save();
+        const bg = ctx.createLinearGradient(0, FLOOR_Y, 0, FLOOR_Y + 26);
+        bg.addColorStop(0, '#364d3e'); bg.addColorStop(0.28, '#232e29'); bg.addColorStop(1, '#121818');
+        ctx.fillStyle = bg; ctx.fillRect(x1, FLOOR_Y, x2 - x1, 26);
+        ctx.fillStyle = 'rgba(138, 206, 162, 0.34)'; ctx.fillRect(x1, FLOOR_Y, x2 - x1, 2.5);
+        ctx.strokeStyle = 'rgba(8, 14, 12, 0.72)'; ctx.lineWidth = 1.4;
+        for (let sx = Math.floor(x1 / 36) * 36; sx < x2; sx += 36) {
+          ctx.beginPath(); ctx.moveTo(sx, FLOOR_Y); ctx.lineTo(sx, FLOOR_Y + 24); ctx.stroke();
+        }
+        ctx.restore();
+      }
     }
-    return list.length ? list : [['palace', 1]];
+    // Zone 4 (3320..4220): Gilded crimson imperial war-carpet runner
+    if (camRight > 3300 && camLeft < 4240) {
+      const x1 = Math.max(3335, camLeft - 20), x2 = Math.min(4205, camRight + 20);
+      if (x2 > x1) {
+        ctx.save();
+        ctx.fillStyle = '#6c1024'; ctx.fillRect(x1, FLOOR_Y + 1, x2 - x1, 7);
+        ctx.fillStyle = '#e0a94c'; ctx.fillRect(x1, FLOOR_Y + 1, x2 - x1, 1.5); ctx.fillRect(x1, FLOOR_Y + 7, x2 - x1, 1.5);
+        ctx.restore();
+      }
+    }
+    // Zone 5 (4220..5200): Charred obsidian Tenshu roof-stone with glowing ember fissures
+    if (camRight > 4200) {
+      const x1 = Math.max(4230, camLeft - 20), x2 = Math.min(5160, camRight + 20);
+      if (x2 > x1) {
+        ctx.save();
+        const tg = ctx.createLinearGradient(0, FLOOR_Y, 0, FLOOR_Y + 28);
+        tg.addColorStop(0, '#362432'); tg.addColorStop(0.35, '#1e121e'); tg.addColorStop(1, '#0e0710');
+        ctx.fillStyle = tg; ctx.fillRect(x1, FLOOR_Y, x2 - x1, 28);
+        ctx.fillStyle = 'rgba(255, 114, 96, 0.34)'; ctx.fillRect(x1, FLOOR_Y, x2 - x1, 2.2);
+        ctx.restore();
+      }
+    }
+  }
+
+  // Hollow Knight / Ori / Muramasa 1.24x Foreground Parallax Silhouette Occluders (natural depth & transition wipes!)
+  function drawForegroundParallax() {
+    if (state.mode === 'showcase') return;
+    const fgShift = (state.camX - W * 0.5) * 1.24;
+    const drawAt = (wx, fn) => {
+      const sx = wx * 1.24 - fgShift;
+      if (sx < -220 || sx > W + 220) return;
+      ctx.save();
+      ctx.translate(Math.round(sx), 0);
+      fn();
+      ctx.restore();
+    };
+
+    // Zone 1 & Transition 1100: Dark silhouetted foreground palace beam pillars & swaying bamboo cluster
+    drawAt(1085, () => {
+      ctx.fillStyle = 'rgba(14, 5, 12, 0.86)';
+      ctx.fillRect(-26, 0, 52, H);
+      ctx.fillStyle = 'rgba(122, 22, 40, 0.32)';
+      ctx.fillRect(18, 0, 6, H);
+      // Overhanging bamboo fronds along right edge
+      const sw = Math.sin(state.time * 2.1) * 10;
+      ctx.strokeStyle = 'rgba(12, 24, 20, 0.90)'; ctx.lineWidth = 10;
+      ctx.beginPath(); ctx.moveTo(28, H); ctx.quadraticCurveTo(36 + sw * 0.3, H * 0.5, 52 + sw, -20); ctx.stroke();
+    });
+
+    // Mid Blood Bamboo Forest swaying dark foreground bamboo silhouettes
+    for (const bx of [1540, 1980]) {
+      drawAt(bx, () => {
+        const sw = Math.sin(state.time * 1.9 + bx * 0.01) * 9;
+        ctx.strokeStyle = 'rgba(10, 22, 18, 0.82)'; ctx.lineWidth = 13;
+        ctx.beginPath(); ctx.moveTo(0, H); ctx.quadraticCurveTo(sw * 0.4, H * 0.5, sw, -10); ctx.stroke();
+        ctx.lineWidth = 7;
+        ctx.beginPath(); ctx.moveTo(22, H); ctx.quadraticCurveTo(24 + sw * 0.5, H * 0.48, 30 + sw * 1.1, -10); ctx.stroke();
+      });
+    }
+
+    // Transition 2260 & Cellar: Heavy silhouetted foreground crypt arch stone & swaying iron chains
+    drawAt(2255, () => {
+      ctx.fillStyle = 'rgba(10, 6, 18, 0.88)';
+      ctx.fillRect(-30, 0, 58, H);
+      ctx.fillStyle = 'rgba(120, 86, 178, 0.22)';
+      ctx.fillRect(22, 0, 5, H);
+    });
+    for (const cx of [2760, 3090]) {
+      drawAt(cx, () => {
+        const sw = Math.sin(state.time * 1.6 + cx) * 6;
+        ctx.strokeStyle = 'rgba(14, 10, 24, 0.85)'; ctx.lineWidth = 7;
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(sw, 185); ctx.stroke();
+        ctx.fillStyle = 'rgba(18, 12, 28, 0.88)';
+        ctx.beginPath(); ctx.arc(sw, 192, 11, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+
+    // Transition 3320: Foreground stone-and-lacquer archway column
+    drawAt(3320, () => {
+      ctx.fillStyle = 'rgba(16, 4, 12, 0.86)';
+      ctx.fillRect(-26, 0, 50, H);
+      ctx.fillStyle = 'rgba(204, 146, 62, 0.26)';
+      ctx.fillRect(18, 0, 4, H);
+    });
+
+    // Transition 4220: Colossal foreground Torii pillar silhouette ushering into Blood-Moon Tenshu!
+    drawAt(4215, () => {
+      ctx.fillStyle = 'rgba(18, 3, 10, 0.88)';
+      ctx.fillRect(-30, 0, 58, H);
+      ctx.fillStyle = 'rgba(255, 58, 86, 0.28)';
+      ctx.fillRect(22, 0, 5, H);
+    });
   }
 
   function drawPalaceBackdrop() {
@@ -1381,29 +1675,20 @@
     ctx.fillStyle = '#0c0612';
     ctx.fillRect(Math.max(0, camLeft - 40), 0, W * 1.4 + 80, (st.worldMaxY || 730) + 40);
 
-    // Seamless 4-Biome Scenic Crossfade (Palace -> Blood Bamboo -> Clocktower Crypt -> Elite Palace -> Blood-Moon Tenshu!)
-    const weights = state.mode === 'showcase' ? [['palace', 1]] : _getBiomeWeightsAtX(state.camX);
-    const bayW = W;
-    const startBay = Math.max(0, Math.floor(camLeft / bayW) - 1);
-    const endBay = Math.min(6, Math.ceil(camRight / bayW) + 1);
-    for (const [bKey, alpha] of weights) {
-      const img = biomeImages[bKey] || stageImages[st.id];
-      if (!img || !img.complete || img.naturalWidth === 0) continue;
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      for (let b = startBay; b <= endBay; b++) {
-        const bx = b * bayW;
-        if (b % 2 === 0) {
-          ctx.drawImage(img, bx, 0, bayW + 2, H);
-        } else {
-          ctx.save();
-          ctx.translate(bx + bayW + 2, 0);
-          ctx.scale(-1, 1);
-          ctx.drawImage(img, 0, 0, bayW + 2, H);
-          ctx.restore();
-        }
-      }
-      ctx.restore();
+    // True World-Space Feathered Panorama with 0.78x Depth Parallax (ZERO full-screen crossfade ghosting!)
+    if (state.mode === 'showcase') {
+      const img = biomeImages.palace || stageImages[st.id];
+      if (img && img.complete && img.naturalWidth > 0) ctx.drawImage(img, 0, 0, W + 2, H);
+    } else if (biomePanorama) {
+      const drawX = Math.floor(camLeft - 24);
+      const drawW = Math.ceil((camRight - camLeft) + 48);
+      // Sample parallax slice centered around camX * PANO_PARALLAX + PANO_PAD
+      const centerPano = state.camX * PANO_PARALLAX + PANO_PAD;
+      const srcX = Math.max(0, Math.min(PANO_W - drawW, centerPano - drawW * 0.5));
+      ctx.drawImage(biomePanorama, srcX, 0, drawW, H, drawX, 0, drawW, H);
+    } else {
+      const img = stageImages[st.id];
+      if (img && img.complete && img.naturalWidth > 0) _tileBiomeOnto(ctx, img, camLeft, camRight, H);
     }
 
     // Live pulsing golden light halos around visible lanterns across 5200px!
@@ -1421,29 +1706,27 @@
     }
     ctx.restore();
 
-    // Zone-adaptive Atmospheric Depth-Separation Veil + Slanted Moonlight / Bamboo God-Rays!
-    const inBamboo = state.camX > 1100 && state.camX < 2260;
-    const inCellar = state.camX >= 2260 && state.camX < 3320;
-    const inTenshu = state.camX >= 4220;
+    // Smoothly-Interpolated Atmospheric Depth-Separation Veil + Continuous Volumetric God-Rays!
+    const atmos = state.mode === 'showcase' ? BIOME_ATMOS[0] : _sampleAtmosAtX(state.camX);
     const depthG = ctx.createLinearGradient(0, 0, 0, FLOOR_Y + 20);
-    depthG.addColorStop(0, inBamboo ? 'rgba(6, 16, 14, 0.28)' : inCellar ? 'rgba(10, 6, 26, 0.34)' : inTenshu ? 'rgba(24, 4, 14, 0.28)' : 'rgba(10, 5, 18, 0.28)');
-    depthG.addColorStop(0.58, inBamboo ? 'rgba(10, 22, 18, 0.34)' : inCellar ? 'rgba(16, 10, 32, 0.40)' : inTenshu ? 'rgba(32, 6, 16, 0.34)' : 'rgba(16, 7, 24, 0.36)');
-    depthG.addColorStop(0.88, 'rgba(26, 9, 26, 0.26)');
+    depthG.addColorStop(0, _rgba(atmos.top));
+    depthG.addColorStop(0.58, _rgba(atmos.mid));
+    depthG.addColorStop(0.88, 'rgba(26, 9, 26, 0.24)');
     depthG.addColorStop(1, 'rgba(8, 4, 14, 0.08)');
     ctx.fillStyle = depthG;
     ctx.fillRect(Math.max(0, camLeft - 40), 0, W * 1.4 + 80, FLOOR_Y + 20);
 
-    // Subtle slanted volumetric moonlight / blood-moon / bamboo shafts (Hollow Knight × Muramasa atmosphere!)
-    if (!inCellar) {
+    // Subtle slanted volumetric moonlight / blood-moon / bamboo shafts (smoothly lerped RGB & opacity!)
+    if (atmos.ray[3] > 0.01) {
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
-      const rayCol = inBamboo ? 'rgba(155, 226, 185, ' : inTenshu ? 'rgba(255, 96, 108, ' : 'rgba(255, 198, 152, ';
+      const baseA = atmos.ray[3];
       for (let rx = Math.floor(camLeft / 340) * 340; rx < camRight + 260; rx += 340) {
-        const pulse = 0.045 + Math.sin(state.time * 1.4 + rx * 0.01) * 0.018;
+        const pulse = baseA * (0.82 + Math.sin(state.time * 1.4 + rx * 0.01) * 0.24);
         const rg = ctx.createLinearGradient(rx, 0, rx - 95, FLOOR_Y);
-        rg.addColorStop(0, rayCol + (pulse * 1.35) + ')');
-        rg.addColorStop(0.75, rayCol + (pulse * 0.45) + ')');
-        rg.addColorStop(1, rayCol + '0)');
+        rg.addColorStop(0, `rgba(${Math.round(atmos.ray[0])},${Math.round(atmos.ray[1])},${Math.round(atmos.ray[2])},${(pulse * 1.35).toFixed(3)})`);
+        rg.addColorStop(0.75, `rgba(${Math.round(atmos.ray[0])},${Math.round(atmos.ray[1])},${Math.round(atmos.ray[2])},${(pulse * 0.45).toFixed(3)})`);
+        rg.addColorStop(1, `rgba(${Math.round(atmos.ray[0])},${Math.round(atmos.ray[1])},${Math.round(atmos.ray[2])},0)`);
         ctx.fillStyle = rg;
         ctx.beginPath();
         ctx.moveTo(rx, 0); ctx.lineTo(rx + 88, 0); ctx.lineTo(rx - 32, FLOOR_Y); ctx.lineTo(rx - 120, FLOOR_Y);
@@ -1451,6 +1734,10 @@
       }
       ctx.restore();
     }
+
+    // Physical Biome Transition Archways & Zone-Matched Floor Dressings!
+    drawBiomeArchways(camLeft, camRight);
+    drawBiomeFloorDressings(camLeft, camRight);
 
     // ==================== Distinct Architectural Zones across 5200px ====================
     // ZONE 2 (1100..2260): 2-Story Wooden Attic Gallery Pillars & Warm Lattice Interior!
@@ -1597,21 +1884,18 @@
       ctx.restore();
     }
 
-    // Zone-specific Atmospheric Motes & Rotating Petals / Bamboo Leaves / Crypt Fireflies!
+    // Smoothly-blended Atmospheric Motes & Rotating Petals / Bamboo Leaves / Crypt Fireflies!
     for (const m of motes) {
       if (m.x < camLeft - 40 || m.x > camRight + 40) continue;
       const a = 0.28 + 0.50 * (0.5 + 0.5 * Math.sin(state.time * 2.6 + m.ph));
       const my = m.y + Math.sin(state.time * 1.4 + m.ph) * 10;
-      const col = (m.x >= 2260 && m.x < 3320)
-        ? ('rgba(138, 224, 255, ' + a + ')') // Blue-violet spirit fireflies in Sunken Cellar!
-        : (m.x >= 4220 ? ('rgba(255, 124, 62, ' + a + ')') : ('rgba(255, 224, 146, ' + a + ')'));
-      ctx.fillStyle = col;
+      const ma = _sampleAtmosAtX(m.x).mote;
+      ctx.fillStyle = `rgba(${Math.round(ma[0])},${Math.round(ma[1])},${Math.round(ma[2])},${a.toFixed(3)})`;
       ctx.beginPath(); ctx.arc(m.x, my, m.r, 0, Math.PI * 2); ctx.fill();
     }
     for (const p of bgPetals) {
       if (p.x < camLeft - 40 || p.x > camRight + 40) continue;
-      const col = (p.x >= 1100 && p.x < 2260) ? '#5ea878' : (p.x >= 2260 && p.x < 3320) ? '#9e72ff' : '#e83d5e';
-      drawPetalShape(p.x, p.y, p.sz, p.rot, col, 0.78);
+      drawPetalShape(p.x, p.y, p.sz, p.rot, _rgbHex(_sampleAtmosAtX(p.x).petal), 0.78);
     }
 
     // All multi-elevation platforms (attic floors, cellar hanging catwalks, palace eaves!)
@@ -1936,11 +2220,13 @@
   }
 
   function drawProjectiles() {
-    // Sleek feathered Japanese crimson-gold spirit war-arrows (replaces cheap round balls!)
+    // Biome-specific projectiles: War Arrows (Palace), Jade Poison Kunai (Bamboo Shinobi), Violet Soul Wisps (Crypt Bell Wraith)!
     for (const pr of projectiles) {
       const ang = Math.atan2(pr.vy, pr.vx);
-      const colMain = pr.reflected ? '#ffe38a' : '#ff3254';
-      const colGlow = pr.reflected ? 'rgba(255, 226, 132, ' : 'rgba(255, 52, 86, ';
+      const isKunai = pr.kind === 'kunai' && !pr.reflected;
+      const isWisp = pr.kind === 'wisp' && !pr.reflected;
+      const colMain = pr.reflected ? '#ffe38a' : (isKunai ? '#58e69a' : (isWisp ? '#c472ff' : '#ff3254'));
+      const colGlow = pr.reflected ? 'rgba(255, 226, 132, ' : (isKunai ? 'rgba(88, 230, 154, ' : (isWisp ? 'rgba(184, 108, 255, ' : 'rgba(255, 52, 86, '));
 
       // Tapered glowing aerodynamic slipstream ribbon
       if (pr.trail.length > 1) {
@@ -1949,8 +2235,8 @@
         for (let i = 0; i < pr.trail.length - 1; i++) {
           const p0 = pr.trail[i], p1 = pr.trail[i + 1];
           const frac = 1 - i / pr.trail.length;
-          ctx.strokeStyle = colGlow + (frac * 0.55) + ')';
-          ctx.lineWidth = Math.max(0.8, 4.2 * frac);
+          ctx.strokeStyle = colGlow + (frac * 0.58) + ')';
+          ctx.lineWidth = Math.max(0.8, (isWisp ? 6.2 : 4.2) * frac);
           ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
         }
         ctx.restore();
@@ -1959,20 +2245,41 @@
       ctx.save();
       ctx.translate(pr.x, pr.y);
       ctx.rotate(ang);
-      // Dark-ink arrow shaft + gold collar + steel barbed warhead
-      ctx.strokeStyle = '#18050d'; ctx.lineWidth = 3.2;
-      ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(14, 0); ctx.stroke();
-      ctx.strokeStyle = pr.reflected ? '#fff5cc' : '#e6a84c'; ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.moveTo(-19, 0); ctx.lineTo(12, 0); ctx.stroke();
+      if (isWisp) {
+        // Floating ghostly Sunken Crypt Soul-Flame Orb!
+        ctx.globalCompositeOperation = 'screen';
+        const wg = ctx.createRadialGradient(0, 0, 2, 0, 0, 18);
+        wg.addColorStop(0, '#ffffff'); wg.addColorStop(0.45, '#c472ff'); wg.addColorStop(1, 'rgba(110, 48, 220, 0)');
+        ctx.fillStyle = wg; ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#e8fbff';
+        ctx.beginPath(); ctx.moveTo(10, 0); ctx.quadraticCurveTo(0, -6.5, -12, 0); ctx.quadraticCurveTo(0, 6.5, 10, 0); ctx.fill();
+      } else if (isKunai) {
+        // Bamboo Shinobi Razor Jade-Poison Kunai Dagger!
+        ctx.strokeStyle = '#0d261c'; ctx.lineWidth = 2.6;
+        ctx.fillStyle = '#2d4a40';
+        ctx.beginPath(); ctx.moveTo(15, 0); ctx.lineTo(2, -4.5); ctx.lineTo(-6, 0); ctx.lineTo(2, 4.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#8ef5c0'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(-14, 0); ctx.stroke();
+        ctx.beginPath(); ctx.arc(-16.5, 0, 2.8, 0, Math.PI * 2); ctx.stroke();
+        ctx.shadowColor = '#44e69a'; ctx.shadowBlur = 10;
+        ctx.fillStyle = '#d8ffe8';
+        ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(4, -2.2); ctx.lineTo(4, 2.2); ctx.closePath(); ctx.fill();
+      } else {
+        // Dark-ink arrow shaft + gold collar + steel barbed warhead
+        ctx.strokeStyle = '#18050d'; ctx.lineWidth = 3.2;
+        ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(14, 0); ctx.stroke();
+        ctx.strokeStyle = pr.reflected ? '#fff5cc' : '#e6a84c'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(-19, 0); ctx.lineTo(12, 0); ctx.stroke();
 
-      // Split crimson/gold fletching feathers at tail
-      ctx.fillStyle = colMain;
-      ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(-24, -5.5); ctx.lineTo(-19, 0); ctx.lineTo(-24, 5.5); ctx.closePath(); ctx.fill();
+        // Split crimson/gold fletching feathers at tail
+        ctx.fillStyle = colMain;
+        ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(-24, -5.5); ctx.lineTo(-19, 0); ctx.lineTo(-24, 5.5); ctx.closePath(); ctx.fill();
 
-      // Razor pointed glowing warhead
-      ctx.shadowColor = colMain; ctx.shadowBlur = 12;
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath(); ctx.moveTo(19, 0); ctx.lineTo(7, -4.2); ctx.lineTo(10, 0); ctx.lineTo(7, 4.2); ctx.closePath(); ctx.fill();
+        // Razor pointed glowing warhead
+        ctx.shadowColor = colMain; ctx.shadowBlur = 12;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.moveTo(19, 0); ctx.lineTo(7, -4.2); ctx.lineTo(10, 0); ctx.lineTo(7, 4.2); ctx.closePath(); ctx.fill();
+      }
       ctx.restore();
     }
   }
@@ -2293,8 +2600,9 @@
     drawParticles();
 
     if (isPalace) {
+      const fgCol = _rgbHex(_sampleAtmosAtX(state.camX).petal);
       for (const p of fgPetals) {
-        drawPetalShape(p.x, p.y, p.sz, p.rot, currentStage.fgPetalCol || '#ff5978', 0.58);
+        drawPetalShape(p.x, p.y, p.sz, p.rot, fgCol, 0.58);
       }
     }
 
@@ -2320,6 +2628,10 @@
     }
 
     ctx.restore();
+
+    if (isPalace) {
+      drawForegroundParallax();
+    }
 
     if (isPalace) {
       const bossP2 = arena && arena.active && arena.bossRef && !arena.bossRef.dead && arena.bossRef.phase === 2;

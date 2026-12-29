@@ -89,6 +89,22 @@
       w: 102, h: 184, maxHp: 2400, speed: 255, patrolSpd: 72, range: 182, dmg: 36, cells: 78,
       windup: 0.31, strike: 0.19, recover: 0.30, poise: 16, elite: true, boss: true, hyperArmor: true,
     },
+    // === Biome-Exclusive New Enemies (2d-r22) ===
+    bambooNinja: {
+      name: '竹影忍鬼 · 苍刃', atlas: 'biome', row: 0, drawW: 168, drawH: 168, footY: 162,
+      w: 52, h: 118, maxHp: 138, speed: 256, patrolSpd: 96, range: 120, dmg: 22, cells: 11,
+      windup: 0.28, strike: 0.16, recover: 0.34, poise: 2, elite: false, boss: false, ninja: true,
+    },
+    clockGolem: {
+      name: '青铜镇窖巨偶', atlas: 'biome', row: 1, drawW: 196, drawH: 196, footY: 189,
+      w: 76, h: 146, maxHp: 310, speed: 116, patrolSpd: 48, range: 134, dmg: 31, cells: 18,
+      windup: 0.48, strike: 0.24, recover: 0.56, poise: 4, elite: false, boss: false, golem: true, frontShield: true, hyperArmor: true,
+    },
+    cryptBellWraith: {
+      name: '沉月悬魂鬼钟', atlas: 'procedural', row: -2, drawW: 120, drawH: 140, footY: 130,
+      w: 62, h: 112, maxHp: 145, speed: 98, patrolSpd: 46, range: 460, dmg: 23, cells: 14,
+      windup: 0.54, strike: 0.20, recover: 0.72, poise: 2, elite: false, boss: false, ranged: true, float: true, wraith: true,
+    },
   };
 
   // Pixel-audited per-frame X pivot & scale normalization so Boss & Enemies NEVER jump or shrink across poses!
@@ -144,6 +160,8 @@
       // Multi-frame hand-drawn RGBA sprite atlases + 60FPS Pre-Baked Night-Lit & White-Flash Atlases!
       this.litEnemyAtlas = null;
       this.whiteEnemyAtlas = null;
+      this.litBiomeAtlas = null;
+      this.whiteBiomeAtlas = null;
       this.litBossAtlas = null;
       this.whiteBossAtlas = null;
 
@@ -154,6 +172,14 @@
         this.whiteEnemyAtlas = this._bakeWhiteAtlas(this.enemyAtlas);
       };
       this.enemyAtlas.src = './assets/stage1-enemies-atlas.png?v=2d10';
+
+      this.biomeAtlas = new Image();
+      this.biomeAtlas.decoding = 'async';
+      this.biomeAtlas.onload = () => {
+        this.litBiomeAtlas = this._bakeNightAtlas(this.biomeAtlas, 400, 400);
+        this.whiteBiomeAtlas = this._bakeWhiteAtlas(this.biomeAtlas);
+      };
+      this.biomeAtlas.src = './assets/stage1-biome-enemies-atlas.png?v=2d22';
 
       this.bossAtlas = new Image();
       this.bossAtlas.decoding = 'async';
@@ -391,7 +417,9 @@
           cells: Math.max(2, Math.round(tpl.cells * bc.cellMult)),
           poise: tpl.poise, poiseMax: tpl.poise,
           elite: tpl.elite, boss: tpl.boss, ranged: !!tpl.ranged, hound: !!tpl.hound,
+          ninja: !!tpl.ninja, golem: !!tpl.golem, wraith: !!tpl.wraith, frontShield: !!tpl.frontShield,
           canGuard: !!tpl.canGuard, hyperArmor: !!tpl.hyperArmor,
+          blinkCd: 1.2 + (i % 3) * 0.5, shieldBrokenT: 0, spellStep: i % 2,
           pMin: sp.pMin, pMax: sp.pMax, zone: sp.zone, arenaId: sp.arenaId || null,
           alerted: false, alertFlash: 0,
           state: 'patrol',
@@ -837,6 +865,28 @@
               continue;
             }
           }
+          // Bronze Clockwork Golem Frontal Tower-Shield Guard!
+          // Rewards Backstab, Ground Slam Break, Iai Piercing, or Perfect Parry!
+          if (e.frontShield && isFront && e.state !== 'stun' && (e.shieldBrokenT || 0) <= 0 && (e.state === 'chase' || e.state === 'patrol' || e.state === 'recover')) {
+            if (strikeMeta.kind === 'slam' || strikeMeta.kind === 'iai') {
+              e.shieldBrokenT = 4.0;
+              e.state = 'stun'; e.stT = 2.2; e.poise = 0; e.flash = 1.0;
+              SFX.parry(); SFX.explode();
+              this.hooks.triggerShake(11);
+              shockwaves.push({ x: e.x, y: e.y - e.h * 0.55, r: 10, maxR: 118, col: '#f0b85a', life: 0.26, max: 0.26 });
+              spawnBurst(e.x, e.y - e.h * 0.55, 28, '#f0b85a', '#6ef0b4', 300, -90);
+              spawnPopup(e.x, e.y - e.h - 26, '💥 震碎青铜重盾! 按 F 处决!', '#ffe38a', true);
+            } else if (!crit) {
+              const chip = Math.max(4, Math.round(baseDmg * 0.22));
+              e.hp -= chip; e.vx = knockDir * 42; e.flash = 0.55;
+              SFX.parry();
+              this.hooks.triggerShake(4.5);
+              spawnBurst(e.x - e.facing * 26, e.y - e.h * 0.52, 18, '#f0b85a', '#7ce8b4', 240, -50);
+              spawnPopup(e.x, e.y - e.h - 18, '🛡 青铜盾挡! 绕背/下砸/弹反破防', '#f2c872', false);
+              if (e.hp <= 0) { killedAny = true; this._killEnemy(e, knockDir, false); }
+              continue;
+            }
+          }
           if (e.canGuard && isFront && !crit && e.state === 'chase' && e.guardCd <= 0 && Math.random() < 0.45) {
             e.guardCd = 1.6;
             const chip = Math.max(4, Math.round(baseDmg * 0.30));
@@ -910,6 +960,17 @@
           spawnBurst(e.x, hitY, crit ? 26 : 15, crit ? pal.slashAccent : pal.slashCol, '#ff6884', crit ? 340 : 230, -55, sprayAng);
           spawnPopup(e.x + (Math.random() * 14 - 7), e.y - e.h - 14, label, crit ? pal.slashAccent : '#fff3e4', crit);
           if (crit) shockwaves.push({ x: e.x, y: hitY, r: 8, maxR: 72, col: pal.slashAccent, life: 0.22, max: 0.22 });
+
+          // Crypt Bell Wraith Phase-Blink Evasion & Resonant Bell Toll when struck up close!
+          if (e.wraith && e.hp > 0 && e.state !== 'stun' && (e.blinkCd || 0) <= 0 && Math.abs(hero.x - e.x) < 120) {
+            SFX.bell();
+            e.blinkCd = 3.4;
+            const bx = clamp(e.x + (hero.x >= e.x ? -200 : 200), e.pMin, e.pMax);
+            spawnBurst(e.x, e.y - 60, 14, '#b872ff', '#63f5ff', 180, -40);
+            e.x = bx;
+            spawnBurst(e.x, e.y - 60, 14, '#b872ff', '#ffe38a', 180, -40);
+            spawnPopup(e.x, e.y - e.h - 20, '🔔 幽钟瞬移!', '#d29cff', false);
+          }
 
           if (e.hp <= 0) { killedAny = true; this._killEnemy(e, knockDir, false); }
         }
@@ -1218,6 +1279,25 @@
             this.onHeroDamage(fx.dmg, Math.sign(fx.vx) || 1, { tag: '修罗剑气' });
           }
           if (fx.t <= 0 || fx.x < wallL || fx.x > wallR) this.delayedFx.splice(i, 1);
+        } else if (fx.kind === 'golemQuakeWave') {
+          fx.x += fx.vx * dtGame; fx.y = getFloorY(fx.x);
+          if (!fx.hitHero && !this.dead && Math.abs(hero.x - fx.x) < 38 && hero.y > fx.y - 58) {
+            fx.hitHero = true;
+            this.onHeroDamage(fx.dmg, Math.sign(fx.vx) || 1, { tag: '重锤震波' });
+          }
+          if (fx.t <= 0 || fx.x < wallL || fx.x > wallR) this.delayedFx.splice(i, 1);
+        } else if (fx.kind === 'cryptSeal') {
+          if (!fx.erupted && fx.t <= 0.36) {
+            fx.erupted = true;
+            SFX.bell(); this.hooks.triggerShake(8);
+            shockwaves.push({ x: fx.x, y: fx.y - 4, r: 8, maxR: 78, col: '#b872ff', life: 0.26, max: 0.26, kind: 'ground' });
+            spawnBurst(fx.x, fx.y - 55, 22, '#b872ff', '#63f5ff', 240, -210);
+          }
+          if (fx.erupted && !fx.hitHero && !this.dead && fx.t > 0.12 && Math.abs(hero.x - fx.x) < 38 && hero.y > fx.y - 230) {
+            fx.hitHero = true;
+            this.onHeroDamage(fx.dmg, hero.x >= fx.x ? 1 : -1, { unparryable: true, upBounce: -270, tag: '沉月咒柱' });
+          }
+          if (fx.t <= 0) this.delayedFx.splice(i, 1);
         } else if (fx.kind === 'bossPillar') {
           if (!fx.erupted && fx.t <= 0.44) {
             fx.erupted = true;
@@ -1302,6 +1382,8 @@
         e.hitJitter = Math.max(0, (e.hitJitter || 0) - dtGame * 6.5);
         e.cd = Math.max(0, e.cd - dtGame);
         e.guardCd = Math.max(0, (e.guardCd || 0) - dtGame);
+        e.blinkCd = Math.max(0, (e.blinkCd || 0) - dtGame);
+        e.shieldBrokenT = Math.max(0, (e.shieldBrokenT || 0) - dtGame);
         e.ultCd = Math.max(0, (e.ultCd || 0) - dtGame);
         e.alertFlash = Math.max(0, e.alertFlash - dtGame * 2.2);
         e.slashArcT = Math.max(0, e.slashArcT - dtGame);
@@ -1326,6 +1408,19 @@
         } else if (e.state === 'stun' || e.state === 'hurt') {
           e.stT -= dtGame; e.vx *= Math.pow(0.86, dtGame * 60);
           if (e.stT <= 0 && e.grounded) { e.state = 'chase'; e.poise = e.poiseMax; }
+        } else if (e.state === 'ninjaVanish') {
+          // Bamboo Shadow Shinobi Smoke-Step Ambush: reappears BEHIND Feiyue for a cross-slash!
+          e.vx = 0; e.stT -= dtGame;
+          if (e.stT <= 0) {
+            const behindX = clamp(hero.x - hero.facing * 78, wallL + 42, wallR - 42);
+            e.x = behindX;
+            e.y = Math.min(hero.y, getFloorY(behindX));
+            e.facing = hero.x >= e.x ? 1 : -1;
+            e.state = 'windup'; e.stT = 0.30; e.hitDealt = false; e.moveKind = 'ninjaAmbush'; e.comboLeft = 1;
+            SFX.roll(); SFX.warn();
+            spawnBurst(e.x, e.y - 64, 18, '#58d68d', '#1c3b2e', 210, -40);
+            spawnPopup(e.x, e.y - e.h - 18, '🍃 竹影背刺!', '#7ce8a8', false);
+          }
         } else if (e.state === 'bossStep') {
           // Gap-closing Phantom Dash: crushes passive kiting!
           e.stT -= dtGame;
@@ -1441,6 +1536,50 @@
                 e.moveKind = 'normal'; e.comboLeft = 2; SFX.warn();
               } else { e.vx = dirToHero * e.speed; e.walkPh += dtGame * 10.5; }
             }
+          } else if (e.ninja) {
+            // Bamboo Shadow Shinobi AI: Smoke-Step Behind-the-Back Ambush + 3-Kunai Fan Volley!
+            if (absDx > 135 && absDx < 370 && absDy < 150 && e.blinkCd <= 0 && e.cd <= 0) {
+              e.blinkCd = 3.8; e.cd = 0.85;
+              e.state = 'ninjaVanish'; e.stT = 0.26;
+              SFX.roll();
+              spawnBurst(e.x, e.y - 64, 22, '#58d68d', '#244a38', 220, -60);
+            } else if (absDx > 155 && absDx < 380 && e.cd <= 0) {
+              e.vx = -dirToHero * 180; e.vy = -310; e.grounded = false;
+              e.state = 'windup'; e.stT = 0.28; e.hitDealt = false; e.moveKind = 'ninjaKunai'; e.comboLeft = 0; e.cd = 1.25;
+              SFX.warn();
+            } else if (absDx > e.range) {
+              e.vx = dirToHero * e.speed; e.walkPh += dtGame * 13.5;
+            } else {
+              e.vx *= 0.72;
+              if (e.cd <= 0) {
+                e.state = 'windup'; e.stT = e.windupDur; e.hitDealt = false;
+                e.moveKind = 'normal'; e.comboLeft = 1; SFX.warn();
+              }
+            }
+          } else if (e.golem) {
+            // Clockwork Bronze Golem AI: Immovable Tower-Shield March -> Heavy Seismic Hammer Smash!
+            if (absDx > e.range) {
+              e.vx = dirToHero * e.speed; e.walkPh += dtGame * 6.5;
+            } else {
+              e.vx *= 0.70;
+              if (e.cd <= 0) {
+                e.state = 'windup'; e.stT = e.windupDur; e.hitDealt = false;
+                e.moveKind = 'golemSmash'; e.comboLeft = 0; SFX.warn();
+              }
+            }
+          } else if (e.wraith) {
+            // Sunken Crypt Bell Wraith AI: Alternating Ground Cursed-Seal Pillar & Homing Soul Wisps!
+            if (absDx < 150) { e.vx = -dirToHero * e.speed * 1.1; e.walkPh += dtGame * 6; }
+            else if (absDx > e.range) { e.vx = dirToHero * e.speed; e.walkPh += dtGame * 5; }
+            else {
+              e.vx *= 0.80;
+              if (e.cd <= 0) {
+                e.state = 'windup'; e.stT = e.windupDur; e.hitDealt = false;
+                e.spellStep = ((e.spellStep || 0) + 1) % 2;
+                e.moveKind = e.spellStep === 0 ? 'wraithSeal' : 'wraithWisp';
+                SFX.bell(); SFX.warn();
+              }
+            }
           } else if (e.ranged) {
             // Back-dash evade if Feiyue closes in!
             if (absDx < 145) { e.vx = -dirToHero * e.speed * 1.15; e.walkPh += dtGame * 8; }
@@ -1469,7 +1608,42 @@
           e.vx *= 0.84; e.stT -= dtGame;
           if (e.stT <= 0) {
             e.state = 'strike'; e.stT = e.strikeDur; e.slashArcT = 0.26;
-            if (e.ranged) {
+            if (e.wraith) {
+              if (e.moveKind === 'wraithSeal') {
+                const tx = clamp(hero.x + hero.vx * 0.20, wallL + 50, wallR - 50);
+                this.delayedFx.push({ kind: 'cryptSeal', x: tx, y: getFloorY(tx), t: 0.96, max: 0.96, dmg: e.dmg, erupted: false, hitHero: false });
+                spawnPopup(tx, getFloorY(tx) - 86, '✦ 沉月咒印!', '#d29cff', false);
+              } else {
+                for (const off of [-0.16, 0.16]) {
+                  const ang = Math.atan2((hero.y - 68) - (e.y - 68), hero.x - e.x) + off;
+                  projectiles.push({
+                    x: e.x + e.facing * 24, y: e.y - 64,
+                    vx: Math.cos(ang) * 330, vy: clamp(Math.sin(ang) * 330, -210, 210),
+                    reflected: false, life: 3.8, trail: [], dmg: Math.round(e.dmg * 0.9), kind: 'wisp',
+                  });
+                }
+              }
+              e.hitDealt = true; SFX.slash(false);
+            } else if (e.moveKind === 'ninjaKunai') {
+              const baseAng = Math.atan2((hero.y - 64) - (e.y - 72), hero.x - e.x);
+              for (const spread of [-0.22, 0, 0.22]) {
+                const a = baseAng + spread;
+                projectiles.push({
+                  x: e.x + e.facing * 24, y: e.y - 72,
+                  vx: Math.cos(a) * 515, vy: clamp(Math.sin(a) * 515, -260, 260),
+                  reflected: false, life: 2.6, trail: [], dmg: Math.round(e.dmg * 0.8), kind: 'kunai',
+                });
+              }
+              e.hitDealt = true; SFX.slash(false);
+            } else if (e.moveKind === 'golemSmash') {
+              e.vx = e.facing * 170;
+              SFX.slam(); this.hooks.triggerShake(11);
+              shockwaves.push({ x: e.x + e.facing * 42, y: e.y - 4, r: 12, maxR: 130, col: '#f0b85a', life: 0.30, max: 0.30, kind: 'ground' });
+              spawnBurst(e.x + e.facing * 42, e.y - 10, 24, '#f0b85a', '#7ce8b4', 260, -110);
+              for (const dir of [-1, 1]) {
+                this.delayedFx.push({ kind: 'golemQuakeWave', x: e.x + dir * 24, y: e.y, vx: dir * 355, t: 0.95, max: 0.95, dmg: Math.round(e.dmg * 0.8), hitHero: false });
+              }
+            } else if (e.ranged) {
               // Predictive arrow aiming!
               const leadX = hero.x + hero.vx * 0.22;
               const ang = Math.atan2((hero.y - 68) - (e.y - 74), leadX - e.x);
@@ -1644,9 +1818,10 @@
       for (const c of this.corpses) {
         const a = clamp(c.life / c.max, 0, 1);
         const tpl = c.tpl;
+        if (tpl.atlas === 'procedural') continue;
         const isBoss = tpl.row === -1;
-        const img = isBoss ? this.bossAtlas : this.enemyAtlas;
-        if (!img.complete || img.naturalWidth === 0) continue;
+        const img = isBoss ? this.bossAtlas : (tpl.atlas === 'biome' ? this.biomeAtlas : this.enemyAtlas);
+        if (!img || !img.complete || img.naturalWidth === 0) continue;
         const sy = isBoss ? 0 : tpl.row * 400;
         const sw = isBoss ? 520 : 400, sh = isBoss ? 440 : 400;
         ctx.save();
@@ -1664,9 +1839,9 @@
         ctx.restore();
       }
 
-      // 6) Living Multi-Pose Night-Lit Stage 1 Monsters, Elite & Boss!
+      // 6) Living Multi-Pose Night-Lit Stage 1 Monsters, Biome Archetypes, Elite & Boss!
       for (const e of this.enemies) {
-        if (e.dead) continue;
+        if (e.dead || e.state === 'ninjaVanish') continue;
         const x = Math.round(e.x), y = Math.round(e.y);
         const bob = e.tpl.float
           ? (Math.sin(time * 4.4 + e.x * 0.03) * 6 - 6)
@@ -1860,6 +2035,45 @@
           ctx.beginPath();
           ctx.moveTo(-4, -56); ctx.quadraticCurveTo(30, -14, 29, 0); ctx.quadraticCurveTo(30, 14, -4, 56);
           ctx.quadraticCurveTo(22, 12, 20, 0); ctx.quadraticCurveTo(22, -12, -4, -56); ctx.closePath(); ctx.fill();
+        } else if (fx.kind === 'golemQuakeWave') {
+          // Bronze Clockwork Golem Seismic Floor Shock-Spike Wave!
+          const dir = Math.sign(fx.vx) || 1;
+          const flick = Math.sin(time * 34 + fx.x * 0.09) * 6;
+          ctx.translate(fx.x, fx.y); ctx.scale(dir, 1);
+          ctx.fillStyle = 'rgba(26, 20, 14, 0.86)';
+          ctx.beginPath();
+          ctx.moveTo(-34, 2); ctx.lineTo(-16, -24); ctx.lineTo(4, -56 - flick); ctx.lineTo(18, -28); ctx.lineTo(28, 2);
+          ctx.closePath(); ctx.fill();
+          ctx.globalCompositeOperation = 'screen';
+          const qg = ctx.createLinearGradient(0, -56, 0, 0);
+          qg.addColorStop(0, '#fff2b8'); qg.addColorStop(0.5, '#e89e38'); qg.addColorStop(1, '#4ca682');
+          ctx.fillStyle = qg;
+          ctx.beginPath();
+          ctx.moveTo(-24, 0); ctx.lineTo(4, -48 - flick); ctx.lineTo(20, 0); ctx.closePath(); ctx.fill();
+        } else if (fx.kind === 'cryptSeal') {
+          // Sunken Crypt Bell Wraith Violet Rune Seal & Erupting Spirit Pillar!
+          ctx.translate(fx.x, fx.y);
+          if (!fx.erupted) {
+            const wp = 1 - clamp((fx.t - 0.36) / 0.60, 0, 1);
+            ctx.globalCompositeOperation = 'screen';
+            ctx.strokeStyle = '#c468ff'; ctx.lineWidth = 2.0;
+            ctx.beginPath(); ctx.ellipse(0, -2, 38, 9, 0, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = 'rgba(164, 82, 255, ' + (0.20 + wp * 0.45) + ')';
+            ctx.beginPath(); ctx.ellipse(0, -2, 38 * wp, 9 * wp, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = 'rgba(110, 240, 255, ' + (0.35 + wp * 0.55) + ')'; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.moveTo(0, -4); ctx.lineTo(0, -20 - wp * 165); ctx.stroke();
+          } else {
+            const ep = clamp(fx.t / 0.36, 0, 1);
+            const hw = (30 * Math.sin(ep * Math.PI * 0.85)) + 5;
+            ctx.fillStyle = 'rgba(26, 8, 44, ' + (0.76 * ep) + ')';
+            ctx.fillRect(-hw * 1.15, -245, hw * 2.3, 248);
+            ctx.globalCompositeOperation = 'screen';
+            const pg = ctx.createLinearGradient(-hw, 0, hw, 0);
+            pg.addColorStop(0, 'rgba(130, 52, 255, 0)'); pg.addColorStop(0.3, '#b86bff');
+            pg.addColorStop(0.5, '#e8fbff'); pg.addColorStop(0.7, '#b86bff'); pg.addColorStop(1, 'rgba(130, 52, 255, 0)');
+            ctx.fillStyle = pg;
+            ctx.fillRect(-hw, -245, hw * 2, 245);
+          }
         } else if (fx.kind === 'bossPillar') {
           ctx.translate(fx.x, fx.y);
           if (!fx.erupted) {
@@ -1949,8 +2163,15 @@
     // LOCKED 60FPS single-blit pre-baked Night-Lit multi-frame sprite + zero-alloc White Hit-Flash!
     _drawLitMultiFrameSprite(ctx, e) {
       const tpl = e.tpl;
+      if (tpl.atlas === 'procedural') {
+        this._drawCryptBellWraith(ctx, e);
+        return;
+      }
       const isBoss = tpl.row === -1;
-      const litImg = isBoss ? (this.litBossAtlas || this.bossAtlas) : (this.litEnemyAtlas || this.enemyAtlas);
+      const isBiome = tpl.atlas === 'biome';
+      const litImg = isBoss
+        ? (this.litBossAtlas || this.bossAtlas)
+        : (isBiome ? (this.litBiomeAtlas || this.biomeAtlas) : (this.litEnemyAtlas || this.enemyAtlas));
       if (!litImg || !(litImg.width || litImg.naturalWidth)) return;
 
       let col = 0;
@@ -1973,7 +2194,7 @@
 
       // Per-frame pivot & scale normalization so Boss & Monsters NEVER jump or shrink across poses!
       const badj = isBoss ? BOSS_FRAME_ADJ[col] : null;
-      const eox = isBoss ? badj.ox : ((ENEMY_FRAME_ADJ[tpl.row] && ENEMY_FRAME_ADJ[tpl.row][col]) || 0);
+      const eox = isBoss ? badj.ox : (isBiome ? 0 : ((ENEMY_FRAME_ADJ[tpl.row] && ENEMY_FRAME_ADJ[tpl.row][col]) || 0));
       const dw = tpl.drawW * (badj ? badj.sx : 1);
       const dh = tpl.drawH * (badj ? badj.sy : 1);
       const fy = tpl.footY * (badj ? badj.sy : 1);
@@ -1983,7 +2204,7 @@
 
       // Zero-cost crisp white impact flash blit when struck!
       if (e.flash > 0.14) {
-        const wImg = isBoss ? this.whiteBossAtlas : this.whiteEnemyAtlas;
+        const wImg = isBoss ? this.whiteBossAtlas : (isBiome ? this.whiteBiomeAtlas : this.whiteEnemyAtlas);
         if (wImg) {
           ctx.save();
           ctx.globalAlpha = clamp(e.flash * 0.82, 0, 0.82);
@@ -1991,6 +2212,69 @@
           ctx.restore();
         }
       }
+    }
+
+    // Bespoke Painterly Sunken Crypt Floating Cursed Temple Bell Wraith (沉月悬魂鬼钟)
+    _drawCryptBellWraith(ctx, e) {
+      const t = performance.now() * 0.001;
+      const swing = (e.state === 'windup' ? Math.sin(t * 28) * 0.22 : (e.state === 'strike' ? -0.26 : Math.sin(t * 3.2 + e.x) * 0.08));
+      const f = e.flash > 0.16;
+      ctx.save();
+      ctx.translate(0, -78);
+      ctx.rotate(swing);
+
+      // Eerie ghostly violet-cyan underglow from bell mouth
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const gl = ctx.createRadialGradient(0, 26, 4, 0, 26, 48);
+      gl.addColorStop(0, e.state === 'windup' ? 'rgba(190, 255, 255, 0.85)' : 'rgba(164, 96, 255, 0.65)');
+      gl.addColorStop(1, 'rgba(90, 32, 180, 0)');
+      ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(0, 26, 48, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      // Top cast-iron dragon hanging loop
+      ctx.strokeStyle = '#120818'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(0, -34, 9, Math.PI, 0); ctx.stroke();
+      ctx.strokeStyle = f ? '#ffffff' : '#6c8878'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(0, -34, 9, Math.PI, 0); ctx.stroke();
+
+      // Weathered oxidized verdigris-bronze Japanese bonsho bell silhouette
+      const bg = ctx.createLinearGradient(-30, -30, 32, 30);
+      bg.addColorStop(0, f ? '#fff8eb' : '#4a6864');
+      bg.addColorStop(0.38, f ? '#ffffff' : '#2c3d46');
+      bg.addColorStop(0.76, f ? '#ffe8b8' : '#1b2232');
+      bg.addColorStop(1, '#0e101c');
+      ctx.fillStyle = bg; ctx.strokeStyle = '#0d0614'; ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-20, -28); ctx.quadraticCurveTo(0, -36, 20, -28);
+      ctx.bezierCurveTo(25, -4, 29, 14, 34, 28);
+      ctx.quadraticCurveTo(0, 35, -34, 28);
+      ctx.bezierCurveTo(-29, 14, -25, -4, -20, -28);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+
+      // Raised bronze ribs & glowing violet spirit-eye kanji crest
+      ctx.strokeStyle = f ? '#ffe48f' : '#84a294'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(-24, -12); ctx.lineTo(24, -12); ctx.moveTo(-28, 12); ctx.lineTo(28, 12); ctx.stroke();
+      ctx.fillStyle = e.state === 'windup' ? '#ffffff' : '#c882ff';
+      ctx.shadowColor = '#b868ff'; ctx.shadowBlur = 12;
+      ctx.font = '900 16px serif'; ctx.textAlign = 'center';
+      ctx.fillText('呪', 0, 6);
+      ctx.shadowBlur = 0;
+
+      // 3 Orbiting Cursed Paper Ofuda Talismans!
+      for (let k = 0; k < 3; k++) {
+        const ang = t * 2.8 + k * (Math.PI * 2 / 3);
+        const ox = Math.cos(ang) * 40;
+        const oy = Math.sin(ang) * 12 + 4;
+        ctx.save();
+        ctx.translate(ox, oy);
+        ctx.rotate(Math.sin(t * 5 + k) * 0.18);
+        ctx.fillStyle = '#efe0c2'; ctx.strokeStyle = '#3a1654'; ctx.lineWidth = 1.2;
+        ctx.fillRect(-5, -11, 10, 22); ctx.strokeRect(-5, -11, 10, 22);
+        ctx.fillStyle = '#9228d8'; ctx.fillRect(-1.5, -7, 3, 14);
+        ctx.restore();
+      }
+      ctx.restore();
     }
 
     _drawInteractable(ctx, it, time) {
@@ -2206,16 +2490,18 @@
       };
 
       ctx.save();
-      // Sumi-crimson ink backing
+      // Archetype-tailored Sumi-Ink backing & blade color (Bamboo Ninja = Jade Poison, Bronze Golem = Molten Amber, Others = Crimson!)
+      const inkCol = e.ninja ? '#0b3826' : (e.golem ? '#3d240b' : '#3b0514');
+      const coreCol = e.ninja ? '#44e69a' : (e.golem ? '#f0a63a' : (e.boss ? '#ff3448' : '#e61c42'));
       ctx.globalAlpha = env * 0.78;
-      ctx.fillStyle = '#3b0514';
-      buildArc(1.03, e.boss ? 42 : 28); ctx.fill();
+      ctx.fillStyle = inkCol;
+      buildArc(1.03, e.boss ? 42 : (e.golem ? 34 : 28)); ctx.fill();
 
-      // Blazing crimson-amber molten core + razor white leading edge
+      // Blazing elemental core + razor white leading edge
       ctx.globalCompositeOperation = 'screen';
       ctx.globalAlpha = env * 0.94;
-      ctx.fillStyle = e.boss ? '#ff3448' : '#e61c42';
-      buildArc(1.0, e.boss ? 24 : 16); ctx.fill();
+      ctx.fillStyle = coreCol;
+      buildArc(1.0, e.boss ? 24 : (e.golem ? 20 : 16)); ctx.fill();
       ctx.fillStyle = '#fff5e0';
       buildArc(1.0, e.boss ? 7.5 : 5.0); ctx.fill();
       ctx.restore();

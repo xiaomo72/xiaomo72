@@ -154,6 +154,8 @@
       this.crates = [];
       this.pots = [];
       this.pendulums = [];
+      this.pressureTraps = [];
+      this.toxicPools = [];
       this.braziers = [];
       this.interactables = [];
       this.secretWalls = [];
@@ -474,6 +476,8 @@
       this.crates = [];
       this.pots = [];
       this.pendulums = [];
+      this.pressureTraps = [];
+      this.toxicPools = [];
       this.braziers = [];
       this.interactables = [];
       this.secretWalls = [];
@@ -498,23 +502,26 @@
       const sealBossMult = Math.max(0.76, 1 - this.sealsBroken * 0.12);
       const enemies = (room.spawns || []).map((sp, i) => {
         const tpl = ENEMY_TEMPLATES[sp.type] || ENEMY_TEMPLATES.palaceRonin;
-        const maxHp = Math.round(tpl.maxHp * bc.hpMult * (tpl.boss ? sealBossMult : 1));
+        const affix = sp.affix || null;
+        const maxHp = Math.round(tpl.maxHp * bc.hpMult * (tpl.boss ? sealBossMult : 1) * (affix ? 1.45 : 1));
         return {
           id: room.id + '_e_' + i + '_' + sp.type,
-          type: sp.type, name: tpl.name, tpl,
+          type: sp.type, name: tpl.name, tpl, affix,
           x: sp.x, y: sp.y, homeY: sp.y, vx: 0, vy: 0, grounded: !tpl.float,
           facing: -1, w: tpl.w, h: tpl.h,
           hp: maxHp, maxHp,
-          dmg: Math.round(tpl.dmg * bc.dmgMult),
+          dmg: Math.round(tpl.dmg * bc.dmgMult * (affix ? 1.15 : 1)),
           speed: tpl.speed, patrolSpd: tpl.patrolSpd, range: tpl.range,
-          cells: Math.max(2, Math.round(tpl.cells * bc.cellMult)),
-          poise: tpl.poise, poiseMax: tpl.poise,
+          cells: Math.max(2, Math.round((tpl.cells + (affix ? 10 : 0)) * bc.cellMult)),
+          poise: tpl.poise + (affix ? 1 : 0), poiseMax: tpl.poise + (affix ? 1 : 0),
           elite: tpl.elite, boss: tpl.boss, ranged: !!tpl.ranged, hound: !!tpl.hound,
           ninja: !!tpl.ninja, golem: !!tpl.golem, wraith: !!tpl.wraith, frontShield: !!tpl.frontShield,
           kamikaze: !!tpl.kamikaze, tengu: !!tpl.tengu, maiden: !!tpl.maiden, float: !!tpl.float,
           canGuard: !!tpl.canGuard, hyperArmor: !!tpl.hyperArmor,
           blinkCd: 1.2 + (i % 3) * 0.5, shieldBrokenT: 0, spellStep: i % 2,
           shieldTargets: [], shieldedByMaiden: false, pendulumHitCd: 0,
+          affixCd: 1.6 + (i % 2) * 0.7, affixWarnT: 0, flameTrailCd: 0.25,
+          kawarimiLeft: tpl.ninja ? 1 : 0, howlUsed: false, enrageT: 0, backflipCd: 0, toxicCd: 0,
           pMin: sp.pMin, pMax: sp.pMax, zone: room.id, arenaId: sp.arenaId || null,
           alerted: false, alertFlash: 0,
           state: 'patrol', stT: 0, cd: 0.30 + (i % 3) * 0.16,
@@ -532,6 +539,8 @@
         crates: (room.crates || []).map((c) => ({ x: c.x, y: c.y, drop: c.drop, alive: true })),
         pots: (room.pots || []).map((p) => ({ x: p.x, y: p.y, alive: true })),
         pendulums: (room.pendulums || []).map((pd) => Object.assign({ ang: 0, tipX: pd.x, tipY: pd.y + pd.len, heroCd: 0 }, pd)),
+        pressureTraps: (room.pressureTraps || []).map((pt) => Object.assign({ cd: 0, pressT: 0 }, pt)),
+        toxicPools: (room.toxicPools || []).map((tp) => Object.assign({}, tp)),
         interactables: (room.interactables || []).map((it) => Object.assign({ used: false }, it)),
         secretWalls: (room.secretWalls || []).map((sw) => Object.assign({ alive: true, flash: 0 }, sw)),
         gates: (room.gates || []).map((g) => Object.assign({ open: false, openFrac: 0 }, g)),
@@ -560,6 +569,8 @@
       this.crates = rs.crates;
       this.pots = rs.pots || [];
       this.pendulums = rs.pendulums || [];
+      this.pressureTraps = rs.pressureTraps || [];
+      this.toxicPools = rs.toxicPools || [];
       this.interactables = rs.interactables;
       this.secretWalls = rs.secretWalls;
       this.gates = rs.gates;
@@ -986,6 +997,18 @@
             SFX.bell(); SFX.portal();
             spawnBurst(it.x, it.y - 54, 30, '#ffe38a', '#ff4d6a', 230, -110);
             this._openRelicPicker();
+          } else if (it.kind === 'challengeAltar') {
+            // Dead Cells Blood-Moon Challenge Trial Altar! Spawns 2 elite waves inside a sealed ring for huge rewards!
+            const room = this.currentRoom();
+            const sealL = Math.max(80, it.x - 360);
+            const sealR = Math.min((room ? room.worldW : 1800) - 80, it.x + 360);
+            const chalId = 'chal_' + it.id;
+            this.activeSeal = { id: chalId, sealL, sealR, title: '⚔ 血月死斗试炼 · 斩尽双波精锐!', isChallenge: true, wave: 1, altarX: it.x, altarY: it.y };
+            SFX.bossRoar(); SFX.bell(); triggerShake(12);
+            shockwaves.push({ x: it.x, y: it.y - 46, r: 14, maxR: 220, col: '#ff2b52', life: 0.38, max: 0.38 });
+            spawnBurst(it.x, it.y - 50, 40, '#ff2b52', '#ffe38a', 310, -130);
+            spawnPopup(it.x, it.y - 118, '⚔ 血月死斗试炼开启! 第 1/2 波来袭!', '#ff5c78', true);
+            this._spawnChallengeWave(chalId, 1, it.x, it.y, sealL, sealR);
           } else if (it.kind === 'chest') {
             const heal = 25;
             this.stats.hp = Math.min(this.stats.maxHp, this.stats.hp + heal);
@@ -1586,6 +1609,22 @@
             if (e.hp <= 0) { killedAny = true; this._killEnemy(e, knockDir, false); }
             continue;
           }
+          // Bamboo Shadow Shinobi Kawarimi Substitution Jutsu (替身术 — leaves a sliced bamboo log & leaps up throwing kunai! Bypassed by Crits / Backstabs / Stun!)
+          if (e.ninja && (e.kawarimiLeft || 0) > 0 && isFront && !crit && e.state !== 'stun' && e.hp > 20) {
+            e.kawarimiLeft--;
+            const logX = e.x, logY = e.y;
+            this.delayedFx.push({ kind: 'ninjaLog', x: logX, y: logY - 36, vy: -190, rot: 0, vr: knockDir * 8, t: 0.72, max: 0.72 });
+            SFX.roll(); SFX.slash(false);
+            spawnBurst(logX, logY - 56, 22, '#58e69a', '#e8ffe8', 220, -60);
+            spawnPopup(logX, logY - e.h - 20, '🍃 烟玉替身术!', '#7ce8a8', true);
+            const { wallL: wl, wallR: wr } = this._world();
+            e.x = clamp(e.x - e.facing * 135, wl + 48, wr - 48);
+            e.y = Math.max(120, e.y - 95);
+            e.vy = -180; e.vx = -e.facing * 80; e.grounded = false;
+            e.facing = hero.x >= e.x ? 1 : -1;
+            e.state = 'windup'; e.stT = 0.26; e.hitDealt = false; e.moveKind = 'ninjaKunai'; e.comboLeft = 0;
+            continue;
+          }
 
           const riposteMult = (strikeMeta.kind === 'riposte' && wObj && wObj.riposteBonus) ? wObj.riposteBonus : 1.0;
           const switchMult = strikeMeta.switchStrike ? 1.25 : 1.0;
@@ -1786,6 +1825,53 @@
       }
     }
 
+    _spawnChallengeWave(chalId, wave, ax, ay, sealL, sealR) {
+      const bc = this._curBcTier();
+      const { getFloorY } = this._world();
+      const specs = wave === 1
+        ? [
+            { type: 'umbrellaTengu',   dx: -165, dy: 0,    affix: null },
+            { type: 'crimsonKamikaze', dx: 135,  dy: -100, affix: null },
+            { type: 'palaceRonin',     dx: 195,  dy: 0,    affix: 'flame' },
+          ]
+        : [
+            { type: 'soulShrineMaiden', dx: 180,  dy: -90, affix: null },
+            { type: 'bambooNinja',      dx: -185, dy: 0,   affix: 'phantom' },
+            { type: 'crimsonHound',     dx: 120,  dy: 0,   affix: 'storm' },
+          ];
+      specs.forEach((sp, i) => {
+        const tpl = ENEMY_TEMPLATES[sp.type] || ENEMY_TEMPLATES.palaceRonin;
+        const sx = clamp(ax + sp.dx, sealL + 46, sealR - 46);
+        const sy = getFloorY(sx) + sp.dy;
+        const maxHp = Math.round(tpl.maxHp * bc.hpMult * (sp.affix ? 1.35 : 1));
+        this.enemies.push({
+          id: chalId + '_w' + wave + '_' + i + '_' + Date.now(),
+          type: sp.type, name: tpl.name, tpl, affix: sp.affix,
+          x: sx, y: sy, homeY: sy, vx: 0, vy: 0, grounded: !tpl.float,
+          facing: sx >= ax ? -1 : 1, w: tpl.w, h: tpl.h,
+          hp: maxHp, maxHp, dmg: Math.round(tpl.dmg * bc.dmgMult),
+          speed: tpl.speed, patrolSpd: tpl.patrolSpd, range: tpl.range,
+          cells: Math.max(4, Math.round((tpl.cells + 5) * bc.cellMult)),
+          poise: tpl.poise, poiseMax: tpl.poise,
+          elite: false, boss: false, ranged: !!tpl.ranged, hound: !!tpl.hound,
+          ninja: !!tpl.ninja, golem: !!tpl.golem, wraith: !!tpl.wraith, frontShield: !!tpl.frontShield,
+          kamikaze: !!tpl.kamikaze, tengu: !!tpl.tengu, maiden: !!tpl.maiden, float: !!tpl.float,
+          canGuard: !!tpl.canGuard, hyperArmor: !!tpl.hyperArmor,
+          blinkCd: 1.4, shieldBrokenT: 0, spellStep: i % 2,
+          shieldTargets: [], shieldedByMaiden: false, pendulumHitCd: 0,
+          affixCd: 1.6, affixWarnT: 0, flameTrailCd: 0.25,
+          kawarimiLeft: tpl.ninja ? 1 : 0, howlUsed: false, enrageT: 0, backflipCd: 0, toxicCd: 0,
+          pMin: sealL + 40, pMax: sealR - 40, zone: this.currentRoomId, arenaId: chalId,
+          alerted: true, alertFlash: 1.0, state: 'chase', stT: 0, cd: 0.35 + i * 0.14,
+          moveKind: 'normal', comboLeft: 0, iaiChain: 0, arrowsLeft: 0, phase: 1,
+          ultUsed: false, ultCd: 0, ultLines: null, poiseRegenT: 0, deflectHits: 0,
+          iaiY: sy - 72, iaiStartX: sx, iaiEndX: sx, hitDealt: false, flash: 0.7, guardCd: 0, walkPh: i * 1.4,
+          windupDur: tpl.windup, strikeDur: tpl.strike, recoverDur: tpl.recover, slashArcT: 0, dead: false,
+        });
+        this.hooks.spawnBurst(sx, sy - 56, 18, '#ff3458', '#ffe38a', 220, -80);
+      });
+    }
+
     _kamikazeChainBlast(src) {
       if (src._kamikazeBlasted) return;
       src._kamikazeBlasted = true;
@@ -1933,7 +2019,10 @@
       }
       spawnBurst(e.x, e.y - e.h * 0.52, e.boss ? 60 : (e.elite ? 36 : 22), '#ff2e52', '#ffe38a', e.boss ? 390 : 300, -120);
       shockwaves.push({ x: e.x, y: e.y - e.h * 0.5, r: 12, maxR: e.boss ? 240 : (e.elite ? 124 : 76), col: '#ff4264', life: 0.34, max: 0.34 });
-      spawnPopup(e.x, e.y - e.h - 26, e.boss ? '🏆 绯铠鬼门将 · 斩首讨伐!' : (e.elite ? '☠ 赤甲鬼将击破!' : '斩杀!'), '#ffe38a', e.elite || e.boss);
+      spawnPopup(e.x, e.y - e.h - 26, e.boss ? '🏆 绯铠鬼门将 · 斩首讨伐!' : (e.elite ? '☠ 赤甲鬼将击破!' : (e.affix ? '👑 精英变异击破!' : '斩杀!')), '#ffe38a', e.elite || e.boss || !!e.affix);
+      if (e.affix) {
+        this.pickups.push({ x: e.x, y: e.y - 20, vy: -230, kind: 'food', heal: 24 });
+      }
 
       // Kamikaze Spider killed mid-flight triggers Chain Explosion against nearby foes!
       if (e.kamikaze && !e._selfDetonated) {
@@ -1993,6 +2082,28 @@
         this.clearedArenas.boss = true;
         this.activeSeal = null;
         setTimeout(() => { if (this.active && !this.dead) this._triggerStage1Victory(); }, 1100);
+      } else if (e.arenaId && this.activeSeal && this.activeSeal.isChallenge && this.activeSeal.id === e.arenaId) {
+        const rem = this.enemies.filter((x) => !x.dead && x.arenaId === e.arenaId).length;
+        if (rem === 0) {
+          if (this.activeSeal.wave === 1) {
+            this.activeSeal.wave = 2;
+            SFX.bell(); SFX.bossRoar();
+            spawnPopup(this.activeSeal.altarX, this.activeSeal.altarY - 126, '⚔ 血战试炼 · 第 2/2 波降临!!', '#ff4d6a', true);
+            this._spawnChallengeWave(this.activeSeal.id, 2, this.activeSeal.altarX, this.activeSeal.altarY, this.activeSeal.sealL, this.activeSeal.sealR);
+          } else {
+            const ax = this.activeSeal.altarX, ay = this.activeSeal.altarY;
+            this.activeSeal = null;
+            this.stats.hp = this.stats.maxHp;
+            this.stats.rallyHp = this.stats.maxHp;
+            for (let k = 0; k < 28; k++) {
+              this.orbs.push({ x: ax + (Math.random() - 0.5) * 50, y: ay - 46, vx: (Math.random() - 0.5) * 320, vy: -200 - Math.random() * 190, life: 0 });
+            }
+            SFX.bell(); SFX.portal();
+            this.triggerMilestone('🏆 血月试炼大胜!', '满血恢复 + 28 细胞雨 & 黄金红月秘卷!', '#ffe38a');
+            spawnPopup(ax, ay - 134, '🏆 试炼大捷! 满血 + 28 细胞 & 红月秘卷!', '#ffe38a', true);
+            setTimeout(() => { if (this.active && !this.dead && !this.scrollPending) this._openScrollPicker(); }, 550);
+          }
+        }
       }
 
       // Room Clear Bonus (Hades / Dead Cells Room Purge Reward + Gold ★ Stamp on 2D Map!)
@@ -2410,6 +2521,55 @@
             }
           }
           if (hit || fx.t <= 0) this.delayedFx.splice(i, 1);
+        } else if (fx.kind === 'affixFireTrail') {
+          fx.tickCd = Math.max(0, (fx.tickCd || 0) - dtGame);
+          if (fx.tickCd <= 0 && !this.dead && Math.abs(hero.x - fx.x) < 34 && Math.abs(hero.y - fx.y) < 38) {
+            fx.tickCd = 0.68;
+            this.onHeroDamage(fx.dmg || 10, hero.x >= fx.x ? 1 : -1, { unparryable: true, tag: '业火灼地' });
+          }
+          if (fx.t <= 0) this.delayedFx.splice(i, 1);
+        } else if (fx.kind === 'affixPhantomSlash') {
+          if (fx.t <= 0) {
+            SFX.slash(true);
+            this.hooks.slashLines.push({ x1: fx.x - 66, y1: fx.y - 94, x2: fx.x + 66, y2: fx.y - 24, life: 0.30, max: 0.30, col: '#c468ff' });
+            this.hooks.slashLines.push({ x1: fx.x - 66, y1: fx.y - 24, x2: fx.x + 66, y2: fx.y - 94, life: 0.28, max: 0.28, col: '#ff4278' });
+            shockwaves.push({ x: fx.x, y: fx.y - 58, r: 8, maxR: 78, col: '#c468ff', life: 0.24, max: 0.24 });
+            if (!this.dead && Math.abs(hero.x - fx.x) < 72 && Math.abs(hero.y - fx.y) < 92) {
+              this.onHeroDamage(fx.dmg || 20, fx.facing || 1, { tag: '血影追斩' });
+            }
+            this.delayedFx.splice(i, 1);
+          }
+        } else if (fx.kind === 'ninjaLog') {
+          fx.vy += 980 * dtGame;
+          fx.y += fx.vy * dtGame;
+          fx.rot += fx.vr * dtGame;
+          if (fx.t <= 0) this.delayedFx.splice(i, 1);
+        } else if (fx.kind === 'trapArrow') {
+          fx.x += fx.vx * dtGame;
+          let gone = false;
+          // Hits enemies for high tactical trap damage!
+          for (const e of this.enemies) {
+            if (!e.dead && !fx.hitIds.has(e.id) && Math.abs(e.x - fx.x) < e.w * 0.65 && fx.y > e.y - e.h && fx.y < e.y) {
+              fx.hitIds.add(e.id);
+              if (!e.boss) { e.state = 'hurt'; e.stT = 0.42; e.vx = Math.sign(fx.vx) * 210; }
+              SFX.hit(true);
+              this._damageEnemyDirect(e, 78, true, Math.sign(fx.vx) || 1, '🏹 暗箭穿心!');
+              gone = true; break;
+            }
+          }
+          // Also threatens Hero (dodgeable & parryable!)
+          if (!gone && !fx.hitHero && !this.dead && Math.abs(hero.x - fx.x) < 34 && fx.y > hero.y - 108 && fx.y < hero.y) {
+            fx.hitHero = true;
+            const prevParry = hero.parryFlash;
+            this.onHeroDamage(22, Math.sign(fx.vx) || 1, { tag: '机关壁弩' });
+            if (hero.parryFlash > prevParry + 0.2) {
+              // Parried trap arrow reverses into a high-speed reflected bolt!
+              fx.vx = -fx.vx * 1.45; fx.hitHero = false; fx.hitIds.clear();
+            } else {
+              gone = true;
+            }
+          }
+          if (gone || fx.t <= 0 || fx.x < wallL || fx.x > wallR) this.delayedFx.splice(i, 1);
         }
       }
 
@@ -2435,6 +2595,44 @@
 
       // Step Swinging Bronze Guillotine Pendulums (Dead Cells Clock Tower hazard — hits BOTH Hero & Enemies!)
       const nowSec = performance.now() * 0.001;
+      // Step Pressure Plate & Wall Dart Traps (Hades × Dead Cells — triggered by Hero OR Enemies!)
+      for (const pt of (this.pressureTraps || [])) {
+        if (pt.cd > 0) pt.cd = Math.max(0, pt.cd - dtGame);
+        if (pt.pressT > 0) pt.pressT = Math.max(0, pt.pressT - dtGame);
+        if (pt.cd <= 0) {
+          let triggered = !this.dead && hero.grounded && Math.abs(hero.x - pt.x) < 28 && Math.abs(hero.y - pt.y) < 18;
+          if (!triggered) {
+            for (const e of this.enemies) {
+              if (!e.dead && e.grounded && Math.abs(e.x - pt.x) < 30 && Math.abs(e.y - pt.y) < 20) { triggered = true; break; }
+            }
+          }
+          if (triggered) {
+            pt.cd = 2.4; pt.pressT = 0.45;
+            SFX.sheath(); SFX.slash(false);
+            spawnBurst(pt.shooterX, pt.shooterY, 12, '#ffe38a', '#ff4d6a', 180, -30);
+            this.delayedFx.push({
+              kind: 'trapArrow', x: pt.shooterX, y: pt.shooterY, vx: pt.dir * 690,
+              t: 1.5, max: 1.5, hitIds: new Set(), hitHero: false,
+            });
+          }
+        }
+      }
+      // Step Bubbling Crimson Toxic Miasma Pools (Hollow Knight / Dead Cells — corrodes Hero & Enemies alike!)
+      this.heroToxicCd = Math.max(0, (this.heroToxicCd || 0) - dtGame);
+      for (const tp of (this.toxicPools || [])) {
+        if (!this.dead && this.heroToxicCd <= 0 && hero.x > tp.x + 6 && hero.x < tp.x + tp.w - 6 && hero.y >= tp.y - 6) {
+          this.heroToxicCd = 0.82;
+          this.onHeroDamage(8, -hero.facing, { unparryable: true, ignoreDodge: false, upBounce: -160, tag: '腐血毒沼' });
+        }
+        for (const e of this.enemies) {
+          if (e.dead || e.float || e.boss) continue;
+          if ((e.toxicCd || 0) <= 0 && e.x > tp.x + 6 && e.x < tp.x + tp.w - 6 && e.y >= tp.y - 6) {
+            e.toxicCd = 0.78;
+            this._damageEnemyDirect(e, 16, false, e.facing, '☠ 毒沼灼蚀');
+          }
+        }
+      }
+
       for (const pd of (this.pendulums || [])) {
         pd.ang = Math.sin(nowSec * pd.spd + pd.ph) * pd.amp;
         pd.tipX = pd.x + Math.sin(pd.ang) * pd.len;
@@ -2505,9 +2703,42 @@
           e.frostT = Math.max(0, e.frostT - dtGame);
           e.vx *= 0.86;
         }
-        const dtEnemy = (e.frostT || 0) > 0 ? (dtGame * 0.58) : dtGame;
+        const dtEnemy = ((e.frostT || 0) > 0 ? 0.58 : 1.0) * ((e.enrageT || 0) > 0 ? 1.28 : 1.0) * dtGame;
         e.cd = Math.max(0, e.cd - dtEnemy);
+        e.enrageT = Math.max(0, (e.enrageT || 0) - dtGame);
+        e.backflipCd = Math.max(0, (e.backflipCd || 0) - dtGame);
+        e.toxicCd = Math.max(0, (e.toxicCd || 0) - dtGame);
         e.guardCd = Math.max(0, (e.guardCd || 0) - dtGame);
+
+        // Mutated Elite Affix Mechanics (Storm Nova / Flame Trail!)
+        if (e.affix && e.alerted && e.state !== 'stun') {
+          if (e.affix === 'storm') {
+            if (e.affixWarnT > 0) {
+              e.affixWarnT -= dtGame;
+              if (e.affixWarnT <= 0) {
+                SFX.explode(); this.hooks.triggerShake(7);
+                shockwaves.push({ x: e.x, y: e.y - e.h * 0.5, r: 10, maxR: 132, col: '#58d4ff', life: 0.28, max: 0.28 });
+                spawnBurst(e.x, e.y - e.h * 0.5, 22, '#58d4ff', '#ffe87c', 260, -60);
+                if (!this.dead && Math.hypot(hero.x - e.x, (hero.y - 60) - (e.y - e.h * 0.5)) < 126) {
+                  this.onHeroDamage(18, hero.x >= e.x ? 1 : -1, { tag: '雷狱脉冲' });
+                }
+                e.affixCd = 2.8;
+              }
+            } else {
+              e.affixCd -= dtGame;
+              if (e.affixCd <= 0 && absDx < 280) {
+                e.affixWarnT = 0.62;
+                SFX.warn();
+              }
+            }
+          } else if (e.affix === 'flame' && Math.abs(e.vx) > 40 && e.grounded) {
+            e.flameTrailCd -= dtGame;
+            if (e.flameTrailCd <= 0) {
+              e.flameTrailCd = 0.36;
+              this.delayedFx.push({ kind: 'affixFireTrail', x: e.x, y: e.y, t: 2.3, max: 2.3, dmg: 10, tickCd: 0.15 });
+            }
+          }
+        }
         e.blinkCd = Math.max(0, (e.blinkCd || 0) - dtGame);
         e.shieldBrokenT = Math.max(0, (e.shieldBrokenT || 0) - dtGame);
         e.ultCd = Math.max(0, (e.ultCd || 0) - dtGame);
@@ -2769,19 +3000,45 @@
               }
             }
           } else if (e.ranged) {
-            // Back-dash evade if Feiyue closes in!
-            if (absDx < 145) { e.vx = -dirToHero * e.speed * 1.15; e.walkPh += dtGame * 8; }
+            // Lantern Archer upgraded AI: Backflip Evade + Oil-Flame Zoning Arrow when Feiyue closes in!
+            if (absDx < 145 && (e.backflipCd || 0) <= 0 && e.grounded) {
+              e.backflipCd = 3.2;
+              e.vx = -dirToHero * 310; e.vy = -330; e.grounded = false;
+              const fx = clamp(hero.x, wallL + 40, wallR - 40);
+              this.delayedFx.push({ kind: 'affixFireTrail', x: fx, y: getFloorY(fx), t: 3.0, max: 3.0, dmg: 11, tickCd: 0.28 });
+              SFX.roll(); SFX.slash(false);
+              spawnBurst(e.x, e.y - 68, 12, '#ff6828', '#ffe38a', 180, -60);
+              spawnPopup(e.x, e.y - e.h - 18, '🔥 后翻落炎箭!', '#ff8a42', false);
+            } else if (absDx < 145) { e.vx = -dirToHero * e.speed * 1.15; e.walkPh += dtGame * 8; }
             else if (absDx > e.range) { e.vx = dirToHero * e.speed; e.walkPh += dtGame * 7; }
             else {
               e.vx *= 0.80;
               if (e.cd <= 0) { e.state = 'windup'; e.stT = e.windupDur; e.hitDealt = false; e.arrowsLeft = 1; SFX.warn(); }
             }
           } else {
-            // Anti-Air punishment for Ronin & Hound if Feiyue tries to cheese by jumping over them!
-            if (!e.elite && dy < -52 && absDx < 125 && e.cd <= 0) {
+            // Crimson Hound Pack-Enrage Blood Howl when HP drops below 65%!
+            if (e.hound && !e.howlUsed && e.hp < e.maxHp * 0.65 && absDx < 320) {
+              e.howlUsed = true;
+              e.enrageT = 5.2;
+              SFX.bossRoar();
+              shockwaves.push({ x: e.x, y: e.y - 44, r: 10, maxR: 260, col: '#ff2b52', life: 0.34, max: 0.34 });
+              spawnBurst(e.x, e.y - 44, 24, '#ff2b52', '#ffe38a', 260, -80);
+              spawnPopup(e.x, e.y - e.h - 20, '🐺 嗅血嚎叫 · 群狼狂化!', '#ff4d6a', true);
+              for (const ally of this.enemies) {
+                if (!ally.dead && !ally.boss && Math.hypot(ally.x - e.x, ally.y - e.y) < 285) ally.enrageT = 5.2;
+              }
+            }
+            // Palace Ronin Upgraded Mid-Range Iaido Dash-Thrust!
+            if (e.canGuard && absDx > 155 && absDx < 290 && absDy < 65 && e.cd <= 0 && Math.random() < 0.42) {
+              e.state = 'windup'; e.stT = 0.46; e.hitDealt = false; e.moveKind = 'roninIai'; e.comboLeft = 0; e.cd = 1.4;
+              SFX.sheath(); SFX.warn();
+              spawnPopup(e.x, e.y - e.h - 18, '⚡ 浪人拔刀居合!', '#ff6e8e', false);
+            } else if (!e.elite && dy < -52 && absDx < 125 && e.cd <= 0) {
+              // Anti-Air punishment for Ronin & Hound if Feiyue tries to cheese by jumping over them!
               e.state = 'windup'; e.stT = e.hound ? 0.22 : 0.28; e.hitDealt = false; e.moveKind = 'antiAir'; e.comboLeft = 0; SFX.warn();
             } else if (absDx > e.range) {
-              e.vx = dirToHero * e.speed; e.walkPh += dtGame * (e.hound ? 14 : 9.5);
+              const spdMult = (e.enrageT || 0) > 0 ? 1.28 : 1.0;
+              e.vx = dirToHero * e.speed * spdMult; e.walkPh += dtGame * (e.hound ? 14 : 9.5) * spdMult;
             } else {
               e.vx *= 0.76;
               if (e.cd <= 0) {
@@ -2870,6 +3127,9 @@
               e.vx = e.facing * 540;
               e.vy = e.moveKind === 'antiAir' ? -470 : -260;
               e.grounded = false; SFX.slash(false);
+            } else if (e.moveKind === 'roninIai') {
+              e.vx = e.facing * 560; SFX.slash(true);
+              this.hooks.slashLines.push({ x1: e.x, y1: e.y - 68, x2: e.x + e.facing * 165, y2: e.y - 54, life: 0.28, max: 0.28, col: '#ff3458' });
             } else if (e.moveKind === 'antiAir') {
               e.vx = e.facing * 220; SFX.slash(true);
             } else if (e.moveKind === 'eliteSpin') {
@@ -2918,7 +3178,13 @@
                 e.moveKind = (e.elite && e.comboLeft === 0) ? 'eliteSpin' : 'normal';
                 e.state = 'windup'; e.stT = e.windupDur * 0.72; e.hitDealt = false; SFX.warn();
               }
-            } else { e.state = 'recover'; e.stT = e.recoverDur; }
+            } else {
+              // Mutated Elite Phantom Affix: leaves a delayed dark-violet shadow slash at strike position!
+              if (e.affix === 'phantom' && !e.ranged) {
+                this.delayedFx.push({ kind: 'affixPhantomSlash', x: e.x + e.facing * 36, y: e.y, facing: e.facing, t: 0.44, max: 0.44, dmg: Math.round(e.dmg * 0.85) });
+              }
+              e.state = 'recover'; e.stT = e.recoverDur;
+            }
           }
         } else if (e.state === 'recover') {
           e.vx *= 0.84; e.stT -= dtGame;
@@ -2951,7 +3217,9 @@
 
           if (e.vy >= 0 && platforms && !e.boss) {
             for (const pl of platforms) {
+              if (pl.crumble && pl.crumbleState === 'broken') continue;
               if (e.x >= pl.x && e.x <= pl.x + pl.w && prevY <= pl.y + 12 && e.y >= pl.y - 4) {
+                if (pl.crumble && pl.crumbleState !== 'shaking') { pl.crumbleState = 'shaking'; pl.crumbleT = 0.68; }
                 e.y = pl.y; e.vy = 0; e.grounded = true;
               }
             }
@@ -2991,6 +3259,8 @@
       }
       for (const cr of this.crates) if (cr.alive) this._drawCrate(ctx, cr);
       for (const pt of (this.pots || [])) if (pt.alive) this._drawPot(ctx, pt);
+      for (const tp of (this.toxicPools || [])) this._drawToxicPool(ctx, tp, time);
+      for (const tr of (this.pressureTraps || [])) this._drawPressureTrap(ctx, tr, time);
       for (const pd of (this.pendulums || [])) this._drawPendulum(ctx, pd, time);
       for (const br of this.braziers) if (br.alive) this._drawOilBrazier(ctx, br, time);
       for (const hb of (this.hangingBraziers || [])) {
@@ -3265,13 +3535,44 @@
           }
         }
 
-        // Compact HP Bar
-        if (!e.boss && (e.alerted || e.hp < e.maxHp)) {
-          const bw = e.elite ? 74 : 48;
+        // Compact HP Bar + Mutated Elite Affix Crown & Orbiting Storm/Enrage Aura!
+        if (!e.boss && (e.alerted || e.hp < e.maxHp || e.affix)) {
+          const bw = (e.elite || e.affix) ? 74 : 48;
           const bx = x - bw * 0.5, by = y - e.h - 16;
           ctx.fillStyle = 'rgba(10, 4, 14, 0.85)'; ctx.fillRect(bx - 1, by - 1, bw + 2, 6);
-          ctx.fillStyle = e.elite ? '#ff9447' : '#d92848';
+          ctx.fillStyle = e.affix ? '#f2b84b' : (e.elite ? '#ff9447' : '#d92848');
           ctx.fillRect(bx, by, bw * clamp(e.hp / e.maxHp, 0, 1), 4);
+          if (e.affix) {
+            const afMap = { storm: ['⚡ 雷狱变异', '#58d4ff'], flame: ['🔥 业火变异', '#ff7838'], phantom: ['⚔ 血影变异', '#d482ff'] };
+            const [afTxt, afCol] = afMap[e.affix] || ['👑 精英', '#ffe38a'];
+            ctx.save();
+            ctx.font = '900 10px system-ui, sans-serif'; ctx.textAlign = 'center';
+            ctx.fillStyle = '#12040c'; ctx.fillText(afTxt, x + 1, by - 5);
+            ctx.fillStyle = afCol; ctx.fillText(afTxt, x, by - 6);
+            // Orbiting dual storm spheres & pulse telegraph ring!
+            if (e.affix === 'storm') {
+              ctx.globalCompositeOperation = 'screen';
+              for (let s = 0; s < 2; s++) {
+                const sa = time * 4.2 + s * Math.PI;
+                const sx = x + Math.cos(sa) * 44, sy = y - e.h * 0.5 + Math.sin(sa) * 18;
+                ctx.fillStyle = '#58d4ff'; ctx.beginPath(); ctx.arc(sx, sy, 4.5, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(sx, sy, 2.0, 0, Math.PI * 2); ctx.fill();
+              }
+              if (e.affixWarnT > 0) {
+                const wp = 1 - clamp(e.affixWarnT / 0.62, 0, 1);
+                ctx.strokeStyle = 'rgba(88, 212, 255, ' + (0.45 + wp * 0.55) + ')'; ctx.lineWidth = 2.4;
+                ctx.beginPath(); ctx.arc(x, y - e.h * 0.5, 126 * (0.45 + wp * 0.55), 0, Math.PI * 2); ctx.stroke();
+              }
+            }
+            ctx.restore();
+          }
+        }
+        if ((e.enrageT || 0) > 0) {
+          ctx.save(); ctx.globalCompositeOperation = 'screen';
+          const eg = ctx.createRadialGradient(x, y - e.h * 0.5, 6, x, y - e.h * 0.5, 52);
+          eg.addColorStop(0, 'rgba(255, 36, 72, 0.44)'); eg.addColorStop(1, 'rgba(255, 36, 72, 0)');
+          ctx.fillStyle = eg; ctx.beginPath(); ctx.arc(x, y - e.h * 0.5, 52, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
         }
 
         // Sekiro Execution Diamond (◆ F 处决)!
@@ -3592,6 +3893,37 @@
           const ang = Math.atan2(fx.vy, fx.vx);
           ctx.translate(fx.x, fx.y); ctx.rotate(ang); ctx.globalCompositeOperation = 'lighter';
           ctx.fillStyle = fx.col; ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-10, -4); ctx.lineTo(-6, 0); ctx.lineTo(-10, 4); ctx.closePath(); ctx.fill();
+        } else if (fx.kind === 'affixFireTrail') {
+          const flick = Math.sin(time * 24 + fx.x) * 4;
+          ctx.translate(fx.x, fx.y);
+          ctx.globalCompositeOperation = 'screen';
+          ctx.globalAlpha = clamp(p * 1.4, 0, 1);
+          const fg = ctx.createRadialGradient(0, -10, 3, 0, -8, 32);
+          fg.addColorStop(0, '#ffe89c'); fg.addColorStop(0.5, '#ff4824'); fg.addColorStop(1, 'rgba(180, 16, 40, 0)');
+          ctx.fillStyle = fg; ctx.beginPath(); ctx.ellipse(0, -6, 30, 14, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ff6a28';
+          ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(-6, -20 - flick); ctx.lineTo(0, -10); ctx.lineTo(8, -24 + flick); ctx.lineTo(14, 0); ctx.closePath(); ctx.fill();
+        } else if (fx.kind === 'affixPhantomSlash') {
+          const wp = 1 - p;
+          ctx.translate(fx.x, fx.y - 58);
+          ctx.globalCompositeOperation = 'screen';
+          ctx.strokeStyle = 'rgba(196, 104, 255, ' + (0.35 + wp * 0.65) + ')'; ctx.lineWidth = 2.6 + wp * 2;
+          ctx.beginPath(); ctx.moveTo(-46, -34); ctx.lineTo(46, 34); ctx.moveTo(-46, 34); ctx.lineTo(46, -34); ctx.stroke();
+          ctx.strokeStyle = '#fff2ff'; ctx.lineWidth = 1.2; ctx.stroke();
+        } else if (fx.kind === 'ninjaLog') {
+          ctx.translate(fx.x, fx.y); ctx.rotate(fx.rot); ctx.globalAlpha = clamp(p * 1.5, 0, 1);
+          ctx.fillStyle = '#4c7848'; ctx.strokeStyle = '#122214'; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.roundRect(-14, -7, 28, 14, 3); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#d8e4b8'; ctx.beginPath(); ctx.ellipse(14, 0, 3, 6.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        } else if (fx.kind === 'trapArrow') {
+          const dir = Math.sign(fx.vx) || 1;
+          ctx.translate(fx.x, fx.y); ctx.scale(dir, 1);
+          ctx.globalCompositeOperation = 'screen';
+          ctx.strokeStyle = 'rgba(255, 198, 92, 0.72)'; ctx.lineWidth = 4.2;
+          ctx.beginPath(); ctx.moveTo(-38, 0); ctx.lineTo(14, 0); ctx.stroke();
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.fillStyle = '#ffe89c'; ctx.strokeStyle = '#24080e'; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(18, 0); ctx.lineTo(4, -4.5); ctx.lineTo(-14, -1.8); ctx.lineTo(-14, 1.8); ctx.lineTo(4, 4.5); ctx.closePath(); ctx.fill(); ctx.stroke();
         }
         ctx.restore();
       }
@@ -4170,6 +4502,65 @@
       ctx.restore();
     }
 
+    // Bubbling Crimson-Violet Toxic Miasma Pool (腐血毒沼 — 冒泡紫红瘴气，敌我同蚀!)
+    _drawToxicPool(ctx, tp, time) {
+      const x = Math.round(tp.x), y = Math.round(tp.y), w = Math.round(tp.w);
+      ctx.save();
+      // Recessed stone basin rim & deep glowing toxic liquid
+      ctx.fillStyle = '#16061c'; ctx.fillRect(x - 4, y - 3, w + 8, 13);
+      const tg = ctx.createLinearGradient(0, y - 4, 0, y + 10);
+      tg.addColorStop(0, '#c82468'); tg.addColorStop(0.55, '#681252'); tg.addColorStop(1, '#260824');
+      ctx.fillStyle = tg; ctx.fillRect(x, y - 2, w, 10);
+      // Rising miasma glow & animated popping bubbles!
+      ctx.globalCompositeOperation = 'screen';
+      const mg = ctx.createLinearGradient(0, y - 26, 0, y + 2);
+      mg.addColorStop(0, 'rgba(182, 52, 168, 0)'); mg.addColorStop(1, 'rgba(218, 46, 118, 0.38)');
+      ctx.fillStyle = mg; ctx.fillRect(x, y - 26, w, 28);
+      for (let i = 0; i < 6; i++) {
+        const ph = (time * 0.9 + i * 0.37) % 1;
+        const bx = x + 14 + ((i * 29) % Math.max(20, w - 28));
+        const by = y - ph * 14;
+        const br = 2.2 + Math.sin(ph * Math.PI) * 3.0;
+        ctx.strokeStyle = 'rgba(255, 132, 206, ' + (1 - ph) + ')'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Bronze Floor Pressure Plate + Carved Demon-Head Wall Dart Shooter (压板壁弩机关 — 敌我皆可踩发!)
+    _drawPressureTrap(ctx, tr, time) {
+      const px = Math.round(tr.x), py = Math.round(tr.y);
+      const sx = Math.round(tr.shooterX), sy = Math.round(tr.shooterY);
+      const down = tr.pressT > 0 ? 3.5 : 0;
+      const ready = tr.cd <= 0;
+      ctx.save();
+      // Subtle floor mechanical linkage wire connecting plate to wall demon turret
+      ctx.strokeStyle = ready ? 'rgba(232, 178, 86, 0.28)' : 'rgba(120, 96, 128, 0.16)';
+      ctx.lineWidth = 1.4; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(px, py + 2); ctx.lineTo(sx, py + 2); ctx.lineTo(sx, sy + 8); ctx.stroke();
+      ctx.setLineDash([]);
+      // Floor bronze pressure plate
+      ctx.fillStyle = '#241a2c'; ctx.strokeStyle = '#0c050e'; ctx.lineWidth = 1.4;
+      ctx.fillRect(px - 26, py - 3, 52, 5);
+      ctx.fillStyle = ready ? '#d9a448' : '#6c5a6e';
+      ctx.fillRect(px - 22, py - 6.5 + down, 44, 4.5); ctx.strokeRect(px - 22, py - 6.5 + down, 44, 4.5);
+      if (ready) {
+        ctx.fillStyle = 'rgba(255, 78, 108, ' + (0.5 + 0.4 * Math.sin(time * 7 + px)) + ')';
+        ctx.fillRect(px - 6, py - 5.5 + down, 12, 2.5);
+      }
+      // Carved Bronze Oni-Head Wall Dart Shooter Mounted on Stone Post
+      ctx.fillStyle = '#2b2236'; ctx.strokeStyle = '#0e0612'; ctx.lineWidth = 1.6;
+      ctx.fillRect(sx - 6, sy, 12, py - sy); ctx.strokeRect(sx - 6, sy, 12, py - sy);
+      ctx.save(); ctx.translate(sx, sy); ctx.scale(tr.dir, 1);
+      ctx.fillStyle = '#6c4c2a';
+      ctx.beginPath(); ctx.roundRect(-14, -14, 28, 28, 5); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#d9a448'; ctx.fillRect(8, -6, 8, 12); ctx.strokeRect(8, -6, 8, 12);
+      ctx.fillStyle = ready ? '#ff3458' : '#4a384c';
+      ctx.beginPath(); ctx.arc(2, -5, 3, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      ctx.restore();
+    }
+
     _drawMetroidvaniaProps(ctx, time) {
       const { hero } = this.hooks;
 
@@ -4621,6 +5012,25 @@
           ctx.restore();
           ctx.fillStyle = '#ffe38a'; ctx.font = '900 14px serif'; ctx.textAlign = 'center';
           ctx.fillText('魂', x, y - 63 + bob);
+        }
+      } else if (it.kind === 'challengeAltar') {
+        // Dead Cells Blood-Moon War Trial Monolith (血月死斗试炼碑 — 交叉太刀浮雕 + 燃烧战纹!)
+        const cg = ctx.createLinearGradient(x - 22, y - 76, x + 22, y);
+        cg.addColorStop(0, it.used ? '#2e2436' : '#5e1424'); cg.addColorStop(1, '#140610');
+        ctx.fillStyle = cg; ctx.strokeStyle = '#0c040a'; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.roundRect(x - 26, y - 9, 52, 9, 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x - 17, y - 9); ctx.lineTo(x - 13, y - 68); ctx.lineTo(x, y - 80); ctx.lineTo(x + 13, y - 68); ctx.lineTo(x + 17, y - 9); ctx.closePath(); ctx.fill(); ctx.stroke();
+        if (!it.used) {
+          ctx.save(); ctx.globalCompositeOperation = 'screen';
+          const bg = ctx.createRadialGradient(x, y - 50 + bob, 4, x, y - 50 + bob, 42);
+          bg.addColorStop(0, 'rgba(255, 52, 86, 0.78)'); bg.addColorStop(1, 'rgba(255, 36, 72, 0)');
+          ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(x, y - 50 + bob, 42, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+          ctx.fillStyle = '#ffe38a'; ctx.font = '900 18px serif'; ctx.textAlign = 'center';
+          ctx.fillText('战', x, y - 38);
+        } else {
+          ctx.fillStyle = '#6c5c74'; ctx.font = '900 15px serif'; ctx.textAlign = 'center';
+          ctx.fillText('胜', x, y - 38);
         }
       } else if (it.kind === 'timedVault') {
         // Dead Cells Timed Speedrun Golden Hourglass Vault Gate!

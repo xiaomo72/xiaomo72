@@ -266,13 +266,35 @@
     return currentStage && currentStage.getFloorY ? currentStage.getFloorY(x) : FLOOR_Y;
   }
 
-  function updateMovingPlatforms(t) {
+  function updateMovingPlatforms(t, dt = 0.016) {
     for (const pl of PLATFORMS) {
       const oldX = pl.x, oldY = pl.y;
       if (pl.moveAxis === 'y') pl.y = pl.baseY + Math.sin(t * pl.spd + pl.ph) * pl.amp;
       else if (pl.moveAxis === 'x') pl.x = pl.baseX + Math.sin(t * pl.spd + pl.ph) * pl.amp;
       pl.dx = pl.x - oldX;
       pl.dy = pl.y - oldY;
+      // Dead Cells / Hollow Knight Crumbling Wooden Bridge State Machine!
+      if (pl.crumble) {
+        if (!pl.crumbleState) { pl.crumbleState = 'solid'; pl.crumbleT = 0; }
+        if (pl.crumbleState === 'shaking') {
+          pl.crumbleT -= dt;
+          if (Math.random() < dt * 16) spawnDebris(pl.x + Math.random() * pl.w, pl.y + 8, 1, '#6e4028', 65);
+          if (pl.crumbleT <= 0) {
+            pl.crumbleState = 'broken';
+            pl.crumbleT = 3.4;
+            SFX.enemyDie();
+            spawnDebris(pl.x + pl.w * 0.5, pl.y + 6, 10, '#6e4028', 180);
+            spawnBurst(pl.x + pl.w * 0.5, pl.y + 6, 14, '#b87a42', '#ffe38a', 170, -50);
+          }
+        } else if (pl.crumbleState === 'broken') {
+          pl.crumbleT -= dt;
+          if (pl.crumbleT <= 0) {
+            pl.crumbleState = 'solid';
+            pl.crumbleT = 0;
+            spawnBurst(pl.x + pl.w * 0.5, pl.y + 4, 10, '#ffe38a', '#7ae8ff', 110, -30);
+          }
+        }
+      }
     }
   }
 
@@ -1223,7 +1245,7 @@
     state.time += dt;
     state.stageBannerT = Math.max(0, state.stageBannerT - dt0);
     state.stageFade = Math.max(0, state.stageFade - dt0 * 1.8);
-    updateMovingPlatforms(state.time);
+    updateMovingPlatforms(state.time, dt);
     state.flashAlpha = Math.max(0, state.flashAlpha - dt0 * 1.9);
     hero.hurtFlash = Math.max(0, hero.hurtFlash - dt * 3.8);
     hero.parryFlash = Math.max(0, hero.parryFlash - dt * 3.2);
@@ -1738,8 +1760,15 @@
 
     if (hero.vy >= 0 && !isDown() && hero.dropThroughT <= 0 && hero.action !== 'slam') {
       for (const pl of PLATFORMS) {
+        if (pl.crumble && pl.crumbleState === 'broken') continue;
         // Celeste-grade ±18px edge ledge forgiveness so near-edge jumps always land cleanly!
         if (hero.x >= pl.x - 18 && hero.x <= pl.x + pl.w + 18 && prevY <= pl.y + 16 && hero.y >= pl.y - 4) {
+          if (pl.crumble && pl.crumbleState !== 'shaking') {
+            pl.crumbleState = 'shaking';
+            pl.crumbleT = 0.68;
+            SFX.step(true);
+            spawnPopup(pl.x + pl.w * 0.5, pl.y - 24, '⚠ 危桥将崩!', '#ffae42', false);
+          }
           hero.y = pl.y;
           hero.x = Math.max(minWall, Math.min(maxWall, hero.x + (pl.dx || 0)));
           if (!wasGrounded && hero.vy > 180) {
@@ -2171,7 +2200,36 @@
       }
     }
 
-    // Live Physical Swaying Red Edo Paper Lanterns + Pulsing Golden Light Halos!
+    // Live Physical Swaying Red Edo Paper Lanterns + Overhead Shimenawa Sacred Ropes with Fluttering Shide!
+    if (state.mode !== 'showcase' && (bKey === 'palace' || bKey === 'workshop' || bKey === 'tower' || bKey === 'crypt' || bKey === 'tenshu')) {
+      ctx.save();
+      for (let sx = 280; sx < WORLD_W - 240; sx += 540) {
+        if (sx + 220 < camLeft || sx - 220 > camRight) continue;
+        const ry = Math.max(camTop + 34, (st.worldMinY || 0) + 46);
+        const sag = 26 + Math.sin(state.time * 1.8 + sx * 0.01) * 3;
+        // Braided hemp Shimenawa sacred rope hanging between rafters
+        ctx.strokeStyle = '#24140e'; ctx.lineWidth = 7.5;
+        ctx.beginPath(); ctx.moveTo(sx - 130, ry); ctx.quadraticCurveTo(sx, ry + sag, sx + 130, ry); ctx.stroke();
+        ctx.strokeStyle = '#b88c48'; ctx.lineWidth = 4.2; ctx.stroke();
+        ctx.strokeStyle = '#e8c474'; ctx.lineWidth = 1.4; ctx.setLineDash([6, 6]); ctx.stroke();
+        ctx.setLineDash([]);
+        // 3 Fluttering white Shide zigzag paper streamers suspended from the rope
+        for (const off of [-64, 0, 64]) {
+          const frac = (off + 130) / 260;
+          const px = sx + off;
+          const py = ry + 4 * frac * (1 - frac) * sag;
+          const sw = Math.sin(state.time * 3.4 + sx + off) * 3.5;
+          ctx.fillStyle = 'rgba(246, 236, 222, 0.88)'; ctx.strokeStyle = '#2a1018'; ctx.lineWidth = 1.0;
+          ctx.beginPath();
+          ctx.moveTo(px - 3, py + 2); ctx.lineTo(px + 4, py + 2);
+          ctx.lineTo(px + 1 + sw * 0.5, py + 11); ctx.lineTo(px + 6 + sw * 0.7, py + 14);
+          ctx.lineTo(px + 2 + sw, py + 25); ctx.lineTo(px - 4 + sw, py + 22);
+          ctx.lineTo(px - 1 + sw * 0.5, py + 13); ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
     for (const ln of LANTERNS) {
       if (ln.x < camLeft - 140 || ln.x > camRight + 140) continue;
       const sway = Math.sin(state.time * 2.1 + ln.x * 0.025) * 4.5;
@@ -2596,6 +2654,42 @@
     ctx.fillStyle = 'rgba(6, 3, 12, 0.52)';
     ctx.fillRect(x + 4, y + 12, w - 8, 7);
     ctx.strokeStyle = '#14060c'; ctx.lineWidth = 1.6;
+
+    if (style === 'crumble' || pl.crumble) {
+      // Dead Cells / Hollow Knight Crumbling Ancient Timber Bridge!
+      if (pl.crumbleState === 'broken') {
+        const regFrac = 1 - Math.max(0, Math.min(1, (pl.crumbleT || 0) / 3.4));
+        ctx.save();
+        ctx.strokeStyle = 'rgba(126, 232, 255, ' + (0.25 + regFrac * 0.45) + ')';
+        ctx.lineWidth = 1.8; ctx.setLineDash([6, 6]);
+        ctx.strokeRect(x, y, w, 11);
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(126, 232, 255, 0.28)';
+        ctx.fillRect(x, y + 4, w * regFrac, 3);
+        ctx.restore();
+        ctx.restore();
+        return;
+      }
+      const isShaking = pl.crumbleState === 'shaking';
+      const jx = isShaking ? Math.sin(state.time * 75 + x) * 3.5 : 0;
+      const jy = isShaking ? Math.cos(state.time * 65 + y) * 1.8 : 0;
+      ctx.translate(jx, jy);
+      const cg = ctx.createLinearGradient(0, y, 0, y + 12);
+      cg.addColorStop(0, isShaking ? '#a84e32' : '#784830');
+      cg.addColorStop(0.55, isShaking ? '#6c241c' : '#4a281a');
+      cg.addColorStop(1, '#200e10');
+      ctx.fillStyle = cg;
+      ctx.beginPath(); ctx.roundRect(x - 2, y, w + 4, 12, 2); ctx.fill(); ctx.stroke();
+      // Jagged stress fracture cracks glowing amber-red when trembling!
+      ctx.strokeStyle = isShaking ? '#ffe38a' : '#18080c'; ctx.lineWidth = isShaking ? 2.0 : 1.4;
+      for (let cx = x + 22; cx < x + w - 16; cx += 34) {
+        ctx.beginPath(); ctx.moveTo(cx, y); ctx.lineTo(cx + 4, y + 6); ctx.lineTo(cx - 2, y + 12); ctx.stroke();
+      }
+      ctx.fillStyle = isShaking ? '#ff6432' : '#d9a446';
+      ctx.fillRect(x + 2, y + 1, w - 4, 2);
+      ctx.restore();
+      return;
+    }
 
     if (style === 'attic') {
       // Zone 2: Heavy 2nd-story wooden palace gallery floor with carved crimson railing & support joists!

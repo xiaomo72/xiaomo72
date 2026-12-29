@@ -112,6 +112,9 @@
         { x: 1320, y: 232, chainTop: 80 },
         { x: 1620, y: 224, chainTop: 80 },
       ],
+      pressureTraps: [
+        { id: 'pt_r1_1', x: 1210, y: 472, shooterX: 1520, shooterY: 428, dir: -1, cd: 0, pressT: 0 },
+      ],
       signposts: [
         { x: 170,  y: 472, lines: ['← 藏书工坊', '行商 · 秘藏'] },
         { x: 1770, y: 472, lines: ['→ 血竹幽径', '忍鬼 · 云梢'] },
@@ -160,6 +163,7 @@
         { x: 260, y: 150, w: 360, style: 'attic' },
         { x: 720, y: 48,  w: 280, style: 'palace', moveAxis: 'x', amp: 95, spd: 1.45, ph: 0.5 },
         { x: 180, y: -76, w: 340, style: 'tenshu' },
+        { x: 540, y: -112, w: 125, style: 'crumble', crumble: true },
         { x: 680, y: -150, w: 620, style: 'tenshu' }, // Tower Summit Bridge leading East to Canopy!
       ],
       pillars: [
@@ -198,7 +202,7 @@
         { type: 'bambooNinja',      x: 1090, y: 240,  pMin: 980, pMax: 1260 },
         { type: 'soulShrineMaiden', x: 370,  y: 150,  pMin: 280, pMax: 580 },
         { type: 'palaceRonin',      x: 490,  y: 150,  pMin: 280, pMax: 590 },
-        { type: 'umbrellaTengu',    x: 840,  y: -150, pMin: 710, pMax: 1180 },
+        { type: 'umbrellaTengu',    x: 840,  y: -150, pMin: 710, pMax: 1180, affix: 'storm' },
       ],
       lanterns: [{ x: 320, y: 260 }, { x: 1080, y: 160 }, { x: 400, y: 60 }, { x: 920, y: -210 }],
     },
@@ -217,6 +221,7 @@
         { x: 960,  y: 176, w: 360, style: 'attic'  }, // High Seal Altar Shrine Platform!
         { x: 1420, y: 268, w: 340, style: 'bamboo' },
         { x: 640,  y: 368, w: 260, style: 'bamboo' },
+        { x: 1180, y: 368, w: 175, style: 'crumble', crumble: true },
       ],
       pillars: [{ x: 1365, y: 176, w: 26, h: 200 }],
       grappleAnchors: [
@@ -289,6 +294,9 @@
         { x: 960,  y: 204, chainTop: 60 },
         { x: 1620, y: 210, chainTop: 60 },
       ],
+      pressureTraps: [
+        { id: 'pt_r4_1', x: 870, y: 472, shooterX: 1170, shooterY: 426, dir: -1, cd: 0, pressT: 0 },
+      ],
       signposts: [
         { x: 185, y: 472, lines: ['← 正门枢纽'] },
         { x: 1930, y: 472, lines: ['→ 精英结界厅', '2:30 速通门'] },
@@ -296,7 +304,8 @@
       crates: [{ x: 740, y: 256, drop: 'cells' }, { x: 1640, y: 332, drop: 'food' }],
       pots: [{ x: 460, y: 472 }, { x: 1460, y: 472 }],
       interactables: [
-        { id: 'chest_r4', kind: 'chest', x: 1650, y: 332, label: '竹海绯月宝箱' },
+        { id: 'chal_r4',  kind: 'challengeAltar', x: 1490, y: 472, label: '⚔ 血月死斗试炼碑（双波精锐·大赏）' },
+        { id: 'chest_r4', kind: 'chest',          x: 1650, y: 332, label: '竹海绯月宝箱' },
       ],
       doors: [
         { id: 'west', x: 72,   y: 472, dir: 'left',  toRoom: 'r1_gate',   toDoor: 'east', label: '← 返回 · 朱汐正门枢纽', autoEdge: true },
@@ -306,7 +315,7 @@
       ],
       spawns: [
         { type: 'bambooNinja',     x: 420,  y: 472, pMin: 220,  pMax: 600 },
-        { type: 'bambooNinja',     x: 720,  y: 256, pMin: 560,  pMax: 880 },
+        { type: 'bambooNinja',     x: 720,  y: 256, pMin: 560,  pMax: 880,  affix: 'phantom' },
         { type: 'crimsonKamikaze', x: 880,  y: 295, pMin: 640,  pMax: 1180 },
         { type: 'crimsonHound',    x: 960,  y: 472, pMin: 800,  pMax: 1200 },
         { type: 'bambooNinja',     x: 1200, y: 256, pMin: 1060, pMax: 1360 },
@@ -346,6 +355,12 @@
       pendulums: [
         { x: 1155, y: 382, len: 186, amp: 0.78, spd: 1.9, ph: 0.5 },
       ],
+      pressureTraps: [
+        { id: 'pt_r5_1', x: 880, y: 590, shooterX: 590, shooterY: 546, dir: 1, cd: 0, pressT: 0 },
+      ],
+      toxicPools: [
+        { x: 1160, y: 590, w: 150 },
+      ],
       signposts: [
         { x: 175,  y: 472, lines: ['← 幽渊宝库', '☠ 诅咒宝箱'] },
         { x: 1835, y: 472, lines: ['→ 深渊血池', '🔥 封印祭坛②'] },
@@ -367,7 +382,7 @@
         { type: 'crimsonKamikaze',  x: 1120, y: 475, pMin: 880,  pMax: 1360 },
         { type: 'cryptBellWraith',  x: 580,  y: 452, pMin: 475,  pMax: 670 },
         { type: 'cryptBellWraith',  x: 1340, y: 446, pMin: 1240, pMax: 1460 },
-        { type: 'clockGolem',       x: 1320, y: 590, pMin: 1120, pMax: 1580 },
+        { type: 'clockGolem',       x: 1320, y: 590, pMin: 1120, pMax: 1580, affix: 'flame' },
       ],
       lanterns: [{ x: 340, y: 380 }, { x: 820, y: 440 }, { x: 1280, y: 440 }, { x: 1720, y: 380 }],
     },
@@ -405,8 +420,9 @@
       crates: [{ x: 1120, y: 332, drop: 'cells' }, { x: 940, y: 472, drop: 'food' }],
       pots: [{ x: 600, y: 472 }, { x: 1260, y: 472 }],
       interactables: [
-        { id: 'cursed_r6',  kind: 'cursedChest', x: 365, y: 472, label: '☠ 绯月诅咒宝箱（双倍奖励）' },
-        { id: 'shrine_r6',  kind: 'shrine',      x: 145, y: 472, label: '密墙黄金卷轴', behindWall: 'sw_r6_gold' },
+        { id: 'cursed_r6',  kind: 'cursedChest',    x: 365, y: 472, label: '☠ 绯月诅咒宝箱（双倍奖励）' },
+        { id: 'chal_r6',    kind: 'challengeAltar', x: 960, y: 472, label: '⚔ 骨库血战试炼碑（双波精锐·大赏）' },
+        { id: 'shrine_r6',  kind: 'shrine',         x: 145, y: 472, label: '密墙黄金卷轴', behindWall: 'sw_r6_gold' },
       ],
       doors: [
         { id: 'east', x: 1455, y: 472, dir: 'right', toRoom: 'r5_cellar', toDoor: 'west', label: '→ 返回 · 沉月古窖', autoEdge: true },
@@ -434,6 +450,7 @@
         { x: 780,  y: 380, w: 280, style: 'clocktower' },
         { x: 960,  y: 525, w: 170, style: 'cellar', moveAxis: 'x', amp: 95, spd: 1.55, ph: 0.2 },
         { x: 1220, y: 425, w: 280, style: 'clocktower' },
+        { x: 1090, y: 518, w: 145, style: 'crumble', crumble: true },
         { x: 1580, y: 500, w: 145, style: 'clocktower', moveAxis: 'y', amp: 92, spd: 1.5, ph: 0.8 },
       ],
       pillars: [{ x: 1140, y: 380, w: 26, h: 240 }],
@@ -456,6 +473,13 @@
         { x: 980,  y: 416, len: 184, amp: 0.78, spd: 2.0, ph: 0.2 },
         { x: 1420, y: 425, len: 178, amp: 0.74, spd: 1.8, ph: 1.7 },
       ],
+      pressureTraps: [
+        { id: 'pt_r7_1', x: 1180, y: 620, shooterX: 1560, shooterY: 576, dir: -1, cd: 0, pressT: 0 },
+      ],
+      toxicPools: [
+        { x: 790,  y: 620, w: 170 },
+        { x: 1475, y: 620, w: 160 },
+      ],
       crates: [{ x: 540, y: 472, drop: 'cells' }, { x: 1360, y: 425, drop: 'food' }],
       interactables: [
         { id: 'seal_abyss', kind: 'sealAltar', x: 1080, y: 620, label: '血月封印祭坛② · 幽渊之印' },
@@ -472,7 +496,7 @@
         { type: 'cryptBellWraith',  x: 900,  y: 380, pMin: 800,  pMax: 1040 },
         { type: 'bambooNinja',      x: 1350, y: 425, pMin: 1240, pMax: 1480 },
         { type: 'crimsonKamikaze',  x: 1480, y: 465, pMin: 1260, pMax: 1680 },
-        { type: 'clockGolem',       x: 1560, y: 620, pMin: 1460, pMax: 1710 },
+        { type: 'clockGolem',       x: 1560, y: 620, pMin: 1460, pMax: 1710, affix: 'storm' },
       ],
       lanterns: [{ x: 360, y: 420 }, { x: 880, y: 480 }, { x: 1360, y: 480 }, { x: 1800, y: 420 }],
     },
@@ -511,7 +535,7 @@
         { type: 'clockGolem',       x: 620,  y: 472, pMin: 340,  pMax: 920 },
         { type: 'clockGolem',       x: 1040, y: 472, pMin: 740,  pMax: 1320 },
         { type: 'soulShrineMaiden', x: 810,  y: 266, pMin: 680,  pMax: 940 },
-        { type: 'umbrellaTengu',    x: 450,  y: 472, pMin: 240,  pMax: 780 },
+        { type: 'umbrellaTengu',    x: 450,  y: 472, pMin: 240,  pMax: 780, affix: 'phantom' },
         { type: 'cryptBellWraith',  x: 340,  y: 332, pMin: 255,  pMax: 445 },
         { type: 'cryptBellWraith',  x: 1240, y: 332, pMin: 1155, pMax: 1345 },
       ],

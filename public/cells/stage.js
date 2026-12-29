@@ -218,6 +218,8 @@
     jumpBuf: 0,
     atkBuf: 0,
     jumpsLeft: 2,
+    airSlashesLeft: 2,
+    airStallUsed: false,
     doubleSpin: 0,
     squashX: 1,
     squashY: 1,
@@ -373,20 +375,24 @@
       if (arena && arena.active && arena.onHeroSlash) arena.onHeroSlash(act, hero.x, hero.y, hero.facing);
     } else if (act === 'airSlash') {
       SFX.slash(false);
-      // Slight air hang-time on air slash (Devil May Cry / Dead Cells juggle feel!)
-      if (hero.vy > -40) hero.vy = -125;
+      hero.airSlashesLeft = Math.max(0, hero.airSlashesLeft - 1);
+      // Real physics! NEVER boost upward; only 1 brief downward-fall damp on first air slash!
+      if (!hero.airStallUsed) {
+        hero.airStallUsed = true;
+        if (hero.vy > 45) hero.vy = 45;
+      }
       if (arena && arena.active && arena.onHeroSlash) arena.onHeroSlash(act, hero.x, hero.y, hero.facing);
     } else if (act === 'roll') {
       const prevX = hero.x, prevY = hero.y;
-      hero.rollCD = 0.34;
-      hero.vx = hero.facing * 495;
+      hero.rollCD = 0.54;
+      hero.vx = hero.facing * 490;
       hero.squashX = 1.12; hero.squashY = 0.88;
       SFX.roll();
       spawnBurst(hero.x, hero.y - 8, 8, '#ebd0b9', '#ff5474', 110, -35);
       if (arena && arena.active && arena.onHeroDash) arena.onHeroDash(prevX, prevY, hero.facing);
     } else if (act === 'parry') {
-      hero.parryCD = 0.44;
-      hero.vx *= 0.3;
+      hero.parryCD = 0.60;
+      hero.vx *= 0.28;
       SFX.slash(false);
     } else if (act === 'iai') {
       hero.vx *= 0.25;
@@ -438,7 +444,8 @@
     }
     if (hero.action === 'roll') { hero.atkBuf = 0.16; return; }
     if (!hero.grounded) {
-      if (hero.action === 'airSlash' && hero.actT / ACTIONS.airSlash.dur < 0.56) { hero.atkBuf = 0.14; return; }
+      if (hero.airSlashesLeft <= 0) return;
+      if (hero.action === 'airSlash' && hero.actT / ACTIONS.airSlash.dur < 0.62) { hero.atkBuf = 0.14; return; }
       startAction('airSlash');
       return;
     }
@@ -516,6 +523,8 @@
       hero.vy = -590;
       hero.facing = -hero.wallDir;
       hero.jumpsLeft = 1;
+      hero.airSlashesLeft = 2;
+      hero.airStallUsed = false;
       hero.squashX = 0.88; hero.squashY = 1.13;
       hero.action = 'jump'; hero.actT = 0;
       SFX.jump(false);
@@ -790,11 +799,13 @@
       }
     }
 
-    if (hero.action !== 'iai') {
-      const grav = hero.action === 'slam' ? 2800 : 1680;
+    const iaiU = hero.action === 'iai' ? (hero.actT / (ACTIONS.iai.dur || 0.66)) : 0;
+    const freezeGrav = hero.action === 'iai' && iaiU >= 0.24 && iaiU <= 0.48;
+    if (!freezeGrav) {
+      const grav = hero.action === 'slam' ? 2900 : 1850;
       hero.vy += grav * dt;
-      if (hero.wallDir !== 0 && !hero.grounded && hero.vy > 115 && hero.action !== 'slam') {
-        hero.vy = 115;
+      if (hero.wallDir !== 0 && !hero.grounded && hero.vy > 120 && hero.action !== 'slam') {
+        hero.vy = 120;
         if (Math.random() < dt * 20) {
           particles.push({
             x: hero.x + hero.wallDir * 20, y: hero.y - 46 + Math.random() * 20,
@@ -803,7 +814,7 @@
           });
         }
       }
-      hero.vy = Math.min(1150, hero.vy);
+      hero.vy = Math.min(1220, hero.vy);
     }
 
     hero.x += hero.vx * dt;
@@ -843,7 +854,7 @@
           hero.y = pl.y;
           hero.x = Math.max(minWall, Math.min(maxWall, hero.x + (pl.dx || 0)));
           if (!wasGrounded && hero.vy > 180) { hero.squashX = 1.12; hero.squashY = 0.88; }
-          hero.vy = 0; hero.grounded = true; hero.jumpsLeft = 2;
+          hero.vy = 0; hero.grounded = true; hero.jumpsLeft = 2; hero.airSlashesLeft = 2; hero.airStallUsed = false;
         }
       }
     }
@@ -862,7 +873,7 @@
         hero.squashY = wasSlam ? 0.80 : 0.87;
         spawnBurst(hero.x, curFloorY - 2, wasSlam ? 10 : 5, '#d9b8a8', '#ff5c78', 70, -24);
       }
-      hero.vy = 0; hero.grounded = true; hero.jumpsLeft = 2;
+      hero.vy = 0; hero.grounded = true; hero.jumpsLeft = 2; hero.airSlashesLeft = 2; hero.airStallUsed = false;
       if (wasSlam) {
         hero.slamLanded = true;
         hero.actT = ACTIONS.slam.dur * 0.45;
@@ -1137,27 +1148,27 @@
         ctx.strokeStyle = 'rgba(108, 62, 88, 0.34)'; ctx.lineWidth = 2.5;
       }
 
-      // Stone descending & ascending staircases + cellar stone floor at y=632!
-      ctx.fillStyle = '#261c2e'; ctx.strokeStyle = '#0e0712'; ctx.lineWidth = 1.6;
-      // Left staircase (2260 -> 2440)
-      for (let s = 0; s < 6; s++) {
-        const sx = 2260 + s * 30, sy = 472 + s * 27;
-        ctx.fillRect(sx, sy, 34, 730 - sy); ctx.strokeRect(sx, sy, 34, 730 - sy);
-        ctx.fillStyle = '#b88a78'; ctx.fillRect(sx, sy, 32, 2.5); ctx.fillStyle = '#261c2e';
-      }
-      // Right staircase (3140 -> 3320)
-      for (let s = 0; s < 6; s++) {
-        const sx = 3140 + s * 30, sy = 632 - (s + 1) * 27;
-        ctx.fillRect(sx, sy, 34, 730 - sy); ctx.strokeRect(sx, sy, 34, 730 - sy);
-        ctx.fillStyle = '#b88a78'; ctx.fillRect(sx, sy, 32, 2.5); ctx.fillStyle = '#261c2e';
-      }
-      // Subterranean blood-crimson shallow water pool & stone walkway at y=632!
-      ctx.fillStyle = '#221728'; ctx.fillRect(2435, 632, 710, 100);
-      ctx.fillStyle = '#8c1a34'; ctx.fillRect(2435, 632, 710, 5);
-      ctx.fillStyle = 'rgba(255, 76, 108, 0.24)';
+      // Painterly Textured Stone Staircases & Subterranean Cellar Floor at y=632!
+      const drawStoneStep = (sx, sy, sw) => {
+        const sg = ctx.createLinearGradient(sx, sy, sx, sy + 28);
+        sg.addColorStop(0, '#443548'); sg.addColorStop(0.28, '#281d2f'); sg.addColorStop(1, '#120b18');
+        ctx.fillStyle = sg; ctx.fillRect(sx, sy, sw, 730 - sy);
+        ctx.fillStyle = 'rgba(218, 174, 152, 0.42)'; ctx.fillRect(sx + 1, sy, sw - 2, 2.5);
+        ctx.strokeStyle = 'rgba(10, 5, 14, 0.85)'; ctx.lineWidth = 1.4; ctx.strokeRect(sx, sy, sw, 26);
+        ctx.fillStyle = 'rgba(130, 22, 46, 0.28)'; ctx.fillRect(sx + 2, sy + 24, sw - 4, 4);
+      };
+      for (let s = 0; s < 6; s++) drawStoneStep(2260 + s * 30, 472 + s * 27, 34);
+      for (let s = 0; s < 6; s++) drawStoneStep(3140 + s * 30, 632 - (s + 1) * 27, 34);
+
+      const fg = ctx.createLinearGradient(0, 632, 0, 730);
+      fg.addColorStop(0, '#362638'); fg.addColorStop(0.18, '#1b1122'); fg.addColorStop(1, '#0b0510');
+      ctx.fillStyle = fg; ctx.fillRect(2435, 632, 710, 100);
+      ctx.fillStyle = 'rgba(205, 148, 138, 0.38)'; ctx.fillRect(2435, 632, 710, 2.5);
+      ctx.fillStyle = '#5e1124'; ctx.fillRect(2435, 635, 710, 5);
+      ctx.fillStyle = 'rgba(255, 86, 118, 0.22)';
       for (let rx = 2460; rx < 3120; rx += 84) {
         const rw = 36 + Math.sin(state.time * 2.5 + rx) * 10;
-        ctx.fillRect(rx, 646, rw, 3);
+        ctx.fillRect(rx, 646, rw, 2.5);
       }
       ctx.restore();
     }
@@ -1190,17 +1201,37 @@
       ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(4760, 146, 235, 0, Math.PI * 2); ctx.fill();
       ctx.globalCompositeOperation = 'source-over';
 
-      // Grand Inner Palace Crimson Torii Entrance Arch at x=4255
+      // Painterly Carved Dark-Vermilion Lacquered Inner Palace Torii Arch at x=4255 (with shimenawa & brass caps!)
       const tx = 4255, ty = 472;
-      ctx.strokeStyle = '#16050b'; ctx.lineWidth = 2; ctx.fillStyle = '#9e1630';
-      ctx.fillRect(tx - 58, ty - 224, 16, 224); ctx.strokeRect(tx - 58, ty - 224, 16, 224);
-      ctx.fillRect(tx + 42, ty - 224, 16, 224); ctx.strokeRect(tx + 42, ty - 224, 16, 224);
-      ctx.fillRect(tx - 72, ty - 196, 144, 14); ctx.strokeRect(tx - 72, ty - 196, 144, 14);
+      const drawToriiPillar = (px) => {
+        const pg = ctx.createLinearGradient(px, 0, px + 18, 0);
+        pg.addColorStop(0, '#2a0710'); pg.addColorStop(0.35, '#7c1628'); pg.addColorStop(0.75, '#4c0c19'); pg.addColorStop(1, '#1a040a');
+        ctx.fillStyle = pg; ctx.fillRect(px, ty - 228, 18, 228);
+        ctx.strokeStyle = '#120408'; ctx.lineWidth = 1.6; ctx.strokeRect(px, ty - 228, 18, 228);
+        // Stone nemaki base & gilded brass collar
+        ctx.fillStyle = '#1d1624'; ctx.fillRect(px - 4, ty - 28, 26, 28); ctx.strokeRect(px - 4, ty - 28, 26, 28);
+        ctx.fillStyle = '#b88438'; ctx.fillRect(px - 2, ty - 32, 22, 5);
+      };
+      drawToriiPillar(tx - 62);
+      drawToriiPillar(tx + 44);
+      const beamG = ctx.createLinearGradient(0, ty - 242, 0, ty - 188);
+      beamG.addColorStop(0, '#1e0b14'); beamG.addColorStop(0.32, '#82182b'); beamG.addColorStop(1, '#3b0914');
+      ctx.fillStyle = beamG; ctx.strokeStyle = '#120408'; ctx.lineWidth = 1.8;
+      ctx.fillRect(tx - 78, ty - 196, 156, 13); ctx.strokeRect(tx - 78, ty - 196, 156, 13);
       ctx.beginPath();
-      ctx.moveTo(tx - 92, ty - 236); ctx.quadraticCurveTo(tx, ty - 216, tx + 92, ty - 236);
-      ctx.lineTo(tx + 82, ty - 218); ctx.quadraticCurveTo(tx, ty - 204, tx - 82, ty - 218);
+      ctx.moveTo(tx - 98, ty - 240); ctx.quadraticCurveTo(tx, ty - 218, tx + 98, ty - 240);
+      ctx.lineTo(tx + 86, ty - 218); ctx.quadraticCurveTo(tx, ty - 204, tx - 86, ty - 218);
       ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#f2c45e'; ctx.fillRect(tx - 10, ty - 214, 20, 24); ctx.strokeRect(tx - 10, ty - 214, 20, 24);
+      // Center gilded plaque & hanging braided hemp shimenawa rope + white shide paper streamers
+      ctx.fillStyle = '#240b14'; ctx.fillRect(tx - 11, ty - 216, 22, 25);
+      ctx.strokeStyle = '#d49d46'; ctx.lineWidth = 1.6; ctx.strokeRect(tx - 11, ty - 216, 22, 25);
+      ctx.strokeStyle = '#b58d52'; ctx.lineWidth = 4.5;
+      ctx.beginPath(); ctx.moveTo(tx - 44, ty - 183); ctx.quadraticCurveTo(tx, ty - 166, tx + 44, ty - 183); ctx.stroke();
+      ctx.fillStyle = '#e8dfd2';
+      for (const sx of [tx - 24, tx, tx + 24]) {
+        const sw = Math.sin(state.time * 3.4 + sx) * 2.5;
+        ctx.beginPath(); ctx.moveTo(sx, ty - 174); ctx.lineTo(sx + 5 + sw, ty - 164); ctx.lineTo(sx - 2 + sw, ty - 154); ctx.lineTo(sx - 6, ty - 164); ctx.closePath(); ctx.fill();
+      }
       ctx.restore();
     }
 
@@ -2159,7 +2190,7 @@
 
   const arena = window.FeiyueCombatArena ? new window.FeiyueCombatArena({
     FLOOR_Y, WALL_L, hero, rig, projectiles, particles, shockwaves, slashLines, SFX,
-    getWorldState, setStageById,
+    getWorldState, setStageById, computeLanternWarmth,
     onZoneChange: (z) => {
       activeZoneBanner = { title: '第一图 · ' + z.name, sub: z.sub, col: z.col };
       state.stageBannerT = 2.4;

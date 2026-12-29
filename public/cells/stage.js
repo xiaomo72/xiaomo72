@@ -3895,10 +3895,23 @@
   });
   window.addEventListener('blur', clearAllKeys);
 
-  canvas.addEventListener('mousedown', (e) => {
+  // Unified Pointer-Safe Canvas Interaction (Mouse + Mobile Touch for Map, Pause, HUD Weapon Slots & Defeat Restart!)
+  canvas.addEventListener('pointerdown', (e) => {
+    BGM.unlock();
     const rect = canvas.getBoundingClientRect();
     const cx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * W;
     const cy = ((e.clientY - rect.top) / Math.max(1, rect.height)) * H;
+    if (state.bossIntro && state.bossIntro.t > 0.35) {
+      state.bossIntro = null;
+      state.flashCol = '#ffffff'; state.flashAlpha = 0.24;
+      return;
+    }
+    if (arena && arena.active && arena.dead) {
+      clearAllKeys();
+      arena.startArena('r1_gate');
+      hero.action = 'idle'; hero.actT = 0;
+      return;
+    }
     if (arena && arena.active && arena.mapOpen) {
       arena.handleMapClick(cx, cy, W, H);
       return;
@@ -3907,24 +3920,92 @@
       arena.handlePauseClick(cx, cy, W, H);
       return;
     }
-    // Click Top-Right 2D Mini-Map to expand Full World Map!
+    // Click/Tap Top-Right 2D Mini-Map to expand Full World Map!
     if (e.button === 0 && arena && arena.active && cx >= W - 220 && cy <= 108) {
+      clearAllKeys();
       arena.toggleWorldMap(true);
       return;
     }
-    // Click Bottom-Left HUD 4-Weapon Action Slots (1 太刀 / 2 双刃 / 3 血镰 / 4 雷枪) to hot-swap weapon!
+    // Click/Tap Bottom-Left HUD 4-Weapon Action Slots (1 太刀 / 2 双刃 / 3 血镰 / 4 雷枪) to hot-swap weapon!
     if (e.button === 0 && arena && arena.active && cx >= 16 && cx <= 268 && cy >= H - 56 && cy <= H - 10) {
       const idx = Math.floor((cx - 16) / 64);
       if (WEAPON_ORDER[idx]) { switchWeapon(WEAPON_ORDER[idx]); return; }
     }
+    // On touch devices, use the dedicated Pro Mobile Gamepad instead of accidental canvas-tap slashes
+    if (e.pointerType === 'touch') return;
     if (e.button === 0) { keys.atkHeld = true; triggerAttack(); }
     else if (e.button === 1) { e.preventDefault(); triggerGrapple(); }
     else if (e.button === 2) triggerParry();
   });
-  window.addEventListener('mouseup', (e) => {
-    if (e.button === 0 && keys.atkHeld) { keys.atkHeld = false; releaseChargedDraw(); }
+  window.addEventListener('pointerup', (e) => {
+    if (e.pointerType !== 'touch' && e.button === 0 && keys.atkHeld) { keys.atkHeld = false; releaseChargedDraw(); }
   });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  // ==================== Pro Multi-Touch Sliding Virtual Joystick & Mobile Gamepad ====================
+  const joyBase = document.getElementById('joyBase');
+  const joyKnob = document.getElementById('joyKnob');
+  if (joyBase && joyKnob) {
+    let joyPtrId = null;
+    const maxR = 36;
+    const updateJoy = (clientX, clientY) => {
+      const rect = joyBase.getBoundingClientRect();
+      const ox = rect.left + rect.width * 0.5;
+      const oy = rect.top + rect.height * 0.5;
+      let dx = clientX - ox, dy = clientY - oy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+      joyKnob.style.transform = 'translate3d(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px,0)';
+      heldTouch.left  = dx < -12;
+      heldTouch.right = dx > 12;
+      heldTouch.down  = dy > 22 && Math.abs(dy) > Math.abs(dx) * 0.72;
+      if (heldTouch.left || heldTouch.right) enterPlayMode();
+    };
+    const resetJoy = () => {
+      joyPtrId = null;
+      joyBase.classList.remove('active');
+      joyKnob.style.transform = 'translate3d(0,0,0)';
+      heldTouch.left = false; heldTouch.right = false; heldTouch.down = false;
+    };
+    joyBase.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      BGM.unlock();
+      joyPtrId = e.pointerId;
+      joyBase.classList.add('active');
+      if (joyBase.setPointerCapture) { try { joyBase.setPointerCapture(e.pointerId); } catch {} }
+      updateJoy(e.clientX, e.clientY);
+    });
+    joyBase.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== joyPtrId) return;
+      e.preventDefault();
+      updateJoy(e.clientX, e.clientY);
+    });
+    joyBase.addEventListener('pointerup', (e) => { if (e.pointerId === joyPtrId) resetJoy(); });
+    joyBase.addEventListener('pointercancel', (e) => { if (e.pointerId === joyPtrId) resetJoy(); });
+  }
+
+  // Primary Mobile Attack Button (Tap = Combo Slash, Hold & Release = Weapon Charged Ultimate!)
+  document.querySelectorAll('[data-atk]').forEach((btn) => {
+    let atkPtr = null;
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      BGM.unlock();
+      atkPtr = e.pointerId;
+      btn.classList.add('pressed');
+      if (btn.setPointerCapture) { try { btn.setPointerCapture(e.pointerId); } catch {} }
+      keys.atkHeld = true;
+      triggerAttack();
+    });
+    const endAtk = (e) => {
+      if (e.pointerId !== atkPtr) return;
+      atkPtr = null;
+      btn.classList.remove('pressed');
+      keys.atkHeld = false;
+      releaseChargedDraw();
+    };
+    btn.addEventListener('pointerup', endAtk);
+    btn.addEventListener('pointercancel', endAtk);
+  });
 
   document.querySelectorAll('[data-hold]').forEach((btn) => {
     const dir = btn.dataset.hold;
@@ -3938,6 +4019,7 @@
   document.querySelectorAll('[data-tap]').forEach((btn) => {
     btn.addEventListener('pointerdown', (e) => {
       e.preventDefault();
+      BGM.unlock();
       const t = btn.dataset.tap;
       if (t === 'jump') triggerJump();
       else if (t === 'roll') triggerRoll();
@@ -3950,8 +4032,28 @@
       else if (t === 'talisman') triggerTalisman();
       else if (t === 'weapon') switchWeapon();
       else if (t === 'execute') triggerExecute();
+      else if (t === 'flask') { enterPlayMode(); startAction('flask'); }
     });
   });
+
+  // One-Tap Fullscreen + Landscape Lock Button for Mobile Devices
+  const btnFullscreen = document.getElementById('btnFullscreen');
+  if (btnFullscreen) {
+    btnFullscreen.addEventListener('click', async () => {
+      try {
+        if (!document.fullscreenElement) {
+          const el = document.documentElement;
+          if (el.requestFullscreen) await el.requestFullscreen();
+          else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+          if (screen.orientation && screen.orientation.lock) {
+            screen.orientation.lock('landscape').catch(() => {});
+          }
+        } else {
+          if (document.exitFullscreen) await document.exitFullscreen();
+        }
+      } catch {}
+    });
+  }
 
   let lastTs = performance.now(), fpsFrames = 0, fpsAccum = 0;
   function frame(now) {

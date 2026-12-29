@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<meta name="cells-build" content="crimson-cells-2d-r37">
+<meta name="cells-build" content="crimson-cells-2d-r38">
 <title>绯月细胞 · 朱汐宫</title>
-<link rel="stylesheet" href="./style.css?v=2d37">
+<link rel="stylesheet" href="./style.css?v=2d38">
 </head>
 <body>
 <div class="app">
@@ -34,11 +34,12 @@
         <span class="sr-only" id="hudFrame">帧进度 0%</span>
       </div>
       <div class="nav-divider"></div>
-      <button type="button" id="btnWorldMap" class="nav-btn gold" title="展开 2D 立体大地图 (M)">🗺 地图</button>
-      <button type="button" id="btnDrawer" class="nav-btn cyan" title="细胞祭坛、难度、传送与工坊">💠 祭坛 & 菜单</button>
+      <button type="button" id="btnWorldMap" class="nav-btn gold" title="展开 2D 立体大地图 (M)">🗺 <span class="lbl">地图</span></button>
+      <button type="button" id="btnDrawer" class="nav-btn cyan" title="细胞祭坛、难度、传送与工坊">💠 <span class="lbl">祭坛 & 菜单</span><span class="lbl-m">菜单</span></button>
+      <button type="button" id="btnFullscreen" class="nav-btn mobile-only" title="全屏横屏游玩">⤢</button>
       <button type="button" id="btnSound" class="nav-btn on" title="切换音乐与音效">🔊</button>
-      <button type="button" id="btnArena" class="nav-btn on" title="重新开始朱汐宫闯关">↺ 重开</button>
-      <a class="nav-btn link" href="/hub/#games">‹ 游戏厅</a>
+      <button type="button" id="btnArena" class="nav-btn on" title="重新开始朱汐宫闯关">↺ <span class="lbl">重开</span></button>
+      <a class="nav-btn link" href="/hub/#games">‹ <span class="lbl">游戏厅</span><span class="lbl-m">大厅</span></a>
     </div>
   </header>
 
@@ -90,25 +91,38 @@
         <span><kbd>ESC</kbd> 暂停/属性</span>
       </footer>
 
-      <!-- Touch Controls (Auto-shown ONLY on touch/small screens to keep Desktop ultra-clean!) -->
-      <div class="touch-bar" aria-label="移动端快捷按键">
-        <div class="touch-group">
-          <button type="button" data-hold="left">◀</button>
-          <button type="button" data-hold="down">▼</button>
-          <button type="button" data-hold="right">▶</button>
+      <!-- Pro Mobile Action Gamepad (Auto-shown ONLY on touch/mobile screens; Desktop stays 100% pure!) -->
+      <div class="mobile-pad" id="mobilePad" aria-label="移动端虚拟手柄">
+        <!-- Left Zone: Real Multi-Touch Sliding Virtual Joystick -->
+        <div class="pad-left">
+          <div class="joy-base" id="joyBase" aria-label="虚拟摇杆：左右疾跑、下滑穿台">
+            <div class="joy-dir j-l">◀</div>
+            <div class="joy-dir j-r">▶</div>
+            <div class="joy-dir j-d">▼</div>
+            <div class="joy-knob" id="joyKnob"></div>
+          </div>
+          <div class="pad-left-sub">
+            <button type="button" data-tap="flask" class="m-pill m-heal">🍷 血瓶</button>
+            <button type="button" data-tap="weapon" class="m-pill m-weap">⚔ 切刃</button>
+          </div>
         </div>
-        <div class="touch-group">
-          <button type="button" data-tap="jump" class="t-gold">跳</button>
-          <button type="button" data-tap="grapple" class="t-amber">钩锁</button>
-          <button type="button" data-tap="roll" class="t-cyan">闪避</button>
-          <button type="button" data-tap="attack" class="t-red">斩击</button>
-          <button type="button" data-tap="weapon" class="t-purple">切刃</button>
-          <button type="button" data-tap="kunai" class="t-crimson">苦无</button>
-          <button type="button" data-tap="talisman" class="t-purple">爆符</button>
-          <button type="button" data-tap="parry" class="t-amber">弹反</button>
-          <button type="button" data-tap="execute" class="t-exec">处决</button>
-          <button type="button" data-tap="iai" class="t-crimson">大招</button>
-          <button type="button" data-tap="slam" class="t-purple">下砸</button>
+
+        <!-- Center Utility Row (Portrait) / Top-Right Skill Arc (Landscape) -->
+        <div class="pad-skills">
+          <button type="button" data-tap="kunai" class="m-chip m-crimson">苦无</button>
+          <button type="button" data-tap="talisman" class="m-chip m-purple">爆符</button>
+          <button type="button" data-tap="iai" class="m-chip m-cyan">大招</button>
+          <button type="button" data-tap="slam" class="m-chip m-purple">下砸</button>
+        </div>
+
+        <!-- Right Zone: Ergonomic Fan Action Cluster (Dead Cells Mobile Style!) -->
+        <div class="pad-right">
+          <button type="button" data-tap="execute" class="m-btn m-exec pos-exec"><span>处</span><small>F</small></button>
+          <button type="button" data-tap="grapple" class="m-btn m-amber pos-grap"><span>钩</span><small>C</small></button>
+          <button type="button" data-tap="parry"   class="m-btn m-amber pos-parry"><span>反</span><small>E</small></button>
+          <button type="button" data-tap="roll"    class="m-btn m-cyan pos-roll"><span>闪</span><small>Shift</small></button>
+          <button type="button" data-tap="jump"    class="m-btn m-gold pos-jump"><span>跳</span><small>跳</small></button>
+          <button type="button" data-atk="1"       class="m-btn m-atk pos-atk"><span>斩</span><small>长按奥义</small></button>
         </div>
       </div>
     </section>
@@ -241,9 +255,9 @@
   </main>
 </div>
 
-<script src="./stages-data-r37.js"></script>
-<script src="./feiyue-2d-rig-r37.js"></script>
-<script src="./combat-arena-r37.js"></script>
-<script src="./stage-r37.js"></script>
+<script src="./stages-data-r38.js"></script>
+<script src="./feiyue-2d-rig-r38.js"></script>
+<script src="./combat-arena-r38.js"></script>
+<script src="./stage-r38.js"></script>
 </body>
 </html>

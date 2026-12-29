@@ -35,7 +35,7 @@
   // Expanded sword hitboxes matching the longer, more commanding katana reach!
   const ACTION_META = {
     idle:     { name: '待机呼吸 · IDLE',           dur: 1.45, loop: true },
-    run:      { name: '疾跑前倾 · RUN',            dur: 0.46, loop: true },
+    run:      { name: '疾跑前倾 · RUN',            dur: 0.40, loop: true },
     jump:     { name: '跃起踏莲 · JUMP',           dur: 0.90, loop: true },
     wall:     { name: '贴墙滑行 · WALL SLIDE',     dur: 0.60, loop: true },
     roll:     { name: '疾风闪避 · DASH (iFrame)',  dur: 0.34, loop: false, iframe: [0.02, 0.80] },
@@ -48,6 +48,22 @@
     iai:      { name: '红月居合 · 瞬步拔刀斩',      dur: 0.66, loop: false, hit: [0.26, 0.66], dmg: 85, crit: true,  box: { x: -40, y: -136, w: 256, h: 112 } },
     flask:    { name: '饮朱汐血瓶 · FLASK',         dur: 0.82, loop: false },
     hurt:     { name: '受击硬直 · HURT',           dur: 0.32, loop: false },
+  };
+
+  // Pixel-measured per-frame pelvis alignment & posture normalization (eliminates 50px X-teleport & upright prancing!)
+  // Combat blade frames (slash1/2/3, airSlash, slam, parry) stay 0 so BLADE_EXT remains 100% pixel-locked!
+  const FRAME_PIVOT = {
+    [F.jump]:       { ox: -14.5, oy: 0,   rot: 0,    sx: 1,    sy: 1    },
+    [F.run0]:       { ox:   8.5, oy: 0.5, rot: 0.04, sx: 1.02, sy: 0.99 },
+    [F.run1]:       { ox: -11.5, oy: 4.5, rot: 0.14, sx: 1.06, sy: 0.96 }, // Fixes upright prancing frame!
+    [F.run2]:       { ox:  37.0, oy: 1.5, rot: 0.05, sx: 1.02, sy: 0.99 }, // Fixes -65px atlas cell drift!
+    [F.run3]:       { ox:  24.0, oy: 0.0, rot: 0.03, sx: 1.02, sy: 0.99 }, // Fixes -42px atlas cell drift!
+    [F.run4]:       { ox:  -8.5, oy: 2.0, rot: 0.07, sx: 1.04, sy: 0.97 }, // Normalizes passing lean!
+    [F.run5]:       { ox:  34.8, oy: 0.5, rot: 0.04, sx: 1.02, sy: 0.99 }, // Fixes -61px atlas cell drift!
+    [F.dash0]:      { ox: -28.0, oy: 2.0, rot: 0.02, sx: 1.04, sy: 0.97 },
+    [F.dash1]:      { ox: -28.0, oy: 2.0, rot: 0.02, sx: 1.04, sy: 0.97 },
+    [F.windup]:     { ox:  -3.5, oy: 0,   rot: 0,    sx: 1,    sy: 1    },
+    [F.hurt]:       { ox:  15.0, oy: 0,   rot: 0,    sx: 1,    sy: 1    },
   };
 
   // Exact pixel-verified katana tsuba & sori curvature per combat frame (character-local coords, feet=(0,0), facing +X)
@@ -164,12 +180,16 @@
         st.sy = 1 + b * 0.008;
         st.sx = 1 - b * 0.004;
       } else if (action === 'run') {
-        const seq = [F.run0, F.run1, F.run2, F.run3, F.run4, F.run5];
+        // Cohesive athletic samurai sprint cycle: smooth stride -> passing -> drive with ZERO head/pelvis teleport!
+        const seq = [F.run0, F.run4, F.run2, F.run3, F.run1, F.run5];
         const idx = Math.floor(t * seq.length) % seq.length;
         st.frame = seq[idx];
         const ph = t * Math.PI * 2;
-        st.oy = -Math.abs(Math.sin(ph)) * 5.0;
-        st.rot = Math.sin(ph * 2) * 0.015;
+        const spdFrac = opts.preview ? 1.0 : clamp(Math.abs(opts.vx || 0) / 340, 0.25, 1.0);
+        // Grounded crisp two-beat foot-drive compression (subtle lift only on airborne stride, never awkward bounce)
+        st.oy = -Math.pow(Math.abs(Math.sin(ph)), 1.5) * 3.2 * spdFrac;
+        st.rot = 0.045 * spdFrac + Math.sin(ph * 2) * 0.008;
+        st.dashLines = spdFrac > 0.82 ? 0.28 : 0;
       } else if (action === 'jump') {
         const phase = opts.preview ? t : (vy < -50 ? 0.20 : vy > 60 ? 0.80 : 0.50);
         const lotus = (opts.doubleJumpSpin || 0) > 0 || (opts.preview && t > 0.35 && t < 0.65);
@@ -356,9 +376,15 @@
         const sy = row * ATLAS_CH;
 
         bc.save();
-        bc.translate(this.AX + st.ox, this.AY + st.oy);
-        if (st.rot) bc.rotate(st.rot);
-        bc.scale((opts.squashX || 1) * st.sx, (opts.squashY || 1) * st.sy);
+        const pv = FRAME_PIVOT[st.frame];
+        const pox = st.ox + (pv ? pv.ox : 0);
+        const poy = st.oy + (pv ? pv.oy : 0);
+        const prot = st.rot + (pv ? pv.rot : 0);
+        const psx = (opts.squashX || 1) * st.sx * (pv ? pv.sx : 1);
+        const psy = (opts.squashY || 1) * st.sy * (pv ? pv.sy : 1);
+        bc.translate(this.AX + pox, this.AY + poy);
+        if (prot) bc.rotate(prot);
+        bc.scale(psx, psy);
         bc.drawImage(this.atlas, sx, sy, ATLAS_CW, ATLAS_CH, -this.AX, -this.AY, this.W, this.H);
         bc.restore();
 
@@ -598,38 +624,42 @@
       // Special Razor-Sharp Dimensional Flash Cut for Iai!
       if (arc.kind === 'iai') {
         ctx.save();
+        const len = 230 + easeOutCubic(p) * 120;
+        // Dark sumi-crimson spatial tear backing
+        ctx.globalAlpha = env * 0.72;
+        this._drawNeedleSlashBeam(ctx, 42, -72, -0.04, len * 1.06, 20 * env, '#2c0410', '#690922');
         ctx.globalCompositeOperation = 'screen';
         ctx.globalAlpha = env;
-        const len = 190 + easeOutCubic(p) * 95;
-        this._drawNeedleSlashBeam(ctx, 40, -72, -0.04, len, 13 * env, pal.coreHot, pal.edgeHot);
-        this._drawNeedleSlashBeam(ctx, 24, -64, 0.09, len * 0.78, 6 * env, pal.edge, '#ffffff');
+        this._drawNeedleSlashBeam(ctx, 44, -72, -0.04, len, 13 * env, pal.coreHot, '#ffffff');
+        this._drawNeedleSlashBeam(ctx, 26, -62, 0.11, len * 0.82, 6.5 * env, pal.edgeHot, '#ffffff');
+        this._drawNeedleSlashBeam(ctx, 52, -82, -0.14, len * 0.68, 4.5 * env, pal.wispHot, '#ffffff');
+        this._drawGlintStar(ctx, 44 + len * 0.45, -74, 26 * env, '#ffffff', pal.edgeHot);
         ctx.restore();
         return;
       }
 
       let cx = 24, cy = -74, rx = 152, ry = 40, a0 = -1.05, a1 = 0.52, tilt = 0.02;
       if (arc.kind === 'horiz') {
-        cx = 26; cy = -76; rx = 158; ry = 38; a0 = -0.92; a1 = 0.56; tilt = -0.04;
+        cx = 26; cy = -76; rx = 164; ry = 40; a0 = -0.96; a1 = 0.58; tilt = -0.04;
       } else if (arc.kind === 'rise') {
-        cx = 20; cy = -82; rx = 146; ry = 114; a0 = 0.88; a1 = -1.32; tilt = -0.14;
+        cx = 20; cy = -82; rx = 152; ry = 118; a0 = 0.90; a1 = -1.36; tilt = -0.14;
       } else if (arc.kind === 'cleave') {
-        cx = 22; cy = -78; rx = 172; ry = 136; a0 = -1.82; a1 = 0.62; tilt = 0.06;
+        cx = 22; cy = -78; rx = 180; ry = 142; a0 = -1.86; a1 = 0.66; tilt = 0.06;
       } else if (arc.kind === 'air') {
-        cx = 20; cy = -78; rx = 144; ry = 94; a0 = -1.35; a1 = 0.82; tilt = 0.05;
+        cx = 20; cy = -78; rx = 150; ry = 98; a0 = -1.38; a1 = 0.86; tilt = 0.05;
       }
 
-      const head = lerp(a0, a1, easeOutCubic(clamp(p * 1.38, 0, 1)));
-      const tail = lerp(a0, a1, Math.pow(clamp((p - 0.12) * 1.12, 0, 1), 1.45));
+      const head = lerp(a0, a1, easeOutCubic(clamp(p * 1.42, 0, 1)));
+      const tail = lerp(a0, a1, Math.pow(clamp((p - 0.10) * 1.14, 0, 1), 1.42));
       if (Math.abs(head - tail) < 0.05) return;
 
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(tilt);
 
-      // Helper: build asymmetric razor-tipped calligraphic brush crescent
-      // Thickest near sweeping head (f≈0.74), tapering to needle points at BOTH ends!
-      const buildBrushPath = (radScale, maxThick, offsetAng) => {
-        const steps = 28;
+      // Hand-painted jagged sumi-ink brush crescent (organic dry-brush notches on inner edge, razor tip at head!)
+      const buildBrushPath = (radScale, maxThick, offsetAng, jagged = 0) => {
+        const steps = 32;
         ctx.beginPath();
         for (let i = 0; i <= steps; i++) {
           const f = i / steps;
@@ -641,66 +671,68 @@
         for (let i = steps; i >= 0; i--) {
           const f = i / steps;
           const a = lerp(tail, head, f) + offsetAng;
-          // Asymmetric profile: razor point at tail (f=0), sweeping belly at f=0.72, needle blade tip at head (f=1)!
-          const prof = Math.pow(f, 1.35) * Math.pow(1 - f, 0.48) * 2.55;
-          const th = clamp(prof, 0, 1) * maxThick * env;
-          const x = Math.cos(a) * (rx * radScale - th * 1.15);
+          const prof = Math.pow(f, 1.32) * Math.pow(1 - f, 0.44) * 2.60;
+          // Organic dry-brush speed-notches along trailing inner edge (looks genuinely hand-drawn, NOT geometric!)
+          const notch = jagged > 0 ? (1 + Math.sin(f * 27 + p * 8) * 0.18 * jagged * (1 - f * 0.65) + Math.sin(f * 53) * 0.10 * jagged) : 1;
+          const th = clamp(prof * notch, 0, 1.25) * maxThick * env;
+          const x = Math.cos(a) * (rx * radScale - th * 1.18);
           const y = Math.sin(a) * (ry * radScale - th);
           ctx.lineTo(x, y);
         }
         ctx.closePath();
       };
 
-      // Gradient from fading ink-shadow tail -> molten crimson -> blinding tip!
       const tx = Math.cos(tail) * rx, ty = Math.sin(tail) * ry;
       const hx = Math.cos(head) * rx, hy = Math.sin(head) * ry;
 
-      // Layer 1: Dark sumi-ink backing (gives true Muramasa weight & contrast over bright lanterns!)
+      // Layer 1: Heavy dark sumi-ink outer smear with dry-brush notches
       ctx.save();
-      ctx.globalAlpha = env * 0.72;
+      ctx.globalAlpha = env * 0.80;
       const inkG = ctx.createLinearGradient(tx, ty, hx, hy);
-      inkG.addColorStop(0, 'rgba(34, 4, 14, 0)');
-      inkG.addColorStop(0.35, pal.ink1);
-      inkG.addColorStop(0.85, pal.ink2);
+      inkG.addColorStop(0, 'rgba(26, 2, 12, 0)');
+      inkG.addColorStop(0.28, pal.ink1);
+      inkG.addColorStop(0.82, pal.ink2);
       inkG.addColorStop(1, pal.inkTip);
       ctx.fillStyle = inkG;
-      buildBrushPath(1.02, arc.hot ? 42 : 30, 0);
+      buildBrushPath(1.03, arc.hot ? 48 : 34, 0, 1.0);
       ctx.fill();
       ctx.restore();
 
-      // Layer 2: Luminous Blood-Moon Core + Molten Gold Edge (screen blend!)
+      // Layer 2: Chromatic Blood-Moon Core + Molten Gold Edge (screen blend!)
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
-      ctx.globalAlpha = env * 0.95;
+      ctx.globalAlpha = env * 0.96;
       const coreG = ctx.createLinearGradient(tx, ty, hx, hy);
       coreG.addColorStop(0, 'rgba(210, 20, 56, 0)');
-      coreG.addColorStop(0.38, arc.hot ? pal.coreHot : pal.core);
-      coreG.addColorStop(0.78, arc.hot ? pal.edgeHot : pal.edge);
+      coreG.addColorStop(0.32, arc.hot ? pal.coreHot : pal.core);
+      coreG.addColorStop(0.74, arc.hot ? pal.edgeHot : pal.edge);
       coreG.addColorStop(1, '#ffffff');
       ctx.fillStyle = coreG;
       ctx.shadowColor = arc.hot ? pal.glowHot : pal.glow;
-      ctx.shadowBlur = arc.hot ? 18 : 12;
-      buildBrushPath(1.0, arc.hot ? 24 : 17, 0);
+      ctx.shadowBlur = arc.hot ? 20 : 12;
+      buildBrushPath(1.0, arc.hot ? 26 : 18, 0, 0.55);
       ctx.fill();
 
       // Layer 3: Razor-thin white-hot cutting edge right along the outer arc
-      ctx.fillStyle = '#fffaf0';
-      ctx.shadowBlur = 6;
-      buildBrushPath(1.0, arc.hot ? 8.5 : 5.5, 0);
+      ctx.fillStyle = '#fffcf5';
+      ctx.shadowBlur = 8;
+      buildBrushPath(1.005, arc.hot ? 9.0 : 5.8, 0, 0);
       ctx.fill();
 
-      // Layer 4: Dry-brush ink-filament trailing wisp (飞白细丝 — makes it feel hand-animated!)
-      ctx.globalAlpha = env * 0.65;
+      // Layer 4: Three crisp dry-brush ink-filaments (飞白速线) + trailing spark flecks
+      ctx.globalAlpha = env * 0.72;
       ctx.fillStyle = arc.hot ? pal.wispHot : pal.wisp;
       ctx.shadowBlur = 0;
-      buildBrushPath(1.09, arc.hot ? 5.5 : 3.8, -0.06);
+      buildBrushPath(1.10, arc.hot ? 5.2 : 3.6, -0.05, 0);
       ctx.fill();
-      buildBrushPath(0.88, arc.hot ? 5.0 : 3.2, 0.05);
+      buildBrushPath(0.86, arc.hot ? 4.8 : 3.2, 0.06, 0);
+      ctx.fill();
+      buildBrushPath(1.16, arc.hot ? 3.2 : 2.2, -0.11, 0);
       ctx.fill();
 
       // Layer 5: Blinding cross-spark at the sweeping blade tip!
-      if (p < 0.65) {
-        this._drawGlintStar(ctx, hx, hy, (arc.hot ? 18 : 11) * env, '#ffffff', arc.hot ? pal.edgeHot : pal.glow);
+      if (p < 0.70) {
+        this._drawGlintStar(ctx, hx, hy, (arc.hot ? 22 : 13) * env, '#ffffff', arc.hot ? pal.edgeHot : pal.glow);
       }
       ctx.restore();
 
@@ -767,8 +799,27 @@
       ctx.beginPath(); ctx.arc(0, 0, 15 * pulse, 0.4, 2.5); ctx.stroke();
       ctx.restore();
 
+      // Sekiro / Nine Sols Radial Metallic Spark Corona on Successful Deflect!
+      if (flash > 0.08) {
+        ctx.save();
+        ctx.translate(x + 5, y - 6);
+        const rays = 12;
+        for (let i = 0; i < rays; i++) {
+          const a = (i / rays) * Math.PI * 2 + time * 1.4;
+          const r1 = 10 + (1 - flash) * 18;
+          const r2 = r1 + (i % 2 === 0 ? 48 : 28) * flash;
+          ctx.strokeStyle = i % 2 === 0 ? '#fffbe6' : '#ffcf54';
+          ctx.lineWidth = i % 2 === 0 ? 2.4 : 1.4;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * r1, Math.sin(a) * r1);
+          ctx.lineTo(Math.cos(a) * r2, Math.sin(a) * r2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
       // Razor spark star right at the sword deflection point!
-      this._drawGlintStar(ctx, x + 5, y - 6, (flash > 0.2 ? 24 : 11) * pulse, '#ffffff', flash > 0.2 ? '#ffe38a' : '#ff4668');
+      this._drawGlintStar(ctx, x + 5, y - 6, (flash > 0.2 ? 30 : 12) * pulse, '#ffffff', flash > 0.2 ? '#ffe38a' : '#ff4668');
       ctx.restore();
     }
 

@@ -205,6 +205,8 @@
     shake: 0,
     shakeX: 0,
     shakeY: 0,
+    camKickX: 0,
+    camKickY: 0,
     flashAlpha: 0,
     flashCol: '#ffffff',
     camX: W / 2,
@@ -352,7 +354,13 @@
     if (afterimages.length > 14) afterimages.shift();
   }
 
-  function triggerShake(amt) { state.shake = Math.max(state.shake, amt); }
+  function triggerShake(amt, kickX = 0, kickY = 0) {
+    state.shake = Math.max(state.shake, amt);
+    if (kickX || kickY) {
+      state.camKickX = Math.max(-18, Math.min(18, state.camKickX + kickX));
+      state.camKickY = Math.max(-14, Math.min(14, state.camKickY + kickY));
+    }
+  }
 
   // ---------------- Actions & Zero-Lockout Dead-Cells Combat ----------------
   function enterPlayMode() {
@@ -614,6 +622,8 @@
     state.zoom += (state.targetZoom - state.zoom) * Math.min(1, dt0 * 10);
     state.zoomPunch = Math.max(0, state.zoomPunch - dt0 * 0.65);
     state.impactFrame = Math.max(0, state.impactFrame - dt0);
+    state.camKickX *= Math.pow(0.76, dt0 * 60);
+    state.camKickY *= Math.pow(0.76, dt0 * 60);
 
     if (state.hitstop > 0) {
       state.hitstop -= dt0;
@@ -796,6 +806,11 @@
     } else {
       const maxSpd = 355;
       if (moveDir !== 0) {
+        // Sharp direction-reversal dust skid on stone floor!
+        if (hero.grounded && Math.abs(hero.vx) > 210 && Math.sign(hero.vx) !== moveDir) {
+          hero.squashX = 0.90; hero.squashY = 1.08;
+          spawnBurst(hero.x + moveDir * 10, hero.y - 3, 5, '#e8cab8', '#ff6480', 110, -35, moveDir > 0 ? Math.PI - 0.3 : 0.3);
+        }
         hero.facing = moveDir;
         hero.vx += moveDir * (hero.grounded ? 3400 : 2450) * dt;
         hero.vx = Math.max(-maxSpd, Math.min(maxSpd, hero.vx));
@@ -812,8 +827,8 @@
         if (hero.action === 'run') {
           hero.stepT -= dt;
           if (hero.stepT <= 0) {
-            hero.stepT = 0.21;
-            spawnBurst(hero.x - hero.facing * 10, hero.y - 3, 3, '#d9b4a0', '#ff5b76', 50, -24);
+            hero.stepT = 0.19;
+            spawnBurst(hero.x - hero.facing * 12, hero.y - 3, 3, '#e2c2b0', '#ff5b76', 72, -26, hero.facing > 0 ? Math.PI - 0.35 : 0.35);
           }
         }
       } else {
@@ -901,11 +916,11 @@
         hero.slamLanded = true;
         hero.actT = ACTIONS.slam.dur * 0.45;
         SFX.slam();
-        triggerShake(12);
+        triggerShake(12, 0, 10);
         triggerZoomPunch(0.09);
         const pal = rig.getVfxPalette ? rig.getVfxPalette() : { slashCol: '#ff3456', slashAccent: '#ffe38a' };
-        shockwaves.push({ x: hero.x, y: curFloorY - 4, r: 14, maxR: 136, col: pal.slashCol, life: 0.32, max: 0.32 });
-        shockwaves.push({ x: hero.x, y: curFloorY - 4, r: 10, maxR: 92, col: pal.slashAccent, life: 0.26, max: 0.26 });
+        shockwaves.push({ x: hero.x, y: curFloorY - 4, r: 14, maxR: 136, col: pal.slashCol, life: 0.32, max: 0.32, kind: 'ground' });
+        shockwaves.push({ x: hero.x, y: curFloorY - 4, r: 10, maxR: 92, col: pal.slashAccent, life: 0.26, max: 0.26, kind: 'ground' });
         spawnBurst(hero.x, curFloorY - 6, 28, pal.slashCol, pal.slashAccent, 290, -130);
         applyStrikeHit(ACTIONS.slam.dmg, true, hero.facing, ACTIONS.slam.box, { kind: 'slam', launch: true, scarAng: Math.PI * 0.5 });
       }
@@ -1721,7 +1736,7 @@
   function render() {
     const effZoom = state.zoom + state.zoomPunch;
     ctx.save();
-    ctx.translate(W / 2 + Math.round(state.shakeX), H / 2 + Math.round(state.shakeY));
+    ctx.translate(W / 2 + Math.round(state.shakeX + state.camKickX), H / 2 + Math.round(state.shakeY + state.camKickY));
     ctx.scale(effZoom, effZoom);
     ctx.translate(-Math.round(state.camX), -Math.round(state.camY));
 
@@ -1855,58 +1870,84 @@
 
     for (const sw of shockwaves) {
       const p = Math.max(0, Math.min(1, sw.life / sw.max));
-      const ry = sw.r * 0.34;
       ctx.save();
-      // Subtle dark-crimson ground ink ring
-      ctx.globalAlpha = p * 0.45;
-      ctx.strokeStyle = '#4e081a';
-      ctx.lineWidth = 4.5 + p * 3.5;
-      ctx.beginPath();
-      ctx.ellipse(sw.x, sw.y, sw.r, ry, 0, 0, Math.PI * 2);
-      ctx.stroke();
+      if (sw.kind === 'ground') {
+        // Ground-hugging shockwave ripple + dark stone dust rim (Slam / Boss Jump / Brazier)
+        const ry = sw.r * 0.26;
+        ctx.globalAlpha = p * 0.55;
+        ctx.strokeStyle = '#380514';
+        ctx.lineWidth = 6.0 + p * 4.0;
+        ctx.beginPath(); ctx.ellipse(sw.x, sw.y, sw.r, ry, 0, 0, Math.PI * 2); ctx.stroke();
 
-      // Additive molten crimson-gold energy shock ring
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = p * 0.86;
-      ctx.strokeStyle = sw.col;
-      ctx.lineWidth = 2.4 + p * 2.4;
-      ctx.beginPath();
-      ctx.ellipse(sw.x, sw.y, sw.r * 0.98, ry * 0.98, 0, 0, Math.PI * 2);
-      ctx.stroke();
+        ctx.globalCompositeOperation = 'screen';
+        ctx.globalAlpha = p * 0.90;
+        ctx.strokeStyle = sw.col;
+        ctx.lineWidth = 2.6 + p * 2.8;
+        ctx.beginPath(); ctx.ellipse(sw.x, sw.y, sw.r * 0.98, ry * 0.98, 0, 0, Math.PI * 2); ctx.stroke();
 
-      // Crisp hot-white inner rim
-      ctx.globalAlpha = p * 0.65;
-      ctx.strokeStyle = '#ffeed8';
-      ctx.lineWidth = 1.2 + p * 0.8;
-      ctx.beginPath();
-      ctx.ellipse(sw.x, sw.y, sw.r * 0.94, ry * 0.94, 0, Math.PI * 0.08, Math.PI * 0.92);
-      ctx.stroke();
+        ctx.globalAlpha = p * 0.72;
+        ctx.strokeStyle = '#fff5dc';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.ellipse(sw.x, sw.y, sw.r * 0.92, ry * 0.92, 0, Math.PI * 0.05, Math.PI * 0.95); ctx.stroke();
+      } else {
+        // Sekiro / Nine Sols Mid-Air Radial Broken-Ink Impact Corona + 8 Needle Burst Spikes (NO floating flat pancake!)
+        ctx.translate(sw.x, sw.y);
+        const rad = sw.r * 0.85;
+        ctx.globalAlpha = p * 0.60;
+        ctx.strokeStyle = '#2d0412';
+        ctx.lineWidth = 4.2 * p + 1.2;
+        for (let k = 0; k < 3; k++) {
+          const a0 = k * 2.1 + (1 - p) * 0.7;
+          ctx.beginPath(); ctx.arc(0, 0, rad, a0, a0 + 1.25); ctx.stroke();
+        }
+        ctx.globalCompositeOperation = 'screen';
+        ctx.globalAlpha = p * 0.92;
+        ctx.strokeStyle = sw.col;
+        ctx.lineWidth = 2.2 * p + 0.8;
+        for (let k = 0; k < 3; k++) {
+          const a0 = k * 2.1 + (1 - p) * 0.7;
+          ctx.beginPath(); ctx.arc(0, 0, rad * 0.96, a0 + 0.08, a0 + 1.18); ctx.stroke();
+        }
+        // 8 crisp radial needle impact spikes
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2 + 0.32;
+          const r1 = rad * 0.55;
+          const r2 = rad * (i % 2 === 0 ? 1.28 : 0.98);
+          ctx.strokeStyle = i % 2 === 0 ? '#fff9e8' : sw.col;
+          ctx.lineWidth = i % 2 === 0 ? (2.0 * p + 0.6) : (1.2 * p + 0.4);
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * r1, Math.sin(a) * r1);
+          ctx.lineTo(Math.cos(a) * r2, Math.sin(a) * r2);
+          ctx.stroke();
+        }
+      }
       ctx.restore();
     }
 
     for (const sc of slashScars) {
       const p = Math.max(0, Math.min(1, sc.life / sc.max));
-      const halfL = sc.len * (0.48 + (1 - p) * 0.14);
-      const w = (3.8 + p * 3.8) * Math.min(1, p * 1.6);
+      const halfL = sc.len * (0.52 + (1 - p) * 0.22);
+      const w = (3.4 + p * 3.2) * Math.min(1, p * 1.6);
       ctx.save();
       ctx.translate(sc.x, sc.y);
       ctx.rotate(sc.ang);
+      // Dark sumi-ink backing tear
+      ctx.globalAlpha = p * 0.78;
+      ctx.fillStyle = '#26030e';
+      ctx.beginPath();
+      ctx.moveTo(-halfL * 1.12, 0); ctx.lineTo(0, -w * 1.45); ctx.lineTo(halfL * 1.12, 0); ctx.lineTo(0, w * 1.45);
+      ctx.closePath(); ctx.fill();
+      // Razor chromatic crimson-gold blade-tear
       ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = p * 0.92;
+      ctx.globalAlpha = p * 0.95;
       ctx.fillStyle = sc.col;
       ctx.beginPath();
-      ctx.moveTo(-halfL, 0);
-      ctx.quadraticCurveTo(0, -w, halfL, 0);
-      ctx.quadraticCurveTo(0, w, -halfL, 0);
-      ctx.closePath();
-      ctx.fill();
+      ctx.moveTo(-halfL, 0); ctx.lineTo(0, -w); ctx.lineTo(halfL, 0); ctx.lineTo(0, w);
+      ctx.closePath(); ctx.fill();
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.moveTo(-halfL * 0.82, 0);
-      ctx.quadraticCurveTo(0, -w * 0.36, halfL * 0.86, 0);
-      ctx.quadraticCurveTo(0, w * 0.36, -halfL * 0.82, 0);
-      ctx.closePath();
-      ctx.fill();
+      ctx.moveTo(-halfL * 0.90, 0); ctx.lineTo(0, -w * 0.34); ctx.lineTo(halfL * 0.94, 0); ctx.lineTo(0, w * 0.34);
+      ctx.closePath(); ctx.fill();
       ctx.restore();
     }
 
@@ -1963,11 +2004,25 @@
     ctx.restore();
 
     if (isPalace) {
+      const bossP2 = arena && arena.active && arena.bossRef && !arena.bossRef.dead && arena.bossRef.phase === 2;
       const vg = ctx.createRadialGradient(W / 2, H / 2, W * 0.34, W / 2, H / 2, W * 0.65);
       vg.addColorStop(0, 'rgba(0,0,0,0)');
-      vg.addColorStop(1, 'rgba(6, 3, 12, 0.42)');
+      vg.addColorStop(1, bossP2 ? 'rgba(62, 4, 16, 0.56)' : 'rgba(6, 3, 12, 0.42)');
       ctx.fillStyle = vg;
       ctx.fillRect(0, 0, W, H);
+      // Rising fiery demon embers during Boss Phase 2!
+      if (bossP2) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        for (let i = 0; i < 24; i++) {
+          const ex = ((i * 97 + state.time * (28 + (i % 5) * 9)) % (W + 40)) - 20;
+          const ey = H - ((i * 61 + state.time * (55 + (i % 4) * 18)) % (H + 30));
+          const r = 1.4 + (i % 3) * 0.9;
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 118, 46, 0.78)' : 'rgba(255, 224, 130, 0.72)';
+          ctx.beginPath(); ctx.arc(ex, ey, r, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
     }
 
     // Katana ZERO / BlazBlue Dramatic High-Contrast Impact Frame (2-3 crisp frames on Crit/Parry/Execution!)

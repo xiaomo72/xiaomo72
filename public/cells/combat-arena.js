@@ -85,11 +85,26 @@
       windup: 0.38, strike: 0.22, recover: 0.44, poise: 5, elite: true, boss: false, hyperArmor: true,
     },
     palaceBoss: {
-      name: '绯铠鬼门将 · 业火修罗', row: -1, drawW: 298, drawH: 252, footY: 244,
-      w: 96, h: 178, maxHp: 1350, speed: 192, patrolSpd: 65, range: 176, dmg: 34, cells: 58,
-      windup: 0.36, strike: 0.20, recover: 0.40, poise: 8, elite: true, boss: true, hyperArmor: true,
+      name: '绯铠鬼门将 · 业火修罗', row: -1, drawW: 306, drawH: 258, footY: 250,
+      w: 102, h: 184, maxHp: 2400, speed: 255, patrolSpd: 72, range: 182, dmg: 36, cells: 78,
+      windup: 0.31, strike: 0.19, recover: 0.30, poise: 16, elite: true, boss: true, hyperArmor: true,
     },
   };
+
+  // Pixel-audited per-frame X pivot & scale normalization so Boss & Enemies NEVER jump or shrink across poses!
+  const BOSS_FRAME_ADJ = [
+    { ox:  38, sy: 1.13, sx: 1.10 }, // col 0 Idle (was smaller h=288 & shifted left cx=194)
+    { ox:  26, sy: 1.00, sx: 1.00 }, // col 1 Guard Advance (cx=210)
+    { ox: -10, sy: 1.00, sx: 1.00 }, // col 2 Overhead Windup (cx=278)
+    { ox:  22, sy: 1.00, sx: 1.00 }, // col 3 Forward Cleave (cx=213)
+    { ox: -38, sy: 1.00, sx: 1.00 }, // col 4 Kneel Stagger (cx=334)
+  ];
+  const ENEMY_FRAME_ADJ = [
+    [16,  2, 18], // Ronin c0..c2
+    [ 4,  7,  3], // Archer c0..c2
+    [-5,  5, -7], // Hound c0..c2
+    [18, -6, 20], // Elite c0..c2
+  ];
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 
@@ -381,8 +396,9 @@
           alerted: false, alertFlash: 0,
           state: 'patrol',
           stT: 0, cd: 0.30 + (i % 3) * 0.16,
-          moveKind: 'normal', // normal | antiAir | eliteSpin | bossJump | bossIai
+          moveKind: 'normal', // normal | antiAir | eliteSpin | bossJump | bossIai | bossRiposte | bossDelayed | bossStep | bossUlt
           comboLeft: 0, iaiChain: 0, arrowsLeft: 0, phase: 1,
+          ultUsed: false, ultCd: 0, ultLines: null, poiseRegenT: 0, deflectHits: 0,
           iaiY: sp.y - 72, iaiStartX: sp.x, iaiEndX: sp.x,
           hitDealt: false, flash: 0, guardCd: 0, walkPh: i * 1.3,
           windupDur: tpl.windup, strikeDur: tpl.strike, recoverDur: tpl.recover,
@@ -521,8 +537,15 @@
       if (!this.active || this.dead) return;
       if (this.stats.perks.dashClone) {
         const pal = this._pal();
+        const snap = document.createElement('canvas');
+        snap.width = this.hooks.rig.W; snap.height = this.hooks.rig.H;
+        const sc = snap.getContext('2d');
+        sc.drawImage(this.hooks.rig.buf, 0, 0, snap.width, snap.height);
+        sc.globalCompositeOperation = 'source-atop';
+        sc.fillStyle = '#9e38ff'; sc.globalAlpha = 0.72;
+        sc.fillRect(0, 0, snap.width, snap.height);
         this.delayedFx.push({
-          kind: 'dashClone', x, y, facing, t: 0.22, max: 0.22,
+          kind: 'dashClone', x, y, facing, t: 0.24, max: 0.24, img: snap,
           dmg: Math.round(32 * this.stats.dmgMult * (1 + (this.stats.perks.dashClone - 1) * 0.4)),
           col: pal.slashCol,
         });
@@ -626,10 +649,16 @@
       this.stats.rallyHp = Math.max(this.stats.rallyHp, this.stats.hp);
       if (this.stats.perks.execMaster) this.iaiCD = 0;
 
-      const execDmg = target.boss ? Math.round(target.maxHp * 0.22) : (target.hp + 999);
+      const execDmg = target.boss ? Math.round(target.maxHp * 0.15) : (target.hp + 999);
       target.hp -= execDmg;
       target.flash = 1.0;
-      target.state = 'hurt'; target.stT = 0.55; target.poise = target.poiseMax;
+      target.state = target.boss ? 'recover' : 'hurt';
+      target.stT = target.boss ? 0.36 : 0.55;
+      target.poise = target.poiseMax;
+      if (target.boss && target.hp > 0) {
+        // Boss shrugs off execution with a fiery pushback roar so player can't stun-loop!
+        shockwaves.push({ x: target.x, y: target.y - 4, r: 16, maxR: 155, col: '#ff3454', life: 0.30, max: 0.30, kind: 'ground' });
+      }
       this.rankScore += 52;
       hero.comboCount += 3;
       this.maxCombo = Math.max(this.maxCombo, hero.comboCount);
@@ -690,12 +719,14 @@
           for (const e of this.enemies) {
             if (!e.dead && Math.abs(e.x - hero.x) < stunRadius && Math.abs(e.y - hero.y) < 120) {
               if (e.boss) {
-                e.poise -= 2; e.flash = 1.0;
+                const isRiposte = e.moveKind === 'bossRiposte' || e.moveKind === 'bossDelayed';
+                const pDmg = isRiposte ? 4 : 2;
+                e.poise -= pDmg; e.flash = 1.0; e.poiseRegenT = 2.6;
                 if (e.poise <= 0) {
-                  e.state = 'stun'; e.stT = 2.4; e.poise = 0;
+                  e.state = 'stun'; e.stT = 2.3; e.poise = 0;
                   spawnPopup(e.x, e.y - e.h - 24, '🔥 鬼门将单膝跪地! 按 F 忍杀处决!', '#ffe38a', true);
                 } else {
-                  spawnPopup(e.x, e.y - e.h - 18, '铿! 弹开重斩 · 架势 -2', '#ffe38a', false);
+                  spawnPopup(e.x, e.y - e.h - 18, isRiposte ? ('⚡ 拼刀反震! 鬼将架势 -' + pDmg) : ('铿! 弹开重斩 · 架势 -' + pDmg), '#ffe38a', isRiposte);
                 }
               } else {
                 e.state = 'stun'; e.stT = 2.3;
@@ -786,8 +817,26 @@
           const isBackstab = !e.boss && (hero.facing === e.facing);
           const crit = baseCrit || isStunCrit || isBackstab || this.perfectCritReady;
 
-          // Sekiro-style Enemy Frontal Blade Guard! (Ronin blocks careless frontal light J-spam!)
+          // Sekiro-style Enemy & Boss Frontal Blade Deflect! Punishes careless J-mashing & creates real sword duels!
           const isFront = (hero.facing !== e.facing);
+          if (e.boss && isFront && !crit && (e.state === 'chase' || e.state === 'recover') && e.guardCd <= 0) {
+            e.deflectHits = (e.deflectHits || 0) + 1;
+            if (e.deflectHits >= 2) {
+              e.deflectHits = 0;
+              e.guardCd = e.phase === 2 ? 1.45 : 2.1;
+              const chip = Math.max(6, Math.round(baseDmg * 0.25));
+              e.hp -= chip; e.poiseRegenT = 2.4;
+              // Instant Sekiro Deflect-Riposte! (Player can Parry this for -4 Boss Posture!)
+              e.state = 'windup'; e.stT = 0.24; e.hitDealt = false; e.moveKind = 'bossRiposte'; e.comboLeft = e.phase === 2 ? 1 : 0;
+              SFX.parry();
+              this.hooks.triggerShake(8);
+              shockwaves.push({ x: e.x - e.facing * 26, y: e.y - e.h * 0.56, r: 10, maxR: 86, col: '#ffe38a', life: 0.22, max: 0.22, kind: 'impact' });
+              spawnBurst(e.x - e.facing * 26, e.y - e.h * 0.56, 24, '#ffe38a', '#ffffff', 300, -50);
+              spawnPopup(e.x, e.y - e.h - 22, '铿! 鬼将架刀反斩!', '#ffe38a', true);
+              if (e.hp <= 0) { killedAny = true; this._killEnemy(e, knockDir, false); }
+              continue;
+            }
+          }
           if (e.canGuard && isFront && !crit && e.state === 'chase' && e.guardCd <= 0 && Math.random() < 0.45) {
             e.guardCd = 1.6;
             const chip = Math.max(4, Math.round(baseDmg * 0.30));
@@ -806,9 +855,10 @@
           e.hp -= dmg;
           e.flash = 1.0;
           e.hitJitter = crit ? 1.0 : 0.65;
+          e.poiseRegenT = 2.6;
 
-          // Hyper-Armor check: Elite & Boss during windup/strike CANNOT be cheaply stunlocked by light hits!
-          const inArmor = e.hyperArmor && (e.state === 'windup' || e.state === 'strike' || e.state === 'bossJump' || e.state === 'bossIaiWarn');
+          // Hyper-Armor check: Elite & Boss during windup/strike/ult CANNOT be cheaply stunlocked!
+          const inArmor = e.hyperArmor && (e.state === 'windup' || e.state === 'strike' || e.state === 'bossJump' || e.state === 'bossIaiWarn' || e.state === 'bossStep' || e.state === 'bossUltCharge');
           if (!inArmor) {
             e.vx = knockDir * (crit ? (e.boss ? 70 : 210) : (e.boss ? 25 : 115));
             if (!e.boss && !e.elite) {
@@ -896,15 +946,21 @@
 
     _triggerBossPhase2(b) {
       b.phase = 2;
-      b.speed = Math.round(b.speed * 1.18);
-      b.windupDur *= 0.86;
-      b.state = 'recover'; b.stT = 0.52;
+      b.speed = Math.round(b.speed * 1.20);
+      b.windupDur *= 0.84;
+      b.recoverDur *= 0.78;
+      b.poise = b.poiseMax;
+      b.state = 'recover'; b.stT = 0.44;
       this.hooks.SFX.bossRoar();
-      this.hooks.triggerShake(16);
-      this.hooks.triggerZoomPunch(0.12);
-      this.hooks.triggerImpactFrame('crimson', 0.09);
-      this.hooks.shockwaves.push({ x: b.x, y: b.y - 90, r: 16, maxR: 280, col: '#ff2448', life: 0.44, max: 0.44 });
-      this.hooks.spawnBurst(b.x, b.y - 90, 44, '#ff2448', '#ffe38a', 350, -130);
+      this.hooks.triggerShake(18);
+      this.hooks.triggerZoomPunch(0.14);
+      this.hooks.triggerImpactFrame('crimson', 0.11);
+      this.hooks.shockwaves.push({ x: b.x, y: b.y - 4, r: 16, maxR: 300, col: '#ff2448', life: 0.44, max: 0.44, kind: 'ground' });
+      this.hooks.spawnBurst(b.x, b.y - 90, 52, '#ff2448', '#ffe38a', 380, -140);
+      // Phase 2 blast sends twin shock flame waves outward!
+      for (const dir of [-1, 1]) {
+        this.delayedFx.push({ kind: 'bossFireWave', x: b.x + dir * 32, y: b.y, vx: dir * 480, t: 1.35, max: 1.35, dmg: Math.round(b.dmg * 0.85), hitHero: false });
+      }
       this.hooks.spawnPopup(b.x, b.y - b.h - 32, '🔥 业火修罗 · 二阶段血月狂化!', '#ff4d6a', true);
     }
 
@@ -1117,11 +1173,30 @@
         fx.t -= dtGame;
         if (fx.kind === 'bossFireWave') {
           fx.x += fx.vx * dtGame; fx.y = getFloorY(fx.x);
-          if (!fx.hitHero && !this.dead && Math.abs(hero.x - fx.x) < 36 && hero.y > fx.y - 60) {
+          if (!fx.hitHero && !this.dead && Math.abs(hero.x - fx.x) < 38 && hero.y > fx.y - 68) {
             fx.hitHero = true;
             this.onHeroDamage(fx.dmg, Math.sign(fx.vx) || 1, { unparryable: true, tag: '业火浪' });
           }
           if (fx.t <= 0 || fx.x < wallL || fx.x > wallR) this.delayedFx.splice(i, 1);
+        } else if (fx.kind === 'bossSlashWave') {
+          fx.x += fx.vx * dtGame;
+          if (!fx.hitHero && !this.dead && Math.abs(hero.x - fx.x) < 42 && Math.abs((hero.y - 64) - fx.y) < 76) {
+            fx.hitHero = true;
+            this.onHeroDamage(fx.dmg, Math.sign(fx.vx) || 1, { tag: '修罗剑气' });
+          }
+          if (fx.t <= 0 || fx.x < wallL || fx.x > wallR) this.delayedFx.splice(i, 1);
+        } else if (fx.kind === 'bossPillar') {
+          if (!fx.erupted && fx.t <= 0.44) {
+            fx.erupted = true;
+            SFX.explode(); this.hooks.triggerShake(10);
+            shockwaves.push({ x: fx.x, y: fx.y - 4, r: 10, maxR: 92, col: '#ff4224', life: 0.28, max: 0.28, kind: 'ground' });
+            spawnBurst(fx.x, fx.y - 60, 22, '#ff4624', '#ffe38a', 260, -240);
+          }
+          if (fx.erupted && !fx.hitHero && !this.dead && fx.t > 0.14 && Math.abs(hero.x - fx.x) < 42 && hero.y > fx.y - 290) {
+            fx.hitHero = true;
+            this.onHeroDamage(fx.dmg, hero.x >= fx.x ? 1 : -1, { unparryable: true, upBounce: -310, tag: '业火地柱' });
+          }
+          if (fx.t <= 0) this.delayedFx.splice(i, 1);
         } else if (fx.kind === 'sakuraMark') {
           if (fx.target && !fx.target.dead) { fx.x = fx.target.x; fx.y = fx.target.y - fx.target.h * 0.55; }
           if (fx.t <= 0) {
@@ -1194,8 +1269,15 @@
         e.hitJitter = Math.max(0, (e.hitJitter || 0) - dtGame * 6.5);
         e.cd = Math.max(0, e.cd - dtGame);
         e.guardCd = Math.max(0, (e.guardCd || 0) - dtGame);
+        e.ultCd = Math.max(0, (e.ultCd || 0) - dtGame);
         e.alertFlash = Math.max(0, e.alertFlash - dtGame * 2.2);
         e.slashArcT = Math.max(0, e.slashArcT - dtGame);
+
+        // Sekiro Posture Regeneration: if player stops pressuring the Boss, Boss recovers posture!
+        if (e.boss && e.state !== 'stun' && e.poise < e.poiseMax) {
+          e.poiseRegenT = Math.max(0, (e.poiseRegenT || 0) - dtGame);
+          if (e.poiseRegenT <= 0) e.poise = Math.min(e.poiseMax, e.poise + dtGame * 1.45);
+        }
 
         const dirToHero = dx >= 0 ? 1 : -1;
 
@@ -1211,58 +1293,120 @@
         } else if (e.state === 'stun' || e.state === 'hurt') {
           e.stT -= dtGame; e.vx *= Math.pow(0.86, dtGame * 60);
           if (e.stT <= 0 && e.grounded) { e.state = 'chase'; e.poise = e.poiseMax; }
+        } else if (e.state === 'bossStep') {
+          // Gap-closing Phantom Dash: crushes passive kiting!
+          e.stT -= dtGame;
+          e.vx = e.facing * (e.phase === 2 ? 720 : 620);
+          if (Math.random() < dtGame * 26) spawnBurst(e.x, e.y - 72, 2, '#ff264c', '#ffe38a', 95, -20);
+          if (e.stT <= 0 || absDx < 138) {
+            e.facing = dirToHero; e.vx *= 0.35;
+            e.state = 'windup'; e.stT = 0.26; e.hitDealt = false;
+            e.moveKind = 'normal'; e.comboLeft = e.phase === 2 ? 2 : 1; SFX.warn();
+          }
+        } else if (e.state === 'bossUltCharge') {
+          // Phase 2 Desperation Ultimate: 「血月修罗·天裂斩」
+          e.vx *= 0.80; e.stT -= dtGame;
+          if (e.stT <= 0) {
+            SFX.execute(); SFX.explode();
+            this.hooks.triggerShake(18); this.hooks.triggerZoomPunch(0.14); this.hooks.triggerImpactFrame('crimson', 0.10);
+            let ultHit = false;
+            for (const ln of (e.ultLines || [])) {
+              this.hooks.slashLines.push({ x1: ln.x1, y1: ln.y1, x2: ln.x2, y2: ln.y2, life: 0.48, max: 0.48, col: '#ff1e46' });
+              if (!ultHit && !this.dead) {
+                const hx = hero.x, hy = hero.y - 68;
+                const ldx = ln.x2 - ln.x1, ldy = ln.y2 - ln.y1;
+                const l2 = ldx * ldx + ldy * ldy || 1;
+                const tt = clamp(((hx - ln.x1) * ldx + (hy - ln.y1) * ldy) / l2, 0, 1);
+                const px = ln.x1 + tt * ldx, py = ln.y1 + tt * ldy;
+                if (Math.hypot(hx - px, hy - py) < 38) {
+                  ultHit = true;
+                  this.onHeroDamage(Math.round(e.dmg * 1.35), dirToHero, { tag: '天裂斩' });
+                }
+              }
+            }
+            e.ultLines = null; e.state = 'recover'; e.stT = 0.65; e.cd = 0.65;
+          }
         } else if (e.state === 'bossJump') {
           e.stT -= dtGame;
-          if (e.grounded && e.stT < 0.55) {
-            SFX.slam(); SFX.explode(); this.hooks.triggerShake(15); this.hooks.triggerZoomPunch(0.08);
-            shockwaves.push({ x: e.x, y: e.y - 4, r: 16, maxR: 175, col: '#ff4228', life: 0.36, max: 0.36 });
-            spawnBurst(e.x, e.y - 12, 34, '#ff5824', '#ffe38a', 320, -140);
+          if (e.grounded && e.stT < 0.58) {
+            SFX.slam(); SFX.explode(); this.hooks.triggerShake(16); this.hooks.triggerZoomPunch(0.09);
+            shockwaves.push({ x: e.x, y: e.y - 4, r: 16, maxR: 185, col: '#ff4228', life: 0.36, max: 0.36, kind: 'ground' });
+            spawnBurst(e.x, e.y - 12, 38, '#ff5824', '#ffe38a', 340, -150);
             for (const dir of [-1, 1]) {
-              this.delayedFx.push({ kind: 'bossFireWave', x: e.x + dir * 28, y: e.y, vx: dir * 430, t: 1.2, max: 1.2, dmg: Math.round(e.dmg * 0.85), hitHero: false });
+              this.delayedFx.push({ kind: 'bossFireWave', x: e.x + dir * 28, y: e.y, vx: dir * (e.phase === 2 ? 490 : 430), t: 1.25, max: 1.25, dmg: Math.round(e.dmg * 0.85), hitHero: false });
             }
-            if (Math.abs(hero.x - e.x) < 120 && Math.abs(hero.y - e.y) < 80) this.onHeroDamage(e.dmg, dirToHero, { unparryable: true, tag: '震地跳劈' });
-            e.state = 'recover'; e.stT = 0.56;
+            // Summon 2 erupting magma geyser pillars flanking player / arena!
+            const lo = this.activeSeal ? this.activeSeal.sealL + 70 : wallL + 70;
+            const hi = this.activeSeal ? this.activeSeal.sealR - 70 : wallR - 70;
+            const p1 = clamp(hero.x + (Math.random() < 0.5 ? -36 : 36), lo, hi);
+            const p2 = clamp(e.x + (hero.x >= e.x ? 250 : -250), lo, hi);
+            for (const px of [p1, p2]) {
+              this.delayedFx.push({ kind: 'bossPillar', x: px, y: getFloorY(px), t: 1.04, max: 1.04, dmg: Math.round(e.dmg * 0.92), erupted: false, hitHero: false });
+            }
+            if (Math.abs(hero.x - e.x) < 128 && Math.abs(hero.y - e.y) < 84) this.onHeroDamage(e.dmg, dirToHero, { unparryable: true, tag: '震地跳劈' });
+            e.state = 'recover'; e.stT = e.phase === 2 ? 0.36 : 0.48;
           }
         } else if (e.state === 'bossIaiWarn') {
           e.vx *= 0.8; e.stT -= dtGame;
           if (e.stT <= 0) {
-            e.state = 'bossIaiDash'; e.stT = 0.20; e.iaiStartX = e.x;
+            e.state = 'bossIaiDash'; e.stT = 0.18; e.iaiStartX = e.x;
             const lo = this.activeSeal ? this.activeSeal.sealL + 60 : wallL + 60;
             const hi = this.activeSeal ? this.activeSeal.sealR - 60 : wallR - 60;
-            e.iaiEndX = clamp(e.x + e.facing * 510, lo, hi);
+            e.iaiEndX = clamp(e.x + e.facing * 540, lo, hi);
             e.x = e.iaiEndX;
-            SFX.slash(true); this.hooks.triggerShake(12);
-            this.hooks.slashLines.push({ x1: e.iaiStartX, y1: e.iaiY, x2: e.iaiEndX, y2: e.iaiY, life: 0.40, max: 0.40, col: '#ff1e44' });
-            const minX = Math.min(e.iaiStartX, e.iaiEndX) - 24, maxX = Math.max(e.iaiStartX, e.iaiEndX) + 24;
-            if (hero.x >= minX && hero.x <= maxX && Math.abs((hero.y - 68) - e.iaiY) < 68) this.onHeroDamage(Math.round(e.dmg * 1.25), e.facing);
+            SFX.slash(true); this.hooks.triggerShake(13);
+            this.hooks.slashLines.push({ x1: e.iaiStartX, y1: e.iaiY, x2: e.iaiEndX, y2: e.iaiY, life: 0.42, max: 0.42, col: '#ff1e44' });
+            const minX = Math.min(e.iaiStartX, e.iaiEndX) - 26, maxX = Math.max(e.iaiStartX, e.iaiEndX) + 26;
+            if (hero.x >= minX && hero.x <= maxX && Math.abs((hero.y - 68) - e.iaiY) < 68) this.onHeroDamage(Math.round(e.dmg * 1.20), e.facing);
           }
         } else if (e.state === 'bossIaiDash') {
           e.stT -= dtGame;
           if (e.stT <= 0) {
-            // Phase 2 Double-Iai Chain!
+            // Phase 2 Triple-Zigzag Iai Chain!
             if (e.iaiChain > 0) {
               e.iaiChain--; e.facing = dirToHero;
-              e.state = 'bossIaiWarn'; e.stT = 0.46; e.iaiY = clamp(hero.y - 68, 280, e.y - 58); SFX.warn();
-            } else { e.state = 'recover'; e.stT = 0.54; }
+              e.state = 'bossIaiWarn'; e.stT = 0.40; e.iaiY = clamp(hero.y - 68, 280, e.y - 58); SFX.warn();
+            } else { e.state = 'recover'; e.stT = e.phase === 2 ? 0.36 : 0.48; }
           }
         } else if (e.state === 'chase' || e.state === 'patrol') {
           e.state = 'chase'; e.facing = dirToHero;
           if (e.boss && e.cd <= 0) {
-            // Boss Anti-Air Cleave if Feiyue hovers overhead!
-            if (dy < -55 && absDx < 160) {
-              e.state = 'windup'; e.stT = 0.28; e.hitDealt = false; e.moveKind = 'antiAir'; e.comboLeft = 0; e.cd = 1.1; SFX.warn();
+            // Phase 2 Desperation Ultimate at <= 35% HP!
+            if (e.phase === 2 && e.hp <= e.maxHp * 0.38 && (!e.ultUsed || e.ultCd <= 0)) {
+              e.ultUsed = true; e.ultCd = 15.0;
+              e.state = 'bossUltCharge'; e.stT = 0.96; e.cd = 1.6;
+              const cx = this.activeSeal ? (this.activeSeal.sealL + this.activeSeal.sealR) * 0.5 : e.x;
+              const fy = getFloorY(cx);
+              e.x = clamp(cx, this.activeSeal ? this.activeSeal.sealL + 80 : wallL + 80, this.activeSeal ? this.activeSeal.sealR - 80 : wallR - 80);
+              e.ultLines = [
+                { x1: e.x - 420, y1: fy - 76,  x2: e.x + 420, y2: fy - 76 },
+                { x1: e.x - 240, y1: fy - 340, x2: e.x - 100, y2: fy + 10 },
+                { x1: e.x + 240, y1: fy - 340, x2: e.x + 100, y2: fy + 10 },
+                { x1: hero.x - 150, y1: fy - 320, x2: hero.x + 150, y2: fy + 10 },
+              ];
+              SFX.bossRoar(); SFX.warn();
+              spawnPopup(e.x, e.y - e.h - 30, '☠ 奥义 · 血月修罗·天裂斩!!', '#ff2448', true);
+            } else if (dy < -55 && absDx < 168) {
+              // Boss Anti-Air Rising Cleave!
+              e.state = 'windup'; e.stT = 0.25; e.hitDealt = false; e.moveKind = 'antiAir'; e.comboLeft = 0; e.cd = 0.75; SFX.warn();
+            } else if (absDx > 330) {
+              // Gap-Closing Phantom Step (NO passive kiting!)
+              e.state = 'bossStep'; e.stT = 0.34; e.cd = 0.85; SFX.roll();
             } else {
               const roll = Math.random();
-              if (e.phase === 2 && absDx > 155 && roll < 0.44) {
-                e.state = 'bossIaiWarn'; e.stT = 0.54; e.iaiChain = 1;
-                e.iaiY = clamp(hero.y - 68, 280, e.y - 58); e.cd = 2.0; SFX.warn();
-              } else if (absDx > 135 && roll < 0.72) {
-                e.state = 'bossJump'; e.stT = 0.85; e.vy = -610; e.vx = clamp(dx * 1.25, -360, 360); e.grounded = false;
-                e.cd = 1.9; SFX.launch();
-              } else if (absDx <= e.range + 28) {
+              if ((e.phase === 2 || roll < 0.24) && absDx > 145 && roll < 0.44) {
+                e.state = 'bossIaiWarn'; e.stT = e.phase === 2 ? 0.44 : 0.54;
+                e.iaiChain = e.phase === 2 ? 2 : 0;
+                e.iaiY = clamp(hero.y - 68, 280, e.y - 58); e.cd = 1.45; SFX.warn();
+              } else if (absDx > 130 && roll < 0.74) {
+                e.state = 'bossJump'; e.stT = 0.82; e.vy = -620;
+                const leadDx = (hero.x + hero.vx * 0.28) - e.x;
+                e.vx = clamp(leadDx * 1.35, -420, 420); e.grounded = false;
+                e.cd = 1.45; SFX.launch();
+              } else if (absDx <= e.range + 38) {
                 e.state = 'windup'; e.stT = e.windupDur; e.hitDealt = false;
                 e.moveKind = 'normal'; e.comboLeft = 2; SFX.warn();
-              } else { e.vx = dirToHero * e.speed; e.walkPh += dtGame * 9; }
+              } else { e.vx = dirToHero * e.speed; e.walkPh += dtGame * 10.5; }
             }
           } else if (e.ranged) {
             // Back-dash evade if Feiyue closes in!
@@ -1313,8 +1457,17 @@
               e.vx = e.facing * 200; SFX.slash(true);
               shockwaves.push({ x: e.x, y: e.y - 74, r: 16, maxR: 162, col: '#ff4264', life: 0.28, max: 0.28 });
             } else {
-              e.vx = e.facing * (e.boss ? 430 : (e.elite ? 370 : 285));
+              e.vx = e.facing * (e.boss ? 460 : (e.elite ? 370 : 285));
               SFX.slash(e.elite || e.boss);
+              // Boss Delayed Heavy Overhead Cleave & Phase 2 combos unleash piercing Crimson Demon Blade Waves!
+              if (e.boss && (e.moveKind === 'bossDelayed' || (e.phase === 2 && e.comboLeft === 0))) {
+                this.delayedFx.push({
+                  kind: 'bossSlashWave', x: e.x + e.facing * 56, y: e.y - 84,
+                  vx: e.facing * (e.phase === 2 ? 620 : 520), facing: e.facing,
+                  t: 0.95, max: 0.95, dmg: Math.round(e.dmg * 0.9), hitHero: false,
+                });
+                this.hooks.triggerShake(9);
+              }
             }
           }
         } else if (e.state === 'strike') {
@@ -1323,12 +1476,14 @@
           if (!e.ranged && !e.hitDealt) {
             const isSpin = e.moveKind === 'eliteSpin';
             const isAA = e.moveKind === 'antiAir';
-            const reach = isSpin ? 162 : (e.boss ? 160 : (e.elite ? 136 : (e.hound ? 96 : 100)));
-            const vReach = isAA ? 175 : 96;
+            const isDelayed = e.moveKind === 'bossDelayed';
+            const reach = isSpin ? 162 : (e.boss ? (isDelayed ? 190 : 168) : (e.elite ? 136 : (e.hound ? 96 : 100)));
+            const vReach = isAA ? 185 : 102;
             const sx = isSpin ? e.x : (e.x + e.facing * (reach * 0.45));
             if (Math.abs(hero.x - sx) < (isSpin ? reach : reach * 0.68) && Math.abs(hero.y - e.y) < vReach) {
               e.hitDealt = true;
-              this.onHeroDamage(e.dmg, e.facing, isAA ? { tag: '防空斩' } : {});
+              const hitDmg = isDelayed ? Math.round(e.dmg * 1.25) : e.dmg;
+              this.onHeroDamage(hitDmg, e.facing, isAA ? { tag: '防空斩' } : (isDelayed ? { tag: '蓄力重劈' } : {}));
             }
           }
           if (e.stT <= 0) {
@@ -1336,13 +1491,19 @@
               e.arrowsLeft--; e.facing = dirToHero; e.state = 'windup'; e.stT = 0.26; e.hitDealt = false; SFX.warn();
             } else if (e.comboLeft > 0) {
               e.comboLeft--; e.facing = dirToHero;
-              e.moveKind = (e.elite && e.comboLeft === 0) ? 'eliteSpin' : 'normal';
-              e.state = 'windup'; e.stT = e.windupDur * 0.72; e.hitDealt = false; SFX.warn();
+              if (e.boss && e.comboLeft === 0) {
+                // 3rd hit of Boss combo = Soulslike Delayed Heavy Overhead Cleave (breaks blind parry spam!)
+                e.moveKind = 'bossDelayed';
+                e.state = 'windup'; e.stT = e.phase === 2 ? 0.40 : 0.48; e.hitDealt = false; SFX.warn();
+              } else {
+                e.moveKind = (e.elite && e.comboLeft === 0) ? 'eliteSpin' : 'normal';
+                e.state = 'windup'; e.stT = e.windupDur * 0.72; e.hitDealt = false; SFX.warn();
+              }
             } else { e.state = 'recover'; e.stT = e.recoverDur; }
           }
         } else if (e.state === 'recover') {
           e.vx *= 0.84; e.stT -= dtGame;
-          if (e.stT <= 0) { e.state = 'chase'; e.cd = e.boss ? (e.phase === 2 ? 0.36 : 0.56) : (e.elite ? 0.52 : 0.44); }
+          if (e.stT <= 0) { e.state = 'chase'; e.cd = e.boss ? (e.phase === 2 ? 0.24 : 0.36) : (e.elite ? 0.48 : 0.40); }
         }
 
         const prevY = e.y;
@@ -1400,18 +1561,48 @@
         ctx.restore();
       }
 
-      // 4) Sealed Arena Energy Walls
+      // 4) Traditional Japanese Crimson Torii Ofuda Spirit Barrier (replaces sci-fi pink laser box!)
       if (this.activeSeal) {
         for (const sx of [this.activeSeal.sealL, this.activeSeal.sealR]) {
           const fy = getFloorY(sx);
           ctx.save();
+          // Undulating dark crimson spirit smoke veil
+          const pulse = 0.72 + Math.sin(time * 6) * 0.20;
+          const sg = ctx.createLinearGradient(sx - 28, 0, sx + 28, 0);
+          sg.addColorStop(0, 'rgba(34, 4, 14, 0)');
+          sg.addColorStop(0.5, 'rgba(130, 12, 38, ' + (0.48 * pulse) + ')');
+          sg.addColorStop(1, 'rgba(34, 4, 14, 0)');
+          ctx.fillStyle = sg; ctx.fillRect(sx - 28, fy - 350, 56, 350);
+
+          // Twin undulating glowing crimson spirit ribbons
           ctx.globalCompositeOperation = 'screen';
-          const pulse = 0.65 + Math.sin(time * 9) * 0.25;
-          const sg = ctx.createLinearGradient(sx - 18, 0, sx + 18, 0);
-          sg.addColorStop(0, 'rgba(255, 32, 68, 0)'); sg.addColorStop(0.5, 'rgba(255, 56, 92, ' + (0.78 * pulse) + ')'); sg.addColorStop(1, 'rgba(255, 32, 68, 0)');
-          ctx.fillStyle = sg; ctx.fillRect(sx - 18, fy - 340, 36, 340);
-          ctx.strokeStyle = '#ffe38a'; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.moveTo(sx, fy - 340); ctx.lineTo(sx, fy); ctx.stroke();
+          for (let r = 0; r < 2; r++) {
+            ctx.strokeStyle = r === 0 ? 'rgba(255, 58, 92, 0.75)' : 'rgba(255, 212, 128, 0.52)';
+            ctx.lineWidth = r === 0 ? 2.4 : 1.2;
+            ctx.beginPath();
+            for (let yy = 0; yy <= 340; yy += 18) {
+              const wx = sx + Math.sin(time * 5 + yy * 0.04 + r * 2.2) * (5 + r * 3);
+              if (yy === 0) ctx.moveTo(wx, fy - yy); else ctx.lineTo(wx, fy - yy);
+            }
+            ctx.stroke();
+          }
+
+          // Floating Japanese Ofuda Talismans (「封」「禁」) suspended in the barrier!
+          ctx.globalCompositeOperation = 'source-over';
+          for (let k = 0; k < 3; k++) {
+            const ty = fy - 76 - k * 96 + Math.sin(time * 3.2 + k * 1.9) * 8;
+            const tx = sx + Math.cos(time * 2.4 + k * 2.1) * 5;
+            ctx.save();
+            ctx.translate(tx, ty);
+            ctx.rotate(Math.sin(time * 2.6 + k) * 0.14);
+            ctx.fillStyle = '#f5e2ba'; ctx.strokeStyle = '#6e1022'; ctx.lineWidth = 1.2;
+            ctx.shadowColor = '#ff385c'; ctx.shadowBlur = 10;
+            ctx.fillRect(-7, -14, 14, 28); ctx.strokeRect(-7, -14, 14, 28);
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = '#b81430'; ctx.font = '900 10px serif'; ctx.textAlign = 'center';
+            ctx.fillText(k % 2 === 0 ? '封' : '禁', 0, 4);
+            ctx.restore();
+          }
           ctx.restore();
         }
       }
@@ -1448,14 +1639,35 @@
           ? (Math.sin(time * 4.4 + e.x * 0.03) * 6 - 6)
           : (e.grounded ? (Math.abs(e.vx) > 25 ? -Math.abs(Math.sin(e.walkPh)) * 5 : 0) : 0);
 
+        // Tightening Dimensional Tension Beam for Boss Iai & Boss Ultimate「天裂斩」!
         if (e.state === 'bossIaiWarn') {
+          const p = clamp(e.stT / 0.54, 0, 1);
+          const xEnd = e.x + e.facing * 540;
           ctx.save();
-          const pulse = 0.55 + Math.sin(time * 52) * 0.45;
           ctx.globalCompositeOperation = 'screen';
-          ctx.strokeStyle = 'rgba(255, 36, 72, ' + (0.88 * pulse) + ')'; ctx.lineWidth = 4; ctx.setLineDash([16, 8]);
-          ctx.beginPath(); ctx.moveTo(e.x, e.iaiY); ctx.lineTo(e.x + e.facing * 510, e.iaiY); ctx.stroke();
-          ctx.strokeStyle = '#fff5df'; ctx.lineWidth = 1.4; ctx.setLineDash([]);
-          ctx.beginPath(); ctx.moveTo(e.x, e.iaiY); ctx.lineTo(e.x + e.facing * 510, e.iaiY); ctx.stroke();
+          const bandW = 2 + p * 16;
+          const tg = ctx.createLinearGradient(e.x, e.iaiY, xEnd, e.iaiY);
+          tg.addColorStop(0, 'rgba(255, 36, 72, 0.95)');
+          tg.addColorStop(0.7, 'rgba(255, 198, 96, 0.72)');
+          tg.addColorStop(1, 'rgba(255, 36, 72, 0)');
+          ctx.fillStyle = tg;
+          ctx.fillRect(Math.min(e.x, xEnd), e.iaiY - bandW * 0.5, Math.abs(xEnd - e.x), bandW);
+          ctx.strokeStyle = '#fff9ea'; ctx.lineWidth = 1.6 + (1 - p) * 1.4;
+          ctx.beginPath(); ctx.moveTo(e.x, e.iaiY); ctx.lineTo(xEnd, e.iaiY); ctx.stroke();
+          ctx.restore();
+        }
+        if (e.state === 'bossUltCharge' && e.ultLines) {
+          const p = clamp(e.stT / 0.96, 0, 1);
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          for (const ln of e.ultLines) {
+            ctx.strokeStyle = 'rgba(255, 34, 72, ' + (0.35 + (1 - p) * 0.65) + ')';
+            ctx.lineWidth = 3 + p * 14;
+            ctx.beginPath(); ctx.moveTo(ln.x1, ln.y1); ctx.lineTo(ln.x2, ln.y2); ctx.stroke();
+            ctx.strokeStyle = '#fff5df';
+            ctx.lineWidth = 1.2 + (1 - p) * 1.8;
+            ctx.beginPath(); ctx.moveTo(ln.x1, ln.y1); ctx.lineTo(ln.x2, ln.y2); ctx.stroke();
+          }
           ctx.restore();
         }
 
@@ -1599,20 +1811,90 @@
           ctx.fillStyle = '#fff9e0';
           ctx.beginPath();
           ctx.moveTo(-12, 0); ctx.lineTo(6, -42 - flick * 0.6); ctx.lineTo(16, 0); ctx.closePath(); ctx.fill();
+        } else if (fx.kind === 'bossSlashWave') {
+          // Roaring calligraphic crimson-black Demon Odachi Crescent Wave!
+          ctx.translate(fx.x, fx.y); ctx.scale(fx.facing, 1);
+          ctx.fillStyle = 'rgba(38, 4, 14, 0.86)';
+          ctx.beginPath();
+          ctx.moveTo(-24, -76); ctx.quadraticCurveTo(38, -28, 36, 0); ctx.quadraticCurveTo(38, 28, -24, 76);
+          ctx.quadraticCurveTo(8, 26, 2, 0); ctx.quadraticCurveTo(8, -26, -24, -76); ctx.closePath(); ctx.fill();
+          ctx.globalCompositeOperation = 'screen';
+          ctx.fillStyle = '#ff2a48';
+          ctx.beginPath();
+          ctx.moveTo(-16, -68); ctx.quadraticCurveTo(34, -22, 32, 0); ctx.quadraticCurveTo(34, 22, -16, 68);
+          ctx.quadraticCurveTo(14, 18, 10, 0); ctx.quadraticCurveTo(14, -18, -16, -68); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#fff6e0';
+          ctx.beginPath();
+          ctx.moveTo(-4, -56); ctx.quadraticCurveTo(30, -14, 29, 0); ctx.quadraticCurveTo(30, 14, -4, 56);
+          ctx.quadraticCurveTo(22, 12, 20, 0); ctx.quadraticCurveTo(22, -12, -4, -56); ctx.closePath(); ctx.fill();
+        } else if (fx.kind === 'bossPillar') {
+          ctx.translate(fx.x, fx.y);
+          if (!fx.erupted) {
+            // Pulsing crimson-gold ground summoning circle telegraph!
+            const wp = 1 - clamp((fx.t - 0.44) / 0.60, 0, 1);
+            ctx.globalCompositeOperation = 'screen';
+            ctx.strokeStyle = '#ff3858'; ctx.lineWidth = 2.2;
+            ctx.beginPath(); ctx.ellipse(0, -2, 42, 10, 0, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = 'rgba(255, 68, 42, ' + (0.20 + wp * 0.48) + ')';
+            ctx.beginPath(); ctx.ellipse(0, -2, 42 * wp, 10 * wp, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = 'rgba(255, 226, 138, ' + (0.3 + wp * 0.6) + ')'; ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.moveTo(0, -4); ctx.lineTo(0, -24 - wp * 190); ctx.stroke();
+          } else {
+            // Sky-piercing roaring jagged demon flame geyser pillar!
+            const ep = clamp(fx.t / 0.44, 0, 1);
+            const hw = (36 * Math.sin(ep * Math.PI * 0.85)) + 6;
+            const flick = Math.sin(time * 48 + fx.x) * 8;
+            ctx.fillStyle = 'rgba(42, 5, 16, ' + (0.78 * ep) + ')';
+            ctx.fillRect(-hw * 1.15, -310, hw * 2.3, 312);
+            ctx.globalCompositeOperation = 'screen';
+            const pg = ctx.createLinearGradient(-hw, 0, hw, 0);
+            pg.addColorStop(0, 'rgba(255, 34, 58, 0)'); pg.addColorStop(0.28, '#ff3428');
+            pg.addColorStop(0.5, '#fff5d6'); pg.addColorStop(0.72, '#ff3428'); pg.addColorStop(1, 'rgba(255, 34, 58, 0)');
+            ctx.fillStyle = pg;
+            ctx.beginPath();
+            ctx.moveTo(-hw, 0); ctx.lineTo(-hw * 0.85 + flick, -140); ctx.lineTo(-hw * 0.5, -315);
+            ctx.lineTo(hw * 0.5, -315); ctx.lineTo(hw * 0.85 - flick, -140); ctx.lineTo(hw, 0);
+            ctx.closePath(); ctx.fill();
+          }
         } else if (fx.kind === 'sakuraMark') {
-          ctx.translate(fx.x, fx.y); ctx.rotate((1 - p) * 3.2);
-          const r = 12 + (1 - p) * 18;
-          ctx.strokeStyle = '#ff4d72'; ctx.lineWidth = 2.2; ctx.shadowColor = '#ff2a54'; ctx.shadowBlur = 14;
-          ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+          // Rotating 5-petal Japanese Blood-Sakura Crest Seal (replaces plain circle!)
+          ctx.translate(fx.x, fx.y); ctx.rotate((1 - p) * 4.2);
+          const r = 10 + p * 18;
+          ctx.globalCompositeOperation = 'screen';
+          for (let k = 0; k < 5; k++) {
+            const a = (k / 5) * Math.PI * 2;
+            ctx.save(); ctx.rotate(a);
+            ctx.fillStyle = '#ff3860';
+            ctx.beginPath(); ctx.moveTo(0, -3); ctx.quadraticCurveTo(5, -r * 0.7, 0, -r); ctx.quadraticCurveTo(-5, -r * 0.7, 0, -3); ctx.fill();
+            ctx.restore();
+          }
+          ctx.fillStyle = '#fff5e0'; ctx.beginPath(); ctx.arc(0, 0, 3.2, 0, Math.PI * 2); ctx.fill();
         } else if (fx.kind === 'dashClone') {
-          ctx.globalAlpha = 0.55; ctx.fillStyle = '#a64dff';
-          ctx.beginPath(); ctx.ellipse(fx.x, fx.y - 68, 20, 56, 0, 0, Math.PI * 2); ctx.fill();
+          // Real Feiyue Violet Spirit Silhouette + Glowing Katana Glint (replaces purple egg oval!)
+          ctx.translate(fx.x, fx.y); ctx.scale(fx.facing, 1);
+          ctx.globalAlpha = 0.68 * (0.4 + p * 0.6);
+          if (fx.img) {
+            ctx.drawImage(fx.img, -this.hooks.rig.AX, -this.hooks.rig.AY, this.hooks.rig.W, this.hooks.rig.H);
+          }
+          ctx.globalCompositeOperation = 'screen';
+          ctx.fillStyle = '#e8c4ff';
+          ctx.beginPath(); ctx.moveTo(6, -72); ctx.lineTo(36, -72); ctx.lineTo(6, -69); ctx.lineTo(-24, -72); ctx.closePath(); ctx.fill();
         } else if (fx.kind === 'crescentWave') {
-          ctx.globalCompositeOperation = 'screen'; ctx.translate(fx.x, fx.y); ctx.scale(fx.facing, 1);
-          ctx.shadowColor = fx.col; ctx.shadowBlur = 16; ctx.fillStyle = fx.col;
-          ctx.beginPath(); ctx.arc(-8, 0, 52, -1.15, 1.15); ctx.arc(-20, 0, 44, 1.15, -1.15, true); ctx.closePath(); ctx.fill();
+          // Jagged Sumi-Ink Calligraphic Projectile Blade Wave (replaces banana clip-art!)
+          ctx.translate(fx.x, fx.y); ctx.scale(fx.facing, 1);
+          ctx.fillStyle = 'rgba(34, 4, 14, 0.80)';
+          ctx.beginPath();
+          ctx.moveTo(-18, -56); ctx.quadraticCurveTo(26, -18, 24, 0); ctx.quadraticCurveTo(26, 18, -18, 56);
+          ctx.quadraticCurveTo(4, 16, -2, 0); ctx.quadraticCurveTo(4, -16, -18, -56); ctx.closePath(); ctx.fill();
+          ctx.globalCompositeOperation = 'screen';
+          ctx.fillStyle = fx.col;
+          ctx.beginPath();
+          ctx.moveTo(-12, -52); ctx.quadraticCurveTo(24, -14, 22, 0); ctx.quadraticCurveTo(24, 14, -12, 52);
+          ctx.quadraticCurveTo(10, 12, 8, 0); ctx.quadraticCurveTo(10, -12, -12, -52); ctx.closePath(); ctx.fill();
           ctx.fillStyle = '#ffffff';
-          ctx.beginPath(); ctx.arc(-6, 0, 49, -0.9, 0.9); ctx.arc(-11, 0, 45, 0.9, -0.9, true); ctx.closePath(); ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(-2, -44); ctx.quadraticCurveTo(22, -10, 21, 0); ctx.quadraticCurveTo(22, 10, -2, 44);
+          ctx.quadraticCurveTo(16, 8, 15, 0); ctx.quadraticCurveTo(16, -8, -2, -44); ctx.closePath(); ctx.fill();
         } else if (fx.kind === 'homingDagger') {
           const ang = Math.atan2(fx.vy, fx.vx);
           ctx.translate(fx.x, fx.y); ctx.rotate(ang); ctx.globalCompositeOperation = 'lighter';
@@ -1641,9 +1923,9 @@
       let col = 0;
       if (isBoss) {
         if (e.state === 'stun') col = 4;
-        else if (e.state === 'windup' || e.state === 'bossIaiWarn' || e.state === 'bossJump') col = 2;
+        else if (e.state === 'windup' || e.state === 'bossIaiWarn' || e.state === 'bossJump' || e.state === 'bossUltCharge') col = 2;
         else if (e.state === 'strike' || e.state === 'bossIaiDash') col = 3;
-        else if (Math.abs(e.vx) > 25) col = 1;
+        else if (Math.abs(e.vx) > 25 || e.state === 'bossStep') col = 1;
         else col = 0;
       } else {
         if (e.state === 'windup') col = 1;
@@ -1656,8 +1938,15 @@
       const sx = col * sw;
       const sy = isBoss ? 0 : tpl.row * 400;
 
+      // Per-frame pivot & scale normalization so Boss & Monsters NEVER jump or shrink across poses!
+      const badj = isBoss ? BOSS_FRAME_ADJ[col] : null;
+      const eox = isBoss ? badj.ox : ((ENEMY_FRAME_ADJ[tpl.row] && ENEMY_FRAME_ADJ[tpl.row][col]) || 0);
+      const dw = tpl.drawW * (badj ? badj.sx : 1);
+      const dh = tpl.drawH * (badj ? badj.sy : 1);
+      const fy = tpl.footY * (badj ? badj.sy : 1);
+
       // Single hardware-accelerated blit — ZERO per-frame offscreen buffer allocations!
-      ctx.drawImage(litImg, sx, sy, sw, sh, -tpl.drawW * 0.5, -tpl.footY, tpl.drawW, tpl.drawH);
+      ctx.drawImage(litImg, sx, sy, sw, sh, -dw * 0.5 + eox, -fy, dw, dh);
 
       // Zero-cost crisp white impact flash blit when struck!
       if (e.flash > 0.14) {
@@ -1665,7 +1954,7 @@
         if (wImg) {
           ctx.save();
           ctx.globalAlpha = clamp(e.flash * 0.82, 0, 0.82);
-          ctx.drawImage(wImg, sx, sy, sw, sh, -tpl.drawW * 0.5, -tpl.footY, tpl.drawW, tpl.drawH);
+          ctx.drawImage(wImg, sx, sy, sw, sh, -dw * 0.5 + eox, -fy, dw, dh);
           ctx.restore();
         }
       }
@@ -1729,21 +2018,56 @@
     }
 
     _drawOilBrazier(ctx, br, time) {
+      // Detailed Wrought-Iron Japanese Temple Fire Brazier (鉄篝火台 — replaces cartoon red ball!)
       const x = Math.round(br.x), y = Math.round(br.y);
-      const flk = Math.sin(time * 12 + x) * 3;
+      const flk = Math.sin(time * 13 + x) * 3.5;
+      const flk2 = Math.cos(time * 17 + x * 0.5) * 2.8;
       ctx.save();
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.48)'; ctx.beginPath(); ctx.ellipse(x, y + 1, 22, 5, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#14060c'; ctx.lineWidth = 1.6; ctx.fillStyle = '#241018';
-      ctx.beginPath(); ctx.moveTo(x - 16, y); ctx.lineTo(x - 12, y - 24); ctx.lineTo(x + 12, y - 24); ctx.lineTo(x + 16, y); ctx.closePath(); ctx.fill(); ctx.stroke();
-      const jg = ctx.createRadialGradient(x - 4, y - 36, 3, x, y - 34, 22);
-      jg.addColorStop(0, '#e8763c'); jg.addColorStop(0.55, '#8a1428'); jg.addColorStop(1, '#260610');
-      ctx.fillStyle = jg; ctx.beginPath(); ctx.ellipse(x, y - 34, 16, 18, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#c48d3c'; ctx.fillRect(x - 13, y - 50, 26, 4);
+      // Warm ground firelight spill
       ctx.globalCompositeOperation = 'screen';
-      const fg = ctx.createRadialGradient(x, y - 56, 2, x, y - 56, 26);
-      fg.addColorStop(0, '#fff7c2'); fg.addColorStop(0.45, 'rgba(255, 112, 46, 0.85)'); fg.addColorStop(1, 'rgba(255, 42, 68, 0)');
+      const gl = ctx.createRadialGradient(x, y - 4, 4, x, y - 4, 62);
+      gl.addColorStop(0, 'rgba(255, 118, 48, 0.28)'); gl.addColorStop(1, 'rgba(255, 62, 24, 0)');
+      ctx.fillStyle = gl; ctx.beginPath(); ctx.ellipse(x, y - 2, 62, 14, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.52)'; ctx.beginPath(); ctx.ellipse(x, y + 1, 24, 5, 0, 0, Math.PI * 2); ctx.fill();
+      // Curved wrought-iron tripod legs + cross brace
+      ctx.strokeStyle = '#12080d'; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x - 18, y); ctx.quadraticCurveTo(x - 10, y - 16, x - 9, y - 34);
+      ctx.moveTo(x + 18, y); ctx.quadraticCurveTo(x + 10, y - 16, x + 9, y - 34);
+      ctx.moveTo(x, y - 2); ctx.lineTo(x, y - 34);
+      ctx.stroke();
+      ctx.strokeStyle = '#3b2b38'; ctx.lineWidth = 2.0; ctx.stroke();
+
+      // Hammered iron fire-basket bowl with glowing ember slats
+      const bg = ctx.createLinearGradient(x - 20, y - 48, x + 20, y - 30);
+      bg.addColorStop(0, '#463544'); bg.addColorStop(0.5, '#241824'); bg.addColorStop(1, '#120a14');
+      ctx.fillStyle = bg; ctx.strokeStyle = '#0e060c'; ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(x - 21, y - 46); ctx.lineTo(x + 21, y - 46);
+      ctx.lineTo(x + 14, y - 31); ctx.lineTo(x - 14, y - 31);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+
+      // Glowing magma coal lattice inside iron cage
+      ctx.fillStyle = '#ff6a28';
+      for (const ox of [-10, 0, 10]) ctx.fillRect(x + ox - 2.5, y - 42, 5, 6);
+      ctx.fillStyle = '#c48f3e'; ctx.fillRect(x - 22, y - 48, 44, 3);
+
+      // Multi-tongue painterly animated brazier flame!
+      ctx.globalCompositeOperation = 'screen';
+      const fg = ctx.createLinearGradient(x, y - 82, x, y - 44);
+      fg.addColorStop(0, '#ffe89c'); fg.addColorStop(0.45, '#ff5824'); fg.addColorStop(1, '#a6102c');
       ctx.fillStyle = fg;
-      ctx.beginPath(); ctx.moveTo(x - 10, y - 50); ctx.quadraticCurveTo(x - 6, y - 68 + flk, x, y - 74 - flk); ctx.quadraticCurveTo(x + 6, y - 68 - flk, x + 10, y - 50); ctx.closePath(); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(x - 14, y - 46);
+      ctx.lineTo(x - 10, y - 62 + flk2); ctx.lineTo(x - 4, y - 55);
+      ctx.lineTo(x + flk * 0.4, y - 78 - flk);
+      ctx.lineTo(x + 6, y - 56); ctx.lineTo(x + 12, y - 64 - flk2);
+      ctx.lineTo(x + 14, y - 46); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#fff9df';
+      ctx.beginPath();
+      ctx.moveTo(x - 6, y - 46); ctx.lineTo(x + flk * 0.25, y - 64 - flk * 0.6); ctx.lineTo(x + 6, y - 46); ctx.closePath(); ctx.fill();
       ctx.restore();
     }
 

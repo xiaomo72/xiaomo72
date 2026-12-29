@@ -1911,9 +1911,9 @@
       ctx.fillStyle = 'rgba(12, 6, 18, 0.84)';
       ctx.strokeStyle = this.shieldT > 0 ? '#4ee69a' : 'rgba(255, 214, 134, 0.38)';
       ctx.lineWidth = this.shieldT > 0 ? 2.0 : 1.2;
-      ctx.beginPath(); ctx.roundRect(x, y, 276, 66, 12); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(x, y, 312, 66, 12); ctx.fill(); ctx.stroke();
 
-      const bx = x + 12, by = y + 12, bw = 252, bh = 14;
+      const bx = x + 12, by = y + 12, bw = 288, bh = 14;
       ctx.fillStyle = '#220b16'; ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 5); ctx.fill();
       const rallyW = bw * clamp(this.stats.rallyHp / this.stats.maxHp, 0, 1);
       if (rallyW > 0) { ctx.fillStyle = '#ff9c38'; ctx.beginPath(); ctx.roundRect(bx, by, rallyW, bh, 5); ctx.fill(); }

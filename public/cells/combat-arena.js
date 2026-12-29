@@ -500,19 +500,29 @@
     _createRoomState(room) {
       const bc = this._curBcTier();
       const sealBossMult = Math.max(0.76, 1 - this.sealsBroken * 0.12);
+      // 4-Tier Progressive Difficulty Escalation Curve (Early rooms forgiving & airy -> Deep rooms fierce & high-reward!)
+      const tierTable = {
+        1: { hp: 0.82, dmg: 0.80, cell: 1.00 },
+        2: { hp: 1.00, dmg: 0.95, cell: 1.08 },
+        3: { hp: 1.18, dmg: 1.10, cell: 1.28 },
+        4: { hp: 1.32, dmg: 1.20, cell: 1.50 },
+      };
+      const ts = tierTable[room.tier || 2] || tierTable[2];
       const enemies = (room.spawns || []).map((sp, i) => {
         const tpl = ENEMY_TEMPLATES[sp.type] || ENEMY_TEMPLATES.palaceRonin;
         const affix = sp.affix || null;
-        const maxHp = Math.round(tpl.maxHp * bc.hpMult * (tpl.boss ? sealBossMult : 1) * (affix ? 1.45 : 1));
+        const tHp = tpl.boss ? 1.0 : ts.hp;
+        const tDmg = tpl.boss ? 1.0 : ts.dmg;
+        const maxHp = Math.round(tpl.maxHp * bc.hpMult * tHp * (tpl.boss ? sealBossMult : 1) * (affix ? 1.45 : 1));
         return {
           id: room.id + '_e_' + i + '_' + sp.type,
           type: sp.type, name: tpl.name, tpl, affix,
           x: sp.x, y: sp.y, homeY: sp.y, vx: 0, vy: 0, grounded: !tpl.float,
           facing: -1, w: tpl.w, h: tpl.h,
           hp: maxHp, maxHp,
-          dmg: Math.round(tpl.dmg * bc.dmgMult * (affix ? 1.15 : 1)),
+          dmg: Math.round(tpl.dmg * bc.dmgMult * tDmg * (affix ? 1.15 : 1)),
           speed: tpl.speed, patrolSpd: tpl.patrolSpd, range: tpl.range,
-          cells: Math.max(2, Math.round((tpl.cells + (affix ? 10 : 0)) * bc.cellMult)),
+          cells: Math.max(2, Math.round((tpl.cells + (affix ? 10 : 0)) * bc.cellMult * ts.cell)),
           poise: tpl.poise + (affix ? 1 : 0), poiseMax: tpl.poise + (affix ? 1 : 0),
           elite: tpl.elite, boss: tpl.boss, ranged: !!tpl.ranged, hound: !!tpl.hound,
           ninja: !!tpl.ninja, golem: !!tpl.golem, wraith: !!tpl.wraith, frontShield: !!tpl.frontShield,
@@ -5812,10 +5822,10 @@
         if (isCur) tags.push('●当前');
         if (this.clearedRooms && this.clearedRooms[r.id]) tags.push('★肃清');
         if (r.isBossRoom) tags.push('☠Boss');
+        else if (r.tier) tags.push('★'.repeat(r.tier));
         if (r.hasSealAltar) tags.push('🔥封印');
         if (r.hasShop) tags.push('🛒行商');
         if (r.hasCursedChest) tags.push('☠诅咒');
-        if (r.hasTeleporter) tags.push('💠碑');
         ctx.font = '700 9.5px system-ui, sans-serif';
         ctx.fillStyle = isCur ? '#8cffbe' : (vis ? r.col : '#685b74');
         ctx.fillText(tags.slice(0, 2).join(' '), rx + rw * 0.5, ry + 37);
@@ -5823,8 +5833,8 @@
 
       // Dynamic Smart Route Guidance Banner at Map Bottom!
       const tip = this.sealsBroken < 2
-        ? '🎯 推荐路线：↑攀登望月高塔 → 血竹云梢破除【封印①】，或 ↓下潜沉月古窖 → 深渊血池破除【封印②】，削弱天守 Boss！'
-        : '🎯 双印已破！推荐路线：速冲东侧【赤甲精英结界厅】（2:30内可开速通宝门）→ 直抵【血月天守御殿】斩首鬼门将！';
+        ? '🎯 难度递升路线：先在 ★正门/工坊 择圣物 → ↑★★高塔/云梢（封印①）发育 → ↓★★★古窖/血池（封印②）→ ★★★★地宫与天守！'
+        : '🎯 双印已破！推荐路线：速冲东侧【★★★★赤甲精英结界厅】（2:30内可开速通宝门）→ 直抵【☠血月天守御殿】斩首鬼门将！';
       ctx.fillStyle = 'rgba(236, 192, 108, 0.12)';
       ctx.beginPath(); ctx.roundRect(ox + 22, oy + boxH - 42, boxW - 44, 26, 6); ctx.fill();
       ctx.textAlign = 'center';

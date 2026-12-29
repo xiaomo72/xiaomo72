@@ -38,7 +38,7 @@
   const ROOMS = {
     // ==================== ROW 1, COL 0: 绯樱藏书工坊 (West Safe Wing · Shop & Secret Start) ====================
     r0_workshop: {
-      id: 'r0_workshop', code: '西翼', name: '绯樱藏书工坊',
+      id: 'r0_workshop', code: '西翼', name: '绯樱藏书工坊', tier: 1, tierTag: '★ 序幕安全区',
       sub: '西翼秘阁 · 局内细胞商贩与初阶试炼卷轴',
       gridX: 0, gridY: 1, col: '#ff9eb8', biome: 'workshop', bgm: 'palace', bgmTitle: '绯樱夜月 · 藏书工坊（和风重混）',
       worldW: 1360, worldMinY: 0, worldMaxY: 560, baseFloorY: 472,
@@ -85,7 +85,7 @@
 
     // ==================== ROW 1, COL 1: 朱汐正门枢纽 (Central 4-Way Crossroads!) ====================
     r1_gate: {
-      id: 'r1_gate', code: '枢纽', name: '朱汐正门枢纽',
+      id: 'r1_gate', code: '枢纽', name: '朱汐正门枢纽', tier: 1, tierTag: '★ 序幕热身',
       sub: '四向十字中庭 · ←工坊 / →血竹幽径 / ↑望月高塔 / ↓沉月古窖',
       gridX: 1, gridY: 1, col: '#ff6e8e', biome: 'palace', bgm: 'palace', bgmTitle: '绯樱夜月 · 朱汐正门（和风重混）',
       worldW: 1960, worldMinY: -40, worldMaxY: 580, baseFloorY: 472,
@@ -110,10 +110,6 @@
       braziers: [{ x: 760, y: 472 }, { x: 1420, y: 472 }],
       hangingBraziers: [
         { x: 1320, y: 232, chainTop: 80 },
-        { x: 1620, y: 224, chainTop: 80 },
-      ],
-      pressureTraps: [
-        { id: 'pt_r1_1', x: 1210, y: 472, shooterX: 1520, shooterY: 428, dir: -1, cd: 0, pressT: 0 },
       ],
       signposts: [
         { x: 170,  y: 472, lines: ['← 藏书工坊', '行商 · 秘藏'] },
@@ -138,19 +134,18 @@
         { id: 'down', x: 1030, y: 472, dir: 'down',  toRoom: 'r5_cellar',   toDoor: 'up',     label: '↓ 下潜 · 沉月古窖' },
         { id: 'east', x: 1895, y: 472, dir: 'right', toRoom: 'r4_bamboo',   toDoor: 'west',   label: '→ 血竹幽径', autoEdge: true },
       ],
+      // Tier 1 Pacing: 3 well-spaced starter foes (Ronin -> Elevated Archer -> East Hound) for crisp warm-up!
       spawns: [
-        { type: 'palaceRonin',     x: 690,  y: 472, pMin: 540,  pMax: 920 },
-        { type: 'lanternArcher',   x: 770,  y: 330, pMin: 670,  pMax: 870 },
-        { type: 'crimsonKamikaze', x: 1120, y: 345, pMin: 940,  pMax: 1380 },
-        { type: 'crimsonHound',    x: 1320, y: 472, pMin: 1120, pMax: 1580 },
-        { type: 'palaceRonin',     x: 1620, y: 472, pMin: 1460, pMax: 1800 },
+        { type: 'palaceRonin',   x: 780,  y: 472, pMin: 620,  pMax: 960 },
+        { type: 'lanternArcher', x: 1290, y: 336, pMin: 1190, pMax: 1410 },
+        { type: 'crimsonHound',  x: 1610, y: 472, pMin: 1420, pMax: 1790 },
       ],
       lanterns: [{ x: 240, y: 320 }, { x: 640, y: 320 }, { x: 1030, y: 320 }, { x: 1480, y: 320 }, { x: 1780, y: 320 }],
     },
 
     // ==================== ROW 0, COL 1: 望月高塔 (True Vertical Climb Tower!) ====================
     r2_tower: {
-      id: 'r2_tower', code: '高塔', name: '望月高塔',
+      id: 'r2_tower', code: '高塔', name: '望月高塔', tier: 2, tierTag: '★★ 进阶探索',
       sub: '四层纵深钟楼竖塔 · 蹬墙、升降梯与钩锁直冲云霄',
       gridX: 1, gridY: 0, col: '#ffd982', biome: 'tower', bgm: 'palace', bgmTitle: '望月高塔 · 绯月扶摇（和风重混）',
       worldW: 1440, worldMinY: -360, worldMaxY: 560, baseFloorY: 472,
@@ -197,19 +192,19 @@
         { id: 'bottom', x: 720,  y: 472,  dir: 'down',  toRoom: 'r1_gate',   toDoor: 'up',   label: '↓ 返回 · 朱汐正门枢纽' },
         { id: 'east',   x: 1255, y: -150, dir: 'right', toRoom: 'r3_canopy', toDoor: 'west', label: '→ 血竹云梢（封印祭坛①）' },
       ],
+      // Tier 2 Pacing: 1 distinct foe per vertical tower floor (no Shield Maiden/Elite Affix crowding yet!)
       spawns: [
-        { type: 'lanternArcher',    x: 310,  y: 342,  pMin: 180, pMax: 450 },
-        { type: 'bambooNinja',      x: 1090, y: 240,  pMin: 980, pMax: 1260 },
-        { type: 'soulShrineMaiden', x: 370,  y: 150,  pMin: 280, pMax: 580 },
-        { type: 'palaceRonin',      x: 490,  y: 150,  pMin: 280, pMax: 590 },
-        { type: 'umbrellaTengu',    x: 840,  y: -150, pMin: 710, pMax: 1180, affix: 'storm' },
+        { type: 'lanternArcher', x: 310,  y: 342,  pMin: 180, pMax: 450 },
+        { type: 'bambooNinja',   x: 1090, y: 240,  pMin: 980, pMax: 1260 },
+        { type: 'palaceRonin',   x: 440,  y: 150,  pMin: 280, pMax: 590 },
+        { type: 'umbrellaTengu', x: 860,  y: -150, pMin: 710, pMax: 1180 },
       ],
       lanterns: [{ x: 320, y: 260 }, { x: 1080, y: 160 }, { x: 400, y: 60 }, { x: 920, y: -210 }],
     },
 
     // ==================== ROW 0, COL 2: 血竹云梢 (Sky Canopy + First Blood-Moon Seal Altar!) ====================
     r3_canopy: {
-      id: 'r3_canopy', code: '云梢', name: '血竹云梢天桥',
+      id: 'r3_canopy', code: '云梢', name: '血竹云梢天桥', tier: 2, tierTag: '★★ 进阶探索',
       sub: '树冠高空忍道 · 血月封印祭坛① 与飞檐钩锁捷径',
       gridX: 2, gridY: 0, col: '#7ce8a8', biome: 'bamboo', bgm: 'bamboo', bgmTitle: '血竹云梢 · 太鼓疾风（重混版）',
       worldW: 2040, worldMinY: -40, worldMaxY: 560, baseFloorY: 472,
@@ -249,20 +244,19 @@
         { id: 'down', x: 840,  y: 472, dir: 'down',  toRoom: 'r4_bamboo', toDoor: 'up',    label: '↓ 跃下 · 血竹幽径' },
         { id: 'east', x: 1970, y: 472, dir: 'right', toRoom: 'r9_elite',  toDoor: 'upper', label: '→ 空降突入 · 精英结界上层', autoEdge: true },
       ],
+      // Tier 2 Sky Canopy: 4 spaced aerial & agile foes guarding Seal Altar ①
       spawns: [
         { type: 'bambooNinja',     x: 340,  y: 310, pMin: 160,  pMax: 440 },
-        { type: 'crimsonKamikaze', x: 760,  y: 240, pMin: 560,  pMax: 980 },
-        { type: 'bambooNinja',     x: 1080, y: 176, pMin: 980,  pMax: 1300 },
+        { type: 'crimsonKamikaze', x: 820,  y: 235, pMin: 600,  pMax: 1020 },
         { type: 'cryptBellWraith', x: 1540, y: 268, pMin: 1440, pMax: 1730 },
-        { type: 'umbrellaTengu',   x: 1580, y: 472, pMin: 1390, pMax: 1860 },
-        { type: 'crimsonHound',    x: 920,  y: 472, pMin: 740,  pMax: 1140 },
+        { type: 'umbrellaTengu',   x: 1620, y: 472, pMin: 1420, pMax: 1860 },
       ],
       lanterns: [{ x: 280, y: 240 }, { x: 860, y: 260 }, { x: 1140, y: 120 }, { x: 1640, y: 210 }],
     },
 
     // ==================== ROW 1, COL 2: 血竹幽径 (Main Mid Forest & East Hub) ====================
     r4_bamboo: {
-      id: 'r4_bamboo', code: '竹径', name: '血竹幽径',
+      id: 'r4_bamboo', code: '竹径', name: '血竹幽径', tier: 2, tierTag: '★★ 进阶探索',
       sub: '翠雾竹海 · 竹影忍鬼伏击圈 · ↑云梢 / ↓深渊血池 / →精英结界',
       gridX: 2, gridY: 1, col: '#58d68d', biome: 'bamboo', bgm: 'bamboo', bgmTitle: '血竹幽径 · 太鼓疾风（重混版）',
       worldW: 2120, worldMinY: -40, worldMaxY: 560, baseFloorY: 472,
@@ -313,20 +307,19 @@
         { id: 'down', x: 1120, y: 472, dir: 'down',  toRoom: 'r7_abyss',  toDoor: 'up',   label: '↓ 深入 · 深渊血池暗渠' },
         { id: 'east', x: 2055, y: 472, dir: 'right', toRoom: 'r9_elite',  toDoor: 'west', label: '→ 精英结界大殿', autoEdge: true },
       ],
+      // Tier 2 Bamboo Forest: 4 evenly-spaced foes (first introduction to Kamikaze Spider & Umbrella Tengu on main path!)
       spawns: [
         { type: 'bambooNinja',     x: 420,  y: 472, pMin: 220,  pMax: 600 },
-        { type: 'bambooNinja',     x: 720,  y: 256, pMin: 560,  pMax: 880,  affix: 'phantom' },
-        { type: 'crimsonKamikaze', x: 880,  y: 295, pMin: 640,  pMax: 1180 },
-        { type: 'crimsonHound',    x: 960,  y: 472, pMin: 800,  pMax: 1200 },
+        { type: 'crimsonKamikaze', x: 880,  y: 295, pMin: 640,  pMax: 1140 },
         { type: 'bambooNinja',     x: 1200, y: 256, pMin: 1060, pMax: 1360 },
-        { type: 'umbrellaTengu',   x: 1580, y: 472, pMin: 1410, pMax: 1820 },
+        { type: 'umbrellaTengu',   x: 1620, y: 472, pMin: 1420, pMax: 1820 },
       ],
       lanterns: [{ x: 280, y: 320 }, { x: 720, y: 170 }, { x: 1180, y: 170 }, { x: 1680, y: 320 }],
     },
 
     // ==================== ROW 2, COL 1: 沉月古窖 (Underground Level 1 Hub!) ====================
     r5_cellar: {
-      id: 'r5_cellar', code: '古窖', name: '沉月古窖',
+      id: 'r5_cellar', code: '古窖', name: '沉月古窖', tier: 3, tierTag: '★★★ 深渊高危',
       sub: '地下一层枢纽 · 青铜镇窖巨偶 · ←幽渊宝库 / →深渊血池 / ↓咒钟地宫',
       gridX: 1, gridY: 2, col: '#c468ff', biome: 'clocktower', bgm: 'cellar', bgmTitle: '沉月暗窖 · 幽渊石窟（暗调版）',
       worldW: 2020, worldMinY: 0, worldMaxY: 700, baseFloorY: 590,
@@ -376,20 +369,20 @@
         { id: 'down', x: 1020, y: 590, dir: 'down',  toRoom: 'r8_crypt', toDoor: 'west', label: '↓ 深入地底 · 咒钟地宫试炼' },
         { id: 'east', x: 1955, y: 472, dir: 'right', toRoom: 'r7_abyss', toDoor: 'west', label: '→ 深渊血池（封印祭坛②）', autoEdge: true },
       ],
+      // Tier 3 Subterranean Hub: 5 foes — introduces Shield Maiden + Mutated Flame Golem + Bell Wraith + Kamikaze!
       spawns: [
         { type: 'clockGolem',       x: 760,  y: 590, pMin: 580,  pMax: 980 },
-        { type: 'soulShrineMaiden', x: 940,  y: 382, pMin: 830,  pMax: 1080 },
-        { type: 'crimsonKamikaze',  x: 1120, y: 475, pMin: 880,  pMax: 1360 },
-        { type: 'cryptBellWraith',  x: 580,  y: 452, pMin: 475,  pMax: 670 },
-        { type: 'cryptBellWraith',  x: 1340, y: 446, pMin: 1240, pMax: 1460 },
-        { type: 'clockGolem',       x: 1320, y: 590, pMin: 1120, pMax: 1580, affix: 'flame' },
+        { type: 'soulShrineMaiden', x: 960,  y: 382, pMin: 830,  pMax: 1080 },
+        { type: 'crimsonKamikaze',  x: 1140, y: 465, pMin: 900,  pMax: 1380 },
+        { type: 'cryptBellWraith',  x: 1350, y: 446, pMin: 1240, pMax: 1460 },
+        { type: 'clockGolem',       x: 1460, y: 590, pMin: 1240, pMax: 1620, affix: 'flame' },
       ],
       lanterns: [{ x: 340, y: 380 }, { x: 820, y: 440 }, { x: 1280, y: 440 }, { x: 1720, y: 380 }],
     },
 
     // ==================== ROW 2, COL 0: 幽渊宝库 (West Subterranean Treasure & Cursed Chest Room!) ====================
     r6_vault: {
-      id: 'r6_vault', code: '宝库', name: '幽渊藏宝骨库',
+      id: 'r6_vault', code: '宝库', name: '幽渊藏宝骨库', tier: 3, tierTag: '★★★ 深渊高危',
       sub: '高危秘宝支线 · 裂纹密墙、拉杆铁闸与【绯月诅咒宝箱】',
       gridX: 0, gridY: 2, col: '#f2b84b', biome: 'vault', bgm: 'cellar', bgmTitle: '幽渊宝库 · 沉月秘窟（暗调版）',
       worldW: 1520, worldMinY: 0, worldMaxY: 600, baseFloorY: 472,
@@ -439,7 +432,7 @@
 
     // ==================== ROW 2, COL 2: 深渊血池暗渠 (Seal Altar ② + Shortcut Lift to Elite!) ====================
     r7_abyss: {
-      id: 'r7_abyss', code: '暗渠', name: '深渊血池暗渠',
+      id: 'r7_abyss', code: '暗渠', name: '深渊血池暗渠', tier: 3, tierTag: '★★★ 深渊高危',
       sub: '地下深渊枢纽 · 血月封印祭坛② · 打通捷径升井直抵精英厅',
       gridX: 2, gridY: 2, col: '#5ee8ff', biome: 'vault', bgm: 'cellar', bgmTitle: '幽渊暗渠 · 沉月深井（暗调版）',
       worldW: 2140, worldMinY: 0, worldMaxY: 740, baseFloorY: 620,
@@ -503,7 +496,7 @@
 
     // ==================== ROW 3, COL 2: 咒钟地宫试炼房 (Deepest Underground Optional Gauntlet!) ====================
     r8_crypt: {
-      id: 'r8_crypt', code: '地宫', name: '咒钟地宫 · 死斗试炼',
+      id: 'r8_crypt', code: '地宫', name: '咒钟地宫 · 死斗试炼', tier: 4, tierTag: '★★★★ 终极死斗',
       sub: '最深层古窖斗技场 · 肃清重甲与鬼钟合击即获双秘宝！',
       gridX: 2, gridY: 3, col: '#b66bff', biome: 'crypt', bgm: 'elite', bgmTitle: '咒钟地宫 · 幽冥死斗（重混版）',
       worldW: 1620, worldMinY: 0, worldMaxY: 600, baseFloorY: 472,
@@ -531,11 +524,13 @@
         { id: 'west', x: 110,  y: 472, dir: 'up', toRoom: 'r5_cellar', toDoor: 'down', label: '↑ 返回 · 沉月古窖' },
         { id: 'east', x: 1510, y: 472, dir: 'up', toRoom: 'r7_abyss',  toDoor: 'down', label: '↑ 升至 · 深渊血池暗渠' },
       ],
+      // Tier 4 Deepest Crypt Gauntlet: 7-enemy high-intensity arena battle for dual secret treasure!
       spawns: [
         { type: 'clockGolem',       x: 620,  y: 472, pMin: 340,  pMax: 920 },
-        { type: 'clockGolem',       x: 1040, y: 472, pMin: 740,  pMax: 1320 },
+        { type: 'clockGolem',       x: 1080, y: 472, pMin: 780,  pMax: 1340, affix: 'flame' },
         { type: 'soulShrineMaiden', x: 810,  y: 266, pMin: 680,  pMax: 940 },
-        { type: 'umbrellaTengu',    x: 450,  y: 472, pMin: 240,  pMax: 780, affix: 'phantom' },
+        { type: 'umbrellaTengu',    x: 450,  y: 472, pMin: 240,  pMax: 780,  affix: 'phantom' },
+        { type: 'crimsonKamikaze',  x: 1020, y: 310, pMin: 760,  pMax: 1320 },
         { type: 'cryptBellWraith',  x: 340,  y: 332, pMin: 255,  pMax: 445 },
         { type: 'cryptBellWraith',  x: 1240, y: 332, pMin: 1155, pMax: 1345 },
       ],
@@ -544,7 +539,7 @@
 
     // ==================== ROW 1, COL 3: 精英结界大殿 (Mid-Boss Hall + Boss Prep Shrine!) ====================
     r9_elite: {
-      id: 'r9_elite', code: '结界', name: '赤甲精英结界厅',
+      id: 'r9_elite', code: '结界', name: '赤甲精英结界厅', tier: 4, tierTag: '★★★★ 御前强阵',
       sub: '三路汇合御前试炼 · 击败《赤甲执戟鬼将》开启天守御殿',
       gridX: 3, gridY: 1, col: '#ff9642', biome: 'palace', bgm: 'elite', bgmTitle: '赤甲鬼将 · 武士战鼓（重混版）',
       worldW: 1780, worldMinY: -20, worldMaxY: 560, baseFloorY: 472,
@@ -581,17 +576,19 @@
         { id: 'lower', x: 185,  y: 472, dir: 'down',  toRoom: 'r7_abyss',  toDoor: 'east', label: '↓ 升降捷径 · 深渊血池' },
         { id: 'east',  x: 1715, y: 472, dir: 'right', toRoom: 'r10_boss',  toDoor: 'west', label: '→ 血月天守御殿（关底 Boss）', autoEdge: true },
       ],
+      // Tier 4 Mid-Boss Hall: Elite Halberd General + Mutated Storm Shinobi + Bell Wraith + Kamikaze!
       spawns: [
         { type: 'palaceElite',     x: 820,  y: 472, pMin: 260, pMax: 1180, arenaId: 'elite' },
-        { type: 'bambooNinja',     x: 380,  y: 326, pMin: 295, pMax: 485,  arenaId: 'elite' },
+        { type: 'bambooNinja',     x: 380,  y: 326, pMin: 295, pMax: 485,  arenaId: 'elite', affix: 'storm' },
         { type: 'cryptBellWraith', x: 1060, y: 326, pMin: 975, pMax: 1165, arenaId: 'elite' },
+        { type: 'crimsonKamikaze', x: 640,  y: 265, pMin: 340, pMax: 1080, arenaId: 'elite' },
       ],
       lanterns: [{ x: 340, y: 310 }, { x: 760, y: 310 }, { x: 1120, y: 310 }, { x: 1540, y: 310 }],
     },
 
     // ==================== ROW 1, COL 4: 血月天守御殿 (Final Boss Arena!) ====================
     r10_boss: {
-      id: 'r10_boss', code: '天守', name: '血月天守御殿',
+      id: 'r10_boss', code: '天守', name: '血月天守御殿', tier: 4, tierTag: '☠ 关底终战',
       sub: '第一关终战 · 《绯铠鬼门将 · 业火修罗》与高梁钩锁空战',
       gridX: 4, gridY: 1, col: '#ff2b52', biome: 'tenshu', bgm: 'boss', bgmTitle: '业火修罗 · 血月太鼓决战',
       worldW: 1360, worldMinY: -20, worldMaxY: 560, baseFloorY: 472,

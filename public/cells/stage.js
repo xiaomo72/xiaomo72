@@ -4093,7 +4093,7 @@
       state.camX = Math.max(halfW, Math.min(WORLD_W - halfW, hero.x + hero.facing * 40));
       state.camY = Math.max(minY + halfH, Math.min(maxY - halfH, hero.y - 115));
       if (!silent) state.stageFade = 0.72;
-      activeZoneBanner = { title: '【' + room.code + '】' + room.name, sub: room.sub, col: room.col };
+      activeZoneBanner = { title: '【' + room.code + (room.tierTag ? (' · ' + room.tierTag) : '') + '】' + room.name, sub: room.sub, col: room.col };
       state.stageBannerT = 2.5;
       if (room.bgm) BGM.play(room.bgm, room.bgmTitle || room.name);
       syncStageUi(room.id);

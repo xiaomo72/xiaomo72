@@ -105,20 +105,20 @@
       w: 62, h: 112, maxHp: 145, speed: 98, patrolSpd: 46, range: 460, dmg: 23, cells: 14,
       windup: 0.54, strike: 0.20, recover: 0.72, poise: 2, elite: false, boss: false, ranged: true, float: true, wraith: true,
     },
-    // === Dead Cells-Inspired Distinctive Archetypes (2d-r34) ===
+    // === Dead Cells-Inspired Distinctive Archetypes (2d-r34b Hand-Painted 3x3 Atlas!) ===
     crimsonKamikaze: {
-      name: '血莲自爆妖蛛', atlas: 'procedural', procKind: 'kamikaze', row: -3, drawW: 88, drawH: 88, footY: 66,
-      w: 48, h: 48, maxHp: 46, speed: 248, patrolSpd: 82, range: 96, dmg: 30, cells: 9,
+      name: '血莲自爆妖蛛', atlas: 'r34', row: 0, drawW: 112, drawH: 112, footY: 82,
+      w: 52, h: 52, maxHp: 46, speed: 248, patrolSpd: 82, range: 96, dmg: 30, cells: 9,
       windup: 0.62, strike: 0.14, recover: 0.28, poise: 1, elite: false, boss: false, kamikaze: true, float: true,
     },
     umbrellaTengu: {
-      name: '怨伞镰鼬 · 旋刃', atlas: 'procedural', procKind: 'tengu', row: -4, drawW: 152, drawH: 152, footY: 146,
-      w: 54, h: 120, maxHp: 176, speed: 224, patrolSpd: 84, range: 178, dmg: 24, cells: 13,
+      name: '怨伞镰鼬 · 旋刃', atlas: 'r34', row: 1, drawW: 196, drawH: 196, footY: 190,
+      w: 56, h: 124, maxHp: 176, speed: 224, patrolSpd: 84, range: 178, dmg: 24, cells: 13,
       windup: 0.34, strike: 0.32, recover: 0.44, poise: 2, elite: false, boss: false, tengu: true,
     },
     soulShrineMaiden: {
-      name: '绯魂巫女 · 结界织灯', atlas: 'procedural', procKind: 'maiden', row: -5, drawW: 142, drawH: 154, footY: 148,
-      w: 48, h: 122, maxHp: 122, speed: 112, patrolSpd: 44, range: 365, dmg: 18, cells: 15,
+      name: '绯魂巫女 · 结界织灯', atlas: 'r34', row: 2, drawW: 178, drawH: 178, footY: 170,
+      w: 52, h: 128, maxHp: 122, speed: 112, patrolSpd: 44, range: 365, dmg: 18, cells: 15,
       windup: 0.48, strike: 0.20, recover: 0.64, poise: 1, elite: false, boss: false, maiden: true, float: true, ranged: true,
     },
   };
@@ -202,6 +202,8 @@
       this.whiteEnemyAtlas = null;
       this.litBiomeAtlas = null;
       this.whiteBiomeAtlas = null;
+      this.litR34Atlas = null;
+      this.whiteR34Atlas = null;
       this.litBossAtlas = null;
       this.whiteBossAtlas = null;
 
@@ -220,6 +222,14 @@
         this.whiteBiomeAtlas = this._bakeWhiteAtlas(this.biomeAtlas);
       };
       this.biomeAtlas.src = './assets/stage1-biome-enemies-atlas.png?v=2d22';
+
+      this.r34Atlas = new Image();
+      this.r34Atlas.decoding = 'async';
+      this.r34Atlas.onload = () => {
+        this.litR34Atlas = this._bakeNightAtlas(this.r34Atlas, 400, 400);
+        this.whiteR34Atlas = this._bakeWhiteAtlas(this.r34Atlas);
+      };
+      this.r34Atlas.src = './assets/stage1-r34-enemies-atlas.png?v=2d34b';
 
       this.bossAtlas = new Image();
       this.bossAtlas.decoding = 'async';
@@ -3079,7 +3089,7 @@
         const tpl = c.tpl;
         if (tpl.atlas === 'procedural') continue;
         const isBoss = tpl.row === -1;
-        const img = isBoss ? this.bossAtlas : (tpl.atlas === 'biome' ? this.biomeAtlas : this.enemyAtlas);
+        const img = isBoss ? this.bossAtlas : (tpl.atlas === 'biome' ? this.biomeAtlas : (tpl.atlas === 'r34' ? this.r34Atlas : this.enemyAtlas));
         if (!img || !img.complete || img.naturalWidth === 0) continue;
         const sy = isBoss ? 0 : tpl.row * 400;
         const sw = isBoss ? 520 : 400, sh = isBoss ? 440 : 400;
@@ -3604,9 +3614,12 @@
       }
       const isBoss = tpl.row === -1;
       const isBiome = tpl.atlas === 'biome';
+      const isR34 = tpl.atlas === 'r34';
       const litImg = isBoss
         ? (this.litBossAtlas || this.bossAtlas)
-        : (isBiome ? (this.litBiomeAtlas || this.biomeAtlas) : (this.litEnemyAtlas || this.enemyAtlas));
+        : (isBiome
+          ? (this.litBiomeAtlas || this.biomeAtlas)
+          : (isR34 ? (this.litR34Atlas || this.r34Atlas) : (this.litEnemyAtlas || this.enemyAtlas)));
       if (!litImg || !(litImg.width || litImg.naturalWidth)) return;
 
       let col = 0;
@@ -3615,6 +3628,14 @@
         else if (e.state === 'windup' || e.state === 'bossIaiWarn' || e.state === 'bossJump' || e.state === 'bossUltCharge') col = 2;
         else if (e.state === 'strike' || e.state === 'bossIaiDash') col = 3;
         else if (Math.abs(e.vx) > 25 || e.state === 'bossStep') col = 1;
+        else col = 0;
+      } else if (e.kamikaze) {
+        if (e.state === 'kamikazePrime') col = 2;
+        else if (e.alerted) col = 1;
+        else col = 0;
+      } else if (e.maiden) {
+        if (e.state === 'strike') col = 2;
+        else if (e.state === 'windup' || (e.shieldTargets && e.shieldTargets.length > 0)) col = 1;
         else col = 0;
       } else {
         if (e.state === 'windup') col = 1;
@@ -3629,10 +3650,28 @@
 
       // Per-frame pivot & scale normalization so Boss & Monsters NEVER jump or shrink across poses!
       const badj = isBoss ? BOSS_FRAME_ADJ[col] : null;
-      const eox = isBoss ? badj.ox : (isBiome ? 0 : ((ENEMY_FRAME_ADJ[tpl.row] && ENEMY_FRAME_ADJ[tpl.row][col]) || 0));
-      const dw = tpl.drawW * (badj ? badj.sx : 1);
-      const dh = tpl.drawH * (badj ? badj.sy : 1);
-      const fy = tpl.footY * (badj ? badj.sy : 1);
+      const eox = isBoss ? badj.ox : ((isBiome || isR34) ? 0 : ((ENEMY_FRAME_ADJ[tpl.row] && ENEMY_FRAME_ADJ[tpl.row][col]) || 0));
+      let dw = tpl.drawW * (badj ? badj.sx : 1);
+      let dh = tpl.drawH * (badj ? badj.sy : 1);
+      let fy = tpl.footY * (badj ? badj.sy : 1);
+
+      // Kamikaze self-destruct priming danger ring & swelling pulse!
+      if (e.kamikaze && e.state === 'kamikazePrime') {
+        const tNow = performance.now() * 0.001;
+        const pFrac = 1 - clamp(e.stT / e.windupDur, 0, 1);
+        const swl = 1 + pFrac * 0.34 + Math.sin(tNow * 45) * 0.08;
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        const rad = 112 * (1 - pFrac * 0.16);
+        ctx.strokeStyle = 'rgba(255, 58, 92, ' + (0.45 + pFrac * 0.55) + ')';
+        ctx.lineWidth = 2.4; ctx.setLineDash([7, 5]);
+        ctx.beginPath(); ctx.arc(0, -34, rad, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(255, 42, 76, ' + (0.12 + pFrac * 0.22) + ')';
+        ctx.beginPath(); ctx.arc(0, -34, rad * pFrac, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        dw *= swl; dh *= swl; fy *= swl;
+      }
 
       // Single hardware-accelerated blit — ZERO per-frame offscreen buffer allocations!
       // Chromatic Impact Split Ghost on heavy crit hits (Dead Cells / Katana ZERO hit-feel!)
@@ -3645,12 +3684,26 @@
       }
       ctx.drawImage(litImg, sx, sy, sw, sh, -dw * 0.5 + eox, -fy, dw, dh);
 
+      // Umbrella Tengu Spinning Drill Wind-Ring FX during tenguSpin Rush!
+      if (e.tengu && e.state === 'strike' && e.moveKind === 'tenguSpin') {
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        ctx.strokeStyle = 'rgba(255, 84, 112, 0.85)'; ctx.lineWidth = 4.5;
+        ctx.beginPath(); ctx.ellipse(54, -74, 14, 38, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = '#ffe38a'; ctx.lineWidth = 2.0;
+        ctx.beginPath(); ctx.ellipse(62, -74, 10, 30, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+
       // Zero-cost crisp white impact flash blit when struck!
-      if (e.flash > 0.14) {
-        const wImg = isBoss ? this.whiteBossAtlas : (isBiome ? this.whiteBiomeAtlas : this.whiteEnemyAtlas);
+      const isKamikazeFlash = e.kamikaze && e.state === 'kamikazePrime' && Math.sin(performance.now() * 0.05) > 0.3;
+      if (e.flash > 0.14 || isKamikazeFlash) {
+        const wImg = isBoss
+          ? this.whiteBossAtlas
+          : (isBiome ? this.whiteBiomeAtlas : (isR34 ? this.whiteR34Atlas : this.whiteEnemyAtlas));
         if (wImg) {
           ctx.save();
-          ctx.globalAlpha = clamp(e.flash * 0.82, 0, 0.82);
+          ctx.globalAlpha = clamp((isKamikazeFlash ? 0.58 : e.flash * 0.82), 0, 0.82);
           ctx.drawImage(wImg, sx, sy, sw, sh, -dw * 0.5 + eox, -fy, dw, dh);
           ctx.restore();
         }

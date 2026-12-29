@@ -470,7 +470,8 @@
       braziers: [{ x: 680, y: 472 }, { x: 860, y: 472 }],
       crates: [{ x: 200, y: 472, drop: 'food' }, { x: 1440, y: 346, drop: 'cells' }],
       interactables: [
-        { id: 'spring_r9', kind: 'spring', x: 1640, y: 472, label: '御前朱汐灵泉' },
+        { id: 'timed_r9',  kind: 'timedVault', x: 255,  y: 472, limitSec: 150, label: '⏱ 2:30 疾风速通宝门' },
+        { id: 'spring_r9', kind: 'spring',     x: 1640, y: 472, label: '御前朱汐灵泉' },
       ],
       arenas: {
         elite: { id: 'elite', triggerX: 360, sealL: 160, sealR: 1240, title: '⚔ 精英结界 · 朱汐执戟鬼将' },

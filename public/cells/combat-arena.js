@@ -861,6 +861,25 @@
             spawnBurst(it.x, it.y - 36, 36, '#c468ff', '#ff2448', 260, -120);
             spawnPopup(it.x, it.y - 106, '☠ 诅咒宝箱开启! 斩杀 5 敌解咒 · 获双倍细胞与秘卷!', '#e288ff', true);
             this._openScrollPicker();
+          } else if (it.kind === 'timedVault') {
+            const limit = it.limitSec || 150;
+            if (this.runTime > limit) {
+              it.used = false;
+              SFX.hurt();
+              spawnPopup(it.x, it.y - 104, '⏱ 已超过 02:30 · 速通宝门已石封!', '#ff7a90', true);
+              return true;
+            }
+            this.stats.hp = this.stats.maxHp;
+            this.stats.rallyHp = this.stats.maxHp;
+            this.stats.flasks = this.stats.maxFlasks;
+            for (let i = 0; i < 25; i++) {
+              this.orbs.push({ x: it.x, y: it.y - 44, vx: (Math.random() - 0.5) * 300, vy: -200 - Math.random() * 180, life: 0 });
+            }
+            SFX.bell(); SFX.portal(); triggerShake(11);
+            shockwaves.push({ x: it.x, y: it.y - 44, r: 14, maxR: 180, col: '#ffe38a', life: 0.36, max: 0.36 });
+            spawnBurst(it.x, it.y - 48, 42, '#ffe38a', '#63f5ff', 310, -130);
+            spawnPopup(it.x, it.y - 118, '🏆 疾风速通宝门开启! 满血 +25 细胞 & 黄金卷轴!', '#ffe38a', true);
+            this._openScrollPicker();
           } else if (it.kind === 'chest') {
             const heal = 25;
             this.stats.hp = Math.min(this.stats.maxHp, this.stats.hp + heal);
@@ -979,6 +998,45 @@
 
     canUseIai() { return !this.active || this.iaiCD <= 0; }
     consumeIai() { if (this.active) this.iaiCD = 4.6 * this.stats.iaiCdMult; }
+
+    pullEnemiesToward(tx, ty, radius = 240) {
+      if (!this.active || this.dead) return;
+      const { wallL, wallR } = this._world();
+      const minX = this.activeSeal ? this.activeSeal.sealL + 36 : wallL + 36;
+      const maxX = this.activeSeal ? this.activeSeal.sealR - 36 : wallR - 36;
+      for (const e of this.enemies) {
+        if (e.dead || e.boss) continue;
+        const d = Math.hypot(e.x - tx, e.y - ty);
+        if (d < radius && d > 28) {
+          e.x = clamp(e.x + (tx - e.x) * 0.68, minX, maxX);
+          e.vx = Math.sign(tx - e.x) * 160;
+          e.alerted = true;
+        }
+      }
+    }
+
+    spawnDualPhantomRifts(x1, x2, y, facing) {
+      if (!this.active || this.dead) return;
+      for (let i = 0; i < 3; i++) {
+        const f = (i + 1) / 4;
+        this.delayedFx.push({
+          kind: 'dualPhantomRift',
+          x: x1 + (x2 - x1) * f, y,
+          facing, t: 0.24 + i * 0.08, max: 0.24 + i * 0.08,
+          dmg: Math.round(44 * this.stats.dmgMult),
+        });
+      }
+    }
+
+    spawnScytheReaperWave(x, y, facing) {
+      if (!this.active || this.dead) return;
+      this.delayedFx.push({
+        kind: 'scytheReaperWave',
+        x, y, vx: facing * 640, facing,
+        t: 0.72, max: 0.72, hitIds: new Set(),
+        dmg: Math.round(88 * this.stats.dmgMult),
+      });
+    }
 
     onHeroDash(x, y, facing) {
       if (!this.active || this.dead) return;
@@ -1547,7 +1605,8 @@
         life: 0.78, max: 0.78,
       });
 
-      const cellCount = isExec ? e.cells * 2 : e.cells;
+      const rankCellMult = this.rankScore >= 175 ? 1.25 : 1.0;
+      const cellCount = Math.round((isExec ? e.cells * 2 : e.cells) * rankCellMult);
       for (let i = 0; i < cellCount; i++) {
         this.orbs.push({
           x: e.x + (Math.random() - 0.5) * 34, y: e.y - e.h * 0.55 + (Math.random() - 0.5) * 28,
@@ -1879,6 +1938,33 @@
             for (const e of this.enemies) if (!e.dead && Math.abs(e.x - (fx.x + fx.facing * 78)) < 96 && Math.abs(e.y - fx.y) < 95) this._damageEnemyDirect(e, fx.dmg, false, fx.facing, '残影斩');
             this.delayedFx.splice(i, 1);
           }
+        } else if (fx.kind === 'dualPhantomRift') {
+          if (fx.t <= 0) {
+            SFX.slash(false); SFX.hit(true);
+            this.hooks.slashLines.push({ x1: fx.x - 54, y1: fx.y - 52, x2: fx.x + 54, y2: fx.y + 52, life: 0.26, max: 0.26, col: '#52f0be' });
+            this.hooks.slashLines.push({ x1: fx.x - 54, y1: fx.y + 48, x2: fx.x + 54, y2: fx.y - 48, life: 0.26, max: 0.26, col: '#d6fff2' });
+            shockwaves.push({ x: fx.x, y: fx.y, r: 8, maxR: 84, col: '#52f0be', life: 0.22, max: 0.22 });
+            spawnBurst(fx.x, fx.y, 18, '#52f0be', '#eafffa', 240, -50);
+            for (const e of this.enemies) {
+              if (!e.dead && Math.hypot(e.x - fx.x, (e.y - e.h * 0.5) - fx.y) < 92) {
+                hero.comboCount++; hero.comboFade = 3.2; this.rankScore += 10;
+                this._damageEnemyDirect(e, fx.dmg, true, fx.facing, '苍岚影裂!');
+              }
+            }
+            this.delayedFx.splice(i, 1);
+          }
+        } else if (fx.kind === 'scytheReaperWave') {
+          fx.x += fx.vx * dtGame;
+          for (const e of this.enemies) {
+            if (!e.dead && !fx.hitIds.has(e.id) && Math.abs(e.x - fx.x) < 56 && Math.abs((e.y - e.h * 0.5) - fx.y) < 96) {
+              fx.hitIds.add(e.id);
+              if (e.frontShield) { e.shieldBrokenT = 4.0; e.state = 'stun'; e.stT = 1.8; e.poise = 0; }
+              else if (e.boss) { e.poise = Math.max(0, e.poise - 2); }
+              hero.comboCount++; hero.comboFade = 3.2; this.rankScore += 14;
+              this._damageEnemyDirect(e, fx.dmg, true, fx.facing, '冥火血浪!');
+            }
+          }
+          if (fx.t <= 0 || fx.x < wallL || fx.x > wallR) this.delayedFx.splice(i, 1);
         } else if (fx.kind === 'crescentWave') {
           fx.x += fx.vx * dtGame;
           for (const e of this.enemies) {
@@ -2719,6 +2805,33 @@
           ctx.globalCompositeOperation = 'screen';
           ctx.fillStyle = '#e8c4ff';
           ctx.beginPath(); ctx.moveTo(6, -72); ctx.lineTo(36, -72); ctx.lineTo(6, -69); ctx.lineTo(-24, -72); ctx.closePath(); ctx.fill();
+        } else if (fx.kind === 'dualPhantomRift') {
+          // Hovering Emerald-Cyan Phantom Cross-Rift pulsing before secondary burst!
+          ctx.translate(fx.x, fx.y);
+          const sc = 0.8 + (1 - p) * 0.45;
+          ctx.scale(sc, sc);
+          ctx.globalCompositeOperation = 'screen';
+          ctx.strokeStyle = '#52f0be'; ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.moveTo(-26, -24); ctx.lineTo(26, 24); ctx.moveTo(-26, 24); ctx.lineTo(26, -24); ctx.stroke();
+          ctx.fillStyle = '#eafffa'; ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill();
+        } else if (fx.kind === 'scytheReaperWave') {
+          // Giant Piercing Violet-Crimson Hellfire Scythe Crescent Wave!
+          ctx.translate(fx.x, fx.y); ctx.scale(fx.facing, 1);
+          ctx.fillStyle = 'rgba(34, 4, 42, 0.86)';
+          ctx.beginPath();
+          ctx.moveTo(-28, -88); ctx.quadraticCurveTo(44, -30, 42, 0); ctx.quadraticCurveTo(44, 30, -28, 88);
+          ctx.quadraticCurveTo(8, 28, 2, 0); ctx.quadraticCurveTo(8, -28, -28, -88); ctx.closePath(); ctx.fill();
+          ctx.globalCompositeOperation = 'screen';
+          const rg = ctx.createLinearGradient(-16, -80, 38, 80);
+          rg.addColorStop(0, '#c842ff'); rg.addColorStop(0.5, '#ff2e64'); rg.addColorStop(1, '#c842ff');
+          ctx.fillStyle = rg;
+          ctx.beginPath();
+          ctx.moveTo(-18, -78); ctx.quadraticCurveTo(38, -24, 36, 0); ctx.quadraticCurveTo(38, 24, -18, 78);
+          ctx.quadraticCurveTo(16, 20, 12, 0); ctx.quadraticCurveTo(16, -20, -18, -78); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#fff5f8';
+          ctx.beginPath();
+          ctx.moveTo(-4, -62); ctx.quadraticCurveTo(33, -15, 32, 0); ctx.quadraticCurveTo(33, 15, -4, 62);
+          ctx.quadraticCurveTo(24, 12, 22, 0); ctx.quadraticCurveTo(24, -12, -4, -62); ctx.closePath(); ctx.fill();
         } else if (fx.kind === 'crescentWave') {
           // Jagged Sumi-Ink Calligraphic Projectile Blade Wave (replaces banana clip-art!)
           ctx.translate(fx.x, fx.y); ctx.scale(fx.facing, 1);
@@ -3322,6 +3435,25 @@
           ctx.fillStyle = '#68586e'; ctx.font = '900 14px serif'; ctx.textAlign = 'center';
           ctx.fillText('破', x, y - 36);
         }
+      } else if (it.kind === 'timedVault') {
+        // Dead Cells Timed Speedrun Golden Hourglass Vault Gate!
+        const openNow = !it.used && this.runTime <= (it.limitSec || 150);
+        const sg = ctx.createLinearGradient(x - 28, y - 92, x + 28, y);
+        sg.addColorStop(0, openNow ? '#5a3b20' : '#2a2232'); sg.addColorStop(1, '#120a18');
+        ctx.fillStyle = sg; ctx.strokeStyle = '#0c050e'; ctx.lineWidth = 2.0;
+        ctx.beginPath(); ctx.roundRect(x - 28, y - 88, 56, 88, [26, 26, 0, 0]); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = openNow ? '#f2c256' : '#584c66'; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.roundRect(x - 23, y - 82, 46, 82, [21, 21, 0, 0]); ctx.stroke();
+        if (openNow) {
+          ctx.save(); ctx.globalCompositeOperation = 'screen';
+          const vg = ctx.createRadialGradient(x, y - 44, 4, x, y - 44, 40);
+          vg.addColorStop(0, 'rgba(255, 228, 126, 0.72)'); vg.addColorStop(1, 'rgba(255, 168, 42, 0)');
+          ctx.fillStyle = vg; ctx.beginPath(); ctx.arc(x, y - 44, 40, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+        ctx.fillStyle = openNow ? '#ffe38a' : '#7e708c';
+        ctx.font = '900 18px serif'; ctx.textAlign = 'center';
+        ctx.fillText(it.used ? '启' : (openNow ? '速' : '封'), x, y - 38);
       } else if (it.kind === 'chest' || it.kind === 'cursedChest') {
         const isCursed = it.kind === 'cursedChest';
         const cg = ctx.createLinearGradient(0, y - 38, 0, y);
@@ -3537,7 +3669,7 @@
       ctx.fillStyle = 'rgba(12, 6, 18, 0.86)';
       ctx.strokeStyle = this.curseKillsLeft > 0 ? '#d46bff' : (this.shieldT > 0 ? '#4ee69a' : (this.parryRiposteT > 0 ? '#ffe38a' : 'rgba(255, 214, 134, 0.38)'));
       ctx.lineWidth = (this.curseKillsLeft > 0 || this.shieldT > 0 || this.parryRiposteT > 0) ? 2.0 : 1.2;
-      ctx.beginPath(); ctx.roundRect(x, y, 344, 114, 12); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(x, y, 344, 132, 12); ctx.fill(); ctx.stroke();
 
       const bx = x + 12, by = y + 11, bw = 320, bh = 14;
       ctx.fillStyle = '#220b16'; ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 5); ctx.fill();
@@ -3608,6 +3740,13 @@
       ctx.textAlign = 'center'; ctx.font = '800 10px system-ui, sans-serif';
       ctx.fillStyle = nhHot ? '#ffe38a' : '#d8c2ce';
       ctx.fillText('🔥 无伤 ×' + this.noHitStreak, nhX + 44.5, nhY + 14);
+
+      // Subtle Weapon Passive Hint Bar inside HUD!
+      if (wState && wState.current && wState.current.desc) {
+        ctx.textAlign = 'left'; ctx.font = '700 9.5px system-ui, sans-serif';
+        ctx.fillStyle = wState.current.col;
+        ctx.fillText('◆ ' + wState.current.short + '：' + wState.current.desc, bx + 2, y + 125);
+      }
       ctx.restore();
 
       this._draw2DMiniMap(ctx, W, room);
@@ -3728,10 +3867,15 @@
       }
 
       const visCnt = Object.keys(this.visitedRooms).length;
+      const mm = Math.floor(this.runTime / 60), ss = Math.floor(this.runTime % 60);
+      const tStr = (mm < 10 ? '0' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss;
+      const underSpeed = this.runTime <= 150;
       ctx.font = '750 9.5px system-ui, sans-serif'; ctx.fillStyle = '#d9c6d0'; ctx.textAlign = 'left';
-      ctx.fillText('🗺 探索 ' + visCnt + '/' + w.roomList.length + ' 房', mx + 10, my + mh - 7);
+      ctx.fillText('🗺 ' + visCnt + '/' + w.roomList.length + '房', mx + 10, my + mh - 7);
+      ctx.fillStyle = underSpeed ? '#7ae8ff' : '#9c8b98'; ctx.textAlign = 'center';
+      ctx.fillText('⏱ ' + tStr, mx + mw * 0.50, my + mh - 7);
       ctx.fillStyle = '#ffe38a'; ctx.textAlign = 'right';
-      ctx.fillText('按 M 展开大地图', mx + mw - 10, my + mh - 7);
+      ctx.fillText('M 大地图', mx + mw - 10, my + mh - 7);
       ctx.restore();
     }
 

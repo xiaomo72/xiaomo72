@@ -439,17 +439,17 @@
     katana: {
       id: 'katana', key: '1', name: '绯月太刀·红莲', short: '太刀', col: '#ff5274',
       spdMult: 1.0, dmgMult: 1.0, reachMult: 1.0, riposteBonus: 1.25, doubleHit: false, airBackCrit: false, lifestealCrit: 0, shieldBreak3: false,
-      desc: '均衡疾斩 · 弹反见切+25%',
+      desc: '均衡见切+25% · 长按J一闪',
     },
     dual: {
       id: 'dual', key: '2', name: '幽影双刃·苍岚', short: '双刃', col: '#52f0be',
       spdMult: 1.35, dmgMult: 0.62, reachMult: 0.92, riposteBonus: 1.0, doubleHit: true, airBackCrit: true, lifestealCrit: 0, shieldBreak3: false,
-      desc: '双段极速 · 背刺/空斩必暴',
+      desc: '空背必暴 · 长按J五连乱舞 · Q影裂',
     },
     scythe: {
       id: 'scythe', key: '3', name: '业火血镰·断魂', short: '血镰', col: '#d870ff',
       spdMult: 0.80, dmgMult: 1.44, reachMult: 1.44, riposteBonus: 1.0, doubleHit: false, airBackCrit: false, lifestealCrit: 4, shieldBreak3: true,
-      desc: '巨弧破盾 · 暴击嗜血+4HP',
+      desc: '暴击吸血 · 长按J聚怪破盾 · Q冥火浪',
     },
   };
   const WEAPON_ORDER = ['katana', 'dual', 'scythe'];
@@ -803,11 +803,67 @@
     hero.chargeReadyChime = false;
     enterPlayMode();
     if (hero.action === 'hurt' || hero.grapple) return false;
+    const w = getWeapon();
     const startX = hero.x;
     const seal = arena && arena.active && arena.getActiveSeal ? arena.getActiveSeal() : null;
     const minW = seal ? seal.sealL + 26 : WALL_L + 26;
     const maxW = seal ? seal.sealR - 26 : WALL_R - 26;
-    const endX = Math.max(minW, Math.min(maxW, hero.x + hero.facing * 260));
+
+    // 1) Dual Shadow Blades Charged Ultimate: 「苍岚乱舞 · 疾风五连斩!」
+    if (w.id === 'dual') {
+      const endX = Math.max(minW, Math.min(maxW, hero.x + hero.facing * 155));
+      for (let i = 0; i < 5; i++) addAfterimage(rig.buf, startX + ((endX - startX) * i) / 5, hero.y, hero.facing, '#22c99e');
+      hero.x = endX;
+      hero.action = 'slash2';
+      hero.actT = 0;
+      hero.hitDone = true;
+      hero.vx = hero.facing * 90;
+      SFX.slash(true); SFX.sheath();
+      triggerShake(10); triggerZoomPunch(0.10); triggerImpactFrame('parry', 0.055);
+      const angles = [-0.65, 0.52, -0.22, 0.85, -0.45];
+      angles.forEach((ang, idx) => {
+        const dx = Math.cos(ang) * 95, dy = Math.sin(ang) * 75;
+        slashLines.push({ x1: endX + hero.facing * 32 - dx, y1: hero.y - 72 - dy, x2: endX + hero.facing * 32 + dx, y2: hero.y - 72 + dy, life: 0.28 + idx * 0.05, max: 0.28 + idx * 0.05, col: idx % 2 === 0 ? '#52f0be' : '#d6fff2' });
+      });
+      shockwaves.push({ x: endX + hero.facing * 36, y: hero.y - 70, r: 10, maxR: 120, col: '#52f0be', life: 0.26, max: 0.26 });
+      spawnBurst(endX + hero.facing * 36, hero.y - 70, 32, '#52f0be', '#eafffa', 300, -70);
+      spawnPopup(endX, hero.y - 138, '🌪 苍岚乱舞 · 疾风五连斩!', '#52f0be', true);
+      // 3 rapid flurry bursts + 2 delayed echo bursts (5 hits total!)
+      const flurryBox = { x: -30, y: -145, w: 185, h: 155 };
+      applyStrikeHit(30, true, hero.facing, flurryBox, { kind: 'chargedDraw', scarAng: -0.62, weapon: w });
+      applyStrikeHit(28, true, hero.facing, flurryBox, { kind: 'chargedDraw', scarAng: 0.58, weapon: w });
+      hero.echoHit = { t: 0.09, dmg: 38, crit: true, facing: hero.facing, box: flurryBox, meta: { kind: 'chargedDraw', scarAng: -0.25, weapon: w } };
+      return true;
+    }
+
+    // 2) Blood Scythe Charged Ultimate: 「血镰断魂 · 勾魂聚怪大回旋!」
+    if (w.id === 'scythe') {
+      hero.action = 'slash3';
+      hero.actT = ACTIONS.slash3.dur * 0.22;
+      hero.hitDone = true;
+      hero.vx = hero.facing * 60;
+      SFX.slash(true); SFX.explode();
+      triggerShake(13.5); triggerZoomPunch(0.11); triggerImpactFrame('crimson', 0.072);
+      if (arena && arena.active && arena.pullEnemiesToward) {
+        arena.pullEnemiesToward(hero.x + hero.facing * 56, hero.y, 245);
+      }
+      shockwaves.push({ x: hero.x, y: hero.y - 54, r: 18, maxR: 225, col: '#d870ff', life: 0.34, max: 0.34 });
+      shockwaves.push({ x: hero.x, y: hero.y - 8, r: 16, maxR: 215, col: '#ff2e64', life: 0.32, max: 0.32, kind: 'ground' });
+      slashLines.push({ x1: hero.x - 190, y1: hero.y - 82, x2: hero.x + 190, y2: hero.y - 46, life: 0.38, max: 0.38, col: '#d870ff' });
+      slashLines.push({ x1: hero.x - 175, y1: hero.y - 38, x2: hero.x + 175, y2: hero.y - 96, life: 0.34, max: 0.34, col: '#ff4278' });
+      spawnBurst(hero.x, hero.y - 68, 40, '#d870ff', '#ff4278', 320, -90);
+      spawnPopup(hero.x, hero.y - 140, '☠ 血镰断魂 · 勾魂聚怪大回旋!', '#e296ff', true);
+      const hitAny = applyStrikeHit(114, true, hero.facing, { x: -215, y: -156, w: 430, h: 170 }, { kind: 'chargedDraw', shieldBreak: true, scarAng: 0.28, weapon: w });
+      if (hitAny && arena && arena.active && arena.stats) {
+        arena.stats.hp = Math.min(arena.stats.maxHp, arena.stats.hp + 10);
+        arena.stats.rallyHp = Math.max(arena.stats.rallyHp, arena.stats.hp);
+        spawnPopup(hero.x, hero.y - 116, '+10 断魂嗜血', '#e296ff', false);
+      }
+      return true;
+    }
+
+    // 3) Crimson Katana Charged Ultimate: 「⚡ 蓄力 · 绯月一闪!」
+    const endX = Math.max(minW, Math.min(maxW, hero.x + hero.facing * 270));
     const pal = rig.getVfxPalette ? rig.getVfxPalette() : { afterimage: '#ff264e', slashCol: '#ff2b52', slashAccent: '#ffe49c' };
     for (let i = 0; i < 6; i++) addAfterimage(rig.buf, startX + ((endX - startX) * i) / 6, hero.y, hero.facing, pal.afterimage);
     hero.x = endX;
@@ -821,7 +877,7 @@
     slashLines.push({ x1: startX, y1: hero.y - 38, x2: endX, y2: hero.y - 80, life: 0.34, max: 0.34, col: '#ffe38a' });
     spawnPopup(endX, hero.y - 134, '⚡ 蓄力 · 绯月一闪!', '#ffe38a', true);
     const span = Math.abs(endX - startX) + 92;
-    applyStrikeHit(96, true, hero.facing, { x: -(Math.abs(endX - startX) + 46), y: -136, w: span + 46, h: 150 }, { kind: 'chargedDraw', scarAng: -0.24 });
+    applyStrikeHit(100, true, hero.facing, { x: -(Math.abs(endX - startX) + 46), y: -136, w: span + 46, h: 150 }, { kind: 'chargedDraw', shieldBreak: true, scarAng: -0.24, weapon: w });
     return true;
   }
 
@@ -1201,7 +1257,8 @@
     if (isLockedAction(hero.action)) {
       const meta = ACTIONS[hero.action];
       const curW = getWeapon();
-      const spdScale = isSlashAction(hero.action) ? curW.spdMult : 1.0;
+      const styleFast = (arena && arena.active && arena.rankScore >= 175) ? 1.12 : 1.0;
+      const spdScale = isSlashAction(hero.action) ? (curW.spdMult * styleFast) : 1.0;
       hero.actT += dt * spdScale;
       const u = hero.actT / meta.dur;
 
@@ -1269,22 +1326,54 @@
       } else if (hero.action === 'iai') {
         if (u >= 0.26 && !hero.iaiDashed) {
           hero.iaiDashed = true;
+          const w = getWeapon();
+          const seal = arena && arena.active && arena.getActiveSeal ? arena.getActiveSeal() : null;
+          const minW = seal ? seal.sealL + 30 : WALL_L + 30;
+          const maxW = seal ? seal.sealR - 30 : WALL_R - 30;
           const startX = hero.x;
-          const endX = Math.max(WALL_L + 30, Math.min(WALL_R - 30, hero.x + hero.facing * 260));
-          const pal = rig.getVfxPalette ? rig.getVfxPalette() : { afterimage: '#ff264e', slashCol: '#ff2b52', slashAccent: '#ffe49c' };
-          for (let i = 0; i < 6; i++) {
-            addAfterimage(rig.buf, startX + ((endX - startX) * i) / 6, hero.y, hero.facing, pal.afterimage);
+          if (w.id === 'scythe') {
+            // Blood Scythe Q Ultimate: 「🔥 业火镰狱 · 冥火断魂波!」
+            SFX.slash(true); SFX.explode();
+            triggerShake(12.5); triggerZoomPunch(0.09); triggerImpactFrame('crimson', 0.06);
+            shockwaves.push({ x: hero.x + hero.facing * 36, y: hero.y - 54, r: 12, maxR: 132, col: '#d870ff', life: 0.28, max: 0.28 });
+            spawnBurst(hero.x + hero.facing * 42, hero.y - 68, 28, '#d870ff', '#ff4278', 290, -80);
+            spawnPopup(hero.x, hero.y - 138, '🔥 业火镰狱 · 冥火断魂波!', '#e296ff', true);
+            if (arena && arena.active && arena.spawnScytheReaperWave) {
+              arena.spawnScytheReaperWave(hero.x + hero.facing * 44, hero.y - 68, hero.facing);
+            }
+            applyStrikeHit(76, true, hero.facing, { x: 0, y: -150, w: 195, h: 156 }, { kind: 'iai', shieldBreak: true, scarAng: 0.45, weapon: w });
+          } else if (w.id === 'dual') {
+            // Dual Shadow Blades Q Ultimate: 「⚡ 苍岚瞬影 · 三连影裂!」
+            const endX = Math.max(minW, Math.min(maxW, hero.x + hero.facing * 290));
+            for (let i = 0; i < 6; i++) addAfterimage(rig.buf, startX + ((endX - startX) * i) / 6, hero.y, hero.facing, '#22c99e');
+            hero.x = endX;
+            SFX.slash(true); SFX.sheath();
+            triggerShake(9.5); triggerZoomPunch(0.08); triggerImpactFrame('parry', 0.052);
+            slashLines.push({ x1: startX, y1: hero.y - 68, x2: endX, y2: hero.y - 42, life: 0.36, max: 0.36, col: '#52f0be' });
+            slashLines.push({ x1: startX, y1: hero.y - 36, x2: endX, y2: hero.y - 78, life: 0.32, max: 0.32, col: '#d6fff2' });
+            spawnPopup(endX, hero.y - 138, '⚡ 苍岚瞬影 · 三连影裂!', '#52f0be', true);
+            if (arena && arena.active && arena.spawnDualPhantomRifts) {
+              arena.spawnDualPhantomRifts(startX, endX, hero.y - 66, hero.facing);
+            }
+            const span = Math.abs(endX - startX) + 84;
+            applyStrikeHit(58, true, hero.facing, { x: -(Math.abs(endX - startX) + 42), y: -136, w: span + 42, h: 150 }, { kind: 'iai', scarAng: -0.28, weapon: w });
+          } else {
+            // Crimson Katana Q Ultimate: Classic Instant Piercing Iai!
+            const endX = Math.max(minW, Math.min(maxW, hero.x + hero.facing * 265));
+            const pal = rig.getVfxPalette ? rig.getVfxPalette() : { afterimage: '#ff264e', slashCol: '#ff2b52', slashAccent: '#ffe49c' };
+            for (let i = 0; i < 6; i++) {
+              addAfterimage(rig.buf, startX + ((endX - startX) * i) / 6, hero.y, hero.facing, pal.afterimage);
+            }
+            hero.x = endX;
+            SFX.slash(true);
+            triggerShake(9.5);
+            triggerZoomPunch(0.08);
+            triggerImpactFrame('crimson', 0.052);
+            slashLines.push({ x1: startX, y1: hero.y - 68, x2: endX, y2: hero.y - 38, life: 0.36, max: 0.36, col: pal.slashCol });
+            slashLines.push({ x1: startX, y1: hero.y - 34, x2: endX, y2: hero.y - 76, life: 0.32, max: 0.32, col: pal.slashAccent });
+            const span = Math.abs(endX - startX) + 84;
+            applyStrikeHit(ACTIONS.iai.dmg, true, hero.facing, { x: -(Math.abs(endX - startX) + 42), y: -136, w: span + 42, h: 150 }, { kind: 'iai', shieldBreak: true, scarAng: -0.22, weapon: w });
           }
-          hero.x = endX;
-          SFX.slash(true);
-          triggerShake(9.5);
-          triggerZoomPunch(0.08);
-          triggerImpactFrame('crimson', 0.052);
-          slashLines.push({ x1: startX, y1: hero.y - 68, x2: endX, y2: hero.y - 38, life: 0.36, max: 0.36, col: pal.slashCol });
-          slashLines.push({ x1: startX, y1: hero.y - 34, x2: endX, y2: hero.y - 76, life: 0.32, max: 0.32, col: pal.slashAccent });
-          const span = Math.abs(endX - startX) + 84;
-          const midOffset = hero.facing === 1 ? -(endX - startX) - 42 : -42;
-          applyStrikeHit(ACTIONS.iai.dmg, true, hero.facing, { x: hero.facing === 1 ? -(Math.abs(endX - startX) + 42) : -(Math.abs(endX - startX) + 42), y: -136, w: span + 42, h: 150 }, { kind: 'iai', scarAng: -0.22 });
         }
         if (u >= 0.72 && !hero.iaiSheathed) { hero.iaiSheathed = true; SFX.sheath(); }
       } else if (hero.action === 'parry' || hero.action === 'flask') {
@@ -1298,9 +1387,10 @@
         hero.actT = 0;
       }
     } else {
-      // Celeste / Hollow Knight Apex Air-Control Boost + brief wall-kick push-off lock!
+      // Celeste / Hollow Knight Apex Air-Control Boost + DMC S/SS-Rank Move Speed Surge!
       const inApex = !hero.grounded && Math.abs(hero.vy) <= 125;
-      const maxSpd = inApex ? 395 : 355;
+      const rankSpd = (arena && arena.active && arena.rankScore >= 175) ? 1.10 : 1.0;
+      const maxSpd = (inApex ? 395 : 355) * rankSpd;
       if (moveDir !== 0 && hero.wallLockT <= 0) {
         // Sharp direction-reversal dust skid & pivot squash on stone floor!
         if (hero.grounded && Math.abs(hero.vx) > 200 && Math.sign(hero.vx) !== moveDir) {
@@ -1752,7 +1842,7 @@
         ctx.beginPath(); ctx.moveTo(0, H); ctx.quadraticCurveTo(sw * 0.4, H * 0.5, sw, -10); ctx.stroke();
         ctx.lineWidth = 6.5;
         ctx.beginPath(); ctx.moveTo(22, H); ctx.quadraticCurveTo(24 + sw * 0.5, H * 0.48, 30 + sw * 1.1, -10); ctx.stroke();
-      } else if (b === 'clocktower') {
+      } else if (b === 'clocktower' || b === 'vault') {
         const sw = Math.sin(state.time * 1.6 + wx) * 6;
         ctx.strokeStyle = 'rgba(14, 10, 24, 0.84)'; ctx.lineWidth = 6.5;
         ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(sw, 175); ctx.stroke();
@@ -2500,22 +2590,38 @@
       ctx.restore();
     }
 
-    // Hollow Knight / Sekiro Charged Draw-Slash Gathering Hilt Glint while holding J!
-    if (hero.chargeT > 0.14) {
+    // S/SS-Rank Crimson-Moon Unmatched Battle Aura beneath Feiyue's feet!
+    if (arena && arena.active && !arena.dead && arena.rankScore >= 175) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const isSS = arena.rankScore >= 260;
+      const ag = ctx.createRadialGradient(hero.x, hero.y - 4, 4, hero.x, hero.y - 4, isSS ? 58 : 44);
+      ag.addColorStop(0, isSS ? 'rgba(255, 224, 128, 0.50)' : 'rgba(255, 76, 112, 0.42)');
+      ag.addColorStop(1, 'rgba(255, 36, 72, 0)');
+      ctx.fillStyle = ag; ctx.beginPath(); ctx.ellipse(hero.x, hero.y - 2, isSS ? 58 : 44, 14, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    // Hollow Knight / Sekiro Weapon-Colored Charged Draw-Slash Gathering Aura while holding J!
+    if (hero.chargeT > 0.10) {
+      const w = getWeapon();
       const cf = Math.min(1, hero.chargeT / 0.36);
       const ready = hero.chargeT >= 0.36;
       const hx = hero.x + hero.facing * 8, hy = hero.y - 68;
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
-      const r = ready ? (16 + Math.sin(state.time * 28) * 4) : (34 * (1 - cf) + 10);
-      ctx.strokeStyle = ready ? '#ffe38a' : '#ff4d6a';
-      ctx.lineWidth = ready ? 2.4 : 1.6;
+      const r = ready ? (18 + Math.sin(state.time * 28) * 4) : (38 * (1 - cf) + 10);
+      ctx.strokeStyle = ready ? '#ffe38a' : w.col;
+      ctx.lineWidth = ready ? 2.6 : 1.8;
       ctx.beginPath(); ctx.arc(hx, hy, r, 0, Math.PI * 2); ctx.stroke();
+      // Rotating convergence energy arc
+      ctx.strokeStyle = w.col; ctx.lineWidth = 2.0;
+      ctx.beginPath(); ctx.arc(hx, hy, r + 6, state.time * 9, state.time * 9 + Math.PI * 1.1); ctx.stroke();
       if (ready) {
-        const gs = 18 + Math.sin(state.time * 32) * 4;
+        const gs = 20 + Math.sin(state.time * 32) * 4;
         ctx.fillStyle = '#fff9e6';
-        ctx.beginPath(); ctx.moveTo(hx - gs, hy); ctx.lineTo(hx, hy - 2.5); ctx.lineTo(hx + gs, hy); ctx.lineTo(hx, hy + 2.5); ctx.closePath(); ctx.fill();
-        ctx.beginPath(); ctx.moveTo(hx, hy - gs * 0.8); ctx.lineTo(hx + 2.5, hy); ctx.lineTo(hx, hy + gs * 0.8); ctx.lineTo(hx - 2.5, hy); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(hx - gs, hy); ctx.lineTo(hx, hy - 2.8); ctx.lineTo(hx + gs, hy); ctx.lineTo(hx, hy + 2.8); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(hx, hy - gs * 0.85); ctx.lineTo(hx + 2.8, hy); ctx.lineTo(hx, hy + gs * 0.85); ctx.lineTo(hx - 2.8, hy); ctx.closePath(); ctx.fill();
       }
       ctx.restore();
     }
@@ -2889,9 +2995,9 @@
       const tw = Math.max(210, ctx.measureText(label).width + 24);
       ctx.fillStyle = 'rgba(12, 6, 18, 0.84)';
       ctx.strokeStyle = 'rgba(255, 214, 134, 0.42)'; ctx.lineWidth = 1.1;
-      ctx.beginPath(); ctx.roundRect(16, 138, tw, 24, 8); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(16, 154, tw, 24, 8); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#ffe38a'; ctx.textAlign = 'left';
-      ctx.fillText(label, 27, 154);
+      ctx.fillText(label, 27, 170);
       ctx.restore();
     }
 
@@ -3234,6 +3340,7 @@
       else if (t === 'grapple') triggerGrapple();
       else if (t === 'kunai') triggerKunai();
       else if (t === 'talisman') triggerTalisman();
+      else if (t === 'weapon') switchWeapon();
       else if (t === 'execute') triggerExecute();
     });
   });

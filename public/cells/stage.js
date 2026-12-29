@@ -41,6 +41,8 @@
   const biomeImages = {};
   const BIOME_SRCS = {
     palace:     './assets/stage-palace-bg.jpg?v=2d1',
+    workshop:   './assets/stage-workshop-bg.jpg?v=2d25',
+    tower:      './assets/stage-tower-bg.jpg?v=2d25',
     bamboo:     './assets/stage-bamboo-bg.jpg?v=2d1',
     clocktower: './assets/stage-clocktower-bg.jpg?v=2d1',
     tenshu:     './assets/stage-tenshu-bg.jpg?v=2d1',
@@ -1625,6 +1627,8 @@
 
   const ROOM_ATMOS_MAP = {
     palace:     BIOME_ATMOS[0],
+    workshop:   { top: [22, 10, 14, 0.20], mid: [28, 12, 18, 0.28], ray: [255, 206, 128, 0.064], petal: [255, 122, 148], mote: [255, 224, 146] },
+    tower:      { top: [18, 6, 22, 0.22],  mid: [24, 8, 28, 0.30],  ray: [255, 134, 118, 0.068], petal: [255, 96, 122],  mote: [255, 212, 146] },
     bamboo:     BIOME_ATMOS[1],
     clocktower: BIOME_ATMOS[2],
     tenshu:     BIOME_ATMOS[4],
@@ -1682,24 +1686,34 @@
     ctx.fillStyle = bKey === 'bamboo' ? '#081210' : (bKey === 'clocktower' ? '#0c0616' : '#0c0612');
     ctx.fillRect(camLeft - 60, camTop - 60, (camRight - camLeft) + 120, (camBot - camTop) + 120);
 
-    // Room-Adaptive Hand-Painted Backdrop with Smooth 0.78x Horizontal + Vertical Parallax!
+    // Room-Adaptive Hand-Painted Backdrop with Golden-Composition Framing for Workshop/Tower & 0.78x Parallax!
     const img = biomeImages[bKey] || stageImages[st.id] || biomeImages.palace;
     if (img && img.complete && img.naturalWidth > 0) {
-      const bayW = W;
-      const pxOffset = state.mode === 'showcase' ? 0 : (state.camX - W * 0.5) * 0.22;
-      const bgY = state.mode === 'showcase' ? 0 : Math.min(0, Math.round(state.camY - H * 0.5));
-      const startBay = Math.floor((camLeft - pxOffset) / bayW) - 1;
-      const endBay = Math.ceil((camRight - pxOffset) / bayW) + 1;
-      for (let b = startBay; b <= endBay; b++) {
-        const bx = b * bayW + pxOffset;
-        if (Math.abs(b) % 2 === 0) {
-          ctx.drawImage(img, bx, bgY, bayW + 2, H + 12);
-        } else {
-          ctx.save();
-          ctx.translate(bx + bayW + 2, bgY);
-          ctx.scale(-1, 1);
-          ctx.drawImage(img, 0, 0, bayW + 2, H + 12);
-          ctx.restore();
+      if ((bKey === 'workshop' || bKey === 'tower') && state.mode !== 'showcase') {
+        // Heroic centered full-composition framing so the Giant Moon Pagoda window & Grand Archive bookshelves NEVER get sliced!
+        const drawW = Math.max(W + 240, Math.round(WORLD_W * 0.86));
+        const drawH = Math.round(drawW * (9 / 16));
+        const fracX = Math.max(0, Math.min(1, (state.camX - W * 0.5) / Math.max(1, WORLD_W - W)));
+        const bgX = Math.round(state.camX - W * 0.5 - fracX * Math.max(0, drawW - W));
+        const bgY = Math.round((state.camY - H * 0.5) - (drawH - H) * 0.42);
+        ctx.drawImage(img, bgX, bgY, drawW, drawH);
+      } else {
+        const bayW = W;
+        const pxOffset = state.mode === 'showcase' ? 0 : (state.camX - W * 0.5) * 0.22;
+        const bgY = state.mode === 'showcase' ? 0 : Math.min(0, Math.round(state.camY - H * 0.5));
+        const startBay = Math.floor((camLeft - pxOffset) / bayW) - 1;
+        const endBay = Math.ceil((camRight - pxOffset) / bayW) + 1;
+        for (let b = startBay; b <= endBay; b++) {
+          const bx = b * bayW + pxOffset;
+          if (Math.abs(b) % 2 === 0) {
+            ctx.drawImage(img, bx, bgY, bayW + 2, H + 12);
+          } else {
+            ctx.save();
+            ctx.translate(bx + bayW + 2, bgY);
+            ctx.scale(-1, 1);
+            ctx.drawImage(img, 0, 0, bayW + 2, H + 12);
+            ctx.restore();
+          }
         }
       }
     }
@@ -1771,18 +1785,31 @@
     }
     if (bKey === 'clocktower') {
       ctx.save();
-      ctx.fillStyle = 'rgba(18, 10, 30, 0.52)';
+      // Textured stone crypt masonry background below y=468 (replaces flat solid purple-black void!)
+      const cg = ctx.createLinearGradient(0, 468, 0, (st.worldMaxY || 740));
+      cg.addColorStop(0, '#1c1028'); cg.addColorStop(0.6, '#140b20'); cg.addColorStop(1, '#240b1e');
+      ctx.fillStyle = cg;
       ctx.fillRect(0, 468, WORLD_W, (st.worldMaxY || 740) - 420);
-      ctx.strokeStyle = 'rgba(116, 78, 124, 0.32)'; ctx.lineWidth = 2.4;
+      // Staggered subterranean ashlar brick courses
+      ctx.strokeStyle = 'rgba(132, 92, 146, 0.14)'; ctx.lineWidth = 1.2;
+      for (let ry = 488; ry < (st.worldMaxY || 740); ry += 28) {
+        ctx.beginPath(); ctx.moveTo(Math.max(0, camLeft), ry); ctx.lineTo(Math.min(WORLD_W, camRight), ry); ctx.stroke();
+        const off = ((ry / 28) % 2) * 32;
+        for (let rx = Math.floor(Math.max(0, camLeft) / 64) * 64 + off; rx < Math.min(WORLD_W, camRight); rx += 64) {
+          ctx.beginPath(); ctx.moveTo(rx, ry - 28); ctx.lineTo(rx, ry); ctx.stroke();
+        }
+      }
+      ctx.strokeStyle = 'rgba(128, 86, 142, 0.34)'; ctx.lineWidth = 2.6;
       for (let vx = 180; vx < WORLD_W - 120; vx += 210) {
         const fy = getFloorY(vx);
-        ctx.fillStyle = 'rgba(26, 14, 38, 0.85)'; ctx.fillRect(vx - 14, 468, 28, Math.max(20, fy - 468));
+        ctx.fillStyle = '#221330'; ctx.fillRect(vx - 15, 468, 30, Math.max(20, fy - 468));
+        ctx.strokeRect(vx - 15, 468, 30, Math.max(20, fy - 468));
         ctx.beginPath(); ctx.arc(vx + 105, 520, 105, Math.PI, 0); ctx.stroke();
       }
       ctx.restore();
     }
 
-    // Dynamic Terrain Floor Ribbon matching getFloorY(x) across ANY room slope/basin/flat floor!
+    // Dynamic Painterly Terrain Floor Ribbon with Staggered Masonry, Wood Grain, Moss/Carpet Trim & Wet Specular Ripples!
     ctx.save();
     const x0 = Math.max(0, Math.floor(camLeft / 24) * 24 - 24);
     const x1 = Math.min(WORLD_W, Math.ceil(camRight / 24) * 24 + 48);
@@ -1792,22 +1819,52 @@
     ctx.lineTo(x1, camBot + 80); ctx.lineTo(x0, camBot + 80); ctx.closePath();
     const flg = ctx.createLinearGradient(0, st.baseFloorY - 20, 0, (st.worldMaxY || 620) + 40);
     if (bKey === 'bamboo') {
-      flg.addColorStop(0, '#364d3e'); flg.addColorStop(0.24, '#202b26'); flg.addColorStop(1, '#0c1312');
+      flg.addColorStop(0, '#364f40'); flg.addColorStop(0.22, '#202d27'); flg.addColorStop(1, '#0c1312');
     } else if (bKey === 'clocktower') {
-      flg.addColorStop(0, '#352642'); flg.addColorStop(0.24, '#1a1126'); flg.addColorStop(1, '#090612');
+      flg.addColorStop(0, '#382946'); flg.addColorStop(0.22, '#1b1228'); flg.addColorStop(1, '#090612');
+    } else if (bKey === 'workshop' || bKey === 'tower') {
+      flg.addColorStop(0, '#4e2b24'); flg.addColorStop(0.22, '#281418'); flg.addColorStop(1, '#10070c');
     } else if (bKey === 'tenshu') {
-      flg.addColorStop(0, '#382230'); flg.addColorStop(0.24, '#1c101c'); flg.addColorStop(1, '#0b050e');
+      flg.addColorStop(0, '#3a2232'); flg.addColorStop(0.22, '#1d101d'); flg.addColorStop(1, '#0b050e');
     } else {
-      flg.addColorStop(0, '#363044'); flg.addColorStop(0.24, '#1e192a'); flg.addColorStop(1, '#0d0914');
+      flg.addColorStop(0, '#3a3348'); flg.addColorStop(0.22, '#1f1a2c'); flg.addColorStop(1, '#0d0914');
     }
     ctx.fillStyle = flg;
     ctx.fill();
-    // Crisp specular floor lip following terrain contour!
+
+    // Clip textured ashlar flagstones / timber deck joints & lacquered crimson trim neatly inside terrain silhouette!
+    ctx.save();
+    ctx.clip();
+    ctx.strokeStyle = 'rgba(8, 4, 14, 0.68)'; ctx.lineWidth = 1.4;
+    for (let sx = Math.floor(x0 / 56) * 56; sx <= x1; sx += 56) {
+      const fy = getFloorY(sx);
+      ctx.beginPath(); ctx.moveTo(sx, fy); ctx.lineTo(sx, fy + 85); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255, 224, 198, 0.08)';
+      ctx.strokeRect(sx + 5, fy + 11, 46, 26);
+      ctx.strokeStyle = 'rgba(8, 4, 14, 0.68)';
+    }
+    // Biome-specific lacquer / carpet / wet water sheen strip just beneath the top stone lip
+    ctx.beginPath();
+    ctx.moveTo(x0, getFloorY(x0) + 7);
+    for (let sx = x0; sx <= x1; sx += 24) ctx.lineTo(sx, getFloorY(sx) + 7);
+    ctx.strokeStyle = bKey === 'bamboo' ? 'rgba(72, 138, 96, 0.55)' : (bKey === 'clocktower' ? 'rgba(116, 62, 186, 0.45)' : 'rgba(138, 22, 44, 0.72)');
+    ctx.lineWidth = 6;
+    ctx.stroke();
+    // Subtle shimmering puddle reflections along floor surface!
+    for (let rx = Math.floor(x0 / 110) * 110; rx <= x1; rx += 110) {
+      const fy = getFloorY(rx);
+      const rw = 28 + Math.sin(state.time * 2.2 + rx * 0.03) * 10;
+      ctx.fillStyle = bKey === 'clocktower' ? 'rgba(118, 228, 255, 0.22)' : (bKey === 'bamboo' ? 'rgba(154, 236, 184, 0.18)' : 'rgba(255, 196, 138, 0.20)');
+      ctx.fillRect(rx, fy + 14, rw, 2.2);
+    }
+    ctx.restore();
+
+    // Crisp moonlit specular top floor lip
     ctx.beginPath();
     ctx.moveTo(x0, getFloorY(x0) + 1);
     for (let sx = x0; sx <= x1; sx += 24) ctx.lineTo(sx, getFloorY(sx) + 1);
-    ctx.strokeStyle = bKey === 'bamboo' ? 'rgba(148,220,174,0.52)' : (bKey === 'clocktower' ? 'rgba(176,136,245,0.48)' : (bKey === 'tenshu' ? 'rgba(255,118,108,0.52)' : 'rgba(226,184,158,0.48)'));
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = bKey === 'bamboo' ? 'rgba(158,232,184,0.58)' : (bKey === 'clocktower' ? 'rgba(182,144,252,0.52)' : (bKey === 'tenshu' ? 'rgba(255,122,110,0.58)' : 'rgba(238,196,162,0.56)'));
+    ctx.lineWidth = 2.8;
     ctx.stroke();
     ctx.restore();
 

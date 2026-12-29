@@ -40,7 +40,7 @@
     r0_workshop: {
       id: 'r0_workshop', code: '西翼', name: '绯樱藏书工坊',
       sub: '西翼秘阁 · 局内细胞商贩与初阶试炼卷轴',
-      gridX: 0, gridY: 1, col: '#ff9eb8', biome: 'palace', bgm: 'palace', bgmTitle: '绯樱夜月 · 藏书工坊（和风重混）',
+      gridX: 0, gridY: 1, col: '#ff9eb8', biome: 'workshop', bgm: 'palace', bgmTitle: '绯樱夜月 · 藏书工坊（和风重混）',
       worldW: 1360, worldMinY: 0, worldMaxY: 560, baseFloorY: 472,
       getFloorY: flatFloor(472),
       hasShop: true, hasTeleporter: true,
@@ -130,7 +130,7 @@
     r2_tower: {
       id: 'r2_tower', code: '高塔', name: '望月高塔',
       sub: '四层纵深钟楼竖塔 · 蹬墙、升降梯与钩锁直冲云霄',
-      gridX: 1, gridY: 0, col: '#ffd982', biome: 'palace', bgm: 'palace', bgmTitle: '望月高塔 · 绯月扶摇（和风重混）',
+      gridX: 1, gridY: 0, col: '#ffd982', biome: 'tower', bgm: 'palace', bgmTitle: '望月高塔 · 绯月扶摇（和风重混）',
       worldW: 1440, worldMinY: -360, worldMaxY: 560, baseFloorY: 472,
       getFloorY: flatFloor(472),
       platforms: [

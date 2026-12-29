@@ -224,6 +224,10 @@
     facing: 1,
     grounded: true,
     wallDir: 0,
+    wallJumpsLeft: 2,
+    lastWallSide: 0,
+    wallLockT: 0,
+    wallSlideT: 0,
     coyote: 0,
     jumpBuf: 0,
     atkBuf: 0,
@@ -267,6 +271,7 @@
   const slashLines = [];
   const slashScars = [];
   const cutFlashes = [];
+  const floorCracks = [];
   const popups = [];
 
   const bgPetals = Array.from({ length: 28 }, (_, i) => ({
@@ -560,13 +565,16 @@
     if (hero.action === 'hurt' || hero.action === 'iai' || hero.action === 'slam') return false;
 
     if (hero.wallDir !== 0 && !hero.grounded) {
-      hero.vx = -hero.wallDir * 420;
-      hero.vy = -590;
+      // Dead Cells / Hollow Knight Anti-Infinite Wall-Jump: max 2 wall-jumps per airtime & NEVER re-kick same wall!
+      if (hero.wallJumpsLeft <= 0 || hero.wallDir === hero.lastWallSide) return false;
+      hero.lastWallSide = hero.wallDir;
+      hero.wallJumpsLeft--;
+      hero.wallLockT = 0.16;
+      hero.wallSlideT = 0;
+      hero.vx = -hero.wallDir * 410;
+      hero.vy = -575;
       hero.facing = -hero.wallDir;
-      hero.jumpsLeft = 1;
-      hero.airSlashesLeft = 2;
-      hero.airStallUsed = false;
-      hero.squashX = 0.88; hero.squashY = 1.13;
+      hero.squashX = 0.90; hero.squashY = 1.11;
       hero.action = 'jump'; hero.actT = 0;
       SFX.jump(false);
       spawnBurst(hero.x + hero.wallDir * 20, hero.y - 46, 10, '#ffe0a8', '#ff4d6a', 145, -40);
@@ -656,8 +664,13 @@
     hero.doubleSpin = Math.max(0, hero.doubleSpin - dt * 2.5);
     hero.landT = Math.max(0, hero.landT - dt);
     hero.turnT = Math.max(0, hero.turnT - dt);
+    hero.wallLockT = Math.max(0, hero.wallLockT - dt);
     hero.runStartT = Math.max(0, hero.runStartT - dt);
     hero.runStopT = Math.max(0, hero.runStopT - dt);
+    for (let i = floorCracks.length - 1; i >= 0; i--) {
+      floorCracks[i].life -= dt;
+      if (floorCracks[i].life <= 0) floorCracks.splice(i, 1);
+    }
     hero.squashX += (1 - hero.squashX) * Math.min(1, dt * 15);
     hero.squashY += (1 - hero.squashY) * Math.min(1, dt * 15);
 
@@ -819,10 +832,10 @@
         hero.actT = 0;
       }
     } else {
-      // Celeste / Hollow Knight Apex Air-Control Boost: extra horizontal precision right at the jump peak!
+      // Celeste / Hollow Knight Apex Air-Control Boost + brief wall-kick push-off lock!
       const inApex = !hero.grounded && Math.abs(hero.vy) <= 125;
       const maxSpd = inApex ? 395 : 355;
-      if (moveDir !== 0) {
+      if (moveDir !== 0 && hero.wallLockT <= 0) {
         // Sharp direction-reversal dust skid & pivot squash on stone floor!
         if (hero.grounded && Math.abs(hero.vx) > 200 && Math.sign(hero.vx) !== moveDir) {
           hero.turnT = 0.12;
@@ -882,7 +895,10 @@
       else grav = 1740;
       hero.vy += grav * dt;
       if (hero.wallDir !== 0 && !hero.grounded && hero.vy > 120 && hero.action !== 'slam') {
-        hero.vy = 120;
+        hero.wallSlideT += dt;
+        // Realistic wall-grip fatigue: smooth slow slide for 1.0s, then gradually loses grip so player cannot stall infinitely!
+        const maxSlideVy = hero.wallSlideT < 1.0 ? 125 : Math.min(440, 125 + (hero.wallSlideT - 1.0) * 320);
+        if (hero.vy > maxSlideVy) hero.vy = maxSlideVy;
         if (Math.random() < dt * 20) {
           particles.push({
             x: hero.x + hero.wallDir * 20, y: hero.y - 46 + Math.random() * 20,
@@ -890,6 +906,8 @@
             life: 0.22, max: 0.22, col: '#ffe38a', len: 5, kind: 'spark', rot: 0, grav: 300,
           });
         }
+      } else {
+        hero.wallSlideT = 0;
       }
       hero.vy = Math.min(1220, hero.vy);
     }
@@ -937,7 +955,7 @@
             SFX.land(heavy);
             spawnBurst(hero.x, pl.y - 2, Math.round(4 + heavy * 6), '#d9b8a8', '#ff5c78', 70 + heavy * 45, -24);
           }
-          hero.vy = 0; hero.grounded = true; hero.jumpsLeft = 2; hero.airSlashesLeft = 2; hero.airStallUsed = false;
+          hero.vy = 0; hero.grounded = true; hero.jumpsLeft = 2; hero.wallJumpsLeft = 2; hero.lastWallSide = 0; hero.wallSlideT = 0; hero.airSlashesLeft = 2; hero.airStallUsed = false;
         }
       }
     }
@@ -962,7 +980,7 @@
         }
         spawnBurst(hero.x, curFloorY - 2, wasSlam ? 12 : Math.round(5 + heavy * 7), '#d9b8a8', '#ff5c78', 75 + heavy * 55, -28);
       }
-      hero.vy = 0; hero.grounded = true; hero.jumpsLeft = 2; hero.airSlashesLeft = 2; hero.airStallUsed = false;
+      hero.vy = 0; hero.grounded = true; hero.jumpsLeft = 2; hero.wallJumpsLeft = 2; hero.lastWallSide = 0; hero.wallSlideT = 0; hero.airSlashesLeft = 2; hero.airStallUsed = false;
       if (wasSlam) {
         hero.slamLanded = true;
         hero.actT = ACTIONS.slam.dur * 0.45;
@@ -970,6 +988,7 @@
         triggerShake(12, 0, 10);
         triggerZoomPunch(0.09);
         const pal = rig.getVfxPalette ? rig.getVfxPalette() : { slashCol: '#ff3456', slashAccent: '#ffe38a' };
+        floorCracks.push({ x: hero.x, y: curFloorY, life: 2.6, max: 2.6, col: pal.slashCol });
         shockwaves.push({ x: hero.x, y: curFloorY - 4, r: 14, maxR: 136, col: pal.slashCol, life: 0.32, max: 0.32, kind: 'ground' });
         shockwaves.push({ x: hero.x, y: curFloorY - 4, r: 10, maxR: 92, col: pal.slashAccent, life: 0.26, max: 0.26, kind: 'ground' });
         spawnBurst(hero.x, curFloorY - 6, 28, pal.slashCol, pal.slashAccent, 290, -130);
@@ -1801,6 +1820,23 @@
       drawTurret();
     } else {
       arena.drawEnemies(ctx, state.time);
+    }
+
+    // Glowing cooling stone-fracture decals left by Ground Slams!
+    for (const fc of floorCracks) {
+      const a = Math.max(0, Math.min(1, fc.life / fc.max));
+      ctx.save();
+      ctx.translate(Math.round(fc.x), Math.round(fc.y));
+      ctx.globalAlpha = Math.min(1, a * 1.4);
+      ctx.strokeStyle = '#14050c'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-64, 2); ctx.lineTo(-26, -1); ctx.lineTo(-8, 4); ctx.lineTo(14, -2); ctx.lineTo(44, 3); ctx.lineTo(68, 0);
+      ctx.moveTo(-26, -1); ctx.lineTo(-40, 10); ctx.moveTo(14, -2); ctx.lineTo(28, 11);
+      ctx.stroke();
+      ctx.globalCompositeOperation = 'screen';
+      ctx.strokeStyle = fc.col; ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.restore();
     }
 
     // Dual-layer grounded contact shadow under Feiyue (follows dynamic staircase/cellar floor!)

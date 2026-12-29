@@ -1961,59 +1961,131 @@
     }
 
     _drawInteractable(ctx, it, time) {
+      // Hand-crafted Japanese Temple Props: Tsukubai Stone Spring, Edo Lacquer Chest & Silk Scroll Pedestal!
       const x = Math.round(it.x), y = Math.round(it.y);
-      const bob = Math.sin(time * 4.2 + x) * 3;
+      const bob = Math.sin(time * 3.8 + x) * 3;
       ctx.save();
-      ctx.strokeStyle = '#14060c'; ctx.lineWidth = 1.6;
+      ctx.fillStyle = 'rgba(4, 2, 10, 0.48)';
+      ctx.beginPath(); ctx.ellipse(x, y + 1, 30, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#12060c'; ctx.lineWidth = 1.5;
+
       if (it.kind === 'spring') {
-        const bg = ctx.createLinearGradient(x - 28, y - 16, x + 28, y);
-        bg.addColorStop(0, '#4a3d58'); bg.addColorStop(1, '#1c1424');
-        ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(x - 30, y - 16, 60, 16, 5); ctx.fill(); ctx.stroke();
+        // Carved Japanese Stone Tsukubai Basin (手水舍) with Bamboo Spout & Shimmering Jade Water!
+        // Bamboo post & spout on right
+        ctx.fillStyle = '#3d5434';
+        ctx.fillRect(x + 18, y - 48, 7, 48); ctx.strokeRect(x + 18, y - 48, 7, 48);
+        ctx.fillStyle = '#4e6b40';
+        ctx.beginPath(); ctx.roundRect(x + 4, y - 44, 24, 6, 2); ctx.fill(); ctx.stroke();
+        // Carved stone basin body
+        const sg = ctx.createLinearGradient(x - 28, y - 24, x + 24, y);
+        sg.addColorStop(0, '#5a4e68'); sg.addColorStop(0.55, '#32293e'); sg.addColorStop(1, '#181220');
+        ctx.fillStyle = sg;
+        ctx.beginPath();
+        ctx.moveTo(x - 26, y - 22); ctx.lineTo(x + 22, y - 22);
+        ctx.lineTo(x + 17, y); ctx.lineTo(x - 21, y); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#6c5f7c';
+        ctx.beginPath(); ctx.roundRect(x - 29, y - 26, 54, 6, 3); ctx.fill(); ctx.stroke();
         if (!it.used) {
-          ctx.shadowColor = '#63f5ff'; ctx.shadowBlur = 16;
-          ctx.fillStyle = '#63f5ff'; ctx.beginPath(); ctx.ellipse(x, y - 16, 22, 6, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = 'rgba(130, 255, 220, 0.38)'; ctx.fillRect(x - 10, y - 58, 20, 42);
+          // Cascading turquoise water stream + rippling surface + drifting healing spirit motes
+          ctx.globalCompositeOperation = 'screen';
+          ctx.strokeStyle = 'rgba(116, 245, 255, 0.78)'; ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.moveTo(x + 6, y - 38); ctx.quadraticCurveTo(x + 2, y - 31, x + 1, y - 24); ctx.stroke();
+          const wg = ctx.createRadialGradient(x - 2, y - 24, 2, x - 2, y - 24, 24);
+          wg.addColorStop(0, '#d8ffff'); wg.addColorStop(0.5, '#4ee6d4'); wg.addColorStop(1, 'rgba(62, 220, 210, 0)');
+          ctx.fillStyle = wg; ctx.beginPath(); ctx.ellipse(x - 2, y - 24, 22, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+          for (let k = 0; k < 4; k++) {
+            const my = y - 30 - ((time * 28 + k * 14) % 44);
+            const mx = x - 12 + k * 7 + Math.sin(time * 3 + k) * 4;
+            ctx.fillStyle = k % 2 === 0 ? '#9effdc' : '#7ae8ff';
+            ctx.beginPath(); ctx.arc(mx, my, 2.0, 0, Math.PI * 2); ctx.fill();
+          }
         }
       } else if (it.kind === 'chest') {
-        const cg = ctx.createLinearGradient(0, y - 32, 0, y);
-        cg.addColorStop(0, it.used ? '#3a242c' : '#8a162e'); cg.addColorStop(1, '#260812');
-        ctx.fillStyle = cg; ctx.beginPath(); ctx.roundRect(x - 24, y - 30, 48, 30, 5); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = it.used ? '#5c4b3c' : '#d9a446';
-        ctx.fillRect(x - 24, y - 20, 48, 4.5); ctx.fillRect(x - 5, y - 24, 10, 12);
-        if (!it.used) { ctx.shadowColor = '#ffe38a'; ctx.shadowBlur = 14; ctx.strokeStyle = '#ffe38a'; ctx.lineWidth = 1.4; ctx.strokeRect(x - 22, y - 28, 44, 26); }
-      } else {
-        const sg = ctx.createLinearGradient(0, y - 34, 0, y);
-        sg.addColorStop(0, '#443248'); sg.addColorStop(1, '#1a1020');
-        ctx.fillStyle = sg;
-        ctx.beginPath(); ctx.moveTo(x - 20, y); ctx.lineTo(x - 14, y - 32); ctx.lineTo(x + 14, y - 32); ctx.lineTo(x + 20, y); ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#c48f3b'; ctx.fillRect(x - 18, y - 34, 36, 5);
+        // Ornate Crimson-Lacquer Edo War Chest (朱漆宝箱) with Arched Lid & Gold Straps!
+        const cg = ctx.createLinearGradient(0, y - 36, 0, y);
+        cg.addColorStop(0, it.used ? '#3d2830' : '#a61c38'); cg.addColorStop(0.55, it.used ? '#291820' : '#6b0e22'); cg.addColorStop(1, '#1e070f');
+        ctx.fillStyle = cg;
+        ctx.beginPath(); ctx.roundRect(x - 25, y - 24, 50, 24, 3); ctx.fill(); ctx.stroke();
+        // Arched lid
+        ctx.beginPath(); ctx.moveTo(x - 26, y - 24); ctx.quadraticCurveTo(x, y - 40, x + 26, y - 24); ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Hammered gold vertical bands & central demon-crest clasp
+        ctx.fillStyle = it.used ? '#5c4b3c' : '#e0aa4a';
+        ctx.fillRect(x - 19, y - 31, 4.5, 31); ctx.fillRect(x + 14.5, y - 31, 4.5, 31);
+        ctx.fillRect(x - 26, y - 25, 52, 3.5);
+        ctx.beginPath(); ctx.roundRect(x - 6, y - 27, 12, 11, 2); ctx.fill(); ctx.stroke();
         if (!it.used) {
-          ctx.shadowColor = '#ffe38a'; ctx.shadowBlur = 18;
-          ctx.fillStyle = '#c92242'; ctx.strokeStyle = '#ffe38a'; ctx.lineWidth = 1.5;
-          ctx.beginPath(); ctx.roundRect(x - 10, y - 62 + bob, 20, 22, 4); ctx.fill(); ctx.stroke();
+          ctx.globalCompositeOperation = 'screen';
+          const gg = ctx.createRadialGradient(x, y - 22, 2, x, y - 22, 28);
+          gg.addColorStop(0, 'rgba(255, 228, 138, 0.45)'); gg.addColorStop(1, 'rgba(255, 196, 80, 0)');
+          ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(x, y - 22, 28, 0, Math.PI * 2); ctx.fill();
+        }
+      } else {
+        // Carved Japanese Stone Pedestal + Detailed Floating Silk Scroll (和风卷轴石台)!
+        const sg = ctx.createLinearGradient(x - 20, y - 36, x + 20, y);
+        sg.addColorStop(0, '#544662'); sg.addColorStop(0.55, '#2d2238'); sg.addColorStop(1, '#150f1c');
+        ctx.fillStyle = sg;
+        ctx.beginPath(); ctx.roundRect(x - 22, y - 7, 44, 7, 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x - 14, y - 7); ctx.lineTo(x - 10, y - 32); ctx.lineTo(x + 10, y - 32); ctx.lineTo(x + 14, y - 7); ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Red-gold lacquer offering tray
+        ctx.fillStyle = '#8c142c';
+        ctx.beginPath(); ctx.roundRect(x - 20, y - 37, 40, 6, 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#dca448'; ctx.fillRect(x - 20, y - 37, 40, 2);
+        if (!it.used) {
+          const sy = y - 56 + bob;
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          const ag = ctx.createRadialGradient(x, sy, 2, x, sy, 28);
+          ag.addColorStop(0, 'rgba(255, 224, 132, 0.55)'); ag.addColorStop(0.6, 'rgba(255, 62, 96, 0.25)'); ag.addColorStop(1, 'rgba(255, 42, 78, 0)');
+          ctx.fillStyle = ag; ctx.beginPath(); ctx.arc(x, sy, 28, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+          // Detailed unrolled parchment silk scroll with wooden end-rollers & crimson silk tie
+          ctx.fillStyle = '#f5e2ba'; ctx.strokeStyle = '#38121a'; ctx.lineWidth = 1.3;
+          ctx.beginPath(); ctx.roundRect(x - 14, sy - 9, 28, 18, 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#b81a38'; ctx.fillRect(x - 14, sy - 9, 28, 3.2); ctx.fillRect(x - 14, sy + 5.8, 28, 3.2);
+          // Gold-capped wooden scroll rollers on left & right
+          ctx.fillStyle = '#52221a';
+          ctx.fillRect(x - 17, sy - 11, 4, 22); ctx.strokeRect(x - 17, sy - 11, 4, 22);
+          ctx.fillRect(x + 13, sy - 11, 4, 22); ctx.strokeRect(x + 13, sy - 11, 4, 22);
+          ctx.fillStyle = '#e6b250';
+          ctx.fillRect(x - 17, sy - 12, 4, 3); ctx.fillRect(x - 17, sy + 9, 4, 3);
+          ctx.fillRect(x + 13, sy - 12, 4, 3); ctx.fillRect(x + 13, sy + 9, 4, 3);
+          // Miniature crimson kanji mark in center of scroll
+          ctx.fillStyle = '#a8142e'; ctx.font = '900 10px serif'; ctx.textAlign = 'center';
+          ctx.fillText('秘', x, sy + 3.5);
         }
       }
+      ctx.globalCompositeOperation = 'source-over';
       ctx.shadowBlur = 0;
       if (!it.used && Math.abs(this.hooks.hero.x - x) < 120) {
         ctx.fillStyle = 'rgba(14, 5, 18, 0.88)'; ctx.strokeStyle = '#ffe38a'; ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.roundRect(x - 62, y - 94 + bob, 124, 22, 6); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.roundRect(x - 62, y - 96 + bob, 124, 22, 6); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#ffe38a'; ctx.font = '800 11px system-ui, sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('F · ' + it.label, x, y - 79 + bob);
+        ctx.fillText('F · ' + it.label, x, y - 81 + bob);
       }
       ctx.restore();
     }
 
     _drawCrate(ctx, cr) {
+      // Slatted Cedar Palace Supply Crate with Plank Grain & Hammered Iron Corner Rivets!
       const x = Math.round(cr.x), y = Math.round(cr.y);
       ctx.save();
-      ctx.fillStyle = 'rgba(4, 2, 10, 0.45)'; ctx.beginPath(); ctx.ellipse(x, y + 1, 22, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(4, 2, 10, 0.48)'; ctx.beginPath(); ctx.ellipse(x, y + 1, 22, 4.5, 0, 0, Math.PI * 2); ctx.fill();
       const wg = ctx.createLinearGradient(x - 18, y - 36, x + 18, y);
-      wg.addColorStop(0, '#6b3b28'); wg.addColorStop(0.55, '#422018'); wg.addColorStop(1, '#210e10');
+      wg.addColorStop(0, '#784630'); wg.addColorStop(0.55, '#4c261b'); wg.addColorStop(1, '#241012');
       ctx.fillStyle = wg; ctx.strokeStyle = '#12060a'; ctx.lineWidth = 1.6;
       ctx.beginPath(); ctx.roundRect(x - 18, y - 36, 36, 36, 3); ctx.fill(); ctx.stroke();
-      ctx.strokeStyle = '#2b1210'; ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.moveTo(x - 15, y - 33); ctx.lineTo(x + 15, y - 3); ctx.moveTo(x + 15, y - 33); ctx.lineTo(x - 15, y - 3); ctx.stroke();
-      ctx.fillStyle = '#b5823b'; ctx.fillRect(x - 18, y - 20, 36, 3.5);
+      // Horizontal cedar plank lines & diagonal brace
+      ctx.strokeStyle = '#2b1210'; ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(x - 17, y - 24); ctx.lineTo(x + 17, y - 24);
+      ctx.moveTo(x - 17, y - 12); ctx.lineTo(x + 17, y - 12);
+      ctx.moveTo(x - 14, y - 32); ctx.lineTo(x + 14, y - 4);
+      ctx.stroke();
+      // Outer wooden frame & hammered brass corner brackets
+      ctx.strokeStyle = '#8f583a'; ctx.lineWidth = 2.0;
+      ctx.strokeRect(x - 15.5, y - 33.5, 31, 31);
+      ctx.fillStyle = '#c49042';
+      for (const [bx, by] of [[-17,-35],[12,-35],[-17,-6],[12,-6]]) ctx.fillRect(x + bx, y + by, 5, 5);
       ctx.restore();
     }
 

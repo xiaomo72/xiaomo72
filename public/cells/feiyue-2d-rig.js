@@ -35,7 +35,7 @@
   // Expanded sword hitboxes matching the longer, more commanding katana reach!
   const ACTION_META = {
     idle:     { name: '待机呼吸 · IDLE',           dur: 1.45, loop: true },
-    run:      { name: '疾跑前倾 · RUN',            dur: 0.40, loop: true },
+    run:      { name: '疾跑前倾 · RUN',            dur: 0.46, loop: true },
     jump:     { name: '跃起踏莲 · JUMP',           dur: 0.90, loop: true },
     wall:     { name: '贴墙滑行 · WALL SLIDE',     dur: 0.60, loop: true },
     roll:     { name: '疾风闪避 · DASH (iFrame)',  dur: 0.34, loop: false, iframe: [0.02, 0.80] },
@@ -142,13 +142,19 @@
 
       this.curState = {
         frame: F.idle0,
-        ox: 0, oy: 0, rot: 0, sx: 1, sy: 1,
+        ox: 0, oy: 0, rot: 0, spinRot: 0, sx: 1, sy: 1,
         slashArc: null,
         bladeHot: false,
         smear: null,
         flaskAura: 0,
+        fallWind: 0,
         parryWard: 0, glint: 0, sheathGlint: 0, slamAura: 0, dashLines: 0,
       };
+
+      // Continuous 60FPS Verlet-chain Crimson-Gold Obi Silk Ribbons (Celeste / Dead Cells / Nine Sols cloth physics!)
+      this.ribbonA = Array.from({ length: 7 }, () => ({ x: 0, y: 0 }));
+      this.ribbonB = Array.from({ length: 6 }, () => ({ x: 0, y: 0 }));
+      this.ribbonInit = false;
     }
 
     setRenderStyle(style) {
@@ -169,13 +175,15 @@
       const vy = opts.vy || 0;
       const parryFlash = opts.parryFlash || 0;
       const landT = opts.landT || 0;
+      const stopT = opts.stopT || 0;
       const st = {
         frame: F.idle0,
-        ox: 0, oy: 0, rot: 0, sx: 1, sy: 1,
+        ox: 0, oy: 0, rot: 0, spinRot: 0, sx: 1, sy: 1,
         slashArc: null,
         bladeHot: false,
         smear: null,
         flaskAura: 0,
+        fallWind: 0,
         parryWard: 0, glint: 0, sheathGlint: 0, slamAura: 0, dashLines: 0,
       };
 
@@ -186,75 +194,89 @@
         st.sy = 1 + b * 0.013;
         st.sx = 1 - b * 0.007;
         st.rot = Math.sin(t * Math.PI * 2 - 0.8) * 0.010;
-        // Brief crouched landing knee-absorb transition when dropping from high ledges!
+        // Tactile Dead Cells / Hollow Knight brake-skid transition when stopping from a full sprint!
+        if (stopT > 0.01) {
+          const sk = clamp(stopT / 0.11, 0, 1);
+          st.frame = sk > 0.35 ? F.windup : st.frame;
+          st.rot = -0.075 * sk;
+          st.ox = 4 * sk;
+          st.sx *= 1 + sk * 0.06;
+          st.sy *= 1 - sk * 0.06;
+        }
+        // Weighty crouched landing knee-absorb transition scaled by fall height!
         if (landT > 0.01) {
-          const lk = clamp(landT / 0.10, 0, 1);
-          st.frame = lk > 0.45 ? F.windup : st.frame;
-          st.sx *= 1 + lk * 0.14;
-          st.sy *= 1 - lk * 0.14;
-          st.oy += lk * 4;
+          const lk = clamp(landT / 0.12, 0, 1);
+          st.frame = lk > 0.38 ? F.windup : st.frame;
+          st.sx *= 1 + lk * 0.18;
+          st.sy *= 1 - lk * 0.18;
+          st.oy += lk * 5.5;
         }
       } else if (action === 'run') {
-        // Pure cohesive 6-beat samurai sprint (retired shrunken upright run1 frame — ZERO torso pop or style drift!)
-        // Alternates: Contact(run0) -> Tucked Drive(run4) -> Extended Flight(run2) -> Contact(run3) -> Tucked Drive(run4) -> Push-Off(run5)
-        const seq = [F.run0, F.run4, F.run2, F.run3, F.run4, F.run5];
+        // Textbook 8-Step Biomechanical Samurai Sprint (Dead Cells × Muramasa):
+        // Contact(run0) -> Absorb(run4) -> Low Drive(dash0) -> Flight(run2) -> Contact(run5) -> Absorb(run4) -> Low Drive(dash1) -> Flight(run3)
+        // ZERO consecutive duplicate open-leg frames, smooth double-wave head height, fierce forward lean!
+        const seq = [F.run0, F.run4, F.dash0, F.run2, F.run5, F.run4, F.dash1, F.run3];
+        const oyWave  = [ 1.5,  3.5, -1.0, -5.5,  1.5,  3.5, -1.0, -5.0];
+        const rotWave = [0.04, 0.08, 0.04, 0.05, 0.04, 0.08, 0.04, 0.05];
+        const sxWave  = [1.01, 1.03, 1.04, 1.02, 1.01, 1.03, 1.04, 1.02];
+        const syWave  = [0.97, 0.95, 0.99, 0.99, 0.97, 0.95, 0.99, 0.99];
         const idx = Math.floor(t * seq.length) % seq.length;
         st.frame = seq[idx];
-        const ph = t * Math.PI * 2;
         const spdFrac = opts.preview ? 1.0 : clamp(Math.abs(vx) / 345, 0.25, 1.0);
-        // Grounded crisp two-beat stride lift (lowest on passing frames idx 1 & 4, subtle flight lift on idx 2 & 5)
-        const isPass = (idx === 1 || idx === 4);
-        const isFlight = (idx === 2 || idx === 5);
-        st.oy = (isFlight ? -4.2 : isPass ? 1.2 : -0.8) * spdFrac;
-        st.rot = (0.055 + (isFlight ? 0.022 : isPass ? -0.012 : 0.008)) * spdFrac;
-        st.sx = 1 + (isFlight ? 0.045 : isPass ? -0.015 : 0.015) * spdFrac;
-        st.sy = 1 + (isFlight ? -0.028 : isPass ? 0.012 : -0.010) * spdFrac;
-        // Subtle samurai turnaround pivot tilt when sharply reversing direction!
+        const startRamp = opts.preview ? 1.0 : clamp(1 - (opts.startT || 0) / 0.10, 0.35, 1.0);
+        st.oy = oyWave[idx] * spdFrac;
+        st.rot = rotWave[idx] * spdFrac * startRamp;
+        st.sx = lerp(1, sxWave[idx], spdFrac);
+        st.sy = lerp(1, syWave[idx], spdFrac);
+        // Snappy samurai turnaround pivot lean when sharply reversing left <-> right!
         if ((opts.turnT || 0) > 0.01) {
           const tk = clamp(opts.turnT / 0.12, 0, 1);
           st.frame = F.windup;
-          st.rot = -0.10 * tk;
+          st.rot = -0.11 * tk;
           st.sx = 1 - 0.14 * tk;
-          st.sy = 1 + 0.08 * tk;
+          st.sy = 1 + 0.09 * tk;
         }
-        st.dashLines = spdFrac > 0.80 ? 0.34 : 0;
+        st.dashLines = spdFrac > 0.80 ? 0.36 : 0;
         if (landT > 0.01) {
-          const lk = clamp(landT / 0.09, 0, 1);
-          st.sx *= 1 + lk * 0.12; st.sy *= 1 - lk * 0.12; st.oy += lk * 3;
+          const lk = clamp(landT / 0.11, 0, 1);
+          st.sx *= 1 + lk * 0.14; st.sy *= 1 - lk * 0.14; st.oy += lk * 4;
         }
       } else if (action === 'jump') {
-        const phase = opts.preview ? t : (vy < -70 ? 0.20 : vy > 80 ? 0.80 : 0.50);
+        const phase = opts.preview ? t : (vy < -115 ? 0.18 : vy > 115 ? 0.82 : 0.50);
         const lotus = (opts.doubleJumpSpin || 0) > 0 || (opts.preview && t > 0.34 && t < 0.68);
         if (lotus) {
-          // Exhilarating 360-degree Crimson Lotus Aerial Somersault on Double-Jump!
+          // Center-of-mass 360-degree Crimson Lotus Aerial Somersault (rotates around waist — ZERO clipping!)
           const p = opts.preview ? clamp((t - 0.34) / 0.34, 0, 1) : clamp(1 - opts.doubleJumpSpin, 0, 1);
-          st.frame = p < 0.78 ? F.doubleJump : F.fall;
-          st.oy = -10 - Math.sin(p * Math.PI) * 10;
-          st.rot = easeOutCubic(p) * Math.PI * 2;
-          st.sx = 1 - Math.sin(p * Math.PI) * 0.08;
-          st.sy = 1 + Math.sin(p * Math.PI) * 0.08;
-          st.smear = { frame: F.doubleJump, ox: -8, oy: st.oy + 4, rot: st.rot - 0.55, alpha: 0.36 * Math.sin(p * Math.PI) };
-        } else if (phase < 0.45) {
-          // Rising takeoff stretch + velocity pitch
+          st.frame = p < 0.82 ? F.doubleJump : F.fall;
+          st.oy = -8 - Math.sin(p * Math.PI) * 8;
+          st.spinRot = easeOutCubic(p) * Math.PI * 2;
+          st.sx = 1 - Math.sin(p * Math.PI) * 0.09;
+          st.sy = 1 + Math.sin(p * Math.PI) * 0.09;
+          st.smear = { frame: F.doubleJump, ox: -6, oy: st.oy, spinRot: st.spinRot - 0.65, alpha: 0.40 * Math.sin(p * Math.PI) };
+        } else if (phase < 0.42) {
+          // Explosive vertical takeoff stretch + horizontal momentum pitch (Celeste / Dead Cells!)
           st.frame = F.jump;
-          const rise = opts.preview ? (1 - t / 0.45) : clamp(-vy / 620, 0, 1);
+          const rise = opts.preview ? (1 - t / 0.42) : clamp(-vy / 620, 0, 1);
           st.oy = -7;
-          st.sx = 1 - rise * 0.10;
-          st.sy = 1 + rise * 0.13;
-          st.rot = -0.06 * rise + clamp(vx / 360, -1, 1) * 0.05;
+          st.sx = 1 - rise * 0.13;
+          st.sy = 1 + rise * 0.16;
+          st.rot = -0.05 * rise + clamp(vx / 355, -1, 1) * 0.07;
         } else if (phase < 0.62) {
-          // Crisp weightless apex hang
+          // Weightless Apex Hang Pose: graceful wide kimono flare right at zero vertical velocity!
           st.frame = F.doubleJump;
-          st.oy = -9;
-          st.rot = 0.02;
+          st.oy = -10;
+          st.sx = 1.06;
+          st.sy = 0.95;
+          st.rot = clamp(vx / 355, -1, 1) * 0.05;
         } else {
-          // Dynamic aerodynamic descent tilt
+          // Heavy Decisive Aerodynamic Fall + High-Speed Wind-Shear Streaks!
           st.frame = F.fall;
-          const drop = opts.preview ? clamp((t - 0.62) / 0.38, 0, 1) : clamp(vy / 720, 0, 1);
+          const drop = opts.preview ? clamp((t - 0.62) / 0.38, 0, 1) : clamp((vy - 115) / 620, 0, 1);
           st.oy = -5;
-          st.sx = 1 - drop * 0.06;
-          st.sy = 1 + drop * 0.08;
-          st.rot = 0.08 * drop;
+          st.sx = 1 - drop * 0.09;
+          st.sy = 1 + drop * 0.12;
+          st.rot = 0.09 * drop + clamp(vx / 355, -1, 1) * 0.04;
+          st.fallWind = drop > 0.35 ? (drop - 0.35) / 0.65 : 0;
         }
       } else if (action === 'wall') {
         st.frame = F.wall;
@@ -474,6 +496,62 @@
 
     updatePhysics(worldX, worldY, facing, vx, vy, action, u, dt, time, opts = {}) {
       this.curState = this._evalFrame(action, u, Object.assign({ vx, vy }, opts));
+      this._stepRibbons(worldX, worldY, facing, vx, vy, dt, time);
+    }
+
+    _stepRibbons(worldX, worldY, facing, vx, vy, dt, time) {
+      const ax = worldX - facing * 10;
+      const ay = worldY - 76 + (this.curState.oy || 0);
+      if (!this.ribbonInit || Math.hypot(ax - this.ribbonA[0].x, ay - this.ribbonA[0].y) > 280) {
+        this.ribbonInit = true;
+        this.ribbonA.forEach((n, i) => { n.x = ax - facing * i * 9; n.y = ay + i * 2; });
+        this.ribbonB.forEach((n, i) => { n.x = ax - facing * i * 8; n.y = ay + 5 + i * 2.5; });
+      }
+      const stepChain = (chain, segLen, windOff, phaseOff) => {
+        chain[0].x = ax; chain[0].y = ay + windOff;
+        const speedMag = Math.hypot(vx, vy);
+        const breezeX = -facing * (65 + Math.min(260, Math.abs(vx) * 0.72));
+        for (let i = 1; i < chain.length; i++) {
+          const prev = chain[i - 1], cur = chain[i];
+          const wave = Math.sin(time * (9 + speedMag * 0.018) - i * 0.9 + phaseOff) * (24 + speedMag * 0.08);
+          cur.x += (breezeX * 0.55) * dt;
+          cur.y += (85 - vy * 0.25 + wave) * dt;
+          const dx = cur.x - prev.x, dy = cur.y - prev.y;
+          const d = Math.hypot(dx, dy) || 1;
+          cur.x = prev.x + (dx / d) * segLen;
+          cur.y = prev.y + (dy / d) * segLen;
+        }
+      };
+      stepChain(this.ribbonA, 10.5, -2, 0.0);
+      stepChain(this.ribbonB,  8.8,  4, 1.9);
+    }
+
+    _drawObiRibbons(ctx) {
+      if (!this.ribbonInit) return;
+      const pal = this.getVfxPalette();
+      const drawBand = (chain, baseW, colMain, colTrim) => {
+        if (chain.length < 2) return;
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        // Dark anime outline matching Feiyue's sprite lineart
+        for (let i = 0; i < chain.length - 1; i++) {
+          const f = 1 - i / chain.length;
+          ctx.strokeStyle = '#240812';
+          ctx.lineWidth = baseW * f + 2.6;
+          ctx.beginPath(); ctx.moveTo(chain[i].x, chain[i].y); ctx.lineTo(chain[i + 1].x, chain[i + 1].y); ctx.stroke();
+        }
+        // Flowing crimson lacquer silk fill
+        for (let i = 0; i < chain.length - 1; i++) {
+          const f = 1 - i / chain.length;
+          ctx.strokeStyle = i >= chain.length - 2 ? colTrim : colMain;
+          ctx.lineWidth = Math.max(1.2, baseW * f);
+          ctx.beginPath(); ctx.moveTo(chain[i].x, chain[i].y); ctx.lineTo(chain[i + 1].x, chain[i + 1].y); ctx.stroke();
+        }
+        ctx.restore();
+      };
+      drawBand(this.ribbonB, 4.4, '#8f122c', '#e6a844');
+      drawBand(this.ribbonA, 5.8, '#cc1c3e', pal.edgeHot || '#ffd67a');
     }
 
     _renderDeadCellsPixelPass() {
@@ -539,10 +617,19 @@
         const prot = st.rot + (pv ? pv.rot : 0);
         const psx = (opts.squashX || 1) * st.sx * (pv ? pv.sx : 1);
         const psy = (opts.squashY || 1) * st.sy * (pv ? pv.sy : 1);
-        bc.translate(this.AX + pox, this.AY + poy);
-        if (prot) bc.rotate(prot);
-        bc.scale(psx, psy);
-        bc.drawImage(this.atlas, sx, sy, ATLAS_CW, ATLAS_CH, -this.AX, -this.AY, this.W, this.H);
+        if (st.spinRot) {
+          // Mid-air center-of-mass somersault pivot (waist y = AY - 76) — ZERO clipping!
+          const pivotY = this.AY - 76;
+          bc.translate(this.AX + pox, pivotY + poy);
+          bc.rotate(st.spinRot);
+          bc.scale(psx, psy);
+          bc.drawImage(this.atlas, sx, sy, ATLAS_CW, ATLAS_CH, -this.AX, -pivotY, this.W, this.H);
+        } else {
+          bc.translate(this.AX + pox, this.AY + poy);
+          if (prot) bc.rotate(prot);
+          bc.scale(psx, psy);
+          bc.drawImage(this.atlas, sx, sy, ATLAS_CW, ATLAS_CH, -this.AX, -this.AY, this.W, this.H);
+        }
         bc.restore();
 
         if (opts.palaceLighting) {
@@ -579,7 +666,10 @@
         }
       }
 
-      // Blit character onto stage (+ optional 1-frame Sakuga Motion-Smear Ghost behind explosive swings & dashes!)
+      // Draw continuous 60FPS physical silk obi ribbons right behind Feiyue in world space!
+      this._drawObiRibbons(ctx);
+
+      // Blit character onto stage (+ optional 1-frame Sakuga Motion-Smear Ghost behind explosive swings, dashes & flips!)
       ctx.save();
       ctx.translate(Math.round(worldX), Math.round(worldY));
       ctx.scale(facing, 1);
@@ -592,9 +682,15 @@
         ctx.save();
         ctx.globalAlpha = clamp(sm.alpha, 0, 0.55);
         ctx.globalCompositeOperation = 'screen';
-        ctx.translate(sm.ox + (spv ? spv.ox : 0), sm.oy + (spv ? spv.oy : 0));
-        if (sm.rot) ctx.rotate(sm.rot);
-        ctx.drawImage(this.atlas, scol * ATLAS_CW, srow * ATLAS_CH, ATLAS_CW, ATLAS_CH, -this.AX, -this.AY, this.W, this.H);
+        if (sm.spinRot) {
+          ctx.translate(sm.ox + (spv ? spv.ox : 0), -76 + sm.oy + (spv ? spv.oy : 0));
+          ctx.rotate(sm.spinRot);
+          ctx.drawImage(this.atlas, scol * ATLAS_CW, srow * ATLAS_CH, ATLAS_CW, ATLAS_CH, -this.AX, -(this.AY - 76), this.W, this.H);
+        } else {
+          ctx.translate(sm.ox + (spv ? spv.ox : 0), sm.oy + (spv ? spv.oy : 0));
+          if (sm.rot) ctx.rotate(sm.rot);
+          ctx.drawImage(this.atlas, scol * ATLAS_CW, srow * ATLAS_CH, ATLAS_CW, ATLAS_CH, -this.AX, -this.AY, this.W, this.H);
+        }
         ctx.restore();
       }
 
@@ -648,8 +744,20 @@
       if (st.glint > 0.05) this._drawGlintStar(ctx, -14 + st.ox, -72 + st.oy, 11 + st.glint * 24, '#fffbe6', '#ff3254');
       if (st.sheathGlint > 0.05) this._drawGlintStar(ctx, -12 + st.ox, -70 + st.oy, 10 + st.sheathGlint * 22, '#ffffff', '#ffe48f');
 
-      // 6) Aerodynamic Plunge Wind-Shear & Blade Lance on Ground Slam (no flat diamond kite!)
+      // 6) Aerodynamic Plunge Wind-Shear & Blade Lance on Ground Slam (or crisp downward air-streaks on fast fall!)
       if (st.slamAura > 0.05) this._drawSlamWindShear(ctx, st.slamAura, time, st.oy);
+      else if (st.fallWind > 0.05) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        ctx.globalAlpha = st.fallWind * 0.45;
+        ctx.strokeStyle = 'rgba(255, 224, 210, 0.75)';
+        ctx.lineWidth = 1.4;
+        for (const [fx, fy, fl] of [[-24, -110, 38], [26, -96, 44], [-10, -138, 32]]) {
+          const sh = ((time * 360 + fx * 3) % 40) - 20;
+          ctx.beginPath(); ctx.moveTo(fx, fy + sh); ctx.lineTo(fx, fy + sh - fl); ctx.stroke();
+        }
+        ctx.restore();
+      }
 
       ctx.restore();
 

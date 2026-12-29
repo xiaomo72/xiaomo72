@@ -156,6 +156,8 @@
     },
     roll() { this.noise(0.12, 760, 0.065); },
     jump(dbl) { this.tone(dbl ? 460 : 290, dbl ? 820 : 540, 0.10, 'triangle', 0.058); },
+    step(alt) { this.noise(0.032, alt ? 1180 : 940, 0.026); this.tone(alt ? 165 : 138, 72, 0.036, 'triangle', 0.022); },
+    land(heavy) { this.noise(heavy > 0.7 ? 0.095 : 0.055, heavy > 0.7 ? 560 : 880, 0.04 + heavy * 0.045); this.tone(110, 42, 0.08, 'sine', 0.035 + heavy * 0.04); },
     slam() { this.tone(138, 34, 0.28, 'sawtooth', 0.13); this.noise(0.24, 400, 0.14); },
     sheath() { this.tone(2050, 3260, 0.14, 'sine', 0.068); this.noise(0.05, 4200, 0.05); },
     flask() { this.tone(420, 660, 0.12, 'sine', 0.06); this.tone(660, 990, 0.18, 'sine', 0.06, 0.11); },
@@ -231,6 +233,9 @@
     doubleSpin: 0,
     landT: 0,
     turnT: 0,
+    runStartT: 0,
+    runStopT: 0,
+    lastRunStep: -1,
     squashX: 1,
     squashY: 1,
     action: 'idle',
@@ -568,20 +573,21 @@
       return true;
     }
     if (hero.grounded || hero.coyote > 0) {
-      hero.vy = -610; hero.grounded = false; hero.coyote = 0; hero.jumpsLeft = 1;
-      hero.squashX = 0.88; hero.squashY = 1.14;
+      hero.vy = -625; hero.grounded = false; hero.coyote = 0; hero.jumpsLeft = 1;
+      hero.squashX = 0.85; hero.squashY = 1.16;
       hero.action = 'jump'; hero.actT = 0;
       SFX.jump(false);
-      spawnBurst(hero.x, hero.y - 4, 8, '#ebd0b9', '#ff6e84', 105, -50);
+      shockwaves.push({ x: hero.x, y: hero.y - 2, r: 8, maxR: 38, col: '#e8cbb8', life: 0.16, max: 0.16, kind: 'ground' });
+      spawnBurst(hero.x, hero.y - 4, 9, '#ebd0b9', '#ff6e84', 115, -55);
       return true;
     }
     if (hero.jumpsLeft > 0) {
-      hero.vy = -555; hero.jumpsLeft--; hero.doubleSpin = 1.0;
+      hero.vy = -575; hero.jumpsLeft--; hero.doubleSpin = 1.0;
       hero.action = 'jump'; hero.actT = 0;
       SFX.jump(true);
-      shockwaves.push({ x: hero.x, y: hero.y - 12, r: 10, maxR: 54, col: '#ff5274', life: 0.24, max: 0.24 });
-      shockwaves.push({ x: hero.x, y: hero.y - 12, r: 6, maxR: 36, col: '#ffe38a', life: 0.20, max: 0.20 });
-      spawnBurst(hero.x, hero.y - 12, 14, '#ff4d6a', '#ffe38a', 160, 28);
+      shockwaves.push({ x: hero.x, y: hero.y - 12, r: 10, maxR: 60, col: '#ff5274', life: 0.24, max: 0.24, kind: 'ground' });
+      shockwaves.push({ x: hero.x, y: hero.y - 12, r: 6, maxR: 40, col: '#ffe38a', life: 0.20, max: 0.20, kind: 'ground' });
+      spawnBurst(hero.x, hero.y - 12, 16, '#ff4d6a', '#ffe38a', 175, 24);
       return true;
     }
     return false;
@@ -647,9 +653,11 @@
     hero.parryCD = Math.max(0, hero.parryCD - dt);
     hero.rollCD = Math.max(0, hero.rollCD - dt);
     hero.comboResetT = Math.max(0, hero.comboResetT - dt);
-    hero.doubleSpin = Math.max(0, hero.doubleSpin - dt * 2.4);
+    hero.doubleSpin = Math.max(0, hero.doubleSpin - dt * 2.5);
     hero.landT = Math.max(0, hero.landT - dt);
     hero.turnT = Math.max(0, hero.turnT - dt);
+    hero.runStartT = Math.max(0, hero.runStartT - dt);
+    hero.runStopT = Math.max(0, hero.runStopT - dt);
     hero.squashX += (1 - hero.squashX) * Math.min(1, dt * 15);
     hero.squashY += (1 - hero.squashY) * Math.min(1, dt * 15);
 
@@ -811,7 +819,9 @@
         hero.actT = 0;
       }
     } else {
-      const maxSpd = 355;
+      // Celeste / Hollow Knight Apex Air-Control Boost: extra horizontal precision right at the jump peak!
+      const inApex = !hero.grounded && Math.abs(hero.vy) <= 125;
+      const maxSpd = inApex ? 395 : 355;
       if (moveDir !== 0) {
         // Sharp direction-reversal dust skid & pivot squash on stone floor!
         if (hero.grounded && Math.abs(hero.vx) > 200 && Math.sign(hero.vx) !== moveDir) {
@@ -820,23 +830,38 @@
           spawnBurst(hero.x + moveDir * 10, hero.y - 3, 6, '#e8cab8', '#ff6480', 120, -35, moveDir > 0 ? Math.PI - 0.3 : 0.3);
         }
         hero.facing = moveDir;
-        hero.vx += moveDir * (hero.grounded ? 3400 : 2450) * dt;
+        const accel = hero.grounded ? 3600 : (inApex ? 3100 : 2500);
+        hero.vx += moveDir * accel * dt;
         hero.vx = Math.max(-maxSpd, Math.min(maxSpd, hero.vx));
       } else {
-        const decel = (hero.grounded ? 3800 : 1250) * dt;
+        const decel = (hero.grounded ? 3600 : 1200) * dt;
         if (Math.abs(hero.vx) <= decel) hero.vx = 0;
         else hero.vx -= Math.sign(hero.vx) * decel;
       }
 
       if (hero.grounded) {
         const nextAct = Math.abs(hero.vx) > 28 ? 'run' : 'idle';
-        if (hero.action !== nextAct) { hero.action = nextAct; hero.actT = 0; }
+        if (hero.action !== nextAct) {
+          if (nextAct === 'run') {
+            // Crisp sprint-launch burst when kicking off from idle!
+            hero.runStartT = 0.10;
+            hero.lastRunStep = -1;
+            spawnBurst(hero.x - hero.facing * 10, hero.y - 3, 4, '#e6c8b6', '#ff6480', 95, -24, hero.facing > 0 ? Math.PI - 0.3 : 0.3);
+          } else if (hero.action === 'run') {
+            // Tactile brake-skid settle when releasing sprint!
+            hero.runStopT = 0.11;
+            spawnBurst(hero.x + hero.facing * 8, hero.y - 3, 4, '#e2c2b0', '#ff6480', 80, -22, hero.facing > 0 ? -0.35 : Math.PI + 0.35);
+          }
+          hero.action = nextAct; hero.actT = 0;
+        }
         hero.actT = (hero.actT + dt) % ACTIONS[hero.action].dur;
         if (hero.action === 'run') {
-          hero.stepT -= dt;
-          if (hero.stepT <= 0) {
-            hero.stepT = 0.19;
-            spawnBurst(hero.x - hero.facing * 12, hero.y - 3, 3, '#e2c2b0', '#ff5b76', 72, -26, hero.facing > 0 ? Math.PI - 0.35 : 0.35);
+          // Exact foot-contact sync to 8-step run cycle (Step 0 = Contact A, Step 4 = Contact B)!
+          const stepIdx = Math.floor((hero.actT / ACTIONS.run.dur) * 8) % 8;
+          if ((stepIdx === 0 || stepIdx === 4) && hero.lastRunStep !== stepIdx) {
+            hero.lastRunStep = stepIdx;
+            SFX.step(stepIdx === 4);
+            spawnBurst(hero.x - hero.facing * 12, hero.y - 3, 3, '#e2c2b0', '#ff5b76', 78, -26, hero.facing > 0 ? Math.PI - 0.35 : 0.35);
           }
         }
       } else {
@@ -848,7 +873,13 @@
     const iaiU = hero.action === 'iai' ? (hero.actT / (ACTIONS.iai.dur || 0.66)) : 0;
     const freezeGrav = hero.action === 'iai' && iaiU >= 0.24 && iaiU <= 0.48;
     if (!freezeGrav) {
-      const grav = hero.action === 'slam' ? 2900 : 1850;
+      // 3-Zone Asymmetric Celeste / Dead Cells Jump Physics:
+      // 1) Snappy Rise (1740) -> 2) Feather-Light Apex Hang (980) -> 3) Heavy Combat Fast-Fall (2640, or 3200 holding S)!
+      let grav;
+      if (hero.action === 'slam') grav = 3000;
+      else if (Math.abs(hero.vy) <= 115) grav = 980;
+      else if (hero.vy > 115) grav = isDown() ? 3200 : 2640;
+      else grav = 1740;
       hero.vy += grav * dt;
       if (hero.wallDir !== 0 && !hero.grounded && hero.vy > 120 && hero.action !== 'slam') {
         hero.vy = 120;
@@ -899,7 +930,13 @@
         if (hero.x >= pl.x - 14 && hero.x <= pl.x + pl.w + 14 && prevY <= pl.y + 14 && hero.y >= pl.y - 4) {
           hero.y = pl.y;
           hero.x = Math.max(minWall, Math.min(maxWall, hero.x + (pl.dx || 0)));
-          if (!wasGrounded && hero.vy > 180) { hero.squashX = 1.14; hero.squashY = 0.86; hero.landT = 0.095; }
+          if (!wasGrounded && hero.vy > 180) {
+            const heavy = Math.min(1, (hero.vy - 180) / 560);
+            hero.squashX = 1.07 + heavy * 0.14; hero.squashY = 0.93 - heavy * 0.13;
+            hero.landT = 0.07 + heavy * 0.06;
+            SFX.land(heavy);
+            spawnBurst(hero.x, pl.y - 2, Math.round(4 + heavy * 6), '#d9b8a8', '#ff5c78', 70 + heavy * 45, -24);
+          }
           hero.vy = 0; hero.grounded = true; hero.jumpsLeft = 2; hero.airSlashesLeft = 2; hero.airStallUsed = false;
         }
       }
@@ -915,10 +952,15 @@
       hero.y = curFloorY;
       const wasSlam = hero.action === 'slam' && !hero.slamLanded;
       if (!wasGrounded && hero.vy > 180) {
-        hero.squashX = wasSlam ? 1.24 : 1.15;
-        hero.squashY = wasSlam ? 0.78 : 0.85;
-        hero.landT = wasSlam ? 0.12 : 0.095;
-        spawnBurst(hero.x, curFloorY - 2, wasSlam ? 12 : 6, '#d9b8a8', '#ff5c78', 80, -28);
+        const heavy = Math.min(1, (hero.vy - 180) / 580);
+        hero.squashX = wasSlam ? 1.24 : (1.07 + heavy * 0.16);
+        hero.squashY = wasSlam ? 0.78 : (0.93 - heavy * 0.15);
+        hero.landT = wasSlam ? 0.13 : (0.07 + heavy * 0.08);
+        if (!wasSlam) {
+          SFX.land(heavy);
+          if (heavy > 0.65) triggerShake(2.6, 0, 4);
+        }
+        spawnBurst(hero.x, curFloorY - 2, wasSlam ? 12 : Math.round(5 + heavy * 7), '#d9b8a8', '#ff5c78', 75 + heavy * 55, -28);
       }
       hero.vy = 0; hero.grounded = true; hero.jumpsLeft = 2; hero.airSlashesLeft = 2; hero.airStallUsed = false;
       if (wasSlam) {
@@ -938,7 +980,7 @@
     const uNow = (hero.actT / (ACTIONS[hero.action]?.dur || 1)) % 1;
     rig.updatePhysics(hero.x, hero.y, hero.facing, hero.vx, hero.vy, hero.action, uNow, dt, state.time, {
       preview: false, doubleJumpSpin: hero.doubleSpin, slamLanded: hero.slamLanded, parryFlash: hero.parryFlash,
-      landT: hero.landT, turnT: hero.turnT,
+      landT: hero.landT, turnT: hero.turnT, startT: hero.runStartT, stopT: hero.runStopT,
     });
   }
 

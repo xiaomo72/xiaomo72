@@ -817,76 +817,119 @@
 
     _drawAnimeRunLeg(ctx, hx, hy, p, amp, isRear) {
       // Pure 60FPS biomechanical 2-bone human running kinematics (180° opposite phase for Rear vs Front leg!)
-      // aThigh: angle from straight down (+Y), positive = forward (+X), negative = backward (-X)
       const aThigh = -0.06 + Math.sin(p) * 0.72 * amp;
-      // kneeFlex: ALWAYS bends backward (never hyperextends!), peaks cleanly on rear recovery kick!
       const kneeFlex = (0.20 + 0.56 * (1 - Math.cos(p - 0.58))) * (0.55 + 0.45 * amp);
       const aShin = aThigh - kneeFlex;
 
-      const L1 = 29.5; // hip -> knee
+      // Anchor hip slightly higher (-62) tucked completely UNDER kimono waist fold -> ZERO seam gap!
+      const h0x = hx, h0y = hy - 5;
+      const L1 = 33.5; // tucked hip -> knee
       const L2 = 28.5; // knee -> ankle
-      const kx = hx + Math.sin(aThigh) * L1;
-      const ky = hy + Math.cos(aThigh) * L1;
+      const kx = h0x + Math.sin(aThigh) * L1;
+      const ky = h0y + Math.cos(aThigh) * L1;
       const ax = kx + Math.sin(aShin) * L2;
       const ay = ky + Math.cos(aShin) * L2;
 
-      const skinCol  = isRear ? '#cfa08c' : '#f5d2be';
-      const stockHi  = isRear ? '#341e2c' : '#4f3345';
-      const stockLo  = isRear ? '#1e1019' : '#2e1b28';
+      // Perpendiculars pointing toward FRONT (+X when leg hangs down) for thigh & shin
+      const tfx = Math.cos(aThigh), tfy = -Math.sin(aThigh);
+      const sfx = Math.cos(aShin),  sfy = -Math.sin(aShin);
+      // Average knee bisector normal for seamless outer knee curve & inner knee crease!
+      let bfx = tfx + sfx, bfy = tfy + sfy;
+      const bl = Math.hypot(bfx, bfy) || 1;
+      bfx /= bl; bfy /= bl;
+
+      // Sculpted feminine anime leg widths
+      const rHip = 6.9, rKnee = 4.6, rCalf = 4.9, rAnk = 2.7;
+      // Mid-calf point (36% down shin — authentic anime calf curve!)
+      const cmx = lerp(kx, ax, 0.36), cmy = lerp(ky, ay, 0.36);
+      // Stocking top seam (44% down thigh from tucked hip — natural zettai-ryouiki skin peek!)
+      const stx = lerp(h0x, kx, 0.46), sty = lerp(h0y, ky, 0.46);
+      const rSt = lerp(rHip, rKnee, 0.46);
+
+      const skinHi   = isRear ? '#cfa08c' : '#f6d5c1';
+      const skinLo   = isRear ? '#b58472' : '#dfa992';
+      const stockHi  = isRear ? '#38202f' : '#56374b';
+      const stockLo  = isRear ? '#1e1019' : '#2d1a27';
       const garterCol = isRear ? '#7a1228' : '#b81c3a';
       const bootCol  = isRear ? '#1d1018' : '#2c1922';
       const goldCol  = isRear ? '#a87c34' : '#e0aa4e';
       const lineCol  = '#220c16';
 
-      // Helper: draw tapered smooth limb segment from (x0,y0,r0) -> (x1,y1,r1)
-      const drawTaperSeg = (x0, y0, r0, x1, y1, r1, fillStyle, strokeIt) => {
-        const dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy) || 1;
-        const nx = -dy / d, ny = dx / d;
+      // Build ONE unified organic anime leg silhouette path (ZERO mechanical ball-joint circle at knee!)
+      const traceFullLegPath = () => {
         ctx.beginPath();
-        ctx.moveTo(x0 + nx * r0, y0 + ny * r0);
-        ctx.lineTo(x1 + nx * r1, y1 + ny * r1);
-        ctx.arc(x1, y1, r1, Math.atan2(ny, nx), Math.atan2(-ny, -nx), false);
-        ctx.lineTo(x0 - nx * r0, y0 - ny * r0);
-        ctx.arc(x0, y0, r0, Math.atan2(-ny, -nx), Math.atan2(ny, nx), false);
+        // Front contour: Hip front -> Thigh front -> Smooth Knee Cap -> Shin front -> Ankle front
+        ctx.moveTo(h0x + tfx * rHip, h0y + tfy * rHip);
+        ctx.quadraticCurveTo(
+          stx + tfx * (rSt + 0.6), sty + tfy * (rSt + 0.6),
+          kx + bfx * (rKnee + 0.5), ky + bfy * (rKnee + 0.5)
+        );
+        ctx.quadraticCurveTo(
+          cmx + sfx * (rCalf * 0.85), cmy + sfy * (rCalf * 0.85),
+          ax + sfx * rAnk, ay + sfy * rAnk
+        );
+        // Bottom around ankle -> Back contour: Ankle back -> Sculpted Calf swell -> Inner Knee Crease -> Hip back
+        ctx.lineTo(ax - sfx * rAnk, ay - sfy * rAnk);
+        ctx.quadraticCurveTo(
+          cmx - sfx * (rCalf * 1.18), cmy - sfy * (rCalf * 1.18),
+          kx - bfx * (rKnee * 0.82), ky - bfy * (rKnee * 0.82)
+        );
+        ctx.quadraticCurveTo(
+          stx - tfx * (rSt + 0.8), sty - tfy * (rSt + 0.8),
+          h0x - tfx * rHip, h0y - tfy * rHip
+        );
         ctx.closePath();
-        ctx.fillStyle = fillStyle;
-        ctx.fill();
-        if (strokeIt) {
-          ctx.strokeStyle = lineCol;
-          ctx.lineWidth = 1.45;
-          ctx.lineJoin = 'round';
-          ctx.stroke();
-        }
       };
 
       ctx.save();
 
-      // 1) Upper Thigh: bare warm anime skin (top 34%) transitioning seamlessly into plum thigh-high stocking!
-      const sxm = lerp(hx, kx, 0.36), sym = lerp(hy, ky, 0.36);
-      const tg = ctx.createLinearGradient(hx - 6, hy, kx + 6, ky);
-      tg.addColorStop(0, stockHi); tg.addColorStop(1, stockLo);
-      drawTaperSeg(hx, hy, 6.4, kx, ky, 4.4, tg, true);
+      // 1) Fill entire unified leg silhouette with smooth plum thigh-high stocking shading
+      traceFullLegPath();
+      const lg = ctx.createLinearGradient(kx + bfx * 8, ky, kx - bfx * 8, ky);
+      lg.addColorStop(0, stockHi); lg.addColorStop(1, stockLo);
+      ctx.fillStyle = lg;
+      ctx.fill();
 
-      // Bare skin top thigh peeking smoothly beneath kimono hem
-      drawTaperSeg(hx, hy, 6.2, sxm, sym, 5.4, skinCol, false);
-      // Crimson-gold garter band right at stocking top edge
-      const gx0 = sxm - Math.cos(aThigh) * 5.5, gy0 = sym + Math.sin(aThigh) * 5.5;
-      const gx1 = sxm + Math.cos(aThigh) * 5.5, gy1 = sym - Math.sin(aThigh) * 5.5;
-      ctx.strokeStyle = garterCol; ctx.lineWidth = 2.6; ctx.lineCap = 'butt';
-      ctx.beginPath(); ctx.moveTo(gx0, gy0); ctx.lineTo(gx1, gy1); ctx.stroke();
+      // 2) Clip inside unified leg silhouette to paint bare warm skin upper thigh + crimson-gold stocking rim cleanly!
+      ctx.save();
+      traceFullLegPath();
+      ctx.clip();
+      const sg = ctx.createLinearGradient(h0x + tfx * 7, h0y, h0x - tfx * 7, h0y);
+      sg.addColorStop(0, skinHi); sg.addColorStop(1, skinLo);
+      ctx.fillStyle = sg;
+      ctx.beginPath();
+      ctx.moveTo(h0x + tfx * 16, h0y + tfy * 16);
+      ctx.lineTo(stx + tfx * 16, sty + tfy * 16);
+      ctx.lineTo(stx - tfx * 16, sty - tfy * 16);
+      ctx.lineTo(h0x - tfx * 16, h0y - tfy * 16);
+      ctx.closePath();
+      ctx.fill();
+
+      // Crisp crimson + gold garter band cleanly clipped to leg edge!
+      ctx.strokeStyle = garterCol; ctx.lineWidth = 2.8;
+      ctx.beginPath(); ctx.moveTo(stx + tfx * 12, sty + tfy * 12); ctx.lineTo(stx - tfx * 12, sty - tfy * 12); ctx.stroke();
       ctx.strokeStyle = goldCol; ctx.lineWidth = 1.0;
-      ctx.beginPath(); ctx.moveTo(gx0, gy0); ctx.lineTo(gx1, gy1); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(stx + tfx * 12, sty + tfy * 12); ctx.lineTo(stx - tfx * 12, sty - tfy * 12); ctx.stroke();
 
-      // 2) Sculpted Calf / Shin (thigh-high dark plum stocking -> slim ankle)
-      const cg = ctx.createLinearGradient(kx - 4, ky, ax + 4, ay);
-      cg.addColorStop(0, stockHi); cg.addColorStop(1, stockLo);
-      drawTaperSeg(kx, ky, 4.4, ax, ay, 2.7, cg, true);
+      // Subtle glossy highlight ribbon down the front shin of the stocking (hand-painted anime polish!)
+      if (!isRear) {
+        ctx.strokeStyle = 'rgba(220, 170, 200, 0.22)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(stx + tfx * 2.2, sty + tfy * 2.2);
+        ctx.quadraticCurveTo(kx + bfx * 2.4, ky + bfy * 2.4, ax + sfx * 1.2, ay + sfy * 1.2);
+        ctx.stroke();
+      }
+      ctx.restore();
 
-      // Seamless knee-joint fill so knee bend never shows an internal crease line
-      ctx.fillStyle = stockHi;
-      ctx.beginPath(); ctx.arc(kx, ky, 3.8, 0, Math.PI * 2); ctx.fill();
+      // 3) Single continuous outer anime ink outline around the whole leg (ZERO internal knee line!)
+      traceFullLegPath();
+      ctx.strokeStyle = lineCol;
+      ctx.lineWidth = 1.5;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
 
-      // 3) Sleek Anime Dark-Plum Ankle Boot with Gold Collar & Toe Extension!
+      // 4) Sleek Anime Dark-Plum Ankle Boot with Gold Collar & Toe Extension!
       const bootAng = clamp(aShin * 0.65 + Math.max(0, -Math.sin(p)) * 0.35, -0.55, 0.45);
       ctx.save();
       ctx.translate(ax, ay);
@@ -906,7 +949,6 @@
       ctx.fill();
       ctx.stroke();
 
-      // Gold ankle cuff & diagonal boot strap (matches Feiyue's exact sprite boots!)
       ctx.strokeStyle = goldCol; ctx.lineWidth = 1.6;
       ctx.beginPath(); ctx.moveTo(-3.4, -4.8); ctx.lineTo(3.2, -4.8); ctx.stroke();
       ctx.lineWidth = 1.1;

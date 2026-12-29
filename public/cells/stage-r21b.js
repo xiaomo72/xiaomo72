@@ -2441,7 +2441,7 @@
       ctx.restore();
     }
 
-    // Subtle Hollow Knight / Dead Cells Dynamic Music Now-Playing Toast (bottom-left, visible even pre-unlock!)
+    // Subtle Hollow Knight / Dead Cells Dynamic Music Now-Playing Toast (cleanly tucked right below top-left HP HUD!)
     if (BGM.toastT > 0.02 && BGM.curTitle && BGM.on && !state.bossIntro) {
       const a = BGM.toastT > 3.4 ? (3.8 - BGM.toastT) / 0.4 : Math.min(1, BGM.toastT / 0.55);
       const label = (BGM.unlocked ? '♪  ' : '♪ 点击开声 · ') + BGM.curTitle;
@@ -2451,9 +2451,9 @@
       const tw = Math.max(210, ctx.measureText(label).width + 24);
       ctx.fillStyle = 'rgba(12, 6, 18, 0.84)';
       ctx.strokeStyle = 'rgba(255, 214, 134, 0.42)'; ctx.lineWidth = 1.1;
-      ctx.beginPath(); ctx.roundRect(16, H - 38, tw, 24, 8); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(16, 88, tw, 24, 8); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#ffe38a'; ctx.textAlign = 'left';
-      ctx.fillText(label, 27, H - 22);
+      ctx.fillText(label, 27, 104);
       ctx.restore();
     }
 

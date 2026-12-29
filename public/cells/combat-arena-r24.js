@@ -142,7 +142,17 @@
       this.gates = [];
       this.levers = [];
       this.teleporters = [];
+      this.shops = [];
+      this.doors = [];
       this.grappleAnchors = [];
+      this.roomStates = {};
+      this.visitedRooms = {};
+      this.currentRoomId = 'r1_gate';
+      this.sealsBroken = 0;
+      this.curseKillsLeft = 0;
+      this.doorEdgeLockT = 0;
+      this.mapOpen = false;
+      this.shopOpen = false;
       this.lockTarget = null;
       this.corpses = [];
       this.delayedFx = [];
@@ -240,7 +250,13 @@
       return c;
     }
 
-    _stage() { return global.FEIYUE_STAGE1 || (global.FEIYUE_STAGES && global.FEIYUE_STAGES[0]); }
+    _worldDef() { return global.FEIYUE_WORLD || null; }
+    currentRoom() {
+      const w = this._worldDef();
+      if (w && w.rooms) return w.rooms[this.currentRoomId] || w.rooms[w.startRoom];
+      return global.FEIYUE_STAGE1 || (global.FEIYUE_STAGES && global.FEIYUE_STAGES[0]);
+    }
+    _stage() { return this.currentRoom(); }
     _bcTiers() {
       return global.FEIYUE_BC_TIERS || [{ bc: 0, name: '0BC · 初入朱汐', hpMult: 1, dmgMult: 1, cellMult: 1 }];
     }
@@ -347,13 +363,17 @@
       };
     }
 
-    // ==================== Start / Populate 5200px Level / Zone Teleport ====================
-    startArena(zoneId = 'gate') {
+    // ==================== Start / 11-Room Metroidvania World Persistence ====================
+    startArena(roomId = 'r1_gate') {
+      const w = this._worldDef();
+      const targetId = (w && w.rooms && w.rooms[roomId]) ? roomId : ((w && w.startRoom) || 'r1_gate');
       this.active = true;
       this.dead = false;
       this.victory = false;
       this.scrollPending = false;
       this.currentChoices = null;
+      this.mapOpen = false;
+      this.shopOpen = false;
       this.runTime = 0;
       this.maxCombo = 0;
       this.kills = 0;
@@ -365,11 +385,17 @@
       this.iaiCD = 0;
       this.grappleCD = 0;
       this.kunaiCharges = 3;
+      this.kunaiMax = 3;
       this.kunaiRegenT = 0;
       this.talismanCD = 0;
       this.shieldT = 0;
+      this.sealsBroken = 0;
+      this.curseKillsLeft = 0;
+      this.doorEdgeLockT = 0.4;
       this.activeSeal = null;
       this.clearedArenas = {};
+      this.roomStates = {};
+      this.visitedRooms = {};
       this.bossRef = null;
       this.eliteRef = null;
       this.orbs = [];
@@ -379,8 +405,7 @@
       this.hooks.projectiles.length = 0;
       this.stats = this._freshStats();
 
-      this._populateStage1World();
-      this.teleportToZone(zoneId, true);
+      this.enterRoom(targetId, null, true);
 
       if ((this.meta.startScroll || 0) >= 1) {
         const free = PERK_POOL[Math.floor(Math.random() * PERK_POOL.length)];
@@ -395,6 +420,8 @@
       this.victory = false;
       this.scrollPending = false;
       this.currentChoices = null;
+      this.mapOpen = false;
+      this.shopOpen = false;
       this.activeSeal = null;
       this.enemies = [];
       this.orbs = [];
@@ -406,6 +433,8 @@
       this.gates = [];
       this.levers = [];
       this.teleporters = [];
+      this.shops = [];
+      this.doors = [];
       this.grappleAnchors = [];
       this.lockTarget = null;
       this.corpses = [];
@@ -417,28 +446,17 @@
       if (this.hooks.onVictory) this.hooks.onVictory(null);
     }
 
-    _populateStage1World() {
-      const st = this._stage();
+    _createRoomState(room) {
       const bc = this._curBcTier();
-      this.braziers = (st.braziers || []).map((b) => ({ x: b.x, y: b.y, alive: true }));
-      this.crates = (st.crates || []).map((c) => ({ x: c.x, y: c.y, drop: c.drop, alive: true }));
-      this.interactables = (st.interactables || []).map((it) => Object.assign({ used: false }, it));
-      this.secretWalls = (st.secretWalls || []).map((sw) => Object.assign({ alive: true, flash: 0 }, sw));
-      this.gates = (st.gates || []).map((g) => Object.assign({ open: false, openFrac: 0 }, g));
-      this.levers = (st.levers || []).map((lv) => Object.assign({ pulled: false }, lv));
-      this.teleporters = (st.teleporters || []).map((tp) => Object.assign({}, tp));
-      this.grappleAnchors = (st.grappleAnchors || []).map((ga) => Object.assign({}, ga));
-      this.enemies = [];
-
-      (st.spawns || []).forEach((sp, i) => {
+      const sealBossMult = Math.max(0.76, 1 - this.sealsBroken * 0.12);
+      const enemies = (room.spawns || []).map((sp, i) => {
         const tpl = ENEMY_TEMPLATES[sp.type] || ENEMY_TEMPLATES.palaceRonin;
-        const maxHp = Math.round(tpl.maxHp * bc.hpMult);
-        const e = {
-          id: 'e_' + i + '_' + sp.type,
+        const maxHp = Math.round(tpl.maxHp * bc.hpMult * (tpl.boss ? sealBossMult : 1));
+        return {
+          id: room.id + '_e_' + i + '_' + sp.type,
           type: sp.type, name: tpl.name, tpl,
           x: sp.x, y: sp.y, vx: 0, vy: 0, grounded: true,
-          facing: -1,
-          w: tpl.w, h: tpl.h,
+          facing: -1, w: tpl.w, h: tpl.h,
           hp: maxHp, maxHp,
           dmg: Math.round(tpl.dmg * bc.dmgMult),
           speed: tpl.speed, patrolSpd: tpl.patrolSpd, range: tpl.range,
@@ -448,37 +466,148 @@
           ninja: !!tpl.ninja, golem: !!tpl.golem, wraith: !!tpl.wraith, frontShield: !!tpl.frontShield,
           canGuard: !!tpl.canGuard, hyperArmor: !!tpl.hyperArmor,
           blinkCd: 1.2 + (i % 3) * 0.5, shieldBrokenT: 0, spellStep: i % 2,
-          pMin: sp.pMin, pMax: sp.pMax, zone: sp.zone, arenaId: sp.arenaId || null,
+          pMin: sp.pMin, pMax: sp.pMax, zone: room.id, arenaId: sp.arenaId || null,
           alerted: false, alertFlash: 0,
-          state: 'patrol',
-          stT: 0, cd: 0.30 + (i % 3) * 0.16,
-          moveKind: 'normal', // normal | antiAir | eliteSpin | bossJump | bossIai | bossRiposte | bossDelayed | bossStep | bossUlt
-          comboLeft: 0, iaiChain: 0, arrowsLeft: 0, phase: 1,
+          state: 'patrol', stT: 0, cd: 0.30 + (i % 3) * 0.16,
+          moveKind: 'normal', comboLeft: 0, iaiChain: 0, arrowsLeft: 0, phase: 1,
           ultUsed: false, ultCd: 0, ultLines: null, poiseRegenT: 0, deflectHits: 0,
           iaiY: sp.y - 72, iaiStartX: sp.x, iaiEndX: sp.x,
           hitDealt: false, flash: 0, guardCd: 0, walkPh: i * 1.3,
           windupDur: tpl.windup, strikeDur: tpl.strike, recoverDur: tpl.recover,
           slashArcT: 0, dead: false,
         };
-        this.enemies.push(e);
-        if (tpl.boss) this.bossRef = e;
-        if (tpl.elite && !tpl.boss) this.eliteRef = e;
       });
+      return {
+        braziers: (room.braziers || []).map((b) => ({ x: b.x, y: b.y, alive: true })),
+        crates: (room.crates || []).map((c) => ({ x: c.x, y: c.y, drop: c.drop, alive: true })),
+        interactables: (room.interactables || []).map((it) => Object.assign({ used: false }, it)),
+        secretWalls: (room.secretWalls || []).map((sw) => Object.assign({ alive: true, flash: 0 }, sw)),
+        gates: (room.gates || []).map((g) => Object.assign({ open: false, openFrac: 0 }, g)),
+        levers: (room.levers || []).map((lv) => Object.assign({ pulled: false }, lv)),
+        teleporters: (room.teleporters || []).map((tp) => Object.assign({}, tp)),
+        shops: (room.shops || []).map((sh) => Object.assign({}, sh)),
+        doors: (room.doors || []).map((d) => Object.assign({}, d)),
+        grappleAnchors: (room.grappleAnchors || []).map((ga) => Object.assign({}, ga)),
+        enemies,
+      };
     }
 
-    teleportToZone(zoneId, silent = false) {
-      const st = this._stage();
-      const z = (st.zones || []).find((x) => x.id === zoneId) || st.zones[0];
-      if (!z) return;
-      const { hero } = this.hooks;
+    enterRoom(roomId, entryDoorId = null, silent = false) {
+      const w = this._worldDef();
+      const room = w && w.rooms && w.rooms[roomId];
+      if (!room) return false;
+      this.currentRoomId = room.id;
+      this.currentZoneId = room.id;
+      this.visitedRooms[room.id] = true;
+      if (!this.roomStates[room.id]) {
+        this.roomStates[room.id] = this._createRoomState(room);
+      }
+      const rs = this.roomStates[room.id];
+      this.braziers = rs.braziers;
+      this.crates = rs.crates;
+      this.interactables = rs.interactables;
+      this.secretWalls = rs.secretWalls;
+      this.gates = rs.gates;
+      this.levers = rs.levers;
+      this.teleporters = rs.teleporters;
+      this.shops = rs.shops;
+      this.doors = rs.doors;
+      this.grappleAnchors = rs.grappleAnchors;
+      this.enemies = rs.enemies;
+      this.bossRef = this.enemies.find((e) => e.boss) || null;
+      this.eliteRef = this.enemies.find((e) => e.elite && !e.boss) || null;
+
       this.activeSeal = null;
-      hero.x = z.spawnX;
-      hero.y = z.spawnY;
-      hero.vx = 0; hero.vy = 0; hero.grounded = true; hero.facing = 1;
-      this.currentZoneId = z.id;
-      this.exploredMaxX = Math.max(this.exploredMaxX, z.x1 + 680);
-      if (this.hooks.onZoneChange) this.hooks.onZoneChange(z);
+      this.orbs = [];
+      this.pickups = [];
+      this.corpses = [];
+      this.delayedFx = [];
+      this.hooks.projectiles.length = 0;
+      this.doorEdgeLockT = 0.55;
+
+      const { hero } = this.hooks;
+      let sx = Math.min(room.worldW - 140, 260);
+      let sy = room.getFloorY ? room.getFloorY(sx) : room.baseFloorY;
+      let face = 1;
+      if (entryDoorId) {
+        const d = rs.doors.find((x) => x.id === entryDoorId);
+        if (d) {
+          if (d.dir === 'left') { sx = d.x + 82; sy = d.y; face = 1; }
+          else if (d.dir === 'right') { sx = d.x - 82; sy = d.y; face = -1; }
+          else { sx = d.x; sy = d.y; }
+        }
+      } else if (room.teleporters && room.teleporters.length) {
+        sx = room.teleporters[0].x; sy = room.teleporters[0].y;
+      } else if (rs.doors.length) {
+        const d0 = rs.doors[0];
+        sx = d0.dir === 'left' ? d0.x + 110 : (d0.dir === 'right' ? d0.x - 110 : d0.x);
+        sy = d0.y;
+      }
+      hero.x = clamp(sx, 70, room.worldW - 70);
+      hero.y = sy;
+      hero.vx = 0; hero.vy = 0; hero.grounded = true; hero.facing = face;
+      hero.grapple = null;
+
+      if (this.hooks.onRoomChange) this.hooks.onRoomChange(room, silent);
       if (!silent) this.hooks.SFX.portal();
+      return true;
+    }
+
+    teleportToZone(zoneOrRoomId, silent = false) {
+      const alias = { gate: 'r1_gate', attic: 'r4_bamboo', cellar: 'r5_cellar', catacomb: 'r7_abyss', elite: 'r9_elite', boss: 'r10_boss' };
+      const rid = alias[zoneOrRoomId] || zoneOrRoomId;
+      this.enterRoom(rid, null, silent);
+    }
+
+    toggleWorldMap(force) {
+      if (!this.active || this.dead || this.victory) return false;
+      this.mapOpen = typeof force === 'boolean' ? force : !this.mapOpen;
+      if (this.mapOpen) this.hooks.SFX.sheath();
+      return this.mapOpen;
+    }
+
+    handleMapClick(cx, cy, W, H) {
+      if (!this.mapOpen) return false;
+      const w = this._worldDef();
+      if (!w) return false;
+      const boxW = 700, boxH = 408, ox = (W - boxW) * 0.5, oy = (H - boxH) * 0.5;
+      if (cx < ox || cx > ox + boxW || cy < oy || cy > oy + boxH) {
+        this.mapOpen = false;
+        return true;
+      }
+      const cellW = 122, cellH = 68, gx0 = ox + 56, gy0 = oy + 82;
+      for (const r of w.roomList) {
+        const rx = gx0 + r.gridX * cellW, ry = gy0 + r.gridY * cellH, rw = 104, rh = 48;
+        if (cx >= rx && cx <= rx + rw && cy >= ry && cy <= ry + rh) {
+          const rs = this.roomStates[r.id];
+          const hasActiveTp = rs && rs.teleporters && rs.teleporters.some((t) => t.activated);
+          if (r.id === this.currentRoomId) { this.mapOpen = false; return true; }
+          if (hasActiveTp || this.visitedRooms[r.id]) {
+            this.mapOpen = false;
+            this.enterRoom(r.id, null, false);
+            this.hooks.spawnPopup(this.hooks.hero.x, this.hooks.hero.y - 126, '💠 传送至 · ' + r.name, '#7ae8ff', true);
+            return true;
+          }
+          this.hooks.SFX.hurt();
+          return true;
+        }
+      }
+      return true;
+    }
+
+    _openShopPicker() {
+      const opts = [
+        { id: 'shop_heal',   school: 'g', tag: '🛒 行商补给 · 💠 10 细胞', title: '补满血瓶 & 恢复 45% 生命', col: '#4ee69a', cost: 10,
+          desc: '当前持有 💠 ' + this.cells + ' 细胞 · 立即回血 45% 并补满朱汐血瓶' },
+        { id: 'shop_forge',  school: 'r', tag: '🛒 行商淬刃 · 💠 15 细胞', title: '绯月淬火（全伤 +18%）', col: '#ff4d6a', cost: 15,
+          desc: '当前持有 💠 ' + this.cells + ' 细胞 · 本局所有斩击/苦无/爆符永久增伤 +18%' },
+        { id: 'shop_kunai',  school: 'p', tag: '🛒 忍具扩充 · 💠 16 细胞', title: '苦无袋扩容 +1 & 血上限 +25', col: '#c468ff', cost: 16,
+          desc: '当前持有 💠 ' + this.cells + ' 细胞 · 苦无上限 +1 且最大生命 +25 并回血' },
+      ];
+      this.scrollPending = true;
+      this.shopOpen = true;
+      this.currentChoices = opts;
+      this.hooks.onScrollChoice(opts);
     }
 
     // ==================== Solid Metroidvania Blockers (Closed Gates & Unbroken Secret Walls) ====================
@@ -672,10 +801,23 @@
       }
     }
 
-    // ==================== Interactive Levers, Shrines, Chests, Springs & Teleporters ====================
+    // ==================== Interactive Doors, Shops, Levers, Shrines, Chests, Seals & Teleporters ====================
     tryInteract() {
       if (!this.active || this.dead || this.scrollPending) return false;
-      const { hero, SFX, spawnBurst, spawnPopup } = this.hooks;
+      const { hero, SFX, spawnBurst, spawnPopup, shockwaves, triggerShake } = this.hooks;
+      if (!this.activeSeal) {
+        for (const d of this.doors) {
+          if (Math.abs(hero.x - d.x) < 68 && Math.abs(hero.y - d.y) < 88) {
+            return this.enterRoom(d.toRoom, d.toDoor, false);
+          }
+        }
+      }
+      for (const sh of this.shops) {
+        if (Math.abs(hero.x - sh.x) < 76 && Math.abs(hero.y - sh.y) < 92) {
+          this._openShopPicker();
+          return true;
+        }
+      }
       for (const lv of this.levers) {
         if (lv.pulled) continue;
         if (Math.abs(hero.x - lv.x) < 72 && Math.abs(hero.y - lv.y) < 88) {
@@ -698,7 +840,24 @@
             this.stats.flasks = Math.min(this.stats.maxFlasks, this.stats.flasks + 1);
             SFX.flask();
             spawnBurst(it.x, it.y - 48, 28, '#63f5ff', '#8cffbe', 200, -100);
-            spawnPopup(it.x, it.y - 108, '💧 朱汐灵泉 · +' + heal + ' HP +1 血瓶!', '#8cffbe', true);
+            spawnPopup(it.x, it.y - 108, '💧 ' + it.label + ' · +' + heal + ' HP +1 血瓶!', '#8cffbe', true);
+          } else if (it.kind === 'sealAltar') {
+            this.sealsBroken = Math.min(2, this.sealsBroken + 1);
+            this.stats.dmgMult += 0.15;
+            SFX.bell(); SFX.portal(); triggerShake(12);
+            shockwaves.push({ x: it.x, y: it.y - 48, r: 12, maxR: 185, col: '#ff385c', life: 0.40, max: 0.40 });
+            spawnBurst(it.x, it.y - 54, 42, '#ff385c', '#ffe38a', 300, -140);
+            spawnPopup(it.x, it.y - 118, '🔥 破除血月封印 (' + this.sealsBroken + '/2) · 全伤+15% & 削弱鬼门将!', '#ffe38a', true);
+            this._openScrollPicker();
+          } else if (it.kind === 'cursedChest') {
+            this.curseKillsLeft += 5;
+            for (let i = 0; i < 28; i++) {
+              this.orbs.push({ x: it.x, y: it.y - 36, vx: (Math.random() - 0.5) * 280, vy: -190 - Math.random() * 160, life: 0 });
+            }
+            SFX.bossRoar(); SFX.portal(); triggerShake(10);
+            spawnBurst(it.x, it.y - 36, 36, '#c468ff', '#ff2448', 260, -120);
+            spawnPopup(it.x, it.y - 106, '☠ 诅咒宝箱开启! 斩杀 5 敌解咒 · 获双倍细胞与秘卷!', '#e288ff', true);
+            this._openScrollPicker();
           } else if (it.kind === 'chest') {
             const heal = 25;
             this.stats.hp = Math.min(this.stats.maxHp, this.stats.hp + heal);
@@ -721,35 +880,44 @@
       for (const tp of this.teleporters) {
         if (Math.abs(hero.x - tp.x) < 72 && Math.abs(hero.y - tp.y) < 88) {
           tp.activated = true;
-          const activeList = this.teleporters.filter((t) => t.activated);
-          if (activeList.length < 2) {
-            spawnPopup(tp.x, tp.y - 96, '💠 需激活另一座传送石碑后可互通传送', '#7ae8ff', false);
-            return true;
-          }
-          const idx = activeList.findIndex((t) => t.id === tp.id);
-          const next = activeList[(idx + 1) % activeList.length];
-          spawnBurst(hero.x, hero.y - 60, 24, '#63f5ff', '#c468ff', 210, -80);
-          hero.x = next.x; hero.y = next.y; hero.vx = 0; hero.vy = 0; hero.grounded = true;
+          this.mapOpen = true;
           SFX.portal();
-          spawnBurst(next.x, next.y - 60, 28, '#63f5ff', '#ffe38a', 220, -90);
-          spawnPopup(next.x, next.y - 118, '💠 石碑传送 · ' + next.name, '#7ae8ff', true);
+          spawnPopup(tp.x, tp.y - 98, '🗺 请在大地图中点击任意已探索区域传送', '#7ae8ff', false);
           return true;
         }
       }
       return false;
     }
 
-    _openScrollPicker() {
-      this.scrollPending = true;
-      this.currentChoices = ['r', 'p', 'g'].map((sc) => {
-        const cands = PERK_POOL.filter((p) => p.school === sc);
-        return cands[Math.floor(Math.random() * cands.length)];
-      });
-      this.hooks.onScrollChoice(this.currentChoices);
-    }
-
     chooseScroll(id) {
       if (!this.scrollPending) return;
+      if (this.shopOpen) {
+        const opt = (this.currentChoices || []).find((x) => x.id === id);
+        this.scrollPending = false; this.shopOpen = false; this.currentChoices = null;
+        this.hooks.onScrollChoice(null);
+        if (!opt) return;
+        if (this.cells < opt.cost) {
+          this.hooks.SFX.hurt();
+          this.hooks.spawnPopup(this.hooks.hero.x, this.hooks.hero.y - 134, '💠 细胞不足（需 ' + opt.cost + ' 细胞）', '#ff647a', true);
+          return;
+        }
+        this.cells -= opt.cost;
+        if (opt.id === 'shop_heal') {
+          const heal = Math.round(this.stats.maxHp * 0.45);
+          this.stats.hp = Math.min(this.stats.maxHp, this.stats.hp + heal);
+          this.stats.rallyHp = Math.max(this.stats.rallyHp, this.stats.hp);
+          this.stats.flasks = this.stats.maxFlasks;
+        } else if (opt.id === 'shop_forge') {
+          this.stats.dmgMult += 0.18;
+        } else if (opt.id === 'shop_kunai') {
+          this.kunaiMax++; this.kunaiCharges = this.kunaiMax;
+          this.stats.maxHp += 25; this.stats.hp += 25; this.stats.rallyHp = Math.max(this.stats.rallyHp, this.stats.hp);
+        }
+        this.hooks.SFX.flask();
+        this.hooks.spawnBurst(this.hooks.hero.x, this.hooks.hero.y - 72, 26, opt.col, '#ffe59c', 210, -90);
+        this.hooks.spawnPopup(this.hooks.hero.x, this.hooks.hero.y - 140, '🛒 购买成功 · ' + opt.title, opt.col, true);
+        return;
+      }
       const sc = (this.currentChoices || PERK_POOL).find((x) => x.id === id);
       if (!sc) return;
       sc.apply(this.stats);
@@ -1029,7 +1197,8 @@
         }
       }
 
-      const finalAmt = this.shieldT > 0 ? Math.max(1, Math.round(amount * 0.5)) : amount;
+      const curseMult = this.curseKillsLeft > 0 ? 1.85 : 1.0;
+      const finalAmt = Math.max(1, Math.round((this.shieldT > 0 ? amount * 0.5 : amount) * curseMult));
       this.stats.rallyHp = Math.max(this.stats.rallyHp, this.stats.hp);
       this.stats.rallyTimer = this.stats.rallyDur;
       this.stats.hp = Math.max(0, this.stats.hp - finalAmt);
@@ -1316,6 +1485,16 @@
     _killEnemy(e, knockDir, isExec) {
       e.dead = true;
       this.kills++;
+      if (this.curseKillsLeft > 0) {
+        this.curseKillsLeft--;
+        if (this.curseKillsLeft === 0) {
+          const heal = Math.round(this.stats.maxHp * 0.40);
+          this.stats.hp = Math.min(this.stats.maxHp, this.stats.hp + heal);
+          this.stats.rallyHp = Math.max(this.stats.rallyHp, this.stats.hp);
+          this.hooks.SFX.portal();
+          this.hooks.spawnPopup(this.hooks.hero.x, this.hooks.hero.y - 142, '✨ 诅咒破除! 恢复 +' + heal + ' HP!', '#8cffbe', true);
+        }
+      }
       this.rankScore += e.boss ? 140 : (e.elite ? 60 : 24);
       const { spawnBurst, spawnPopup, shockwaves, SFX, triggerZoomPunch, triggerImpactFrame, triggerKillSlow } = this.hooks;
       SFX.enemyDie();
@@ -1421,8 +1600,9 @@
 
     // ==================== Simulation Step (Smart Anti-Air / Guard / Multi-Hit AI!) ====================
     step(dtRaw, dtGame) {
-      if (!this.active) return;
+      if (!this.active || this.mapOpen) return;
       if (!this.dead && !this.victory && !this.scrollPending) this.runTime += dtRaw;
+      if (this.doorEdgeLockT > 0) this.doorEdgeLockT = Math.max(0, this.doorEdgeLockT - dtRaw);
       if (this.slowMoT > 0) this.slowMoT = Math.max(0, this.slowMoT - dtRaw);
       if (this.parryRiposteT > 0) this.parryRiposteT = Math.max(0, this.parryRiposteT - dtRaw);
       if (this.iaiCD > 0) this.iaiCD = Math.max(0, this.iaiCD - dtGame);
@@ -1447,6 +1627,19 @@
         }
       }
       this.lockTarget = this.findBestGrappleTarget(this.hooks.hero, false);
+      if (!this.activeSeal && !this.dead && this.doorEdgeLockT <= 0) {
+        for (const d of this.doors) {
+          if (!d.autoEdge) continue;
+          if (d.dir === 'left' && this.hooks.hero.x <= d.x + 12 && Math.abs(this.hooks.hero.y - d.y) < 110) {
+            this.enterRoom(d.toRoom, d.toDoor, false);
+            return;
+          }
+          if (d.dir === 'right' && this.hooks.hero.x >= d.x - 12 && Math.abs(this.hooks.hero.y - d.y) < 110) {
+            this.enterRoom(d.toRoom, d.toDoor, false);
+            return;
+          }
+        }
+      }
       this.rankScore = Math.max(0, this.rankScore - dtGame * 1.4);
 
       if (this.stats.rallyTimer > 0) this.stats.rallyTimer -= dtGame;
@@ -2728,9 +2921,66 @@
         ctx.fillText('転', 0, -34);
         if (Math.abs(hero.x - tp.x) < 105 && Math.abs(hero.y - tp.y) < 95) {
           ctx.fillStyle = 'rgba(14,5,18,0.86)'; ctx.strokeStyle = '#7ae8ff'; ctx.lineWidth = 1.2;
-          ctx.beginPath(); ctx.roundRect(-58, -98, 116, 20, 5); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.roundRect(-62, -98, 124, 20, 5); ctx.fill(); ctx.stroke();
           ctx.fillStyle = '#7ae8ff'; ctx.font = '800 10.5px system-ui, sans-serif';
-          ctx.fillText('F 传送 · ' + tp.name, 0, -84);
+          ctx.fillText('F 打开大地图传送', 0, -84);
+        }
+        ctx.restore();
+      }
+      for (const sh of this.shops) {
+        const x = Math.round(sh.x), y = Math.round(sh.y);
+        ctx.save();
+        ctx.fillStyle = 'rgba(4,2,10,0.48)'; ctx.beginPath(); ctx.ellipse(x, y + 1, 42, 6, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#4a1b24'; ctx.strokeStyle = '#12050c'; ctx.lineWidth = 1.6;
+        ctx.fillRect(x - 34, y - 64, 6, 64); ctx.fillRect(x + 28, y - 64, 6, 64);
+        ctx.fillStyle = '#8c162e';
+        ctx.beginPath(); ctx.moveTo(x - 44, y - 64); ctx.lineTo(x + 44, y - 64); ctx.lineTo(x + 36, y - 48); ctx.lineTo(x - 36, y - 48); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#e0a94c'; ctx.fillRect(x - 36, y - 50, 72, 2.5);
+        ctx.fillStyle = '#3b241c'; ctx.fillRect(x - 32, y - 24, 64, 24); ctx.strokeRect(x - 32, y - 24, 64, 24);
+        ctx.fillStyle = '#ffe38a'; ctx.font = '900 12px serif'; ctx.textAlign = 'center'; ctx.fillText('商', x, y - 52);
+        if (Math.abs(hero.x - x) < 110 && Math.abs(hero.y - y) < 95) {
+          ctx.fillStyle = 'rgba(14,5,18,0.88)'; ctx.strokeStyle = '#ffe38a'; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.roundRect(x - 62, y - 92, 124, 22, 6); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ffe38a'; ctx.font = '800 10.5px system-ui, sans-serif';
+          ctx.fillText('F · ' + sh.label, x, y - 77);
+        }
+        ctx.restore();
+      }
+      for (const d of this.doors) {
+        const x = Math.round(d.x), y = Math.round(d.y);
+        const near = Math.abs(hero.x - x) < 115 && Math.abs(hero.y - y) < 105;
+        const pulse = 0.65 + Math.sin(time * 4.5 + x) * 0.25;
+        ctx.save();
+        if (d.dir === 'up' || d.dir === 'down') {
+          const col = d.dir === 'up' ? '#ffd982' : '#c468ff';
+          ctx.globalCompositeOperation = 'screen';
+          const pg = ctx.createRadialGradient(x, y - 48, 4, x, y - 48, 46);
+          pg.addColorStop(0, d.dir === 'up' ? ('rgba(255,217,130,' + (0.45 * pulse) + ')') : ('rgba(196,104,255,' + (0.45 * pulse) + ')'));
+          pg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(x, y - 48, 46, 0, Math.PI * 2); ctx.fill();
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.fillStyle = 'rgba(16, 6, 24, 0.80)'; ctx.strokeStyle = col; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.roundRect(x - 24, y - 82, 48, 82, [22, 22, 0, 0]); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = col; ctx.font = '900 18px system-ui, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(d.dir === 'up' ? '▲' : '▼', x, y - 42);
+        } else {
+          ctx.globalCompositeOperation = 'screen';
+          const eg = ctx.createRadialGradient(x, y - 64, 4, x, y - 64, 52);
+          eg.addColorStop(0, 'rgba(255, 224, 146, ' + (0.40 * pulse) + ')'); eg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = eg; ctx.beginPath(); ctx.arc(x, y - 64, 52, 0, Math.PI * 2); ctx.fill();
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.fillStyle = '#ffe38a'; ctx.font = '900 18px system-ui, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(d.dir === 'right' ? '»' : '«', x + (d.dir === 'right' ? -8 : 8), y - 60);
+        }
+        if (near || d.dir === 'up' || d.dir === 'down') {
+          ctx.font = '800 10.5px system-ui, sans-serif';
+          const lbl = (d.autoEdge ? '' : 'F · ') + d.label;
+          const tw = Math.max(104, ctx.measureText(lbl).width + 18);
+          ctx.fillStyle = 'rgba(12, 5, 18, 0.88)';
+          ctx.strokeStyle = near ? '#ffe38a' : 'rgba(255, 214, 134, 0.42)'; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.roundRect(x - tw * 0.5, y - 110, tw, 21, 6); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = near ? '#ffe38a' : '#e4ced8'; ctx.textAlign = 'center';
+          ctx.fillText(lbl, x, y - 96);
         }
         ctx.restore();
       }
@@ -2776,10 +3026,27 @@
             ctx.beginPath(); ctx.arc(mx, my, 2.0, 0, Math.PI * 2); ctx.fill();
           }
         }
-      } else if (it.kind === 'chest') {
-        // Ornate Crimson-Lacquer Edo War Chest (朱漆宝箱) with Arched Lid & Gold Straps!
+      } else if (it.kind === 'sealAltar') {
+        ctx.fillStyle = '#24182a'; ctx.strokeStyle = '#12050c'; ctx.lineWidth = 1.6;
+        ctx.fillRect(x - 24, y - 10, 48, 10); ctx.strokeRect(x - 24, y - 10, 48, 10);
+        ctx.fillStyle = '#3a2234';
+        ctx.fillRect(x - 14, y - 66, 28, 56); ctx.strokeRect(x - 14, y - 66, 28, 56);
+        if (!it.used) {
+          ctx.save(); ctx.globalCompositeOperation = 'screen';
+          const ag = ctx.createRadialGradient(x, y - 54, 4, x, y - 54, 44);
+          ag.addColorStop(0, 'rgba(255, 62, 92, 0.85)'); ag.addColorStop(1, 'rgba(255, 24, 52, 0)');
+          ctx.fillStyle = ag; ctx.beginPath(); ctx.arc(x, y - 54, 44, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+          ctx.fillStyle = '#ffe38a'; ctx.font = '900 16px serif'; ctx.textAlign = 'center';
+          ctx.fillText('印', x, y - 34 + bob * 0.4);
+        } else {
+          ctx.fillStyle = '#68586e'; ctx.font = '900 14px serif'; ctx.textAlign = 'center';
+          ctx.fillText('破', x, y - 34);
+        }
+      } else if (it.kind === 'chest' || it.kind === 'cursedChest') {
+        const isCursed = it.kind === 'cursedChest';
         const cg = ctx.createLinearGradient(0, y - 36, 0, y);
-        cg.addColorStop(0, it.used ? '#3d2830' : '#a61c38'); cg.addColorStop(0.55, it.used ? '#291820' : '#6b0e22'); cg.addColorStop(1, '#1e070f');
+        cg.addColorStop(0, it.used ? '#3d2830' : (isCursed ? '#6c1ca6' : '#a61c38')); cg.addColorStop(0.55, it.used ? '#291820' : (isCursed ? '#3c0b62' : '#6b0e22')); cg.addColorStop(1, '#1e070f');
         ctx.fillStyle = cg;
         ctx.beginPath(); ctx.roundRect(x - 25, y - 24, 50, 24, 3); ctx.fill(); ctx.stroke();
         // Arched lid
@@ -2966,21 +3233,20 @@
       ctx.restore();
     }
 
-    // ==================== Dead Cells HUD + Live 5200px Exploration Mini-Map ====================
+    // ==================== Dead Cells HUD + True 2D Grid Metroidvania Mini-Map & Full Map (M) ====================
     drawOverlayHud(ctx, W, H) {
       if (!this.active) return;
-      const st = this._stage();
+      const room = this.currentRoom();
       const bc = this._curBcTier();
-      const curZone = (st.zones || []).find((z) => z.id === this.currentZoneId) || st.zones[0];
 
       ctx.save();
       const x = 16, y = 14;
       ctx.fillStyle = 'rgba(12, 6, 18, 0.86)';
-      ctx.strokeStyle = this.shieldT > 0 ? '#4ee69a' : (this.parryRiposteT > 0 ? '#ffe38a' : 'rgba(255, 214, 134, 0.38)');
-      ctx.lineWidth = (this.shieldT > 0 || this.parryRiposteT > 0) ? 2.0 : 1.2;
-      ctx.beginPath(); ctx.roundRect(x, y, 338, 86, 12); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = this.curseKillsLeft > 0 ? '#d46bff' : (this.shieldT > 0 ? '#4ee69a' : (this.parryRiposteT > 0 ? '#ffe38a' : 'rgba(255, 214, 134, 0.38)'));
+      ctx.lineWidth = (this.curseKillsLeft > 0 || this.shieldT > 0 || this.parryRiposteT > 0) ? 2.0 : 1.2;
+      ctx.beginPath(); ctx.roundRect(x, y, 344, 86, 12); ctx.fill(); ctx.stroke();
 
-      const bx = x + 12, by = y + 11, bw = 314, bh = 14;
+      const bx = x + 12, by = y + 11, bw = 320, bh = 14;
       ctx.fillStyle = '#220b16'; ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 5); ctx.fill();
       const rallyW = bw * clamp(this.stats.rallyHp / this.stats.maxHp, 0, 1);
       if (rallyW > 0) { ctx.fillStyle = '#ff9c38'; ctx.beginPath(); ctx.roundRect(bx, by, rallyW, bh, 5); ctx.fill(); }
@@ -2991,13 +3257,17 @@
         ctx.fillStyle = hg; ctx.beginPath(); ctx.roundRect(bx, by, hpW, bh, 5); ctx.fill();
       }
       ctx.fillStyle = '#fff5ea'; ctx.font = '800 10.5px system-ui, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('HP ' + Math.ceil(this.stats.hp) + ' / ' + this.stats.maxHp + (this.parryRiposteT > 0 ? ' · ⚡见切就绪!' : (this.shieldT > 0 ? ' · 🛡霸体' : '')), bx + bw * 0.5, by + 10.8);
+      const statusTag = this.curseKillsLeft > 0
+        ? (' · ☠诅咒(' + this.curseKillsLeft + '杀解)')
+        : (this.parryRiposteT > 0 ? ' · ⚡见切就绪!' : (this.shieldT > 0 ? ' · 🛡霸体' : ''));
+      ctx.fillText('HP ' + Math.ceil(this.stats.hp) + ' / ' + this.stats.maxHp + statusTag, bx + bw * 0.5, by + 10.8);
 
       ctx.textAlign = 'left'; ctx.font = '750 11px system-ui, sans-serif';
       ctx.fillStyle = '#ff8da2'; ctx.fillText('🧪 ' + this.stats.flasks + '/' + this.stats.maxFlasks, bx, y + 44);
-      ctx.fillStyle = '#63f5ff'; ctx.fillText('💠 ' + this.cells, bx + 52, y + 44);
-      ctx.fillStyle = curZone ? curZone.col : '#ffe38a'; ctx.textAlign = 'right';
-      ctx.fillText(bc.bc + 'BC · ' + (curZone ? curZone.name : ''), bx + bw, y + 44);
+      ctx.fillStyle = '#63f5ff'; ctx.fillText('💠 ' + this.cells, bx + 50, y + 44);
+      ctx.fillStyle = '#ff728a'; ctx.fillText('🔥 印' + this.sealsBroken + '/2', bx + 98, y + 44);
+      ctx.fillStyle = room ? room.col : '#ffe38a'; ctx.textAlign = 'right';
+      ctx.fillText(bc.bc + 'BC · ' + (room ? room.name : ''), bx + bw, y + 44);
 
       const hasTal = this.delayedFx.some((f) => f.kind === 'heroTalisman');
       const skills = [
@@ -3006,7 +3276,7 @@
         { k: 'I 爆符', ready: hasTal || this.talismanCD <= 0, sub: hasTal ? '引爆!' : (this.talismanCD <= 0 ? '就绪' : this.talismanCD.toFixed(1) + 's'), col: hasTal ? '#ff385c' : '#d482ff' },
         { k: 'Q 居合', ready: this.iaiCD <= 0, sub: this.iaiCD <= 0 ? '就绪' : this.iaiCD.toFixed(1) + 's', col: '#63f5ff' },
       ];
-      const sw = 74, gap = 6;
+      const sw = 75, gap = 6;
       skills.forEach((sk, idx) => {
         const sx = bx + idx * (sw + gap), sy = y + 54;
         ctx.fillStyle = sk.ready ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.35)';
@@ -3022,7 +3292,7 @@
       });
       ctx.restore();
 
-      this._drawMiniMap(ctx, W, st, curZone);
+      this._draw2DMiniMap(ctx, W, room);
 
       if (this.bossRef && !this.bossRef.dead && this.bossRef.alerted) {
         const b = this.bossRef;
@@ -3051,59 +3321,125 @@
         ctx.fillRect(0, 0, W, H);
         ctx.restore();
       }
+
+      if (this.mapOpen) this._drawFullWorldMap(ctx, W, H);
     }
 
-    _drawMiniMap(ctx, W, st, curZone) {
-      const mw = 264, mh = 66, mx = W - mw - 14, my = 14;
-      const sx = mw / st.worldW;
-      const sy = (mh - 14) / (st.worldMaxY || 885);
+    _draw2DMiniMap(ctx, W, curRoom) {
+      const w = this._worldDef();
+      if (!w) return;
+      const mw = 204, mh = 92, mx = W - mw - 14, my = 14;
+      const cellW = 36, cellH = 16, ox = mx + 12, oy = my + 12;
 
       ctx.save();
-      ctx.fillStyle = 'rgba(10, 5, 16, 0.86)';
-      ctx.strokeStyle = 'rgba(255, 214, 134, 0.36)'; ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.roundRect(mx, my, mw, mh + 16, 10); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(10, 5, 16, 0.88)';
+      ctx.strokeStyle = 'rgba(255, 214, 134, 0.40)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.roundRect(mx, my, mw, mh, 10); ctx.fill(); ctx.stroke();
 
-      ctx.beginPath();
-      for (let wx = 0; wx <= st.worldW; wx += 40) {
-        const px = mx + wx * sx;
-        const py = my + 6 + st.getFloorY(wx) * sy;
-        if (wx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      ctx.strokeStyle = 'rgba(255, 214, 134, 0.36)'; ctx.lineWidth = 1.6;
+      for (const [idA, idB] of w.edges) {
+        const a = w.rooms[idA], b = w.rooms[idB];
+        if (!a || !b) continue;
+        if (!this.visitedRooms[idA] && !this.visitedRooms[idB]) continue;
+        ctx.beginPath();
+        ctx.moveTo(ox + a.gridX * cellW + 14, oy + a.gridY * cellH + 6);
+        ctx.lineTo(ox + b.gridX * cellW + 14, oy + b.gridY * cellH + 6);
+        ctx.stroke();
       }
-      ctx.strokeStyle = '#ff6e8e'; ctx.lineWidth = 1.5; ctx.stroke();
 
-      ctx.fillStyle = 'rgba(255, 217, 130, 0.56)';
-      for (const pl of (st.platforms || [])) ctx.fillRect(mx + pl.x * sx, my + 6 + pl.y * sy, Math.max(2, pl.w * sx), 1.6);
-
-      for (const tp of this.teleporters) {
-        ctx.fillStyle = tp.activated ? '#63f5ff' : '#584e68';
-        ctx.fillRect(mx + tp.x * sx - 1.8, my + 4 + tp.y * sy - 1.8, 3.6, 3.6);
-      }
-      for (const g of this.gates) {
-        if (g.openFrac < 0.8) {
-          ctx.fillStyle = '#c8c0d4';
-          ctx.fillRect(mx + g.x * sx - 1, my + 4 + (g.y - g.h) * sy, 2, Math.max(4, g.h * sy));
+      for (const r of w.roomList) {
+        const rx = ox + r.gridX * cellW, ry = oy + r.gridY * cellH, rw = 28, rh = 12;
+        const vis = !!this.visitedRooms[r.id];
+        const isCur = r.id === this.currentRoomId;
+        ctx.fillStyle = isCur ? '#5effc0' : (vis ? r.col : 'rgba(120, 104, 136, 0.25)');
+        ctx.globalAlpha = isCur ? 1 : (vis ? 0.72 : 0.45);
+        ctx.beginPath(); ctx.roundRect(rx, ry, rw, rh, 2.5); ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = isCur ? '#ffffff' : 'rgba(20, 8, 24, 0.9)'; ctx.lineWidth = isCur ? 1.5 : 1.0;
+        ctx.stroke();
+        if (r.isBossRoom) {
+          ctx.fillStyle = '#ff2b52'; ctx.beginPath(); ctx.arc(rx + rw * 0.5, ry + rh * 0.5, 2.4, 0, Math.PI * 2); ctx.fill();
+        } else if (r.hasSealAltar) {
+          ctx.fillStyle = '#ffe38a'; ctx.beginPath(); ctx.arc(rx + rw * 0.5, ry + rh * 0.5, 2.0, 0, Math.PI * 2); ctx.fill();
         }
       }
-      for (const it of this.interactables) {
-        if (it.used) continue;
-        ctx.fillStyle = it.kind === 'spring' ? '#5effc0' : '#ffe38a';
-        ctx.beginPath(); ctx.arc(mx + it.x * sx, my + 4 + it.y * sy, 2.3, 0, Math.PI * 2); ctx.fill();
-      }
-      for (const e of this.enemies) {
-        if (e.dead) continue;
-        ctx.fillStyle = e.boss ? '#ff2448' : (e.elite ? '#ff9642' : '#ff5978');
-        ctx.beginPath(); ctx.arc(mx + e.x * sx, my + 4 + e.y * sy, e.boss ? 3.5 : (e.elite ? 2.8 : 1.7), 0, Math.PI * 2); ctx.fill();
-      }
-      const { hero } = this.hooks;
-      ctx.fillStyle = '#5effc0'; ctx.shadowColor = '#5effc0'; ctx.shadowBlur = 8;
-      ctx.beginPath(); ctx.arc(mx + hero.x * sx, my + 4 + hero.y * sy, 3.0, 0, Math.PI * 2); ctx.fill();
-      ctx.shadowBlur = 0;
 
-      const rk = this.getRankLabel();
-      ctx.font = '750 10px system-ui, sans-serif'; ctx.fillStyle = '#d9c6d0'; ctx.textAlign = 'left';
-      ctx.fillText('🗺 6800px 立体全境 · ' + (curZone ? curZone.name : ''), mx + 8, my + mh + 11);
-      ctx.fillStyle = rk.col; ctx.textAlign = 'right';
-      ctx.fillText(rk.g + ' · 斩' + this.kills, mx + mw - 8, my + mh + 11);
+      const visCnt = Object.keys(this.visitedRooms).length;
+      ctx.font = '750 9.5px system-ui, sans-serif'; ctx.fillStyle = '#d9c6d0'; ctx.textAlign = 'left';
+      ctx.fillText('🗺 探索 ' + visCnt + '/' + w.roomList.length + ' 房', mx + 10, my + mh - 7);
+      ctx.fillStyle = '#ffe38a'; ctx.textAlign = 'right';
+      ctx.fillText('按 M 展开大地图', mx + mw - 10, my + mh - 7);
+      ctx.restore();
+    }
+
+    _drawFullWorldMap(ctx, W, H) {
+      const w = this._worldDef();
+      if (!w) return;
+      const boxW = 700, boxH = 408, ox = (W - boxW) * 0.5, oy = (H - boxH) * 0.5;
+      const cellW = 122, cellH = 68, gx0 = ox + 56, gy0 = oy + 82;
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(6, 2, 12, 0.78)';
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.fillStyle = 'rgba(16, 7, 24, 0.96)';
+      ctx.strokeStyle = '#e6b256'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.roundRect(ox, oy, boxW, boxH, 14); ctx.fill(); ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#ffe38a'; ctx.font = '900 18px system-ui, sans-serif';
+      ctx.fillText('🗺 朱汐宫立体大迷宫 · 11 房间四层拓扑图（总跨度 ' + Math.round(w.totalWidthPx / 100) / 10 + 'k px）', ox + 22, oy + 34);
+      const visCnt = Object.keys(this.visitedRooms).length;
+      ctx.fillStyle = '#c8b4c4'; ctx.font = '700 11.5px system-ui, sans-serif';
+      ctx.fillText('探索进度：' + visCnt + ' / ' + w.roomList.length + ' 房  ·  血月封印：' + this.sealsBroken + ' / 2  ·  点击任意已探索房间可快速传送  ·  按 M / ESC 关闭', ox + 22, oy + 56);
+
+      const tierNames = ['云霄高塔', '宫殿主层', '地下一层', '最深地宫'];
+      ctx.font = '700 10px system-ui, sans-serif'; ctx.fillStyle = 'rgba(255, 214, 134, 0.55)'; ctx.textAlign = 'right';
+      tierNames.forEach((tn, row) => ctx.fillText(tn, gx0 - 10, gy0 + row * cellH + 28));
+
+      for (const [idA, idB] of w.edges) {
+        const a = w.rooms[idA], b = w.rooms[idB];
+        if (!a || !b) continue;
+        const ax = gx0 + a.gridX * cellW + 52, ay = gy0 + a.gridY * cellH + 24;
+        const bx = gx0 + b.gridX * cellW + 52, by = gy0 + b.gridY * cellH + 24;
+        const known = this.visitedRooms[idA] || this.visitedRooms[idB];
+        ctx.save();
+        ctx.strokeStyle = known ? 'rgba(255, 214, 134, 0.72)' : 'rgba(140, 120, 160, 0.25)';
+        ctx.lineWidth = known ? 3.2 : 1.6;
+        if (!known) ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+        ctx.restore();
+      }
+
+      for (const r of w.roomList) {
+        const rx = gx0 + r.gridX * cellW, ry = gy0 + r.gridY * cellH, rw = 104, rh = 48;
+        const vis = !!this.visitedRooms[r.id];
+        const isCur = r.id === this.currentRoomId;
+        ctx.fillStyle = isCur ? 'rgba(34, 96, 78, 0.94)' : (vis ? 'rgba(34, 18, 46, 0.94)' : 'rgba(22, 14, 30, 0.78)');
+        ctx.strokeStyle = isCur ? '#5effc0' : (vis ? r.col : 'rgba(150, 132, 168, 0.35)');
+        ctx.lineWidth = isCur ? 2.4 : 1.4;
+        ctx.beginPath(); ctx.roundRect(rx, ry, rw, rh, 8); ctx.fill(); ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = isCur ? '#ffffff' : (vis ? '#fff2e4' : '#8b7b94');
+        ctx.font = '850 11px system-ui, sans-serif';
+        ctx.fillText(vis ? r.name : ('? ' + r.code + '未知'), rx + rw * 0.5, ry + 20);
+
+        const tags = [];
+        if (isCur) tags.push('●当前');
+        if (r.isBossRoom) tags.push('☠Boss');
+        if (r.hasSealAltar) tags.push('🔥封印');
+        if (r.hasShop) tags.push('🛒行商');
+        if (r.hasCursedChest) tags.push('☠诅咒');
+        if (r.hasTeleporter) tags.push('💠碑');
+        ctx.font = '700 9.5px system-ui, sans-serif';
+        ctx.fillStyle = isCur ? '#8cffbe' : (vis ? r.col : '#685b74');
+        ctx.fillText(tags.slice(0, 2).join(' '), rx + rw * 0.5, ry + 37);
+      }
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#e0ccd8'; ctx.font = '700 11px system-ui, sans-serif';
+      ctx.fillText('图例：● 当前位置   🔥 破除双印削弱关底 Boss   🛒 细胞行商   ☠ 诅咒宝箱   💠 传送石碑   （左右过门自动切换 · 上下门按 F 进入）', ox + boxW * 0.5, oy + boxH - 18);
       ctx.restore();
     }
   }

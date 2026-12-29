@@ -947,9 +947,14 @@
     state.camKickX *= Math.pow(0.76, dt0 * 60);
     state.camKickY *= Math.pow(0.76, dt0 * 60);
 
-    // Real-time Katana ZERO / Dead Cells WebAudio Lowpass Muffle during Slow-Mo, Kill-Cam, or Scroll Choice!
-    const shouldMuffle = state.killSlowT > 0 || (arena && arena.active && (arena.slowMoT > 0 || arena.scrollPending));
+    // Real-time Katana ZERO / Dead Cells WebAudio Lowpass Muffle during Slow-Mo, Kill-Cam, Map, or Scroll Choice!
+    const shouldMuffle = state.killSlowT > 0 || (arena && arena.active && (arena.slowMoT > 0 || arena.scrollPending || arena.mapOpen));
     BGM.setMuffled(shouldMuffle);
+
+    if (arena && arena.active && arena.mapOpen) {
+      updateShake(dt0);
+      return;
+    }
 
     // Pause combat cleanly during Boss / Elite Entrance Illustrated Cut-In CG!
     if (state.bossIntro) {
@@ -1616,223 +1621,88 @@
     return cur;
   }
 
-  // Architectural transition portals & biome-tailored ground dressings so each seam feels physically grounded!
-  function drawBiomeArchways(camLeft, camRight) {
-    // 1) x=1100: Palace Moon-Gate Side Pavilion leading out into the Blood Bamboo Forest!
-    if (camRight > 950 && camLeft < 1260) {
-      const gx = 1100, fy = 472;
-      ctx.save();
-      // Left & right carved vermilion gateway columns
-      for (const px of [gx - 56, gx + 38]) {
-        const pg = ctx.createLinearGradient(px, 0, px + 18, 0);
-        pg.addColorStop(0, '#22060e'); pg.addColorStop(0.4, '#7a1628'); pg.addColorStop(0.85, '#460b16'); pg.addColorStop(1, '#140308');
-        ctx.fillStyle = pg; ctx.fillRect(px, fy - 252, 18, 252);
-        ctx.strokeStyle = '#100308'; ctx.lineWidth = 1.6; ctx.strokeRect(px, fy - 252, 18, 252);
-        ctx.fillStyle = '#241c2c'; ctx.fillRect(px - 4, fy - 24, 26, 24); ctx.strokeRect(px - 4, fy - 24, 26, 24);
-        ctx.fillStyle = '#cf9642'; ctx.fillRect(px - 2, fy - 28, 22, 4);
-      }
-      // Tiered dark-slate Japanese curved gate roof
-      const rg = ctx.createLinearGradient(0, fy - 284, 0, fy - 236);
-      rg.addColorStop(0, '#262436'); rg.addColorStop(0.6, '#171422'); rg.addColorStop(1, '#0c0914');
-      ctx.fillStyle = rg; ctx.strokeStyle = '#0c0408'; ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      ctx.moveTo(gx - 96, fy - 248); ctx.quadraticCurveTo(gx, fy - 278, gx + 96, fy - 248);
-      ctx.lineTo(gx + 80, fy - 232); ctx.lineTo(gx - 80, fy - 232); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#6e1424'; ctx.fillRect(gx - 68, fy - 232, 136, 12); ctx.strokeRect(gx - 68, fy - 232, 136, 12);
-      ctx.fillStyle = '#d9a448'; ctx.fillRect(gx - 64, fy - 224, 128, 2.5);
-      // Warm swaying paper lantern hung beneath the gate lintel
-      const sw = Math.sin(state.time * 2.8) * 3;
-      ctx.strokeStyle = '#240b12'; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.moveTo(gx, fy - 220); ctx.lineTo(gx + sw, fy - 196); ctx.stroke();
-      ctx.fillStyle = '#ff6b4a'; ctx.beginPath(); ctx.ellipse(gx + sw, fy - 186, 10, 13, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#ffe59c'; ctx.beginPath(); ctx.ellipse(gx + sw, fy - 186, 5, 8, 0, 0, Math.PI * 2); ctx.fill();
-      // Overhanging jade-green bamboo stalks leaning from right side of gate to announce Bamboo Forest
-      ctx.strokeStyle = '#264638'; ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.moveTo(gx + 68, fy); ctx.quadraticCurveTo(gx + 62, fy - 160, gx + 88, fy - 330); ctx.stroke();
-      ctx.strokeStyle = '#3c6e56'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(gx + 80, fy); ctx.quadraticCurveTo(gx + 86, fy - 140, gx + 108, fy - 310); ctx.stroke();
-      ctx.restore();
-    }
+  const ROOM_ATMOS_MAP = {
+    palace:     BIOME_ATMOS[0],
+    bamboo:     BIOME_ATMOS[1],
+    clocktower: BIOME_ATMOS[2],
+    tenshu:     BIOME_ATMOS[4],
+  };
 
-    // 2) x=2420: Ancient Stone Crypt Archway with Iron Chains descending into Sunken Cellar!
-    if (camRight > 2270 && camLeft < 2590) {
-      const gx = 2420, fy = 472;
-      ctx.save();
-      for (const px of [gx - 58, gx + 36]) {
-        const sg = ctx.createLinearGradient(px, 0, px + 22, 0);
-        sg.addColorStop(0, '#161120'); sg.addColorStop(0.5, '#3b3048'); sg.addColorStop(1, '#120d1a');
-        ctx.fillStyle = sg; ctx.fillRect(px, fy - 240, 22, 240);
-        ctx.strokeStyle = '#0d0814'; ctx.lineWidth = 1.8; ctx.strokeRect(px, fy - 240, 22, 240);
-        ctx.strokeStyle = 'rgba(12,6,18,0.65)'; ctx.lineWidth = 1.2;
-        for (let sy = fy - 210; sy < fy; sy += 34) { ctx.beginPath(); ctx.moveTo(px, sy); ctx.lineTo(px + 22, sy); ctx.stroke(); }
-      }
-      ctx.fillStyle = '#2c2238'; ctx.strokeStyle = '#0d0814'; ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(gx - 78, fy - 238); ctx.lineTo(gx + 78, fy - 238);
-      ctx.lineTo(gx + 66, fy - 208); ctx.quadraticCurveTo(gx, fy - 224, gx - 66, fy - 208);
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.strokeStyle = 'rgba(148, 126, 146, 0.62)'; ctx.lineWidth = 2.6;
-      for (const cx of [gx - 34, gx + 34]) {
-        ctx.beginPath(); ctx.moveTo(cx, fy - 214); ctx.lineTo(cx, fy - 138); ctx.stroke();
-      }
-      const flk = 0.72 + Math.sin(state.time * 5.2) * 0.22;
-      ctx.save(); ctx.globalCompositeOperation = 'screen';
-      const vg = ctx.createRadialGradient(gx, fy - 188, 2, gx, fy - 188, 42);
-      vg.addColorStop(0, 'rgba(182, 138, 255, ' + flk + ')'); vg.addColorStop(1, 'rgba(110, 62, 210, 0)');
-      ctx.fillStyle = vg; ctx.beginPath(); ctx.arc(gx, fy - 188, 42, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-      ctx.restore();
-    }
-
-    // 3) x=4960: Inner Palace Crimson Trial Archway ascending out of Abyssal Catacombs into Elite Hall!
-    if (camRight > 4820 && camLeft < 5100) {
-      const gx = 4960, fy = 472;
-      ctx.save();
-      for (const px of [gx - 54, gx + 36]) {
-        const pg = ctx.createLinearGradient(px, 0, px + 18, 0);
-        pg.addColorStop(0, '#2a0710'); pg.addColorStop(0.45, '#8a1a2e'); pg.addColorStop(1, '#1a040a');
-        ctx.fillStyle = pg; ctx.fillRect(px, fy - 246, 18, 246);
-        ctx.strokeStyle = '#120408'; ctx.lineWidth = 1.6; ctx.strokeRect(px, fy - 246, 18, 246);
-        ctx.fillStyle = '#d9a446'; ctx.fillRect(px - 2, fy - 220, 22, 6); ctx.fillRect(px - 2, fy - 32, 22, 6);
-      }
-      ctx.fillStyle = '#5e1120'; ctx.strokeStyle = '#120408'; ctx.lineWidth = 1.8;
-      ctx.fillRect(gx - 72, fy - 238, 144, 16); ctx.strokeRect(gx - 72, fy - 238, 144, 16);
-      ctx.fillStyle = '#e6b252'; ctx.fillRect(gx - 68, fy - 225, 136, 3);
-      ctx.restore();
-    }
+  function _getCurrentRoomAtmos() {
+    if (state.mode === 'showcase') return BIOME_ATMOS[0];
+    const b = (currentStage && currentStage.biome) || 'palace';
+    if (currentStage && currentStage.id === 'r9_elite') return BIOME_ATMOS[3];
+    return ROOM_ATMOS_MAP[b] || BIOME_ATMOS[0];
   }
 
-  function drawBiomeFloorDressings(camLeft, camRight) {
-    // Zone 2 (1100..2420): Mossy dark-timber bamboo bridge planks overlaid smoothly onto the floor
-    if (camRight > 1060 && camLeft < 2440) {
-      const x1 = Math.max(1100, camLeft - 20), x2 = Math.min(2420, camRight + 20);
-      if (x2 > x1) {
-        ctx.save();
-        const bg = ctx.createLinearGradient(0, FLOOR_Y, 0, FLOOR_Y + 26);
-        bg.addColorStop(0, '#364d3e'); bg.addColorStop(0.28, '#232e29'); bg.addColorStop(1, '#121818');
-        ctx.fillStyle = bg; ctx.fillRect(x1, FLOOR_Y, x2 - x1, 26);
-        ctx.fillStyle = 'rgba(138, 206, 162, 0.34)'; ctx.fillRect(x1, FLOOR_Y, x2 - x1, 2.5);
-        ctx.strokeStyle = 'rgba(8, 14, 12, 0.72)'; ctx.lineWidth = 1.4;
-        for (let sx = Math.floor(x1 / 36) * 36; sx < x2; sx += 36) {
-          ctx.beginPath(); ctx.moveTo(sx, FLOOR_Y); ctx.lineTo(sx, FLOOR_Y + 24); ctx.stroke();
-        }
-        ctx.restore();
-      }
-    }
-    // Zone 5 (4960..5840): Gilded crimson imperial war-carpet runner
-    if (camRight > 4940 && camLeft < 5860) {
-      const x1 = Math.max(4975, camLeft - 20), x2 = Math.min(5825, camRight + 20);
-      if (x2 > x1) {
-        ctx.save();
-        ctx.fillStyle = '#6c1024'; ctx.fillRect(x1, FLOOR_Y + 1, x2 - x1, 7);
-        ctx.fillStyle = '#e0a94c'; ctx.fillRect(x1, FLOOR_Y + 1, x2 - x1, 1.5); ctx.fillRect(x1, FLOOR_Y + 7, x2 - x1, 1.5);
-        ctx.restore();
-      }
-    }
-    // Zone 6 (5840..6800): Charred obsidian Tenshu roof-stone with glowing ember fissures
-    if (camRight > 5820) {
-      const x1 = Math.max(5850, camLeft - 20), x2 = Math.min(6760, camRight + 20);
-      if (x2 > x1) {
-        ctx.save();
-        const tg = ctx.createLinearGradient(0, FLOOR_Y, 0, FLOOR_Y + 28);
-        tg.addColorStop(0, '#362432'); tg.addColorStop(0.35, '#1e121e'); tg.addColorStop(1, '#0e0710');
-        ctx.fillStyle = tg; ctx.fillRect(x1, FLOOR_Y, x2 - x1, 28);
-        ctx.fillStyle = 'rgba(255, 114, 96, 0.34)'; ctx.fillRect(x1, FLOOR_Y, x2 - x1, 2.2);
-        ctx.restore();
-      }
-    }
-  }
-
-  // Hollow Knight / Ori / Muramasa 1.24x Foreground Parallax Silhouette Occluders (natural depth & transition wipes!)
+  // Room-Adaptive 1.24x Foreground Parallax Silhouette Occluders!
   function drawForegroundParallax() {
     if (state.mode === 'showcase') return;
+    const b = (currentStage && currentStage.biome) || 'palace';
     const fgShift = (state.camX - W * 0.5) * 1.24;
-    const drawAt = (wx, fn) => {
+    const stepX = b === 'bamboo' ? 520 : 680;
+    for (let wx = 420; wx < WORLD_W - 220; wx += stepX) {
       const sx = wx * 1.24 - fgShift;
-      if (sx < -220 || sx > W + 220) return;
+      if (sx < -160 || sx > W + 160) continue;
       ctx.save();
       ctx.translate(Math.round(sx), 0);
-      fn();
-      ctx.restore();
-    };
-
-    drawAt(1085, () => {
-      ctx.fillStyle = 'rgba(14, 5, 12, 0.86)';
-      ctx.fillRect(-26, 0, 52, H);
-      ctx.fillStyle = 'rgba(122, 22, 40, 0.32)';
-      ctx.fillRect(18, 0, 6, H);
-      const sw = Math.sin(state.time * 2.1) * 10;
-      ctx.strokeStyle = 'rgba(12, 24, 20, 0.90)'; ctx.lineWidth = 10;
-      ctx.beginPath(); ctx.moveTo(28, H); ctx.quadraticCurveTo(36 + sw * 0.3, H * 0.5, 52 + sw, -20); ctx.stroke();
-    });
-
-    for (const bx of [1620, 2120]) {
-      drawAt(bx, () => {
-        const sw = Math.sin(state.time * 1.9 + bx * 0.01) * 9;
-        ctx.strokeStyle = 'rgba(10, 22, 18, 0.82)'; ctx.lineWidth = 13;
+      if (b === 'bamboo') {
+        const sw = Math.sin(state.time * 1.9 + wx * 0.01) * 9;
+        ctx.strokeStyle = 'rgba(10, 22, 18, 0.80)'; ctx.lineWidth = 12;
         ctx.beginPath(); ctx.moveTo(0, H); ctx.quadraticCurveTo(sw * 0.4, H * 0.5, sw, -10); ctx.stroke();
-        ctx.lineWidth = 7;
+        ctx.lineWidth = 6.5;
         ctx.beginPath(); ctx.moveTo(22, H); ctx.quadraticCurveTo(24 + sw * 0.5, H * 0.48, 30 + sw * 1.1, -10); ctx.stroke();
-      });
-    }
-
-    drawAt(2415, () => {
-      ctx.fillStyle = 'rgba(10, 6, 18, 0.88)';
-      ctx.fillRect(-30, 0, 58, H);
-      ctx.fillStyle = 'rgba(120, 86, 178, 0.22)';
-      ctx.fillRect(22, 0, 5, H);
-    });
-    for (const cx of [3080, 3820, 4420]) {
-      drawAt(cx, () => {
-        const sw = Math.sin(state.time * 1.6 + cx) * 6;
-        ctx.strokeStyle = 'rgba(14, 10, 24, 0.85)'; ctx.lineWidth = 7;
-        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(sw, 185); ctx.stroke();
+      } else if (b === 'clocktower') {
+        const sw = Math.sin(state.time * 1.6 + wx) * 6;
+        ctx.strokeStyle = 'rgba(14, 10, 24, 0.84)'; ctx.lineWidth = 6.5;
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(sw, 175); ctx.stroke();
         ctx.fillStyle = 'rgba(18, 12, 28, 0.88)';
-        ctx.beginPath(); ctx.arc(sw, 192, 11, 0, Math.PI * 2); ctx.fill();
-      });
+        ctx.beginPath(); ctx.arc(sw, 182, 10, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.fillStyle = 'rgba(14, 4, 12, 0.82)';
+        ctx.fillRect(-18, 0, 36, 95);
+        ctx.fillStyle = b === 'tenshu' ? 'rgba(255, 58, 86, 0.25)' : 'rgba(204, 146, 62, 0.24)';
+        ctx.fillRect(-18, 92, 36, 3);
+      }
+      ctx.restore();
     }
-
-    drawAt(4960, () => {
-      ctx.fillStyle = 'rgba(16, 4, 12, 0.86)';
-      ctx.fillRect(-26, 0, 50, H);
-      ctx.fillStyle = 'rgba(204, 146, 62, 0.26)';
-      ctx.fillRect(18, 0, 4, H);
-    });
-
-    drawAt(5835, () => {
-      ctx.fillStyle = 'rgba(18, 3, 10, 0.88)';
-      ctx.fillRect(-30, 0, 58, H);
-      ctx.fillStyle = 'rgba(255, 58, 86, 0.28)';
-      ctx.fillRect(22, 0, 5, H);
-    });
   }
 
   function drawPalaceBackdrop() {
     const st = currentStage;
     const camLeft = state.camX - W * 0.65;
     const camRight = state.camX + W * 0.65;
+    const camTop = state.camY - H * 0.65;
+    const camBot = state.camY + H * 0.65;
+    const bKey = state.mode === 'showcase' ? 'palace' : (st.biome || 'palace');
 
-    // Deep subterranean dark-plum backing so upward rooftop & downward abyssal scrolling NEVER shows void!
-    ctx.fillStyle = '#0c0612';
-    ctx.fillRect(Math.max(0, camLeft - 40), -120, W * 1.4 + 80, (st.worldMaxY || 885) + 200);
+    // Deep atmospheric dark backing covering any tower height (-400) or abyss depth (+900)!
+    ctx.fillStyle = bKey === 'bamboo' ? '#081210' : (bKey === 'clocktower' ? '#0c0616' : '#0c0612');
+    ctx.fillRect(camLeft - 60, camTop - 60, (camRight - camLeft) + 120, (camBot - camTop) + 120);
 
-    // True World-Space Feathered Panorama with 0.78x Depth Parallax (ZERO full-screen crossfade ghosting!)
-    if (state.mode === 'showcase') {
-      const img = biomeImages.palace || stageImages[st.id];
-      if (img && img.complete && img.naturalWidth > 0) ctx.drawImage(img, 0, 0, W + 2, H);
-    } else if (biomePanorama) {
-      const drawX = Math.floor(camLeft - 24);
-      const drawW = Math.ceil((camRight - camLeft) + 48);
-      // Sample parallax slice centered around camX * PANO_PARALLAX + PANO_PAD
-      const centerPano = state.camX * PANO_PARALLAX + PANO_PAD;
-      const srcX = Math.max(0, Math.min(PANO_W - drawW, centerPano - drawW * 0.5));
-      ctx.drawImage(biomePanorama, srcX, 0, drawW, H, drawX, 0, drawW, H);
-    } else {
-      const img = stageImages[st.id];
-      if (img && img.complete && img.naturalWidth > 0) _tileBiomeOnto(ctx, img, camLeft, camRight, H);
+    // Room-Adaptive Hand-Painted Backdrop with Smooth 0.78x Horizontal + Vertical Parallax!
+    const img = biomeImages[bKey] || stageImages[st.id] || biomeImages.palace;
+    if (img && img.complete && img.naturalWidth > 0) {
+      const bayW = W;
+      const pxOffset = state.mode === 'showcase' ? 0 : (state.camX - W * 0.5) * 0.22;
+      const bgY = state.mode === 'showcase' ? 0 : Math.min(0, Math.round(state.camY - H * 0.5));
+      const startBay = Math.floor((camLeft - pxOffset) / bayW) - 1;
+      const endBay = Math.ceil((camRight - pxOffset) / bayW) + 1;
+      for (let b = startBay; b <= endBay; b++) {
+        const bx = b * bayW + pxOffset;
+        if (Math.abs(b) % 2 === 0) {
+          ctx.drawImage(img, bx, bgY, bayW + 2, H + 12);
+        } else {
+          ctx.save();
+          ctx.translate(bx + bayW + 2, bgY);
+          ctx.scale(-1, 1);
+          ctx.drawImage(img, 0, 0, bayW + 2, H + 12);
+          ctx.restore();
+        }
+      }
     }
 
-    // Live pulsing golden light halos around visible lanterns across 5200px!
+    // Live pulsing golden light halos around room lanterns!
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
     for (const ln of LANTERNS) {
@@ -1847,119 +1717,45 @@
     }
     ctx.restore();
 
-    // Smoothly-Interpolated Atmospheric Depth-Separation Veil + Continuous Volumetric God-Rays!
-    const atmos = state.mode === 'showcase' ? BIOME_ATMOS[0] : _sampleAtmosAtX(state.camX);
-    const depthG = ctx.createLinearGradient(0, 0, 0, FLOOR_Y + 20);
+    // Room-Adaptive Atmospheric Depth Veil & Volumetric God-Rays!
+    const atmos = _getCurrentRoomAtmos();
+    const depthG = ctx.createLinearGradient(0, camTop, 0, camBot);
     depthG.addColorStop(0, _rgba(atmos.top));
-    depthG.addColorStop(0.58, _rgba(atmos.mid));
-    depthG.addColorStop(0.88, 'rgba(26, 9, 26, 0.24)');
-    depthG.addColorStop(1, 'rgba(8, 4, 14, 0.08)');
+    depthG.addColorStop(0.6, _rgba(atmos.mid));
+    depthG.addColorStop(1, 'rgba(8, 4, 14, 0.14)');
     ctx.fillStyle = depthG;
-    ctx.fillRect(Math.max(0, camLeft - 40), 0, W * 1.4 + 80, FLOOR_Y + 20);
+    ctx.fillRect(camLeft - 40, camTop - 40, (camRight - camLeft) + 80, (camBot - camTop) + 80);
 
-    // Subtle slanted volumetric moonlight / blood-moon / bamboo shafts (smoothly lerped RGB & opacity!)
     if (atmos.ray[3] > 0.01) {
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
       const baseA = atmos.ray[3];
       for (let rx = Math.floor(camLeft / 340) * 340; rx < camRight + 260; rx += 340) {
         const pulse = baseA * (0.82 + Math.sin(state.time * 1.4 + rx * 0.01) * 0.24);
-        const rg = ctx.createLinearGradient(rx, 0, rx - 95, FLOOR_Y);
+        const rg = ctx.createLinearGradient(rx, camTop, rx - 95, camBot);
         rg.addColorStop(0, `rgba(${Math.round(atmos.ray[0])},${Math.round(atmos.ray[1])},${Math.round(atmos.ray[2])},${(pulse * 1.35).toFixed(3)})`);
         rg.addColorStop(0.75, `rgba(${Math.round(atmos.ray[0])},${Math.round(atmos.ray[1])},${Math.round(atmos.ray[2])},${(pulse * 0.45).toFixed(3)})`);
         rg.addColorStop(1, `rgba(${Math.round(atmos.ray[0])},${Math.round(atmos.ray[1])},${Math.round(atmos.ray[2])},0)`);
         ctx.fillStyle = rg;
         ctx.beginPath();
-        ctx.moveTo(rx, 0); ctx.lineTo(rx + 88, 0); ctx.lineTo(rx - 32, FLOOR_Y); ctx.lineTo(rx - 120, FLOOR_Y);
+        ctx.moveTo(rx, camTop); ctx.lineTo(rx + 88, camTop); ctx.lineTo(rx - 32, camBot); ctx.lineTo(rx - 120, camBot);
         ctx.closePath(); ctx.fill();
       }
       ctx.restore();
     }
 
-    // Physical Biome Transition Archways & Zone-Matched Floor Dressings!
-    drawBiomeArchways(camLeft, camRight);
-    drawBiomeFloorDressings(camLeft, camRight);
-
-    // ==================== Distinct Architectural Zones across 6800px ====================
-    // ZONE 2 (1100..2420): 3-Tier Wooden Attic Gallery & Bamboo Canopy Lantern Backdrop!
-    if (camRight > 1080 && camLeft < 2440) {
+    // Special Room Architectural Landmarks (Boss Blood-Moon & Torii / Elite Banners / Subterranean Vault Arches!)
+    if (st.isBossRoom) {
       ctx.save();
-      ctx.fillStyle = 'rgba(22, 8, 18, 0.56)';
-      ctx.fillRect(1240, 102, 960, 174);
-      for (let ax = 1270; ax < 2160; ax += 120) {
-        const wg = ctx.createLinearGradient(0, 130, 0, 262);
-        wg.addColorStop(0, 'rgba(255, 152, 86, 0.22)'); wg.addColorStop(1, 'rgba(130, 22, 46, 0.16)');
-        ctx.fillStyle = wg; ctx.fillRect(ax, 130, 82, 132);
-        ctx.strokeStyle = '#38121c'; ctx.lineWidth = 3;
-        ctx.strokeRect(ax, 130, 82, 132);
-        ctx.beginPath(); ctx.moveTo(ax + 41, 130); ctx.lineTo(ax + 41, 262); ctx.moveTo(ax, 196); ctx.lineTo(ax + 82, 196); ctx.stroke();
-      }
-      ctx.fillStyle = '#3b0e19'; ctx.strokeStyle = '#14050b'; ctx.lineWidth = 2;
-      ctx.fillRect(1220, 96, 1000, 18); ctx.strokeRect(1220, 96, 1000, 18);
-      ctx.fillStyle = '#d49a42'; ctx.fillRect(1225, 110, 990, 3);
+      ctx.globalCompositeOperation = 'screen';
+      const mg = ctx.createRadialGradient(st.worldW * 0.56, 136, 26, st.worldW * 0.56, 136, 240);
+      mg.addColorStop(0, 'rgba(255, 86, 104, 0.58)'); mg.addColorStop(0.5, 'rgba(205, 22, 54, 0.28)'); mg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(st.worldW * 0.56, 136, 240, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
-
-    // ZONE 3 & ZONE 4 (2420..4960): Deep Subterranean Blood-Pool Cellar (y=632) -> Abyssal Catacombs (y=760)!
-    if (camRight > 2360 && camLeft < 5020) {
+    if (st.id === 'r9_elite') {
       ctx.save();
-      const cg = ctx.createLinearGradient(0, 380, 0, 890);
-      cg.addColorStop(0, 'rgba(18, 8, 28, 0.72)');
-      cg.addColorStop(0.28, '#1a0c22');
-      cg.addColorStop(0.75, '#12081c');
-      cg.addColorStop(1, '#26081a');
-      ctx.fillStyle = cg;
-      ctx.fillRect(2420, 468, 2540, 425);
-
-      ctx.strokeStyle = 'rgba(108, 62, 88, 0.34)'; ctx.lineWidth = 2.5;
-      for (let vx = 2600; vx <= 4740; vx += 190) {
-        const floorH = vx >= 3980 ? 760 : 632;
-        ctx.fillStyle = '#1e1026'; ctx.fillRect(vx - 16, 470, 32, floorH - 468);
-        ctx.beginPath(); ctx.arc(vx + 95, 535, 95, Math.PI, 0); ctx.stroke();
-        ctx.strokeStyle = 'rgba(145, 118, 128, 0.42)'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(vx + 62, 420); ctx.lineTo(vx + 62, floorH - 65); ctx.stroke();
-        ctx.strokeStyle = 'rgba(108, 62, 88, 0.34)'; ctx.lineWidth = 2.5;
-      }
-
-      const drawStoneStep = (sx, sy, sw) => {
-        const sg = ctx.createLinearGradient(sx, sy, sx, sy + 28);
-        sg.addColorStop(0, '#443548'); sg.addColorStop(0.28, '#281d2f'); sg.addColorStop(1, '#120b18');
-        ctx.fillStyle = sg; ctx.fillRect(sx, sy, sw, 900 - sy);
-        ctx.fillStyle = 'rgba(218, 174, 152, 0.42)'; ctx.fillRect(sx + 1, sy, sw - 2, 2.5);
-        ctx.strokeStyle = 'rgba(10, 5, 14, 0.85)'; ctx.lineWidth = 1.4; ctx.strokeRect(sx, sy, sw, 26);
-      };
-      // Stair 1: 472 -> 632 (2420..2600)
-      for (let s = 0; s < 6; s++) drawStoneStep(2420 + s * 30, 472 + s * 27, 34);
-      // Stair 2: 632 -> 760 (3820..3980)
-      for (let s = 0; s < 5; s++) drawStoneStep(3820 + s * 32, 632 + s * 26, 36);
-      // Stair 3: 760 -> 472 (4740..4960)
-      for (let s = 0; s < 8; s++) drawStoneStep(4740 + s * 28, 760 - (s + 1) * 36, 32);
-
-      // Zone 3 Cellar Floor (y=632)
-      const fg3 = ctx.createLinearGradient(0, 632, 0, 890);
-      fg3.addColorStop(0, '#362638'); fg3.addColorStop(0.16, '#1b1122'); fg3.addColorStop(1, '#0b0510');
-      ctx.fillStyle = fg3; ctx.fillRect(2595, 632, 1230, 260);
-      ctx.fillStyle = 'rgba(205, 148, 138, 0.38)'; ctx.fillRect(2595, 632, 1230, 2.5);
-      ctx.fillStyle = '#5e1124'; ctx.fillRect(2595, 635, 1230, 5);
-
-      // Zone 4 Abyssal Catacomb Floor (y=760) with cyan-violet subterranean canal reflections!
-      const fg4 = ctx.createLinearGradient(0, 760, 0, 895);
-      fg4.addColorStop(0, '#2a2844'); fg4.addColorStop(0.20, '#141428'); fg4.addColorStop(1, '#080714');
-      ctx.fillStyle = fg4; ctx.fillRect(3975, 760, 770, 140);
-      ctx.fillStyle = 'rgba(116, 224, 255, 0.42)'; ctx.fillRect(3975, 760, 770, 2.5);
-      ctx.fillStyle = '#263868'; ctx.fillRect(3975, 763, 770, 6);
-      ctx.fillStyle = 'rgba(104, 232, 255, 0.24)';
-      for (let rx = 4000; rx < 4710; rx += 84) {
-        const rw = 36 + Math.sin(state.time * 2.6 + rx) * 10;
-        ctx.fillRect(rx, 774, rw, 2.5);
-      }
-      ctx.restore();
-    }
-
-    // ZONE 5 (4960..5840): Elite Trial Hall Crimson War Banners!
-    if (camRight > 4940 && camLeft < 5860) {
-      ctx.save();
-      for (const bx of [5080, 5300, 5500, 5710]) {
+      for (const bx of [320, 620, 920, 1220]) {
         const sw = Math.sin(state.time * 3.0 + bx * 0.02) * 5;
         ctx.fillStyle = '#7d1228'; ctx.strokeStyle = '#18050b'; ctx.lineWidth = 1.6;
         ctx.beginPath();
@@ -1971,50 +1767,49 @@
       }
       ctx.restore();
     }
-
-    // ZONE 6 (5840..6800): Grand Inner Torii Gate (x=5875) & Colossal Boss Blood Moon!
-    if (camRight > 5780) {
+    if (bKey === 'clocktower') {
       ctx.save();
-      ctx.globalCompositeOperation = 'screen';
-      const mg = ctx.createRadialGradient(6380, 146, 26, 6380, 146, 235);
-      mg.addColorStop(0, 'rgba(255, 86, 104, 0.56)');
-      mg.addColorStop(0.5, 'rgba(205, 22, 54, 0.28)');
-      mg.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(6380, 146, 235, 0, Math.PI * 2); ctx.fill();
-      ctx.globalCompositeOperation = 'source-over';
-
-      const tx = 5875, ty = 472;
-      const drawToriiPillar = (px) => {
-        const pg = ctx.createLinearGradient(px, 0, px + 18, 0);
-        pg.addColorStop(0, '#2a0710'); pg.addColorStop(0.35, '#7c1628'); pg.addColorStop(0.75, '#4c0c19'); pg.addColorStop(1, '#1a040a');
-        ctx.fillStyle = pg; ctx.fillRect(px, ty - 228, 18, 228);
-        ctx.strokeStyle = '#120408'; ctx.lineWidth = 1.6; ctx.strokeRect(px, ty - 228, 18, 228);
-        ctx.fillStyle = '#1d1624'; ctx.fillRect(px - 4, ty - 28, 26, 28); ctx.strokeRect(px - 4, ty - 28, 26, 28);
-        ctx.fillStyle = '#b88438'; ctx.fillRect(px - 2, ty - 32, 22, 5);
-      };
-      drawToriiPillar(tx - 62);
-      drawToriiPillar(tx + 44);
-      const beamG = ctx.createLinearGradient(0, ty - 242, 0, ty - 188);
-      beamG.addColorStop(0, '#1e0b14'); beamG.addColorStop(0.32, '#82182b'); beamG.addColorStop(1, '#3b0914');
-      ctx.fillStyle = beamG; ctx.strokeStyle = '#120408'; ctx.lineWidth = 1.8;
-      ctx.fillRect(tx - 78, ty - 196, 156, 13); ctx.strokeRect(tx - 78, ty - 196, 156, 13);
-      ctx.beginPath();
-      ctx.moveTo(tx - 98, ty - 240); ctx.quadraticCurveTo(tx, ty - 218, tx + 98, ty - 240);
-      ctx.lineTo(tx + 86, ty - 218); ctx.quadraticCurveTo(tx, ty - 204, tx - 86, ty - 218);
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#240b14'; ctx.fillRect(tx - 11, ty - 216, 22, 25);
-      ctx.strokeStyle = '#d49d46'; ctx.lineWidth = 1.6; ctx.strokeRect(tx - 11, ty - 216, 22, 25);
-      ctx.strokeStyle = '#b58d52'; ctx.lineWidth = 4.5;
-      ctx.beginPath(); ctx.moveTo(tx - 44, ty - 183); ctx.quadraticCurveTo(tx, ty - 166, tx + 44, ty - 183); ctx.stroke();
-      ctx.fillStyle = '#e8dfd2';
-      for (const sx of [tx - 24, tx, tx + 24]) {
-        const sw = Math.sin(state.time * 3.4 + sx) * 2.5;
-        ctx.beginPath(); ctx.moveTo(sx, ty - 174); ctx.lineTo(sx + 5 + sw, ty - 164); ctx.lineTo(sx - 2 + sw, ty - 154); ctx.lineTo(sx - 6, ty - 164); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(18, 10, 30, 0.52)';
+      ctx.fillRect(0, 468, WORLD_W, (st.worldMaxY || 740) - 420);
+      ctx.strokeStyle = 'rgba(116, 78, 124, 0.32)'; ctx.lineWidth = 2.4;
+      for (let vx = 180; vx < WORLD_W - 120; vx += 210) {
+        const fy = getFloorY(vx);
+        ctx.fillStyle = 'rgba(26, 14, 38, 0.85)'; ctx.fillRect(vx - 14, 468, 28, Math.max(20, fy - 468));
+        ctx.beginPath(); ctx.arc(vx + 105, 520, 105, Math.PI, 0); ctx.stroke();
       }
       ctx.restore();
     }
 
-    // Climbable Crimson Architectural Pillars (Wall-Jump Shafts!)
+    // Dynamic Terrain Floor Ribbon matching getFloorY(x) across ANY room slope/basin/flat floor!
+    ctx.save();
+    const x0 = Math.max(0, Math.floor(camLeft / 24) * 24 - 24);
+    const x1 = Math.min(WORLD_W, Math.ceil(camRight / 24) * 24 + 48);
+    ctx.beginPath();
+    ctx.moveTo(x0, getFloorY(x0));
+    for (let sx = x0; sx <= x1; sx += 24) ctx.lineTo(sx, getFloorY(sx));
+    ctx.lineTo(x1, camBot + 80); ctx.lineTo(x0, camBot + 80); ctx.closePath();
+    const flg = ctx.createLinearGradient(0, st.baseFloorY - 20, 0, (st.worldMaxY || 620) + 40);
+    if (bKey === 'bamboo') {
+      flg.addColorStop(0, '#364d3e'); flg.addColorStop(0.24, '#202b26'); flg.addColorStop(1, '#0c1312');
+    } else if (bKey === 'clocktower') {
+      flg.addColorStop(0, '#352642'); flg.addColorStop(0.24, '#1a1126'); flg.addColorStop(1, '#090612');
+    } else if (bKey === 'tenshu') {
+      flg.addColorStop(0, '#382230'); flg.addColorStop(0.24, '#1c101c'); flg.addColorStop(1, '#0b050e');
+    } else {
+      flg.addColorStop(0, '#363044'); flg.addColorStop(0.24, '#1e192a'); flg.addColorStop(1, '#0d0914');
+    }
+    ctx.fillStyle = flg;
+    ctx.fill();
+    // Crisp specular floor lip following terrain contour!
+    ctx.beginPath();
+    ctx.moveTo(x0, getFloorY(x0) + 1);
+    for (let sx = x0; sx <= x1; sx += 24) ctx.lineTo(sx, getFloorY(sx) + 1);
+    ctx.strokeStyle = bKey === 'bamboo' ? 'rgba(148,220,174,0.52)' : (bKey === 'clocktower' ? 'rgba(176,136,245,0.48)' : (bKey === 'tenshu' ? 'rgba(255,118,108,0.52)' : 'rgba(226,184,158,0.48)'));
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.restore();
+
+    // Climbable Architectural Pillars (Wall-Jump Shafts!)
     for (const pil of (st.pillars || [])) {
       ctx.save();
       const pg = ctx.createLinearGradient(pil.x, 0, pil.x + pil.w, 0);
@@ -2027,21 +1822,22 @@
       ctx.restore();
     }
 
-    // Smoothly-blended Atmospheric Motes & Rotating Petals / Bamboo Leaves / Crypt Fireflies!
+    // Atmospheric Motes & Rotating Petals / Bamboo Leaves / Crypt Fireflies!
+    const ma = atmos.mote, pa = atmos.petal;
     for (const m of motes) {
-      if (m.x < camLeft - 40 || m.x > camRight + 40) continue;
+      const mx = m.x % Math.max(960, WORLD_W);
+      if (mx < camLeft - 40 || mx > camRight + 40) continue;
       const a = 0.28 + 0.50 * (0.5 + 0.5 * Math.sin(state.time * 2.6 + m.ph));
-      const my = m.y + Math.sin(state.time * 1.4 + m.ph) * 10;
-      const ma = _sampleAtmosAtX(m.x).mote;
+      const my = (m.y % 540) + Math.min(0, state.camY - H * 0.5) + Math.sin(state.time * 1.4 + m.ph) * 10;
       ctx.fillStyle = `rgba(${Math.round(ma[0])},${Math.round(ma[1])},${Math.round(ma[2])},${a.toFixed(3)})`;
-      ctx.beginPath(); ctx.arc(m.x, my, m.r, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(mx, my, m.r, 0, Math.PI * 2); ctx.fill();
     }
     for (const p of bgPetals) {
-      if (p.x < camLeft - 40 || p.x > camRight + 40) continue;
-      drawPetalShape(p.x, p.y, p.sz, p.rot, _rgbHex(_sampleAtmosAtX(p.x).petal), 0.78);
+      const px = p.x % Math.max(960, WORLD_W);
+      if (px < camLeft - 40 || px > camRight + 40) continue;
+      drawPetalShape(px, p.y + Math.min(0, state.camY - H * 0.5), p.sz, p.rot, _rgbHex(pa), 0.78);
     }
 
-    // All multi-elevation platforms (attic floors, cellar hanging catwalks, palace eaves!)
     for (const pl of PLATFORMS) {
       if (pl.x + pl.w < camLeft - 40 || pl.x > camRight + 40) continue;
       drawPalacePlatform(pl);
@@ -2777,9 +2573,9 @@
     drawParticles();
 
     if (isPalace) {
-      const fgCol = _rgbHex(_sampleAtmosAtX(state.camX).petal);
+      const fgCol = _rgbHex(_getCurrentRoomAtmos().petal);
       for (const p of fgPetals) {
-        drawPetalShape(p.x, p.y, p.sz, p.rot, fgCol, 0.58);
+        drawPetalShape(p.x % Math.max(960, WORLD_W), p.y + Math.min(0, state.camY - H * 0.5), p.sz, p.rot, fgCol, 0.58);
       }
     }
 
@@ -3189,6 +2985,18 @@
       state.flashCol = '#ffffff'; state.flashAlpha = 0.24;
       return;
     }
+    // Toggle Interactive 2D Metroidvania World Map (M / Tab / Escape to close)!
+    if ((k === 'KeyM' || k === 'Tab' || ch === 'm') && !e.repeat && arena && arena.active) {
+      e.preventDefault();
+      arena.toggleWorldMap();
+      return;
+    }
+    if (k === 'Escape' && arena && arena.active && arena.mapOpen) {
+      e.preventDefault();
+      arena.toggleWorldMap(false);
+      return;
+    }
+    if (arena && arena.active && arena.mapOpen) return;
     if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(k)) e.preventDefault();
     if (k === 'KeyA' || k === 'ArrowLeft' || ch === 'a')  { keys.left = true; enterPlayMode(); }
     if (k === 'KeyD' || k === 'ArrowRight' || ch === 'd') { keys.right = true; enterPlayMode(); }
@@ -3221,6 +3029,18 @@
   });
 
   canvas.addEventListener('mousedown', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const cx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * W;
+    const cy = ((e.clientY - rect.top) / Math.max(1, rect.height)) * H;
+    if (arena && arena.active && arena.mapOpen) {
+      arena.handleMapClick(cx, cy, W, H);
+      return;
+    }
+    // Click Top-Right 2D Mini-Map to expand Full World Map!
+    if (e.button === 0 && arena && arena.active && cx >= W - 220 && cy <= 108) {
+      arena.toggleWorldMap(true);
+      return;
+    }
     if (e.button === 0) { keys.atkHeld = true; triggerAttack(); }
     else if (e.button === 1) { e.preventDefault(); triggerGrapple(); }
     else if (e.button === 2) triggerParry();
@@ -3370,8 +3190,25 @@
   const arena = window.FeiyueCombatArena ? new window.FeiyueCombatArena({
     FLOOR_Y, WALL_L, hero, rig, projectiles, particles, shockwaves, slashLines, SFX,
     getWorldState, setStageById, computeLanternWarmth,
+    onRoomChange: (room, silent) => {
+      currentStage = room;
+      WORLD_W = room.worldW || 1800;
+      WALL_R = WORLD_W - 42;
+      LANTERNS = room.lanterns || [];
+      PLATFORMS = (room.platforms || []).map((p) => Object.assign({ baseX: p.x, baseY: p.y, dx: 0, dy: 0 }, p));
+      // Snap camera smoothly into the newly entered room so it NEVER pans wildly across old coordinates!
+      const halfW = W / (2 * state.zoom), halfH = H / (2 * state.zoom);
+      const minY = room.worldMinY || 0, maxY = room.worldMaxY || 560;
+      state.camX = Math.max(halfW, Math.min(WORLD_W - halfW, hero.x + hero.facing * 40));
+      state.camY = Math.max(minY + halfH, Math.min(maxY - halfH, hero.y - 115));
+      if (!silent) state.stageFade = 0.72;
+      activeZoneBanner = { title: '【' + room.code + '】' + room.name, sub: room.sub, col: room.col };
+      state.stageBannerT = 2.5;
+      if (room.bgm) BGM.play(room.bgm, room.bgmTitle || room.name);
+      syncStageUi(room.id);
+    },
     onZoneChange: (z) => {
-      activeZoneBanner = { title: '第一图 · ' + z.name, sub: z.sub, col: z.col };
+      activeZoneBanner = { title: z.name, sub: z.sub, col: z.col };
       state.stageBannerT = 2.4;
       if (z.bgm) BGM.play(z.bgm, z.bgmTitle || z.name);
       syncStageUi(z.id);
@@ -3403,16 +3240,19 @@
   const bcBarEl = document.getElementById('bcBar');
   const stageDescEl = document.getElementById('stageFeatureDesc');
 
-  function syncStageUi(activeZoneId) {
-    const zId = activeZoneId || (arena && arena.currentZoneId) || 'gate';
-    const curZ = (currentStage.zones || []).find((z) => z.id === zId) || (currentStage.zones && currentStage.zones[0]);
+  function syncStageUi(activeRoomId) {
+    const w = window.FEIYUE_WORLD;
+    const rId = activeRoomId || (arena && arena.currentRoomId) || 'r1_gate';
+    const curR = (w && w.rooms && w.rooms[rId]) || currentStage;
     if (stageBarEl) {
       stageBarEl.querySelectorAll('[data-zone]').forEach((b) => {
-        b.classList.toggle('active', b.dataset.zone === zId);
+        b.classList.toggle('active', b.dataset.zone === rId);
       });
     }
-    if (stageDescEl && curZ) {
-      stageDescEl.textContent = '第一关 · 朱汐宫全境（6800px 三层立体）· 当前区域：' + curZ.name + ' — ' + curZ.sub;
+    if (stageDescEl && curR) {
+      const visCnt = arena && arena.visitedRooms ? Object.keys(arena.visitedRooms).length : 1;
+      const totCnt = w ? w.roomList.length : 11;
+      stageDescEl.textContent = '朱汐宫立体大迷宫（11房·4层·19.3k px · 探索 ' + visCnt + '/' + totCnt + '）· 当前：' + curR.name + ' — ' + curR.sub;
     }
     if (bcBarEl && arena && arena.getMetaSnapshot) {
       const snap = arena.getMetaSnapshot();
@@ -3562,9 +3402,16 @@
     }
   });
 
-  // Auto-boot directly into playable Stage 1 Crimson Palace so the page opens as a REAL game!
+  const btnWorldMap = document.getElementById('btnWorldMap');
+  if (btnWorldMap) {
+    btnWorldMap.addEventListener('click', () => {
+      if (arena && arena.active) arena.toggleWorldMap();
+    });
+  }
+
+  // Auto-boot directly into playable Stage 1 Metroidvania Central Crossroads!
   if (arena) {
-    arena.startArena('gate');
+    arena.startArena('r1_gate');
   }
 
   // ---------------- 3D Render Pipeline & Custom VRM / GLB Model Controls ----------------

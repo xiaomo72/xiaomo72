@@ -1,277 +1,564 @@
 /* ============================================================================
- * 绯月细胞 · Stage 1: 朱汐宫全境 (6800px × 960px 3-Tier Interconnected Metroidvania Map)
- * 6 Interconnected Multi-Elevation Zones with Upper/Mid/Lower Branches, Grapple Anchors,
- * Breakable Secret Walls, Lever-Operated Shortcut Gates & Dead-Cells Teleporter Shrines:
- *   1) ① 朱汐正门 (0 ~ 1100)     — Courtyard + High Rooftop Grapple Loft + Secret Wall #1
- *   2) ② 血竹三阁 (1100 ~ 2420)  — 3-Tier Vertical Forest (Canopy Grapple Route / Mid Attic / Lower Spikes)
- *   3) ③ 沉月古窖 (2420 ~ 3820)  — Deep Sunken Vault (y=632) + Hanging Bridges + Lever #1 + Secret Wall #2
- *   4) ④ 幽渊暗渠 (3820 ~ 4960)  — True Non-Linear Branch! Lower Deep Catacomb Vault (y=760) vs Upper Grapple Roofline (y=310) + Lever #2
- *   5) ⑤ 精英结界 (4960 ~ 5840)  — Sealed Trial Hall with Overhead Grapple Beams + Healing Spring
- *   6) ⑥ 血月天守 (5840 ~ 6800)  — Grand Torii Boss Roof Arena with High Grapple Rafters vs 《绯铠鬼门将》
+ * 绯月细胞 · Stage 1: 朱汐宫立体大迷宫 (11-Room 4-Tier 2D Metroidvania World!)
+ * Total explorable world span: ~19,200px across 11 deeply interconnected rooms
+ * arranged on a genuine 5-column × 4-row 2D grid (NOT a 1D straight line!):
+ *
+ *   Row 0 (Sky / Tower):      [R2 望月高塔] ═══ [R3 血竹云梢·印①] ──┐
+ *                                  ║                   ║            │
+ *   Row 1 (Main Palace):  [R0 藏书工坊] ═ [R1 朱汐正门] ═ [R4 血竹幽径] ═ [R9 精英结界] ═ [R10 血月天守]
+ *                                  │           ║                   ║            ▲
+ *   Row 2 (Subterranean): [R6 幽渊宝库] ═ [R5 沉月古窖] ═ [R7 深渊血池·印②] ───┘ (捷径升井!)
+ *                                              ║                   ║
+ *   Row 3 (Deepest Crypt):                     └─── [R8 咒钟地宫·试炼房] ───┘
  * ========================================================================== */
 (function (global) {
   'use strict';
 
-  function getPalaceFloorY(x) {
-    // Zone 1 & Zone 2: Palace Courtyard & Blood Bamboo Valley (y = 472)
-    if (x < 2420) return 472;
-    // Descend stone stairs into Zone 3 Sunken Moon Cellar (472 -> 632)
-    if (x < 2600) return 472 + Math.round(((x - 2420) / 180) * 160);
-    // Zone 3 Sunken Moon Cellar Floor (y = 632)
-    if (x < 3820) return 632;
-    // Descend deeper stone stairs into Zone 4 Abyssal Aqueduct Catacomb (632 -> 760!)
-    if (x < 3980) return 632 + Math.round(((x - 3820) / 160) * 128);
-    // Zone 4 Deep Catacomb Floor (y = 760)
-    if (x < 4740) return 760;
-    // Grand ascending stairway back up to Zone 5 Elite Hall (760 -> 472)
-    if (x < 4960) return 760 - Math.round(((x - 4740) / 220) * 288);
-    // Zone 5 Elite Hall & Zone 6 Blood-Moon Tenshu Boss Roof (y = 472)
-    return 472;
+  function flatFloor(y) { return () => y; }
+
+  function slopedFloor(yLeft, x1, x2, yRight) {
+    return (x) => {
+      if (x <= x1) return yLeft;
+      if (x >= x2) return yRight;
+      const t = (x - x1) / (x2 - x1);
+      return Math.round(yLeft + (yRight - yLeft) * t);
+    };
   }
 
-  const STAGE_1_PALACE = {
-    id: 'palace',
-    index: 0,
-    shortName: '第一图 · 朱汐宫全境',
-    title: '第一关 · 朱汐宫全境',
-    subtitle: '6800px 三层立体非直线探索 · 钩锁飞檐 / 暗渠分支 / 破墙秘室 / 机关捷径 / 传送石碑',
-    featureTag: '🗺 6800px 三层立体互联大地图 · 忍丝钩锁 · 破墙秘室 · 机关闸门 · 传送石碑',
-    bgSrc: './assets/stage-palace-bg.jpg?v=2d1',
-    worldW: 6800,
-    worldMinY: -40,
-    worldMaxY: 885,
-    wallL: 42,
-    wallR: 6758,
-    baseFloorY: 472,
-    getFloorY: getPalaceFloorY,
+  function basinFloor(yOuter, x1, x2, yDeep, x3, x4) {
+    return (x) => {
+      if (x < x1) return yOuter;
+      if (x < x2) return yOuter + Math.round(((x - x1) / (x2 - x1)) * (yDeep - yOuter));
+      if (x < x3) return yDeep;
+      if (x < x4) return yDeep - Math.round(((x - x3) / (x4 - x3)) * (yDeep - yOuter));
+      return yOuter;
+    };
+  }
 
-    zones: [
-      { id: 'gate',     name: '① 朱汐正门', x1: 0,    x2: 1100, spawnX: 180,  spawnY: 472, col: '#ff6e8e', sub: '绯樱石阶 · 钩锁飞檐与裂纹秘墙', biome: 'palace',     bgm: 'palace', bgmTitle: '绯樱夜月 · 朱汐正门（和风重混）' },
-      { id: 'attic',    name: '② 血竹三阁', x1: 1100, x2: 2420, spawnX: 1165, spawnY: 472, col: '#7ce8a8', sub: '血竹云梢 · 上中下三层路线与竹影忍鬼', biome: 'bamboo',     bgm: 'bamboo', bgmTitle: '血竹幽径 · 太鼓疾风（重混版）' },
-      { id: 'cellar',   name: '③ 沉月古窖', x1: 2420, x2: 3820, spawnX: 2630, spawnY: 632, col: '#c468ff', sub: '下沉古窖 · 青铜巨偶、机关拉杆与秘墙', biome: 'clocktower', bgm: 'cellar', bgmTitle: '沉月暗窖 · 幽渊石窟（暗调版）' },
-      { id: 'catacomb', name: '④ 幽渊暗渠', x1: 3820, x2: 4960, spawnX: 3995, spawnY: 760, col: '#5ee8ff', sub: '双线分支 · 深渊暗渠宝库 / 高空飞檐捷径', biome: 'clocktower', bgm: 'cellar', bgmTitle: '幽渊暗渠 · 沉月深井（暗调版）' },
-      { id: 'elite',    name: '⑤ 精英结界', x1: 4960, x2: 5840, spawnX: 5030, spawnY: 472, col: '#ff9642', sub: '红月封印厅 · 赤甲鬼将立体结界战', biome: 'palace',     bgm: 'elite',  bgmTitle: '赤甲鬼将 · 武士战鼓（重混版）' },
-      { id: 'boss',     name: '⑥ 血月天守', x1: 5840, x2: 6800, spawnX: 5940, spawnY: 472, col: '#ff2b52', sub: '血月天守御殿 · 关底《绯铠鬼门将》', biome: 'tenshu',     bgm: 'boss',   bgmTitle: '业火修罗 · 血月太鼓决战' },
-    ],
-
-    // 3-Tier Interconnected Platforms (Upper Rooflines y~150-265 | Mid Galleries y~310-490 | Deep Catacomb Bridges y~540-670)
-    platforms: [
-      // Zone 1 (朱汐正门): Courtyard + High Grapple Roofline Secret Attic!
-      { x: 68,   y: 318, w: 196, style: 'palace' },
-      { x: 350,  y: 175, w: 235, style: 'palace' }, // Upper rooftop secret route (grapple up!)
-      { x: 520,  y: 342, w: 220, style: 'palace' },
-      { x: 840,  y: 342, w: 235, style: 'palace' }, // Leads to Secret Wall #1 hidden alcove!
-
-      // Zone 2 (血竹三阁): TRUE 3-Tier Vertical Forest (Canopy / Mid Gallery / Lower Valley)
-      { x: 1110, y: 352, w: 122, style: 'bamboo', moveAxis: 'y', amp: 64, spd: 1.85, ph: 0.0 }, // Vertical bamboo pulley lift
-      { x: 1260, y: 274, w: 365, style: 'attic'  }, // Mid-tier west gallery
-      { x: 1440, y: 146, w: 290, style: 'bamboo' }, // UPPER CANOPY ROUTE #1 (Grapple / Wall-jump!)
-      { x: 1850, y: 146, w: 310, style: 'bamboo' }, // UPPER CANOPY ROUTE #2 (Golden Scroll Reward!)
-      { x: 1765, y: 274, w: 380, style: 'attic'  }, // Mid-tier east gallery
-      { x: 1625, y: 374, w: 135, style: 'bamboo' }, // Mid bridge
-      { x: 2180, y: 342, w: 170, style: 'bamboo', moveAxis: 'y', amp: 58, spd: 1.70, ph: 1.1 }, // East elevator between Canopy & Floor
-
-      // Zone 3 (沉月古窖): Multi-Tier Sunken Vault + Gliding Ferries + Secret Vault Alcove
-      { x: 2630, y: 492, w: 220, style: 'cellar' },
-      { x: 2940, y: 422, w: 265, style: 'clocktower' }, // Upper clockwork bridge with Lever #1!
-      { x: 2810, y: 552, w: 156, style: 'cellar', moveAxis: 'x', amp: 95, spd: 1.45, ph: 0.6 }, // Gliding crypt ferry
-      { x: 3270, y: 486, w: 215, style: 'cellar' },
-      { x: 3525, y: 525, w: 245, style: 'clocktower' }, // Upper ledge over Secret Wall #2 vault!
-      { x: 3210, y: 332, w: 210, style: 'clocktower' }, // High rafter grapple loft!
-
-      // Zone 4 (幽渊暗渠): True Dual-Path Non-Linear Split!
-      // --- UPPER ROOFLINE GRAPPLE SHORTCUT PATH (y = 310 ~ 410) ---
-      { x: 3920, y: 412, w: 210, style: 'clocktower' },
-      { x: 4220, y: 312, w: 270, style: 'clocktower' }, // High vaulted catwalk (bypass abyss OR drop-slam!)
-      { x: 4585, y: 356, w: 240, style: 'clocktower' }, // Leads straight into Zone 5 upper balcony!
-      // --- MID SUSPENSION BRIDGES (y = 540 ~ 620) ---
-      { x: 4060, y: 608, w: 165, style: 'cellar', moveAxis: 'x', amp: 85, spd: 1.55, ph: 0.2 },
-      { x: 4320, y: 540, w: 230, style: 'cellar' },
-      { x: 4615, y: 610, w: 135, style: 'clocktower', moveAxis: 'y', amp: 92, spd: 1.50, ph: 0.9 }, // Deep catacomb lift up to Zone 5!
-      // --- LOWER ABYSSAL VAULT TREASURY (y = 760 floor + gated treasure loft y = 656) ---
-      { x: 4460, y: 658, w: 135, style: 'cellar' },
-
-      // Zone 5 (精英结界): Elite Trial Hall Flanking Archer/Wraith Balconies
-      { x: 5045, y: 326, w: 195, style: 'palace' },
-      { x: 5535, y: 326, w: 195, style: 'palace' },
-
-      // Zone 6 (血月天守): Blood-Moon Tenshu Boss Roof Flanking Gilded Eaves
-      { x: 5980, y: 328, w: 195, style: 'tenshu' },
-      { x: 6485, y: 328, w: 195, style: 'tenshu' },
-    ],
-
-    // Climbable / wall-jumpable vertical architectural shafts!
-    pillars: [
-      { x: 1690, y: 146, w: 26, h: 228 }, // Tall Bamboo Canopy wall-jump shaft!
-      { x: 3165, y: 422, w: 26, h: 210 }, // Sunken Cellar vertical shaft!
-      { x: 4520, y: 312, w: 26, h: 228 }, // Catacomb split vertical shaft!
-    ],
-
-    // Sekiro / Hollow Knight Overhead Grapple Lantern Anchors (Press C to zip & sling across vertical tiers!)
-    grappleAnchors: [
-      { id: 'ga_gate1',  x: 315,  y: 205 }, // Courtyard -> Rooftop Secret Loft
-      { id: 'ga_gate2',  x: 745,  y: 210 }, // Rooftop -> East Gallery
-      { id: 'ga_bam1',   x: 1365, y: 175 }, // Bamboo Mid -> Upper Canopy West
-      { id: 'ga_bam2',   x: 1795, y: 165 }, // Canopy West -> Canopy East
-      { id: 'ga_bam3',   x: 2265, y: 215 }, // Canopy East -> Crypt Entrance
-      { id: 'ga_cel1',   x: 2880, y: 365 }, // Sunken Cellar -> Upper Clockwork Bridge
-      { id: 'ga_cel2',   x: 3340, y: 295 }, // Cellar High Rafters
-      { id: 'ga_cat1',   x: 4165, y: 265 }, // Catacomb Upper Grapple Line #1
-      { id: 'ga_cat2',   x: 4535, y: 270 }, // Catacomb Upper Grapple Line #2
-      { id: 'ga_cat3',   x: 4390, y: 475 }, // Catacomb Deep Abyss Escape Anchor
-      { id: 'ga_el1',    x: 5270, y: 195 }, // Elite Hall Overhead Swing Beam West
-      { id: 'ga_el2',    x: 5510, y: 195 }, // Elite Hall Overhead Swing Beam East
-      { id: 'ga_boss1',  x: 6180, y: 205 }, // Boss Tenshu High Rafter West (dodge Ultimates!)
-      { id: 'ga_boss2',  x: 6490, y: 205 }, // Boss Tenshu High Rafter East
-    ],
-
-    // Dead Cells / Hollow Knight Breakable Cracked Secret Walls (slash 2x to shatter & reveal hidden loot!)
-    secretWalls: [
-      { id: 'sw_gate',   x: 985,  y: 342, w: 28, h: 128, hp: 2, maxHp: 2, style: 'wood',  label: '裂纹朱壁' },
-      { id: 'sw_cellar', x: 3560, y: 632, w: 30, h: 132, hp: 2, maxHp: 2, style: 'stone', label: '裂纹古墙' },
-      { id: 'sw_cat',    x: 4680, y: 760, w: 30, h: 136, hp: 2, maxHp: 2, style: 'stone', label: '暗渠密墙' },
-    ],
-
-    // Metroidvania Lever-Operated Iron Shortcut / Treasury Gates!
-    gates: [
-      { id: 'gate_cellar_vault', x: 3440, y: 632, w: 24, h: 144, open: false, openFrac: 0, label: '古窖秘库铁闸' },
-      { id: 'gate_cat_shortcut', x: 4795, y: 356, w: 24, h: 138, open: false, openFrac: 0, label: '飞檐捷径铁门' },
-    ],
-    levers: [
-      { id: 'lev_cellar', x: 3060, y: 422, gateId: 'gate_cellar_vault', pulled: false, label: '古窖宝库机关' },
-      { id: 'lev_cat',    x: 4520, y: 760, gateId: 'gate_cat_shortcut', pulled: false, label: '暗渠捷径机关' },
-    ],
-
-    // Dead Cells Interconnected Teleporter Shrines (Walk past to activate, press F to warp between activated stones!)
-    teleporters: [
-      { id: 'tp_gate',   x: 245,  y: 472, name: '朱汐正门石碑', activated: true  },
-      { id: 'tp_bamboo', x: 1210, y: 472, name: '血竹林石碑',   activated: false },
-      { id: 'tp_cellar', x: 2650, y: 632, name: '沉月古窖石碑', activated: false },
-      { id: 'tp_cat',    x: 4040, y: 760, name: '幽渊暗渠石碑', activated: false },
-      { id: 'tp_elite',  x: 5760, y: 472, name: '天守御前石碑', activated: false },
-    ],
-
-    // Floor spike pits (rewarding upper canopy / grapple / wall-jump traversal!)
-    spikes: [
-      { x: 1410, y: 472, w: 124 },
-      { x: 1890, y: 472, w: 128 },
-      { x: 4180, y: 760, w: 120 },
-    ],
-
-    // Destructible Crimson Oil Lantern Braziers
-    braziers: [
-      { x: 645,  y: 472 },
-      { x: 1345, y: 472 },
-      { x: 2110, y: 472 },
-      { x: 2820, y: 632 },
-      { x: 3190, y: 632 },
-      { x: 4380, y: 760 },
-      { x: 5380, y: 472 },
-      { x: 6110, y: 472 },
-      { x: 6560, y: 472 },
-    ],
-
-    // Destructible wooden crates & wine jars
-    crates: [
-      { x: 365,  y: 472, drop: 'cells' },
-      { x: 470,  y: 175, drop: 'cells' },
-      { x: 830,  y: 472, drop: 'food'  },
-      { x: 1525, y: 274, drop: 'cells' },
-      { x: 1580, y: 146, drop: 'food'  },
-      { x: 2720, y: 632, drop: 'food'  },
-      { x: 3340, y: 632, drop: 'cells' },
-      { x: 4120, y: 760, drop: 'food'  },
-      { x: 4445, y: 540, drop: 'cells' },
-      { x: 5005, y: 472, drop: 'food'  },
-      { x: 5915, y: 472, drop: 'food'  },
-    ],
-
-    // Rich Non-Linear Exploration Rewards: Secret Scrolls, Gated Vault Chests & Healing Springs!
-    interactables: [
-      { id: 'shrine_gate_roof', kind: 'shrine', x: 425,  y: 175, label: '飞檐秘藏卷轴' },
-      { id: 'chest_gate_sec',   kind: 'chest',  x: 1038, y: 342, label: '秘墙绯月宝箱', behindWall: 'sw_gate' },
-      { id: 'shrine_canopy',    kind: 'shrine', x: 2055, y: 146, label: '竹冠黄金卷轴' },
-      { id: 'chest_cellar_sec', kind: 'chest',  x: 3645, y: 632, label: '古窖秘室宝箱', behindWall: 'sw_cellar' },
-      { id: 'shrine_cat_vault', kind: 'shrine', x: 4740, y: 760, label: '暗渠秘室卷轴', behindWall: 'sw_cat' },
-      { id: 'chest_cat_upper',  kind: 'chest',  x: 4355, y: 312, label: '飞檐绝顶宝箱' },
-      { id: 'fountain_cat',     kind: 'spring', x: 3505, y: 632, label: '古窖灵泉' },
-      { id: 'fountain_boss',    kind: 'spring', x: 5805, y: 472, label: '朱汐御前灵泉' },
-    ],
-
-    // Sealed Arena Trigger Zones (Elite Hall + Boss Throne Hall)
-    arenas: {
-      elite: {
-        id: 'elite',
-        triggerX: 5080,
-        sealL: 4970,
-        sealR: 5820,
-        title: '⚔ 精英结界 · 朱汐执戟鬼将',
-      },
-      boss: {
-        id: 'boss',
-        triggerX: 5960,
-        sealL: 5855,
-        sealR: 6758,
-        title: '☠ 关底 Boss · 绯铠鬼门将 · 业火修罗',
-      },
+  const ROOMS = {
+    // ==================== ROW 1, COL 0: 绯樱藏书工坊 (West Safe Wing · Shop & Secret Start) ====================
+    r0_workshop: {
+      id: 'r0_workshop', code: '西翼', name: '绯樱藏书工坊',
+      sub: '西翼秘阁 · 局内细胞商贩与初阶试炼卷轴',
+      gridX: 0, gridY: 1, col: '#ff9eb8', biome: 'palace', bgm: 'palace', bgmTitle: '绯樱夜月 · 藏书工坊（和风重混）',
+      worldW: 1360, worldMinY: 0, worldMaxY: 560, baseFloorY: 472,
+      getFloorY: flatFloor(472),
+      hasShop: true, hasTeleporter: true,
+      platforms: [
+        { x: 140, y: 330, w: 240, style: 'palace' },
+        { x: 520, y: 265, w: 260, style: 'palace' },
+        { x: 890, y: 342, w: 220, style: 'palace' },
+      ],
+      pillars: [],
+      grappleAnchors: [
+        { id: 'ga_r0_1', x: 430, y: 215 },
+        { id: 'ga_r0_2', x: 840, y: 215 },
+      ],
+      secretWalls: [
+        { id: 'sw_r0_book', x: 260, y: 472, w: 28, h: 130, hp: 2, maxHp: 2, style: 'wood', label: '藏书暗壁' },
+      ],
+      gates: [], levers: [], spikes: [],
+      teleporters: [{ id: 'tp_r0', x: 1080, y: 472, name: '藏书工坊石碑', activated: false }],
+      shops: [{ id: 'shop_r0', x: 640, y: 472, label: '朱汐细胞行商' }],
+      braziers: [{ x: 460, y: 472 }],
+      crates: [
+        { x: 350, y: 472, drop: 'cells' },
+        { x: 650, y: 265, drop: 'cells' },
+        { x: 980, y: 342, drop: 'food' },
+      ],
+      interactables: [
+        { id: 'shrine_r0_sec', kind: 'shrine', x: 155, y: 472, label: '暗壁秘藏卷轴', behindWall: 'sw_r0_book' },
+        { id: 'spring_r0',     kind: 'spring', x: 185, y: 330, label: '工坊净手灵泉' },
+      ],
+      doors: [
+        { id: 'east', x: 1295, y: 472, dir: 'right', toRoom: 'r1_gate', toDoor: 'west', label: '→ 朱汐正门枢纽', autoEdge: true },
+      ],
+      spawns: [
+        { type: 'palaceRonin', x: 820, y: 472, pMin: 710, pMax: 960 },
+      ],
+      lanterns: [{ x: 240, y: 310 }, { x: 640, y: 310 }, { x: 1060, y: 310 }],
     },
 
-    // Rich 6-Zone Biome-Specific Enemy Ecosystem across all 3 Vertical Tiers!
-    spawns: [
-      // Zone 1 (朱汐正门): Palace Gate Garrison
-      { type: 'palaceRonin',     x: 560,  y: 472, pMin: 430,  pMax: 760,  zone: 'gate' },
-      { type: 'lanternArcher',   x: 645,  y: 342, pMin: 540,  pMax: 720,  zone: 'gate' },
-      { type: 'crimsonHound',    x: 910,  y: 472, pMin: 760,  pMax: 1055, zone: 'gate' },
+    // ==================== ROW 1, COL 1: 朱汐正门枢纽 (Central 4-Way Crossroads!) ====================
+    r1_gate: {
+      id: 'r1_gate', code: '枢纽', name: '朱汐正门枢纽',
+      sub: '四向十字中庭 · ←工坊 / →血竹幽径 / ↑望月高塔 / ↓沉月古窖',
+      gridX: 1, gridY: 1, col: '#ff6e8e', biome: 'palace', bgm: 'palace', bgmTitle: '绯樱夜月 · 朱汐正门（和风重混）',
+      worldW: 1960, worldMinY: -40, worldMaxY: 580, baseFloorY: 472,
+      getFloorY: flatFloor(472),
+      hasTeleporter: true,
+      platforms: [
+        { x: 260,  y: 338, w: 220, style: 'palace' },
+        { x: 650,  y: 330, w: 240, style: 'palace' },
+        { x: 820,  y: 196, w: 300, style: 'palace' }, // Upper tower gate balcony!
+        { x: 1180, y: 336, w: 240, style: 'palace' },
+        { x: 1520, y: 356, w: 210, style: 'palace' },
+      ],
+      pillars: [{ x: 750, y: 196, w: 26, h: 140 }],
+      grappleAnchors: [
+        { id: 'ga_r1_1', x: 560,  y: 225 },
+        { id: 'ga_r1_2', x: 1150, y: 210 },
+        { id: 'ga_r1_3', x: 1470, y: 245 },
+      ],
+      secretWalls: [], gates: [], levers: [], spikes: [],
+      teleporters: [{ id: 'tp_r1', x: 430, y: 472, name: '朱汐正门石碑', activated: true }],
+      shops: [],
+      braziers: [{ x: 760, y: 472 }, { x: 1420, y: 472 }],
+      crates: [
+        { x: 340, y: 472, drop: 'cells' },
+        { x: 1290, y: 336, drop: 'food' },
+      ],
+      interactables: [
+        { id: 'shrine_r1', kind: 'shrine', x: 350, y: 338, label: '正门初阶卷轴' },
+      ],
+      doors: [
+        { id: 'west', x: 72,   y: 472, dir: 'left',  toRoom: 'r0_workshop', toDoor: 'east',   label: '← 绯樱藏书工坊（商贩）', autoEdge: true },
+        { id: 'up',   x: 970,  y: 196, dir: 'up',    toRoom: 'r2_tower',    toDoor: 'bottom', label: '↑ 攀登 · 望月高塔' },
+        { id: 'down', x: 1030, y: 472, dir: 'down',  toRoom: 'r5_cellar',   toDoor: 'up',     label: '↓ 下潜 · 沉月古窖' },
+        { id: 'east', x: 1895, y: 472, dir: 'right', toRoom: 'r4_bamboo',   toDoor: 'west',   label: '→ 血竹幽径', autoEdge: true },
+      ],
+      spawns: [
+        { type: 'palaceRonin',   x: 690,  y: 472, pMin: 540,  pMax: 920 },
+        { type: 'lanternArcher', x: 770,  y: 330, pMin: 670,  pMax: 870 },
+        { type: 'crimsonHound',  x: 1320, y: 472, pMin: 1120, pMax: 1580 },
+        { type: 'palaceRonin',   x: 1620, y: 472, pMin: 1460, pMax: 1800 },
+      ],
+      lanterns: [{ x: 240, y: 320 }, { x: 640, y: 320 }, { x: 1030, y: 320 }, { x: 1480, y: 320 }, { x: 1780, y: 320 }],
+    },
 
-      // Zone 2 (血竹三阁): 3-Tier Bamboo Shinobi Ambush Forest!
-      { type: 'bambooNinja',     x: 1320, y: 472, pMin: 1165, pMax: 1410, zone: 'attic' },
-      { type: 'bambooNinja',     x: 1465, y: 274, pMin: 1275, pMax: 1605, zone: 'attic' },
-      { type: 'bambooNinja',     x: 1965, y: 146, pMin: 1865, pMax: 2135, zone: 'attic' }, // Canopy ambusher!
-      { type: 'crimsonHound',    x: 1715, y: 472, pMin: 1555, pMax: 1870, zone: 'attic' },
-      { type: 'bambooNinja',     x: 1920, y: 274, pMin: 1785, pMax: 2125, zone: 'attic' },
-      { type: 'bambooNinja',     x: 2195, y: 472, pMin: 2040, pMax: 2380, zone: 'attic' },
+    // ==================== ROW 0, COL 1: 望月高塔 (True Vertical Climb Tower!) ====================
+    r2_tower: {
+      id: 'r2_tower', code: '高塔', name: '望月高塔',
+      sub: '四层纵深钟楼竖塔 · 蹬墙、升降梯与钩锁直冲云霄',
+      gridX: 1, gridY: 0, col: '#ffd982', biome: 'palace', bgm: 'palace', bgmTitle: '望月高塔 · 绯月扶摇（和风重混）',
+      worldW: 1440, worldMinY: -360, worldMaxY: 560, baseFloorY: 472,
+      getFloorY: flatFloor(472),
+      platforms: [
+        // 1st -> 4th vertical tower floors!
+        { x: 160, y: 342, w: 320, style: 'attic' },
+        { x: 640, y: 330, w: 280, style: 'palace', moveAxis: 'y', amp: 76, spd: 1.7, ph: 0 },
+        { x: 960, y: 240, w: 330, style: 'attic' },
+        { x: 260, y: 150, w: 360, style: 'attic' },
+        { x: 720, y: 48,  w: 280, style: 'palace', moveAxis: 'x', amp: 95, spd: 1.45, ph: 0.5 },
+        { x: 180, y: -76, w: 340, style: 'tenshu' },
+        { x: 680, y: -150, w: 620, style: 'tenshu' }, // Tower Summit Bridge leading East to Canopy!
+      ],
+      pillars: [
+        { x: 540, y: -76, w: 26, h: 240 },
+        { x: 1020, y: 48, w: 26, h: 192 },
+      ],
+      grappleAnchors: [
+        { id: 'ga_r2_1', x: 560, y: 240 },
+        { id: 'ga_r2_2', x: 860, y: 120 },
+        { id: 'ga_r2_3', x: 460, y: 10 },
+        { id: 'ga_r2_4', x: 620, y: -175 },
+      ],
+      secretWalls: [
+        { id: 'sw_r2_top', x: 295, y: -76, w: 28, h: 124, hp: 2, maxHp: 2, style: 'wood', label: '塔顶秘壁' },
+      ],
+      gates: [], levers: [], spikes: [], teleporters: [], shops: [],
+      braziers: [{ x: 350, y: 150 }, { x: 980, y: -150 }],
+      crates: [{ x: 1120, y: 240, drop: 'cells' }, { x: 430, y: 342, drop: 'food' }],
+      interactables: [
+        { id: 'chest_r2_sec', kind: 'chest', x: 225, y: -76, label: '望月塔顶秘宝', behindWall: 'sw_r2_top' },
+      ],
+      doors: [
+        { id: 'bottom', x: 720,  y: 472,  dir: 'down',  toRoom: 'r1_gate',   toDoor: 'up',   label: '↓ 返回 · 朱汐正门枢纽' },
+        { id: 'east',   x: 1255, y: -150, dir: 'right', toRoom: 'r3_canopy', toDoor: 'west', label: '→ 血竹云梢（封印祭坛①）' },
+      ],
+      spawns: [
+        { type: 'lanternArcher', x: 310,  y: 342,  pMin: 180, pMax: 450 },
+        { type: 'bambooNinja',   x: 1090, y: 240,  pMin: 980, pMax: 1260 },
+        { type: 'palaceRonin',   x: 420,  y: 150,  pMin: 280, pMax: 590 },
+        { type: 'bambooNinja',   x: 940,  y: -150, pMin: 720, pMax: 1180 },
+      ],
+      lanterns: [{ x: 320, y: 260 }, { x: 1080, y: 160 }, { x: 400, y: 60 }, { x: 920, y: -210 }],
+    },
 
-      // Zone 3 (沉月古窖): Sunken Crypt Clockwork Golems & Floating Soul-Bell Wraiths!
-      { type: 'clockGolem',      x: 2790, y: 632, pMin: 2635, pMax: 2980, zone: 'cellar' },
-      { type: 'cryptBellWraith', x: 2740, y: 492, pMin: 2645, pMax: 2835, zone: 'cellar' },
-      { type: 'cryptBellWraith', x: 3080, y: 422, pMin: 2960, pMax: 3190, zone: 'cellar' },
-      { type: 'clockGolem',      x: 3260, y: 632, pMin: 3040, pMax: 3420, zone: 'cellar' },
-      { type: 'bambooNinja',     x: 3360, y: 486, pMin: 3280, pMax: 3470, zone: 'cellar' },
+    // ==================== ROW 0, COL 2: 血竹云梢 (Sky Canopy + First Blood-Moon Seal Altar!) ====================
+    r3_canopy: {
+      id: 'r3_canopy', code: '云梢', name: '血竹云梢天桥',
+      sub: '树冠高空忍道 · 血月封印祭坛① 与飞檐钩锁捷径',
+      gridX: 2, gridY: 0, col: '#7ce8a8', biome: 'bamboo', bgm: 'bamboo', bgmTitle: '血竹云梢 · 太鼓疾风（重混版）',
+      worldW: 2040, worldMinY: -40, worldMaxY: 560, baseFloorY: 472,
+      getFloorY: flatFloor(472),
+      hasSealAltar: true, hasTeleporter: true,
+      platforms: [
+        { x: 140,  y: 310, w: 320, style: 'bamboo' },
+        { x: 560,  y: 235, w: 300, style: 'bamboo', moveAxis: 'y', amp: 56, spd: 1.8, ph: 0.4 },
+        { x: 960,  y: 176, w: 360, style: 'attic'  }, // High Seal Altar Shrine Platform!
+        { x: 1420, y: 268, w: 340, style: 'bamboo' },
+        { x: 640,  y: 368, w: 260, style: 'bamboo' },
+      ],
+      pillars: [{ x: 1365, y: 176, w: 26, h: 200 }],
+      grappleAnchors: [
+        { id: 'ga_r3_1', x: 500,  y: 185 },
+        { id: 'ga_r3_2', x: 900,  y: 130 },
+        { id: 'ga_r3_3', x: 1370, y: 145 },
+        { id: 'ga_r3_4', x: 1760, y: 205 },
+      ],
+      secretWalls: [], gates: [], levers: [],
+      spikes: [{ x: 520, y: 472, w: 180 }, { x: 1180, y: 472, w: 180 }],
+      teleporters: [{ id: 'tp_r3', x: 260, y: 472, name: '血竹云梢石碑', activated: false }],
+      shops: [],
+      braziers: [{ x: 1040, y: 176 }, { x: 1620, y: 472 }],
+      crates: [{ x: 760, y: 368, drop: 'food' }, { x: 1520, y: 268, drop: 'cells' }],
+      interactables: [
+        { id: 'seal_canopy', kind: 'sealAltar', x: 1140, y: 176, label: '血月封印祭坛① · 云梢之印' },
+        { id: 'shrine_r3',   kind: 'shrine',    x: 1660, y: 268, label: '云梢秘传卷轴' },
+      ],
+      doors: [
+        { id: 'west', x: 72,   y: 310, dir: 'left',  toRoom: 'r2_tower',  toDoor: 'east',  label: '← 返回 · 望月高塔' },
+        { id: 'down', x: 840,  y: 472, dir: 'down',  toRoom: 'r4_bamboo', toDoor: 'up',    label: '↓ 跃下 · 血竹幽径' },
+        { id: 'east', x: 1970, y: 472, dir: 'right', toRoom: 'r9_elite',  toDoor: 'upper', label: '→ 空降突入 · 精英结界上层', autoEdge: true },
+      ],
+      spawns: [
+        { type: 'bambooNinja',     x: 340,  y: 310, pMin: 160,  pMax: 440 },
+        { type: 'bambooNinja',     x: 1080, y: 176, pMin: 980,  pMax: 1300 },
+        { type: 'cryptBellWraith', x: 1540, y: 268, pMin: 1440, pMax: 1730 },
+        { type: 'bambooNinja',     x: 1560, y: 472, pMin: 1390, pMax: 1860 },
+        { type: 'crimsonHound',    x: 920,  y: 472, pMin: 740,  pMax: 1140 },
+      ],
+      lanterns: [{ x: 280, y: 240 }, { x: 860, y: 260 }, { x: 1140, y: 120 }, { x: 1640, y: 210 }],
+    },
 
-      // Zone 4 (幽渊暗渠): Non-Linear Dual-Route Abyssal Garrison!
-      { type: 'bambooNinja',     x: 4345, y: 312, pMin: 4240, pMax: 4470, zone: 'catacomb' }, // Upper roofline guard
-      { type: 'cryptBellWraith', x: 4410, y: 540, pMin: 4330, pMax: 4540, zone: 'catacomb' }, // Mid bridge wraith
-      { type: 'clockGolem',      x: 4120, y: 760, pMin: 3995, pMax: 4290, zone: 'catacomb' }, // Lower abyssal golem #1
-      { type: 'clockGolem',      x: 4480, y: 760, pMin: 4310, pMax: 4655, zone: 'catacomb' }, // Lower abyssal golem #2
-      { type: 'bambooNinja',     x: 4695, y: 356, pMin: 4600, pMax: 4780, zone: 'catacomb' }, // Shortcut gate guard
+    // ==================== ROW 1, COL 2: 血竹幽径 (Main Mid Forest & East Hub) ====================
+    r4_bamboo: {
+      id: 'r4_bamboo', code: '竹径', name: '血竹幽径',
+      sub: '翠雾竹海 · 竹影忍鬼伏击圈 · ↑云梢 / ↓深渊血池 / →精英结界',
+      gridX: 2, gridY: 1, col: '#58d68d', biome: 'bamboo', bgm: 'bamboo', bgmTitle: '血竹幽径 · 太鼓疾风（重混版）',
+      worldW: 2120, worldMinY: -40, worldMaxY: 560, baseFloorY: 472,
+      getFloorY: flatFloor(472),
+      platforms: [
+        { x: 240,  y: 344, w: 220, style: 'bamboo', moveAxis: 'y', amp: 60, spd: 1.85, ph: 0 },
+        { x: 540,  y: 256, w: 360, style: 'attic'  },
+        { x: 1040, y: 256, w: 360, style: 'attic'  },
+        { x: 920,  y: 368, w: 150, style: 'bamboo' },
+        { x: 1520, y: 332, w: 260, style: 'bamboo' },
+      ],
+      pillars: [{ x: 960, y: 256, w: 26, h: 120 }],
+      grappleAnchors: [
+        { id: 'ga_r4_1', x: 480,  y: 210 },
+        { id: 'ga_r4_2', x: 980,  y: 175 },
+        { id: 'ga_r4_3', x: 1480, y: 215 },
+      ],
+      secretWalls: [],
+      gates: [
+        { id: 'gate_r4_east', x: 1860, y: 472, w: 26, h: 156, open: false, openFrac: 0, label: '东翼结界铁闸' },
+      ],
+      levers: [
+        { id: 'lev_r4_attic', x: 1320, y: 256, gateId: 'gate_r4_east', pulled: false, label: '血竹东闸机关' },
+      ],
+      spikes: [{ x: 640, y: 472, w: 130 }, { x: 1240, y: 472, w: 130 }],
+      teleporters: [], shops: [],
+      braziers: [{ x: 520, y: 472 }, { x: 1580, y: 472 }],
+      crates: [{ x: 740, y: 256, drop: 'cells' }, { x: 1640, y: 332, drop: 'food' }],
+      interactables: [
+        { id: 'chest_r4', kind: 'chest', x: 1650, y: 332, label: '竹海绯月宝箱' },
+      ],
+      doors: [
+        { id: 'west', x: 72,   y: 472, dir: 'left',  toRoom: 'r1_gate',   toDoor: 'east', label: '← 返回 · 朱汐正门枢纽', autoEdge: true },
+        { id: 'up',   x: 700,  y: 256, dir: 'up',    toRoom: 'r3_canopy', toDoor: 'down', label: '↑ 攀上 · 血竹云梢' },
+        { id: 'down', x: 1120, y: 472, dir: 'down',  toRoom: 'r7_abyss',  toDoor: 'up',   label: '↓ 深入 · 深渊血池暗渠' },
+        { id: 'east', x: 2055, y: 472, dir: 'right', toRoom: 'r9_elite',  toDoor: 'west', label: '→ 精英结界大殿', autoEdge: true },
+      ],
+      spawns: [
+        { type: 'bambooNinja',   x: 420,  y: 472, pMin: 220,  pMax: 600 },
+        { type: 'bambooNinja',   x: 720,  y: 256, pMin: 560,  pMax: 880 },
+        { type: 'crimsonHound',  x: 960,  y: 472, pMin: 800,  pMax: 1200 },
+        { type: 'bambooNinja',   x: 1200, y: 256, pMin: 1060, pMax: 1360 },
+        { type: 'bambooNinja',   x: 1620, y: 472, pMin: 1410, pMax: 1820 },
+      ],
+      lanterns: [{ x: 280, y: 320 }, { x: 720, y: 170 }, { x: 1180, y: 170 }, { x: 1680, y: 320 }],
+    },
 
-      // Zone 5 (精英结界): Sealed Elite Trial Hall
-      { type: 'palaceElite',     x: 5420, y: 472, pMin: 5050, pMax: 5750, zone: 'elite', arenaId: 'elite' },
-      { type: 'bambooNinja',     x: 5140, y: 326, pMin: 5060, pMax: 5225, zone: 'elite', arenaId: 'elite' },
-      { type: 'cryptBellWraith', x: 5625, y: 326, pMin: 5550, pMax: 5715, zone: 'elite', arenaId: 'elite' },
+    // ==================== ROW 2, COL 1: 沉月古窖 (Underground Level 1 Hub!) ====================
+    r5_cellar: {
+      id: 'r5_cellar', code: '古窖', name: '沉月古窖',
+      sub: '地下一层枢纽 · 青铜镇窖巨偶 · ←幽渊宝库 / →深渊血池 / ↓咒钟地宫',
+      gridX: 1, gridY: 2, col: '#c468ff', biome: 'clocktower', bgm: 'cellar', bgmTitle: '沉月暗窖 · 幽渊石窟（暗调版）',
+      worldW: 2020, worldMinY: 0, worldMaxY: 700, baseFloorY: 590,
+      getFloorY: basinFloor(472, 220, 380, 590, 1640, 1800),
+      hasTeleporter: true,
+      platforms: [
+        { x: 460,  y: 452, w: 230, style: 'cellar' },
+        { x: 820,  y: 382, w: 280, style: 'clocktower' },
+        { x: 680,  y: 510, w: 165, style: 'cellar', moveAxis: 'x', amp: 95, spd: 1.5, ph: 0.4 },
+        { x: 1220, y: 446, w: 260, style: 'clocktower' },
+      ],
+      pillars: [{ x: 1135, y: 382, w: 26, h: 208 }],
+      grappleAnchors: [
+        { id: 'ga_r5_1', x: 760,  y: 310 },
+        { id: 'ga_r5_2', x: 1180, y: 300 },
+        { id: 'ga_r5_3', x: 1560, y: 365 },
+      ],
+      secretWalls: [], gates: [], levers: [], spikes: [],
+      teleporters: [{ id: 'tp_r5', x: 520, y: 590, name: '沉月古窖石碑', activated: false }],
+      shops: [],
+      braziers: [{ x: 820, y: 590 }, { x: 1380, y: 590 }],
+      crates: [{ x: 640, y: 590, drop: 'food' }, { x: 960, y: 382, drop: 'cells' }],
+      interactables: [
+        { id: 'spring_r5', kind: 'spring', x: 1350, y: 446, label: '古窖寒泉' },
+      ],
+      doors: [
+        { id: 'up',   x: 960,  y: 382, dir: 'up',    toRoom: 'r1_gate',  toDoor: 'down', label: '↑ 返回 · 朱汐正门枢纽' },
+        { id: 'west', x: 72,   y: 472, dir: 'left',  toRoom: 'r6_vault', toDoor: 'east', label: '← 幽渊宝库（诅咒宝箱）', autoEdge: true },
+        { id: 'down', x: 1020, y: 590, dir: 'down',  toRoom: 'r8_crypt', toDoor: 'west', label: '↓ 深入地底 · 咒钟地宫试炼' },
+        { id: 'east', x: 1955, y: 472, dir: 'right', toRoom: 'r7_abyss', toDoor: 'west', label: '→ 深渊血池（封印祭坛②）', autoEdge: true },
+      ],
+      spawns: [
+        { type: 'clockGolem',      x: 760,  y: 590, pMin: 580,  pMax: 980 },
+        { type: 'cryptBellWraith', x: 580,  y: 452, pMin: 475,  pMax: 670 },
+        { type: 'cryptBellWraith', x: 1340, y: 446, pMin: 1240, pMax: 1460 },
+        { type: 'clockGolem',      x: 1320, y: 590, pMin: 1120, pMax: 1580 },
+      ],
+      lanterns: [{ x: 340, y: 380 }, { x: 820, y: 440 }, { x: 1280, y: 440 }, { x: 1720, y: 380 }],
+    },
 
-      // Zone 6 (血月天守): Final Boss Grand Throne Hall
-      { type: 'palaceBoss',      x: 6460, y: 472, pMin: 5910, pMax: 6710, zone: 'boss',  arenaId: 'boss' },
-    ],
+    // ==================== ROW 2, COL 0: 幽渊宝库 (West Subterranean Treasure & Cursed Chest Room!) ====================
+    r6_vault: {
+      id: 'r6_vault', code: '宝库', name: '幽渊藏宝骨库',
+      sub: '高危秘宝支线 · 裂纹密墙、拉杆铁闸与【绯月诅咒宝箱】',
+      gridX: 0, gridY: 2, col: '#f2b84b', biome: 'clocktower', bgm: 'cellar', bgmTitle: '幽渊宝库 · 沉月秘窟（暗调版）',
+      worldW: 1520, worldMinY: 0, worldMaxY: 600, baseFloorY: 472,
+      getFloorY: flatFloor(472),
+      hasCursedChest: true,
+      platforms: [
+        { x: 180, y: 320, w: 320, style: 'clocktower' },
+        { x: 640, y: 270, w: 280, style: 'cellar', moveAxis: 'x', amp: 70, spd: 1.5, ph: 0 },
+        { x: 1020, y: 332, w: 250, style: 'clocktower' },
+      ],
+      pillars: [],
+      grappleAnchors: [
+        { id: 'ga_r6_1', x: 540, y: 205 },
+        { id: 'ga_r6_2', x: 960, y: 205 },
+      ],
+      secretWalls: [
+        { id: 'sw_r6_gold', x: 260, y: 472, w: 30, h: 136, hp: 2, maxHp: 2, style: 'stone', label: '骨库裂纹密墙' },
+      ],
+      gates: [
+        { id: 'gate_r6_cursed', x: 480, y: 472, w: 26, h: 150, open: false, openFrac: 0, label: '宝库诅咒铁闸' },
+      ],
+      levers: [
+        { id: 'lev_r6', x: 320, y: 320, gateId: 'gate_r6_cursed', pulled: false, label: '开启宝库铁闸' },
+      ],
+      spikes: [{ x: 740, y: 472, w: 140 }],
+      teleporters: [], shops: [],
+      braziers: [{ x: 640, y: 472 }, { x: 1020, y: 472 }],
+      crates: [{ x: 1120, y: 332, drop: 'cells' }, { x: 940, y: 472, drop: 'food' }],
+      interactables: [
+        { id: 'cursed_r6',  kind: 'cursedChest', x: 365, y: 472, label: '☠ 绯月诅咒宝箱（双倍奖励）' },
+        { id: 'shrine_r6',  kind: 'shrine',      x: 145, y: 472, label: '密墙黄金卷轴', behindWall: 'sw_r6_gold' },
+      ],
+      doors: [
+        { id: 'east', x: 1455, y: 472, dir: 'right', toRoom: 'r5_cellar', toDoor: 'west', label: '→ 返回 · 沉月古窖', autoEdge: true },
+      ],
+      spawns: [
+        { type: 'clockGolem',      x: 1080, y: 472, pMin: 910,  pMax: 1320 },
+        { type: 'cryptBellWraith', x: 780,  y: 270, pMin: 660,  pMax: 900 },
+        { type: 'bambooNinja',     x: 340,  y: 320, pMin: 200,  pMax: 480 },
+      ],
+      lanterns: [{ x: 320, y: 310 }, { x: 780, y: 310 }, { x: 1220, y: 310 }],
+    },
 
-    lanterns: [
-      { x: 238,  y: 334 }, { x: 480,  y: 334 }, { x: 724,  y: 334 },
-      { x: 1210, y: 334 }, { x: 1460, y: 172 }, { x: 1760, y: 334 }, { x: 2040, y: 172 },
-      { x: 2680, y: 430 }, { x: 3040, y: 430 }, { x: 3420, y: 430 },
-      { x: 4050, y: 520 }, { x: 4420, y: 460 }, { x: 4690, y: 560 },
-      { x: 5140, y: 334 }, { x: 5400, y: 334 }, { x: 5660, y: 334 },
-      { x: 6040, y: 334 }, { x: 6340, y: 334 }, { x: 6620, y: 334 },
-    ],
+    // ==================== ROW 2, COL 2: 深渊血池暗渠 (Seal Altar ② + Shortcut Lift to Elite!) ====================
+    r7_abyss: {
+      id: 'r7_abyss', code: '暗渠', name: '深渊血池暗渠',
+      sub: '地下深渊枢纽 · 血月封印祭坛② · 打通捷径升井直抵精英厅',
+      gridX: 2, gridY: 2, col: '#5ee8ff', biome: 'clocktower', bgm: 'cellar', bgmTitle: '幽渊暗渠 · 沉月深井（暗调版）',
+      worldW: 2140, worldMinY: 0, worldMaxY: 740, baseFloorY: 620,
+      getFloorY: basinFloor(472, 200, 380, 620, 1740, 1920),
+      hasSealAltar: true, hasTeleporter: true,
+      platforms: [
+        { x: 460,  y: 472, w: 230, style: 'clocktower' },
+        { x: 780,  y: 380, w: 280, style: 'clocktower' },
+        { x: 960,  y: 525, w: 170, style: 'cellar', moveAxis: 'x', amp: 95, spd: 1.55, ph: 0.2 },
+        { x: 1220, y: 425, w: 280, style: 'clocktower' },
+        { x: 1580, y: 500, w: 145, style: 'clocktower', moveAxis: 'y', amp: 92, spd: 1.5, ph: 0.8 },
+      ],
+      pillars: [{ x: 1140, y: 380, w: 26, h: 240 }],
+      grappleAnchors: [
+        { id: 'ga_r7_1', x: 720,  y: 315 },
+        { id: 'ga_r7_2', x: 1150, y: 310 },
+        { id: 'ga_r7_3', x: 1560, y: 335 },
+      ],
+      secretWalls: [],
+      gates: [], levers: [],
+      spikes: [{ x: 640, y: 620, w: 130 }, { x: 1320, y: 620, w: 130 }],
+      teleporters: [{ id: 'tp_r7', x: 455, y: 620, name: '深渊暗渠石碑', activated: false }],
+      shops: [],
+      braziers: [{ x: 920, y: 620 }, { x: 1520, y: 620 }],
+      crates: [{ x: 540, y: 472, drop: 'cells' }, { x: 1360, y: 425, drop: 'food' }],
+      interactables: [
+        { id: 'seal_abyss', kind: 'sealAltar', x: 1080, y: 620, label: '血月封印祭坛② · 幽渊之印' },
+      ],
+      doors: [
+        { id: 'west', x: 72,   y: 472, dir: 'left',  toRoom: 'r5_cellar', toDoor: 'east',  label: '← 返回 · 沉月古窖', autoEdge: true },
+        { id: 'up',   x: 910,  y: 380, dir: 'up',    toRoom: 'r4_bamboo', toDoor: 'down',  label: '↑ 攀回 · 血竹幽径' },
+        { id: 'down', x: 1240, y: 620, dir: 'down',  toRoom: 'r8_crypt',  toDoor: 'east',  label: '↓ 深潜 · 咒钟地宫试炼' },
+        { id: 'east', x: 2075, y: 472, dir: 'right', toRoom: 'r9_elite',  toDoor: 'lower', label: '↑ 升降捷径 · 直抵精英结界', autoEdge: true },
+      ],
+      spawns: [
+        { type: 'clockGolem',      x: 840,  y: 620, pMin: 780,  pMax: 1120 },
+        { type: 'cryptBellWraith', x: 900,  y: 380, pMin: 800,  pMax: 1040 },
+        { type: 'bambooNinja',     x: 1350, y: 425, pMin: 1240, pMax: 1480 },
+        { type: 'clockGolem',      x: 1560, y: 620, pMin: 1460, pMax: 1710 },
+      ],
+      lanterns: [{ x: 360, y: 420 }, { x: 880, y: 480 }, { x: 1360, y: 480 }, { x: 1800, y: 420 }],
+    },
+
+    // ==================== ROW 3, COL 2: 咒钟地宫试炼房 (Deepest Underground Optional Gauntlet!) ====================
+    r8_crypt: {
+      id: 'r8_crypt', code: '地宫', name: '咒钟地宫 · 死斗试炼',
+      sub: '最深层古窖斗技场 · 肃清重甲与鬼钟合击即获双秘宝！',
+      gridX: 2, gridY: 3, col: '#b66bff', biome: 'clocktower', bgm: 'elite', bgmTitle: '咒钟地宫 · 幽冥死斗（重混版）',
+      worldW: 1620, worldMinY: 0, worldMaxY: 600, baseFloorY: 472,
+      getFloorY: flatFloor(472),
+      platforms: [
+        { x: 240,  y: 332, w: 220, style: 'clocktower' },
+        { x: 660,  y: 266, w: 300, style: 'clocktower' },
+        { x: 1140, y: 332, w: 220, style: 'clocktower' },
+      ],
+      pillars: [],
+      grappleAnchors: [
+        { id: 'ga_r8_1', x: 540,  y: 205 },
+        { id: 'ga_r8_2', x: 1060, y: 205 },
+      ],
+      secretWalls: [], gates: [], levers: [], spikes: [], teleporters: [], shops: [],
+      braziers: [{ x: 480, y: 472 }, { x: 1140, y: 472 }],
+      crates: [{ x: 810, y: 266, drop: 'food' }],
+      interactables: [
+        { id: 'shrine_r8_1', kind: 'shrine', x: 740, y: 266, label: '地宫试炼卷轴' },
+        { id: 'chest_r8_2',  kind: 'chest',  x: 880, y: 266, label: '咒钟秘藏宝箱' },
+        { id: 'spring_r8',   kind: 'spring', x: 810, y: 472, label: '地宫复苏灵泉' },
+      ],
+      doors: [
+        { id: 'west', x: 110,  y: 472, dir: 'up', toRoom: 'r5_cellar', toDoor: 'down', label: '↑ 返回 · 沉月古窖' },
+        { id: 'east', x: 1510, y: 472, dir: 'up', toRoom: 'r7_abyss',  toDoor: 'down', label: '↑ 升至 · 深渊血池暗渠' },
+      ],
+      spawns: [
+        { type: 'clockGolem',      x: 620,  y: 472, pMin: 340,  pMax: 920 },
+        { type: 'clockGolem',      x: 1040, y: 472, pMin: 740,  pMax: 1320 },
+        { type: 'cryptBellWraith', x: 340,  y: 332, pMin: 255,  pMax: 445 },
+        { type: 'cryptBellWraith', x: 1240, y: 332, pMin: 1155, pMax: 1345 },
+        { type: 'bambooNinja',     x: 810,  y: 266, pMin: 680,  pMax: 940 },
+      ],
+      lanterns: [{ x: 360, y: 310 }, { x: 810, y: 260 }, { x: 1260, y: 310 }],
+    },
+
+    // ==================== ROW 1, COL 3: 精英结界大殿 (Mid-Boss Hall + Boss Prep Shrine!) ====================
+    r9_elite: {
+      id: 'r9_elite', code: '结界', name: '赤甲精英结界厅',
+      sub: '三路汇合御前试炼 · 击败《赤甲执戟鬼将》开启天守御殿',
+      gridX: 3, gridY: 1, col: '#ff9642', biome: 'palace', bgm: 'elite', bgmTitle: '赤甲鬼将 · 武士战鼓（重混版）',
+      worldW: 1780, worldMinY: -20, worldMaxY: 560, baseFloorY: 472,
+      getFloorY: flatFloor(472),
+      hasTeleporter: true, hasShop: true,
+      platforms: [
+        { x: 280,  y: 326, w: 220, style: 'palace' },
+        { x: 960,  y: 326, w: 220, style: 'palace' },
+        { x: 1340, y: 346, w: 220, style: 'palace' },
+      ],
+      pillars: [],
+      grappleAnchors: [
+        { id: 'ga_r9_1', x: 560,  y: 195 },
+        { id: 'ga_r9_2', x: 900,  y: 195 },
+      ],
+      secretWalls: [], gates: [], levers: [], spikes: [],
+      teleporters: [{ id: 'tp_r9', x: 1560, y: 472, name: '天守御前石碑', activated: false }],
+      shops: [{ id: 'shop_r9', x: 1450, y: 472, label: '御前细胞行商' }],
+      braziers: [{ x: 680, y: 472 }, { x: 860, y: 472 }],
+      crates: [{ x: 200, y: 472, drop: 'food' }, { x: 1440, y: 346, drop: 'cells' }],
+      interactables: [
+        { id: 'spring_r9', kind: 'spring', x: 1640, y: 472, label: '御前朱汐灵泉' },
+      ],
+      arenas: {
+        elite: { id: 'elite', triggerX: 360, sealL: 160, sealR: 1240, title: '⚔ 精英结界 · 朱汐执戟鬼将' },
+      },
+      doors: [
+        { id: 'west',  x: 72,   y: 472, dir: 'left',  toRoom: 'r4_bamboo', toDoor: 'east', label: '← 返回 · 血竹幽径', autoEdge: true },
+        { id: 'upper', x: 120,  y: 326, dir: 'up',    toRoom: 'r3_canopy', toDoor: 'east', label: '↑ 返回 · 血竹云梢' },
+        { id: 'lower', x: 185,  y: 472, dir: 'down',  toRoom: 'r7_abyss',  toDoor: 'east', label: '↓ 升降捷径 · 深渊血池' },
+        { id: 'east',  x: 1715, y: 472, dir: 'right', toRoom: 'r10_boss',  toDoor: 'west', label: '→ 血月天守御殿（关底 Boss）', autoEdge: true },
+      ],
+      spawns: [
+        { type: 'palaceElite',     x: 820,  y: 472, pMin: 260, pMax: 1180, arenaId: 'elite' },
+        { type: 'bambooNinja',     x: 380,  y: 326, pMin: 295, pMax: 485,  arenaId: 'elite' },
+        { type: 'cryptBellWraith', x: 1060, y: 326, pMin: 975, pMax: 1165, arenaId: 'elite' },
+      ],
+      lanterns: [{ x: 340, y: 310 }, { x: 760, y: 310 }, { x: 1120, y: 310 }, { x: 1540, y: 310 }],
+    },
+
+    // ==================== ROW 1, COL 4: 血月天守御殿 (Final Boss Arena!) ====================
+    r10_boss: {
+      id: 'r10_boss', code: '天守', name: '血月天守御殿',
+      sub: '第一关终战 · 《绯铠鬼门将 · 业火修罗》与高梁钩锁空战',
+      gridX: 4, gridY: 1, col: '#ff2b52', biome: 'tenshu', bgm: 'boss', bgmTitle: '业火修罗 · 血月太鼓决战',
+      worldW: 1360, worldMinY: -20, worldMaxY: 560, baseFloorY: 472,
+      getFloorY: flatFloor(472),
+      isBossRoom: true,
+      platforms: [
+        { x: 200, y: 326, w: 205, style: 'tenshu' },
+        { x: 945, y: 326, w: 205, style: 'tenshu' },
+      ],
+      pillars: [],
+      grappleAnchors: [
+        { id: 'ga_r10_1', x: 460, y: 195 },
+        { id: 'ga_r10_2', x: 890, y: 195 },
+      ],
+      secretWalls: [], gates: [], levers: [], spikes: [], teleporters: [], shops: [],
+      braziers: [{ x: 340, y: 472 }, { x: 1010, y: 472 }],
+      crates: [{ x: 140, y: 472, drop: 'food' }],
+      interactables: [],
+      arenas: {
+        boss: { id: 'boss', triggerX: 280, sealL: 80, sealR: 1310, title: '☠ 关底 Boss · 绯铠鬼门将 · 业火修罗' },
+      },
+      doors: [
+        { id: 'west', x: 64, y: 472, dir: 'left', toRoom: 'r9_elite', toDoor: 'east', label: '← 返回 · 精英结界厅', autoEdge: true },
+      ],
+      spawns: [
+        { type: 'palaceBoss', x: 1020, y: 472, pMin: 160, pMax: 1260, arenaId: 'boss' },
+      ],
+      lanterns: [{ x: 280, y: 320 }, { x: 680, y: 320 }, { x: 1080, y: 320 }],
+    },
   };
 
+  // Ordered room list & explicit connections for 2D Metroidvania Map rendering!
+  const ROOM_LIST = Object.values(ROOMS);
+  const WORLD_EDGES = [
+    ['r0_workshop', 'r1_gate'],
+    ['r1_gate', 'r2_tower'],
+    ['r1_gate', 'r4_bamboo'],
+    ['r1_gate', 'r5_cellar'],
+    ['r2_tower', 'r3_canopy'],
+    ['r3_canopy', 'r4_bamboo'],
+    ['r3_canopy', 'r9_elite'],
+    ['r4_bamboo', 'r7_abyss'],
+    ['r4_bamboo', 'r9_elite'],
+    ['r5_cellar', 'r6_vault'],
+    ['r5_cellar', 'r7_abyss'],
+    ['r5_cellar', 'r8_crypt'],
+    ['r7_abyss', 'r8_crypt'],
+    ['r7_abyss', 'r9_elite'],
+    ['r9_elite', 'r10_boss'],
+  ];
+
   const BC_TIERS = [
-    { bc: 0, name: '0BC · 初入朱汐', hpMult: 1.00, dmgMult: 1.00, cellMult: 1.0, desc: '6800px 三层立体大地图' },
+    { bc: 0, name: '0BC · 初入朱汐', hpMult: 1.00, dmgMult: 1.00, cellMult: 1.0, desc: '11 房间 4 层立体大迷宫' },
     { bc: 1, name: '1BC · 猩红苦难', hpMult: 1.30, dmgMult: 1.22, cellMult: 1.4, desc: '敌血+30% · 攻+22% · 细胞×1.4' },
     { bc: 2, name: '2BC · 血月修罗', hpMult: 1.65, dmgMult: 1.45, cellMult: 1.9, desc: '敌血+65% · 攻+45% · 细胞×1.9' },
     { bc: 3, name: '3BC · 绝境绯月', hpMult: 2.05, dmgMult: 1.72, cellMult: 2.6, desc: '敌血×2 · 攻+72% · 细胞×2.6' },
   ];
 
-  global.FEIYUE_STAGE1 = STAGE_1_PALACE;
-  global.FEIYUE_STAGES = [STAGE_1_PALACE];
+  // Backward-compatible exports + brand-new Metroidvania World export!
+  global.FEIYUE_WORLD = {
+    startRoom: 'r1_gate',
+    rooms: ROOMS,
+    roomList: ROOM_LIST,
+    edges: WORLD_EDGES,
+    totalWidthPx: ROOM_LIST.reduce((s, r) => s + r.worldW, 0),
+  };
+  global.FEIYUE_STAGE1 = ROOMS.r1_gate;
+  global.FEIYUE_STAGES = ROOM_LIST;
   global.FEIYUE_BC_TIERS = BC_TIERS;
 })(window);

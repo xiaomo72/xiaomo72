@@ -155,11 +155,6 @@
         fallWind: 0,
         parryWard: 0, glint: 0, sheathGlint: 0, slamAura: 0, dashLines: 0,
       };
-
-      // Continuous 60FPS Verlet-chain Crimson-Gold Obi Silk Ribbons (Celeste / Dead Cells / Nine Sols cloth physics!)
-      this.ribbonA = Array.from({ length: 7 }, () => ({ x: 0, y: 0 }));
-      this.ribbonB = Array.from({ length: 6 }, () => ({ x: 0, y: 0 }));
-      this.ribbonInit = false;
     }
 
     setRenderStyle(style) {
@@ -170,8 +165,8 @@
       this.vfxTheme = VFX_THEMES[id] ? id : 'crimson';
     }
 
-    // Pre-bake 5-part Live2D / Vanillaware decomposition of Feiyue's run0 sprite
-    // (Ponytail, BackSleeve, BackSkirt, FrontArm+Sleeve, CoreTorso — with 4px overlap so joints NEVER crack!)
+    // Pre-bake 6-part HD seamless decomposition of Feiyue's run0 sprite
+    // Uses smooth feathered 2-segment ponytail & intact single-piece cloth pivots -> ZERO staircase tearing, 100% HD hair texture!
     _bakeRunLiveParts(img) {
       const makeClip = (pts) => {
         const c = document.createElement('canvas');
@@ -184,11 +179,34 @@
         g.drawImage(img, 0, ATLAS_CH, ATLAS_CW, ATLAS_CH, 0, 0, ATLAS_CW, ATLAS_CH);
         return c;
       };
-      // Extraction masks (4px overlap into CoreTorso so waving/rotating leaves ZERO 1px seam gap!)
+      // Extraction masks (generous 5px overlap into CoreTorso so smooth rotation leaves ZERO crack!)
       const pTailEx   = [[46,54],[194,54],[198,94],[182,116],[144,121],[46,121]];
       const pArmEx    = [[224,132],[280,120],[280,218],[214,218],[216,164]];
       const pSkirtEx  = [[42,191],[138,191],[174,188],[162,226],[118,238],[42,252]];
       const pSleeveEx = [[84,121],[160,122],[156,166],[84,169]];
+
+      // Split ponytail into 2 smoothly cross-faded feathered HD segments (Upper Root + Flowing Crimson Tips)
+      // so her ponytail bends in a genuine S-curve with ZERO staircase slicing & 100% razor-sharp hair strands!
+      const fullTail = makeClip(pTailEx);
+      const tailRoot = document.createElement('canvas');
+      tailRoot.width = ATLAS_CW; tailRoot.height = ATLAS_CH;
+      const gtr = tailRoot.getContext('2d');
+      gtr.drawImage(fullTail, 0, 0);
+      gtr.globalCompositeOperation = 'destination-in';
+      const grRoot = gtr.createLinearGradient(112, 0, 140, 0);
+      grRoot.addColorStop(0, 'rgba(0,0,0,0)'); grRoot.addColorStop(1, 'rgba(0,0,0,1)');
+      gtr.fillStyle = grRoot; gtr.fillRect(0, 0, ATLAS_CW, ATLAS_CH);
+      gtr.globalCompositeOperation = 'source-over';
+
+      const tailTip = document.createElement('canvas');
+      tailTip.width = ATLAS_CW; tailTip.height = ATLAS_CH;
+      const gtt = tailTip.getContext('2d');
+      gtt.drawImage(fullTail, 0, 0);
+      gtt.globalCompositeOperation = 'destination-in';
+      const grTip = gtt.createLinearGradient(112, 0, 140, 0);
+      grTip.addColorStop(0, 'rgba(0,0,0,1)'); grTip.addColorStop(1, 'rgba(0,0,0,0)');
+      gtt.fillStyle = grTip; gtt.fillRect(0, 0, ATLAS_CW, ATLAS_CH);
+      gtt.globalCompositeOperation = 'source-over';
 
       // Tighter erase masks on CoreTorso (4px inset from pivot roots so overlap seals every seam!)
       const pTailCut   = [[46,54],[186,54],[190,92],[176,114],[142,121],[46,121]];
@@ -213,50 +231,24 @@
 
       return {
         core,
-        tail: makeClip(pTailEx),
+        tailRoot,
+        tailTip,
         arm: makeClip(pArmEx),
         skirt: makeClip(pSkirtEx),
         sleeve: makeClip(pSleeveEx),
       };
     }
 
-    // Multi-strip Live2D horizontal mesh wave (anchored at xRoot, rippling smoothly outward to xTip!)
-    _drawWavingStripMesh(ctx, src, xTip, xRoot, y0, y1, strips, phase, waveFreq, maxAmpY, pitchY) {
-      const span = xRoot - xTip;
-      const sw = span / strips;
-      const sh = y1 - y0;
-      for (let i = 0; i < strips; i++) {
-        const sx = xTip + i * sw;
-        const frac = 1 - (i + 0.5) / strips; // 0 at root -> 1 at flowing tip!
-        const powF = Math.pow(frac, 1.32);
-        const waveY = Math.sin(phase - frac * waveFreq) * maxAmpY * powF + pitchY * powF;
-        const waveX = Math.cos(phase - frac * waveFreq * 0.8) * (maxAmpY * 0.22) * powF;
-        // +1.2px bleed prevents any hairline seam between adjacent strips!
-        const dx = (sx * SCALE) - this.AX + waveX;
-        const dy = (y0 * SCALE) - this.AY + waveY;
-        ctx.drawImage(src, sx, y0, sw + 1.2, sh, dx, dy, (sw + 1.2) * SCALE, sh * SCALE);
-      }
-    }
-
-    // Subtle 14-strip live breeze / airflow cloth-hair deformation for Idle, Jump & Fall (kills rigid sticker feel!)
-    _drawBreezeWarpedFrame(ctx, sx0, sy0, time, vy, isIdle) {
-      const strips = 14;
-      const sh = ATLAS_CH / strips;
-      const airflow = isIdle ? 0 : clamp(vy / 580, -1, 1);
-      for (let i = 0; i < strips; i++) {
-        const sy = sy0 + i * sh;
-        const fy = (i + 0.5) / strips; // 0 top hair -> 1 boots
-        // Hair (top 0.15..0.44) & lower kimono skirt (0.58..0.88) ripple gently in palace night breeze; feet stay planted!
-        const hairW = Math.exp(-Math.pow((fy - 0.30) / 0.14, 2));
-        const skirtW = Math.exp(-Math.pow((fy - 0.72) / 0.13, 2));
-        const swayX = (hairW * Math.sin(time * 4.4 - fy * 6) * (isIdle ? 1.8 : 2.6))
-                    + (skirtW * Math.sin(time * 3.8 - fy * 7 + 1.2) * (isIdle ? 1.5 : 2.8));
-        // Real vertical airflow lift on hair/skirt during fast jumps & falls!
-        const airY = isIdle ? 0 : -(hairW * 4.2 + skirtW * 3.2) * airflow;
-        const dx = -this.AX + swayX;
-        const dy = -this.AY + i * sh * SCALE + airY;
-        ctx.drawImage(this.atlas, sx0, sy, ATLAS_CW, sh + 1.0, dx, dy, this.W, (sh + 1.0) * SCALE);
-      }
+    // Draw an intact HD part rotated smoothly around its exact atlas-space pivot (px, py) with optional subtle cloth skew!
+    _drawPivotedPart(ctx, partCanvas, pxAtlas, pyAtlas, rot, skewX = 0, skewY = 0) {
+      const px = pxAtlas * SCALE - this.AX;
+      const py = pyAtlas * SCALE - this.AY;
+      ctx.save();
+      ctx.translate(px, py);
+      if (rot) ctx.rotate(rot);
+      if (skewX || skewY) ctx.transform(1, skewY, skewX, 1, 0, 0);
+      ctx.drawImage(partCanvas, -this.AX - px, -this.AY - py, this.W, this.H);
+      ctx.restore();
     }
 
     getVfxPalette() {
@@ -286,9 +278,10 @@
         const seq = [F.idle0, F.idle1, F.idle2, F.idle1];
         st.frame = seq[Math.floor(t * seq.length) % seq.length];
         const b = Math.sin(t * Math.PI * 2);
-        st.sy = 1 + b * 0.013;
-        st.sx = 1 - b * 0.007;
-        st.rot = Math.sin(t * Math.PI * 2 - 0.8) * 0.010;
+        // Clean, rock-steady breathing (ZERO watery jelly wobble!)
+        st.sy = 1 + b * 0.007;
+        st.sx = 1 - b * 0.003;
+        st.rot = 0;
         // Tactile Dead Cells / Hollow Knight brake-skid transition when stopping from a full sprint!
         if (stopT > 0.01) {
           const sk = clamp(stopT / 0.11, 0, 1);
@@ -579,62 +572,6 @@
 
     updatePhysics(worldX, worldY, facing, vx, vy, action, u, dt, time, opts = {}) {
       this.curState = this._evalFrame(action, u, Object.assign({ vx, vy }, opts));
-      this._stepRibbons(worldX, worldY, facing, vx, vy, dt, time);
-    }
-
-    _stepRibbons(worldX, worldY, facing, vx, vy, dt, time) {
-      const ax = worldX - facing * 10;
-      const ay = worldY - 76 + (this.curState.oy || 0);
-      if (!this.ribbonInit || Math.hypot(ax - this.ribbonA[0].x, ay - this.ribbonA[0].y) > 280) {
-        this.ribbonInit = true;
-        this.ribbonA.forEach((n, i) => { n.x = ax - facing * i * 9; n.y = ay + i * 2; });
-        this.ribbonB.forEach((n, i) => { n.x = ax - facing * i * 8; n.y = ay + 5 + i * 2.5; });
-      }
-      const stepChain = (chain, segLen, windOff, phaseOff) => {
-        chain[0].x = ax; chain[0].y = ay + windOff;
-        const speedMag = Math.hypot(vx, vy);
-        const breezeX = -facing * (65 + Math.min(260, Math.abs(vx) * 0.72));
-        for (let i = 1; i < chain.length; i++) {
-          const prev = chain[i - 1], cur = chain[i];
-          const wave = Math.sin(time * (9 + speedMag * 0.018) - i * 0.9 + phaseOff) * (24 + speedMag * 0.08);
-          cur.x += (breezeX * 0.55) * dt;
-          cur.y += (85 - vy * 0.25 + wave) * dt;
-          const dx = cur.x - prev.x, dy = cur.y - prev.y;
-          const d = Math.hypot(dx, dy) || 1;
-          cur.x = prev.x + (dx / d) * segLen;
-          cur.y = prev.y + (dy / d) * segLen;
-        }
-      };
-      stepChain(this.ribbonA, 10.5, -2, 0.0);
-      stepChain(this.ribbonB,  8.8,  4, 1.9);
-    }
-
-    _drawObiRibbons(ctx) {
-      if (!this.ribbonInit) return;
-      const pal = this.getVfxPalette();
-      const drawBand = (chain, baseW, colMain, colTrim) => {
-        if (chain.length < 2) return;
-        ctx.save();
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        // Dark anime outline matching Feiyue's sprite lineart
-        for (let i = 0; i < chain.length - 1; i++) {
-          const f = 1 - i / chain.length;
-          ctx.strokeStyle = '#240812';
-          ctx.lineWidth = baseW * f + 2.6;
-          ctx.beginPath(); ctx.moveTo(chain[i].x, chain[i].y); ctx.lineTo(chain[i + 1].x, chain[i + 1].y); ctx.stroke();
-        }
-        // Flowing crimson lacquer silk fill
-        for (let i = 0; i < chain.length - 1; i++) {
-          const f = 1 - i / chain.length;
-          ctx.strokeStyle = i >= chain.length - 2 ? colTrim : colMain;
-          ctx.lineWidth = Math.max(1.2, baseW * f);
-          ctx.beginPath(); ctx.moveTo(chain[i].x, chain[i].y); ctx.lineTo(chain[i + 1].x, chain[i + 1].y); ctx.stroke();
-        }
-        ctx.restore();
-      };
-      drawBand(this.ribbonB, 4.4, '#8f122c', '#e6a844');
-      drawBand(this.ribbonA, 5.8, '#cc1c3e', pal.edgeHot || '#ffd67a');
     }
 
     _renderDeadCellsPixelPass() {
@@ -701,8 +638,8 @@
         const psx = (opts.squashX || 1) * st.sx * (pv ? pv.sx : 1);
         const psy = (opts.squashY || 1) * st.sy * (pv ? pv.sy : 1);
         if (st.smoothRun && this.runParts) {
-          // Live2D / Vanillaware 60FPS Multi-Part Animated Sprint:
-          // Living Waving Ponytail + Fluttering Back Sleeve + Billowing Skirt + Pumping Front Arm + Seamless 60FPS Legs!
+          // 100% Razor-Sharp HD 60FPS Layered Sprint (ZERO staircase slicing, ZERO horizontal tears!):
+          // 2-Segment Feathered S-Curve Ponytail + Smooth Pivoted Sleeve/Skirt/Arm + Seamless Cel-Shaded Legs!
           bc.translate(this.AX + pox, this.AY + poy);
           if (prot) bc.rotate(prot);
           bc.scale(psx, psy);
@@ -714,29 +651,34 @@
           this._drawAnimeRunLeg(bc, -1.5, -56, ph + Math.PI, amp, true);
           // 2) Flowing crimson inner kimono lining flap reacting smoothly to stride
           this._drawRunKimonoFlap(bc, ph, amp);
-          // 3) Waving back kimono sleeve (8-strip traveling slipstream wave!)
-          this._drawWavingStripMesh(bc, rp.sleeve, 86, 156, 120, 168, 8, ph * 2.0 + 0.8, 3.8, 4.8 * amp, -1.5 * amp);
-          // 4) Billowing white plum-blossom back-skirt tail (10-strip traveling cloth wave!)
-          this._drawWavingStripMesh(bc, rp.skirt, 44, 170, 188, 250, 10, ph * 2.0 + 0.3, 4.6, 6.8 * amp, Math.sin(ph * 2) * 2.5 * amp);
+          // 3) Intact HD Back Kimono Sleeve smoothly fluttering around shoulder (154, 140) — ZERO slicing!
+          this._drawPivotedPart(bc, rp.sleeve, 154, 140, Math.sin(ph * 2 + 0.7) * 0.11 * amp, 0, Math.cos(ph * 2) * 0.05 * amp);
+          // 4) Intact HD White Plum-Blossom Back Skirt billowing around hip (166, 200) — ZERO sliced flowers!
+          this._drawPivotedPart(bc, rp.skirt, 166, 200, Math.sin(ph * 2 + 0.2) * 0.13 * amp, 0, Math.sin(ph * 2 - 0.6) * 0.06 * amp);
           // 5) Front (Right) articulated 60FPS anime leg
           this._drawAnimeRunLeg(bc,  2.5, -55, ph, amp, false);
-          // 6) Flowing crimson-tipped high ponytail (12-strip lush traveling hair wave reacting to run bounce!)
-          this._drawWavingStripMesh(bc, rp.tail, 48, 194, 54, 122, 12, ph * 2.0 - 0.6, 5.2, 8.2 * amp, Math.cos(ph * 2) * 3.8 * amp);
+          // 6) 2-Segment Feathered HD High Ponytail (Root rotates at butterfly knot (188, 84); Tips lag smoothly in S-curve at (126, 94)!)
+          const tailRot1 = Math.sin(ph * 2 - 0.5) * 0.11 * amp;
+          const tailRot2 = Math.sin(ph * 2 - 1.55) * 0.15 * amp;
+          bc.save();
+          const rx = 188 * SCALE - this.AX, ry = 84 * SCALE - this.AY;
+          bc.translate(rx, ry);
+          bc.rotate(tailRot1);
+          // Draw crisp HD upper ponytail root
+          bc.drawImage(rp.tailRoot, -this.AX - rx, -this.AY - ry, this.W, this.H);
+          // Draw lagged crimson-tipped lower ponytail smoothly chained from mid-ponytail bend (126, 94) — 100% HD, ZERO stair-steps!
+          const mx = (126 - 188) * SCALE, my = (94 - 84) * SCALE;
+          bc.translate(mx, my);
+          bc.rotate(tailRot2);
+          bc.drawImage(rp.tailTip, -this.AX - rx - mx, -this.AY - ry - my, this.W, this.H);
+          bc.restore();
+
           // 7) Core upper body (face, butterfly hairpin, bodice, obi, hand-held katana scabbard)
           bc.drawImage(rp.core, -this.AX, -this.AY, this.W, this.H);
           // 8) Pumping front arm + floral hanging kimono sleeve pivoted cleanly at shoulder (232, 148)!
-          const shX = 232 * SCALE - this.AX;
-          const shY = 148 * SCALE - this.AY;
-          const armSwing = -Math.sin(ph) * 0.24 * amp; // Swings opposite to front leg — true human running!
-          bc.save();
-          bc.translate(shX, shY);
-          bc.rotate(armSwing);
-          // Subtle secondary hanging sleeve flutter via vertical skew
-          bc.transform(1, 0, Math.sin(ph * 2 - 0.7) * 0.08 * amp, 1, 0, 0);
-          bc.drawImage(rp.arm, -this.AX - shX, -this.AY - shY, this.W, this.H);
-          bc.restore();
+          this._drawPivotedPart(bc, rp.arm, 232, 148, -Math.sin(ph) * 0.22 * amp, Math.sin(ph * 2 - 0.7) * 0.07 * amp, 0);
 
-          // 9) Natural periodic anime eye blink during running (~every 4.2s)
+          // 9) Natural periodic anime eye blink during running (~every 4.3s)
           const blinkCyc = time % 4.3;
           if (blinkCyc > 4.18) {
             const ex = 216 * SCALE - this.AX, ey = 110 * SCALE - this.AY;
@@ -752,13 +694,8 @@
           bc.rotate(st.spinRot);
           bc.scale(psx, psy);
           bc.drawImage(this.atlas, sx, sy, ATLAS_CW, ATLAS_CH, -this.AX, -pivotY, this.W, this.H);
-        } else if (action === 'idle' || action === 'jump') {
-          // Living night-breeze & vertical-airflow hair/kimono wave on Idle, Jump & Fall!
-          bc.translate(this.AX + pox, this.AY + poy);
-          if (prot) bc.rotate(prot);
-          bc.scale(psx, psy);
-          this._drawBreezeWarpedFrame(bc, sx, sy, time, opts.vy || 0, action === 'idle');
         } else {
+          // 100% Intact single-pass HD Sprite for Idle, Jump, Fall & Combat (ZERO horizontal cross-section slices EVER!)
           bc.translate(this.AX + pox, this.AY + poy);
           if (prot) bc.rotate(prot);
           bc.scale(psx, psy);
@@ -767,22 +704,21 @@
         bc.restore();
 
         if (opts.palaceLighting) {
-          // Stage-integrated Crimson-Moon top-rim + Amber Lantern side-bounce + Deep Grounded Ankle AO (kills "pasted sticker" look!)
+          // Clean, luminous anime-preserving palace lighting (NO muddy grey wash over hair or ivory kimono!)
           const warm = opts.lanternWarmth || 0;
           bc.save();
           bc.globalCompositeOperation = 'source-atop';
-          const lg = bc.createLinearGradient(0, 16, 0, this.AY);
-          lg.addColorStop(0,    'rgba(255, 108, 134, ' + (0.18 + warm * 0.08) + ')');
-          lg.addColorStop(0.38, 'rgba(32, 14, 38, '    + (0.16 - warm * 0.06) + ')');
-          lg.addColorStop(0.78, 'rgba(18, 8, 26, 0.24)');
-          lg.addColorStop(1,    'rgba(8, 3, 14, 0.42)');
+          const lg = bc.createLinearGradient(0, 18, 0, this.AY);
+          lg.addColorStop(0,    'rgba(255, 128, 152, ' + (0.10 + warm * 0.06) + ')');
+          lg.addColorStop(0.50, 'rgba(30, 12, 36, '    + (0.06 - warm * 0.03) + ')');
+          lg.addColorStop(0.84, 'rgba(18, 8, 28, 0.14)');
+          lg.addColorStop(1,    'rgba(10, 4, 18, 0.28)');
           bc.fillStyle = lg;
           bc.fillRect(0, 0, this.W, this.H);
-          // Warm directional amber bounce from nearest palace lantern
-          if (warm > 0.04) {
+          if (warm > 0.05) {
             const wg = bc.createRadialGradient(this.AX + 14, this.AY - 90, 8, this.AX, this.AY - 74, 118);
-            wg.addColorStop(0, 'rgba(255, 186, 92, ' + (warm * 0.24) + ')');
-            wg.addColorStop(1, 'rgba(255, 128, 48, 0)');
+            wg.addColorStop(0, 'rgba(255, 192, 104, ' + (warm * 0.18) + ')');
+            wg.addColorStop(1, 'rgba(255, 132, 56, 0)');
             bc.fillStyle = wg;
             bc.fillRect(0, 0, this.W, this.H);
           }
@@ -802,9 +738,6 @@
           this._renderDeadCellsPixelPass();
         }
       }
-
-      // Draw continuous 60FPS physical silk obi ribbons right behind Feiyue in world space!
-      this._drawObiRibbons(ctx);
 
       // Blit character onto stage (+ optional 1-frame Sakuga Motion-Smear Ghost behind explosive swings, dashes & flips!)
       ctx.save();

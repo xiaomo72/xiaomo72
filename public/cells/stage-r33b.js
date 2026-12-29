@@ -267,30 +267,6 @@
   }
 
   function updateMovingPlatforms(t) {
-    // Carved Edo Wooden Directional Signposts (和风古木路牌!)
-    for (const sp of (st.signposts || [])) {
-      const sx = Math.round(sp.x), sy = Math.round(sp.y);
-      ctx.save();
-      // Timber post & stone base
-      ctx.fillStyle = '#3a1b16'; ctx.strokeStyle = '#12060a'; ctx.lineWidth = 1.4;
-      ctx.fillRect(sx - 4, sy - 66, 8, 66); ctx.strokeRect(sx - 4, sy - 66, 8, 66);
-      ctx.fillStyle = '#483e54'; ctx.fillRect(sx - 11, sy - 7, 22, 7); ctx.strokeRect(sx - 11, sy - 7, 22, 7);
-      // Carved sign plaque with small pitched temple mini-roof
-      const pw = 88, ph = sp.lines.length > 1 ? 34 : 22;
-      ctx.fillStyle = '#4c221c'; ctx.beginPath(); ctx.roundRect(sx - pw * 0.5, sy - 64, pw, ph, 3); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#241822';
-      ctx.beginPath(); ctx.moveTo(sx - pw * 0.5 - 8, sy - 62); ctx.lineTo(sx, sy - 73); ctx.lineTo(sx + pw * 0.5 + 8, sy - 62); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#d9a446'; ctx.fillRect(sx - pw * 0.5 + 2, sy - 62, pw - 4, 1.5);
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#ffe8b8'; ctx.font = '850 10.5px system-ui, sans-serif';
-      ctx.fillText(sp.lines[0], sx, sy - 50);
-      if (sp.lines[1]) {
-        ctx.fillStyle = '#d8b4be'; ctx.font = '700 9px system-ui, sans-serif';
-        ctx.fillText(sp.lines[1], sx, sy - 37);
-      }
-      ctx.restore();
-    }
-
     for (const pl of PLATFORMS) {
       const oldX = pl.x, oldY = pl.y;
       if (pl.moveAxis === 'y') pl.y = pl.baseY + Math.sin(t * pl.spd + pl.ph) * pl.amp;
@@ -1761,31 +1737,7 @@
     hero.grounded = false;
 
     if (hero.vy >= 0 && !isDown() && hero.dropThroughT <= 0 && hero.action !== 'slam') {
-      // Carved Edo Wooden Directional Signposts (和风古木路牌!)
-    for (const sp of (st.signposts || [])) {
-      const sx = Math.round(sp.x), sy = Math.round(sp.y);
-      ctx.save();
-      // Timber post & stone base
-      ctx.fillStyle = '#3a1b16'; ctx.strokeStyle = '#12060a'; ctx.lineWidth = 1.4;
-      ctx.fillRect(sx - 4, sy - 66, 8, 66); ctx.strokeRect(sx - 4, sy - 66, 8, 66);
-      ctx.fillStyle = '#483e54'; ctx.fillRect(sx - 11, sy - 7, 22, 7); ctx.strokeRect(sx - 11, sy - 7, 22, 7);
-      // Carved sign plaque with small pitched temple mini-roof
-      const pw = 88, ph = sp.lines.length > 1 ? 34 : 22;
-      ctx.fillStyle = '#4c221c'; ctx.beginPath(); ctx.roundRect(sx - pw * 0.5, sy - 64, pw, ph, 3); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#241822';
-      ctx.beginPath(); ctx.moveTo(sx - pw * 0.5 - 8, sy - 62); ctx.lineTo(sx, sy - 73); ctx.lineTo(sx + pw * 0.5 + 8, sy - 62); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#d9a446'; ctx.fillRect(sx - pw * 0.5 + 2, sy - 62, pw - 4, 1.5);
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#ffe8b8'; ctx.font = '850 10.5px system-ui, sans-serif';
-      ctx.fillText(sp.lines[0], sx, sy - 50);
-      if (sp.lines[1]) {
-        ctx.fillStyle = '#d8b4be'; ctx.font = '700 9px system-ui, sans-serif';
-        ctx.fillText(sp.lines[1], sx, sy - 37);
-      }
-      ctx.restore();
-    }
-
-    for (const pl of PLATFORMS) {
+      for (const pl of PLATFORMS) {
         // Celeste-grade ±18px edge ledge forgiveness so near-edge jumps always land cleanly!
         if (hero.x >= pl.x - 18 && hero.x <= pl.x + pl.w + 18 && prevY <= pl.y + 16 && hero.y >= pl.y - 4) {
           hero.y = pl.y;

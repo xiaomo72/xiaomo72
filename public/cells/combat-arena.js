@@ -924,27 +924,7 @@
             spawnBurst(it.x, it.y - 36, 36, '#c468ff', '#ff2448', 260, -120);
             spawnPopup(it.x, it.y - 106, '☠ 诅咒宝箱开启! 斩杀 5 敌解咒 · 获双倍细胞与秘卷!', '#e288ff', true);
             this._openScrollPicker();
-          } else if (it.kind === 'relicShrine') {
-        // Grand Glowing Crimson-Gold Starter Build Relic Shrine (开局红月流派神龛)!
-        const sg = ctx.createLinearGradient(x - 24, y - 54, x + 24, y);
-        sg.addColorStop(0, '#5a2232'); sg.addColorStop(1, '#1a0a14');
-        ctx.fillStyle = sg; ctx.strokeStyle = '#0e040c'; ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.roundRect(x - 26, y - 10, 52, 10, 2); ctx.fill(); ctx.stroke();
-        ctx.fillRect(x - 16, y - 44, 32, 34); ctx.strokeRect(x - 16, y - 44, 32, 34);
-        ctx.fillStyle = '#e8b654'; ctx.fillRect(x - 22, y - 48, 44, 5); ctx.strokeRect(x - 22, y - 48, 44, 5);
-        if (!it.used) {
-          ctx.save(); ctx.globalCompositeOperation = 'screen';
-          const beam = ctx.createLinearGradient(x, y - 180, x, y - 44);
-          beam.addColorStop(0, 'rgba(255, 224, 134, 0)'); beam.addColorStop(1, 'rgba(255, 198, 92, 0.32)');
-          ctx.fillStyle = beam; ctx.fillRect(x - 18, y - 180, 36, 136);
-          const og = ctx.createRadialGradient(x, y - 68 + bob, 2, x, y - 68 + bob, 26);
-          og.addColorStop(0, '#fff9de'); og.addColorStop(0.45, '#ff4d6a'); og.addColorStop(1, 'rgba(255, 36, 72, 0)');
-          ctx.fillStyle = og; ctx.beginPath(); ctx.arc(x, y - 68 + bob, 26, 0, Math.PI * 2); ctx.fill();
-          ctx.restore();
-          ctx.fillStyle = '#ffe38a'; ctx.font = '900 14px serif'; ctx.textAlign = 'center';
-          ctx.fillText('魂', x, y - 63 + bob);
-        }
-      } else if (it.kind === 'timedVault') {
+          } else if (it.kind === 'timedVault') {
             const limit = it.limitSec || 150;
             if (this.runTime > limit) {
               it.used = false;

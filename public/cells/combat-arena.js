@@ -2036,20 +2036,30 @@
           ctx.moveTo(-4, -56); ctx.quadraticCurveTo(30, -14, 29, 0); ctx.quadraticCurveTo(30, 14, -4, 56);
           ctx.quadraticCurveTo(22, 12, 20, 0); ctx.quadraticCurveTo(22, -12, -4, -56); ctx.closePath(); ctx.fill();
         } else if (fx.kind === 'golemQuakeWave') {
-          // Bronze Clockwork Golem Seismic Floor Shock-Spike Wave!
+          // Bronze Clockwork Golem Multi-Spike Jagged Earthen & Molten-Bronze Shockwave!
           const dir = Math.sign(fx.vx) || 1;
-          const flick = Math.sin(time * 34 + fx.x * 0.09) * 6;
+          const flick = Math.sin(time * 36 + fx.x * 0.09) * 5;
           ctx.translate(fx.x, fx.y); ctx.scale(dir, 1);
-          ctx.fillStyle = 'rgba(26, 20, 14, 0.86)';
+          // Dark jagged shattered-stone silhouette (3 asymmetric craggy spikes)
+          ctx.fillStyle = '#1c1512'; ctx.strokeStyle = '#0c080a'; ctx.lineWidth = 1.4;
           ctx.beginPath();
-          ctx.moveTo(-34, 2); ctx.lineTo(-16, -24); ctx.lineTo(4, -56 - flick); ctx.lineTo(18, -28); ctx.lineTo(28, 2);
-          ctx.closePath(); ctx.fill();
+          ctx.moveTo(-36, 2);
+          ctx.lineTo(-26, -18 - flick * 0.4); ctx.lineTo(-16, -9);
+          ctx.lineTo(-4, -36 + flick * 0.5); ctx.lineTo(4, -18);
+          ctx.lineTo(14, -52 - flick); ctx.lineTo(22, -22); ctx.lineTo(30, 2);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+          // Glowing molten-bronze fracture core veins
           ctx.globalCompositeOperation = 'screen';
-          const qg = ctx.createLinearGradient(0, -56, 0, 0);
-          qg.addColorStop(0, '#fff2b8'); qg.addColorStop(0.5, '#e89e38'); qg.addColorStop(1, '#4ca682');
+          const qg = ctx.createLinearGradient(0, -52, 0, 0);
+          qg.addColorStop(0, '#fff5cc'); qg.addColorStop(0.45, '#f0a63a'); qg.addColorStop(1, 'rgba(76, 166, 130, 0.35)');
           ctx.fillStyle = qg;
           ctx.beginPath();
-          ctx.moveTo(-24, 0); ctx.lineTo(4, -48 - flick); ctx.lineTo(20, 0); ctx.closePath(); ctx.fill();
+          ctx.moveTo(-22, 0);
+          ctx.lineTo(-14, -14); ctx.lineTo(-4, -30 + flick * 0.4);
+          ctx.lineTo(4, -14); ctx.lineTo(13, -44 - flick * 0.8); ctx.lineTo(22, 0);
+          ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = '#fff9e6'; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(13, -38 - flick * 0.6); ctx.stroke();
         } else if (fx.kind === 'cryptSeal') {
           // Sunken Crypt Bell Wraith Violet Rune Seal & Erupting Spirit Pillar!
           ctx.translate(fx.x, fx.y);

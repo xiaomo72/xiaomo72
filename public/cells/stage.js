@@ -46,7 +46,7 @@
   };
   const PANO_PARALLAX = 0.78;
   const PANO_PAD = 480;
-  const PANO_W = Math.ceil(5200 * PANO_PARALLAX + PANO_PAD + W * 0.5 + 96);
+  const PANO_W = Math.ceil(6800 * PANO_PARALLAX + PANO_PAD + W * 0.5 + 96);
   let biomePanorama = null;
   let biomeLoadedCount = 0;
 
@@ -74,10 +74,10 @@
     // (left stays Palace while right seamlessly reveals Blood Bamboo — ZERO full-screen ghost fade!)
     const segs = [
       { key: 'palace',     wx1: -600, wx2: 1100 },
-      { key: 'bamboo',     wx1: 1100, wx2: 2260 },
-      { key: 'clocktower', wx1: 2260, wx2: 3320 },
-      { key: 'palace',     wx1: 3320, wx2: 4220 },
-      { key: 'tenshu',     wx1: 4220, wx2: 6000 },
+      { key: 'bamboo',     wx1: 1100, wx2: 2420 },
+      { key: 'clocktower', wx1: 2420, wx2: 4960 },
+      { key: 'palace',     wx1: 4960, wx2: 5840 },
+      { key: 'tenshu',     wx1: 5840, wx2: 7600 },
     ];
     const FEATHER = 310;
     const pano = document.createElement('canvas');
@@ -474,6 +474,9 @@
     stepT: 0,
     comboCount: 0,
     comboFade: 0,
+    grapple: null,
+    chargeT: 0,
+    chargeReadyChime: false,
   };
 
   const dummy = { x: 678, y: FLOOR_Y, wobble: 0, wobbleV: 0, flash: 0, totalDmg: 0 };
@@ -504,7 +507,7 @@
     ph: i * 1.7, r: 1.5 + (i % 3) * 0.7,
   }));
 
-  const keys = { left: false, right: false, down: false, up: false };
+  const keys = { left: false, right: false, down: false, up: false, atkHeld: false };
   const heldTouch = { left: false, right: false, down: false };
   const isLeft  = () => keys.left || heldTouch.left;
   const isRight = () => keys.right || heldTouch.right;
@@ -696,12 +699,95 @@
     return arena.tryExecute ? arena.tryExecute() : false;
   }
 
+  function triggerGrapple() {
+    enterPlayMode();
+    if (hero.action === 'hurt' || hero.grapple) return false;
+    if (arena && arena.active && arena.grappleCD > 0) {
+      spawnPopup(hero.x, hero.y - 122, '钩锁冷却 ' + arena.grappleCD.toFixed(1) + 's', '#b9a3ae', false);
+      return false;
+    }
+    const target = arena && arena.active ? arena.findBestGrappleTarget(hero, isUp()) : null;
+    if (!target) {
+      spawnPopup(hero.x, hero.y - 122, '范围内无钩锁目标', '#b9a3ae', false);
+      return false;
+    }
+    hero.facing = target.x >= hero.x ? 1 : -1;
+    hero.grapple = {
+      startX: hero.x, startY: hero.y,
+      x: target.x, y: target.y,
+      kind: target.kind, ref: target.ref,
+      t: 0, maxT: Math.max(0.14, Math.min(0.28, Math.hypot(target.x - hero.x, (target.y) - (hero.y - 72)) / 1550)),
+    };
+    hero.grounded = false;
+    hero.action = 'jump';
+    hero.actT = 0;
+    if (arena && arena.active) arena.grappleCD = target.kind === 'enemy' ? 1.35 : 1.55;
+    SFX.launch(); SFX.sheath();
+    spawnBurst(hero.x, hero.y - 70, 12, '#ff4d6a', '#ffe38a', 200, -40);
+    return true;
+  }
+
+  function triggerKunai() {
+    enterPlayMode();
+    if (hero.action === 'hurt') return false;
+    if (arena && arena.active) return arena.throwHeroKunai();
+    return false;
+  }
+
+  function triggerTalisman() {
+    enterPlayMode();
+    if (hero.action === 'hurt') return false;
+    if (arena && arena.active) return arena.triggerTalisman();
+    return false;
+  }
+
+  function releaseChargedDraw() {
+    if (hero.chargeT < 0.36) { hero.chargeT = 0; hero.chargeReadyChime = false; return false; }
+    hero.chargeT = 0;
+    hero.chargeReadyChime = false;
+    enterPlayMode();
+    if (hero.action === 'hurt' || hero.grapple) return false;
+    const startX = hero.x;
+    const seal = arena && arena.active && arena.getActiveSeal ? arena.getActiveSeal() : null;
+    const minW = seal ? seal.sealL + 26 : WALL_L + 26;
+    const maxW = seal ? seal.sealR - 26 : WALL_R - 26;
+    const endX = Math.max(minW, Math.min(maxW, hero.x + hero.facing * 260));
+    const pal = rig.getVfxPalette ? rig.getVfxPalette() : { afterimage: '#ff264e', slashCol: '#ff2b52', slashAccent: '#ffe49c' };
+    for (let i = 0; i < 6; i++) addAfterimage(rig.buf, startX + ((endX - startX) * i) / 6, hero.y, hero.facing, pal.afterimage);
+    hero.x = endX;
+    hero.action = 'slash3';
+    hero.actT = ACTIONS.slash3.dur * 0.25;
+    hero.hitDone = true;
+    hero.vx = hero.facing * 120;
+    SFX.slash(true); SFX.sheath();
+    triggerShake(11.5); triggerZoomPunch(0.10); triggerImpactFrame('crimson', 0.062);
+    slashLines.push({ x1: startX, y1: hero.y - 72, x2: endX, y2: hero.y - 42, life: 0.38, max: 0.38, col: pal.slashCol });
+    slashLines.push({ x1: startX, y1: hero.y - 38, x2: endX, y2: hero.y - 80, life: 0.34, max: 0.34, col: '#ffe38a' });
+    spawnPopup(endX, hero.y - 134, '⚡ 蓄力 · 绯月一闪!', '#ffe38a', true);
+    const span = Math.abs(endX - startX) + 92;
+    applyStrikeHit(96, true, hero.facing, { x: -(Math.abs(endX - startX) + 46), y: -136, w: span + 46, h: 150 }, { kind: 'chargedDraw', scarAng: -0.24 });
+    return true;
+  }
+
   function triggerAttack() {
     enterPlayMode();
     if (hero.action === 'hurt' || hero.action === 'iai' || hero.action === 'slam') return;
     // Context-sensitive Sekiro Execution if right next to a stunned/executable enemy!
     if (arena && arena.active && arena.hasNearbyExecutable && arena.hasNearbyExecutable(true)) {
       if (arena.tryExecute()) return;
+    }
+    // Sekiro / Nine-Sols Perfect-Parry Riposte Counter Slash (见切 · 绯月断空斩)!
+    if (arena && arena.active && arena.parryRiposteT > 0) {
+      arena.parryRiposteT = 0;
+      startAction('slash3');
+      hero.hitDone = true;
+      hero.vx = hero.facing * 260;
+      SFX.slash(true); SFX.parry();
+      triggerShake(10); triggerZoomPunch(0.09); triggerImpactFrame('parry', 0.06);
+      slashLines.push({ x1: hero.x - hero.facing * 24, y1: hero.y - 88, x2: hero.x + hero.facing * 195, y2: hero.y - 42, life: 0.36, max: 0.36, col: '#ffe38a' });
+      spawnPopup(hero.x + hero.facing * 40, hero.y - 136, '🔥 见切 · 绯月断空斩!', '#ffe38a', true);
+      applyStrikeHit(104, true, hero.facing, { x: -16, y: -140, w: 205, h: 152 }, { kind: 'riposte', launch: true, scarAng: -0.35 });
+      return;
     }
     if (hero.action === 'roll') { hero.atkBuf = 0.16; return; }
     if (!hero.grounded) {
@@ -975,6 +1061,59 @@
   }
 
   function stepPlay(dt) {
+    // Charged Draw-Slash accumulation while holding J (Hollow Knight Nail Art × Sekiro Ashina Cross!)
+    if (keys.atkHeld && hero.action !== 'hurt' && !hero.grapple) {
+      hero.chargeT = Math.min(0.60, hero.chargeT + dt);
+      if (hero.chargeT >= 0.36 && !hero.chargeReadyChime) {
+        hero.chargeReadyChime = true;
+        SFX.sheath();
+        spawnBurst(hero.x + hero.facing * 12, hero.y - 68, 12, '#ffe38a', '#ff4d6a', 150, -35);
+      }
+    } else if (!keys.atkHeld) {
+      hero.chargeT = 0; hero.chargeReadyChime = false;
+    }
+
+    // Active Sekiro Shinobi Grapple Zip Flight (high-speed wire zip -> resets Air Jumps & Air Slashes!)
+    if (hero.grapple) {
+      const gr = hero.grapple;
+      gr.t += dt;
+      if (gr.kind === 'enemy' && gr.ref && !gr.ref.dead) {
+        gr.x = gr.ref.x; gr.y = gr.ref.y - gr.ref.h * 0.56;
+      }
+      const p = Math.min(1, gr.t / gr.maxT);
+      const ease = 1 - Math.pow(1 - p, 2);
+      const tgtHeroY = gr.kind === 'anchor' ? (gr.y + 42) : Math.min(getFloorY(gr.x), gr.y + 52);
+      hero.x = gr.startX + (gr.x - gr.startX) * ease;
+      hero.y = gr.startY + (tgtHeroY - gr.startY) * ease;
+      hero.vx = (gr.x - gr.startX) / gr.maxT * 0.4;
+      hero.vy = 0;
+      hero.grounded = false;
+      hero.afterT -= dt;
+      if (hero.afterT <= 0) {
+        hero.afterT = 0.032;
+        addAfterimage(rig.buf, hero.x, hero.y, hero.facing, '#ff385c');
+      }
+      if (p >= 1) {
+        hero.grapple = null;
+        hero.jumpsLeft = 2; hero.airSlashesLeft = 2; hero.wallJumpsLeft = 2; hero.airStallUsed = false;
+        if (gr.kind === 'anchor') {
+          hero.vy = -445;
+          hero.vx = hero.facing * 220;
+          SFX.jump(true);
+          shockwaves.push({ x: hero.x, y: hero.y - 24, r: 8, maxR: 54, col: '#ffe38a', life: 0.22, max: 0.22 });
+          spawnBurst(hero.x, hero.y - 34, 14, '#ffe38a', '#ff4d6a', 175, -55);
+        } else {
+          hero.vy = -275;
+          hero.vx = -hero.facing * 65;
+          if (arena && arena.active) arena.onGrappleArriveEnemy(gr.ref);
+        }
+      }
+      rig.updatePhysics(hero.x, hero.y, hero.facing, hero.vx, hero.vy, 'jump', 0.35, dt, state.time, {
+        preview: false, doubleJumpSpin: 0, slamLanded: false, parryFlash: hero.parryFlash,
+      });
+      return;
+    }
+
     const moveDir = (isRight() ? 1 : 0) - (isLeft() ? 1 : 0);
     hero.coyote = hero.grounded ? 0.10 : Math.max(0, hero.coyote - dt);
     if (hero.jumpBuf > 0) {
@@ -1181,6 +1320,17 @@
           if (!hero.grounded && isLeft() && hero.wallLockT <= 0) {
             hero.x = rightEdge; hero.vx = 0; hero.wallDir = -1;
           }
+        }
+      }
+    }
+
+    // Solid Metroidvania Blockers (Closed Iron Gates & Unbroken Cracked Secret Walls!)
+    if (arena && arena.active && arena.getSolidBlockers) {
+      for (const blk of arena.getSolidBlockers()) {
+        if (hero.y > blk.y + 12 && hero.y - 110 < blk.y + blk.h) {
+          const le = blk.x - 22, re = blk.x + blk.w + 22;
+          if (hero.x > le && hero.x < blk.x + blk.w * 0.5) { hero.x = le; hero.vx = Math.min(0, hero.vx); }
+          else if (hero.x < re && hero.x >= blk.x + blk.w * 0.5) { hero.x = re; hero.vx = Math.max(0, hero.vx); }
         }
       }
     }
@@ -1395,13 +1545,14 @@
     const halfViewW = W / (2 * effZoom);
     const halfViewH = H / (2 * effZoom);
     const maxWorldW = state.mode === 'showcase' ? W : WORLD_W;
-    const maxWorldY = state.mode === 'showcase' ? H : (currentStage.worldMaxY || 730);
+    const minWorldY = state.mode === 'showcase' ? 0 : (currentStage.worldMinY || 0);
+    const maxWorldY = state.mode === 'showcase' ? H : (currentStage.worldMaxY || 885);
     const lead = state.mode === 'showcase' ? 10 : (hero.facing * 64);
     const rawX = state.mode === 'showcase' && state.zoom <= 1.05 ? W / 2 : (hero.x + lead);
     const tx = Math.max(halfViewW, Math.min(maxWorldW - halfViewW, rawX));
-    // Smooth 2-axis vertical follow: glides up into 2nd-story Attic (y=264) & down into Sunken Cellar (y=632)!
+    // Smooth 2-axis vertical follow: glides up to Rooftop Canopy (y=146) & deep into Abyssal Catacombs (y=760)!
     const rawY = state.mode === 'showcase' && effZoom <= 1.05 ? H / 2 : (hero.y - 115);
-    const ty = Math.max(halfViewH, Math.min(maxWorldY - halfViewH, rawY));
+    const ty = Math.max(minWorldY + halfViewH, Math.min(maxWorldY - halfViewH, rawY));
     state.camX += (tx - state.camX) * Math.min(1, dt * 8.5);
     state.camY += (ty - state.camY) * Math.min(1, dt * 7.5);
   }
@@ -1442,7 +1593,7 @@
     { top: [18, 5, 16, 0.27], mid: [28, 8, 22, 0.35],  ray: [255, 146, 112, 0.058], petal: [242, 74, 98],  mote: [255, 202, 132] }, // 3: Elite
     { top: [26, 4, 14, 0.28], mid: [36, 6, 16, 0.36],  ray: [255, 86, 104, 0.068],  petal: [255, 82, 92],  mote: [255, 124, 62]  }, // 4: Tenshu
   ];
-  const BIOME_SEAMS = [1100, 2260, 3320, 4220];
+  const BIOME_SEAMS = [1100, 2420, 4960, 5840];
 
   function _sampleAtmosAtX(wx) {
     const HALF = 260;
@@ -1503,26 +1654,23 @@
       ctx.restore();
     }
 
-    // 2) x=2260: Ancient Stone Crypt Archway with Iron Chains descending into Sunken Cellar!
-    if (camRight > 2110 && camLeft < 2430) {
-      const gx = 2260, fy = 472;
+    // 2) x=2420: Ancient Stone Crypt Archway with Iron Chains descending into Sunken Cellar!
+    if (camRight > 2270 && camLeft < 2590) {
+      const gx = 2420, fy = 472;
       ctx.save();
       for (const px of [gx - 58, gx + 36]) {
         const sg = ctx.createLinearGradient(px, 0, px + 22, 0);
         sg.addColorStop(0, '#161120'); sg.addColorStop(0.5, '#3b3048'); sg.addColorStop(1, '#120d1a');
         ctx.fillStyle = sg; ctx.fillRect(px, fy - 240, 22, 240);
         ctx.strokeStyle = '#0d0814'; ctx.lineWidth = 1.8; ctx.strokeRect(px, fy - 240, 22, 240);
-        // Stone block joints
         ctx.strokeStyle = 'rgba(12,6,18,0.65)'; ctx.lineWidth = 1.2;
         for (let sy = fy - 210; sy < fy; sy += 34) { ctx.beginPath(); ctx.moveTo(px, sy); ctx.lineTo(px + 22, sy); ctx.stroke(); }
       }
-      // Heavy stone arch lintel & ghostly violet lantern
       ctx.fillStyle = '#2c2238'; ctx.strokeStyle = '#0d0814'; ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(gx - 78, fy - 238); ctx.lineTo(gx + 78, fy - 238);
       ctx.lineTo(gx + 66, fy - 208); ctx.quadraticCurveTo(gx, fy - 224, gx - 66, fy - 208);
       ctx.closePath(); ctx.fill(); ctx.stroke();
-      // Hanging rusted iron chains & eerie violet spirit flame
       ctx.strokeStyle = 'rgba(148, 126, 146, 0.62)'; ctx.lineWidth = 2.6;
       for (const cx of [gx - 34, gx + 34]) {
         ctx.beginPath(); ctx.moveTo(cx, fy - 214); ctx.lineTo(cx, fy - 138); ctx.stroke();
@@ -1536,9 +1684,9 @@
       ctx.restore();
     }
 
-    // 3) x=3320: Inner Palace Crimson Trial Archway ascending out of Sunken Cellar into Elite Hall!
-    if (camRight > 3180 && camLeft < 3460) {
-      const gx = 3320, fy = 472;
+    // 3) x=4960: Inner Palace Crimson Trial Archway ascending out of Abyssal Catacombs into Elite Hall!
+    if (camRight > 4820 && camLeft < 5100) {
+      const gx = 4960, fy = 472;
       ctx.save();
       for (const px of [gx - 54, gx + 36]) {
         const pg = ctx.createLinearGradient(px, 0, px + 18, 0);
@@ -1555,10 +1703,9 @@
   }
 
   function drawBiomeFloorDressings(camLeft, camRight) {
-    // Ground-surface continuity across all 5 zones (Bamboo mossy timber -> Cellar stone -> Elite crimson carpet -> Tenshu charred obsidian!)
-    // Zone 2 (1100..2260): Mossy dark-timber bamboo bridge planks overlaid smoothly onto the floor
-    if (camRight > 1060 && camLeft < 2280) {
-      const x1 = Math.max(1100, camLeft - 20), x2 = Math.min(2260, camRight + 20);
+    // Zone 2 (1100..2420): Mossy dark-timber bamboo bridge planks overlaid smoothly onto the floor
+    if (camRight > 1060 && camLeft < 2440) {
+      const x1 = Math.max(1100, camLeft - 20), x2 = Math.min(2420, camRight + 20);
       if (x2 > x1) {
         ctx.save();
         const bg = ctx.createLinearGradient(0, FLOOR_Y, 0, FLOOR_Y + 26);
@@ -1572,9 +1719,9 @@
         ctx.restore();
       }
     }
-    // Zone 4 (3320..4220): Gilded crimson imperial war-carpet runner
-    if (camRight > 3300 && camLeft < 4240) {
-      const x1 = Math.max(3335, camLeft - 20), x2 = Math.min(4205, camRight + 20);
+    // Zone 5 (4960..5840): Gilded crimson imperial war-carpet runner
+    if (camRight > 4940 && camLeft < 5860) {
+      const x1 = Math.max(4975, camLeft - 20), x2 = Math.min(5825, camRight + 20);
       if (x2 > x1) {
         ctx.save();
         ctx.fillStyle = '#6c1024'; ctx.fillRect(x1, FLOOR_Y + 1, x2 - x1, 7);
@@ -1582,9 +1729,9 @@
         ctx.restore();
       }
     }
-    // Zone 5 (4220..5200): Charred obsidian Tenshu roof-stone with glowing ember fissures
-    if (camRight > 4200) {
-      const x1 = Math.max(4230, camLeft - 20), x2 = Math.min(5160, camRight + 20);
+    // Zone 6 (5840..6800): Charred obsidian Tenshu roof-stone with glowing ember fissures
+    if (camRight > 5820) {
+      const x1 = Math.max(5850, camLeft - 20), x2 = Math.min(6760, camRight + 20);
       if (x2 > x1) {
         ctx.save();
         const tg = ctx.createLinearGradient(0, FLOOR_Y, 0, FLOOR_Y + 28);
@@ -1609,20 +1756,17 @@
       ctx.restore();
     };
 
-    // Zone 1 & Transition 1100: Dark silhouetted foreground palace beam pillars & swaying bamboo cluster
     drawAt(1085, () => {
       ctx.fillStyle = 'rgba(14, 5, 12, 0.86)';
       ctx.fillRect(-26, 0, 52, H);
       ctx.fillStyle = 'rgba(122, 22, 40, 0.32)';
       ctx.fillRect(18, 0, 6, H);
-      // Overhanging bamboo fronds along right edge
       const sw = Math.sin(state.time * 2.1) * 10;
       ctx.strokeStyle = 'rgba(12, 24, 20, 0.90)'; ctx.lineWidth = 10;
       ctx.beginPath(); ctx.moveTo(28, H); ctx.quadraticCurveTo(36 + sw * 0.3, H * 0.5, 52 + sw, -20); ctx.stroke();
     });
 
-    // Mid Blood Bamboo Forest swaying dark foreground bamboo silhouettes
-    for (const bx of [1540, 1980]) {
+    for (const bx of [1620, 2120]) {
       drawAt(bx, () => {
         const sw = Math.sin(state.time * 1.9 + bx * 0.01) * 9;
         ctx.strokeStyle = 'rgba(10, 22, 18, 0.82)'; ctx.lineWidth = 13;
@@ -1632,14 +1776,13 @@
       });
     }
 
-    // Transition 2260 & Cellar: Heavy silhouetted foreground crypt arch stone & swaying iron chains
-    drawAt(2255, () => {
+    drawAt(2415, () => {
       ctx.fillStyle = 'rgba(10, 6, 18, 0.88)';
       ctx.fillRect(-30, 0, 58, H);
       ctx.fillStyle = 'rgba(120, 86, 178, 0.22)';
       ctx.fillRect(22, 0, 5, H);
     });
-    for (const cx of [2760, 3090]) {
+    for (const cx of [3080, 3820, 4420]) {
       drawAt(cx, () => {
         const sw = Math.sin(state.time * 1.6 + cx) * 6;
         ctx.strokeStyle = 'rgba(14, 10, 24, 0.85)'; ctx.lineWidth = 7;
@@ -1649,16 +1792,14 @@
       });
     }
 
-    // Transition 3320: Foreground stone-and-lacquer archway column
-    drawAt(3320, () => {
+    drawAt(4960, () => {
       ctx.fillStyle = 'rgba(16, 4, 12, 0.86)';
       ctx.fillRect(-26, 0, 50, H);
       ctx.fillStyle = 'rgba(204, 146, 62, 0.26)';
       ctx.fillRect(18, 0, 4, H);
     });
 
-    // Transition 4220: Colossal foreground Torii pillar silhouette ushering into Blood-Moon Tenshu!
-    drawAt(4215, () => {
+    drawAt(5835, () => {
       ctx.fillStyle = 'rgba(18, 3, 10, 0.88)';
       ctx.fillRect(-30, 0, 58, H);
       ctx.fillStyle = 'rgba(255, 58, 86, 0.28)';
@@ -1671,9 +1812,9 @@
     const camLeft = state.camX - W * 0.65;
     const camRight = state.camX + W * 0.65;
 
-    // Deep subterranean dark-plum backing so downward cellar scrolling NEVER shows void!
+    // Deep subterranean dark-plum backing so upward rooftop & downward abyssal scrolling NEVER shows void!
     ctx.fillStyle = '#0c0612';
-    ctx.fillRect(Math.max(0, camLeft - 40), 0, W * 1.4 + 80, (st.worldMaxY || 730) + 40);
+    ctx.fillRect(Math.max(0, camLeft - 40), -120, W * 1.4 + 80, (st.worldMaxY || 885) + 200);
 
     // True World-Space Feathered Panorama with 0.78x Depth Parallax (ZERO full-screen crossfade ghosting!)
     if (state.mode === 'showcase') {
@@ -1739,80 +1880,86 @@
     drawBiomeArchways(camLeft, camRight);
     drawBiomeFloorDressings(camLeft, camRight);
 
-    // ==================== Distinct Architectural Zones across 5200px ====================
-    // ZONE 2 (1100..2260): 2-Story Wooden Attic Gallery Pillars & Warm Lattice Interior!
-    if (camRight > 1080 && camLeft < 2280) {
+    // ==================== Distinct Architectural Zones across 6800px ====================
+    // ZONE 2 (1100..2420): 3-Tier Wooden Attic Gallery & Bamboo Canopy Lantern Backdrop!
+    if (camRight > 1080 && camLeft < 2440) {
       ctx.save();
       ctx.fillStyle = 'rgba(22, 8, 18, 0.56)';
-      ctx.fillRect(1205, 92, 935, 174);
-      // Warm glowing paper-screen attic lattice windows
-      for (let ax = 1235; ax < 2100; ax += 120) {
-        const wg = ctx.createLinearGradient(0, 120, 0, 252);
+      ctx.fillRect(1240, 102, 960, 174);
+      for (let ax = 1270; ax < 2160; ax += 120) {
+        const wg = ctx.createLinearGradient(0, 130, 0, 262);
         wg.addColorStop(0, 'rgba(255, 152, 86, 0.22)'); wg.addColorStop(1, 'rgba(130, 22, 46, 0.16)');
-        ctx.fillStyle = wg; ctx.fillRect(ax, 120, 82, 132);
+        ctx.fillStyle = wg; ctx.fillRect(ax, 130, 82, 132);
         ctx.strokeStyle = '#38121c'; ctx.lineWidth = 3;
-        ctx.strokeRect(ax, 120, 82, 132);
-        ctx.beginPath(); ctx.moveTo(ax + 41, 120); ctx.lineTo(ax + 41, 252); ctx.moveTo(ax, 186); ctx.lineTo(ax + 82, 186); ctx.stroke();
+        ctx.strokeRect(ax, 130, 82, 132);
+        ctx.beginPath(); ctx.moveTo(ax + 41, 130); ctx.lineTo(ax + 41, 262); ctx.moveTo(ax, 196); ctx.lineTo(ax + 82, 196); ctx.stroke();
       }
-      // Carved upper roof beam
       ctx.fillStyle = '#3b0e19'; ctx.strokeStyle = '#14050b'; ctx.lineWidth = 2;
-      ctx.fillRect(1185, 86, 975, 18); ctx.strokeRect(1185, 86, 975, 18);
-      ctx.fillStyle = '#d49a42'; ctx.fillRect(1190, 100, 965, 3);
+      ctx.fillRect(1220, 96, 1000, 18); ctx.strokeRect(1220, 96, 1000, 18);
+      ctx.fillStyle = '#d49a42'; ctx.fillRect(1225, 110, 990, 3);
       ctx.restore();
     }
 
-    // ZONE 3 (2260..3320): Deep Subterranean Blood-Pool Cellar (Floor drops 472 -> 632!)
-    if (camRight > 2200 && camLeft < 3380) {
+    // ZONE 3 & ZONE 4 (2420..4960): Deep Subterranean Blood-Pool Cellar (y=632) -> Abyssal Catacombs (y=760)!
+    if (camRight > 2360 && camLeft < 5020) {
       ctx.save();
-      // Deep cellar stone vault backdrop extending from y=380 down to y=740!
-      const cg = ctx.createLinearGradient(0, 380, 0, 730);
+      const cg = ctx.createLinearGradient(0, 380, 0, 890);
       cg.addColorStop(0, 'rgba(18, 8, 28, 0.72)');
-      cg.addColorStop(0.32, '#1a0c22');
-      cg.addColorStop(0.80, '#140819');
-      cg.addColorStop(1, '#2a0714');
+      cg.addColorStop(0.28, '#1a0c22');
+      cg.addColorStop(0.75, '#12081c');
+      cg.addColorStop(1, '#26081a');
       ctx.fillStyle = cg;
-      ctx.fillRect(2260, 468, 1060, 265);
+      ctx.fillRect(2420, 468, 2540, 425);
 
-      // Vaulted stone arch pillars inside cellar
       ctx.strokeStyle = 'rgba(108, 62, 88, 0.34)'; ctx.lineWidth = 2.5;
-      for (let vx = 2440; vx <= 3120; vx += 170) {
-        ctx.fillStyle = '#1e1026'; ctx.fillRect(vx - 16, 470, 32, 165);
-        ctx.beginPath(); ctx.arc(vx + 85, 530, 85, Math.PI, 0); ctx.stroke();
-        // Hanging iron dungeon chains
+      for (let vx = 2600; vx <= 4740; vx += 190) {
+        const floorH = vx >= 3980 ? 760 : 632;
+        ctx.fillStyle = '#1e1026'; ctx.fillRect(vx - 16, 470, 32, floorH - 468);
+        ctx.beginPath(); ctx.arc(vx + 95, 535, 95, Math.PI, 0); ctx.stroke();
         ctx.strokeStyle = 'rgba(145, 118, 128, 0.42)'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(vx + 55, 420); ctx.lineTo(vx + 55, 575); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(vx + 62, 420); ctx.lineTo(vx + 62, floorH - 65); ctx.stroke();
         ctx.strokeStyle = 'rgba(108, 62, 88, 0.34)'; ctx.lineWidth = 2.5;
       }
 
-      // Painterly Textured Stone Staircases & Subterranean Cellar Floor at y=632!
       const drawStoneStep = (sx, sy, sw) => {
         const sg = ctx.createLinearGradient(sx, sy, sx, sy + 28);
         sg.addColorStop(0, '#443548'); sg.addColorStop(0.28, '#281d2f'); sg.addColorStop(1, '#120b18');
-        ctx.fillStyle = sg; ctx.fillRect(sx, sy, sw, 730 - sy);
+        ctx.fillStyle = sg; ctx.fillRect(sx, sy, sw, 900 - sy);
         ctx.fillStyle = 'rgba(218, 174, 152, 0.42)'; ctx.fillRect(sx + 1, sy, sw - 2, 2.5);
         ctx.strokeStyle = 'rgba(10, 5, 14, 0.85)'; ctx.lineWidth = 1.4; ctx.strokeRect(sx, sy, sw, 26);
-        ctx.fillStyle = 'rgba(130, 22, 46, 0.28)'; ctx.fillRect(sx + 2, sy + 24, sw - 4, 4);
       };
-      for (let s = 0; s < 6; s++) drawStoneStep(2260 + s * 30, 472 + s * 27, 34);
-      for (let s = 0; s < 6; s++) drawStoneStep(3140 + s * 30, 632 - (s + 1) * 27, 34);
+      // Stair 1: 472 -> 632 (2420..2600)
+      for (let s = 0; s < 6; s++) drawStoneStep(2420 + s * 30, 472 + s * 27, 34);
+      // Stair 2: 632 -> 760 (3820..3980)
+      for (let s = 0; s < 5; s++) drawStoneStep(3820 + s * 32, 632 + s * 26, 36);
+      // Stair 3: 760 -> 472 (4740..4960)
+      for (let s = 0; s < 8; s++) drawStoneStep(4740 + s * 28, 760 - (s + 1) * 36, 32);
 
-      const fg = ctx.createLinearGradient(0, 632, 0, 730);
-      fg.addColorStop(0, '#362638'); fg.addColorStop(0.18, '#1b1122'); fg.addColorStop(1, '#0b0510');
-      ctx.fillStyle = fg; ctx.fillRect(2435, 632, 710, 100);
-      ctx.fillStyle = 'rgba(205, 148, 138, 0.38)'; ctx.fillRect(2435, 632, 710, 2.5);
-      ctx.fillStyle = '#5e1124'; ctx.fillRect(2435, 635, 710, 5);
-      ctx.fillStyle = 'rgba(255, 86, 118, 0.22)';
-      for (let rx = 2460; rx < 3120; rx += 84) {
-        const rw = 36 + Math.sin(state.time * 2.5 + rx) * 10;
-        ctx.fillRect(rx, 646, rw, 2.5);
+      // Zone 3 Cellar Floor (y=632)
+      const fg3 = ctx.createLinearGradient(0, 632, 0, 890);
+      fg3.addColorStop(0, '#362638'); fg3.addColorStop(0.16, '#1b1122'); fg3.addColorStop(1, '#0b0510');
+      ctx.fillStyle = fg3; ctx.fillRect(2595, 632, 1230, 260);
+      ctx.fillStyle = 'rgba(205, 148, 138, 0.38)'; ctx.fillRect(2595, 632, 1230, 2.5);
+      ctx.fillStyle = '#5e1124'; ctx.fillRect(2595, 635, 1230, 5);
+
+      // Zone 4 Abyssal Catacomb Floor (y=760) with cyan-violet subterranean canal reflections!
+      const fg4 = ctx.createLinearGradient(0, 760, 0, 895);
+      fg4.addColorStop(0, '#2a2844'); fg4.addColorStop(0.20, '#141428'); fg4.addColorStop(1, '#080714');
+      ctx.fillStyle = fg4; ctx.fillRect(3975, 760, 770, 140);
+      ctx.fillStyle = 'rgba(116, 224, 255, 0.42)'; ctx.fillRect(3975, 760, 770, 2.5);
+      ctx.fillStyle = '#263868'; ctx.fillRect(3975, 763, 770, 6);
+      ctx.fillStyle = 'rgba(104, 232, 255, 0.24)';
+      for (let rx = 4000; rx < 4710; rx += 84) {
+        const rw = 36 + Math.sin(state.time * 2.6 + rx) * 10;
+        ctx.fillRect(rx, 774, rw, 2.5);
       }
       ctx.restore();
     }
 
-    // ZONE 4 (3320..4220): Elite Trial Hall Crimson War Banners!
-    if (camRight > 3300 && camLeft < 4240) {
+    // ZONE 5 (4960..5840): Elite Trial Hall Crimson War Banners!
+    if (camRight > 4940 && camLeft < 5860) {
       ctx.save();
-      for (const bx of [3450, 3680, 3860, 4080]) {
+      for (const bx of [5080, 5300, 5500, 5710]) {
         const sw = Math.sin(state.time * 3.0 + bx * 0.02) * 5;
         ctx.fillStyle = '#7d1228'; ctx.strokeStyle = '#18050b'; ctx.lineWidth = 1.6;
         ctx.beginPath();
@@ -1825,26 +1972,23 @@
       ctx.restore();
     }
 
-    // ZONE 5 (4220..5200): Grand Inner Torii Gate (x=4255) & Colossal Boss Blood Moon!
-    if (camRight > 4160) {
+    // ZONE 6 (5840..6800): Grand Inner Torii Gate (x=5875) & Colossal Boss Blood Moon!
+    if (camRight > 5780) {
       ctx.save();
-      // Colossal glowing blood-moon behind Boss Throne
       ctx.globalCompositeOperation = 'screen';
-      const mg = ctx.createRadialGradient(4760, 146, 26, 4760, 146, 235);
+      const mg = ctx.createRadialGradient(6380, 146, 26, 6380, 146, 235);
       mg.addColorStop(0, 'rgba(255, 86, 104, 0.56)');
       mg.addColorStop(0.5, 'rgba(205, 22, 54, 0.28)');
       mg.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(4760, 146, 235, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(6380, 146, 235, 0, Math.PI * 2); ctx.fill();
       ctx.globalCompositeOperation = 'source-over';
 
-      // Painterly Carved Dark-Vermilion Lacquered Inner Palace Torii Arch at x=4255 (with shimenawa & brass caps!)
-      const tx = 4255, ty = 472;
+      const tx = 5875, ty = 472;
       const drawToriiPillar = (px) => {
         const pg = ctx.createLinearGradient(px, 0, px + 18, 0);
         pg.addColorStop(0, '#2a0710'); pg.addColorStop(0.35, '#7c1628'); pg.addColorStop(0.75, '#4c0c19'); pg.addColorStop(1, '#1a040a');
         ctx.fillStyle = pg; ctx.fillRect(px, ty - 228, 18, 228);
         ctx.strokeStyle = '#120408'; ctx.lineWidth = 1.6; ctx.strokeRect(px, ty - 228, 18, 228);
-        // Stone nemaki base & gilded brass collar
         ctx.fillStyle = '#1d1624'; ctx.fillRect(px - 4, ty - 28, 26, 28); ctx.strokeRect(px - 4, ty - 28, 26, 28);
         ctx.fillStyle = '#b88438'; ctx.fillRect(px - 2, ty - 32, 22, 5);
       };
@@ -1858,7 +2002,6 @@
       ctx.moveTo(tx - 98, ty - 240); ctx.quadraticCurveTo(tx, ty - 218, tx + 98, ty - 240);
       ctx.lineTo(tx + 86, ty - 218); ctx.quadraticCurveTo(tx, ty - 204, tx - 86, ty - 218);
       ctx.closePath(); ctx.fill(); ctx.stroke();
-      // Center gilded plaque & hanging braided hemp shimenawa rope + white shide paper streamers
       ctx.fillStyle = '#240b14'; ctx.fillRect(tx - 11, ty - 216, 22, 25);
       ctx.strokeStyle = '#d49d46'; ctx.lineWidth = 1.6; ctx.strokeRect(tx - 11, ty - 216, 22, 25);
       ctx.strokeStyle = '#b58d52'; ctx.lineWidth = 4.5;
@@ -2394,6 +2537,40 @@
       ctx.restore();
     }
 
+    // Sekiro Taut Crimson Shinobi Grapple Wire while zipping!
+    if (hero.grapple) {
+      const gr = hero.grapple;
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      ctx.strokeStyle = '#ff385c'; ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.moveTo(hero.x + hero.facing * 12, hero.y - 72); ctx.lineTo(gr.x, gr.y); ctx.stroke();
+      ctx.strokeStyle = '#fff5df'; ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.fillStyle = '#ffe38a';
+      ctx.beginPath(); ctx.arc(gr.x, gr.y, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    // Hollow Knight / Sekiro Charged Draw-Slash Gathering Hilt Glint while holding J!
+    if (hero.chargeT > 0.14) {
+      const cf = Math.min(1, hero.chargeT / 0.36);
+      const ready = hero.chargeT >= 0.36;
+      const hx = hero.x + hero.facing * 8, hy = hero.y - 68;
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const r = ready ? (16 + Math.sin(state.time * 28) * 4) : (34 * (1 - cf) + 10);
+      ctx.strokeStyle = ready ? '#ffe38a' : '#ff4d6a';
+      ctx.lineWidth = ready ? 2.4 : 1.6;
+      ctx.beginPath(); ctx.arc(hx, hy, r, 0, Math.PI * 2); ctx.stroke();
+      if (ready) {
+        const gs = 18 + Math.sin(state.time * 32) * 4;
+        ctx.fillStyle = '#fff9e6';
+        ctx.beginPath(); ctx.moveTo(hx - gs, hy); ctx.lineTo(hx, hy - 2.5); ctx.lineTo(hx + gs, hy); ctx.lineTo(hx, hy + 2.5); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(hx, hy - gs * 0.8); ctx.lineTo(hx + 2.5, hy); ctx.lineTo(hx, hy + gs * 0.8); ctx.lineTo(hx - 2.5, hy); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+    }
+
     // Draw 60 FPS Modular Spine Feiyue + Real Blade-Tip Ribbon Trail!
     const u = (hero.actT / (ACTIONS[hero.action]?.dur || 1)) % 1;
     rig.draw(ctx, hero.x, hero.y, hero.facing, hero.action, u, {
@@ -2763,9 +2940,9 @@
       const tw = Math.max(210, ctx.measureText(label).width + 24);
       ctx.fillStyle = 'rgba(12, 6, 18, 0.84)';
       ctx.strokeStyle = 'rgba(255, 214, 134, 0.42)'; ctx.lineWidth = 1.1;
-      ctx.beginPath(); ctx.roundRect(16, 88, tw, 24, 8); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(16, 108, tw, 24, 8); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#ffe38a'; ctx.textAlign = 'left';
-      ctx.fillText(label, 27, 104);
+      ctx.fillText(label, 27, 124);
       ctx.restore();
     }
 
@@ -3018,10 +3195,13 @@
     if (k === 'KeyS' || k === 'ArrowDown' || ch === 's')  { keys.down = true; }
     if (k === 'KeyW' || k === 'ArrowUp' || ch === 'w')    { keys.up = true; }
     if ((k === 'KeyW' || k === 'ArrowUp' || k === 'Space' || ch === 'w') && !e.repeat) triggerJump();
-    if ((k === 'KeyJ' || k === 'KeyZ' || ch === 'j' || ch === 'z') && !e.repeat) triggerAttack();
+    if ((k === 'KeyJ' || k === 'KeyZ' || ch === 'j' || ch === 'z') && !e.repeat) { keys.atkHeld = true; triggerAttack(); }
     if ((k === 'ShiftLeft' || k === 'ShiftRight' || k === 'KeyK' || k === 'KeyL' || ch === 'k' || ch === 'l') && !e.repeat) triggerRoll();
     if ((k === 'KeyE' || k === 'KeyX' || ch === 'e' || ch === 'x') && !e.repeat) triggerParry();
-    if ((k === 'KeyQ' || k === 'KeyC' || ch === 'q' || ch === 'c') && !e.repeat) triggerIai();
+    if ((k === 'KeyC' || ch === 'c') && !e.repeat) triggerGrapple();
+    if ((k === 'KeyU' || ch === 'u') && !e.repeat) triggerKunai();
+    if ((k === 'KeyI' || ch === 'i') && !e.repeat) triggerTalisman();
+    if ((k === 'KeyQ' || ch === 'q') && !e.repeat) triggerIai();
     if ((k === 'KeyF' || ch === 'f') && !e.repeat) triggerExecute();
     if ((k === 'KeyR' || ch === 'r') && !e.repeat) { enterPlayMode(); startAction('flask'); }
   });
@@ -3032,16 +3212,21 @@
     if (k === 'KeyD' || k === 'ArrowRight' || ch === 'd') keys.right = false;
     if (k === 'KeyS' || k === 'ArrowDown' || ch === 's')  keys.down = false;
     if (k === 'KeyW' || k === 'ArrowUp' || ch === 'w')    keys.up = false;
+    if (k === 'KeyJ' || k === 'KeyZ' || ch === 'j' || ch === 'z') { keys.atkHeld = false; releaseChargedDraw(); }
     if ((k === 'KeyW' || k === 'ArrowUp' || k === 'Space' || ch === 'w') && hero.vy < -230) hero.vy *= 0.58;
   });
   window.addEventListener('blur', () => {
-    keys.left = false; keys.right = false; keys.down = false; keys.up = false;
+    keys.left = false; keys.right = false; keys.down = false; keys.up = false; keys.atkHeld = false;
     heldTouch.left = false; heldTouch.right = false; heldTouch.down = false;
   });
 
   canvas.addEventListener('mousedown', (e) => {
-    if (e.button === 0) triggerAttack();
+    if (e.button === 0) { keys.atkHeld = true; triggerAttack(); }
+    else if (e.button === 1) { e.preventDefault(); triggerGrapple(); }
     else if (e.button === 2) triggerParry();
+  });
+  window.addEventListener('mouseup', (e) => {
+    if (e.button === 0 && keys.atkHeld) { keys.atkHeld = false; releaseChargedDraw(); }
   });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
@@ -3064,6 +3249,9 @@
       else if (t === 'parry') triggerParry();
       else if (t === 'iai') triggerIai();
       else if (t === 'slam') triggerSlam();
+      else if (t === 'grapple') triggerGrapple();
+      else if (t === 'kunai') triggerKunai();
+      else if (t === 'talisman') triggerTalisman();
       else if (t === 'execute') triggerExecute();
     });
   });
@@ -3224,7 +3412,7 @@
       });
     }
     if (stageDescEl && curZ) {
-      stageDescEl.textContent = '第一关 · 朱汐宫全境（5200px）· 当前区域：' + curZ.name + ' — ' + curZ.sub;
+      stageDescEl.textContent = '第一关 · 朱汐宫全境（6800px 三层立体）· 当前区域：' + curZ.name + ' — ' + curZ.sub;
     }
     if (bcBarEl && arena && arena.getMetaSnapshot) {
       const snap = arena.getMetaSnapshot();

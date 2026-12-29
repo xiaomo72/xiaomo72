@@ -138,6 +138,12 @@
       this.crates = [];
       this.braziers = [];
       this.interactables = [];
+      this.secretWalls = [];
+      this.gates = [];
+      this.levers = [];
+      this.teleporters = [];
+      this.grappleAnchors = [];
+      this.lockTarget = null;
       this.corpses = [];
       this.delayedFx = [];
       this.exploredMaxX = 640;
@@ -151,7 +157,13 @@
       this.victory = false;
       this.slowMoT = 0;
       this.perfectCritReady = false;
+      this.parryRiposteT = 0;
       this.iaiCD = 0;
+      this.grappleCD = 0;
+      this.kunaiCharges = 3;
+      this.kunaiMax = 3;
+      this.kunaiRegenT = 0;
+      this.talismanCD = 0;
       this.rankScore = 0;
       this.shieldT = 0;
       this.bossRef = null;
@@ -349,7 +361,12 @@
       this.rankScore = 0;
       this.slowMoT = 0;
       this.perfectCritReady = false;
+      this.parryRiposteT = 0;
       this.iaiCD = 0;
+      this.grappleCD = 0;
+      this.kunaiCharges = 3;
+      this.kunaiRegenT = 0;
+      this.talismanCD = 0;
       this.shieldT = 0;
       this.activeSeal = null;
       this.clearedArenas = {};
@@ -385,6 +402,12 @@
       this.crates = [];
       this.braziers = [];
       this.interactables = [];
+      this.secretWalls = [];
+      this.gates = [];
+      this.levers = [];
+      this.teleporters = [];
+      this.grappleAnchors = [];
+      this.lockTarget = null;
       this.corpses = [];
       this.delayedFx = [];
       this.bossRef = null;
@@ -400,6 +423,11 @@
       this.braziers = (st.braziers || []).map((b) => ({ x: b.x, y: b.y, alive: true }));
       this.crates = (st.crates || []).map((c) => ({ x: c.x, y: c.y, drop: c.drop, alive: true }));
       this.interactables = (st.interactables || []).map((it) => Object.assign({ used: false }, it));
+      this.secretWalls = (st.secretWalls || []).map((sw) => Object.assign({ alive: true, flash: 0 }, sw));
+      this.gates = (st.gates || []).map((g) => Object.assign({ open: false, openFrac: 0 }, g));
+      this.levers = (st.levers || []).map((lv) => Object.assign({ pulled: false }, lv));
+      this.teleporters = (st.teleporters || []).map((tp) => Object.assign({}, tp));
+      this.grappleAnchors = (st.grappleAnchors || []).map((ga) => Object.assign({}, ga));
       this.enemies = [];
 
       (st.spawns || []).forEach((sp, i) => {
@@ -453,12 +481,214 @@
       if (!silent) this.hooks.SFX.portal();
     }
 
-    // ==================== Interactive Shrines, Chests, Springs & Scroll Picker ====================
+    // ==================== Solid Metroidvania Blockers (Closed Gates & Unbroken Secret Walls) ====================
+    getSolidBlockers() {
+      const list = [];
+      for (const sw of this.secretWalls) {
+        if (sw.alive) list.push({ x: sw.x - sw.w * 0.5, y: sw.y - sw.h, w: sw.w, h: sw.h, kind: 'wall' });
+      }
+      for (const g of this.gates) {
+        if (g.openFrac < 0.85) {
+          const curH = g.h * (1 - g.openFrac);
+          list.push({ x: g.x - g.w * 0.5, y: g.y - g.h, w: g.w, h: curH, kind: 'gate' });
+        }
+      }
+      return list;
+    }
+
+    _pullLever(lv) {
+      if (!lv || lv.pulled) return;
+      lv.pulled = true;
+      const { SFX, spawnBurst, spawnPopup, triggerShake } = this.hooks;
+      SFX.bell(); SFX.explode();
+      triggerShake(9);
+      spawnBurst(lv.x, lv.y - 26, 26, '#ffe38a', '#ff5474', 220, -100);
+      const gate = this.gates.find((g) => g.id === lv.gateId);
+      if (gate) {
+        gate.open = true;
+        spawnPopup(lv.x, lv.y - 76, '⚙ 机关触发 · ' + gate.label + '已开启!', '#ffe38a', true);
+      } else {
+        spawnPopup(lv.x, lv.y - 76, '⚙ 机关已启动!', '#ffe38a', true);
+      }
+    }
+
+    // ==================== Sekiro Grapple Target Finder, Crimson Kunai & Nine-Sols Talisman! ====================
+    findBestGrappleTarget(hero, preferUp = false) {
+      if (!this.active || this.dead) return null;
+      const hx = hero.x, hy = hero.y - 72;
+      let best = null, bestScore = 1e9;
+      for (const ga of this.grappleAnchors) {
+        const dx = ga.x - hx, dy = ga.y - hy;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 42 || dist > 450) continue;
+        const inFront = (dx * hero.facing) >= -65;
+        const score = dist * (inFront ? 0.85 : 1.38) * (preferUp && dy < -30 ? 0.72 : 1.0);
+        if (score < bestScore) { bestScore = score; best = { kind: 'anchor', x: ga.x, y: ga.y, ref: ga }; }
+      }
+      for (const e of this.enemies) {
+        if (e.dead || e.state === 'ninjaVanish') continue;
+        const ex = e.x, ey = e.y - e.h * 0.56;
+        const dx = ex - hx, dy = ey - hy;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 68 || dist > 430) continue;
+        const inFront = (dx * hero.facing) >= -40;
+        const score = dist * (inFront ? 0.80 : 1.48) * (preferUp ? 1.15 : 0.96);
+        if (score < bestScore) { bestScore = score; best = { kind: 'enemy', x: ex, y: ey, ref: e }; }
+      }
+      return best;
+    }
+
+    onGrappleArriveEnemy(e) {
+      if (!e || e.dead) return;
+      const { hero, SFX, spawnBurst, spawnPopup, shockwaves, triggerShake } = this.hooks;
+      e.alerted = true;
+      const dmg = Math.round(28 * this.stats.dmgMult);
+      e.hp -= dmg; e.flash = 1.0; e.hitJitter = 0.85;
+      if (!e.boss && !e.hyperArmor) {
+        e.state = 'hurt'; e.stT = 0.34;
+        if (!hero.grounded) { e.vy = -210; e.grounded = false; }
+      }
+      hero.comboCount++; hero.comboFade = 3.2; this.rankScore += 14;
+      SFX.hit(false); triggerShake(5.5);
+      shockwaves.push({ x: e.x, y: e.y - e.h * 0.55, r: 8, maxR: 62, col: '#ff5274', life: 0.20, max: 0.20 });
+      spawnBurst(e.x, e.y - e.h * 0.55, 16, '#ff4d6a', '#ffe38a', 230, -60);
+      spawnPopup(e.x, e.y - e.h - 16, dmg + ' 忍丝突袭!', '#ffe38a', false);
+      if (e.boss && e.phase === 1 && e.hp > 0 && e.hp <= e.maxHp * 0.55) this._triggerBossPhase2(e);
+      if (e.hp <= 0) this._killEnemy(e, hero.facing, false);
+    }
+
+    throwHeroKunai() {
+      if (!this.active || this.dead || this.scrollPending) return false;
+      if (this.kunaiCharges <= 0) {
+        this.hooks.spawnPopup(this.hooks.hero.x, this.hooks.hero.y - 120, '苦无充能中', '#b9a3ae', false);
+        return false;
+      }
+      this.kunaiCharges--;
+      const { hero, SFX, spawnBurst } = this.hooks;
+      const ox = hero.x + hero.facing * 26, oy = hero.y - 76;
+      let baseAng = hero.facing > 0 ? 0 : Math.PI;
+      const tgt = this._nearestEnemy(ox + hero.facing * 140, oy, 380);
+      if (tgt && Math.sign(tgt.x - hero.x) === hero.facing) {
+        const a = Math.atan2((tgt.y - tgt.h * 0.55) - oy, tgt.x - ox);
+        const diff = Math.atan2(Math.sin(a - baseAng), Math.cos(a - baseAng));
+        if (Math.abs(diff) < 0.65) baseAng = a;
+      }
+      const dmg = Math.round(24 * this.stats.dmgMult);
+      for (const sp of [-0.14, 0, 0.14]) {
+        const a = baseAng + sp;
+        this.delayedFx.push({
+          kind: 'heroKunai', x: ox, y: oy, vx: Math.cos(a) * 780, vy: Math.sin(a) * 780,
+          t: 0.72, max: 0.72, dmg, facing: hero.facing, hitIds: new Set(),
+        });
+      }
+      SFX.slash(false);
+      spawnBurst(ox, oy, 8, '#ff4d6a', '#ffe38a', 170, -25, baseAng);
+      return true;
+    }
+
+    triggerTalisman() {
+      if (!this.active || this.dead || this.scrollPending) return false;
+      const { hero, SFX, spawnBurst, spawnPopup, shockwaves, triggerShake } = this.hooks;
+      const activeTals = this.delayedFx.filter((fx) => fx.kind === 'heroTalisman');
+      if (activeTals.length > 0) {
+        for (const tal of activeTals) tal.t = 0;
+        this._detonateTalismans();
+        return true;
+      }
+      if (this.talismanCD > 0) {
+        spawnPopup(hero.x, hero.y - 122, '起爆符冷却 ' + this.talismanCD.toFixed(1) + 's', '#b9a3ae', false);
+        return false;
+      }
+      this.talismanCD = 5.2;
+      let target = null, bestD = 265;
+      for (const e of this.enemies) {
+        if (e.dead || e.state === 'ninjaVanish') continue;
+        const dx = e.x - hero.x, dy = (e.y - e.h * 0.55) - (hero.y - 72);
+        const d = Math.hypot(dx, dy);
+        if (dx * hero.facing >= -35 && d < bestD) { bestD = d; target = e; }
+      }
+      const fxX = target ? target.x : clamp(hero.x + hero.facing * 120, this._world().wallL + 36, this._world().wallR - 36);
+      const fxY = target ? (target.y - target.h * 0.56) : (this._world().getFloorY(fxX) - 24);
+      this.delayedFx.push({
+        kind: 'heroTalisman', target, x: fxX, y: fxY, t: 1.85, max: 1.85,
+        dmg: Math.round(92 * this.stats.dmgMult),
+      });
+      SFX.sheath();
+      triggerShake(4.5);
+      shockwaves.push({ x: fxX, y: fxY, r: 6, maxR: 54, col: '#ff4268', life: 0.22, max: 0.22 });
+      spawnBurst(fxX, fxY, 14, '#ff4268', '#ffe38a', 190, -40);
+      spawnPopup(fxX, fxY - 46, '🧧 贴附起爆符! 再按 I 主动引爆!', '#ff8da4', true);
+      return true;
+    }
+
+    _detonateTalismans() {
+      const { hero, SFX, spawnBurst, spawnPopup, shockwaves, triggerShake, triggerZoomPunch, triggerImpactFrame } = this.hooks;
+      let any = false;
+      for (let i = this.delayedFx.length - 1; i >= 0; i--) {
+        const fx = this.delayedFx[i];
+        if (fx.kind !== 'heroTalisman' || fx.t > 0) continue;
+        any = true;
+        this.delayedFx.splice(i, 1);
+        SFX.explode(); SFX.hit(true);
+        triggerShake(13); triggerZoomPunch(0.09); triggerImpactFrame('crimson', 0.065);
+        shockwaves.push({ x: fx.x, y: fx.y, r: 12, maxR: 168, col: '#ff2b52', life: 0.34, max: 0.34 });
+        shockwaves.push({ x: fx.x, y: fx.y, r: 8, maxR: 112, col: '#ffe38a', life: 0.26, max: 0.26 });
+        spawnBurst(fx.x, fx.y, 38, '#ff3458', '#ffe38a', 340, -110);
+        spawnPopup(fx.x, fx.y - 54, '💥 血樱起爆 · 破防爆裂!', '#ffe38a', true);
+        for (const e of this.enemies) {
+          if (e.dead) continue;
+          if (Math.hypot(e.x - fx.x, (e.y - e.h * 0.5) - fx.y) < 168) {
+            if (e.frontShield) { e.shieldBrokenT = 4.2; }
+            if (!e.boss) { e.state = 'stun'; e.stT = 1.8; e.poise = 0; }
+            else { e.poise = Math.max(0, e.poise - 3); }
+            this._damageEnemyDirect(e, fx.dmg, true, e.x >= fx.x ? 1 : -1, '爆符!');
+          }
+        }
+        for (const sw of this.secretWalls) {
+          if (sw.alive && Math.hypot(sw.x - fx.x, (sw.y - sw.h * 0.5) - fx.y) < 150) this._hitSecretWall(sw, 2);
+        }
+        for (const br of this.braziers) {
+          if (br.alive && Math.hypot(br.x - fx.x, br.y - fx.y) < 150) this._detonateBrazier(br);
+        }
+      }
+      if (any) { hero.comboCount += 2; hero.comboFade = 3.2; this.rankScore += 28; }
+    }
+
+    _hitSecretWall(sw, amt = 1) {
+      if (!sw || !sw.alive) return;
+      sw.hp -= amt; sw.flash = 1.0;
+      const { SFX, spawnBurst, spawnPopup, triggerShake, shockwaves } = this.hooks;
+      SFX.hit(false); triggerShake(6);
+      spawnBurst(sw.x, sw.y - sw.h * 0.5, 16, sw.style === 'wood' ? '#9e5438' : '#7a6e88', '#ffe38a', 210, -80);
+      if (sw.hp <= 0) {
+        sw.alive = false;
+        SFX.explode(); SFX.portal();
+        triggerShake(11);
+        shockwaves.push({ x: sw.x, y: sw.y - sw.h * 0.5, r: 10, maxR: 110, col: '#ffe38a', life: 0.28, max: 0.28 });
+        spawnBurst(sw.x, sw.y - sw.h * 0.5, 34, '#c468ff', '#ffe38a', 280, -110);
+        spawnPopup(sw.x, sw.y - sw.h - 14, '💎 发现隐藏秘室!', '#ffe38a', true);
+      } else {
+        spawnPopup(sw.x, sw.y - sw.h - 8, '裂纹松动!', '#f0d8a8', false);
+      }
+    }
+
+    // ==================== Interactive Levers, Shrines, Chests, Springs & Teleporters ====================
     tryInteract() {
       if (!this.active || this.dead || this.scrollPending) return false;
       const { hero, SFX, spawnBurst, spawnPopup } = this.hooks;
+      for (const lv of this.levers) {
+        if (lv.pulled) continue;
+        if (Math.abs(hero.x - lv.x) < 72 && Math.abs(hero.y - lv.y) < 88) {
+          this._pullLever(lv);
+          return true;
+        }
+      }
       for (const it of this.interactables) {
         if (it.used) continue;
+        if (it.behindWall) {
+          const wall = this.secretWalls.find((w) => w.id === it.behindWall);
+          if (wall && wall.alive) continue;
+        }
         if (Math.abs(hero.x - it.x) < 76 && Math.abs(hero.y - it.y) < 92) {
           it.used = true;
           if (it.kind === 'spring') {
@@ -478,13 +708,31 @@
             }
             SFX.portal();
             spawnBurst(it.x, it.y - 36, 30, '#ffe38a', '#c468ff', 230, -110);
-            spawnPopup(it.x, it.y - 100, '💎 地窖绯月宝箱 · +25 HP & 强力卷轴!', '#ffe38a', true);
+            spawnPopup(it.x, it.y - 100, '💎 ' + it.label + ' · +25 HP & 强力卷轴!', '#ffe38a', true);
             this._openScrollPicker();
           } else {
             SFX.portal();
             spawnBurst(it.x, it.y - 54, 24, '#ffe38a', '#ff4d6a', 200, -90);
             this._openScrollPicker();
           }
+          return true;
+        }
+      }
+      for (const tp of this.teleporters) {
+        if (Math.abs(hero.x - tp.x) < 72 && Math.abs(hero.y - tp.y) < 88) {
+          tp.activated = true;
+          const activeList = this.teleporters.filter((t) => t.activated);
+          if (activeList.length < 2) {
+            spawnPopup(tp.x, tp.y - 96, '💠 需激活另一座传送石碑后可互通传送', '#7ae8ff', false);
+            return true;
+          }
+          const idx = activeList.findIndex((t) => t.id === tp.id);
+          const next = activeList[(idx + 1) % activeList.length];
+          spawnBurst(hero.x, hero.y - 60, 24, '#63f5ff', '#c468ff', 210, -80);
+          hero.x = next.x; hero.y = next.y; hero.vx = 0; hero.vy = 0; hero.grounded = true;
+          SFX.portal();
+          spawnBurst(next.x, next.y - 60, 28, '#63f5ff', '#ffe38a', 220, -90);
+          spawnPopup(next.x, next.y - 118, '💠 石碑传送 · ' + next.name, '#7ae8ff', true);
           return true;
         }
       }
@@ -727,6 +975,9 @@
           hero.parryFlash = 1.0;
           hero.parryCD = 0; // Instant reset ONLY on successful skill parry!
           this.perfectCritReady = true;
+          this.parryRiposteT = 0.95; // Opens Sekiro / Nine-Sols Riposte Counter Slash window!
+          hero.jumpsLeft = Math.max(hero.jumpsLeft, 1);
+          hero.airSlashesLeft = 2;
           this.rankScore += 38;
           const heal = this.stats.parryHeal;
           this.stats.hp = Math.min(this.stats.maxHp, this.stats.hp + heal);
@@ -833,6 +1084,22 @@
         }
       }
 
+      // 2.5) Secret Breakable Walls & Mechanical Levers (slashable directly!)
+      for (const sw of this.secretWalls) {
+        if (!sw.alive) continue;
+        if (bx < sw.x + sw.w * 0.5 + 8 && bx + bw > sw.x - sw.w * 0.5 - 8 && by < sw.y && by + bh > sw.y - sw.h) {
+          this._hitSecretWall(sw, (strikeMeta.kind === 'slam' || strikeMeta.kind === 'iai' || strikeMeta.kind === 'chargedDraw') ? 2 : 1);
+          hitCount++;
+        }
+      }
+      for (const lv of this.levers) {
+        if (lv.pulled) continue;
+        if (bx < lv.x + 26 && bx + bw > lv.x - 26 && by < lv.y && by + bh > lv.y - 54) {
+          this._pullLever(lv);
+          hitCount++;
+        }
+      }
+
       // 3) Living Enemies, Elite & Boss
       const comboMult = this.stats.perks.bloodFury ? (1 + Math.min(7, Math.floor(hero.comboCount / 5)) * 0.07) : 1.0;
       for (const e of this.enemies) {
@@ -866,9 +1133,9 @@
             }
           }
           // Bronze Clockwork Golem Frontal Tower-Shield Guard!
-          // Rewards Backstab, Ground Slam Break, Iai Piercing, or Perfect Parry!
+          // Rewards Backstab, Ground Slam Break, Charged Draw-Slash, Iai Piercing, Riposte, or Perfect Parry!
           if (e.frontShield && isFront && e.state !== 'stun' && (e.shieldBrokenT || 0) <= 0 && (e.state === 'chase' || e.state === 'patrol' || e.state === 'recover')) {
-            if (strikeMeta.kind === 'slam' || strikeMeta.kind === 'iai') {
+            if (strikeMeta.kind === 'slam' || strikeMeta.kind === 'iai' || strikeMeta.kind === 'chargedDraw' || strikeMeta.kind === 'riposte') {
               e.shieldBrokenT = 4.0;
               e.state = 'stun'; e.stT = 2.2; e.poise = 0; e.flash = 1.0;
               SFX.parry(); SFX.explode();
@@ -1157,9 +1424,29 @@
       if (!this.active) return;
       if (!this.dead && !this.victory && !this.scrollPending) this.runTime += dtRaw;
       if (this.slowMoT > 0) this.slowMoT = Math.max(0, this.slowMoT - dtRaw);
+      if (this.parryRiposteT > 0) this.parryRiposteT = Math.max(0, this.parryRiposteT - dtRaw);
       if (this.iaiCD > 0) this.iaiCD = Math.max(0, this.iaiCD - dtGame);
+      if (this.grappleCD > 0) this.grappleCD = Math.max(0, this.grappleCD - dtGame);
+      if (this.talismanCD > 0) this.talismanCD = Math.max(0, this.talismanCD - dtGame);
+      if (this.kunaiCharges < this.kunaiMax) {
+        this.kunaiRegenT += dtGame;
+        if (this.kunaiRegenT >= 2.2) { this.kunaiRegenT = 0; this.kunaiCharges++; }
+      }
       if (this.shieldT > 0) this.shieldT = Math.max(0, this.shieldT - dtGame);
       if (this.spikeHitCd > 0) this.spikeHitCd = Math.max(0, this.spikeHitCd - dtGame);
+      for (const sw of this.secretWalls) if (sw.flash > 0) sw.flash = Math.max(0, sw.flash - dtGame * 5);
+      for (const g of this.gates) {
+        if (g.open && g.openFrac < 1) g.openFrac = Math.min(1, g.openFrac + dtGame * 1.45);
+      }
+      for (const tp of this.teleporters) {
+        if (!tp.activated && Math.abs(this.hooks.hero.x - tp.x) < 92 && Math.abs(this.hooks.hero.y - tp.y) < 110) {
+          tp.activated = true;
+          this.hooks.SFX.portal();
+          this.hooks.spawnBurst(tp.x, tp.y - 44, 24, '#63f5ff', '#ffe38a', 200, -90);
+          this.hooks.spawnPopup(tp.x, tp.y - 98, '💠 已激活 · ' + tp.name, '#7ae8ff', true);
+        }
+      }
+      this.lockTarget = this.findBestGrappleTarget(this.hooks.hero, false);
       this.rankScore = Math.max(0, this.rankScore - dtGame * 1.4);
 
       if (this.stats.rallyTimer > 0) this.stats.rallyTimer -= dtGame;
@@ -1310,6 +1597,31 @@
             this.onHeroDamage(fx.dmg, hero.x >= fx.x ? 1 : -1, { unparryable: true, upBounce: -310, tag: '业火地柱' });
           }
           if (fx.t <= 0) this.delayedFx.splice(i, 1);
+        } else if (fx.kind === 'heroKunai') {
+          fx.x += fx.vx * dtGame; fx.y += fx.vy * dtGame;
+          let deadK = false;
+          for (const e of this.enemies) {
+            if (!e.dead && !fx.hitIds.has(e.id) && Math.abs(e.x - fx.x) < e.w * 0.65 && fx.y > e.y - e.h && fx.y < e.y) {
+              fx.hitIds.add(e.id);
+              hero.comboCount++; hero.comboFade = 3.2; this.rankScore += 5;
+              if (e.ranged && e.state === 'windup') { e.state = 'hurt'; e.stT = 0.25; }
+              this._damageEnemyDirect(e, fx.dmg, false, fx.facing, '苦无');
+              deadK = true; break;
+            }
+          }
+          for (const sw of this.secretWalls) {
+            if (sw.alive && Math.abs(sw.x - fx.x) < 22 && fx.y > sw.y - sw.h && fx.y < sw.y) { this._hitSecretWall(sw, 1); deadK = true; break; }
+          }
+          for (const lv of this.levers) {
+            if (!lv.pulled && Math.abs(lv.x - fx.x) < 26 && Math.abs(lv.y - 24 - fx.y) < 34) { this._pullLever(lv); deadK = true; break; }
+          }
+          for (const br of this.braziers) {
+            if (br.alive && Math.abs(br.x - fx.x) < 26 && Math.abs(br.y - 34 - fx.y) < 42) { this._detonateBrazier(br); deadK = true; break; }
+          }
+          if (deadK || fx.t <= 0 || fx.x < wallL || fx.x > wallR) this.delayedFx.splice(i, 1);
+        } else if (fx.kind === 'heroTalisman') {
+          if (fx.target && !fx.target.dead) { fx.x = fx.target.x; fx.y = fx.target.y - fx.target.h * 0.56; }
+          if (fx.t <= 0) { this._detonateTalismans(); break; }
         } else if (fx.kind === 'sakuraMark') {
           if (fx.target && !fx.target.dead) { fx.x = fx.target.x; fx.y = fx.target.y - fx.target.h * 0.55; }
           if (fx.t <= 0) {
@@ -1752,8 +2064,15 @@
         ctx.restore();
       }
 
-      // 2) Shrines, Chests, Crates, Oil Braziers
-      for (const it of this.interactables) this._drawInteractable(ctx, it, time);
+      // 2) Metroidvania Props: Secret Walls, Iron Gates, Levers, Teleporters, Grapple Anchors, Shrines, Chests, Crates, Oil Braziers
+      this._drawMetroidvaniaProps(ctx, time);
+      for (const it of this.interactables) {
+        if (it.behindWall) {
+          const w = this.secretWalls.find((s) => s.id === it.behindWall);
+          if (w && w.alive) continue;
+        }
+        this._drawInteractable(ctx, it, time);
+      }
       for (const cr of this.crates) if (cr.alive) this._drawCrate(ctx, cr);
       for (const br of this.braziers) if (br.alive) this._drawOilBrazier(ctx, br, time);
 
@@ -2113,6 +2432,28 @@
             ctx.lineTo(hw * 0.5, -315); ctx.lineTo(hw * 0.85 - flick, -140); ctx.lineTo(hw, 0);
             ctx.closePath(); ctx.fill();
           }
+        } else if (fx.kind === 'heroKunai') {
+          const ang = Math.atan2(fx.vy, fx.vx);
+          ctx.translate(fx.x, fx.y); ctx.rotate(ang);
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.strokeStyle = 'rgba(255, 72, 108, 0.72)'; ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.moveTo(-26, 0); ctx.lineTo(10, 0); ctx.stroke();
+          ctx.fillStyle = '#fff5e0';
+          ctx.beginPath(); ctx.moveTo(15, 0); ctx.lineTo(-2, -3.5); ctx.lineTo(-6, 0); ctx.lineTo(-2, 3.5); ctx.closePath(); ctx.fill();
+        } else if (fx.kind === 'heroTalisman') {
+          const pulse = 1 + Math.sin(time * 24) * 0.16;
+          ctx.translate(fx.x, fx.y); ctx.scale(pulse, pulse);
+          ctx.globalCompositeOperation = 'screen';
+          const tg = ctx.createRadialGradient(0, 0, 2, 0, 0, 34);
+          tg.addColorStop(0, 'rgba(255, 78, 108, 0.78)'); tg.addColorStop(1, 'rgba(255, 34, 72, 0)');
+          ctx.fillStyle = tg; ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI * 2); ctx.fill();
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.fillStyle = '#fff0d6'; ctx.strokeStyle = '#ff244c'; ctx.lineWidth = 1.8;
+          ctx.fillRect(-9, -15, 18, 30); ctx.strokeRect(-9, -15, 18, 30);
+          ctx.fillStyle = '#c81034'; ctx.font = '900 13px serif'; ctx.textAlign = 'center';
+          ctx.fillText('爆', 0, 5);
+          ctx.fillStyle = '#ffe38a'; ctx.font = '800 10px system-ui, sans-serif';
+          ctx.fillText('按 I 引爆', 0, -20);
         } else if (fx.kind === 'sakuraMark') {
           // Rotating 5-petal Japanese Blood-Sakura Crest Seal (replaces plain circle!)
           ctx.translate(fx.x, fx.y); ctx.rotate((1 - p) * 4.2);
@@ -2285,6 +2626,114 @@
         ctx.restore();
       }
       ctx.restore();
+    }
+
+    _drawMetroidvaniaProps(ctx, time) {
+      const { hero } = this.hooks;
+      for (const ga of this.grappleAnchors) {
+        const isLocked = this.lockTarget && this.lockTarget.kind === 'anchor' && this.lockTarget.ref === ga;
+        const bob = Math.sin(time * 3.4 + ga.x * 0.02) * 2.5;
+        ctx.save();
+        ctx.translate(Math.round(ga.x), Math.round(ga.y + bob));
+        ctx.strokeStyle = 'rgba(165, 128, 76, 0.65)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(0, -140); ctx.lineTo(0, -11); ctx.stroke();
+        ctx.strokeStyle = isLocked ? '#ffe38a' : '#d69c46'; ctx.lineWidth = isLocked ? 3.2 : 2.2;
+        ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = isLocked ? '#ff385c' : '#8a1c30';
+        ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+      if (this.lockTarget && !this.dead) {
+        const lt = this.lockTarget;
+        const pulse = 1 + Math.sin(time * 14) * 0.12;
+        ctx.save();
+        ctx.translate(Math.round(lt.x), Math.round(lt.y));
+        ctx.scale(pulse, pulse);
+        ctx.strokeStyle = lt.kind === 'enemy' ? '#ff4d6a' : '#ffe38a'; ctx.lineWidth = 2.0;
+        ctx.beginPath(); ctx.moveTo(0, -18); ctx.lineTo(18, 0); ctx.lineTo(0, 18); ctx.lineTo(-18, 0); ctx.closePath(); ctx.stroke();
+        ctx.fillStyle = 'rgba(14, 5, 18, 0.86)';
+        ctx.beginPath(); ctx.roundRect(-10, -34, 20, 15, 4); ctx.fill();
+        ctx.fillStyle = lt.kind === 'enemy' ? '#ff8da4' : '#ffe38a';
+        ctx.font = '900 10px system-ui, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('C', 0, -23);
+        ctx.restore();
+      }
+      for (const sw of this.secretWalls) {
+        if (!sw.alive) continue;
+        const x = Math.round(sw.x - sw.w * 0.5), y = Math.round(sw.y - sw.h);
+        ctx.save();
+        ctx.fillStyle = sw.flash > 0.15 ? '#fff3dc' : (sw.style === 'wood' ? '#4a1820' : '#2a2236');
+        ctx.strokeStyle = '#10060c'; ctx.lineWidth = 1.8;
+        ctx.fillRect(x, y, sw.w, sw.h); ctx.strokeRect(x, y, sw.w, sw.h);
+        const pulse = 0.45 + Math.sin(time * 4 + sw.x) * 0.30;
+        ctx.strokeStyle = 'rgba(255, 214, 134, ' + pulse + ')'; ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(x + 4, y + 18); ctx.lineTo(x + sw.w - 6, y + 48); ctx.lineTo(x + 8, y + 84); ctx.lineTo(x + sw.w - 4, y + sw.h - 16);
+        ctx.stroke();
+        ctx.restore();
+      }
+      for (const g of this.gates) {
+        const curH = g.h * (1 - g.openFrac);
+        if (curH < 6) continue;
+        const x = Math.round(g.x - g.w * 0.5), y = Math.round(g.y - g.h);
+        ctx.save();
+        ctx.fillStyle = '#241e2e'; ctx.strokeStyle = '#0e0814'; ctx.lineWidth = 1.6;
+        ctx.fillRect(x, y, g.w, curH); ctx.strokeRect(x, y, g.w, curH);
+        ctx.strokeStyle = '#7e708a'; ctx.lineWidth = 2.2;
+        for (let bx = x + 5; bx < x + g.w - 2; bx += 7) {
+          ctx.beginPath(); ctx.moveTo(bx, y + 2); ctx.lineTo(bx, y + curH - 2); ctx.stroke();
+        }
+        ctx.fillStyle = '#c49042'; ctx.fillRect(x - 2, y + curH - 8, g.w + 4, 8);
+        ctx.restore();
+      }
+      for (const lv of this.levers) {
+        ctx.save();
+        ctx.translate(Math.round(lv.x), Math.round(lv.y));
+        ctx.fillStyle = '#322638'; ctx.strokeStyle = '#120814'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.roundRect(-14, -10, 28, 10, 3); ctx.fill(); ctx.stroke();
+        ctx.save();
+        ctx.translate(0, -10);
+        ctx.rotate(lv.pulled ? 0.65 : -0.65);
+        ctx.strokeStyle = '#c49042'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -32); ctx.stroke();
+        ctx.fillStyle = lv.pulled ? '#5effc0' : '#ff385c';
+        ctx.beginPath(); ctx.arc(0, -34, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.restore();
+        if (!lv.pulled && Math.abs(hero.x - lv.x) < 110 && Math.abs(hero.y - lv.y) < 100) {
+          ctx.fillStyle = 'rgba(14,5,18,0.86)'; ctx.strokeStyle = '#ffe38a'; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.roundRect(-54, -68, 108, 20, 5); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ffe38a'; ctx.font = '800 10.5px system-ui, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('F/斩 · ' + lv.label, 0, -54);
+        }
+        ctx.restore();
+      }
+      for (const tp of this.teleporters) {
+        ctx.save();
+        ctx.translate(Math.round(tp.x), Math.round(tp.y));
+        const sg = ctx.createLinearGradient(-16, -68, 16, 0);
+        sg.addColorStop(0, '#463c58'); sg.addColorStop(1, '#181224');
+        ctx.fillStyle = sg; ctx.strokeStyle = '#0e0816'; ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-16, 0); ctx.lineTo(-13, -58); ctx.lineTo(0, -72); ctx.lineTo(13, -58); ctx.lineTo(16, 0);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        if (tp.activated) {
+          ctx.save(); ctx.globalCompositeOperation = 'screen';
+          const gl = ctx.createRadialGradient(0, -40, 2, 0, -40, 32);
+          gl.addColorStop(0, 'rgba(110, 245, 255, 0.72)'); gl.addColorStop(1, 'rgba(99, 245, 255, 0)');
+          ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(0, -40, 32, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+        ctx.fillStyle = tp.activated ? '#7ae8ff' : '#665b74';
+        ctx.font = '900 13px serif'; ctx.textAlign = 'center';
+        ctx.fillText('転', 0, -34);
+        if (Math.abs(hero.x - tp.x) < 105 && Math.abs(hero.y - tp.y) < 95) {
+          ctx.fillStyle = 'rgba(14,5,18,0.86)'; ctx.strokeStyle = '#7ae8ff'; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.roundRect(-58, -98, 116, 20, 5); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#7ae8ff'; ctx.font = '800 10.5px system-ui, sans-serif';
+          ctx.fillText('F 传送 · ' + tp.name, 0, -84);
+        }
+        ctx.restore();
+      }
     }
 
     _drawInteractable(ctx, it, time) {
@@ -2527,11 +2976,11 @@
       ctx.save();
       const x = 16, y = 14;
       ctx.fillStyle = 'rgba(12, 6, 18, 0.86)';
-      ctx.strokeStyle = this.shieldT > 0 ? '#4ee69a' : 'rgba(255, 214, 134, 0.38)';
-      ctx.lineWidth = this.shieldT > 0 ? 2.0 : 1.2;
-      ctx.beginPath(); ctx.roundRect(x, y, 316, 66, 12); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = this.shieldT > 0 ? '#4ee69a' : (this.parryRiposteT > 0 ? '#ffe38a' : 'rgba(255, 214, 134, 0.38)');
+      ctx.lineWidth = (this.shieldT > 0 || this.parryRiposteT > 0) ? 2.0 : 1.2;
+      ctx.beginPath(); ctx.roundRect(x, y, 338, 86, 12); ctx.fill(); ctx.stroke();
 
-      const bx = x + 12, by = y + 12, bw = 292, bh = 14;
+      const bx = x + 12, by = y + 11, bw = 314, bh = 14;
       ctx.fillStyle = '#220b16'; ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 5); ctx.fill();
       const rallyW = bw * clamp(this.stats.rallyHp / this.stats.maxHp, 0, 1);
       if (rallyW > 0) { ctx.fillStyle = '#ff9c38'; ctx.beginPath(); ctx.roundRect(bx, by, rallyW, bh, 5); ctx.fill(); }
@@ -2542,15 +2991,35 @@
         ctx.fillStyle = hg; ctx.beginPath(); ctx.roundRect(bx, by, hpW, bh, 5); ctx.fill();
       }
       ctx.fillStyle = '#fff5ea'; ctx.font = '800 10.5px system-ui, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('HP ' + Math.ceil(this.stats.hp) + ' / ' + this.stats.maxHp + (this.shieldT > 0 ? ' · 🛡霸体' : ''), bx + bw * 0.5, by + 10.8);
+      ctx.fillText('HP ' + Math.ceil(this.stats.hp) + ' / ' + this.stats.maxHp + (this.parryRiposteT > 0 ? ' · ⚡见切就绪!' : (this.shieldT > 0 ? ' · 🛡霸体' : '')), bx + bw * 0.5, by + 10.8);
 
-      ctx.textAlign = 'left'; ctx.font = '750 11.5px system-ui, sans-serif';
-      ctx.fillStyle = '#ff8da2'; ctx.fillText('🧪 ' + this.stats.flasks + '/' + this.stats.maxFlasks, bx, y + 48);
-      ctx.fillStyle = '#63f5ff'; ctx.fillText('💠 ' + this.cells, bx + 54, y + 48);
-      ctx.fillStyle = this.iaiCD <= 0 ? '#ffe38a' : '#8b7b86';
-      ctx.fillText(this.iaiCD <= 0 ? '⚡ Q居合' : ('Q ' + this.iaiCD.toFixed(1) + 's'), bx + 106, y + 48);
+      ctx.textAlign = 'left'; ctx.font = '750 11px system-ui, sans-serif';
+      ctx.fillStyle = '#ff8da2'; ctx.fillText('🧪 ' + this.stats.flasks + '/' + this.stats.maxFlasks, bx, y + 44);
+      ctx.fillStyle = '#63f5ff'; ctx.fillText('💠 ' + this.cells, bx + 52, y + 44);
       ctx.fillStyle = curZone ? curZone.col : '#ffe38a'; ctx.textAlign = 'right';
-      ctx.fillText(bc.bc + 'BC · ' + (curZone ? curZone.name : ''), bx + bw, y + 48);
+      ctx.fillText(bc.bc + 'BC · ' + (curZone ? curZone.name : ''), bx + bw, y + 44);
+
+      const hasTal = this.delayedFx.some((f) => f.kind === 'heroTalisman');
+      const skills = [
+        { k: 'C 钩锁', ready: this.grappleCD <= 0, sub: this.grappleCD <= 0 ? (this.lockTarget ? '锁定' : '就绪') : this.grappleCD.toFixed(1) + 's', col: '#ffe38a' },
+        { k: 'U 苦无', ready: this.kunaiCharges > 0, sub: this.kunaiCharges + '/' + this.kunaiMax, col: '#ff8da4' },
+        { k: 'I 爆符', ready: hasTal || this.talismanCD <= 0, sub: hasTal ? '引爆!' : (this.talismanCD <= 0 ? '就绪' : this.talismanCD.toFixed(1) + 's'), col: hasTal ? '#ff385c' : '#d482ff' },
+        { k: 'Q 居合', ready: this.iaiCD <= 0, sub: this.iaiCD <= 0 ? '就绪' : this.iaiCD.toFixed(1) + 's', col: '#63f5ff' },
+      ];
+      const sw = 74, gap = 6;
+      skills.forEach((sk, idx) => {
+        const sx = bx + idx * (sw + gap), sy = y + 54;
+        ctx.fillStyle = sk.ready ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.35)';
+        ctx.strokeStyle = sk.ready ? sk.col : 'rgba(255, 255, 255, 0.14)';
+        ctx.lineWidth = 1.0;
+        ctx.beginPath(); ctx.roundRect(sx, sy, sw, 22, 5); ctx.fill(); ctx.stroke();
+        ctx.textAlign = 'left'; ctx.font = '800 9.5px system-ui, sans-serif';
+        ctx.fillStyle = sk.ready ? sk.col : '#7c6e78';
+        ctx.fillText(sk.k, sx + 5, sy + 14.5);
+        ctx.textAlign = 'right'; ctx.font = '700 9.5px system-ui, sans-serif';
+        ctx.fillStyle = sk.ready ? '#fff5ea' : '#7c6e78';
+        ctx.fillText(sk.sub, sx + sw - 5, sy + 14.5);
+      });
       ctx.restore();
 
       this._drawMiniMap(ctx, W, st, curZone);
@@ -2585,14 +3054,14 @@
     }
 
     _drawMiniMap(ctx, W, st, curZone) {
-      const mw = 236, mh = 54, mx = W - mw - 14, my = 14;
+      const mw = 264, mh = 66, mx = W - mw - 14, my = 14;
       const sx = mw / st.worldW;
-      const sy = (mh - 14) / 720;
+      const sy = (mh - 14) / (st.worldMaxY || 885);
 
       ctx.save();
       ctx.fillStyle = 'rgba(10, 5, 16, 0.86)';
       ctx.strokeStyle = 'rgba(255, 214, 134, 0.36)'; ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.roundRect(mx, my, mw, mh + 14, 10); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(mx, my, mw, mh + 16, 10); ctx.fill(); ctx.stroke();
 
       ctx.beginPath();
       for (let wx = 0; wx <= st.worldW; wx += 40) {
@@ -2602,29 +3071,39 @@
       }
       ctx.strokeStyle = '#ff6e8e'; ctx.lineWidth = 1.5; ctx.stroke();
 
-      ctx.fillStyle = 'rgba(255, 217, 130, 0.55)';
+      ctx.fillStyle = 'rgba(255, 217, 130, 0.56)';
       for (const pl of (st.platforms || [])) ctx.fillRect(mx + pl.x * sx, my + 6 + pl.y * sy, Math.max(2, pl.w * sx), 1.6);
 
+      for (const tp of this.teleporters) {
+        ctx.fillStyle = tp.activated ? '#63f5ff' : '#584e68';
+        ctx.fillRect(mx + tp.x * sx - 1.8, my + 4 + tp.y * sy - 1.8, 3.6, 3.6);
+      }
+      for (const g of this.gates) {
+        if (g.openFrac < 0.8) {
+          ctx.fillStyle = '#c8c0d4';
+          ctx.fillRect(mx + g.x * sx - 1, my + 4 + (g.y - g.h) * sy, 2, Math.max(4, g.h * sy));
+        }
+      }
       for (const it of this.interactables) {
         if (it.used) continue;
-        ctx.fillStyle = it.kind === 'spring' ? '#63f5ff' : '#ffe38a';
-        ctx.beginPath(); ctx.arc(mx + it.x * sx, my + 4 + it.y * sy, 2.6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = it.kind === 'spring' ? '#5effc0' : '#ffe38a';
+        ctx.beginPath(); ctx.arc(mx + it.x * sx, my + 4 + it.y * sy, 2.3, 0, Math.PI * 2); ctx.fill();
       }
       for (const e of this.enemies) {
         if (e.dead) continue;
         ctx.fillStyle = e.boss ? '#ff2448' : (e.elite ? '#ff9642' : '#ff5978');
-        ctx.beginPath(); ctx.arc(mx + e.x * sx, my + 4 + e.y * sy, e.boss ? 3.8 : (e.elite ? 3.0 : 2.0), 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(mx + e.x * sx, my + 4 + e.y * sy, e.boss ? 3.5 : (e.elite ? 2.8 : 1.7), 0, Math.PI * 2); ctx.fill();
       }
       const { hero } = this.hooks;
       ctx.fillStyle = '#5effc0'; ctx.shadowColor = '#5effc0'; ctx.shadowBlur = 8;
-      ctx.beginPath(); ctx.arc(mx + hero.x * sx, my + 4 + hero.y * sy, 3.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(mx + hero.x * sx, my + 4 + hero.y * sy, 3.0, 0, Math.PI * 2); ctx.fill();
       ctx.shadowBlur = 0;
 
       const rk = this.getRankLabel();
       ctx.font = '750 10px system-ui, sans-serif'; ctx.fillStyle = '#d9c6d0'; ctx.textAlign = 'left';
-      ctx.fillText('🗺 朱汐宫全境 · ' + (curZone ? curZone.name : ''), mx + 8, my + mh + 9);
+      ctx.fillText('🗺 6800px 立体全境 · ' + (curZone ? curZone.name : ''), mx + 8, my + mh + 11);
       ctx.fillStyle = rk.col; ctx.textAlign = 'right';
-      ctx.fillText(rk.g + ' · 斩' + this.kills, mx + mw - 8, my + mh + 9);
+      ctx.fillText(rk.g + ' · 斩' + this.kills, mx + mw - 8, my + mh + 11);
       ctx.restore();
     }
   }

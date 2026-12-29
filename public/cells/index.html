@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<meta name="cells-build" content="crimson-cells-2d-r22">
+<meta name="cells-build" content="crimson-cells-2d-r23">
 <title>绯月细胞 · 第一关朱汐宫全境</title>
-<link rel="stylesheet" href="./style.css?v=2d22">
+<link rel="stylesheet" href="./style.css?v=2d23">
 </head>
 <body>
 <div class="app">
@@ -43,12 +43,13 @@
   <main class="workspace" id="workspace">
     <section class="stage-wrap">
       <div class="stage-meta-bar">
-        <div class="biome-stages" id="stageBar" role="group" aria-label="第一图五大探索区域直达">
+        <div class="biome-stages" id="stageBar" role="group" aria-label="第一图六大立体区域直达">
           <button type="button" data-zone="gate" class="active">① 朱汐正门</button>
-          <button type="button" data-zone="attic">② 血竹双阁</button>
-          <button type="button" data-zone="cellar">③ 沉月地窖</button>
-          <button type="button" data-zone="elite">④ 精英结界</button>
-          <button type="button" data-zone="boss">⑤ 血月天守</button>
+          <button type="button" data-zone="attic">② 血竹三阁</button>
+          <button type="button" data-zone="cellar">③ 沉月古窖</button>
+          <button type="button" data-zone="catacomb">④ 幽渊暗渠</button>
+          <button type="button" data-zone="elite">⑤ 精英结界</button>
+          <button type="button" data-zone="boss">⑥ 血月天守</button>
         </div>
         <div class="meta-right">
           <div class="bc-seg" id="bcBar" role="group" aria-label="红月细胞难度">
@@ -92,17 +93,17 @@
         <div class="hint-overlay" id="hintOverlay">
           <span><kbd>A</kbd><kbd>D</kbd> 疾跑</span>
           <span><kbd>W</kbd>/<kbd>Space</kbd> 跳跃·蹬墙</span>
-          <span><kbd>J</kbd> 三连斩 / <kbd>W</kbd>+<kbd>J</kbd> 上挑</span>
-          <span><kbd>Shift</kbd>/<kbd>K</kbd> 闪避</span>
-          <span><kbd>E</kbd>/右键 弹反</span>
-          <span><kbd>F</kbd> 忍杀处决 / 互动</span>
-          <span><kbd>S</kbd>+<kbd>Space</kbd> 下砸</span>
-          <span><kbd>Q</kbd> 居合 · <kbd>R</kbd> 血瓶</span>
+          <span><kbd>J</kbd> 三连斩 / <b>长按</b>蓄力一闪</span>
+          <span><kbd>C</kbd> 忍丝钩锁</span>
+          <span><kbd>U</kbd> 苦无 · <kbd>I</kbd> 起爆符</span>
+          <span><kbd>E</kbd>/右键 弹反·见切</span>
+          <span><kbd>Shift</kbd> 闪避 · <kbd>S</kbd>+<kbd>Space</kbd> 下砸</span>
+          <span><kbd>Q</kbd> 居合 · <kbd>F</kbd> 处决/传送 · <kbd>R</kbd> 血瓶</span>
         </div>
       </div>
 
       <div class="bottom-strip">
-        <div class="biome-feature-strip" id="stageFeatureDesc">第一关 · 朱汐宫全境（5200px）· 当前区域：① 正门庭院 — 绯樱石阶 · 巡逻哨卫与隐藏阁台</div>
+        <div class="biome-feature-strip" id="stageFeatureDesc">第一关 · 朱汐宫全境（6800px 三层立体）· 当前区域：① 朱汐正门 — 绯樱石阶 · 钩锁飞檐与裂纹秘墙</div>
         <div class="touch-bar" aria-label="快捷操作按键">
           <div class="touch-group">
             <button type="button" data-hold="left">◀</button>
@@ -111,8 +112,11 @@
           </div>
           <div class="touch-group">
             <button type="button" data-tap="jump" class="t-gold">跳</button>
+            <button type="button" data-tap="grapple" class="t-amber">钩锁</button>
             <button type="button" data-tap="roll" class="t-cyan">闪避</button>
             <button type="button" data-tap="attack" class="t-red">斩击</button>
+            <button type="button" data-tap="kunai" class="t-crimson">苦无</button>
+            <button type="button" data-tap="talisman" class="t-purple">爆符</button>
             <button type="button" data-tap="parry" class="t-amber">弹反</button>
             <button type="button" data-tap="execute" class="t-exec">处决</button>
             <button type="button" data-tap="iai" class="t-crimson">居合</button>
@@ -182,9 +186,9 @@
   </main>
 </div>
 
-<script src="./stages-data-r22.js"></script>
+<script src="./stages-data-r23.js"></script>
 <script src="./feiyue-2d-rig-r21.js"></script>
-<script src="./combat-arena-r22b.js"></script>
-<script src="./stage-r22.js"></script>
+<script src="./combat-arena-r23.js"></script>
+<script src="./stage-r23.js"></script>
 </body>
 </html>

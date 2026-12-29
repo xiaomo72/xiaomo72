@@ -324,7 +324,7 @@
           st.sx = 1 - 0.12 * tk;
           st.sy = 1 + 0.08 * tk;
         }
-        st.dashLines = spdFrac > 0.82 ? 0.34 : 0;
+        st.dashLines = 0;
         if (landT > 0.01) {
           const lk = clamp(landT / 0.11, 0, 1);
           st.sx *= 1 + lk * 0.13; st.sy *= 1 - lk * 0.13; st.oy += lk * 4;

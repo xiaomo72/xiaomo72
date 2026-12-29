@@ -989,9 +989,15 @@
       e.dead = true;
       this.kills++;
       this.rankScore += e.boss ? 140 : (e.elite ? 60 : 24);
-      const { spawnBurst, spawnPopup, shockwaves, SFX, triggerZoomPunch, triggerImpactFrame } = this.hooks;
+      const { spawnBurst, spawnPopup, shockwaves, SFX, triggerZoomPunch, triggerImpactFrame, triggerKillSlow } = this.hooks;
       SFX.enemyDie();
-      if (e.boss) { triggerZoomPunch(0.18); triggerImpactFrame('execute', 0.16); this.hooks.setHitstop(0.16); }
+      if (e.boss) {
+        triggerZoomPunch(0.18); triggerImpactFrame('execute', 0.18); this.hooks.setHitstop(0.14);
+        if (triggerKillSlow) triggerKillSlow(0.62);
+      } else if (e.elite) {
+        triggerZoomPunch(0.12); triggerImpactFrame('crimson', 0.10);
+        if (triggerKillSlow) triggerKillSlow(0.38);
+      }
       spawnBurst(e.x, e.y - e.h * 0.52, e.boss ? 60 : (e.elite ? 36 : 22), '#ff2e52', '#ffe38a', e.boss ? 390 : 300, -120);
       shockwaves.push({ x: e.x, y: e.y - e.h * 0.5, r: 12, maxR: e.boss ? 240 : (e.elite ? 124 : 76), col: '#ff4264', life: 0.34, max: 0.34 });
       spawnPopup(e.x, e.y - e.h - 26, e.boss ? '🏆 绯铠鬼门将 · 斩首讨伐!' : (e.elite ? '☠ 赤甲鬼将击破!' : '斩杀!'), '#ffe38a', e.elite || e.boss);

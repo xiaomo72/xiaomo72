@@ -51,7 +51,7 @@
     biomeImages[k] = im;
   });
 
-  // ---------------- Dynamic Crossfading Adaptive Music Engine (5 Zone & Boss Tracks!) ----------------
+  // ---------------- Bespoke Japanese Dark-Action Adaptive BGM Engine (6 Remixed OST Tracks + WebAudio Lowpass!) ----------------
   const BGM = {
     on: true,
     unlocked: false,
@@ -60,23 +60,44 @@
     curAudio: null,
     fadingOut: null,
     toastT: 0,
-    targetVol: 0.34,
+    targetVol: 0.40,
+    ac: null,
+    filter: null,
+    masterGain: null,
+    muffled: false,
     tracks: {
-      harbor: '/music/harbor.mp3',
-      bay:    '/music/bay.mp3',
-      ruins:  '/music/ruins.mp3',
-      elite:  '/music/elite.mp3',
-      boss:   '/music/boss.mp3',
-      secret: '/music/secret.mp3',
+      palace: './assets/music/cells-palace.m4a',
+      bamboo: './assets/music/cells-bamboo.m4a',
+      cellar: './assets/music/cells-cellar.m4a',
+      elite:  './assets/music/cells-elite.m4a',
+      boss:   './assets/music/cells-boss.m4a',
+      bossP2: './assets/music/cells-boss-p2.m4a',
     },
     pool: {},
+    _ensureGraph() {
+      if (this.ac) return;
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        this.ac = new AC();
+        this.filter = this.ac.createBiquadFilter();
+        this.filter.type = 'lowpass';
+        this.filter.frequency.value = 20000;
+        this.filter.Q.value = 0.8;
+        this.masterGain = this.ac.createGain();
+        this.masterGain.gain.value = 1.0;
+        this.filter.connect(this.masterGain).connect(this.ac.destination);
+      } catch {}
+    },
     unlock() {
       if (this.unlocked) return;
       this.unlocked = true;
+      this._ensureGraph();
+      if (this.ac && this.ac.state === 'suspended') this.ac.resume().catch(() => {});
       if (this.on && this.curKey) {
         const key = this.curKey, title = this.curTitle;
         this.curKey = null;
-        this.play(key, title, true);
+        this.play(key, title, false);
       }
     },
     setEnabled(flag) {
@@ -86,19 +107,38 @@
         if (this.fadingOut) this.fadingOut.pause();
       } else if (this.unlocked && this.curKey) {
         if (this.curAudio) { this.curAudio.volume = this.targetVol; this.curAudio.play().catch(() => {}); }
-        else { const k = this.curKey, t = this.curTitle; this.curKey = null; this.play(k, t, true); }
+        else { const k = this.curKey, t = this.curTitle; this.curKey = null; this.play(k, t, false); }
+      }
+    },
+    setMuffled(flag) {
+      if (this.muffled === !!flag) return;
+      this.muffled = !!flag;
+      if (this.filter && this.ac) {
+        try {
+          const now = this.ac.currentTime;
+          this.filter.frequency.cancelScheduledValues(now);
+          this.filter.frequency.setTargetAtTime(this.muffled ? 620 : 20000, now, 0.08);
+        } catch {}
       }
     },
     play(key, title = '', silentToast = false) {
       if (!this.tracks[key]) return;
+      if (title) this.curTitle = title;
+      if (!silentToast && title) this.toastT = 3.8;
       if (this.curKey === key && this.curAudio && !this.curAudio.paused) return;
       this.curKey = key;
-      if (title) this.curTitle = title;
-      if (!silentToast && title) this.toastT = 3.0;
       if (!this.on || !this.unlocked) return;
+      this._ensureGraph();
+      if (this.ac && this.ac.state === 'suspended') this.ac.resume().catch(() => {});
       if (!this.pool[key]) {
         const a = new Audio(this.tracks[key]);
-        a.loop = true; a.preload = 'auto'; a.volume = 0;
+        a.loop = true; a.preload = 'auto'; a.volume = 0; a.crossOrigin = 'anonymous';
+        if (this.ac && this.filter) {
+          try {
+            const src = this.ac.createMediaElementSource(a);
+            src.connect(this.filter);
+          } catch {}
+        }
         this.pool[key] = a;
       }
       const next = this.pool[key];
@@ -107,23 +147,20 @@
         this.fadingOut = this.curAudio;
       }
       this.curAudio = next;
-      next.playbackRate = 1.0;
       next.play().catch(() => {});
     },
     setBossPhase2(on) {
-      if (this.curAudio && this.curKey === 'boss') {
-        try { this.curAudio.playbackRate = on ? 1.08 : 1.0; } catch {}
-      }
+      if (on) this.play('bossP2', '业火修罗 · 二阶段天裂（狂化太鼓）');
     },
     step(dt) {
       if (this.toastT > 0) this.toastT = Math.max(0, this.toastT - dt);
       if (!this.on) return;
-      const rate = dt * 0.34;
+      const rate = dt * 0.38;
       if (this.curAudio && this.curAudio.volume < this.targetVol) {
         this.curAudio.volume = Math.min(this.targetVol, this.curAudio.volume + rate);
       }
       if (this.fadingOut) {
-        this.fadingOut.volume = Math.max(0, this.fadingOut.volume - rate * 1.25);
+        this.fadingOut.volume = Math.max(0, this.fadingOut.volume - rate * 1.35);
         if (this.fadingOut.volume <= 0.004) { this.fadingOut.pause(); this.fadingOut = null; }
       }
     },
@@ -295,6 +332,7 @@
     stageBannerT: 0,
     stageFade: 0,
     bossIntro: null,
+    killSlowT: 0,
     timeScale: 1,
     time: 0,
     hitstop: 0,
@@ -736,8 +774,13 @@
     state.zoom += (state.targetZoom - state.zoom) * Math.min(1, dt0 * 10);
     state.zoomPunch = Math.max(0, state.zoomPunch - dt0 * 0.65);
     state.impactFrame = Math.max(0, state.impactFrame - dt0);
+    state.killSlowT = Math.max(0, state.killSlowT - dt0);
     state.camKickX *= Math.pow(0.76, dt0 * 60);
     state.camKickY *= Math.pow(0.76, dt0 * 60);
+
+    // Real-time Katana ZERO / Dead Cells WebAudio Lowpass Muffle during Slow-Mo, Kill-Cam, or Scroll Choice!
+    const shouldMuffle = state.killSlowT > 0 || (arena && arena.active && (arena.slowMoT > 0 || arena.scrollPending));
+    BGM.setMuffled(shouldMuffle);
 
     // Pause combat cleanly during Boss / Elite Entrance Illustrated Cut-In CG!
     if (state.bossIntro) {
@@ -758,7 +801,8 @@
       return;
     }
 
-    const dt = dt0 * state.timeScale * (arena ? arena.getTimeScaleMultiplier() : 1);
+    const killMult = state.killSlowT > 0 ? 0.22 : 1.0;
+    const dt = dt0 * state.timeScale * killMult * (arena ? arena.getTimeScaleMultiplier() : 1);
     state.time += dt;
     state.stageBannerT = Math.max(0, state.stageBannerT - dt0);
     state.stageFade = Math.max(0, state.stageFade - dt0 * 1.8);
@@ -1377,7 +1421,7 @@
     }
     ctx.restore();
 
-    // Zone-adaptive Atmospheric Depth-Separation Veil (tinted subtly per biome!)
+    // Zone-adaptive Atmospheric Depth-Separation Veil + Slanted Moonlight / Bamboo God-Rays!
     const inBamboo = state.camX > 1100 && state.camX < 2260;
     const inCellar = state.camX >= 2260 && state.camX < 3320;
     const inTenshu = state.camX >= 4220;
@@ -1388,6 +1432,25 @@
     depthG.addColorStop(1, 'rgba(8, 4, 14, 0.08)');
     ctx.fillStyle = depthG;
     ctx.fillRect(Math.max(0, camLeft - 40), 0, W * 1.4 + 80, FLOOR_Y + 20);
+
+    // Subtle slanted volumetric moonlight / blood-moon / bamboo shafts (Hollow Knight × Muramasa atmosphere!)
+    if (!inCellar) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const rayCol = inBamboo ? 'rgba(155, 226, 185, ' : inTenshu ? 'rgba(255, 96, 108, ' : 'rgba(255, 198, 152, ';
+      for (let rx = Math.floor(camLeft / 340) * 340; rx < camRight + 260; rx += 340) {
+        const pulse = 0.045 + Math.sin(state.time * 1.4 + rx * 0.01) * 0.018;
+        const rg = ctx.createLinearGradient(rx, 0, rx - 95, FLOOR_Y);
+        rg.addColorStop(0, rayCol + (pulse * 1.35) + ')');
+        rg.addColorStop(0.75, rayCol + (pulse * 0.45) + ')');
+        rg.addColorStop(1, rayCol + '0)');
+        ctx.fillStyle = rg;
+        ctx.beginPath();
+        ctx.moveTo(rx, 0); ctx.lineTo(rx + 88, 0); ctx.lineTo(rx - 32, FLOOR_Y); ctx.lineTo(rx - 120, FLOOR_Y);
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+    }
 
     // ==================== Distinct Architectural Zones across 5200px ====================
     // ZONE 2 (1100..2260): 2-Story Wooden Attic Gallery Pillars & Warm Lattice Interior!
@@ -2312,6 +2375,35 @@
 
     if (arena && arena.active) {
       arena.drawOverlayHud(ctx, W, H);
+      // Low-HP Critical Heartbeat Crimson Vignette (HP <= 32%)
+      const hpFrac = arena.stats.hp / Math.max(1, arena.stats.maxHp);
+      if (!arena.dead && hpFrac <= 0.32) {
+        const beat = 0.5 + 0.5 * Math.pow(Math.sin(state.time * 5.2), 2);
+        const sev = (0.32 - hpFrac) / 0.32;
+        const lv = ctx.createRadialGradient(W * 0.5, H * 0.5, W * 0.26, W * 0.5, H * 0.5, W * 0.62);
+        lv.addColorStop(0, 'rgba(180, 12, 36, 0)');
+        lv.addColorStop(1, 'rgba(185, 12, 38, ' + ((0.18 + beat * 0.22) * (0.45 + sev * 0.55)) + ')');
+        ctx.fillStyle = lv; ctx.fillRect(0, 0, W, H);
+      }
+      // DMC / Dead Cells Dynamic Calligraphy Style-Rank Plaque below Mini-Map when combo/rank heats up!
+      if ((hero.comboCount >= 4 || arena.rankScore >= 60) && !state.bossIntro) {
+        const rk = arena.getRankLabel();
+        const pulse = 1 + Math.sin(state.time * 10) * 0.04;
+        ctx.save();
+        ctx.translate(W - 56, 118);
+        ctx.scale(pulse, pulse);
+        ctx.fillStyle = 'rgba(12, 5, 16, 0.80)';
+        ctx.strokeStyle = rk.col; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.roundRect(-42, -24, 84, 48, 10); ctx.fill(); ctx.stroke();
+        ctx.textAlign = 'center';
+        ctx.font = '900 24px Georgia, serif';
+        ctx.fillStyle = rk.col;
+        ctx.fillText(rk.g, 0, 2);
+        ctx.font = '700 9.5px system-ui, sans-serif';
+        ctx.fillStyle = '#f2dce4';
+        ctx.fillText(hero.comboCount > 0 ? (hero.comboCount + ' 连斩') : rk.sub, 0, 17);
+        ctx.restore();
+      }
     }
 
     // Cinematic Biome Entry Title Banner (fades smoothly over 2.6s when entering a stage!)
@@ -2349,16 +2441,19 @@
       ctx.restore();
     }
 
-    // Subtle Hollow Knight / Dead Cells Dynamic Music Now-Playing Toast (bottom-left)
+    // Subtle Hollow Knight / Dead Cells Dynamic Music Now-Playing Toast (bottom-left, visible even pre-unlock!)
     if (BGM.toastT > 0.02 && BGM.curTitle && BGM.on && !state.bossIntro) {
-      const a = BGM.toastT > 2.6 ? (3.0 - BGM.toastT) / 0.4 : Math.min(1, BGM.toastT / 0.5);
+      const a = BGM.toastT > 3.4 ? (3.8 - BGM.toastT) / 0.4 : Math.min(1, BGM.toastT / 0.55);
+      const label = (BGM.unlocked ? '♪  ' : '♪ 点击开声 · ') + BGM.curTitle;
       ctx.save();
       ctx.globalAlpha = Math.max(0, Math.min(1, a));
-      ctx.fillStyle = 'rgba(12, 6, 18, 0.82)';
-      ctx.strokeStyle = 'rgba(255, 214, 134, 0.36)'; ctx.lineWidth = 1.1;
-      ctx.beginPath(); ctx.roundRect(16, H - 38, 224, 24, 8); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#ffe38a'; ctx.font = '750 11px system-ui, sans-serif'; ctx.textAlign = 'left';
-      ctx.fillText('♪  ' + BGM.curTitle, 26, H - 22);
+      ctx.font = '750 11px system-ui, sans-serif';
+      const tw = Math.max(210, ctx.measureText(label).width + 24);
+      ctx.fillStyle = 'rgba(12, 6, 18, 0.84)';
+      ctx.strokeStyle = 'rgba(255, 214, 134, 0.42)'; ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.roundRect(16, H - 38, tw, 24, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffe38a'; ctx.textAlign = 'left';
+      ctx.fillText(label, 27, H - 22);
       ctx.restore();
     }
 
@@ -2783,18 +2878,21 @@
     },
     triggerBossIntro: (cg) => {
       state.bossIntro = Object.assign({ t: 0, dur: 2.4 }, cg);
-      if (cg.kind === 'boss') BGM.play('boss', '业火修罗 · 血月决战');
-      else if (cg.kind === 'elite') BGM.play('elite', '赤甲鬼将 · 结界死斗');
+      if (cg.kind === 'boss') BGM.play('boss', '业火修罗 · 血月太鼓决战');
+      else if (cg.kind === 'elite') BGM.play('elite', '赤甲鬼将 · 武士战鼓（重混版）');
     },
     onBossPhase2: () => {
       BGM.setBossPhase2(true);
+    },
+    triggerKillSlow: (dur) => {
+      state.killSlowT = Math.max(state.killSlowT, dur || 0.45);
     },
     spawnBurst, spawnPopup, spawnSlashScar, triggerShake, triggerZoomPunch, triggerImpactFrame, addAfterimage,
     flash: (col, a) => { state.flashCol = col; state.flashAlpha = Math.max(state.flashAlpha, a); },
     setHitstop: (t) => { state.hitstop = Math.max(state.hitstop, t); },
     onScrollChoice: renderScrollChoices,
     onVictory: (summary) => {
-      if (summary) BGM.play('secret', '血月归寂 · 朱汐凯旋');
+      if (summary) BGM.play('palace', '绯樱夜月 · 朱汐凯旋');
       showVictoryModal(summary);
     },
     onMetaChange: () => { if (typeof syncAltarUi === 'function') syncAltarUi(); syncStageUi(); },

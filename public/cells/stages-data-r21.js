@@ -43,11 +43,11 @@
     getFloorY: getPalaceFloorY,
 
     zones: [
-      { id: 'gate',    name: '① 朱汐正门', x1: 0,    x2: 1100, spawnX: 180,  spawnY: 472, col: '#ff6e8e', sub: '绯樱石阶 · 巡逻哨卫与隐藏阁台', biome: 'palace',     bgm: 'harbor', bgmTitle: '朱汐夜月 · 正门庭院' },
-      { id: 'attic',   name: '② 血竹双阁', x1: 1100, x2: 2260, spawnX: 1160, spawnY: 472, col: '#ffd982', sub: '血竹幽径 · 升降梯高低双路线与机关', biome: 'bamboo',     bgm: 'bay',    bgmTitle: '血竹幽径 · 疾风穿林' },
-      { id: 'cellar',  name: '③ 沉月地窖', x1: 2260, x2: 3320, spawnX: 2470, spawnY: 632, col: '#c468ff', sub: '下沉暗窟 · 浮空栈桥与绯月宝箱', biome: 'clocktower', bgm: 'ruins',  bgmTitle: '沉月暗窖 · 幽渊潜行' },
-      { id: 'elite',   name: '④ 精英结界', x1: 3320, x2: 4220, spawnX: 3390, spawnY: 472, col: '#ff9642', sub: '红月封印厅 · 迎战赤甲执戟精英', biome: 'palace',     bgm: 'elite',  bgmTitle: '赤甲鬼将 · 结界死斗' },
-      { id: 'boss',    name: '⑤ 血月天守', x1: 4220, x2: 5200, spawnX: 4320, spawnY: 472, col: '#ff2b52', sub: '血月天守御殿 · 关底《绯铠鬼门将》', biome: 'tenshu',     bgm: 'boss',   bgmTitle: '业火修罗 · 血月决战' },
+      { id: 'gate',    name: '① 朱汐正门', x1: 0,    x2: 1100, spawnX: 180,  spawnY: 472, col: '#ff6e8e', sub: '绯樱石阶 · 巡逻哨卫与隐藏阁台', biome: 'palace',     bgm: 'palace', bgmTitle: '绯樱夜月 · 朱汐正门（和风重混）' },
+      { id: 'attic',   name: '② 血竹双阁', x1: 1100, x2: 2260, spawnX: 1160, spawnY: 472, col: '#ffd982', sub: '血竹幽径 · 升降梯高低双路线与机关', biome: 'bamboo',     bgm: 'bamboo', bgmTitle: '血竹幽径 · 太鼓疾风（重混版）' },
+      { id: 'cellar',  name: '③ 沉月地窖', x1: 2260, x2: 3320, spawnX: 2470, spawnY: 632, col: '#c468ff', sub: '下沉暗窟 · 浮空栈桥与绯月宝箱', biome: 'clocktower', bgm: 'cellar', bgmTitle: '沉月暗窖 · 幽渊石窟（暗调版）' },
+      { id: 'elite',   name: '④ 精英结界', x1: 3320, x2: 4220, spawnX: 3390, spawnY: 472, col: '#ff9642', sub: '红月封印厅 · 迎战赤甲执戟精英', biome: 'palace',     bgm: 'elite',  bgmTitle: '赤甲鬼将 · 武士战鼓（重混版）' },
+      { id: 'boss',    name: '⑤ 血月天守', x1: 4220, x2: 5200, spawnX: 4320, spawnY: 472, col: '#ff2b52', sub: '血月天守御殿 · 关底《绯铠鬼门将》', biome: 'tenshu',     bgm: 'boss',   bgmTitle: '业火修罗 · 血月太鼓决战' },
     ],
 
     // Multi-elevation platforms + Moving Elevators & Gliding Crypt Catwalks for genuine non-linear vertical traversal!

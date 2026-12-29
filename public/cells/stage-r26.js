@@ -45,6 +45,7 @@
     tower:      './assets/stage-tower-bg.jpg?v=2d25',
     bamboo:     './assets/stage-bamboo-bg.jpg?v=2d1',
     clocktower: './assets/stage-clocktower-bg.jpg?v=2d1',
+    vault:      './assets/stage-vault-bg.jpg?v=2d26',
     tenshu:     './assets/stage-tenshu-bg.jpg?v=2d1',
   };
   const PANO_PARALLAX = 0.78;
@@ -434,12 +435,33 @@
     fps: 60,
   };
 
+  const WEAPONS = {
+    katana: {
+      id: 'katana', key: '1', name: '绯月太刀·红莲', short: '太刀', col: '#ff5274',
+      spdMult: 1.0, dmgMult: 1.0, reachMult: 1.0, riposteBonus: 1.25, doubleHit: false, airBackCrit: false, lifestealCrit: 0, shieldBreak3: false,
+      desc: '均衡疾斩 · 弹反见切+25%',
+    },
+    dual: {
+      id: 'dual', key: '2', name: '幽影双刃·苍岚', short: '双刃', col: '#52f0be',
+      spdMult: 1.35, dmgMult: 0.62, reachMult: 0.92, riposteBonus: 1.0, doubleHit: true, airBackCrit: true, lifestealCrit: 0, shieldBreak3: false,
+      desc: '双段极速 · 背刺/空斩必暴',
+    },
+    scythe: {
+      id: 'scythe', key: '3', name: '业火血镰·断魂', short: '血镰', col: '#d870ff',
+      spdMult: 0.80, dmgMult: 1.44, reachMult: 1.44, riposteBonus: 1.0, doubleHit: false, airBackCrit: false, lifestealCrit: 4, shieldBreak3: true,
+      desc: '巨弧破盾 · 暴击嗜血+4HP',
+    },
+  };
+  const WEAPON_ORDER = ['katana', 'dual', 'scythe'];
+
   const hero = {
     x: 320,
     y: FLOOR_Y,
     vx: 0,
     vy: 0,
     facing: 1,
+    weapon: 'katana',
+    echoHit: null,
     grounded: true,
     wallDir: 0,
     wallJumpsLeft: 2,
@@ -692,6 +714,37 @@
 
   const isLockedAction = (a) => ['roll', 'slash1', 'slash2', 'slash3', 'airSlash', 'slam', 'parry', 'iai', 'flask', 'hurt'].includes(a);
   const isSlashAction = (a) => a === 'slash1' || a === 'slash2' || a === 'slash3' || a === 'airSlash';
+
+  function getWeapon() {
+    return WEAPONS[hero.weapon] || WEAPONS.katana;
+  }
+
+  function switchWeapon(id) {
+    const nextId = WEAPONS[id] ? id : WEAPON_ORDER[(WEAPON_ORDER.indexOf(hero.weapon) + 1) % WEAPON_ORDER.length];
+    if (nextId === hero.weapon) return false;
+    enterPlayMode();
+    hero.weapon = nextId;
+    const w = getWeapon();
+    if (rig && rig.setWeaponStyle) rig.setWeaponStyle(w.id);
+
+    // DMC-Style Switch-Cancel Flash: swapping weapon mid-recovery cancels slash end-lag for stylish combos!
+    let canceled = false;
+    if (isSlashAction(hero.action)) {
+      const u = hero.actT / (ACTIONS[hero.action].dur || 0.3);
+      if (u >= 0.30) {
+        canceled = true;
+        hero.action = hero.grounded ? 'idle' : 'jump';
+        hero.actT = 0;
+        hero.comboQueued = false;
+        hero.comboResetT = 0.45;
+      }
+    }
+    SFX.sheath();
+    shockwaves.push({ x: hero.x + hero.facing * 18, y: hero.y - 72, r: 8, maxR: canceled ? 66 : 46, col: w.col, life: 0.22, max: 0.22 });
+    spawnBurst(hero.x + hero.facing * 18, hero.y - 72, canceled ? 16 : 9, w.col, '#fff5e0', canceled ? 210 : 140, -35);
+    spawnPopup(hero.x, hero.y - 132, (canceled ? '⚡ 切刃取消 · ' : '⚔ 切刃 · ') + w.name, w.col, canceled);
+    return true;
+  }
 
   function triggerExecute() {
     enterPlayMode();
@@ -1134,9 +1187,22 @@
       if (!isLockedAction(hero.action)) { hero.atkBuf = 0; triggerAttack(); }
     }
 
+    // Dual Shadow Blades Delayed 2nd Cross-Echo Strike!
+    if (hero.echoHit) {
+      hero.echoHit.t -= dt;
+      if (hero.echoHit.t <= 0) {
+        const eh = hero.echoHit;
+        hero.echoHit = null;
+        SFX.slash(false);
+        applyStrikeHit(eh.dmg, eh.crit, eh.facing, eh.box, eh.meta);
+      }
+    }
+
     if (isLockedAction(hero.action)) {
       const meta = ACTIONS[hero.action];
-      hero.actT += dt;
+      const curW = getWeapon();
+      const spdScale = isSlashAction(hero.action) ? curW.spdMult : 1.0;
+      hero.actT += dt * spdScale;
       const u = hero.actT / meta.dur;
 
       if (hero.action === 'roll') {
@@ -1153,19 +1219,36 @@
           hero.vx = Math.max(-355, Math.min(355, hero.vx));
         }
         if (!hero.hitDone && u >= meta.hit[0] && u <= meta.hit[1]) {
-          if (applyStrikeHit(meta.dmg, meta.crit, hero.facing, meta.box, { kind: 'airSlash', juggle: true, scarAng: hero.facing * 0.42 })) hero.hitDone = true;
+          const wBox = { x: meta.box.x, y: meta.box.y, w: Math.round(meta.box.w * curW.reachMult), h: meta.box.h };
+          const wDmg = Math.round(meta.dmg * curW.dmgMult);
+          const sMeta = { kind: 'airSlash', juggle: true, scarAng: hero.facing * 0.42, weapon: curW };
+          if (applyStrikeHit(wDmg, meta.crit || curW.airBackCrit, hero.facing, wBox, sMeta)) {
+            hero.hitDone = true;
+            if (curW.doubleHit) {
+              hero.echoHit = { t: 0.075, dmg: Math.max(8, Math.round(wDmg * 0.88)), crit: curW.airBackCrit, facing: hero.facing, box: wBox, meta: Object.assign({}, sMeta, { scarAng: -hero.facing * 0.55 }) };
+            }
+          }
         }
       } else if (hero.action === 'slash1' || hero.action === 'slash2' || hero.action === 'slash3') {
         // Slight steering influence during ground slash so running+slashing feels responsive!
         if (moveDir !== 0 && u < 0.45) hero.vx += moveDir * 420 * dt;
         hero.vx *= Math.pow(0.84, dt * 60);
         if (!hero.hitDone && u >= meta.hit[0] && u <= meta.hit[1]) {
+          const wBox = { x: meta.box.x, y: meta.box.y, w: Math.round(meta.box.w * curW.reachMult), h: Math.round(meta.box.h * (curW.id === 'scythe' ? 1.15 : 1.0)) };
+          const wDmg = Math.round(meta.dmg * curW.dmgMult);
           const strikeMeta = {
             kind: hero.action,
             launch: hero.action === 'slash2',
             scarAng: hero.action === 'slash1' ? -0.08 : hero.action === 'slash2' ? -0.92 : 0.68,
+            weapon: curW,
+            shieldBreak: curW.shieldBreak3 && hero.action === 'slash3',
           };
-          if (applyStrikeHit(meta.dmg, meta.crit, hero.facing, meta.box, strikeMeta)) hero.hitDone = true;
+          if (applyStrikeHit(wDmg, meta.crit, hero.facing, wBox, strikeMeta)) {
+            hero.hitDone = true;
+            if (curW.doubleHit) {
+              hero.echoHit = { t: 0.075, dmg: Math.max(8, Math.round(wDmg * 0.88)), crit: meta.crit, facing: hero.facing, box: wBox, meta: Object.assign({}, strikeMeta, { scarAng: -strikeMeta.scarAng + 0.35 }) };
+            }
+          }
         }
         if (hero.comboQueued && u >= 0.60) {
           if (hero.action === 'slash1') { hero.comboStep = 2; startAction('slash2'); return; }
@@ -1557,7 +1640,17 @@
     const minWorldY = state.mode === 'showcase' ? 0 : (currentStage.worldMinY || 0);
     const maxWorldY = state.mode === 'showcase' ? H : (currentStage.worldMaxY || 885);
     const lead = state.mode === 'showcase' ? 10 : (hero.facing * 64);
-    const rawX = state.mode === 'showcase' && state.zoom <= 1.05 ? W / 2 : (hero.x + lead);
+    let rawX = state.mode === 'showcase' && state.zoom <= 1.05 ? W / 2 : (hero.x + lead);
+    // Smart Boss / Elite Dual-Combat Framing: softly centers midpoint so Boss telegraphs NEVER slip off-screen!
+    if (state.mode !== 'showcase' && arena && arena.active && !arena.dead) {
+      const focusEnemy = (arena.bossRef && !arena.bossRef.dead && arena.bossRef.alerted)
+        ? arena.bossRef
+        : ((arena.eliteRef && !arena.eliteRef.dead && arena.eliteRef.alerted) ? arena.eliteRef : null);
+      if (focusEnemy) {
+        const dist = Math.abs(focusEnemy.x - hero.x);
+        if (dist < 640) rawX = hero.x * 0.66 + focusEnemy.x * 0.34;
+      }
+    }
     const tx = Math.max(halfViewW, Math.min(maxWorldW - halfViewW, rawX));
     // Smooth 2-axis vertical follow: glides up to Rooftop Canopy (y=146) & deep into Abyssal Catacombs (y=760)!
     const rawY = state.mode === 'showcase' && effZoom <= 1.05 ? H / 2 : (hero.y - 115);
@@ -1631,6 +1724,7 @@
     tower:      { top: [18, 6, 22, 0.22],  mid: [24, 8, 28, 0.30],  ray: [255, 134, 118, 0.068], petal: [255, 96, 122],  mote: [255, 212, 146] },
     bamboo:     BIOME_ATMOS[1],
     clocktower: BIOME_ATMOS[2],
+    vault:      { top: [16, 6, 22, 0.24],  mid: [24, 8, 24, 0.32],  ray: [255, 188, 110, 0.045], petal: [188, 122, 255], mote: [122, 232, 255] },
     tenshu:     BIOME_ATMOS[4],
   };
 
@@ -1686,11 +1780,11 @@
     ctx.fillStyle = bKey === 'bamboo' ? '#081210' : (bKey === 'clocktower' ? '#0c0616' : '#0c0612');
     ctx.fillRect(camLeft - 60, camTop - 60, (camRight - camLeft) + 120, (camBot - camTop) + 120);
 
-    // Room-Adaptive Hand-Painted Backdrop with Golden-Composition Framing for Workshop/Tower & 0.78x Parallax!
+    // Room-Adaptive Hand-Painted Backdrop with Golden-Composition Framing for Workshop/Tower/Vault & 0.78x Parallax!
     const img = biomeImages[bKey] || stageImages[st.id] || biomeImages.palace;
     if (img && img.complete && img.naturalWidth > 0) {
-      if ((bKey === 'workshop' || bKey === 'tower') && state.mode !== 'showcase') {
-        // Heroic centered full-composition framing so the Giant Moon Pagoda window & Grand Archive bookshelves NEVER get sliced!
+      if ((bKey === 'workshop' || bKey === 'tower' || bKey === 'vault') && state.mode !== 'showcase') {
+        // Heroic centered full-composition framing so the Giant Moon Pagoda, Archive & Sunken Blood Vault NEVER get sliced!
         const drawW = Math.max(W + 240, Math.round(WORLD_W * 0.86));
         const drawH = Math.round(drawW * (9 / 16));
         const fracX = Math.max(0, Math.min(1, (state.camX - W * 0.5) / Math.max(1, WORLD_W - W)));
@@ -1783,7 +1877,7 @@
       }
       ctx.restore();
     }
-    if (bKey === 'clocktower') {
+    if (bKey === 'clocktower' || bKey === 'vault') {
       ctx.save();
       // Textured stone crypt masonry background below y=468 (replaces flat solid purple-black void!)
       const cg = ctx.createLinearGradient(0, 468, 0, (st.worldMaxY || 740));
@@ -2795,9 +2889,9 @@
       const tw = Math.max(210, ctx.measureText(label).width + 24);
       ctx.fillStyle = 'rgba(12, 6, 18, 0.84)';
       ctx.strokeStyle = 'rgba(255, 214, 134, 0.42)'; ctx.lineWidth = 1.1;
-      ctx.beginPath(); ctx.roundRect(16, 108, tw, 24, 8); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(16, 138, tw, 24, 8); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#ffe38a'; ctx.textAlign = 'left';
-      ctx.fillText(label, 27, 124);
+      ctx.fillText(label, 27, 154);
       ctx.restore();
     }
 
@@ -3070,6 +3164,10 @@
     if ((k === 'KeyI' || ch === 'i') && !e.repeat) triggerTalisman();
     if ((k === 'KeyQ' || ch === 'q') && !e.repeat) triggerIai();
     if ((k === 'KeyF' || ch === 'f') && !e.repeat) triggerExecute();
+    if ((k === 'Digit1' || ch === '1') && !e.repeat) switchWeapon('katana');
+    if ((k === 'Digit2' || ch === '2') && !e.repeat) switchWeapon('dual');
+    if ((k === 'Digit3' || ch === '3') && !e.repeat) switchWeapon('scythe');
+    if ((k === 'KeyV' || ch === 'v') && !e.repeat) switchWeapon();
     if ((k === 'KeyR' || ch === 'r') && !e.repeat) { enterPlayMode(); startAction('flask'); }
   });
   window.addEventListener('keyup', (e) => {
@@ -3099,6 +3197,11 @@
     if (e.button === 0 && arena && arena.active && cx >= W - 220 && cy <= 108) {
       arena.toggleWorldMap(true);
       return;
+    }
+    // Click Top-Left HUD Weapon Strip (1 太刀 / 2 双刃 / 3 血镰) to hot-swap weapon!
+    if (e.button === 0 && arena && arena.active && cx >= 26 && cx <= 258 && cy >= 94 && cy <= 122) {
+      const idx = Math.floor((cx - 28) / 76);
+      if (WEAPON_ORDER[idx]) { switchWeapon(WEAPON_ORDER[idx]); return; }
     }
     if (e.button === 0) { keys.atkHeld = true; triggerAttack(); }
     else if (e.button === 1) { e.preventDefault(); triggerGrapple(); }
@@ -3249,6 +3352,8 @@
   const arena = window.FeiyueCombatArena ? new window.FeiyueCombatArena({
     FLOOR_Y, WALL_L, hero, rig, projectiles, particles, shockwaves, slashLines, SFX,
     getWorldState, setStageById, computeLanternWarmth,
+    getWeaponState: () => ({ current: getWeapon(), list: WEAPON_ORDER.map((id) => WEAPONS[id]) }),
+    switchWeapon,
     onRoomChange: (room, silent) => {
       currentStage = room;
       WORLD_W = room.worldW || 1800;

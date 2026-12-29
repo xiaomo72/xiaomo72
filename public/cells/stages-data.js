@@ -319,7 +319,7 @@
     r6_vault: {
       id: 'r6_vault', code: '宝库', name: '幽渊藏宝骨库',
       sub: '高危秘宝支线 · 裂纹密墙、拉杆铁闸与【绯月诅咒宝箱】',
-      gridX: 0, gridY: 2, col: '#f2b84b', biome: 'clocktower', bgm: 'cellar', bgmTitle: '幽渊宝库 · 沉月秘窟（暗调版）',
+      gridX: 0, gridY: 2, col: '#f2b84b', biome: 'vault', bgm: 'cellar', bgmTitle: '幽渊宝库 · 沉月秘窟（暗调版）',
       worldW: 1520, worldMinY: 0, worldMaxY: 600, baseFloorY: 472,
       getFloorY: flatFloor(472),
       hasCursedChest: true,
@@ -365,7 +365,7 @@
     r7_abyss: {
       id: 'r7_abyss', code: '暗渠', name: '深渊血池暗渠',
       sub: '地下深渊枢纽 · 血月封印祭坛② · 打通捷径升井直抵精英厅',
-      gridX: 2, gridY: 2, col: '#5ee8ff', biome: 'clocktower', bgm: 'cellar', bgmTitle: '幽渊暗渠 · 沉月深井（暗调版）',
+      gridX: 2, gridY: 2, col: '#5ee8ff', biome: 'vault', bgm: 'cellar', bgmTitle: '幽渊暗渠 · 沉月深井（暗调版）',
       worldW: 2140, worldMinY: 0, worldMaxY: 740, baseFloorY: 620,
       getFloorY: basinFloor(472, 200, 380, 620, 1740, 1920),
       hasSealAltar: true, hasTeleporter: true,

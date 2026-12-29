@@ -377,6 +377,8 @@
       this.runTime = 0;
       this.maxCombo = 0;
       this.kills = 0;
+      this.noHitStreak = 0;
+      this.noHitBounties = 0;
       this.cells = 0;
       this.rankScore = 0;
       this.slowMoT = 0;
@@ -394,6 +396,7 @@
       this.doorEdgeLockT = 0.4;
       this.activeSeal = null;
       this.clearedArenas = {};
+      this.clearedRooms = {};
       this.roomStates = {};
       this.visitedRooms = {};
       this.bossRef = null;
@@ -1199,6 +1202,7 @@
 
       const curseMult = this.curseKillsLeft > 0 ? 1.85 : 1.0;
       const finalAmt = Math.max(1, Math.round((this.shieldT > 0 ? amount * 0.5 : amount) * curseMult));
+      this.noHitStreak = 0;
       this.stats.rallyHp = Math.max(this.stats.rallyHp, this.stats.hp);
       this.stats.rallyTimer = this.stats.rallyDur;
       this.stats.hp = Math.max(0, this.stats.hp - finalAmt);
@@ -1279,7 +1283,9 @@
           e.alerted = true;
           const isStunCrit = e.state === 'stun';
           const isBackstab = !e.boss && (hero.facing === e.facing);
-          const crit = baseCrit || isStunCrit || isBackstab || this.perfectCritReady;
+          const wObj = strikeMeta.weapon || (this.hooks.getWeaponState ? this.hooks.getWeaponState().current : null);
+          const isAirBackDualCrit = !!(wObj && wObj.airBackCrit && (isBackstab || strikeMeta.kind === 'airSlash'));
+          const crit = baseCrit || isStunCrit || isBackstab || isAirBackDualCrit || this.perfectCritReady;
 
           // Sekiro-style Enemy & Boss Frontal Blade Deflect! Punishes careless J-mashing & creates real sword duels!
           const isFront = (hero.facing !== e.facing);
@@ -1302,9 +1308,9 @@
             }
           }
           // Bronze Clockwork Golem Frontal Tower-Shield Guard!
-          // Rewards Backstab, Ground Slam Break, Charged Draw-Slash, Iai Piercing, Riposte, or Perfect Parry!
+          // Rewards Backstab, Ground Slam Break, Blood Scythe 3rd Cleave, Charged Draw-Slash, Iai Piercing, Riposte, or Perfect Parry!
           if (e.frontShield && isFront && e.state !== 'stun' && (e.shieldBrokenT || 0) <= 0 && (e.state === 'chase' || e.state === 'patrol' || e.state === 'recover')) {
-            if (strikeMeta.kind === 'slam' || strikeMeta.kind === 'iai' || strikeMeta.kind === 'chargedDraw' || strikeMeta.kind === 'riposte') {
+            if (strikeMeta.shieldBreak || strikeMeta.kind === 'slam' || strikeMeta.kind === 'iai' || strikeMeta.kind === 'chargedDraw' || strikeMeta.kind === 'riposte') {
               e.shieldBrokenT = 4.0;
               e.state = 'stun'; e.stT = 2.2; e.poise = 0; e.flash = 1.0;
               SFX.parry(); SFX.explode();
@@ -1337,11 +1343,17 @@
             continue;
           }
 
-          const dmg = Math.round(baseDmg * this.stats.dmgMult * comboMult * (crit ? (1.42 + this.stats.critBonus) : 1.0));
+          const riposteMult = (strikeMeta.kind === 'riposte' && wObj && wObj.riposteBonus) ? wObj.riposteBonus : 1.0;
+          const dmg = Math.round(baseDmg * this.stats.dmgMult * comboMult * riposteMult * (crit ? (1.42 + this.stats.critBonus) : 1.0));
           e.hp -= dmg;
           e.flash = 1.0;
           e.hitJitter = crit ? 1.0 : 0.65;
           e.poiseRegenT = 2.6;
+          if (crit && wObj && wObj.lifestealCrit > 0 && this.stats.hp < this.stats.maxHp) {
+            this.stats.hp = Math.min(this.stats.maxHp, this.stats.hp + wObj.lifestealCrit);
+            this.stats.rallyHp = Math.max(this.stats.rallyHp, this.stats.hp);
+            spawnPopup(hero.x, hero.y - 114, '+' + wObj.lifestealCrit + ' 血镰吸血', '#e08aff', false);
+          }
 
           // Hyper-Armor check: Elite & Boss during windup/strike/ult CANNOT be cheaply stunlocked!
           const inArmor = e.hyperArmor && (e.state === 'windup' || e.state === 'strike' || e.state === 'bossJump' || e.state === 'bossIaiWarn' || e.state === 'bossStep' || e.state === 'bossUltCharge');
@@ -1485,6 +1497,7 @@
     _killEnemy(e, knockDir, isExec) {
       e.dead = true;
       this.kills++;
+      this.noHitStreak++;
       if (this.curseKillsLeft > 0) {
         this.curseKillsLeft--;
         if (this.curseKillsLeft === 0) {
@@ -1493,6 +1506,24 @@
           this.stats.rallyHp = Math.max(this.stats.rallyHp, this.stats.hp);
           this.hooks.SFX.portal();
           this.hooks.spawnPopup(this.hooks.hero.x, this.hooks.hero.y - 142, '✨ 诅咒破除! 恢复 +' + heal + ' HP!', '#8cffbe', true);
+        }
+      }
+      // Dead Cells / Hades No-Hit Kill Streak Bounty (every 10 no-hit kills!)
+      if (this.noHitStreak > 0 && this.noHitStreak % 10 === 0) {
+        this.noHitBounties++;
+        const heal = 20;
+        this.stats.hp = Math.min(this.stats.maxHp, this.stats.hp + heal);
+        this.stats.rallyHp = Math.max(this.stats.rallyHp, this.stats.hp);
+        for (let k = 0; k < 12; k++) {
+          this.orbs.push({
+            x: e.x + (Math.random() - 0.5) * 40, y: e.y - 50,
+            vx: (Math.random() - 0.5) * 260, vy: -180 - Math.random() * 160, life: 0,
+          });
+        }
+        this.hooks.SFX.portal();
+        this.hooks.spawnPopup(this.hooks.hero.x, this.hooks.hero.y - 156, '🏆 无伤 ' + this.noHitStreak + ' 斩赏金! 细胞雨 & +20HP!', '#ffe38a', true);
+        if (!this.scrollPending && !e.boss) {
+          setTimeout(() => { if (this.active && !this.dead && !this.scrollPending) this._openScrollPicker(); }, 520);
         }
       }
       this.rankScore += e.boss ? 140 : (e.elite ? 60 : 24);
@@ -1539,6 +1570,24 @@
         this.clearedArenas.boss = true;
         this.activeSeal = null;
         setTimeout(() => { if (this.active && !this.dead) this._triggerStage1Victory(); }, 1100);
+      }
+
+      // Room Clear Bonus (Hades / Dead Cells Room Purge Reward + Gold ★ Stamp on 2D Map!)
+      const curRoomId = this.currentRoomId;
+      if (curRoomId && !this.clearedRooms[curRoomId] && this.enemies.length > 0) {
+        const anyAlive = this.enemies.some((x) => !x.dead);
+        if (!anyAlive) {
+          this.clearedRooms[curRoomId] = true;
+          SFX.bell();
+          this.pickups.push({ x: e.x, y: e.y - 20, vy: -220, kind: 'food', heal: 26 });
+          for (let k = 0; k < 10; k++) {
+            this.orbs.push({
+              x: e.x + (Math.random() - 0.5) * 44, y: e.y - 44,
+              vx: (Math.random() - 0.5) * 240, vy: -170 - Math.random() * 160, life: 0,
+            });
+          }
+          spawnPopup(this.hooks.hero.x, this.hooks.hero.y - 166, '★ 区域肃清! 奖励细胞与团子!', '#ffe38a', true);
+        }
       }
     }
 
@@ -3488,7 +3537,7 @@
       ctx.fillStyle = 'rgba(12, 6, 18, 0.86)';
       ctx.strokeStyle = this.curseKillsLeft > 0 ? '#d46bff' : (this.shieldT > 0 ? '#4ee69a' : (this.parryRiposteT > 0 ? '#ffe38a' : 'rgba(255, 214, 134, 0.38)'));
       ctx.lineWidth = (this.curseKillsLeft > 0 || this.shieldT > 0 || this.parryRiposteT > 0) ? 2.0 : 1.2;
-      ctx.beginPath(); ctx.roundRect(x, y, 344, 86, 12); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(x, y, 344, 114, 12); ctx.fill(); ctx.stroke();
 
       const bx = x + 12, by = y + 11, bw = 320, bh = 14;
       ctx.fillStyle = '#220b16'; ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 5); ctx.fill();
@@ -3534,6 +3583,31 @@
         ctx.fillStyle = sk.ready ? '#fff5ea' : '#7c6e78';
         ctx.fillText(sk.sub, sx + sw - 5, sy + 14.5);
       });
+
+      // Row 4: 3 Real-Time Switchable Weapons (1 太刀 / 2 双刃 / 3 血镰) + No-Hit Streak Counter!
+      const wState = this.hooks.getWeaponState ? this.hooks.getWeaponState() : null;
+      if (wState && wState.list) {
+        wState.list.forEach((wp, idx) => {
+          const isAct = wState.current && wState.current.id === wp.id;
+          const wx = bx + idx * 76, wy = y + 83;
+          ctx.fillStyle = isAct ? 'rgba(255, 255, 255, 0.14)' : 'rgba(0, 0, 0, 0.34)';
+          ctx.strokeStyle = isAct ? wp.col : 'rgba(255, 255, 255, 0.16)';
+          ctx.lineWidth = isAct ? 1.5 : 0.9;
+          ctx.beginPath(); ctx.roundRect(wx, wy, 71, 21, 5); ctx.fill(); ctx.stroke();
+          ctx.textAlign = 'center'; ctx.font = (isAct ? '850' : '700') + ' 10px system-ui, sans-serif';
+          ctx.fillStyle = isAct ? wp.col : '#a08c98';
+          ctx.fillText(wp.key + ' ' + wp.short, wx + 35.5, wy + 14);
+        });
+      }
+      const nhX = bx + 231, nhY = y + 83;
+      const nhHot = this.noHitStreak >= 5;
+      ctx.fillStyle = nhHot ? 'rgba(255, 196, 68, 0.18)' : 'rgba(0, 0, 0, 0.34)';
+      ctx.strokeStyle = nhHot ? '#ffe38a' : 'rgba(255, 214, 134, 0.25)';
+      ctx.lineWidth = 1.0;
+      ctx.beginPath(); ctx.roundRect(nhX, nhY, 89, 21, 5); ctx.fill(); ctx.stroke();
+      ctx.textAlign = 'center'; ctx.font = '800 10px system-ui, sans-serif';
+      ctx.fillStyle = nhHot ? '#ffe38a' : '#d8c2ce';
+      ctx.fillText('🔥 无伤 ×' + this.noHitStreak, nhX + 44.5, nhY + 14);
       ctx.restore();
 
       this._draw2DMiniMap(ctx, W, room);
@@ -3567,6 +3641,48 @@
       }
 
       if (this.mapOpen) this._drawFullWorldMap(ctx, W, H);
+      if (this.dead) this._drawDefeatSummary(ctx, W, H);
+    }
+
+    _drawDefeatSummary(ctx, W, H) {
+      const w = this._worldDef();
+      const totalR = w ? w.roomList.length : 11;
+      const visCnt = Object.keys(this.visitedRooms).length;
+      const clrCnt = Object.keys(this.clearedRooms || {}).length;
+      const mm = Math.floor(this.runTime / 60), ss = Math.floor(this.runTime % 60);
+      const timeStr = (mm < 10 ? '0' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss;
+      const bw = 440, bh = 258, ox = (W - bw) * 0.5, oy = (H - bh) * 0.5;
+      ctx.save();
+      ctx.fillStyle = 'rgba(8, 2, 10, 0.72)'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = 'rgba(18, 6, 22, 0.96)';
+      ctx.strokeStyle = '#ff385c'; ctx.lineWidth = 2.0;
+      ctx.beginPath(); ctx.roundRect(ox, oy, bw, bh, 14); ctx.fill(); ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ff4d6a'; ctx.font = '900 26px "Noto Serif SC", Georgia, serif';
+      ctx.fillText('绯 月 陨 落', W * 0.5, oy + 46);
+      ctx.fillStyle = '#d9c4d0'; ctx.font = '700 11.5px system-ui, sans-serif';
+      ctx.fillText('本局收获的 💠 ' + this.cells + ' 细胞已永久存入祭坛（当前余额 💠 ' + (this.meta.bank || 0) + '）', W * 0.5, oy + 70);
+
+      const items = [
+        ['探索进度', visCnt + ' / ' + totalR + ' 房', '#7ae8ff'],
+        ['区域肃清', '★ ' + clrCnt + ' 房', '#ffe38a'],
+        ['总斩杀数', this.kills + ' 敌', '#ff8da4'],
+        ['最高连击', this.maxCombo + ' 连', '#d482ff'],
+        ['血月封印', this.sealsBroken + ' / 2', '#ff647e'],
+        ['本局耗时', timeStr, '#e8d8e0'],
+      ];
+      items.forEach(([k, v, col], idx) => {
+        const cx = ox + 30 + (idx % 3) * 130, cy = oy + 92 + Math.floor(idx / 3) * 56;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+        ctx.beginPath(); ctx.roundRect(cx, cy, 120, 46, 8); ctx.fill();
+        ctx.fillStyle = '#a892a0'; ctx.font = '700 10px system-ui, sans-serif';
+        ctx.fillText(k, cx + 60, cy + 17);
+        ctx.fillStyle = col; ctx.font = '900 14px system-ui, sans-serif';
+        ctx.fillText(v, cx + 60, cy + 36);
+      });
+      ctx.fillStyle = '#ffe38a'; ctx.font = '850 12.5px system-ui, sans-serif';
+      ctx.fillText('按 R 键立即重开朱汐宫  ·  或点右上角「💠 细胞祭坛」永久强化', W * 0.5, oy + bh - 20);
+      ctx.restore();
     }
 
     _draw2DMiniMap(ctx, W, curRoom) {
@@ -3603,6 +3719,9 @@
         ctx.stroke();
         if (r.isBossRoom) {
           ctx.fillStyle = '#ff2b52'; ctx.beginPath(); ctx.arc(rx + rw * 0.5, ry + rh * 0.5, 2.4, 0, Math.PI * 2); ctx.fill();
+        } else if (this.clearedRooms && this.clearedRooms[r.id]) {
+          ctx.fillStyle = '#ffe38a'; ctx.font = '900 9px system-ui, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('★', rx + rw * 0.5, ry + rh - 2.2);
         } else if (r.hasSealAltar) {
           ctx.fillStyle = '#ffe38a'; ctx.beginPath(); ctx.arc(rx + rw * 0.5, ry + rh * 0.5, 2.0, 0, Math.PI * 2); ctx.fill();
         }
@@ -3671,6 +3790,7 @@
 
         const tags = [];
         if (isCur) tags.push('●当前');
+        if (this.clearedRooms && this.clearedRooms[r.id]) tags.push('★肃清');
         if (r.isBossRoom) tags.push('☠Boss');
         if (r.hasSealAltar) tags.push('🔥封印');
         if (r.hasShop) tags.push('🛒行商');

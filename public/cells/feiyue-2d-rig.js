@@ -134,6 +134,7 @@
 
       this.renderStyle = 'hd2d';
       this.vfxTheme = 'crimson';
+      this.weaponStyle = 'katana';
       this.atlas = new Image();
       this.atlas.decoding = 'async';
       this.ready = false;
@@ -163,6 +164,32 @@
 
     setVfxTheme(id) {
       this.vfxTheme = VFX_THEMES[id] ? id : 'crimson';
+    }
+
+    setWeaponStyle(id) {
+      this.weaponStyle = (id === 'dual' || id === 'scythe') ? id : 'katana';
+    }
+
+    _getWeaponPalette() {
+      if (this.weaponStyle === 'dual') {
+        return {
+          ink1: 'rgba(6, 46, 38, 0.78)', ink2: 'rgba(18, 138, 108, 0.92)', inkTip: 'rgba(92, 245, 198, 0.74)',
+          core: '#14b88c', coreHot: '#28e6b0', edge: '#6cf5c8', edgeHot: '#d6fff2',
+          glow: '#26e6b4', glowHot: '#7cffe0', wisp: '#7ef5d2', wispHot: '#d8fff4',
+          hamon: 'rgba(96, 242, 198, 0.56)', hamonHot: 'rgba(168, 255, 228, 0.92)',
+          afterimage: '#22c99e', slashCol: '#38e8b4', slashAccent: '#c4fff0',
+        };
+      }
+      if (this.weaponStyle === 'scythe') {
+        return {
+          ink1: 'rgba(34, 6, 48, 0.86)', ink2: 'rgba(128, 18, 152, 0.94)', inkTip: 'rgba(226, 78, 255, 0.72)',
+          core: '#a81ee0', coreHot: '#e02472', edge: '#d876ff', edgeHot: '#ff70a8',
+          glow: '#c23eff', glowHot: '#ff3470', wisp: '#e096ff', wispHot: '#ffaac8',
+          hamon: 'rgba(218, 114, 255, 0.58)', hamonHot: 'rgba(255, 92, 146, 0.92)',
+          afterimage: '#9c24d8', slashCol: '#cf52ff', slashAccent: '#ff96c0',
+        };
+      }
+      return this.getVfxPalette();
     }
 
     // Pre-bake 6-part HD seamless decomposition of Feiyue's run0 sprite
@@ -986,13 +1013,65 @@
       ctx.restore();
     }
 
-    // ==================== Lengthened Hand-Drawn Anime Steel Katana / Odachi ====================
+    // ==================== Lengthened Hand-Drawn Anime Steel Katana / Dual Blades / Blood Scythe ====================
     _drawCommandingKatanaBlade(ctx, b, hot, time) {
+      const ws = this.weaponStyle || 'katana';
+      const wpal = this._getWeaponPalette();
+
+      // 1) Blood Scythe (业火血镰 · 断魂): Extended dark-iron shaft + huge hooked crimson-violet reaper crescent head!
+      if (ws === 'scythe') {
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        ctx.rotate(b.ang);
+        const L = b.len * 1.32;
+        // Long lacquered crimson-black reaper pole
+        ctx.fillStyle = '#240c1e'; ctx.strokeStyle = '#0e040c'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.roundRect(-18, -2.8, L + 14, 5.6, 2); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#c842ff'; ctx.lineWidth = 1.1;
+        ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(L - 6, 0); ctx.stroke();
+        // Ornate bronze-violet collar at scythe head
+        ctx.fillStyle = '#d4a24e';
+        ctx.fillRect(L - 10, -5, 10, 10); ctx.strokeRect(L - 10, -5, 10, 10);
+        // Sweeping hooked crescent reaper blade curving inward (+Y)
+        ctx.save();
+        ctx.translate(L - 4, 0);
+        const sg = ctx.createLinearGradient(0, -10, -34, 62);
+        sg.addColorStop(0, '#f4d8ff'); sg.addColorStop(0.42, '#c842ff'); sg.addColorStop(0.82, '#ff2e64'); sg.addColorStop(1, '#580a28');
+        ctx.fillStyle = sg; ctx.strokeStyle = '#18051c'; ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(4, -9);
+        ctx.quadraticCurveTo(22, 26, -34, 64);
+        ctx.quadraticCurveTo(-2, 30, -6, 6);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Glowing white-crimson cutting inner edge
+        ctx.strokeStyle = hot ? '#fff6e0' : '#ff8ec0'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(-4, 6); ctx.quadraticCurveTo(-1, 30, -32, 62); ctx.stroke();
+        ctx.restore();
+        ctx.restore();
+        return;
+      }
+
+      // 2) Dual Shadow Blades (幽影双刃 · 苍岚): Renders compact swift primary blade + twin off-hand emerald-cyan spirit blade!
+      if (ws === 'dual') {
+        ctx.save();
+        ctx.translate(b.x - 10, b.y + 8);
+        ctx.rotate(b.ang + 0.34);
+        const dl = b.len * 0.72;
+        ctx.globalAlpha = 0.90;
+        const dg = ctx.createLinearGradient(0, 0, dl, 0);
+        dg.addColorStop(0, '#144c44'); dg.addColorStop(0.55, '#58e6b4'); dg.addColorStop(1, '#e8fff8');
+        ctx.fillStyle = dg; ctx.strokeStyle = '#0c2420'; ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(0, -2.0); ctx.lineTo(dl * 0.85, -1.6); ctx.lineTo(dl, 0.5); ctx.lineTo(dl * 0.84, 2.5); ctx.lineTo(0, 2.2);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+
       ctx.save();
       ctx.translate(b.x, b.y);
       ctx.rotate(b.ang);
 
-      const L = b.len;
+      const L = ws === 'dual' ? b.len * 0.84 : b.len;
       const k = b.k; // exact parabolic sori y(s) = k * s^2 (k < 0: concave spine -Y, convex cutting edge +Y)
       const steps = 16;
 
@@ -1086,9 +1165,8 @@
       ctx.lineJoin = 'round';
       ctx.stroke();
 
-      // 4) Fine crimson / molten-gold hamon edge highlight strictly on the convex cutting edge
-      const pal = this.getVfxPalette();
-      ctx.strokeStyle = hot ? pal.hamonHot : pal.hamon;
+      // 4) Fine weapon-specific hamon edge highlight strictly on the convex cutting edge
+      ctx.strokeStyle = hot ? wpal.hamonHot : wpal.hamon;
       ctx.lineWidth = hot ? 1.35 : 0.9;
       ctx.beginPath();
       ctx.moveTo(edgePts[1][0], edgePts[1][1]);
@@ -1122,11 +1200,13 @@
       const env = p < 0.18 ? easeOut(p / 0.18) : Math.pow(1 - (p - 0.18) / 0.82, 1.35);
       if (env <= 0.02) return;
 
-      const pal = this.getVfxPalette();
+      const ws = this.weaponStyle || 'katana';
+      const pal = this._getWeaponPalette();
+      const reachScale = ws === 'scythe' ? 1.42 : (ws === 'dual' ? 0.92 : 1.0);
       // Special Razor-Sharp Dimensional Flash Cut for Iai!
       if (arc.kind === 'iai') {
         ctx.save();
-        const len = 230 + easeOutCubic(p) * 120;
+        const len = (230 + easeOutCubic(p) * 120) * (ws === 'scythe' ? 1.18 : 1.0);
         // Dark sumi-crimson spatial tear backing
         ctx.globalAlpha = env * 0.72;
         this._drawNeedleSlashBeam(ctx, 42, -72, -0.04, len * 1.06, 20 * env, '#2c0410', '#690922');
@@ -1150,6 +1230,8 @@
       } else if (arc.kind === 'air') {
         cx = 20; cy = -78; rx = 150; ry = 98; a0 = -1.38; a1 = 0.86; tilt = 0.05;
       }
+      rx *= reachScale;
+      ry *= (ws === 'scythe' ? 1.28 : reachScale);
 
       const head = lerp(a0, a1, easeOutCubic(clamp(p * 1.42, 0, 1)));
       const tail = lerp(a0, a1, Math.pow(clamp((p - 0.10) * 1.14, 0, 1), 1.42));
@@ -1235,6 +1317,30 @@
       // Layer 5: Blinding cross-spark at the sweeping blade tip!
       if (p < 0.70) {
         this._drawGlintStar(ctx, hx, hy, (arc.hot ? 22 : 13) * env, '#ffffff', arc.hot ? pal.edgeHot : pal.glow);
+      }
+
+      // Dual Shadow Blades Bonus Cross-Arc! (Creates unmistakable twin-blade X-flurry silhouette!)
+      if (ws === 'dual') {
+        ctx.save();
+        ctx.scale(0.92, -0.86);
+        ctx.rotate(-0.24);
+        ctx.globalAlpha = env * 0.86;
+        ctx.fillStyle = pal.coreHot;
+        buildBrushPath(0.96, 17, 0.04, 0.4);
+        ctx.fill();
+        ctx.fillStyle = '#eafffa';
+        buildBrushPath(0.97, 5.2, 0.04, 0);
+        ctx.fill();
+        ctx.restore();
+      }
+      // Blood Scythe Outer Violet-Crimson Reaper Crescent Ring!
+      if (ws === 'scythe') {
+        ctx.save();
+        ctx.globalAlpha = env * 0.78;
+        ctx.fillStyle = pal.edgeHot;
+        buildBrushPath(1.13, 12, -0.03, 0.85);
+        ctx.fill();
+        ctx.restore();
       }
       ctx.restore();
 

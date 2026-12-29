@@ -50,20 +50,20 @@
     hurt:     { name: '受击硬直 · HURT',           dur: 0.32, loop: false },
   };
 
-  // Pixel-measured per-frame pelvis alignment & posture normalization (eliminates 50px X-teleport & upright prancing!)
+  // Pixel-measured per-frame pelvis alignment & posture normalization (eliminates 50px X-teleport & scale pops!)
   // Combat blade frames (slash1/2/3, airSlash, slam, parry) stay 0 so BLADE_EXT remains 100% pixel-locked!
   const FRAME_PIVOT = {
-    [F.jump]:       { ox: -14.5, oy: 0,   rot: 0,    sx: 1,    sy: 1    },
-    [F.run0]:       { ox:   8.5, oy: 0.5, rot: 0.04, sx: 1.02, sy: 0.99 },
-    [F.run1]:       { ox: -11.5, oy: 4.5, rot: 0.14, sx: 1.06, sy: 0.96 }, // Fixes upright prancing frame!
-    [F.run2]:       { ox:  37.0, oy: 1.5, rot: 0.05, sx: 1.02, sy: 0.99 }, // Fixes -65px atlas cell drift!
-    [F.run3]:       { ox:  24.0, oy: 0.0, rot: 0.03, sx: 1.02, sy: 0.99 }, // Fixes -42px atlas cell drift!
-    [F.run4]:       { ox:  -8.5, oy: 2.0, rot: 0.07, sx: 1.04, sy: 0.97 }, // Normalizes passing lean!
-    [F.run5]:       { ox:  34.8, oy: 0.5, rot: 0.04, sx: 1.02, sy: 0.99 }, // Fixes -61px atlas cell drift!
-    [F.dash0]:      { ox: -28.0, oy: 2.0, rot: 0.02, sx: 1.04, sy: 0.97 },
-    [F.dash1]:      { ox: -28.0, oy: 2.0, rot: 0.02, sx: 1.04, sy: 0.97 },
-    [F.windup]:     { ox:  -3.5, oy: 0,   rot: 0,    sx: 1,    sy: 1    },
-    [F.hurt]:       { ox:  15.0, oy: 0,   rot: 0,    sx: 1,    sy: 1    },
+    [F.jump]:       { ox: -14.5, oy: 0,   rot: 0,    sx: 1.00, sy: 1.00 },
+    [F.run0]:       { ox:   8.5, oy: 0.0, rot: 0.03, sx: 1.03, sy: 1.02 },
+    [F.run1]:       { ox: -11.5, oy: 3.5, rot: 0.14, sx: 1.09, sy: 1.03 },
+    [F.run2]:       { ox:  37.0, oy: 0.5, rot: 0.04, sx: 1.03, sy: 1.02 },
+    [F.run3]:       { ox:  24.0, oy: 0.0, rot: 0.03, sx: 1.03, sy: 1.02 },
+    [F.run4]:       { ox:  -8.5, oy: 1.0, rot: 0.06, sx: 1.06, sy: 1.02 },
+    [F.run5]:       { ox:  34.8, oy: 0.5, rot: 0.04, sx: 1.03, sy: 1.02 },
+    [F.dash0]:      { ox: -28.0, oy: 2.0, rot: 0.02, sx: 1.05, sy: 0.98 },
+    [F.dash1]:      { ox: -28.0, oy: 2.0, rot: 0.02, sx: 1.05, sy: 0.98 },
+    [F.windup]:     { ox:  -3.5, oy: 0,   rot: 0,    sx: 1.00, sy: 1.00 },
+    [F.hurt]:       { ox:  15.0, oy: 0,   rot: 0,    sx: 1.00, sy: 1.00 },
   };
 
   // Exact pixel-verified katana tsuba & sori curvature per combat frame (character-local coords, feet=(0,0), facing +X)
@@ -145,6 +145,8 @@
         ox: 0, oy: 0, rot: 0, sx: 1, sy: 1,
         slashArc: null,
         bladeHot: false,
+        smear: null,
+        flaskAura: 0,
         parryWard: 0, glint: 0, sheathGlint: 0, slamAura: 0, dashLines: 0,
       };
     }
@@ -163,13 +165,17 @@
 
     _evalFrame(action, u, opts = {}) {
       const t = clamp(u, 0, 1);
+      const vx = opts.vx || 0;
       const vy = opts.vy || 0;
       const parryFlash = opts.parryFlash || 0;
+      const landT = opts.landT || 0;
       const st = {
         frame: F.idle0,
         ox: 0, oy: 0, rot: 0, sx: 1, sy: 1,
         slashArc: null,
         bladeHot: false,
+        smear: null,
+        flaskAura: 0,
         parryWard: 0, glint: 0, sheathGlint: 0, slamAura: 0, dashLines: 0,
       };
 
@@ -177,146 +183,297 @@
         const seq = [F.idle0, F.idle1, F.idle2, F.idle1];
         st.frame = seq[Math.floor(t * seq.length) % seq.length];
         const b = Math.sin(t * Math.PI * 2);
-        st.sy = 1 + b * 0.008;
-        st.sx = 1 - b * 0.004;
+        st.sy = 1 + b * 0.013;
+        st.sx = 1 - b * 0.007;
+        st.rot = Math.sin(t * Math.PI * 2 - 0.8) * 0.010;
+        // Brief crouched landing knee-absorb transition when dropping from high ledges!
+        if (landT > 0.01) {
+          const lk = clamp(landT / 0.10, 0, 1);
+          st.frame = lk > 0.45 ? F.windup : st.frame;
+          st.sx *= 1 + lk * 0.14;
+          st.sy *= 1 - lk * 0.14;
+          st.oy += lk * 4;
+        }
       } else if (action === 'run') {
-        // Cohesive athletic samurai sprint cycle: smooth stride -> passing -> drive with ZERO head/pelvis teleport!
-        const seq = [F.run0, F.run4, F.run2, F.run3, F.run1, F.run5];
+        // Pure cohesive 6-beat samurai sprint (retired shrunken upright run1 frame — ZERO torso pop or style drift!)
+        // Alternates: Contact(run0) -> Tucked Drive(run4) -> Extended Flight(run2) -> Contact(run3) -> Tucked Drive(run4) -> Push-Off(run5)
+        const seq = [F.run0, F.run4, F.run2, F.run3, F.run4, F.run5];
         const idx = Math.floor(t * seq.length) % seq.length;
         st.frame = seq[idx];
         const ph = t * Math.PI * 2;
-        const spdFrac = opts.preview ? 1.0 : clamp(Math.abs(opts.vx || 0) / 340, 0.25, 1.0);
-        // Grounded crisp two-beat foot-drive compression (subtle lift only on airborne stride, never awkward bounce)
-        st.oy = -Math.pow(Math.abs(Math.sin(ph)), 1.5) * 3.2 * spdFrac;
-        st.rot = 0.045 * spdFrac + Math.sin(ph * 2) * 0.008;
-        st.dashLines = spdFrac > 0.82 ? 0.28 : 0;
+        const spdFrac = opts.preview ? 1.0 : clamp(Math.abs(vx) / 345, 0.25, 1.0);
+        // Grounded crisp two-beat stride lift (lowest on passing frames idx 1 & 4, subtle flight lift on idx 2 & 5)
+        const isPass = (idx === 1 || idx === 4);
+        const isFlight = (idx === 2 || idx === 5);
+        st.oy = (isFlight ? -4.2 : isPass ? 1.2 : -0.8) * spdFrac;
+        st.rot = (0.055 + (isFlight ? 0.022 : isPass ? -0.012 : 0.008)) * spdFrac;
+        st.sx = 1 + (isFlight ? 0.045 : isPass ? -0.015 : 0.015) * spdFrac;
+        st.sy = 1 + (isFlight ? -0.028 : isPass ? 0.012 : -0.010) * spdFrac;
+        // Subtle samurai turnaround pivot tilt when sharply reversing direction!
+        if ((opts.turnT || 0) > 0.01) {
+          const tk = clamp(opts.turnT / 0.12, 0, 1);
+          st.frame = F.windup;
+          st.rot = -0.10 * tk;
+          st.sx = 1 - 0.14 * tk;
+          st.sy = 1 + 0.08 * tk;
+        }
+        st.dashLines = spdFrac > 0.80 ? 0.34 : 0;
+        if (landT > 0.01) {
+          const lk = clamp(landT / 0.09, 0, 1);
+          st.sx *= 1 + lk * 0.12; st.sy *= 1 - lk * 0.12; st.oy += lk * 3;
+        }
       } else if (action === 'jump') {
-        const phase = opts.preview ? t : (vy < -50 ? 0.20 : vy > 60 ? 0.80 : 0.50);
-        const lotus = (opts.doubleJumpSpin || 0) > 0 || (opts.preview && t > 0.35 && t < 0.65);
+        const phase = opts.preview ? t : (vy < -70 ? 0.20 : vy > 80 ? 0.80 : 0.50);
+        const lotus = (opts.doubleJumpSpin || 0) > 0 || (opts.preview && t > 0.34 && t < 0.68);
         if (lotus) {
-          const k = opts.preview ? Math.sin(((t - 0.35) / 0.30) * Math.PI) : Math.sin(opts.doubleJumpSpin * Math.PI);
-          st.frame = F.doubleJump;
-          st.oy = -10 - k * 10;
-          st.rot = (k - 0.5) * 0.14;
-        } else if (phase < 0.48) {
+          // Exhilarating 360-degree Crimson Lotus Aerial Somersault on Double-Jump!
+          const p = opts.preview ? clamp((t - 0.34) / 0.34, 0, 1) : clamp(1 - opts.doubleJumpSpin, 0, 1);
+          st.frame = p < 0.78 ? F.doubleJump : F.fall;
+          st.oy = -10 - Math.sin(p * Math.PI) * 10;
+          st.rot = easeOutCubic(p) * Math.PI * 2;
+          st.sx = 1 - Math.sin(p * Math.PI) * 0.08;
+          st.sy = 1 + Math.sin(p * Math.PI) * 0.08;
+          st.smear = { frame: F.doubleJump, ox: -8, oy: st.oy + 4, rot: st.rot - 0.55, alpha: 0.36 * Math.sin(p * Math.PI) };
+        } else if (phase < 0.45) {
+          // Rising takeoff stretch + velocity pitch
           st.frame = F.jump;
-          st.oy = -8;
+          const rise = opts.preview ? (1 - t / 0.45) : clamp(-vy / 620, 0, 1);
+          st.oy = -7;
+          st.sx = 1 - rise * 0.10;
+          st.sy = 1 + rise * 0.13;
+          st.rot = -0.06 * rise + clamp(vx / 360, -1, 1) * 0.05;
+        } else if (phase < 0.62) {
+          // Crisp weightless apex hang
+          st.frame = F.doubleJump;
+          st.oy = -9;
+          st.rot = 0.02;
         } else {
+          // Dynamic aerodynamic descent tilt
           st.frame = F.fall;
-          st.oy = -6;
+          const drop = opts.preview ? clamp((t - 0.62) / 0.38, 0, 1) : clamp(vy / 720, 0, 1);
+          st.oy = -5;
+          st.sx = 1 - drop * 0.06;
+          st.sy = 1 + drop * 0.08;
+          st.rot = 0.08 * drop;
         }
       } else if (action === 'wall') {
         st.frame = F.wall;
-        st.ox = 6;
+        st.ox = 7;
+        st.rot = -0.04;
+        st.sy = 1.03; st.sx = 0.97;
       } else if (action === 'roll') {
-        st.frame = t < 0.5 ? F.dash0 : F.dash1;
-        const k = Math.sin(t * Math.PI);
-        st.ox = k * 8;
-        st.sx = 1 + k * 0.06;
-        st.sy = 1 - k * 0.05;
-        st.dashLines = k;
-      } else if (action === 'slash1') {
-        if (t < 0.18) {
-          st.frame = F.windup;
-          st.ox = -6 * easeOut(t / 0.18);
+        // Explosive Katana ZERO / Dead Cells Phantom Dash: dive stretch -> streak -> brake recoil!
+        if (t < 0.78) {
+          const p = t / 0.78;
+          const k = Math.sin(p * Math.PI);
+          st.frame = p < 0.48 ? F.dash0 : F.dash1;
+          st.ox = k * 12;
+          st.oy = k * 4;
+          st.rot = 0.14 * k;
+          st.sx = 1 + k * 0.22;
+          st.sy = 1 - k * 0.16;
+          st.dashLines = k;
+          st.smear = { frame: F.dash0, ox: st.ox - 22, oy: st.oy, rot: st.rot, alpha: 0.42 * k };
         } else {
+          // Crisp knee-brake recovery stance
+          const bk = (t - 0.78) / 0.22;
+          st.frame = F.windup;
+          st.ox = lerp(8, 0, easeOut(bk));
+          st.rot = lerp(-0.07, 0, easeOut(bk));
+          st.sx = lerp(0.92, 1, easeOut(bk));
+          st.sy = lerp(1.06, 1, easeOut(bk));
+        }
+      } else if (action === 'slash1') {
+        // 4-Phase Fluid Sakuga Horizontal Draw-Cut: Coil -> Explosive Lunge+Smear -> Settle -> Ready!
+        if (t < 0.16) {
+          const k = easeOut(t / 0.16);
+          st.frame = F.windup;
+          st.ox = -8 * k;
+          st.oy = 3 * k;
+          st.rot = -0.08 * k;
+          st.sx = 1 + 0.07 * k;
+          st.sy = 1 - 0.08 * k;
+        } else if (t < 0.78) {
+          const p = (t - 0.16) / 0.62;
+          const snap = easeOutCubic(clamp(p * 3.0, 0, 1));
+          const settle = easeOut(p);
           st.frame = F.slash1;
-          const k = easeOut((t - 0.18) / 0.82);
-          st.ox = lerp(14, 2, k);
-          if (t < 0.68) {
-            st.slashArc = { kind: 'horiz', p: (t - 0.18) / 0.50, hot: false };
-          }
-          if (t > 0.84) st.sheathGlint = (t - 0.84) / 0.16;
+          st.ox = lerp(20, 3, settle);
+          st.rot = lerp(0.08, -0.01, settle);
+          st.sx = p < 0.28 ? lerp(1.15, 1.02, p / 0.28) : lerp(1.02, 1.0, (p - 0.28) / 0.72);
+          st.sy = p < 0.28 ? lerp(0.90, 0.99, p / 0.28) : lerp(0.99, 1.0, (p - 0.28) / 0.72);
+          if (p < 0.30) st.smear = { frame: F.windup, ox: st.ox - 16, oy: 2, rot: -0.05, alpha: (1 - p / 0.30) * 0.44 };
+          if (t < 0.68) st.slashArc = { kind: 'horiz', p: (t - 0.16) / 0.52, hot: false };
+          void snap;
+        } else {
+          const k = (t - 0.78) / 0.22;
+          st.frame = F.windup;
+          st.ox = lerp(4, 0, easeOut(k));
+          st.rot = lerp(0.03, 0, easeOut(k));
+          st.sheathGlint = Math.sin(k * Math.PI);
         }
       } else if (action === 'slash2') {
-        if (t < 0.16) {
-          st.frame = F.windup;
-          st.ox = -4;
-        } else {
+        // 4-Phase True Low-to-High Rising Uppercut: Low Blade Coil -> Skyward Launch+Smear -> Apex -> Settle!
+        if (t < 0.15) {
+          const k = easeOut(t / 0.15);
+          st.frame = F.slash3; // Starts low so blade visibly rips upward!
+          st.ox = -6 * k;
+          st.oy = 5 * k;
+          st.rot = 0.09 * k;
+          st.sx = 1 + 0.10 * k;
+          st.sy = 1 - 0.12 * k;
+        } else if (t < 0.80) {
+          const p = (t - 0.15) / 0.65;
+          const k = easeOut(p);
           st.frame = F.slash2;
-          const k = easeOut((t - 0.16) / 0.84);
-          st.ox = lerp(12, 2, k);
-          st.oy = -Math.sin(k * Math.PI) * 9;
-          if (t < 0.70) {
-            st.slashArc = { kind: 'rise', p: (t - 0.16) / 0.54, hot: false };
-          }
+          st.ox = lerp(16, 2, k);
+          st.oy = -Math.sin(Math.pow(p, 0.75) * Math.PI) * 15;
+          st.rot = lerp(-0.11, 0.01, k);
+          st.sx = p < 0.32 ? lerp(0.88, 1.0, p / 0.32) : 1.0;
+          st.sy = p < 0.32 ? lerp(1.14, 1.0, p / 0.32) : 1.0;
+          if (p < 0.28) st.smear = { frame: F.slash3, ox: st.ox - 12, oy: 6, rot: 0.08, alpha: (1 - p / 0.28) * 0.44 };
+          if (t < 0.70) st.slashArc = { kind: 'rise', p: (t - 0.15) / 0.55, hot: false };
+        } else {
+          const k = (t - 0.80) / 0.20;
+          st.frame = F.windup;
+          st.oy = lerp(-4, 0, easeOut(k));
+          st.sx = lerp(1.06, 1.0, easeOut(k));
+          st.sy = lerp(0.94, 1.0, easeOut(k));
         }
       } else if (action === 'slash3') {
+        // 4-Phase Heavy Overhead Execution Cleave: Dramatic High Raise -> Crushing Smash+Double Smear -> Zanshin -> Sheath!
         if (t < 0.28) {
-          st.frame = F.slash2;
           const k = easeOut(t / 0.28);
-          st.ox = -8 * k;
-          st.oy = -8 * k;
-          st.rot = -0.08 * k;
+          st.frame = F.slash2;
+          st.ox = -10 * k + (t > 0.18 ? Math.sin(t * 140) * 1.5 : 0);
+          st.oy = -14 * k;
+          st.rot = -0.15 * k;
+          st.sx = 1 - 0.07 * k;
+          st.sy = 1 + 0.10 * k;
           st.bladeHot = true;
           st.glint = Math.sin(k * Math.PI);
-        } else {
+        } else if (t < 0.84) {
+          const p = (t - 0.28) / 0.56;
+          const k = easeOut(p);
           st.frame = F.slash3;
-          const k = easeOut((t - 0.28) / 0.72);
-          st.ox = lerp(20, 4, k);
-          st.bladeHot = t < 0.76;
-          if (t < 0.74) {
-            st.slashArc = { kind: 'cleave', p: (t - 0.28) / 0.46, hot: true };
-          }
-          if (t > 0.82) st.sheathGlint = (t - 0.82) / 0.18;
+          st.ox = lerp(26, 4, k);
+          st.oy = p < 0.22 ? lerp(6, 0, p / 0.22) : 0;
+          st.rot = lerp(0.12, 0.0, k);
+          st.sx = p < 0.25 ? lerp(1.20, 1.02, p / 0.25) : lerp(1.02, 1.0, (p - 0.25) / 0.75);
+          st.sy = p < 0.25 ? lerp(0.83, 0.98, p / 0.25) : lerp(0.98, 1.0, (p - 0.25) / 0.75);
+          st.bladeHot = t < 0.78;
+          if (p < 0.34) st.smear = { frame: F.slash2, ox: st.ox - 20, oy: -12, rot: -0.14, alpha: (1 - p / 0.34) * 0.50 };
+          if (t < 0.74) st.slashArc = { kind: 'cleave', p: (t - 0.28) / 0.46, hot: true };
+        } else {
+          const k = (t - 0.84) / 0.16;
+          st.frame = F.windup;
+          st.ox = lerp(4, 0, easeOut(k));
+          st.sheathGlint = Math.sin(k * Math.PI);
         }
       } else if (action === 'airSlash') {
-        st.frame = t < 0.13 ? F.jump : F.airSlash;
-        st.oy = -6;
-        if (t >= 0.13 && t < 0.70) {
-          st.slashArc = { kind: 'air', p: (t - 0.13) / 0.57, hot: false };
+        // Snappy Aerial Whip-Cut: High Raise -> Downward Whip Torque -> Smooth Fall Blend
+        if (t < 0.14) {
+          st.frame = F.slash2;
+          st.oy = -8;
+          st.rot = -0.16;
+          st.sy = 1.08; st.sx = 0.93;
+        } else if (t < 0.78) {
+          const p = (t - 0.14) / 0.64;
+          st.frame = F.airSlash;
+          st.oy = -6;
+          st.rot = lerp(0.16, -0.03, easeOut(p));
+          st.sx = p < 0.30 ? lerp(1.12, 1.0, p / 0.30) : 1.0;
+          st.sy = p < 0.30 ? lerp(0.90, 1.0, p / 0.30) : 1.0;
+          if (p < 0.32) st.smear = { frame: F.slash2, ox: -10, oy: -10, rot: -0.14, alpha: (1 - p / 0.32) * 0.42 };
+          if (t < 0.70) st.slashArc = { kind: 'air', p: (t - 0.14) / 0.56, hot: false };
+        } else {
+          st.frame = F.fall;
+          st.oy = -5;
+          st.rot = 0.05;
         }
       } else if (action === 'slam') {
         const landed = opts.preview ? (t > 0.42) : !!opts.slamLanded;
         if (!landed) {
           st.frame = F.slam;
-          st.oy = opts.preview ? lerp(-54, -4, easeOut(t / 0.42)) : -8;
+          st.oy = opts.preview ? lerp(-58, -4, easeOut(t / 0.42)) : -8;
+          st.sx = 0.90; st.sy = 1.14;
+          st.rot = 0.04;
           st.bladeHot = true;
           st.slamAura = 1;
+          st.smear = { frame: F.slam, ox: 0, oy: st.oy - 22, rot: 0.04, alpha: 0.38 };
         } else {
           st.frame = F.windup;
-          const k = opts.preview ? (t - 0.42) / 0.58 : t;
-          st.sy = lerp(0.88, 1.0, easeOut(k));
-          st.sx = lerp(1.12, 1.0, easeOut(k));
+          const k = opts.preview ? (t - 0.42) / 0.58 : clamp((t - 0.42) / 0.58, 0, 1);
+          st.sy = lerp(0.76, 1.0, easeOutCubic(k));
+          st.sx = lerp(1.24, 1.0, easeOutCubic(k));
+          st.oy = lerp(8, 0, easeOut(k));
           st.slamAura = Math.max(0, 1 - k * 2.2);
         }
       } else if (action === 'parry') {
-        st.frame = F.parry;
-        const k = t < 0.16 ? easeOut(t / 0.16) : 1 - clamp((t - 0.64) / 0.36, 0, 1);
-        st.ox = -5 * k;
-        st.bladeHot = parryFlash > 0.15;
-        st.parryWard = clamp(k + parryFlash * 0.9, 0, 1.5);
-      } else if (action === 'iai') {
-        if (t < 0.26) {
+        // Sekiro Steel Brace + Recoil Kick on Deflect!
+        if (t < 0.07) {
           st.frame = F.windup;
+          st.ox = -3; st.sx = 1.06; st.sy = 0.94;
+        } else {
+          st.frame = F.parry;
+          const k = t < 0.18 ? easeOut((t - 0.07) / 0.11) : 1 - clamp((t - 0.64) / 0.36, 0, 1);
+          const recoil = parryFlash > 0.05 ? parryFlash : 0;
+          st.ox = -5 * k - recoil * 9;
+          st.rot = -0.04 * k - recoil * 0.09;
+          st.sx = 0.96 + recoil * 0.10;
+          st.sy = 1.04 - recoil * 0.08;
+          st.bladeHot = parryFlash > 0.12;
+          st.parryWard = clamp(k + parryFlash * 0.95, 0, 1.5);
+        }
+      } else if (action === 'iai') {
+        // Iconic 3-Act Iaijutsu: Coiled Trembling Charge -> Hypersonic Flash Cut -> Calm Zanshin Sheath!
+        if (t < 0.26) {
           const k = easeOut(t / 0.26);
-          st.ox = -10 * k;
+          st.frame = F.windup;
+          st.ox = -12 * k + (k > 0.55 ? Math.sin(t * 180) * 1.4 : 0);
+          st.oy = 6 * k;
+          st.rot = 0.06 * k;
+          st.sx = 1 + 0.12 * k;
+          st.sy = 1 - 0.14 * k;
           st.glint = k;
         } else if (t < 0.58) {
           const k = easeOut((t - 0.26) / 0.32);
-          st.frame = k < 0.34 ? F.dash0 : F.slash1;
-          st.ox = opts.preview ? lerp(-10, 28, k) : 14;
+          st.frame = k < 0.32 ? F.dash0 : F.slash1;
+          st.ox = opts.preview ? lerp(-10, 32, k) : lerp(22, 10, k);
+          st.sx = k < 0.36 ? 1.28 : lerp(1.16, 1.0, (k - 0.36) / 0.64);
+          st.sy = k < 0.36 ? 0.78 : lerp(0.88, 1.0, (k - 0.36) / 0.64);
+          st.rot = k < 0.36 ? 0.14 : lerp(0.06, 0, (k - 0.36) / 0.64);
           st.bladeHot = true;
           st.dashLines = 1 - k;
+          st.smear = { frame: F.dash0, ox: st.ox - 28, oy: 2, rot: 0.12, alpha: (1 - k) * 0.52 };
           st.slashArc = { kind: 'iai', p: k, hot: true };
         } else {
           const k = (t - 0.58) / 0.42;
-          st.frame = k < 0.45 ? F.slash1 : F.idle0;
-          st.ox = opts.preview ? lerp(28, 2, k) : lerp(14, 0, k);
+          st.frame = k < 0.48 ? F.slash1 : F.idle0;
+          st.ox = opts.preview ? lerp(32, 2, easeOut(k)) : lerp(10, 0, easeOut(k));
           st.sheathGlint = Math.sin(clamp((k - 0.22) / 0.60, 0, 1) * Math.PI);
         }
       } else if (action === 'flask') {
         st.frame = F.flask;
+        const sip = Math.sin(clamp((t - 0.15) / 0.65, 0, 1) * Math.PI);
+        st.rot = -0.055 * sip;
+        st.sy = 1 + 0.025 * sip;
+        st.flaskAura = sip;
       } else if (action === 'hurt') {
+        // Visceral Knockback Whiplash!
         st.frame = F.hurt;
-        st.ox = -10 * Math.sin(t * Math.PI);
+        const k = Math.sin(t * Math.PI);
+        st.ox = -14 * k;
+        st.rot = -0.22 * Math.sin(t * Math.PI * 1.15);
+        st.sx = 1 - 0.12 * k;
+        st.sy = 1 + 0.12 * k;
       }
 
       return st;
     }
 
     updatePhysics(worldX, worldY, facing, vx, vy, action, u, dt, time, opts = {}) {
-      this.curState = this._evalFrame(action, u, opts);
+      this.curState = this._evalFrame(action, u, Object.assign({ vx, vy }, opts));
     }
 
     _renderDeadCellsPixelPass() {
@@ -422,10 +579,25 @@
         }
       }
 
-      // Blit character onto stage
+      // Blit character onto stage (+ optional 1-frame Sakuga Motion-Smear Ghost behind explosive swings & dashes!)
       ctx.save();
       ctx.translate(Math.round(worldX), Math.round(worldY));
       ctx.scale(facing, 1);
+
+      if (this.ready && st.smear && st.smear.alpha > 0.04) {
+        const sm = st.smear;
+        const scol = sm.frame % ATLAS_COLS;
+        const srow = Math.floor(sm.frame / ATLAS_COLS);
+        const spv = FRAME_PIVOT[sm.frame];
+        ctx.save();
+        ctx.globalAlpha = clamp(sm.alpha, 0, 0.55);
+        ctx.globalCompositeOperation = 'screen';
+        ctx.translate(sm.ox + (spv ? spv.ox : 0), sm.oy + (spv ? spv.oy : 0));
+        if (sm.rot) ctx.rotate(sm.rot);
+        ctx.drawImage(this.atlas, scol * ATLAS_CW, srow * ATLAS_CH, ATLAS_CW, ATLAS_CH, -this.AX, -this.AY, this.W, this.H);
+        ctx.restore();
+      }
+
       if (this.renderStyle === 'deadcells') ctx.imageSmoothingEnabled = false;
       if (opts.rimLight !== false) {
         ctx.shadowColor = 'rgba(255, 72, 108, 0.34)';
@@ -436,6 +608,20 @@
       ctx.drawImage(this.buf, -this.AX, -this.AY, this.W, this.H);
       ctx.shadowBlur = 0;
       ctx.imageSmoothingEnabled = true;
+
+      // Subtle rising emerald-crimson restorative glow rings when sipping Crimson Flask
+      if (st.flaskAura > 0.05) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        ctx.globalAlpha = st.flaskAura * 0.72;
+        for (let k = 0; k < 2; k++) {
+          const ry = -22 - ((time * 95 + k * 58) % 116);
+          ctx.strokeStyle = k === 0 ? '#7affba' : '#ff6886';
+          ctx.lineWidth = 2.0;
+          ctx.beginPath(); ctx.ellipse(0, ry, 26 - k * 4, 7, 0, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.restore();
+      }
 
       // 1) Commanding Lengthened Anime Steel Katana Overlay — uses EXACT sprite transform so it NEVER drifts!
       const bSpec = BLADE_EXT[st.frame];

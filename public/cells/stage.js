@@ -229,6 +229,8 @@
     airSlashesLeft: 2,
     airStallUsed: false,
     doubleSpin: 0,
+    landT: 0,
+    turnT: 0,
     squashX: 1,
     squashY: 1,
     action: 'idle',
@@ -403,6 +405,9 @@
       const baseStep = act === 'slash3' ? 185 : 140;
       hero.vx = hero.facing * Math.max(baseStep, Math.abs(hero.vx) * 0.78);
       SFX.slash(act === 'slash3');
+      // Subtle petal & air-spark wisps shed along the blade swing!
+      const pal = rig.getVfxPalette ? rig.getVfxPalette() : { slashCol: '#ff4d6a', slashAccent: '#ffe38a' };
+      spawnBurst(hero.x + hero.facing * 56, hero.y - 76, act === 'slash3' ? 10 : 5, pal.slashCol, pal.slashAccent, 145, -30, hero.facing > 0 ? -0.2 : Math.PI + 0.2);
       if (arena && arena.active && arena.onHeroSlash) arena.onHeroSlash(act, hero.x, hero.y, hero.facing);
     } else if (act === 'airSlash') {
       SFX.slash(false);
@@ -642,7 +647,9 @@
     hero.parryCD = Math.max(0, hero.parryCD - dt);
     hero.rollCD = Math.max(0, hero.rollCD - dt);
     hero.comboResetT = Math.max(0, hero.comboResetT - dt);
-    hero.doubleSpin = Math.max(0, hero.doubleSpin - dt * 2.8);
+    hero.doubleSpin = Math.max(0, hero.doubleSpin - dt * 2.4);
+    hero.landT = Math.max(0, hero.landT - dt);
+    hero.turnT = Math.max(0, hero.turnT - dt);
     hero.squashX += (1 - hero.squashX) * Math.min(1, dt * 15);
     hero.squashY += (1 - hero.squashY) * Math.min(1, dt * 15);
 
@@ -806,10 +813,11 @@
     } else {
       const maxSpd = 355;
       if (moveDir !== 0) {
-        // Sharp direction-reversal dust skid on stone floor!
-        if (hero.grounded && Math.abs(hero.vx) > 210 && Math.sign(hero.vx) !== moveDir) {
-          hero.squashX = 0.90; hero.squashY = 1.08;
-          spawnBurst(hero.x + moveDir * 10, hero.y - 3, 5, '#e8cab8', '#ff6480', 110, -35, moveDir > 0 ? Math.PI - 0.3 : 0.3);
+        // Sharp direction-reversal dust skid & pivot squash on stone floor!
+        if (hero.grounded && Math.abs(hero.vx) > 200 && Math.sign(hero.vx) !== moveDir) {
+          hero.turnT = 0.12;
+          hero.squashX = 0.88; hero.squashY = 1.09;
+          spawnBurst(hero.x + moveDir * 10, hero.y - 3, 6, '#e8cab8', '#ff6480', 120, -35, moveDir > 0 ? Math.PI - 0.3 : 0.3);
         }
         hero.facing = moveDir;
         hero.vx += moveDir * (hero.grounded ? 3400 : 2450) * dt;
@@ -891,7 +899,7 @@
         if (hero.x >= pl.x - 14 && hero.x <= pl.x + pl.w + 14 && prevY <= pl.y + 14 && hero.y >= pl.y - 4) {
           hero.y = pl.y;
           hero.x = Math.max(minWall, Math.min(maxWall, hero.x + (pl.dx || 0)));
-          if (!wasGrounded && hero.vy > 180) { hero.squashX = 1.12; hero.squashY = 0.88; }
+          if (!wasGrounded && hero.vy > 180) { hero.squashX = 1.14; hero.squashY = 0.86; hero.landT = 0.095; }
           hero.vy = 0; hero.grounded = true; hero.jumpsLeft = 2; hero.airSlashesLeft = 2; hero.airStallUsed = false;
         }
       }
@@ -907,9 +915,10 @@
       hero.y = curFloorY;
       const wasSlam = hero.action === 'slam' && !hero.slamLanded;
       if (!wasGrounded && hero.vy > 180) {
-        hero.squashX = wasSlam ? 1.22 : 1.13;
-        hero.squashY = wasSlam ? 0.80 : 0.87;
-        spawnBurst(hero.x, curFloorY - 2, wasSlam ? 10 : 5, '#d9b8a8', '#ff5c78', 70, -24);
+        hero.squashX = wasSlam ? 1.24 : 1.15;
+        hero.squashY = wasSlam ? 0.78 : 0.85;
+        hero.landT = wasSlam ? 0.12 : 0.095;
+        spawnBurst(hero.x, curFloorY - 2, wasSlam ? 12 : 6, '#d9b8a8', '#ff5c78', 80, -28);
       }
       hero.vy = 0; hero.grounded = true; hero.jumpsLeft = 2; hero.airSlashesLeft = 2; hero.airStallUsed = false;
       if (wasSlam) {
@@ -929,6 +938,7 @@
     const uNow = (hero.actT / (ACTIONS[hero.action]?.dur || 1)) % 1;
     rig.updatePhysics(hero.x, hero.y, hero.facing, hero.vx, hero.vy, hero.action, uNow, dt, state.time, {
       preview: false, doubleJumpSpin: hero.doubleSpin, slamLanded: hero.slamLanded, parryFlash: hero.parryFlash,
+      landT: hero.landT, turnT: hero.turnT,
     });
   }
 

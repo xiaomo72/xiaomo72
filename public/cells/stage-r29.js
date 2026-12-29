@@ -355,13 +355,18 @@
       this.tone(heavy ? 460 : 680, heavy ? 96 : 195, heavy ? 0.16 : 0.085, 'sawtooth', heavy ? 0.065 : 0.042);
       if (heavy) this.tone(112, 36, 0.20, 'sine', 0.11);
     },
-    hit(crit) {
+    hit(crit, combo = 0) {
+      // Musical Japanese Miyako-Bushi Pentatonic Pitch Escalation as combo climbs!
+      const scale = [1.0, 1.067, 1.333, 1.5, 1.6, 2.0, 2.133, 2.667];
+      const mult = scale[Math.min(scale.length - 1, Math.floor(Math.max(0, combo) / 3))];
       // Crisp fleshy-steel impact + deep sub-bass punch on crits
-      this.tone(crit ? 155 : 180, crit ? 38 : 56, crit ? 0.21 : 0.10, 'triangle', crit ? 0.13 : 0.075);
+      this.tone((crit ? 155 : 180) * (0.94 + mult * 0.08), crit ? 38 : 56, crit ? 0.21 : 0.10, 'triangle', crit ? 0.13 : 0.075);
       this.noise(crit ? 0.12 : 0.06, crit ? 1850 : 1200, crit ? 0.10 : 0.06);
       if (crit) {
-        this.tone(1480, 2240, 0.18, 'sine', 0.075, 0.008);
-        this.tone(2210, 3180, 0.14, 'triangle', 0.05, 0.015);
+        this.tone(1320 * mult, 1980 * mult, 0.18, 'sine', 0.072, 0.008);
+        this.tone(1980 * mult, 2760 * mult, 0.14, 'triangle', 0.048, 0.015);
+      } else if (combo >= 4) {
+        this.tone(880 * mult, 1120 * mult, 0.075, 'sine', 0.028, 0.005);
       }
     },
     parry() {
@@ -544,7 +549,32 @@
   const slashScars = [];
   const cutFlashes = [];
   const floorCracks = [];
+  const waterRipples = [];
+  const stoneDebris = [];
   const popups = [];
+
+  function spawnWaterRipple(x, y, maxR = 46, col = 'rgba(255, 224, 178, 0.65)') {
+    waterRipples.push({ x, y, r: 4, maxR, col, life: 0.36, max: 0.36 });
+    if (waterRipples.length > 26) waterRipples.shift();
+  }
+
+  function spawnDebris(x, y, count = 8, col = '#4a3f58', speed = 220) {
+    for (let i = 0; i < count; i++) {
+      stoneDebris.push({
+        x: x + (Math.random() - 0.5) * 28,
+        y: y - 4 - Math.random() * 8,
+        vx: (Math.random() - 0.5) * speed * 1.4,
+        vy: -130 - Math.random() * speed,
+        sz: 3 + Math.random() * 4.5,
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 14,
+        col: i % 3 === 0 ? '#786886' : col,
+        life: 0.72 + Math.random() * 0.38,
+        max: 1.1,
+      });
+    }
+    if (stoneDebris.length > 56) stoneDebris.splice(0, stoneDebris.length - 56);
+  }
 
   const bgPetals = Array.from({ length: 28 }, (_, i) => ({
     x: (i * 63) % WORLD_W, y: (i * 43) % (FLOOR_Y - 12),
@@ -1545,6 +1575,7 @@
             hero.lastRunStep = stepIdx;
             SFX.step(stepIdx === 6);
             spawnBurst(hero.x - hero.facing * 10, hero.y - 3, 3, '#e2c2b0', '#ff5b76', 78, -26, hero.facing > 0 ? Math.PI - 0.35 : 0.35);
+            spawnWaterRipple(hero.x - hero.facing * 6, hero.y + 1, 28, 'rgba(255, 218, 178, 0.50)');
           }
         }
       } else {
@@ -1669,8 +1700,9 @@
         hero.landT = wasSlam ? 0.13 : (0.07 + heavy * 0.08);
         if (!wasSlam) {
           SFX.land(heavy);
-          if (heavy > 0.65) triggerShake(2.6, 0, 4);
+          if (heavy > 0.65) { triggerShake(2.6, 0, 4); spawnDebris(hero.x, curFloorY, 5, '#463b52', 140); }
         }
+        spawnWaterRipple(hero.x, curFloorY + 1, 44 + heavy * 32, 'rgba(255, 224, 186, 0.68)');
         spawnBurst(hero.x, curFloorY - 2, wasSlam ? 12 : Math.round(5 + heavy * 7), '#d9b8a8', '#ff5c78', 75 + heavy * 55, -28);
       }
       hero.vy = 0; hero.grounded = true; hero.jumpsLeft = 2; hero.wallJumpsLeft = 2; hero.lastWallSide = 0; hero.wallSlideT = 0; hero.airSlashesLeft = 2; hero.airStallUsed = false;
@@ -1682,10 +1714,33 @@
         triggerZoomPunch(0.09);
         const pal = rig.getVfxPalette ? rig.getVfxPalette() : { slashCol: '#ff3456', slashAccent: '#ffe38a' };
         floorCracks.push({ x: hero.x, y: curFloorY, life: 2.6, max: 2.6, col: pal.slashCol });
+        spawnDebris(hero.x, curFloorY, 14, '#3d324c', 260);
+        spawnWaterRipple(hero.x, curFloorY + 1, 118, pal.slashAccent);
         shockwaves.push({ x: hero.x, y: curFloorY - 4, r: 14, maxR: 136, col: pal.slashCol, life: 0.32, max: 0.32, kind: 'ground' });
         shockwaves.push({ x: hero.x, y: curFloorY - 4, r: 10, maxR: 92, col: pal.slashAccent, life: 0.26, max: 0.26, kind: 'ground' });
         spawnBurst(hero.x, curFloorY - 6, 28, pal.slashCol, pal.slashAccent, 290, -130);
         applyStrikeHit(ACTIONS.slam.dmg, true, hero.facing, ACTIONS.slam.box, { kind: 'slam', launch: true, scarAng: Math.PI * 0.5 });
+      }
+    }
+
+    // Japanese Taiko Wind-Spring Jump Pads (和风太鼓风灵跃台!)
+    if (state.mode !== 'showcase' && hero.vy >= -40) {
+      for (const pad of (currentStage.jumpPads || [])) {
+        if (Math.abs(hero.x - pad.x) < 34 && Math.abs(hero.y - pad.y) < 22) {
+          hero.vy = -(pad.power || 770);
+          hero.grounded = false;
+          hero.jumpsLeft = 2; hero.airSlashesLeft = 2; hero.wallJumpsLeft = 2; hero.airStallUsed = false;
+          hero.squashX = 0.80; hero.squashY = 1.24;
+          hero.action = 'jump'; hero.actT = 0; hero.doubleSpin = 1.0;
+          pad.pulse = 1.0;
+          SFX.bell(); SFX.launch();
+          triggerShake(5.5, 0, -5);
+          shockwaves.push({ x: pad.x, y: pad.y - 8, r: 10, maxR: 88, col: '#ffe38a', life: 0.26, max: 0.26, kind: 'ground' });
+          shockwaves.push({ x: pad.x, y: pad.y - 8, r: 6, maxR: 60, col: '#ff4268', life: 0.22, max: 0.22, kind: 'ground' });
+          spawnBurst(pad.x, pad.y - 12, 20, '#ff4d6a', '#ffe38a', 210, -120);
+          spawnPopup(pad.x, pad.y - 52, '🥁 太鼓风跃!', '#ffe38a', false);
+          break;
+        }
       }
     }
 
@@ -1820,6 +1875,31 @@
     for (let i = cutFlashes.length - 1; i >= 0; i--) {
       cutFlashes[i].life -= dt;
       if (cutFlashes[i].life <= 0) cutFlashes.splice(i, 1);
+    }
+    for (let i = waterRipples.length - 1; i >= 0; i--) {
+      const wr = waterRipples[i];
+      wr.life -= dt;
+      wr.r = wr.maxR * (1 - wr.life / wr.max);
+      if (wr.life <= 0) waterRipples.splice(i, 1);
+    }
+    for (let i = stoneDebris.length - 1; i >= 0; i--) {
+      const db = stoneDebris[i];
+      db.life -= dt;
+      db.vy += 980 * dt;
+      db.x += db.vx * dt;
+      db.y += db.vy * dt;
+      db.rot += db.vr * dt;
+      const fy = getFloorY(db.x);
+      if (db.y >= fy - 2) {
+        db.y = fy - 2;
+        db.vy = -Math.abs(db.vy) * 0.42;
+        db.vx *= 0.72;
+        db.vr *= 0.7;
+      }
+      if (db.life <= 0) stoneDebris.splice(i, 1);
+    }
+    for (const pad of (currentStage.jumpPads || [])) {
+      if (pad.pulse > 0) pad.pulse = Math.max(0, pad.pulse - dt * 3.5);
     }
     for (let i = popups.length - 1; i >= 0; i--) {
       const pp = popups[i];
@@ -2193,6 +2273,54 @@
       const px = p.x % Math.max(960, WORLD_W);
       if (px < camLeft - 40 || px > camRight + 40) continue;
       drawPetalShape(px, p.y + Math.min(0, state.camY - H * 0.5), p.sz, p.rot, _rgbHex(pa), 0.78);
+    }
+
+    // Dynamic Water Ripples across Wet Flagstone Floor + Taiko Jump Pads!
+    for (const wr of waterRipples) {
+      const p = Math.max(0, Math.min(1, wr.life / wr.max));
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = p * 0.72;
+      ctx.strokeStyle = wr.col;
+      ctx.lineWidth = 1.2 + p * 1.4;
+      ctx.beginPath();
+      ctx.ellipse(wr.x, wr.y + 4, wr.r, wr.r * 0.16, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    for (const pad of (currentStage.jumpPads || [])) {
+      const px = Math.round(pad.x), py = Math.round(pad.y);
+      const bump = (pad.pulse || 0) * 6;
+      const glow = 0.65 + Math.sin(state.time * 5 + px) * 0.25;
+      ctx.save();
+      // Luminous wind-vortex updraft filaments above Taiko spring drum
+      ctx.save(); ctx.globalCompositeOperation = 'screen';
+      const wg = ctx.createLinearGradient(px, py - 58, px, py - 8);
+      wg.addColorStop(0, 'rgba(255, 224, 138, 0)'); wg.addColorStop(1, 'rgba(255, 118, 86, ' + (0.34 * glow) + ')');
+      ctx.fillStyle = wg; ctx.fillRect(px - 22, py - 58, 44, 50);
+      ctx.restore();
+      // Carved lacquered Taiko Drum Frame
+      ctx.fillStyle = '#3b121e'; ctx.strokeStyle = '#12050c'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.roundRect(px - 28, py - 14 + bump * 0.4, 56, 14 - bump * 0.4, 4); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#e8b654'; ctx.fillRect(px - 25, py - 12 + bump * 0.4, 50, 3);
+      // Glowing crimson-gold resonant drum head
+      ctx.fillStyle = '#ff4d6a'; ctx.strokeStyle = '#ffe38a'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.ellipse(px, py - 14 + bump * 0.5, 25, 6.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff5d6'; ctx.font = '900 11px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('▲', px, py - 24 - Math.sin(state.time * 6) * 3);
+      ctx.restore();
+    }
+    // Bouncing Shattered Stone Debris Chunks!
+    for (const db of stoneDebris) {
+      const a = Math.min(1, db.life * 2.5);
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.translate(db.x, db.y);
+      ctx.rotate(db.rot);
+      ctx.fillStyle = db.col; ctx.strokeStyle = '#0e0714'; ctx.lineWidth = 1.0;
+      ctx.fillRect(-db.sz * 0.5, -db.sz * 0.5, db.sz, db.sz * 0.8);
+      ctx.strokeRect(-db.sz * 0.5, -db.sz * 0.5, db.sz, db.sz * 0.8);
+      ctx.restore();
     }
 
     for (const pl of PLATFORMS) {
@@ -3001,7 +3129,7 @@
       }
     }
 
-    // Katana ZERO / BlazBlue Dramatic High-Contrast Impact Frame (2-3 crisp frames on Crit/Parry/Execution!)
+    // Katana ZERO / BlazBlue Dramatic High-Contrast Impact Frame + Radial Anime Speed-Lines on Crit/Parry/Exec!
     if (state.impactFrame > 0.004) {
       ctx.save();
       const ia = Math.min(1, state.impactFrame / 0.055);
@@ -3019,6 +3147,20 @@
         ctx.globalCompositeOperation = 'screen';
         ctx.fillStyle = 'rgba(255, 42, 78, ' + (0.20 * ia) + ')';
         ctx.fillRect(0, 0, W, H);
+      }
+      // Crisp radial anime impact speed-lines framing the outer viewport edges!
+      ctx.globalCompositeOperation = 'screen';
+      ctx.strokeStyle = state.impactStyle === 'parry' ? ('rgba(255, 236, 152, ' + (0.55 * ia) + ')') : ('rgba(255, 96, 128, ' + (0.45 * ia) + ')');
+      ctx.lineWidth = 2.0;
+      const cx = W * 0.5, cy = H * 0.5;
+      for (let i = 0; i < 20; i++) {
+        const a = (i / 20) * Math.PI * 2 + 0.14;
+        const r1 = 290 + (i % 3) * 34;
+        const r2 = 580;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1 * 0.62);
+        ctx.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2 * 0.62);
+        ctx.stroke();
       }
       ctx.restore();
     }
@@ -3610,7 +3752,7 @@
     triggerKillSlow: (dur) => {
       state.killSlowT = Math.max(state.killSlowT, dur || 0.45);
     },
-    spawnBurst, spawnPopup, spawnSlashScar, triggerShake, triggerZoomPunch, triggerImpactFrame, addAfterimage,
+    spawnBurst, spawnPopup, spawnSlashScar, spawnDebris, spawnWaterRipple, triggerShake, triggerZoomPunch, triggerImpactFrame, addAfterimage,
     flash: (col, a) => { state.flashCol = col; state.flashAlpha = Math.max(state.flashAlpha, a); },
     setHitstop: (t) => { state.hitstop = Math.max(state.hitstop, t); },
     onScrollChoice: renderScrollChoices,

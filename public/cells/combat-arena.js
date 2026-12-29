@@ -1455,6 +1455,18 @@
             this.stats.hp = Math.min(this.stats.maxHp, this.stats.hp + wObj.lifestealCrit);
             this.stats.rallyHp = Math.max(this.stats.rallyHp, this.stats.hp);
             spawnPopup(hero.x, hero.y - 114, '+' + wObj.lifestealCrit + ' 血镰吸血', '#e08aff', false);
+            // Visual Blood-Drain Spirit Orb curving from enemy chest back into Feiyue!
+            this.delayedFx.push({
+              kind: 'bloodDrainOrb', x: e.x, y: e.y - e.h * 0.55,
+              vx: (Math.random() - 0.5) * 160, vy: -140,
+              t: 0.42, max: 0.42,
+            });
+          }
+          if (isSpearTipCrit) {
+            this.delayedFx.push({
+              kind: 'lightningZap', x: e.x, y: e.y - e.h * 0.55,
+              facing: knockDir, t: 0.22, max: 0.22,
+            });
           }
 
           // Hyper-Armor check: Elite & Boss during windup/strike/ult CANNOT be cheaply stunlocked!
@@ -1543,8 +1555,12 @@
         this.hooks.setHitstop(hadCrit ? 0.068 : 0.032);
         // Directional Camera Impact Kick along strike vector for visceral tactile punch!
         triggerShake(hadCrit ? 9.5 : 4.5, knockDir * (hadCrit ? 9 : 4.5), hadCrit ? -3 : -1.5);
-        if (hadCrit) { triggerZoomPunch(0.07); triggerImpactFrame('crimson', 0.048); }
-        SFX.hit(hadCrit);
+        if (hadCrit) {
+          triggerZoomPunch(0.07);
+          triggerImpactFrame('crimson', 0.048);
+          if (this.hooks.spawnDebris) this.hooks.spawnDebris(hero.x + knockDir * 86, hero.y, 7, '#423650', 210);
+        }
+        SFX.hit(hadCrit, hero.comboCount);
         if (hadCrit) flash(this._pal().slashCol, 0.14);
       }
       return hitCount;
@@ -2004,6 +2020,18 @@
             }
             this.delayedFx.splice(i, 1);
           }
+        } else if (fx.kind === 'bloodDrainOrb') {
+          const tx = hero.x, ty = hero.y - 72;
+          const dx = tx - fx.x, dy = ty - fx.y, d = Math.hypot(dx, dy) || 1;
+          fx.vx += ((dx / d) * 680 - fx.vx) * Math.min(1, dtGame * 12);
+          fx.vy += ((dy / d) * 680 - fx.vy) * Math.min(1, dtGame * 12);
+          fx.x += fx.vx * dtGame; fx.y += fx.vy * dtGame;
+          if (d < 22 || fx.t <= 0) {
+            spawnBurst(tx, ty, 6, '#e08aff', '#ff5488', 110, -30);
+            this.delayedFx.splice(i, 1);
+          }
+        } else if (fx.kind === 'lightningZap') {
+          if (fx.t <= 0) this.delayedFx.splice(i, 1);
         } else if (fx.kind === 'spearThunderPillar') {
           if (!fx.erupted && fx.t <= 0) {
             fx.erupted = true;
@@ -2885,6 +2913,25 @@
           ctx.strokeStyle = '#52f0be'; ctx.lineWidth = 2.6;
           ctx.beginPath(); ctx.moveTo(-26, -24); ctx.lineTo(26, 24); ctx.moveTo(-26, 24); ctx.lineTo(26, -24); ctx.stroke();
           ctx.fillStyle = '#eafffa'; ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill();
+        } else if (fx.kind === 'bloodDrainOrb') {
+          ctx.globalCompositeOperation = 'screen';
+          ctx.shadowColor = '#d870ff'; ctx.shadowBlur = 14;
+          ctx.fillStyle = '#e496ff';
+          ctx.beginPath(); ctx.arc(fx.x, fx.y, 5.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(fx.x, fx.y, 2.5, 0, Math.PI * 2); ctx.fill();
+        } else if (fx.kind === 'lightningZap') {
+          ctx.translate(fx.x, fx.y);
+          ctx.globalCompositeOperation = 'screen';
+          ctx.strokeStyle = '#58d4ff'; ctx.lineWidth = 3.2 * p;
+          ctx.beginPath();
+          for (let k = 0; k <= 6; k++) {
+            const lx = -58 + k * 20;
+            const ly = (k === 0 || k === 6) ? 0 : Math.sin(k * 3.1 + time * 60) * 18;
+            if (k === 0) ctx.moveTo(lx, ly); else ctx.lineTo(lx, ly);
+          }
+          ctx.stroke();
+          ctx.strokeStyle = '#fff9d6'; ctx.lineWidth = 1.4 * p; ctx.stroke();
         } else if (fx.kind === 'spearThunderPillar') {
           ctx.translate(fx.x, fx.y);
           if (!fx.erupted) {
@@ -3006,6 +3053,14 @@
       const fy = tpl.footY * (badj ? badj.sy : 1);
 
       // Single hardware-accelerated blit — ZERO per-frame offscreen buffer allocations!
+      // Chromatic Impact Split Ghost on heavy crit hits (Dead Cells / Katana ZERO hit-feel!)
+      if (e.flash > 0.42 && (e.hitJitter || 0) > 0.45) {
+        ctx.save();
+        ctx.globalAlpha = 0.36;
+        ctx.drawImage(litImg, sx, sy, sw, sh, -dw * 0.5 + eox - 6, -fy, dw, dh);
+        ctx.drawImage(litImg, sx, sy, sw, sh, -dw * 0.5 + eox + 6, -fy, dw, dh);
+        ctx.restore();
+      }
       ctx.drawImage(litImg, sx, sy, sw, sh, -dw * 0.5 + eox, -fy, dw, dh);
 
       // Zero-cost crisp white impact flash blit when struck!

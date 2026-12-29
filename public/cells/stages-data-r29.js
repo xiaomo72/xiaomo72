@@ -153,6 +153,10 @@
         { id: 'ga_r2_3', x: 460, y: 10 },
         { id: 'ga_r2_4', x: 620, y: -175 },
       ],
+      jumpPads: [
+        { x: 520, y: 472, power: 790 },
+        { x: 1180, y: 240, power: 760 },
+      ],
       secretWalls: [
         { id: 'sw_r2_top', x: 295, y: -76, w: 28, h: 124, hp: 2, maxHp: 2, style: 'wood', label: '塔顶秘壁' },
       ],
@@ -196,6 +200,10 @@
         { id: 'ga_r3_2', x: 900,  y: 130 },
         { id: 'ga_r3_3', x: 1370, y: 145 },
         { id: 'ga_r3_4', x: 1760, y: 205 },
+      ],
+      jumpPads: [
+        { x: 450, y: 472, power: 760 },
+        { x: 1450, y: 472, power: 760 },
       ],
       secretWalls: [], gates: [], levers: [],
       spikes: [{ x: 520, y: 472, w: 180 }, { x: 1180, y: 472, w: 180 }],
@@ -382,6 +390,10 @@
         { id: 'ga_r7_2', x: 1150, y: 310 },
         { id: 'ga_r7_3', x: 1560, y: 335 },
       ],
+      jumpPads: [
+        { x: 580, y: 620, power: 780 },
+        { x: 1680, y: 620, power: 780 },
+      ],
       secretWalls: [],
       gates: [], levers: [],
       spikes: [{ x: 640, y: 620, w: 130 }, { x: 1320, y: 620, w: 130 }],
@@ -411,7 +423,7 @@
     r8_crypt: {
       id: 'r8_crypt', code: '地宫', name: '咒钟地宫 · 死斗试炼',
       sub: '最深层古窖斗技场 · 肃清重甲与鬼钟合击即获双秘宝！',
-      gridX: 2, gridY: 3, col: '#b66bff', biome: 'clocktower', bgm: 'elite', bgmTitle: '咒钟地宫 · 幽冥死斗（重混版）',
+      gridX: 2, gridY: 3, col: '#b66bff', biome: 'vault', bgm: 'elite', bgmTitle: '咒钟地宫 · 幽冥死斗（重混版）',
       worldW: 1620, worldMinY: 0, worldMaxY: 600, baseFloorY: 472,
       getFloorY: flatFloor(472),
       platforms: [

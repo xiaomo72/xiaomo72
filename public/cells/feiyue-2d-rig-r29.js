@@ -135,9 +135,11 @@
       this.renderStyle = 'hd2d';
       this.vfxTheme = 'crimson';
       this.weaponStyle = 'katana';
-      // 60FPS Real Verlet-Chain Dual Silk Obi Ribbons (world-space trailing physics!)
+      // 60FPS Real Verlet-Chain Dual Silk Obi Ribbons + Flowing Ponytail Tip Strands!
       this.ribbonMain = Array.from({ length: 7 }, () => ({ x: 0, y: 0, init: false }));
       this.ribbonSub  = Array.from({ length: 5 }, () => ({ x: 0, y: 0, init: false }));
+      this.hairTail   = Array.from({ length: 6 }, () => ({ x: 0, y: 0, init: false }));
+      this.sealFlash  = { t: 0, ch: '刀', col: '#ff5274' };
       this.atlas = new Image();
       this.atlas.decoding = 'async';
       this.ready = false;
@@ -170,7 +172,18 @@
     }
 
     setWeaponStyle(id) {
-      this.weaponStyle = (id === 'dual' || id === 'scythe' || id === 'spear') ? id : 'katana';
+      const next = (id === 'dual' || id === 'scythe' || id === 'spear') ? id : 'katana';
+      if (this.weaponStyle !== next) {
+        const sealMap = {
+          katana: { ch: '刀', col: '#ff5274' },
+          dual:   { ch: '刃', col: '#52f0be' },
+          scythe: { ch: '镰', col: '#d870ff' },
+          spear:  { ch: '枪', col: '#58d4ff' },
+        };
+        const sm = sealMap[next] || sealMap.katana;
+        this.sealFlash = { t: 0.42, ch: sm.ch, col: sm.col };
+      }
+      this.weaponStyle = next;
     }
 
     _getWeaponPalette() {
@@ -579,10 +592,15 @@
     updatePhysics(worldX, worldY, facing, vx, vy, action, u, dt, time, opts = {}) {
       this.curState = this._evalFrame(action, u, Object.assign({ vx, vy }, opts));
       const dtClamped = Math.min(0.035, Math.max(0.004, dt || 0.016));
+      if (this.sealFlash && this.sealFlash.t > 0) this.sealFlash.t = Math.max(0, this.sealFlash.t - dtClamped);
       const ax = worldX - facing * 13 + (this.curState.ox || 0) * facing;
       const ay = worldY - 68 + (this.curState.oy || 0);
       this._stepSilkRibbon(this.ribbonMain, ax, ay, facing, vx, vy, dtClamped, time, 10.5, 0);
       this._stepSilkRibbon(this.ribbonSub,  ax + facing * 3, ay + 4, facing, vx, vy, dtClamped, time, 9.2, 1.9);
+      // 60FPS Real Physics Flowing Ponytail Tip Strand (anchored at upper back ponytail tip!)
+      const hx = worldX - facing * 24 + (this.curState.ox || 0) * facing;
+      const hy = worldY - 122 + (this.curState.oy || 0);
+      this._stepSilkRibbon(this.hairTail, hx, hy, facing, vx, vy, dtClamped, time, 8.6, 3.1);
     }
 
     _stepSilkRibbon(nodes, ax, ay, facing, vx, vy, dt, time, segLen, phaseOff) {
@@ -655,6 +673,28 @@
       };
       drawOne(this.ribbonSub,  4.2, '#7d1028', '#b81c3e');
       drawOne(this.ribbonMain, 5.6, '#b81838', '#e62e54');
+
+      // Flowing Crimson-Tipped High Ponytail Secondary Hair Strands (subtle & seamless!)
+      const hn = this.hairTail;
+      if (hn[0].init) {
+        ctx.save();
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        for (const [offY, w0, col] of [[0, 6.2, '#1d0d14'], [3, 3.6, '#8c1a30'], [-2, 2.2, '#c82848']]) {
+          const g = ctx.createLinearGradient(hn[0].x, hn[0].y, hn[hn.length - 1].x, hn[hn.length - 1].y);
+          g.addColorStop(0, '#221018'); g.addColorStop(0.55, col); g.addColorStop(1, '#cf2a48');
+          ctx.strokeStyle = g;
+          ctx.lineWidth = w0;
+          ctx.beginPath();
+          ctx.moveTo(hn[0].x, hn[0].y + offY);
+          for (let i = 1; i < hn.length; i++) {
+            const p = hn[i - 1], c = hn[i];
+            ctx.quadraticCurveTo(p.x, p.y + offY, (p.x + c.x) * 0.5, (p.y + c.y) * 0.5 + offY);
+          }
+          ctx.lineTo(hn[hn.length - 1].x, hn[hn.length - 1].y + offY);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
     }
 
     // Permanent Visible Stowed / Back-Carried Weapon Silhouette when NOT in a combat swing frame!
@@ -859,6 +899,17 @@
           if (prot) bc.rotate(prot);
           bc.scale(psx, psy);
           bc.drawImage(this.atlas, sx, sy, ATLAS_CW, ATLAS_CH, -this.AX, -this.AY, this.W, this.H);
+          // Natural periodic anime eye blink during Idle breathing (~every 4.1s)!
+          if (st.frame <= F.idle2) {
+            const idleBlink = time % 4.1;
+            if (idleBlink > 3.98) {
+              const ex = 191 * SCALE - this.AX, ey = 97 * SCALE - this.AY;
+              bc.fillStyle = '#f5d2be';
+              bc.fillRect(ex - 7, ey - 2.2, 13, 4.4);
+              bc.strokeStyle = '#2a1018'; bc.lineWidth = 1.3;
+              bc.beginPath(); bc.moveTo(ex - 6, ey); bc.quadraticCurveTo(ex - 1, ey + 2.0, ex + 5, ey - 0.3); bc.stroke();
+            }
+          }
         }
         bc.restore();
 
@@ -997,6 +1048,24 @@
           const sh = ((time * 360 + fx * 3) % 40) - 20;
           ctx.beginPath(); ctx.moveTo(fx, fy + sh); ctx.lineTo(fx, fy + sh - fl); ctx.stroke();
         }
+        ctx.restore();
+      }
+
+      // 7) Calligraphic Weapon-Switch Kanji Seal Emblem (刀 / 刃 / 镰 / 枪) blooming beside Feiyue!
+      if (this.sealFlash && this.sealFlash.t > 0.01) {
+        const sf = clamp(this.sealFlash.t / 0.42, 0, 1);
+        const sc = 0.78 + (1 - sf) * 0.52;
+        ctx.save();
+        ctx.scale(facing, 1); // Keep Kanji right-reading regardless of facing!
+        ctx.translate(facing * -42, -98 - (1 - sf) * 14);
+        ctx.scale(sc, sc);
+        ctx.globalAlpha = Math.sin(sf * Math.PI * 0.85);
+        ctx.globalCompositeOperation = 'screen';
+        ctx.strokeStyle = this.sealFlash.col; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = '#fff9ee'; ctx.shadowColor = this.sealFlash.col; ctx.shadowBlur = 14;
+        ctx.font = '900 22px "Noto Serif SC", Georgia, serif'; ctx.textAlign = 'center';
+        ctx.fillText(this.sealFlash.ch, 0, 8);
         ctx.restore();
       }
 

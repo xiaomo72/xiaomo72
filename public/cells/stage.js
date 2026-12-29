@@ -1815,9 +1815,13 @@
     }
 
     const uNow = (hero.actT / (ACTIONS[hero.action]?.dur || 1)) % 1;
+    // Sample local terrain slope angle so Feiyue leans naturally along Cellar/Abyss basin slopes!
+    const slopeAng = hero.grounded
+      ? Math.atan2(getFloorY(hero.x + hero.facing * 16) - getFloorY(hero.x - hero.facing * 16), 32)
+      : 0;
     rig.updatePhysics(hero.x, hero.y, hero.facing, hero.vx, hero.vy, hero.action, uNow, dt, state.time, {
       preview: false, doubleJumpSpin: hero.doubleSpin, slamLanded: hero.slamLanded, parryFlash: hero.parryFlash,
-      landT: hero.landT, turnT: hero.turnT, startT: hero.runStartT, stopT: hero.runStopT,
+      landT: hero.landT, turnT: hero.turnT, startT: hero.runStartT, stopT: hero.runStopT, slopeAng,
     });
   }
 
@@ -2349,31 +2353,53 @@
     ctx.fillStyle = flg;
     ctx.fill();
 
-    // Clip textured ashlar flagstones / timber deck joints & lacquered crimson trim neatly inside terrain silhouette!
+    // Clip staggered 2-course dark-Edo masonry flagstones, gilded/lacquered plinth trim & deep ground-fade!
     ctx.save();
     ctx.clip();
-    ctx.strokeStyle = 'rgba(8, 4, 14, 0.68)'; ctx.lineWidth = 1.4;
-    for (let sx = Math.floor(x0 / 56) * 56; sx <= x1; sx += 56) {
+    // Upper stone slab course (staggered mortared ashlar blocks, subtle bevel highlight + shadow joints)
+    for (let sx = Math.floor(x0 / 68) * 68; sx <= x1; sx += 68) {
       const fy = getFloorY(sx);
-      ctx.beginPath(); ctx.moveTo(sx, fy); ctx.lineTo(sx, fy + 85); ctx.stroke();
-      ctx.strokeStyle = 'rgba(255, 224, 198, 0.08)';
-      ctx.strokeRect(sx + 5, fy + 11, 46, 26);
-      ctx.strokeStyle = 'rgba(8, 4, 14, 0.68)';
+      ctx.fillStyle = 'rgba(255, 224, 198, 0.045)';
+      ctx.fillRect(sx + 2, fy + 13, 62, 20);
+      ctx.fillStyle = 'rgba(255, 232, 210, 0.09)';
+      ctx.fillRect(sx + 3, fy + 13, 60, 1.5);
+      ctx.strokeStyle = 'rgba(6, 3, 12, 0.72)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(sx, fy + 11); ctx.lineTo(sx, fy + 35); ctx.stroke();
+    }
+    // Horizontal course mortar seam
+    ctx.beginPath();
+    ctx.moveTo(x0, getFloorY(x0) + 35);
+    for (let sx = x0; sx <= x1; sx += 24) ctx.lineTo(sx, getFloorY(sx) + 35);
+    ctx.strokeStyle = 'rgba(6, 3, 12, 0.78)'; ctx.lineWidth = 1.8;
+    ctx.stroke();
+    // Lower half-offset dark foundation course fading smoothly into subterranean gloom
+    for (let sx = Math.floor(x0 / 68) * 68 + 34; sx <= x1; sx += 68) {
+      const fy = getFloorY(sx);
+      ctx.fillStyle = 'rgba(255, 216, 192, 0.025)';
+      ctx.fillRect(sx + 2, fy + 37, 62, 24);
+      ctx.strokeStyle = 'rgba(6, 3, 12, 0.65)'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(sx, fy + 35); ctx.lineTo(sx, fy + 76); ctx.stroke();
     }
     // Biome-specific lacquer / carpet / wet water sheen strip just beneath the top stone lip
     ctx.beginPath();
     ctx.moveTo(x0, getFloorY(x0) + 7);
     for (let sx = x0; sx <= x1; sx += 24) ctx.lineTo(sx, getFloorY(sx) + 7);
-    ctx.strokeStyle = bKey === 'bamboo' ? 'rgba(72, 138, 96, 0.55)' : (bKey === 'clocktower' ? 'rgba(116, 62, 186, 0.45)' : 'rgba(138, 22, 44, 0.72)');
+    ctx.strokeStyle = bKey === 'bamboo' ? 'rgba(72, 138, 96, 0.55)' : (bKey === 'clocktower' || bKey === 'crypt' ? 'rgba(116, 62, 186, 0.48)' : 'rgba(138, 22, 44, 0.72)');
     ctx.lineWidth = 6;
     ctx.stroke();
     // Subtle shimmering puddle reflections along floor surface!
     for (let rx = Math.floor(x0 / 110) * 110; rx <= x1; rx += 110) {
       const fy = getFloorY(rx);
       const rw = 28 + Math.sin(state.time * 2.2 + rx * 0.03) * 10;
-      ctx.fillStyle = bKey === 'clocktower' ? 'rgba(118, 228, 255, 0.22)' : (bKey === 'bamboo' ? 'rgba(154, 236, 184, 0.18)' : 'rgba(255, 196, 138, 0.20)');
+      ctx.fillStyle = (bKey === 'clocktower' || bKey === 'crypt') ? 'rgba(118, 228, 255, 0.22)' : (bKey === 'bamboo' ? 'rgba(154, 236, 184, 0.18)' : 'rgba(255, 196, 138, 0.20)');
       ctx.fillRect(rx, fy + 14, rw, 2.2);
     }
+    // Deep velvet bottom vignette gradient inside terrain plinth so bottom edge feels rich & architectural
+    const bgFade = ctx.createLinearGradient(0, st.baseFloorY + 26, 0, (st.worldMaxY || 560) + 18);
+    bgFade.addColorStop(0, 'rgba(6, 3, 12, 0)');
+    bgFade.addColorStop(1, 'rgba(6, 3, 12, 0.88)');
+    ctx.fillStyle = bgFade;
+    ctx.fillRect(x0, st.baseFloorY + 26, x1 - x0, 260);
     ctx.restore();
 
     // Crisp moonlit specular top floor lip
@@ -3696,6 +3722,12 @@
     else startAction('hurt');
   });
 
+  function clearAllKeys() {
+    keys.left = false; keys.right = false; keys.down = false; keys.up = false; keys.atkHeld = false;
+    heldTouch.left = false; heldTouch.right = false; heldTouch.down = false;
+    hero.chargeT = 0; hero.chargeReadyChime = false;
+  }
+
   // Zero-lockout simultaneous key handler (supports e.code + lowercase e.key fallback + IME-safe!)
   window.addEventListener('pointerdown', () => BGM.unlock(), { passive: true });
   window.addEventListener('keydown', (e) => {
@@ -3709,14 +3741,28 @@
       state.flashCol = '#ffffff'; state.flashAlpha = 0.24;
       return;
     }
+    // Clean one-key instant restart on Defeat Screen (R / Enter / Space)!
+    if (arena && arena.active && arena.dead) {
+      if ((k === 'KeyR' || k === 'Enter' || k === 'Space' || ch === 'r') && !e.repeat) {
+        e.preventDefault();
+        clearAllKeys();
+        arena.startArena('r1_gate');
+        hero.action = 'idle'; hero.actT = 0;
+      }
+      return;
+    }
+    // Block gameplay inputs while 3-choice Scroll/Relic/Shop modal or Victory modal is open (zero stuck-keys!)
+    if (arena && arena.active && (arena.scrollPending || arena.victory)) return;
     // Toggle Interactive 2D Metroidvania World Map (M / Tab) or Cinema Pause & Build Menu (ESC / P)!
     if ((k === 'KeyM' || k === 'Tab' || ch === 'm') && !e.repeat && arena && arena.active) {
       e.preventDefault();
+      clearAllKeys();
       arena.toggleWorldMap();
       return;
     }
     if ((k === 'Escape' || k === 'KeyP' || ch === 'p') && !e.repeat && arena && arena.active) {
       e.preventDefault();
+      clearAllKeys();
       if (arena.mapOpen) arena.toggleWorldMap(false);
       else arena.togglePause();
       return;
@@ -3753,10 +3799,7 @@
     if (k === 'KeyJ' || k === 'KeyZ' || ch === 'j' || ch === 'z') { keys.atkHeld = false; releaseChargedDraw(); }
     if ((k === 'KeyW' || k === 'ArrowUp' || k === 'Space' || ch === 'w') && hero.vy < -230) hero.vy *= 0.58;
   });
-  window.addEventListener('blur', () => {
-    keys.left = false; keys.right = false; keys.down = false; keys.up = false; keys.atkHeld = false;
-    heldTouch.left = false; heldTouch.right = false; heldTouch.down = false;
-  });
+  window.addEventListener('blur', clearAllKeys);
 
   canvas.addEventListener('mousedown', (e) => {
     const rect = canvas.getBoundingClientRect();
@@ -3847,6 +3890,7 @@
   function renderScrollChoices(pool) {
     if (!scrollOverlay || !scrollGrid) return;
     if (!pool) { scrollOverlay.classList.remove('show'); return; }
+    clearAllKeys();
     scrollGrid.innerHTML = pool.map((sc) =>
       '<button type="button" class="scroll-opt" data-scroll="' + sc.id + '" style="--sc:' + sc.col + '">' +
       '<span class="sc-tag">' + sc.tag + '</span>' +
@@ -3914,7 +3958,7 @@
       showVictoryModal(null);
       if (arena) {
         if (arena.selectNextBc) arena.selectNextBc();
-        arena.startArena(0);
+        arena.startArena('r1_gate');
         syncStageUi();
         syncAltarUi();
       }
@@ -3938,6 +3982,17 @@
       WALL_R = WORLD_W - 42;
       LANTERNS = room.lanterns || [];
       PLATFORMS = (room.platforms || []).map((p) => Object.assign({ baseX: p.x, baseY: p.y, dx: 0, dy: 0 }, p));
+      // Clean transient room VFX, pending multi-hit queues & locked hero states so nothing bleeds across room transitions!
+      clearAllKeys();
+      hero.echoQueue.length = 0;
+      hero.cmdBuf = null; hero.atkBuf = 0; hero.jumpBuf = 0; hero.grapple = null;
+      if (hero.action === 'slam' || hero.action === 'hurt' || hero.action === 'iai' || hero.action === 'roll') {
+        hero.action = 'idle'; hero.actT = 0;
+      }
+      state.bossIntro = null;
+      afterimages.length = 0; floorCracks.length = 0; waterRipples.length = 0;
+      stoneDebris.length = 0; slashLines.length = 0; slashScars.length = 0; cutFlashes.length = 0;
+      if (rig && rig.resetPhysics) rig.resetPhysics(hero.x, hero.y, hero.facing);
       // Snap camera smoothly into the newly entered room so it NEVER pans wildly across old coordinates!
       const halfW = W / (2 * state.zoom), halfH = H / (2 * state.zoom);
       const minY = room.worldMinY || 0, maxY = room.worldMaxY || 560;
@@ -4017,7 +4072,7 @@
         document.querySelectorAll('[data-zoom]').forEach((x) => x.classList.toggle('active', x.dataset.zoom === '1'));
         if (arena && !arena.active) {
           arena.startArena(zId);
-          if (btnArena) { btnArena.classList.add('on'); btnArena.textContent = '⚔ 退出闯关'; }
+          if (btnArena) { btnArena.classList.add('on'); btnArena.textContent = '↺ 重开'; }
           if (btnArenaPanel) { btnArenaPanel.classList.add('on'); btnArenaPanel.textContent = '⚔ 退出闯关'; }
         } else if (arena && arena.teleportToZone) {
           arena.teleportToZone(zId);
@@ -4120,12 +4175,12 @@
       enterPlayMode();
       state.targetZoom = 1;
       document.querySelectorAll('[data-zoom]').forEach((x) => x.classList.toggle('active', x.dataset.zoom === '1'));
-      arena.startArena('gate');
+      arena.startArena('r1_gate');
     } else {
       enterPlayMode();
       state.targetZoom = 1;
       document.querySelectorAll('[data-zoom]').forEach((x) => x.classList.toggle('active', x.dataset.zoom === '1'));
-      arena.startArena('gate');
+      arena.startArena('r1_gate');
       if (btnArena) { btnArena.classList.add('on'); btnArena.textContent = '↺ 重开'; }
       if (btnArenaPanel) { btnArenaPanel.classList.add('on'); btnArenaPanel.textContent = '⚔ 退出闯关'; }
     }

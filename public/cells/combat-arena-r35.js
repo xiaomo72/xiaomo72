@@ -101,7 +101,7 @@
       windup: 0.48, strike: 0.24, recover: 0.56, poise: 4, elite: false, boss: false, golem: true, frontShield: true, hyperArmor: true,
     },
     cryptBellWraith: {
-      name: '沉月悬魂鬼钟', atlas: 'procedural', procKind: 'wraith', row: -2, drawW: 120, drawH: 140, footY: 130,
+      name: '沉月悬魂鬼钟', atlas: 'r34', row: 3, drawW: 152, drawH: 152, footY: 142,
       w: 62, h: 112, maxHp: 145, speed: 98, patrolSpd: 46, range: 460, dmg: 23, cells: 14,
       windup: 0.54, strike: 0.20, recover: 0.72, poise: 2, elite: false, boss: false, ranged: true, float: true, wraith: true,
     },
@@ -229,7 +229,7 @@
         this.litR34Atlas = this._bakeNightAtlas(this.r34Atlas, 400, 400);
         this.whiteR34Atlas = this._bakeWhiteAtlas(this.r34Atlas);
       };
-      this.r34Atlas.src = './assets/stage1-r34-enemies-atlas.png?v=2d34b';
+      this.r34Atlas.src = './assets/stage1-r34-enemies-atlas.png?v=2d35';
 
       this.bossAtlas = new Image();
       this.bossAtlas.decoding = 'async';
@@ -1787,6 +1787,8 @@
     }
 
     _kamikazeChainBlast(src) {
+      if (src._kamikazeBlasted) return;
+      src._kamikazeBlasted = true;
       const { SFX, spawnBurst, spawnPopup, shockwaves, triggerShake, triggerZoomPunch } = this.hooks;
       const cx = src.x, cy = src.y - 24;
       SFX.explode();
@@ -2708,7 +2710,9 @@
             }
           } else if (e.maiden) {
             // Soul Shrine Maiden AI: Levitates & kites safely while tethering 65% DR shields onto allies!
-            const targetY = Math.min(getFloorY(e.x) - 18, (e.homeY || e.y));
+            const fyHere = getFloorY(e.x);
+            const minHoverY = Math.min(fyHere - 18, (st.worldMinY || 0) + 128);
+            const targetY = clamp(e.homeY || e.y, minHoverY, fyHere - 18);
             e.vy += ((targetY - e.y) * 3.5 - e.vy) * Math.min(1, dtGame * 5);
             if (absDx < 185) { e.vx = -dirToHero * e.speed * 1.15; }
             else if (absDx > 350) { e.vx = dirToHero * e.speed * 0.85; }

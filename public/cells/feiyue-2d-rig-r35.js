@@ -363,7 +363,8 @@
         st.runSpd = spdFrac;
         const lift = Math.pow(Math.abs(Math.sin(ph - 0.35)), 1.45);
         st.oy = (-4.4 * lift + 1.0) * spdFrac;
-        st.rot = (0.042 + Math.sin(ph * 2 - 0.5) * 0.014) * spdFrac * startRamp;
+        const slopeTilt = clamp((opts.slopeAng || 0) * 0.55, -0.18, 0.18);
+        st.rot = (0.042 + Math.sin(ph * 2 - 0.5) * 0.014) * spdFrac * startRamp + slopeTilt;
         st.sx = 1 + (0.016 + Math.sin(ph * 2) * 0.008) * spdFrac;
         st.sy = 1 - (0.012 + Math.sin(ph * 2) * 0.008) * spdFrac;
         if ((opts.turnT || 0) > 0.01) {
@@ -424,8 +425,11 @@
         } else {
           const bk = (t - 0.80) / 0.20;
           st.frame = F.windup;
-          st.ox = lerp(6, 0, easeOut(bk));
-          st.rot = lerp(-0.05, 0, easeOut(bk));
+          st.ox = lerp(7, 0, easeOut(bk));
+          st.oy = lerp(3.5, 0, easeOut(bk));
+          st.rot = lerp(-0.07, 0, easeOut(bk));
+          st.sx = lerp(1.06, 1.0, easeOut(bk));
+          st.sy = lerp(0.94, 1.0, easeOut(bk));
         }
       } else if (action === 'slash1') {
         // Crisp 3-Phase Horizontal Draw-Cut (ZERO double-head screen ghost, ZERO sudden mid-swing sheath teleport!)
@@ -603,8 +607,24 @@
       this._stepSilkRibbon(this.hairTail, hx, hy, facing, vx, vy, dtClamped, time, 8.6, 3.1);
     }
 
+    resetPhysics(worldX, worldY, facing = 1) {
+      const f = facing >= 0 ? 1 : -1;
+      const ax = worldX - f * 13, ay = worldY - 68;
+      const hx = worldX - f * 24, hy = worldY - 122;
+      const snap = (nodes, sx, sy, segLen) => {
+        for (let i = 0; i < nodes.length; i++) {
+          nodes[i].x = sx - f * i * segLen * 0.85;
+          nodes[i].y = sy + i * segLen * 0.42;
+          nodes[i].init = true;
+        }
+      };
+      snap(this.ribbonMain, ax, ay, 10.5);
+      snap(this.ribbonSub,  ax + f * 3, ay + 4, 9.2);
+      snap(this.hairTail,   hx, hy, 8.6);
+    }
+
     _stepSilkRibbon(nodes, ax, ay, facing, vx, vy, dt, time, segLen, phaseOff) {
-      if (!nodes[0].init || Math.hypot(nodes[0].x - ax, nodes[0].y - ay) > 190) {
+      if (!nodes[0].init || Math.hypot(nodes[0].x - ax, nodes[0].y - ay) > 135) {
         for (let i = 0; i < nodes.length; i++) {
           nodes[i].x = ax - facing * i * segLen * 0.85;
           nodes[i].y = ay + i * segLen * 0.42;
@@ -1254,7 +1274,7 @@
       if (dist > 170) return;
       const alpha = 0.19 * (1 - dist / 170);
       ctx.save();
-      ctx.beginPath(); ctx.rect(0, floorY, 2000, 76); ctx.clip();
+      ctx.beginPath(); ctx.rect(Math.round(worldX) - 180, floorY, 360, 76); ctx.clip();
       ctx.globalAlpha = alpha;
       ctx.translate(Math.round(worldX), floorY + dist * 0.28);
       ctx.scale(facing, -0.42);

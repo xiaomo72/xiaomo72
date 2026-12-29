@@ -30,6 +30,7 @@
 
   const stageImages = {};
   STAGES.forEach((st) => {
+    if (!st.bgSrc) return;
     const img = new Image();
     img.decoding = 'async';
     img.src = st.bgSrc;
@@ -952,6 +953,7 @@
     BGM.setMuffled(shouldMuffle);
 
     if (arena && arena.active && arena.mapOpen) {
+      state.stageFade = Math.max(0, state.stageFade - dt0 * 3.0);
       updateShake(dt0);
       return;
     }
@@ -2691,8 +2693,8 @@
       }
     }
 
-    // Cinematic Biome Entry Title Banner (fades smoothly over 2.6s when entering a stage!)
-    if (state.stageBannerT > 0.02) {
+    // Cinematic Biome Entry Title Banner (hidden cleanly when 2D World Map is open!)
+    if (state.stageBannerT > 0.02 && !(arena && arena.mapOpen)) {
       const a = state.stageBannerT > 2.2 ? (2.6 - state.stageBannerT) / 0.4 : Math.min(1, state.stageBannerT / 0.6);
       ctx.save();
       ctx.globalAlpha = Math.max(0, Math.min(1, a));
@@ -2726,8 +2728,8 @@
       ctx.restore();
     }
 
-    // Subtle Hollow Knight / Dead Cells Dynamic Music Now-Playing Toast (cleanly tucked right below top-left HP HUD!)
-    if (BGM.toastT > 0.02 && BGM.curTitle && BGM.on && !state.bossIntro) {
+    // Subtle Hollow Knight / Dead Cells Dynamic Music Now-Playing Toast (hidden when Boss CG or 2D Map is open!)
+    if (BGM.toastT > 0.02 && BGM.curTitle && BGM.on && !state.bossIntro && !(arena && arena.mapOpen)) {
       const a = BGM.toastT > 3.4 ? (3.8 - BGM.toastT) / 0.4 : Math.min(1, BGM.toastT / 0.55);
       const label = (BGM.unlocked ? '♪  ' : '♪ 点击开声 · ') + BGM.curTitle;
       ctx.save();

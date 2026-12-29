@@ -2252,6 +2252,24 @@
       }
       ctx.restore();
     }
+    if (bKey === 'bamboo') {
+      // Drifting Layered Emerald Bamboo Canopy Mist Bands (adds rich atmospheric depth to r3_canopy & r4_bamboo!)
+      ctx.save(); ctx.globalCompositeOperation = 'screen';
+      for (let layer = 0; layer < 2; layer++) {
+        const mistY = layer === 0 ? 412 : 292;
+        const spd = layer === 0 ? 22 : -15;
+        const drift = ((state.time * spd) % 420 + 420) % 420;
+        for (let mx = Math.floor(camLeft / 420) * 420 - 420; mx < camRight + 420; mx += 420) {
+          const cx = mx + drift;
+          const mg = ctx.createRadialGradient(cx, mistY, 20, cx, mistY, 240);
+          mg.addColorStop(0, layer === 0 ? 'rgba(98, 224, 162, 0.16)' : 'rgba(138, 242, 198, 0.11)');
+          mg.addColorStop(1, 'rgba(42, 118, 86, 0)');
+          ctx.fillStyle = mg;
+          ctx.beginPath(); ctx.ellipse(cx, mistY, 240, 48 + layer * 12, 0, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
     if (st.id === 'r7_abyss' || st.id === 'r6_vault') {
       // Shimmering Animated Crimson Blood-Pool Surface & Rising Vapor along Abyss Floor!
       ctx.save(); ctx.globalCompositeOperation = 'screen';
@@ -2826,8 +2844,9 @@
       const ang = Math.atan2(pr.vy, pr.vx);
       const isKunai = pr.kind === 'kunai' && !pr.reflected;
       const isWisp = pr.kind === 'wisp' && !pr.reflected;
-      const colMain = pr.reflected ? '#ffe38a' : (isKunai ? '#58e69a' : (isWisp ? '#c472ff' : '#ff3254'));
-      const colGlow = pr.reflected ? 'rgba(255, 226, 132, ' : (isKunai ? 'rgba(88, 230, 154, ' : (isWisp ? 'rgba(184, 108, 255, ' : 'rgba(255, 52, 86, '));
+      const isWind = pr.kind === 'windBlade' && !pr.reflected;
+      const colMain = pr.reflected ? '#ffe38a' : (isWind ? '#7ef0dc' : (isKunai ? '#58e69a' : (isWisp ? '#c472ff' : '#ff3254')));
+      const colGlow = pr.reflected ? 'rgba(255, 226, 132, ' : (isWind ? 'rgba(116, 242, 224, ' : (isKunai ? 'rgba(88, 230, 154, ' : (isWisp ? 'rgba(184, 108, 255, ' : 'rgba(255, 52, 86, ')));
 
       // Tapered glowing aerodynamic slipstream ribbon
       if (pr.trail.length > 1) {
@@ -2837,7 +2856,7 @@
           const p0 = pr.trail[i], p1 = pr.trail[i + 1];
           const frac = 1 - i / pr.trail.length;
           ctx.strokeStyle = colGlow + (frac * 0.58) + ')';
-          ctx.lineWidth = Math.max(0.8, (isWisp ? 6.2 : 4.2) * frac);
+          ctx.lineWidth = Math.max(0.8, (isWisp || isWind ? 6.2 : 4.2) * frac);
           ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
         }
         ctx.restore();
@@ -2846,7 +2865,20 @@
       ctx.save();
       ctx.translate(pr.x, pr.y);
       ctx.rotate(ang);
-      if (isWisp) {
+      if (isWind) {
+        // Umbrella Tengu Razor Teal-Violet Crescent Wind Blade!
+        ctx.globalCompositeOperation = 'screen';
+        const wg = ctx.createLinearGradient(-12, -22, 16, 22);
+        wg.addColorStop(0, '#c468ff'); wg.addColorStop(0.5, '#68f2dc'); wg.addColorStop(1, '#c468ff');
+        ctx.fillStyle = wg;
+        ctx.beginPath();
+        ctx.moveTo(-10, -24); ctx.quadraticCurveTo(18, 0, -10, 24);
+        ctx.quadraticCurveTo(4, 0, -10, -24); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(-3, -18); ctx.quadraticCurveTo(15, 0, -3, 18);
+        ctx.quadraticCurveTo(7, 0, -3, -18); ctx.closePath(); ctx.fill();
+      } else if (isWisp) {
         // Floating ghostly Sunken Crypt Soul-Flame Orb!
         ctx.globalCompositeOperation = 'screen';
         const wg = ctx.createRadialGradient(0, 0, 2, 0, 0, 18);

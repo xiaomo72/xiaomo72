@@ -101,9 +101,25 @@
       windup: 0.48, strike: 0.24, recover: 0.56, poise: 4, elite: false, boss: false, golem: true, frontShield: true, hyperArmor: true,
     },
     cryptBellWraith: {
-      name: '沉月悬魂鬼钟', atlas: 'procedural', row: -2, drawW: 120, drawH: 140, footY: 130,
+      name: '沉月悬魂鬼钟', atlas: 'procedural', procKind: 'wraith', row: -2, drawW: 120, drawH: 140, footY: 130,
       w: 62, h: 112, maxHp: 145, speed: 98, patrolSpd: 46, range: 460, dmg: 23, cells: 14,
       windup: 0.54, strike: 0.20, recover: 0.72, poise: 2, elite: false, boss: false, ranged: true, float: true, wraith: true,
+    },
+    // === Dead Cells-Inspired Distinctive Archetypes (2d-r34) ===
+    crimsonKamikaze: {
+      name: '血莲自爆妖蛛', atlas: 'procedural', procKind: 'kamikaze', row: -3, drawW: 88, drawH: 88, footY: 66,
+      w: 48, h: 48, maxHp: 46, speed: 248, patrolSpd: 82, range: 96, dmg: 30, cells: 9,
+      windup: 0.62, strike: 0.14, recover: 0.28, poise: 1, elite: false, boss: false, kamikaze: true, float: true,
+    },
+    umbrellaTengu: {
+      name: '怨伞镰鼬 · 旋刃', atlas: 'procedural', procKind: 'tengu', row: -4, drawW: 152, drawH: 152, footY: 146,
+      w: 54, h: 120, maxHp: 176, speed: 224, patrolSpd: 84, range: 178, dmg: 24, cells: 13,
+      windup: 0.34, strike: 0.32, recover: 0.44, poise: 2, elite: false, boss: false, tengu: true,
+    },
+    soulShrineMaiden: {
+      name: '绯魂巫女 · 结界织灯', atlas: 'procedural', procKind: 'maiden', row: -5, drawW: 142, drawH: 154, footY: 148,
+      w: 48, h: 122, maxHp: 122, speed: 112, patrolSpd: 44, range: 365, dmg: 18, cells: 15,
+      windup: 0.48, strike: 0.20, recover: 0.64, poise: 1, elite: false, boss: false, maiden: true, float: true, ranged: true,
     },
   };
 
@@ -136,6 +152,8 @@
       this.orbs = [];
       this.pickups = [];
       this.crates = [];
+      this.pots = [];
+      this.pendulums = [];
       this.braziers = [];
       this.interactables = [];
       this.secretWalls = [];
@@ -444,6 +462,8 @@
       this.orbs = [];
       this.pickups = [];
       this.crates = [];
+      this.pots = [];
+      this.pendulums = [];
       this.braziers = [];
       this.interactables = [];
       this.secretWalls = [];
@@ -472,7 +492,7 @@
         return {
           id: room.id + '_e_' + i + '_' + sp.type,
           type: sp.type, name: tpl.name, tpl,
-          x: sp.x, y: sp.y, vx: 0, vy: 0, grounded: true,
+          x: sp.x, y: sp.y, homeY: sp.y, vx: 0, vy: 0, grounded: !tpl.float,
           facing: -1, w: tpl.w, h: tpl.h,
           hp: maxHp, maxHp,
           dmg: Math.round(tpl.dmg * bc.dmgMult),
@@ -481,8 +501,10 @@
           poise: tpl.poise, poiseMax: tpl.poise,
           elite: tpl.elite, boss: tpl.boss, ranged: !!tpl.ranged, hound: !!tpl.hound,
           ninja: !!tpl.ninja, golem: !!tpl.golem, wraith: !!tpl.wraith, frontShield: !!tpl.frontShield,
+          kamikaze: !!tpl.kamikaze, tengu: !!tpl.tengu, maiden: !!tpl.maiden, float: !!tpl.float,
           canGuard: !!tpl.canGuard, hyperArmor: !!tpl.hyperArmor,
           blinkCd: 1.2 + (i % 3) * 0.5, shieldBrokenT: 0, spellStep: i % 2,
+          shieldTargets: [], shieldedByMaiden: false, pendulumHitCd: 0,
           pMin: sp.pMin, pMax: sp.pMax, zone: room.id, arenaId: sp.arenaId || null,
           alerted: false, alertFlash: 0,
           state: 'patrol', stT: 0, cd: 0.30 + (i % 3) * 0.16,
@@ -498,6 +520,8 @@
         braziers: (room.braziers || []).map((b) => ({ x: b.x, y: b.y, alive: true })),
         hangingBraziers: (room.hangingBraziers || []).map((hb) => ({ x: hb.x, y: hb.y, chainTop: hb.chainTop || 60, vy: 0, state: 'hanging' })),
         crates: (room.crates || []).map((c) => ({ x: c.x, y: c.y, drop: c.drop, alive: true })),
+        pots: (room.pots || []).map((p) => ({ x: p.x, y: p.y, alive: true })),
+        pendulums: (room.pendulums || []).map((pd) => Object.assign({ ang: 0, tipX: pd.x, tipY: pd.y + pd.len, heroCd: 0 }, pd)),
         interactables: (room.interactables || []).map((it) => Object.assign({ used: false }, it)),
         secretWalls: (room.secretWalls || []).map((sw) => Object.assign({ alive: true, flash: 0 }, sw)),
         gates: (room.gates || []).map((g) => Object.assign({ open: false, openFrac: 0 }, g)),
@@ -524,6 +548,8 @@
       this.braziers = rs.braziers;
       this.hangingBraziers = rs.hangingBraziers || [];
       this.crates = rs.crates;
+      this.pots = rs.pots || [];
+      this.pendulums = rs.pendulums || [];
       this.interactables = rs.interactables;
       this.secretWalls = rs.secretWalls;
       this.gates = rs.gates;
@@ -1416,7 +1442,7 @@
       let hitCount = 0;
       let killedAny = false;
 
-      // 1) Crates
+      // 1) Crates & Breakable Vermilion Sake Jars (pots)
       for (const cr of this.crates) {
         if (!cr.alive) continue;
         if (bx < cr.x + 24 && bx + bw > cr.x - 24 && by < cr.y && by + bh > cr.y - 46) {
@@ -1428,6 +1454,12 @@
           } else {
             for (let k = 0; k < 6; k++) this.orbs.push({ x: cr.x, y: cr.y - 24, vx: (Math.random() - 0.5) * 180, vy: -160 - Math.random() * 120, life: 0 });
           }
+        }
+      }
+      for (const pt of (this.pots || [])) {
+        if (!pt.alive) continue;
+        if (bx < pt.x + 20 && bx + bw > pt.x - 20 && by < pt.y && by + bh > pt.y - 36) {
+          this._shatterPot(pt); hitCount++;
         }
       }
 
@@ -1552,8 +1584,12 @@
           const flameMult = (relId === 'relic_flame' && (e.burnT || 0) > 0) ? 1.20 : 1.0;
           const frostShatter = (relId === 'relic_frost' && (e.frostT || 0) > 0 && (crit || strikeMeta.kind === 'slash3' || strikeMeta.kind === 'slam' || strikeMeta.kind === 'iai'));
           const frostMult = frostShatter ? 1.55 : 1.0;
-          const dmg = Math.round(baseDmg * this.stats.dmgMult * comboMult * riposteMult * switchMult * bloodMult * flameMult * frostMult * (crit ? (1.42 + this.stats.critBonus) : 1.0));
+          const maidenShieldMult = e.shieldedByMaiden ? 0.35 : 1.0;
+          const dmg = Math.max(1, Math.round(baseDmg * this.stats.dmgMult * comboMult * riposteMult * switchMult * bloodMult * flameMult * frostMult * maidenShieldMult * (crit ? (1.42 + this.stats.critBonus) : 1.0)));
           e.hp -= dmg;
+          if (e.shieldedByMaiden) {
+            spawnBurst(e.x, e.y - e.h * 0.52, 8, '#c876ff', '#ffe38a', 150, -30);
+          }
           e.flash = 1.0;
           e.hitJitter = crit ? 1.0 : 0.65;
           e.poiseRegenT = 2.6;
@@ -1656,15 +1692,17 @@
           const hitY = e.y - e.h * 0.54;
           const cutAng = strikeMeta.scarAng || (knockDir > 0 ? -0.48 : 0.48);
           spawnSlashScar(e.x, hitY, cutAng, crit ? 114 : 78);
-          const label = inArmor
-            ? (dmg + ' 霸体')
-            : strikeMeta.switchStrike
-              ? (dmg + ' 切刃派生!')
-              : strikeMeta.dashStrike
-                ? (dmg + ' 疾影突刺!')
-                : isSpearTipCrit
-                  ? (dmg + ' 枪尖穿刺!')
-                  : (strikeMeta.launch && !e.boss && !e.elite ? (dmg + ' 挑空!') : isStunCrit ? (dmg + ' 破招暴击!') : isBackstab ? (dmg + ' 背刺暴击!') : crit ? (dmg + ' 暴击!') : String(dmg));
+          const label = e.shieldedByMaiden
+            ? (dmg + ' 🛡结界减伤')
+            : inArmor
+              ? (dmg + ' 霸体')
+              : strikeMeta.switchStrike
+                ? (dmg + ' 切刃派生!')
+                : strikeMeta.dashStrike
+                  ? (dmg + ' 疾影突刺!')
+                  : isSpearTipCrit
+                    ? (dmg + ' 枪尖穿刺!')
+                    : (strikeMeta.launch && !e.boss && !e.elite ? (dmg + ' 挑空!') : isStunCrit ? (dmg + ' 破招暴击!') : isBackstab ? (dmg + ' 背刺暴击!') : crit ? (dmg + ' 暴击!') : String(dmg));
           // Directional blade-vector ink-splatter + white-hot cooling sparks (NOT circular confetti!)
           const sprayAng = knockDir > 0 ? cutAng * 0.5 : (Math.PI - cutAng * 0.5);
           spawnBurst(e.x, hitY, crit ? 26 : 15, crit ? pal.slashAccent : pal.slashCol, '#ff6884', crit ? 340 : 230, -55, sprayAng);
@@ -1711,13 +1749,55 @@
     _damageEnemyDirect(e, dmg, crit, knockDir, tag) {
       if (e.dead) return;
       e.alerted = true;
-      e.hp -= dmg; e.flash = 1.0;
+      const finalDmg = e.shieldedByMaiden ? Math.max(1, Math.round(dmg * 0.35)) : dmg;
+      e.hp -= finalDmg; e.flash = 1.0;
       const hitY = e.y - e.h * 0.55;
       this.hooks.spawnSlashScar(e.x, hitY, (Math.random() - 0.5) * 1.4, 82);
-      this.hooks.spawnBurst(e.x, hitY, 16, crit ? '#ffe38a' : '#ff4d6a', '#ffffff', 220, -60);
-      this.hooks.spawnPopup(e.x, e.y - e.h - 16, dmg + (tag ? (' ' + tag) : ''), crit ? '#ffe38a' : '#fff3e4', crit);
+      this.hooks.spawnBurst(e.x, hitY, 16, e.shieldedByMaiden ? '#c876ff' : (crit ? '#ffe38a' : '#ff4d6a'), '#ffffff', 220, -60);
+      this.hooks.spawnPopup(e.x, e.y - e.h - 16, finalDmg + (e.shieldedByMaiden ? ' 🛡减伤' : (tag ? (' ' + tag) : '')), e.shieldedByMaiden ? '#d8a2ff' : (crit ? '#ffe38a' : '#fff3e4'), crit);
       if (e.boss && e.phase === 1 && e.hp > 0 && e.hp <= e.maxHp * 0.55) this._triggerBossPhase2(e);
       if (e.hp <= 0) this._killEnemy(e, knockDir, false);
+    }
+
+    _shatterPot(pt) {
+      if (!pt || !pt.alive) return;
+      pt.alive = false;
+      const { SFX, spawnBurst, spawnPopup } = this.hooks;
+      SFX.enemyDie();
+      spawnBurst(pt.x, pt.y - 16, 16, '#c8343c', '#f2d8b4', 210, -110);
+      if (this.hooks.spawnDebris) this.hooks.spawnDebris(pt.x, pt.y - 12, 8, '#8c222a', 190);
+      const cnt = 3 + Math.floor(Math.random() * 3);
+      for (let k = 0; k < cnt; k++) {
+        this.orbs.push({ x: pt.x, y: pt.y - 18, vx: (Math.random() - 0.5) * 190, vy: -150 - Math.random() * 120, life: 0 });
+      }
+      if (Math.random() < 0.28) {
+        this.pickups.push({ x: pt.x, y: pt.y - 16, vy: -220, kind: 'food', heal: 18 });
+        spawnPopup(pt.x, pt.y - 46, '🏺 碎坛得团子!', '#ff9eb4', false);
+      }
+    }
+
+    _kamikazeChainBlast(src) {
+      const { SFX, spawnBurst, spawnPopup, shockwaves, triggerShake, triggerZoomPunch } = this.hooks;
+      const cx = src.x, cy = src.y - 24;
+      SFX.explode();
+      triggerShake(12); triggerZoomPunch(0.08);
+      shockwaves.push({ x: cx, y: cy, r: 12, maxR: 182, col: '#ff3458', life: 0.34, max: 0.34 });
+      shockwaves.push({ x: cx, y: cy, r: 8, maxR: 125, col: '#ffe38a', life: 0.26, max: 0.26 });
+      spawnBurst(cx, cy, 36, '#ff3458', '#ffe38a', 340, -120);
+      const blastDmg = Math.round(95 * this.stats.dmgMult);
+      let blasted = 0;
+      for (const other of this.enemies) {
+        if (other.dead || other === src) continue;
+        if (Math.hypot(other.x - cx, (other.y - other.h * 0.5) - cy) < 182) {
+          blasted++;
+          if (!other.boss) { other.state = 'stun'; other.stT = 1.5; other.poise = 0; }
+          else { other.poise = Math.max(0, other.poise - 2); }
+          this._damageEnemyDirect(other, blastDmg, true, other.x >= cx ? 1 : -1, '妖爆连锁!');
+        }
+      }
+      if (blasted > 0) {
+        spawnPopup(cx, cy - 52, '💥 妖爆连锁 ×' + blasted + '!', '#ffe38a', true);
+      }
     }
 
     _triggerBossPhase2(b) {
@@ -1842,6 +1922,33 @@
       spawnBurst(e.x, e.y - e.h * 0.52, e.boss ? 60 : (e.elite ? 36 : 22), '#ff2e52', '#ffe38a', e.boss ? 390 : 300, -120);
       shockwaves.push({ x: e.x, y: e.y - e.h * 0.5, r: 12, maxR: e.boss ? 240 : (e.elite ? 124 : 76), col: '#ff4264', life: 0.34, max: 0.34 });
       spawnPopup(e.x, e.y - e.h - 26, e.boss ? '🏆 绯铠鬼门将 · 斩首讨伐!' : (e.elite ? '☠ 赤甲鬼将击破!' : '斩杀!'), '#ffe38a', e.elite || e.boss);
+
+      // Kamikaze Spider killed mid-flight triggers Chain Explosion against nearby foes!
+      if (e.kamikaze && !e._selfDetonated) {
+        this._kamikazeChainBlast(e);
+      }
+      // Soul Shrine Maiden killed shatters all linked shields & stuns protected allies!
+      if (e.maiden) {
+        let shattered = 0;
+        for (const ally of this.enemies) {
+          if (ally.dead || ally === e || !ally.shieldedByMaiden) continue;
+          if (Math.hypot(ally.x - e.x, ally.y - e.y) < 430) {
+            ally.shieldedByMaiden = false;
+            if (!ally.boss) { ally.state = 'stun'; ally.stT = 1.7; ally.poise = 0; }
+            else { ally.poise = Math.max(0, ally.poise - 3); }
+            ally.flash = 1.0;
+            shattered++;
+            shockwaves.push({ x: ally.x, y: ally.y - ally.h * 0.55, r: 10, maxR: 88, col: '#d482ff', life: 0.28, max: 0.28 });
+            spawnBurst(ally.x, ally.y - ally.h * 0.55, 22, '#c468ff', '#ffe38a', 260, -80);
+          }
+        }
+        e.shieldTargets = [];
+        if (shattered > 0) {
+          SFX.bell();
+          this.hooks.triggerShake(10);
+          spawnPopup(e.x, e.y - e.h - 46, '💥 结界崩解! 全体破防!', '#e4a6ff', true);
+        }
+      }
 
       this.corpses.push({
         x: e.x, y: e.y, tpl: e.tpl, facing: e.facing,
@@ -2161,11 +2268,21 @@
           for (const e of this.enemies) {
             if (!e.dead && !fx.hitIds.has(e.id) && Math.abs(e.x - fx.x) < e.w * 0.65 && fx.y > e.y - e.h && fx.y < e.y) {
               fx.hitIds.add(e.id);
+              // Umbrella Tengu Spinning Rush deflects frontal kunai with a crisp clang!
+              if (e.tengu && e.state === 'strike' && e.moveKind === 'tenguSpin' && Math.sign(fx.vx) !== e.facing) {
+                SFX.parry();
+                spawnBurst(fx.x, fx.y, 12, '#ffe38a', '#ff5474', 200, -50);
+                spawnPopup(e.x, e.y - e.h - 14, '☂ 旋伞格飞!', '#ffe38a', false);
+                deadK = true; break;
+              }
               hero.comboCount++; hero.comboFade = 3.2; this.rankScore += 5;
               if (e.ranged && e.state === 'windup') { e.state = 'hurt'; e.stT = 0.25; }
               this._damageEnemyDirect(e, fx.dmg, false, fx.facing, '苦无');
               deadK = true; break;
             }
+          }
+          for (const pt of (this.pots || [])) {
+            if (pt.alive && Math.abs(pt.x - fx.x) < 20 && fx.y > pt.y - 36 && fx.y < pt.y) { this._shatterPot(pt); deadK = true; break; }
           }
           for (const sw of this.secretWalls) {
             if (sw.alive && Math.abs(sw.x - fx.x) < 22 && fx.y > sw.y - sw.h && fx.y < sw.y) { this._hitSecretWall(sw, 1); deadK = true; break; }
@@ -2304,9 +2421,56 @@
 
       if (this.dead || this.victory || this.scrollPending) return;
 
+      // Step Swinging Bronze Guillotine Pendulums (Dead Cells Clock Tower hazard — hits BOTH Hero & Enemies!)
+      const nowSec = performance.now() * 0.001;
+      for (const pd of (this.pendulums || [])) {
+        pd.ang = Math.sin(nowSec * pd.spd + pd.ph) * pd.amp;
+        pd.tipX = pd.x + Math.sin(pd.ang) * pd.len;
+        pd.tipY = pd.y + Math.cos(pd.ang) * pd.len;
+        if (pd.heroCd > 0) pd.heroCd = Math.max(0, pd.heroCd - dtGame);
+        if (pd.heroCd <= 0 && !this.dead && Math.hypot(hero.x - pd.tipX, (hero.y - 60) - pd.tipY) < 42) {
+          pd.heroCd = 0.85;
+          const kDir = Math.cos(nowSec * pd.spd + pd.ph) >= 0 ? 1 : -1;
+          this.onHeroDamage(26, kDir, { tag: '青铜铡刀' });
+        }
+        for (const e of this.enemies) {
+          if (e.dead || (e.pendulumHitCd || 0) > 0) continue;
+          if (Math.hypot(e.x - pd.tipX, (e.y - e.h * 0.52) - pd.tipY) < (e.w * 0.5 + 32)) {
+            e.pendulumHitCd = 0.68;
+            const kDir = Math.cos(nowSec * pd.spd + pd.ph) >= 0 ? 1 : -1;
+            e.vx = kDir * 240;
+            SFX.parry();
+            this.hooks.triggerShake(6);
+            spawnBurst(pd.tipX, pd.tipY, 18, '#ffe38a', '#ff4d6a', 240, -60);
+            this._damageEnemyDirect(e, 68, true, kDir, '⚔ 铡刀斩杀!');
+          }
+        }
+      }
+
+      // Refresh Soul Shrine Maiden Protective Shield Tethers (up to 2 nearest living non-maiden allies within 390px!)
+      for (const e of this.enemies) {
+        e.shieldedByMaiden = false;
+        if (e.maiden) e.shieldTargets = [];
+      }
+      for (const m of this.enemies) {
+        if (m.dead || !m.maiden || m.state === 'stun') continue;
+        const cands = [];
+        for (const ally of this.enemies) {
+          if (ally.dead || ally === m || ally.maiden) continue;
+          const d = Math.hypot(ally.x - m.x, (ally.y - ally.h * 0.5) - (m.y - m.h * 0.5));
+          if (d < 390) cands.push({ ally, d });
+        }
+        cands.sort((a, b) => a.d - b.d);
+        for (let k = 0; k < Math.min(2, cands.length); k++) {
+          cands[k].ally.shieldedByMaiden = true;
+          m.shieldTargets.push(cands[k].ally);
+        }
+      }
+
       // Step All Enemies with Hardcore Anti-Air, Combos & Boss Patterns!
       for (const e of this.enemies) {
         if (e.dead) continue;
+        if ((e.pendulumHitCd || 0) > 0) e.pendulumHitCd = Math.max(0, e.pendulumHitCd - dtGame);
         const dx = hero.x - e.x, dy = hero.y - e.y, absDx = Math.abs(dx), absDy = Math.abs(dy);
         if (absDx > 960 && !e.alerted) continue;
 
@@ -2357,7 +2521,25 @@
           }
         } else if (e.state === 'stun' || e.state === 'hurt') {
           e.stT -= dtGame; e.vx *= Math.pow(0.86, dtGame * 60);
-          if (e.stT <= 0 && e.grounded) { e.state = 'chase'; e.poise = e.poiseMax; }
+          if (e.stT <= 0 && (e.grounded || e.kamikaze || e.maiden)) { e.state = 'chase'; e.poise = e.poiseMax; }
+        } else if (e.state === 'kamikazePrime') {
+          // Dead Cells Suicide Bat/Spider countdown swell! Killing or parrying it triggers chain blast!
+          e.vx *= 0.85; e.vy *= 0.85;
+          e.stT -= dtGame;
+          if (e.stT <= 0) {
+            e._selfDetonated = true;
+            SFX.explode(); this.hooks.triggerShake(13);
+            shockwaves.push({ x: e.x, y: e.y - 24, r: 10, maxR: 138, col: '#ff2b52', life: 0.30, max: 0.30 });
+            spawnBurst(e.x, e.y - 24, 34, '#ff2b52', '#ffe38a', 310, -100);
+            if (!this.dead && Math.hypot(hero.x - e.x, (hero.y - 60) - (e.y - 24)) < 116) {
+              const prevParry = hero.parryFlash;
+              this.onHeroDamage(e.dmg, hero.x >= e.x ? 1 : -1, { tag: '血莲自爆' });
+              // If Feiyue perfect-parried the explosion, turn it into a chain blast against foes!
+              if (hero.parryFlash > prevParry + 0.2) this._kamikazeChainBlast(e);
+            }
+            this._killEnemy(e, dirToHero, false);
+            continue;
+          }
         } else if (e.state === 'ninjaVanish') {
           // Bamboo Shadow Shinobi Smoke-Step Ambush: reappears BEHIND Feiyue for a cross-slash!
           e.vx = 0; e.stT -= dtGame;
@@ -2486,6 +2668,48 @@
                 e.moveKind = 'normal'; e.comboLeft = 2; SFX.warn();
               } else { e.vx = dirToHero * e.speed; e.walkPh += dtGame * 10.5; }
             }
+          } else if (e.kamikaze) {
+            // Crimson Kamikaze Bat-Spider: swoops directly toward Feiyue's torso & primes explosive sac!
+            const tx = hero.x, ty = hero.y - 54;
+            const ddx = tx - e.x, ddy = ty - (e.y - 24);
+            const dist = Math.hypot(ddx, ddy) || 1;
+            e.vx += ((ddx / dist) * e.speed - e.vx) * Math.min(1, dtEnemy * 6.5);
+            e.vy += ((ddy / dist) * e.speed - e.vy) * Math.min(1, dtEnemy * 6.5);
+            if (dist < e.range) {
+              e.state = 'kamikazePrime'; e.stT = e.windupDur;
+              SFX.warn();
+              spawnPopup(e.x, e.y - 56, '⚠ 自爆蓄能!', '#ff4d6a', false);
+            }
+          } else if (e.tengu) {
+            // Umbrella Tengu AI: Spinning Iron-Wagasa Rush (deflects kunai!) & Aerial Float + Twin Wind-Blades!
+            if ((dy < -42 || (absDx > 165 && absDx < 360)) && e.cd <= 0 && Math.random() < 0.52) {
+              e.vy = -300; e.vx = -dirToHero * 95; e.grounded = false;
+              e.state = 'windup'; e.stT = 0.34; e.hitDealt = false; e.moveKind = 'tenguWind'; e.comboLeft = 0; e.cd = 1.45;
+              SFX.warn();
+            } else if (absDx > e.range) {
+              e.vx = dirToHero * e.speed; e.walkPh += dtGame * 11.5;
+            } else {
+              e.vx *= 0.74;
+              if (e.cd <= 0) {
+                e.state = 'windup'; e.stT = e.windupDur; e.hitDealt = false;
+                e.moveKind = 'tenguSpin'; e.comboLeft = 0; e.cd = 1.15;
+                SFX.warn();
+              }
+            }
+          } else if (e.maiden) {
+            // Soul Shrine Maiden AI: Levitates & kites safely while tethering 65% DR shields onto allies!
+            const targetY = Math.min(getFloorY(e.x) - 18, (e.homeY || e.y));
+            e.vy += ((targetY - e.y) * 3.5 - e.vy) * Math.min(1, dtGame * 5);
+            if (absDx < 185) { e.vx = -dirToHero * e.speed * 1.15; }
+            else if (absDx > 350) { e.vx = dirToHero * e.speed * 0.85; }
+            else {
+              e.vx *= 0.84;
+              if (e.cd <= 0) {
+                e.state = 'windup'; e.stT = e.windupDur; e.hitDealt = false;
+                e.moveKind = 'maidenBolt'; e.cd = 1.85;
+                SFX.warn();
+              }
+            }
           } else if (e.ninja) {
             // Bamboo Shadow Shinobi AI: Smoke-Step Behind-the-Back Ambush + 3-Kunai Fan Volley!
             if (absDx > 135 && absDx < 370 && absDy < 150 && e.blinkCd <= 0 && e.cd <= 0) {
@@ -2574,6 +2798,30 @@
                 }
               }
               e.hitDealt = true; SFX.slash(false);
+            } else if (e.moveKind === 'tenguWind') {
+              // Umbrella Tengu Aerial Twin Cross Wind-Blades!
+              const baseAng = Math.atan2((hero.y - 66) - (e.y - 76), hero.x - e.x);
+              for (const off of [-0.17, 0.17]) {
+                const a = baseAng + off;
+                projectiles.push({
+                  x: e.x + e.facing * 26, y: e.y - 74,
+                  vx: Math.cos(a) * 465, vy: clamp(Math.sin(a) * 465, -260, 260),
+                  reflected: false, life: 2.9, trail: [], dmg: Math.round(e.dmg * 0.88), kind: 'windBlade',
+                });
+              }
+              e.hitDealt = true; SFX.slash(false);
+            } else if (e.moveKind === 'tenguSpin') {
+              e.vx = e.facing * 470;
+              SFX.slash(true);
+              spawnBurst(e.x + e.facing * 28, e.y - 62, 14, '#ff4d6a', '#ffe38a', 210, -35);
+            } else if (e.moveKind === 'maidenBolt') {
+              const ang = Math.atan2((hero.y - 68) - (e.y - 78), hero.x - e.x);
+              projectiles.push({
+                x: e.x + e.facing * 20, y: e.y - 78,
+                vx: Math.cos(ang) * 340, vy: clamp(Math.sin(ang) * 340, -200, 200),
+                reflected: false, life: 3.4, trail: [], dmg: e.dmg, kind: 'wisp',
+              });
+              e.hitDealt = true; SFX.bell();
             } else if (e.moveKind === 'ninjaKunai') {
               const baseAng = Math.atan2((hero.y - 64) - (e.y - 72), hero.x - e.x);
               for (const spread of [-0.22, 0, 0.22]) {
@@ -2664,23 +2912,39 @@
         }
 
         const prevY = e.y;
-        e.vy = Math.min(980, e.vy + 1650 * dtGame);
-        const nx = e.x + e.vx * dtGame;
-        const loB = e.arenaId && this.activeSeal && this.activeSeal.id === e.arenaId ? this.activeSeal.sealL + 36 : (e.ranged ? e.pMin : wallL + 34);
-        const hiB = e.arenaId && this.activeSeal && this.activeSeal.id === e.arenaId ? this.activeSeal.sealR - 36 : (e.ranged ? e.pMax : wallR - 34);
-        e.x = clamp(nx, loB, hiB);
-        e.y += e.vy * dtGame;
-        e.grounded = false;
+        if (e.kamikaze || e.maiden) {
+          // Hovering aerial archetypes ignore gravity!
+          if (!e.alerted) {
+            const targetY = (e.homeY || e.y) + Math.sin(nowSec * 3.0 + e.x * 0.02) * 14;
+            e.vy = (targetY - e.y) * 4.0;
+          }
+          const nx = e.x + e.vx * dtGame;
+          const loB = e.arenaId && this.activeSeal && this.activeSeal.id === e.arenaId ? this.activeSeal.sealL + 36 : wallL + 34;
+          const hiB = e.arenaId && this.activeSeal && this.activeSeal.id === e.arenaId ? this.activeSeal.sealR - 36 : wallR - 34;
+          e.x = clamp(nx, loB, hiB);
+          const fy = getFloorY(e.x);
+          e.y = clamp(e.y + e.vy * dtGame, (st.worldMinY || 0) + 56, fy - (e.kamikaze ? 20 : 8));
+          e.grounded = false;
+        } else {
+          const grav = (e.tengu && e.moveKind === 'tenguWind' && (e.state === 'windup' || e.state === 'strike') && e.vy > 0) ? 380 : 1650;
+          e.vy = Math.min(980, e.vy + grav * dtGame);
+          const nx = e.x + e.vx * dtGame;
+          const loB = e.arenaId && this.activeSeal && this.activeSeal.id === e.arenaId ? this.activeSeal.sealL + 36 : (e.ranged ? e.pMin : wallL + 34);
+          const hiB = e.arenaId && this.activeSeal && this.activeSeal.id === e.arenaId ? this.activeSeal.sealR - 36 : (e.ranged ? e.pMax : wallR - 34);
+          e.x = clamp(nx, loB, hiB);
+          e.y += e.vy * dtGame;
+          e.grounded = false;
 
-        if (e.vy >= 0 && platforms && !e.boss) {
-          for (const pl of platforms) {
-            if (e.x >= pl.x && e.x <= pl.x + pl.w && prevY <= pl.y + 12 && e.y >= pl.y - 4) {
-              e.y = pl.y; e.vy = 0; e.grounded = true;
+          if (e.vy >= 0 && platforms && !e.boss) {
+            for (const pl of platforms) {
+              if (e.x >= pl.x && e.x <= pl.x + pl.w && prevY <= pl.y + 12 && e.y >= pl.y - 4) {
+                e.y = pl.y; e.vy = 0; e.grounded = true;
+              }
             }
           }
+          const fy = getFloorY(e.x);
+          if (e.y >= fy) { e.y = fy; e.vy = 0; e.grounded = true; }
         }
-        const fy = getFloorY(e.x);
-        if (e.y >= fy) { e.y = fy; e.vy = 0; e.grounded = true; }
       }
     }
 
@@ -2712,6 +2976,8 @@
         this._drawInteractable(ctx, it, time);
       }
       for (const cr of this.crates) if (cr.alive) this._drawCrate(ctx, cr);
+      for (const pt of (this.pots || [])) if (pt.alive) this._drawPot(ctx, pt);
+      for (const pd of (this.pendulums || [])) this._drawPendulum(ctx, pd, time);
       for (const br of this.braziers) if (br.alive) this._drawOilBrazier(ctx, br, time);
       for (const hb of (this.hangingBraziers || [])) {
         if (hb.state === 'done') continue;
@@ -2832,6 +3098,39 @@
         ctx.restore();
       }
 
+      // 5.5) Luminous Violet-Gold Protective Shield Tether Beams from Soul Shrine Maidens to Protected Allies!
+      for (const m of this.enemies) {
+        if (m.dead || !m.maiden || !m.shieldTargets || !m.shieldTargets.length) continue;
+        const sx = m.x + m.facing * 18, sy = m.y - 84;
+        for (const ally of m.shieldTargets) {
+          if (ally.dead) continue;
+          const tx = ally.x, ty = ally.y - ally.h * 0.56;
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          // Outer soft purple energy ribbon
+          ctx.strokeStyle = 'rgba(196, 104, 255, 0.56)'; ctx.lineWidth = 6.5;
+          ctx.beginPath();
+          const steps = 14;
+          for (let s = 0; s <= steps; s++) {
+            const f = s / steps;
+            const px = sx + (tx - sx) * f;
+            const py = sy + (ty - sy) * f + Math.sin(f * Math.PI * 3 - time * 9) * (6 * Math.sin(f * Math.PI));
+            if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+          // Crisp golden-white inner filament
+          ctx.strokeStyle = '#ffe8a8'; ctx.lineWidth = 1.8; ctx.stroke();
+          // Flowing energy beads traveling along the tether toward the shielded ally!
+          for (let b = 0; b < 3; b++) {
+            const bf = (time * 0.9 + b * 0.333) % 1;
+            const bx = sx + (tx - sx) * bf;
+            const by = sy + (ty - sy) * bf + Math.sin(bf * Math.PI * 3 - time * 9) * (6 * Math.sin(bf * Math.PI));
+            ctx.fillStyle = '#fff5d6'; ctx.beginPath(); ctx.arc(bx, by, 3.6, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
+
       // 6) Living Multi-Pose Night-Lit Stage 1 Monsters, Biome Archetypes, Elite & Boss!
       for (const e of this.enemies) {
         if (e.dead || e.state === 'ninjaVanish') continue;
@@ -2912,6 +3211,30 @@
 
         if (e.slashArcT > 0 && !e.ranged) this._drawEnemySlashArc(ctx, e, e.slashArcT / 0.26);
         ctx.restore();
+
+        // Translucent Glowing Violet-Gold Hex/Lotus Protective Barrier Dome around Maiden-Shielded Enemies!
+        if (e.shieldedByMaiden) {
+          const cy = y - e.h * 0.54;
+          const rx = Math.max(38, e.w * 0.78), ry = Math.max(48, e.h * 0.62);
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          const sg = ctx.createRadialGradient(x, cy, rx * 0.3, x, cy, ry * 1.15);
+          sg.addColorStop(0, 'rgba(182, 92, 255, 0.08)');
+          sg.addColorStop(0.72, 'rgba(196, 112, 255, 0.32)');
+          sg.addColorStop(1, 'rgba(255, 224, 138, 0.58)');
+          ctx.fillStyle = sg;
+          ctx.beginPath(); ctx.ellipse(x, cy, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = 'rgba(228, 168, 255, ' + (0.65 + 0.25 * Math.sin(time * 7 + e.x)) + ')';
+          ctx.lineWidth = 2.0;
+          ctx.beginPath(); ctx.ellipse(x, cy, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+          // Orbiting golden ward runes on the dome perimeter
+          for (let r = 0; r < 3; r++) {
+            const ra = time * 2.6 + (r * Math.PI * 2) / 3;
+            ctx.fillStyle = '#ffe38a';
+            ctx.beginPath(); ctx.arc(x + Math.cos(ra) * rx, cy + Math.sin(ra) * ry, 2.8, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+        }
 
         // Subtle wet-stone palace floor reflection under Elites & Boss (grounds them into the floor!)
         if ((e.boss || e.elite) && e.grounded) {
@@ -3273,6 +3596,9 @@
     _drawLitMultiFrameSprite(ctx, e) {
       const tpl = e.tpl;
       if (tpl.atlas === 'procedural') {
+        if (tpl.procKind === 'kamikaze') { this._drawCrimsonKamikaze(ctx, e); return; }
+        if (tpl.procKind === 'tengu')    { this._drawUmbrellaTengu(ctx, e); return; }
+        if (tpl.procKind === 'maiden')   { this._drawSoulShrineMaiden(ctx, e); return; }
         this._drawCryptBellWraith(ctx, e);
         return;
       }
@@ -3425,6 +3751,368 @@
       ctx.restore();
     }
 
+    // Museum-Grade Painterly Crimson Kamikaze Bat-Spider (血莲自爆妖蛛 — 6翼血晶蝉翅 + 脉动裂纹硫磺血囊 + 自爆警戒圈!)
+    _drawCrimsonKamikaze(ctx, e) {
+      const t = performance.now() * 0.001;
+      const priming = e.state === 'kamikazePrime';
+      const primeFrac = priming ? (1 - clamp(e.stT / e.windupDur, 0, 1)) : 0;
+      const swell = priming ? (1 + primeFrac * 0.48 + Math.sin(t * 48) * 0.10) : (1 + Math.sin(t * 9 + e.x) * 0.04);
+      const flap = Math.sin(t * (priming ? 42 : 24) + e.x) * 0.55;
+      const f = e.flash > 0.16 || (priming && Math.sin(t * 50) > 0.35);
+
+      ctx.save();
+      ctx.translate(0, -28);
+
+      // Pulsing danger blast-radius telegraph ring during kamikazePrime!
+      if (priming) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        const r = 114 * (1 - primeFrac * 0.18);
+        ctx.strokeStyle = 'rgba(255, 58, 92, ' + (0.45 + primeFrac * 0.55) + ')';
+        ctx.lineWidth = 2.4;
+        ctx.setLineDash([7, 5]);
+        ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(255, 42, 76, ' + (0.12 + primeFrac * 0.22) + ')';
+        ctx.beginPath(); ctx.arc(0, 0, r * primeFrac, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+
+      // Outer crimson-magma glow
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const ag = ctx.createRadialGradient(0, 0, 4, 0, 0, 42 * swell);
+      ag.addColorStop(0, priming ? 'rgba(255, 232, 160, 0.92)' : 'rgba(255, 52, 86, 0.62)');
+      ag.addColorStop(1, 'rgba(220, 18, 52, 0)');
+      ctx.fillStyle = ag; ctx.beginPath(); ctx.arc(0, 0, 42 * swell, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      // 6 Flapping Obsidian-Crimson Lotus Insect Wings (3 pairs!)
+      for (const side of [-1, 1]) {
+        for (let w = 0; w < 3; w++) {
+          ctx.save();
+          ctx.scale(side, 1);
+          ctx.rotate(-0.42 + w * 0.34 + flap * (w === 0 ? 1 : 0.72));
+          const wg = ctx.createLinearGradient(0, 0, 36 - w * 6, -12);
+          wg.addColorStop(0, '#2a0814'); wg.addColorStop(0.55, '#a81838'); wg.addColorStop(1, 'rgba(255, 118, 138, 0.72)');
+          ctx.fillStyle = wg; ctx.strokeStyle = '#12040a'; ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(4, -2);
+          ctx.quadraticCurveTo(20, -18 + w * 4, 36 - w * 6, -6 + w * 5);
+          ctx.quadraticCurveTo(18, 6, 4, 3);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Chitinous hooked spider legs beneath sac
+      ctx.strokeStyle = '#180610'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+      for (const lx of [-10, -4, 4, 10]) {
+        ctx.beginPath();
+        ctx.moveTo(lx, 10); ctx.lineTo(lx * 1.4, 20); ctx.lineTo(lx * 1.15, 27);
+        ctx.stroke();
+      }
+
+      // Swelling Pulsing Volatile Magma-Lotus Abdomen Sac!
+      ctx.save();
+      ctx.scale(swell, swell);
+      const sg = ctx.createRadialGradient(-4, -5, 2, 0, 0, 20);
+      sg.addColorStop(0, f ? '#ffffff' : '#ffe89c');
+      sg.addColorStop(0.42, f ? '#fff2d2' : '#ff2e52');
+      sg.addColorStop(0.82, '#7a0c24');
+      sg.addColorStop(1, '#260510');
+      ctx.fillStyle = sg; ctx.strokeStyle = '#120309'; ctx.lineWidth = 2.0;
+      ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Dark obsidian lotus carapace ribs & glowing magma fissures
+      ctx.strokeStyle = priming ? '#fff8d6' : '#ff8c42'; ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-10, -8); ctx.lineTo(0, 0); ctx.lineTo(11, -6);
+      ctx.moveTo(0, 0); ctx.lineTo(-4, 12);
+      ctx.stroke();
+      // Obsidian head cowl & 3 fierce crimson-gold demon eyes!
+      ctx.fillStyle = '#1e0814';
+      ctx.beginPath(); ctx.arc(10, -2, 8.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffe87c';
+      ctx.beginPath(); ctx.arc(13, -5, 2.2, 0, Math.PI * 2); ctx.arc(15, 0, 2.0, 0, Math.PI * 2); ctx.arc(11, 2, 1.6, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      ctx.restore();
+    }
+
+    // Museum-Grade Painterly Umbrella Tengu (怨伞镰鼬 · 旋刃 — 深靛天狗羽织 + 赤面天狗面具 + 旋转朱漆铁骨和伞!)
+    _drawUmbrellaTengu(ctx, e) {
+      const t = performance.now() * 0.001;
+      const isSpin = e.state === 'strike' && e.moveKind === 'tenguSpin';
+      const isWind = (e.state === 'windup' || e.state === 'strike') && e.moveKind === 'tenguWind';
+      const f = e.flash > 0.16;
+      const stride = Math.abs(e.vx) > 25 ? Math.sin(e.walkPh) * 10 : 0;
+
+      ctx.save();
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#100612'; ctx.lineWidth = 2.0;
+
+      // Flowing indigo-crimson tattered Tengu Wind-Cloak behind body
+      const fl = Math.sin(t * 10 + e.x) * 6;
+      const cg = ctx.createLinearGradient(-34, -104, 12, -24);
+      cg.addColorStop(0, f ? '#ffffff' : '#261e44');
+      cg.addColorStop(0.6, f ? '#fff2d8' : '#18102c');
+      cg.addColorStop(1, '#5c0e24');
+      ctx.fillStyle = cg;
+      ctx.beginPath();
+      ctx.moveTo(-6, -98); ctx.quadraticCurveTo(-36 + fl, -74, -44 + fl, -26);
+      ctx.lineTo(-24 + fl * 0.5, -34); ctx.lineTo(-16, -20); ctx.lineTo(10, -34);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+
+      // Agile dark hakama legs & elevated Tengu wooden geta sandals
+      ctx.fillStyle = f ? '#fff5e0' : '#1c1830';
+      ctx.beginPath(); ctx.roundRect(-14 + stride * 0.5, -42, 11, 36, 3); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(4 - stride * 0.5, -42, 11, 36, 3); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#a82238';
+      ctx.fillRect(-16 + stride * 0.5, -6, 15, 6); ctx.strokeRect(-16 + stride * 0.5, -6, 15, 6);
+      ctx.fillRect(2 - stride * 0.5, -6, 15, 6); ctx.strokeRect(2 - stride * 0.5, -6, 15, 6);
+
+      // Armored Indigo-Crimson Yamabushi Samurai Torso + Gold Tassel Cord (结袈裟)
+      const tg = ctx.createLinearGradient(-16, -100, 18, -38);
+      tg.addColorStop(0, f ? '#ffffff' : '#3a2c5c'); tg.addColorStop(0.55, f ? '#ffe8d0' : '#221738'); tg.addColorStop(1, '#120b20');
+      ctx.fillStyle = tg;
+      ctx.beginPath();
+      ctx.moveTo(-16, -94); ctx.lineTo(16, -94); ctx.lineTo(19, -38); ctx.lineTo(-19, -38); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      // Crimson obi sash & twin gold pom-poms
+      ctx.fillStyle = '#a81834'; ctx.fillRect(-18, -56, 36, 11); ctx.strokeRect(-18, -56, 36, 11);
+      ctx.fillStyle = '#e8b654';
+      ctx.beginPath(); ctx.arc(-9, -78, 4.5, 0, Math.PI * 2); ctx.arc(9, -78, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      // Iconic Crimson-Faced Long-Nosed Tengu Mask + Sharp Golden Demon Eyes + Black Tokin Cap!
+      ctx.fillStyle = f ? '#ffffff' : '#c82038';
+      ctx.beginPath(); ctx.ellipse(2, -109, 13, 14, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Signature prominent Tengu long nose
+      ctx.beginPath(); ctx.moveTo(10, -110); ctx.lineTo(24, -106); ctx.lineTo(10, -103); ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Fierce glowing gold eyes
+      ctx.fillStyle = '#ffe87c';
+      ctx.beginPath(); ctx.moveTo(4, -114); ctx.lineTo(12, -112); ctx.lineTo(5, -109); ctx.closePath(); ctx.fill();
+      // Black lacquered Tokin mountain-priest cap & wild silver-white tengu mane
+      ctx.fillStyle = '#181020'; ctx.fillRect(-5, -128, 12, 8); ctx.strokeRect(-5, -128, 12, 8);
+      ctx.strokeStyle = '#e2d8e8'; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(-8, -114); ctx.quadraticCurveTo(-24, -108, -28 + fl * 0.6, -94); ctx.stroke();
+
+      // === Signature Giant Iron-Ribbed Crimson Wagasa Blade-Umbrella! ===
+      ctx.save();
+      if (isSpin) {
+        // Horizontal forward drilling Spinning Blade-Umbrella Rush!
+        ctx.translate(34, -68);
+        ctx.rotate(Math.PI * 0.5);
+        // Spinning motion-blur energy ring!
+        ctx.save(); ctx.globalCompositeOperation = 'screen';
+        ctx.strokeStyle = 'rgba(255, 84, 112, 0.85)'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.ellipse(0, -18, 44, 12, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = '#ffe38a'; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.ellipse(0, -18, 40, 10, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      } else if (isWind) {
+        // Raised overhead floating umbrella stance!
+        ctx.translate(4, -138);
+      } else if (e.state === 'windup') {
+        // Coiled forward guard stance
+        ctx.translate(22, -74);
+        ctx.rotate(1.15);
+      } else {
+        // Iconic shoulder-rested samurai wagasa stance
+        ctx.translate(-6, -98);
+        ctx.rotate(-0.42);
+      }
+      // Lacquered bamboo shaft
+      ctx.strokeStyle = '#12050c'; ctx.lineWidth = 5.5;
+      ctx.beginPath(); ctx.moveTo(0, 42); ctx.lineTo(0, -34); ctx.stroke();
+      ctx.strokeStyle = '#d9a448'; ctx.lineWidth = 2.2; ctx.stroke();
+      // Broad bladed crimson-and-obsidian Japanese Wagasa dome canopy!
+      const ug = ctx.createLinearGradient(-44, -28, 44, -8);
+      ug.addColorStop(0, '#5a0c1e'); ug.addColorStop(0.35, f ? '#ffffff' : '#d62244');
+      ug.addColorStop(0.55, '#ffe38a'); ug.addColorStop(0.75, '#b81634'); ug.addColorStop(1, '#380814');
+      ctx.fillStyle = ug; ctx.strokeStyle = '#10040a'; ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.moveTo(-46, -10);
+      ctx.quadraticCurveTo(0, -44, 46, -10);
+      ctx.quadraticCurveTo(0, -18, -46, -10);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Razor steel-tipped iron umbrella ribs & spinning spin lines
+      ctx.strokeStyle = '#ffe59c'; ctx.lineWidth = 1.4;
+      const spinOff = isSpin ? ((t * 18) % 1) : 0;
+      for (let k = -3; k <= 3; k++) {
+        const rx = (k + spinOff * 0.6) * 12;
+        ctx.beginPath(); ctx.moveTo(0, -28); ctx.lineTo(clamp(rx, -44, 44), -12); ctx.stroke();
+      }
+      // Piercing gold finial spear tip
+      ctx.fillStyle = '#ffe38a';
+      ctx.beginPath(); ctx.moveTo(0, -44); ctx.lineTo(-4, -28); ctx.lineTo(4, -28); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+      ctx.restore();
+    }
+
+    // Museum-Grade Painterly Soul Shrine Maiden (绯魂巫女 · 结界织灯 — 浮空玄金巫女袍 + 狐面能剧面具 + 紫金神环 + 御币法杖!)
+    _drawSoulShrineMaiden(ctx, e) {
+      const t = performance.now() * 0.001;
+      const f = e.flash > 0.16;
+      const sway = Math.sin(t * 3.4 + e.x * 0.02) * 5;
+
+      ctx.save();
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#100516'; ctx.lineWidth = 1.9;
+
+      // Ethereal violet-gold floating aura & rotating Sacred Halo Ring behind head!
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const ag = ctx.createRadialGradient(0, -82, 8, 0, -82, 62);
+      ag.addColorStop(0, 'rgba(196, 110, 255, 0.58)'); ag.addColorStop(1, 'rgba(110, 32, 210, 0)');
+      ctx.fillStyle = ag; ctx.beginPath(); ctx.arc(0, -82, 62, 0, Math.PI * 2); ctx.fill();
+      ctx.translate(0, -112); ctx.rotate(t * 1.1);
+      ctx.strokeStyle = '#e4b2ff'; ctx.lineWidth = 2.0;
+      ctx.beginPath(); ctx.arc(0, 0, 24, 0, Math.PI * 2); ctx.stroke();
+      for (let k = 0; k < 4; k++) {
+        const a = (k * Math.PI) / 2;
+        ctx.fillStyle = '#ffe38a';
+        ctx.beginPath(); ctx.arc(Math.cos(a) * 24, Math.sin(a) * 24, 3.0, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+
+      // Long Levitating Tattered Black-Crimson-Gold Shrine Maiden Hakama Robes!
+      const rg = ctx.createLinearGradient(-24, -102, 24, -6);
+      rg.addColorStop(0, f ? '#ffffff' : '#2d1444');
+      rg.addColorStop(0.45, f ? '#fff2e0' : '#781434');
+      rg.addColorStop(1, '#180826');
+      ctx.fillStyle = rg;
+      ctx.beginPath();
+      ctx.moveTo(-14, -96); ctx.lineTo(14, -96);
+      ctx.quadraticCurveTo(24 + sway * 0.5, -48, 28 + sway, -12);
+      ctx.lineTo(12 + sway * 0.6, -22); ctx.lineTo(0 + sway * 0.4, -6);
+      ctx.lineTo(-14 + sway * 0.6, -20); ctx.lineTo(-26 + sway, -10);
+      ctx.quadraticCurveTo(-22 + sway * 0.4, -52, -14, -96);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+
+      // Draped Ivory-Gold Miko Furisode Wide Sleeves
+      const sg = ctx.createLinearGradient(-26, -98, 26, -54);
+      sg.addColorStop(0, f ? '#ffffff' : '#f4e6d8'); sg.addColorStop(1, f ? '#ffe8d8' : '#b898a8');
+      ctx.fillStyle = sg;
+      ctx.beginPath();
+      ctx.moveTo(-14, -94); ctx.lineTo(-30 + sway * 0.4, -62); ctx.lineTo(-12, -58); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(14, -94); ctx.lineTo(28, -70); ctx.lineTo(14, -62); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      // Gold embroidered collar & crimson silk obi cord
+      ctx.strokeStyle = '#e8b654'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(-10, -96); ctx.lineTo(0, -82); ctx.lineTo(10, -96); ctx.stroke();
+      ctx.fillStyle = '#c81c42'; ctx.fillRect(-15, -72, 30, 8); ctx.strokeStyle = '#100516'; ctx.lineWidth = 1.6; ctx.strokeRect(-15, -72, 30, 8);
+
+      // Flowing Midnight-Violet Hair & Pale Eerie Kitsune Spirit Mask!
+      ctx.fillStyle = '#160922';
+      ctx.beginPath();
+      ctx.moveTo(-13, -118); ctx.quadraticCurveTo(-24, -96, -20 + sway * 0.7, -64);
+      ctx.lineTo(16, -68); ctx.quadraticCurveTo(20, -98, 12, -118); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = f ? '#ffffff' : '#f6ecdf';
+      ctx.beginPath(); ctx.ellipse(2, -110, 10.5, 12.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Kitsune fox ears on top of mask + glowing violet spirit slits
+      ctx.beginPath(); ctx.moveTo(-7, -120); ctx.lineTo(-10, -133); ctx.lineTo(-1, -122); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(7, -120); ctx.lineTo(11, -133); ctx.lineTo(2, -122); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#c458ff';
+      ctx.fillRect(0, -112, 4, 2.2); ctx.fillRect(6, -112, 4, 2.2);
+      ctx.fillStyle = '#c81838'; ctx.beginPath(); ctx.arc(4, -104, 1.6, 0, Math.PI * 2); ctx.fill();
+
+      // Ornate Gohei Ritual Staff with Fluttering Violet-White Shide Paper Streamers!
+      ctx.save();
+      ctx.translate(22, -76);
+      ctx.rotate(Math.sin(t * 4 + e.x) * 0.08);
+      ctx.strokeStyle = '#140618'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(0, 32); ctx.lineTo(0, -34); ctx.stroke();
+      ctx.strokeStyle = '#e8b654'; ctx.lineWidth = 2.4; ctx.stroke();
+      // Glowing spirit orb crown & zigzag shide paper streamers
+      ctx.fillStyle = '#d482ff'; ctx.shadowColor = '#c468ff'; ctx.shadowBlur = 12;
+      ctx.beginPath(); ctx.arc(0, -36, 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
+      const shSw = Math.sin(t * 8 + e.x) * 3;
+      ctx.fillStyle = '#f8f0ff'; ctx.strokeStyle = '#5c1e86'; ctx.lineWidth = 1.2;
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(side * 4, -28); ctx.lineTo(side * 12 + shSw, -22);
+        ctx.lineTo(side * 6 + shSw, -15); ctx.lineTo(side * 14 + shSw * 1.2, -8);
+        ctx.lineTo(side * 7 + shSw, -4); ctx.lineTo(side * 2, -26);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+      ctx.restore();
+    }
+
+    // Swinging Oxidized Bronze Crescent Guillotine Pendulum (Clock Tower / Castlevania Hazard — hits BOTH Hero & Enemies!)
+    _drawPendulum(ctx, pd, time) {
+      const ang = pd.ang || 0;
+      const px = Math.round(pd.x), py = Math.round(pd.y);
+      ctx.save();
+      ctx.translate(px, py);
+      // Heavy riveted bronze ceiling gear pivot mount
+      ctx.fillStyle = '#2d2236'; ctx.strokeStyle = '#0e0614'; ctx.lineWidth = 2.0;
+      ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#d9a446'; ctx.beginPath(); ctx.arc(0, 0, 5.5, 0, Math.PI * 2); ctx.fill();
+
+      ctx.rotate(-ang);
+      // Heavy iron suspension chain rod
+      ctx.strokeStyle = '#120816'; ctx.lineWidth = 6.5;
+      ctx.beginPath(); ctx.moveTo(0, 10); ctx.lineTo(0, pd.len - 18); ctx.stroke();
+      ctx.strokeStyle = '#7e748c'; ctx.lineWidth = 2.4; ctx.setLineDash([7, 4]); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Giant Double-Edged Crescent Bronze & Razor-Steel Guillotine Blade at bottom!
+      ctx.translate(0, pd.len);
+      // Subtle metallic danger gleam halo
+      ctx.save(); ctx.globalCompositeOperation = 'screen';
+      const gl = ctx.createRadialGradient(0, 0, 6, 0, 0, 54);
+      gl.addColorStop(0, 'rgba(255, 198, 128, 0.30)'); gl.addColorStop(1, 'rgba(255, 58, 86, 0)');
+      ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(0, 0, 54, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      // Ornate bronze crescent body
+      const bg = ctx.createLinearGradient(-46, -24, 46, 26);
+      bg.addColorStop(0, '#5a3c22'); bg.addColorStop(0.5, '#c89242'); bg.addColorStop(1, '#3b2416');
+      ctx.fillStyle = bg; ctx.strokeStyle = '#0e0610'; ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-48, -14);
+      ctx.quadraticCurveTo(0, 10, 48, -14);
+      ctx.quadraticCurveTo(36, 28, 0, 32);
+      ctx.quadraticCurveTo(-36, 28, -48, -14);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+
+      // Razor bright steel lower cutting bevel + blood-crimson edge sheen!
+      ctx.strokeStyle = '#f2f6ff'; ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(-46, -12); ctx.quadraticCurveTo(-34, 25, 0, 29); ctx.quadraticCurveTo(34, 25, 46, -12);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255, 52, 86, 0.55)'; ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-36, 6); ctx.quadraticCurveTo(0, 26, 36, 6);
+      ctx.stroke();
+      // Center bronze boss bolt
+      ctx.fillStyle = '#ffe38a'; ctx.beginPath(); ctx.arc(0, 2, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+
+    // Breakable Vermilion Lacquer Edo Sake Jar (朱漆清酒坛 — 碎裂爆陶片，掉细胞或小团子!)
+    _drawPot(ctx, pt) {
+      const x = Math.round(pt.x), y = Math.round(pt.y);
+      ctx.save();
+      ctx.fillStyle = 'rgba(4, 2, 10, 0.45)'; ctx.beginPath(); ctx.ellipse(x, y + 1, 16, 4, 0, 0, Math.PI * 2); ctx.fill();
+      const pg = ctx.createRadialGradient(x - 4, y - 20, 2, x, y - 16, 18);
+      pg.addColorStop(0, '#e85258'); pg.addColorStop(0.55, '#961826'); pg.addColorStop(1, '#360812');
+      ctx.fillStyle = pg; ctx.strokeStyle = '#12050a'; ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(x - 8, y - 30); ctx.quadraticCurveTo(x - 17, y - 18, x - 11, y);
+      ctx.lineTo(x + 11, y); ctx.quadraticCurveTo(x + 17, y - 18, x + 8, y - 30);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Wide ceramic neck lip & hemp rope wrap
+      ctx.fillStyle = '#c89444'; ctx.fillRect(x - 9, y - 33, 18, 4.5); ctx.strokeRect(x - 9, y - 33, 18, 4.5);
+      ctx.fillStyle = '#f2e0be'; ctx.fillRect(x - 6, y - 22, 12, 11); ctx.strokeRect(x - 6, y - 22, 12, 11);
+      ctx.fillStyle = '#6e101c'; ctx.font = '900 8.5px serif'; ctx.textAlign = 'center';
+      ctx.fillText('酒', x, y - 13.5);
+      ctx.restore();
+    }
+
     _drawMetroidvaniaProps(ctx, time) {
       const { hero } = this.hooks;
 
@@ -3504,6 +4192,17 @@
         ctx.moveTo(x + sw.w - 6, y + 46); ctx.lineTo(x + sw.w - 1, y + 58);
         ctx.stroke();
         ctx.strokeStyle = 'rgba(255, 250, 232, ' + (pulse * 0.85) + ')'; ctx.lineWidth = 1.0; ctx.stroke();
+        // Orbiting Golden Guide Fireflies around unbroken Secret Walls (Dead Cells hidden rune hint!)
+        for (let fIdx = 0; fIdx < 4; fIdx++) {
+          const fa = time * 1.9 + fIdx * 1.57;
+          const fx = x + sw.w * 0.5 + Math.cos(fa) * (20 + (fIdx % 2) * 10);
+          const fy = y + sw.h * 0.5 + Math.sin(fa * 1.3 + fIdx) * (sw.h * 0.38);
+          const fAlpha = 0.55 + 0.45 * Math.sin(time * 6 + fIdx * 2);
+          ctx.fillStyle = 'rgba(255, 232, 146, ' + fAlpha.toFixed(2) + ')';
+          ctx.beginPath(); ctx.arc(fx, fy, 2.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(255, 212, 98, ' + (fAlpha * 0.32).toFixed(2) + ')';
+          ctx.beginPath(); ctx.arc(fx, fy, 7.5, 0, Math.PI * 2); ctx.fill();
+        }
         ctx.restore();
         ctx.restore();
       }

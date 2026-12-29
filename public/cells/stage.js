@@ -494,8 +494,12 @@
     weapon: 'katana',
     echoQueue: [],
     switchStrikeT: 0,
+    dashStrikeReady: false,
     cmdBuf: null,
     pogoActive: false,
+    dropThroughT: 0,
+    wallCoyoteT: 0,
+    wallCoyoteDir: 0,
     grounded: true,
     wallDir: 0,
     wallJumpsLeft: 2,
@@ -748,6 +752,11 @@
     } else if (act === 'parry') {
       hero.parryCD = 0.60;
       hero.vx *= 0.28;
+      // Sekiro Smart-Facing Parry: if no direction key held & an enemy behind Feiyue is mid-windup, snap-turn to deflect!
+      if (dir === 0 && arena && arena.active && arena.findBehindThreatDir) {
+        const threatDir = arena.findBehindThreatDir(hero);
+        if (threatDir) hero.facing = threatDir;
+      }
       SFX.slash(false);
     } else if (act === 'iai') {
       hero.vx *= 0.25;
@@ -824,7 +833,10 @@
 
   function triggerGrapple() {
     enterPlayMode();
-    if (hero.action === 'hurt' || hero.grapple) return false;
+    if (hero.action === 'hurt' || hero.grapple) {
+      if (hero.action === 'hurt') hero.cmdBuf = { cmd: 'grapple', t: 0.16 };
+      return false;
+    }
     if (arena && arena.active && arena.grappleCD > 0) {
       spawnPopup(hero.x, hero.y - 122, '钩锁冷却 ' + arena.grappleCD.toFixed(1) + 's', '#b9a3ae', false);
       return false;
@@ -852,14 +864,14 @@
 
   function triggerKunai() {
     enterPlayMode();
-    if (hero.action === 'hurt') return false;
+    if (hero.action === 'hurt') { hero.cmdBuf = { cmd: 'kunai', t: 0.16 }; return false; }
     if (arena && arena.active) return arena.throwHeroKunai();
     return false;
   }
 
   function triggerTalisman() {
     enterPlayMode();
-    if (hero.action === 'hurt') return false;
+    if (hero.action === 'hurt') { hero.cmdBuf = { cmd: 'talisman', t: 0.16 }; return false; }
     if (arena && arena.active) return arena.triggerTalisman();
     return false;
   }
@@ -989,7 +1001,22 @@
       applyStrikeHit(104, true, hero.facing, { x: -16, y: -140, w: 205, h: 152 }, { kind: 'riposte', launch: true, scarAng: -0.35 });
       return;
     }
-    if (hero.action === 'roll') { hero.atkBuf = 0.16; return; }
+    if (hero.action === 'roll') {
+      const ru = hero.actT / (ACTIONS.roll.dur || 0.34);
+      // Hades / Dead Cells Instant Dash-Strike Cancel (u >= 0.44)! Keeps forward momentum & bursts into a piercing strike!
+      if (ru >= 0.44) {
+        const dirNow = (isRight() ? 1 : 0) - (isLeft() ? 1 : 0);
+        if (dirNow !== 0) hero.facing = dirNow;
+        hero.dashStrikeReady = true;
+        hero.comboStep = 1;
+        startAction('slash1');
+        hero.vx = hero.facing * 355;
+        shockwaves.push({ x: hero.x + hero.facing * 24, y: hero.y - 68, r: 8, maxR: 56, col: '#79f2e6', life: 0.18, max: 0.18 });
+        return;
+      }
+      hero.atkBuf = 0.18;
+      return;
+    }
     if (!hero.grounded) {
       if (hero.airSlashesLeft <= 0) return;
       if (hero.action === 'airSlash' && hero.actT / ACTIONS.airSlash.dur < 0.62) { hero.atkBuf = 0.14; return; }
@@ -1063,31 +1090,36 @@
   function triggerJump() {
     enterPlayMode();
     if (isDown() && !hero.grounded && hero.action !== 'slam') { startAction('slam'); return; }
-    if (isDown() && hero.grounded && hero.y < FLOOR_Y - 6) {
-      hero.y += 8; hero.grounded = false; hero.vy = 85; return;
+    // Fixed subterranean drop-through: checks real local floor Y (works in Cellar/Abyss/Tower too!)
+    if (isDown() && hero.grounded && hero.y < getFloorY(hero.x) - 10) {
+      hero.y += 10; hero.grounded = false; hero.vy = 115; hero.dropThroughT = 0.18;
+      spawnBurst(hero.x, hero.y - 6, 5, '#d9c2b8', '#79f2e6', 85, 45);
+      return;
     }
-    hero.jumpBuf = 0.14;
+    hero.jumpBuf = 0.15;
   }
 
   function executeJump() {
     // Allow jump to cancel slash recovery or flask!
-    if (isSlashAction(hero.action) && hero.actT / ACTIONS[hero.action].dur < 0.42) return false;
+    if (isSlashAction(hero.action) && hero.actT / ACTIONS[hero.action].dur < 0.38) return false;
     if (hero.action === 'hurt' || hero.action === 'iai' || hero.action === 'slam') return false;
 
-    if (hero.wallDir !== 0 && !hero.grounded) {
-      // Dead Cells / Hollow Knight Anti-Infinite Wall-Jump: max 2 wall-jumps per airtime & NEVER re-kick same wall!
-      if (hero.wallJumpsLeft <= 0 || hero.wallDir === hero.lastWallSide) return false;
-      hero.lastWallSide = hero.wallDir;
+    const effWallDir = hero.wallDir !== 0 ? hero.wallDir : (hero.wallCoyoteT > 0 ? hero.wallCoyoteDir : 0);
+    if (effWallDir !== 0 && !hero.grounded) {
+      // Dead Cells / Hollow Knight Anti-Infinite Wall-Jump with 0.11s Celeste Wall-Jump Coyote forgiveness!
+      if (hero.wallJumpsLeft <= 0 || effWallDir === hero.lastWallSide) return false;
+      hero.lastWallSide = effWallDir;
       hero.wallJumpsLeft--;
-      hero.wallLockT = 0.16;
+      hero.wallCoyoteT = 0;
+      hero.wallLockT = 0.15;
       hero.wallSlideT = 0;
-      hero.vx = -hero.wallDir * 410;
-      hero.vy = -575;
-      hero.facing = -hero.wallDir;
+      hero.vx = -effWallDir * 415;
+      hero.vy = -580;
+      hero.facing = -effWallDir;
       hero.squashX = 0.90; hero.squashY = 1.11;
       hero.action = 'jump'; hero.actT = 0;
       SFX.jump(false);
-      spawnBurst(hero.x + hero.wallDir * 20, hero.y - 46, 10, '#ffe0a8', '#ff4d6a', 145, -40);
+      spawnBurst(hero.x + effWallDir * 20, hero.y - 46, 10, '#ffe0a8', '#ff4d6a', 145, -40);
       return true;
     }
     if (hero.grounded || hero.coyote > 0) {
@@ -1194,9 +1226,16 @@
     state.flashAlpha = Math.max(0, state.flashAlpha - dt0 * 1.9);
     hero.hurtFlash = Math.max(0, hero.hurtFlash - dt * 3.8);
     hero.parryFlash = Math.max(0, hero.parryFlash - dt * 3.2);
+    const prevRollCD = hero.rollCD;
     hero.parryCD = Math.max(0, hero.parryCD - dt);
     hero.rollCD = Math.max(0, hero.rollCD - dt);
+    // Subtle silver-cyan ankle breeze ring the instant Dash cooldown refreshes!
+    if (prevRollCD > 0 && hero.rollCD <= 0 && state.mode === 'play') {
+      shockwaves.push({ x: hero.x, y: hero.y - 10, r: 4, maxR: 32, col: '#79f2e6', life: 0.16, max: 0.16, kind: 'ground' });
+    }
     hero.switchStrikeT = Math.max(0, hero.switchStrikeT - dt);
+    hero.dropThroughT = Math.max(0, hero.dropThroughT - dt);
+    hero.wallCoyoteT = Math.max(0, hero.wallCoyoteT - dt);
     if (hero.cmdBuf) {
       hero.cmdBuf.t -= dt0;
       if (hero.cmdBuf.t <= 0) hero.cmdBuf = null;
@@ -1205,6 +1244,9 @@
         if (c === 'roll' && hero.rollCD <= 0) { hero.cmdBuf = null; triggerRoll(); }
         else if (c === 'parry' && hero.parryCD <= 0) { hero.cmdBuf = null; triggerParry(); }
         else if (c === 'iai' && hero.action !== 'iai') { hero.cmdBuf = null; triggerIai(); }
+        else if (c === 'grapple' && !hero.grapple) { hero.cmdBuf = null; triggerGrapple(); }
+        else if (c === 'kunai') { hero.cmdBuf = null; triggerKunai(); }
+        else if (c === 'talisman') { hero.cmdBuf = null; triggerTalisman(); }
       }
     }
     hero.comboResetT = Math.max(0, hero.comboResetT - dt);
@@ -1380,6 +1422,12 @@
           hero.afterT = 0.044;
           addAfterimage(rig.buf, hero.x, hero.y, hero.facing, '#a838c4');
         }
+        // Buffered Dash-Strike fires automatically the instant roll enters cancel window (u >= 0.44)!
+        if (hero.atkBuf > 0 && u >= 0.44) {
+          hero.atkBuf = 0;
+          triggerAttack();
+          return;
+        }
       } else if (hero.action === 'airSlash') {
         // Full responsive air steering while air-slashing!
         if (moveDir !== 0) {
@@ -1417,8 +1465,11 @@
         if (moveDir !== 0 && u < 0.45) hero.vx += moveDir * 420 * dt;
         hero.vx *= Math.pow(0.84, dt * 60);
         if (!hero.hitDone && u >= meta.hit[0] && u <= meta.hit[1]) {
-          const wBox = { x: meta.box.x, y: meta.box.y, w: Math.round(meta.box.w * curW.reachMult), h: Math.round(meta.box.h * (curW.id === 'scythe' ? 1.15 : 1.0)) };
-          const wDmg = Math.round(meta.dmg * curW.dmgMult);
+          const isDashStrike = hero.dashStrikeReady;
+          if (isDashStrike) hero.dashStrikeReady = false;
+          const reachBoost = isDashStrike ? 1.22 : 1.0;
+          const wBox = { x: meta.box.x, y: meta.box.y, w: Math.round(meta.box.w * curW.reachMult * reachBoost), h: Math.round(meta.box.h * (curW.id === 'scythe' ? 1.15 : 1.0)) };
+          const wDmg = Math.round(meta.dmg * curW.dmgMult * (isDashStrike ? 1.22 : 1.0));
           const isSw = hero.switchStrikeT > 0;
           if (isSw) hero.switchStrikeT = 0;
           const strikeMeta = {
@@ -1427,24 +1478,35 @@
             scarAng: hero.action === 'slash1' ? -0.08 : hero.action === 'slash2' ? -0.92 : 0.68,
             weapon: curW,
             switchStrike: isSw,
+            dashStrike: isDashStrike,
             shieldBreak: curW.shieldBreak3 && hero.action === 'slash3',
           };
-          if (applyStrikeHit(wDmg, meta.crit || isSw, hero.facing, wBox, strikeMeta)) {
+          if (applyStrikeHit(wDmg, meta.crit || isSw || isDashStrike, hero.facing, wBox, strikeMeta)) {
             hero.hitDone = true;
             if (curW.doubleHit) {
-              hero.echoQueue.push({ t: 0.075, dmg: Math.max(8, Math.round(wDmg * 0.88)), crit: meta.crit, facing: hero.facing, box: wBox, meta: Object.assign({}, strikeMeta, { switchStrike: false, scarAng: -strikeMeta.scarAng + 0.35 }) });
+              hero.echoQueue.push({ t: 0.075, dmg: Math.max(8, Math.round(wDmg * 0.88)), crit: meta.crit, facing: hero.facing, box: wBox, meta: Object.assign({}, strikeMeta, { switchStrike: false, dashStrike: false, scarAng: -strikeMeta.scarAng + 0.35 }) });
             } else if (curW.tripleThrust3 && hero.action === 'slash3') {
               // Thunder Spear 3rd-Hit Signature Rapid Triple-Thrust!
               const tDmg = Math.max(18, Math.round(wDmg * 0.44));
-              hero.echoQueue.push({ t: 0.065, dmg: tDmg, crit: true, facing: hero.facing, box: wBox, meta: Object.assign({}, strikeMeta, { switchStrike: false, scarAng: 0.08 }) });
-              hero.echoQueue.push({ t: 0.135, dmg: Math.round(tDmg * 1.15), crit: true, facing: hero.facing, box: wBox, meta: Object.assign({}, strikeMeta, { switchStrike: false, scarAng: -0.08, shieldBreak: true }) });
+              hero.echoQueue.push({ t: 0.065, dmg: tDmg, crit: true, facing: hero.facing, box: wBox, meta: Object.assign({}, strikeMeta, { switchStrike: false, dashStrike: false, scarAng: 0.08 }) });
+              hero.echoQueue.push({ t: 0.135, dmg: Math.round(tDmg * 1.15), crit: true, facing: hero.facing, box: wBox, meta: Object.assign({}, strikeMeta, { switchStrike: false, dashStrike: false, scarAng: -0.08, shieldBreak: true }) });
             }
           }
         }
-        if (hero.comboQueued && u >= 0.60) {
+        if (hero.comboQueued && u >= 0.56) {
+          if (moveDir !== 0) hero.facing = moveDir; // Instant 180° mid-combo turnaround!
           if (hero.action === 'slash1') { hero.comboStep = 2; startAction('slash2'); return; }
           if (hero.action === 'slash2') { hero.comboStep = 3; startAction('slash3'); return; }
           if (hero.action === 'slash3') { hero.comboStep = 1; startAction('slash1'); return; }
+        }
+        // Silky Walk-Cancel Recovery: once active swing finishes (u >= 0.78), pressing A/D immediately breaks into sprint!
+        if (!hero.comboQueued && u >= 0.78 && moveDir !== 0 && hero.grounded) {
+          hero.facing = moveDir;
+          if (hero.action === 'slash1' || hero.action === 'slash2') hero.comboResetT = 0.45;
+          else hero.comboStep = 0;
+          hero.action = 'run'; hero.actT = 0;
+          hero.vx = moveDir * Math.max(240, Math.abs(hero.vx));
+          return;
         }
       } else if (hero.action === 'slam') {
         if (!hero.slamLanded) {
@@ -1663,14 +1725,20 @@
       }
     }
 
+    if (hero.wallDir !== 0) {
+      hero.wallCoyoteT = 0.11;
+      hero.wallCoyoteDir = hero.wallDir;
+    }
+
     const prevY = hero.y;
     const wasGrounded = hero.grounded;
     hero.y += hero.vy * dt;
     hero.grounded = false;
 
-    if (hero.vy >= 0 && !isDown() && hero.action !== 'slam') {
+    if (hero.vy >= 0 && !isDown() && hero.dropThroughT <= 0 && hero.action !== 'slam') {
       for (const pl of PLATFORMS) {
-        if (hero.x >= pl.x - 14 && hero.x <= pl.x + pl.w + 14 && prevY <= pl.y + 14 && hero.y >= pl.y - 4) {
+        // Celeste-grade ±18px edge ledge forgiveness so near-edge jumps always land cleanly!
+        if (hero.x >= pl.x - 18 && hero.x <= pl.x + pl.w + 18 && prevY <= pl.y + 16 && hero.y >= pl.y - 4) {
           hero.y = pl.y;
           hero.x = Math.max(minWall, Math.min(maxWall, hero.x + (pl.dx || 0)));
           if (!wasGrounded && hero.vy > 180) {

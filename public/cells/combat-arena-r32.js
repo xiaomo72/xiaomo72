@@ -1147,6 +1147,19 @@
       return best;
     }
 
+    findBehindThreatDir(hero) {
+      if (!this.active || this.dead) return 0;
+      for (const e of this.enemies) {
+        if (e.dead) continue;
+        if (e.state !== 'windup' && e.state !== 'bossIaiWarn' && e.state !== 'strike') continue;
+        const dx = e.x - hero.x;
+        if (Math.abs(dx) < 200 && Math.abs(e.y - hero.y) < 110 && Math.sign(dx) === -hero.facing) {
+          return Math.sign(dx);
+        }
+      }
+      return 0;
+    }
+
     onHeroDash(x, y, facing) {
       if (!this.active || this.dead) return;
       if (this.stats.perks.dashClone) {
@@ -1639,9 +1652,11 @@
             ? (dmg + ' 霸体')
             : strikeMeta.switchStrike
               ? (dmg + ' 切刃派生!')
-              : isSpearTipCrit
-                ? (dmg + ' 枪尖穿刺!')
-                : (strikeMeta.launch && !e.boss && !e.elite ? (dmg + ' 挑空!') : isStunCrit ? (dmg + ' 破招暴击!') : isBackstab ? (dmg + ' 背刺暴击!') : crit ? (dmg + ' 暴击!') : String(dmg));
+              : strikeMeta.dashStrike
+                ? (dmg + ' 疾影突刺!')
+                : isSpearTipCrit
+                  ? (dmg + ' 枪尖穿刺!')
+                  : (strikeMeta.launch && !e.boss && !e.elite ? (dmg + ' 挑空!') : isStunCrit ? (dmg + ' 破招暴击!') : isBackstab ? (dmg + ' 背刺暴击!') : crit ? (dmg + ' 暴击!') : String(dmg));
           // Directional blade-vector ink-splatter + white-hot cooling sparks (NOT circular confetti!)
           const sprayAng = knockDir > 0 ? cutAng * 0.5 : (Math.PI - cutAng * 0.5);
           spawnBurst(e.x, hitY, crit ? 26 : 15, crit ? pal.slashAccent : pal.slashCol, '#ff6884', crit ? 340 : 230, -55, sprayAng);

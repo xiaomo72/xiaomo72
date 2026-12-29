@@ -1156,11 +1156,11 @@
     state.camKickX *= Math.pow(0.76, dt0 * 60);
     state.camKickY *= Math.pow(0.76, dt0 * 60);
 
-    // Real-time Katana ZERO / Dead Cells WebAudio Lowpass Muffle during Slow-Mo, Kill-Cam, Map, or Scroll Choice!
-    const shouldMuffle = state.killSlowT > 0 || (arena && arena.active && (arena.slowMoT > 0 || arena.scrollPending || arena.mapOpen));
+    // Real-time Katana ZERO / Dead Cells WebAudio Lowpass Muffle during Slow-Mo, Kill-Cam, Map, Pause, or Scroll Choice!
+    const shouldMuffle = state.killSlowT > 0 || (arena && arena.active && (arena.slowMoT > 0 || arena.scrollPending || arena.mapOpen || arena.paused));
     BGM.setMuffled(shouldMuffle);
 
-    if (arena && arena.active && arena.mapOpen) {
+    if (arena && arena.active && (arena.mapOpen || arena.paused)) {
       state.stageFade = Math.max(0, state.stageFade - dt0 * 3.0);
       updateShake(dt0);
       return;
@@ -1368,7 +1368,8 @@
       const meta = ACTIONS[hero.action];
       const curW = getWeapon();
       const styleFast = (arena && arena.active && arena.rankScore >= 175) ? 1.12 : 1.0;
-      const spdScale = isSlashAction(hero.action) ? (curW.spdMult * styleFast) : 1.0;
+      const bloodFast = (arena && arena.active && arena.activeRelic && arena.activeRelic.id === 'relic_blood' && arena.stats.hp < arena.stats.maxHp * 0.5) ? 1.14 : 1.0;
+      const spdScale = isSlashAction(hero.action) ? (curW.spdMult * styleFast * bloodFast) : 1.0;
       hero.actT += dt * spdScale;
       const u = hero.actT / meta.dur;
 
@@ -3206,8 +3207,8 @@
       }
     }
 
-    // Cinematic Biome Entry Title Banner (hidden cleanly when 2D World Map is open!)
-    if (state.stageBannerT > 0.02 && !(arena && arena.mapOpen)) {
+    // Cinematic Biome Entry Title Banner (hidden cleanly when 2D World Map or Pause is open!)
+    if (state.stageBannerT > 0.02 && !(arena && (arena.mapOpen || arena.paused))) {
       const a = state.stageBannerT > 2.2 ? (2.6 - state.stageBannerT) / 0.4 : Math.min(1, state.stageBannerT / 0.6);
       ctx.save();
       ctx.globalAlpha = Math.max(0, Math.min(1, a));
@@ -3241,8 +3242,8 @@
       ctx.restore();
     }
 
-    // Subtle Hollow Knight / Dead Cells Dynamic Music Now-Playing Toast (hidden when Boss CG or 2D Map is open!)
-    if (BGM.toastT > 0.02 && BGM.curTitle && BGM.on && !state.bossIntro && !(arena && arena.mapOpen)) {
+    // Subtle Hollow Knight / Dead Cells Dynamic Music Now-Playing Toast (hidden when Boss CG, Map or Pause is open!)
+    if (BGM.toastT > 0.02 && BGM.curTitle && BGM.on && !state.bossIntro && !(arena && (arena.mapOpen || arena.paused))) {
       const a = BGM.toastT > 3.4 ? (3.8 - BGM.toastT) / 0.4 : Math.min(1, BGM.toastT / 0.55);
       const label = (BGM.unlocked ? '♪  ' : '♪ 点击开声 · ') + BGM.curTitle;
       ctx.save();
@@ -3500,18 +3501,19 @@
       state.flashCol = '#ffffff'; state.flashAlpha = 0.24;
       return;
     }
-    // Toggle Interactive 2D Metroidvania World Map (M / Tab / Escape to close)!
+    // Toggle Interactive 2D Metroidvania World Map (M / Tab) or Cinema Pause & Build Menu (ESC / P)!
     if ((k === 'KeyM' || k === 'Tab' || ch === 'm') && !e.repeat && arena && arena.active) {
       e.preventDefault();
       arena.toggleWorldMap();
       return;
     }
-    if (k === 'Escape' && arena && arena.active && arena.mapOpen) {
+    if ((k === 'Escape' || k === 'KeyP' || ch === 'p') && !e.repeat && arena && arena.active) {
       e.preventDefault();
-      arena.toggleWorldMap(false);
+      if (arena.mapOpen) arena.toggleWorldMap(false);
+      else arena.togglePause();
       return;
     }
-    if (arena && arena.active && arena.mapOpen) return;
+    if (arena && arena.active && (arena.mapOpen || arena.paused)) return;
     if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(k)) e.preventDefault();
     if (k === 'KeyA' || k === 'ArrowLeft' || ch === 'a')  { keys.left = true; enterPlayMode(); }
     if (k === 'KeyD' || k === 'ArrowRight' || ch === 'd') { keys.right = true; enterPlayMode(); }
@@ -3554,6 +3556,10 @@
     const cy = ((e.clientY - rect.top) / Math.max(1, rect.height)) * H;
     if (arena && arena.active && arena.mapOpen) {
       arena.handleMapClick(cx, cy, W, H);
+      return;
+    }
+    if (arena && arena.active && arena.paused) {
+      arena.handlePauseClick(cx, cy, W, H);
       return;
     }
     // Click Top-Right 2D Mini-Map to expand Full World Map!
@@ -3780,7 +3786,7 @@
     if (stageDescEl && curR) {
       const visCnt = arena && arena.visitedRooms ? Object.keys(arena.visitedRooms).length : 1;
       const totCnt = w ? w.roomList.length : 11;
-      stageDescEl.textContent = '朱汐宫立体大迷宫（11房·4层·19.3k px · 探索 ' + visCnt + '/' + totCnt + '）· 当前：' + curR.name + ' — ' + curR.sub;
+      stageDescEl.textContent = curR.name + ' · 探索 ' + visCnt + '/' + totCnt + ' 房 · ' + curR.sub;
     }
     if (bcBarEl && arena && arena.getMetaSnapshot) {
       const snap = arena.getMetaSnapshot();

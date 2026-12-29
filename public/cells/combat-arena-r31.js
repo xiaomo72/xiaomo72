@@ -377,7 +377,17 @@
       this.scrollPending = false;
       this.currentChoices = null;
       this.mapOpen = false;
+      this.paused = false;
       this.shopOpen = false;
+      this.relicOpen = false;
+      this.activeRelic = null;
+      this.relicHitCnt = 0;
+      this.unlockedPerks = [];
+      this.milestoneT = 0;
+      this.milestoneText = '';
+      this.milestoneSub = '';
+      this.milestoneCol = '#ffe38a';
+      this.comboMilestones = {};
       this.runTime = 0;
       this.maxCombo = 0;
       this.kills = 0;
@@ -568,9 +578,58 @@
 
     toggleWorldMap(force) {
       if (!this.active || this.dead || this.victory) return false;
+      if (this.paused) this.paused = false;
       this.mapOpen = typeof force === 'boolean' ? force : !this.mapOpen;
       if (this.mapOpen) this.hooks.SFX.sheath();
       return this.mapOpen;
+    }
+
+    togglePause(force) {
+      if (!this.active || this.dead || this.victory || this.scrollPending) return false;
+      if (this.mapOpen) { this.mapOpen = false; return false; }
+      this.paused = typeof force === 'boolean' ? force : !this.paused;
+      this.hooks.SFX.sheath();
+      return this.paused;
+    }
+
+    handlePauseClick(cx, cy, W, H) {
+      if (!this.paused) return false;
+      const bw = 540, bh = 336, ox = (W - bw) * 0.5, oy = (H - bh) * 0.5;
+      const btnY = oy + bh - 56, btnH = 36, btnW = 152, gap = 14;
+      const startX = ox + (bw - (btnW * 3 + gap * 2)) * 0.5;
+      if (cy >= btnY && cy <= btnY + btnH) {
+        if (cx >= startX && cx <= startX + btnW) { this.paused = false; this.hooks.SFX.sheath(); return true; }
+        if (cx >= startX + btnW + gap && cx <= startX + btnW * 2 + gap) { this.paused = false; this.mapOpen = true; this.hooks.SFX.sheath(); return true; }
+        if (cx >= startX + (btnW + gap) * 2 && cx <= startX + btnW * 3 + gap * 2) { this.paused = false; this.startArena('r1_gate'); return true; }
+      }
+      if (cx < ox || cx > ox + bw || cy < oy || cy > oy + bh) { this.paused = false; return true; }
+      return true;
+    }
+
+    triggerMilestone(title, sub, col = '#ffe38a') {
+      this.milestoneText = title;
+      this.milestoneSub = sub || '';
+      this.milestoneCol = col;
+      this.milestoneT = 2.6;
+    }
+
+    _openRelicPicker() {
+      const allRelics = [
+        { id: 'relic_flame', short: '业火', icon: '🔥', tag: '🔥 火焰流派圣物 · 开局赐福', title: '业火灼刃', col: '#ff6432',
+          desc: '所有斩击点燃敌人 3 秒持续真伤；攻击燃烧目标额外 +20% 爆燃增伤！' },
+        { id: 'relic_thunder', short: '鸣雷', icon: '⚡', tag: '⚡ 雷电流派圣物 · 开局赐福', title: '鸣雷连锁', col: '#58d4ff',
+          desc: '每第 3 次命中或暴击自动劈出连锁天雷弧，弹射周边 2 名敌人并削减架势！' },
+        { id: 'relic_frost', short: '霜月', icon: '❄️', tag: '❄️ 冰霜流派圣物 · 开局赐福', title: '霜月凝寒', col: '#86f2ff',
+          desc: '重击、苦无与奥义冰缓敌人 45%；攻击霜冻目标触发 1.55× 碎冰重击！' },
+        { id: 'relic_blood', short: '绯血', icon: '🩸', tag: '🩸 狂战流派圣物 · 开局赐福', title: '绯血狂宴', col: '#ff3868',
+          desc: '每次斩杀回复 +8 HP；生命低于 50% 时激活狂宴，全伤 +24% 且攻速 +14%！' },
+      ];
+      // Shuffle & offer 3 distinct starter relics
+      const pool = allRelics.sort(() => Math.random() - 0.5).slice(0, 3);
+      this.scrollPending = true;
+      this.relicOpen = true;
+      this.currentChoices = pool;
+      this.hooks.onScrollChoice(pool);
     }
 
     handleMapClick(cx, cy, W, H) {
@@ -865,7 +924,27 @@
             spawnBurst(it.x, it.y - 36, 36, '#c468ff', '#ff2448', 260, -120);
             spawnPopup(it.x, it.y - 106, '☠ 诅咒宝箱开启! 斩杀 5 敌解咒 · 获双倍细胞与秘卷!', '#e288ff', true);
             this._openScrollPicker();
-          } else if (it.kind === 'timedVault') {
+          } else if (it.kind === 'relicShrine') {
+        // Grand Glowing Crimson-Gold Starter Build Relic Shrine (开局红月流派神龛)!
+        const sg = ctx.createLinearGradient(x - 24, y - 54, x + 24, y);
+        sg.addColorStop(0, '#5a2232'); sg.addColorStop(1, '#1a0a14');
+        ctx.fillStyle = sg; ctx.strokeStyle = '#0e040c'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.roundRect(x - 26, y - 10, 52, 10, 2); ctx.fill(); ctx.stroke();
+        ctx.fillRect(x - 16, y - 44, 32, 34); ctx.strokeRect(x - 16, y - 44, 32, 34);
+        ctx.fillStyle = '#e8b654'; ctx.fillRect(x - 22, y - 48, 44, 5); ctx.strokeRect(x - 22, y - 48, 44, 5);
+        if (!it.used) {
+          ctx.save(); ctx.globalCompositeOperation = 'screen';
+          const beam = ctx.createLinearGradient(x, y - 180, x, y - 44);
+          beam.addColorStop(0, 'rgba(255, 224, 134, 0)'); beam.addColorStop(1, 'rgba(255, 198, 92, 0.32)');
+          ctx.fillStyle = beam; ctx.fillRect(x - 18, y - 180, 36, 136);
+          const og = ctx.createRadialGradient(x, y - 68 + bob, 2, x, y - 68 + bob, 26);
+          og.addColorStop(0, '#fff9de'); og.addColorStop(0.45, '#ff4d6a'); og.addColorStop(1, 'rgba(255, 36, 72, 0)');
+          ctx.fillStyle = og; ctx.beginPath(); ctx.arc(x, y - 68 + bob, 26, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+          ctx.fillStyle = '#ffe38a'; ctx.font = '900 14px serif'; ctx.textAlign = 'center';
+          ctx.fillText('魂', x, y - 63 + bob);
+        }
+      } else if (it.kind === 'timedVault') {
             const limit = it.limitSec || 150;
             if (this.runTime > limit) {
               it.used = false;
@@ -883,7 +962,12 @@
             shockwaves.push({ x: it.x, y: it.y - 44, r: 14, maxR: 180, col: '#ffe38a', life: 0.36, max: 0.36 });
             spawnBurst(it.x, it.y - 48, 42, '#ffe38a', '#63f5ff', 310, -130);
             spawnPopup(it.x, it.y - 118, '🏆 疾风速通宝门开启! 满血 +25 细胞 & 黄金卷轴!', '#ffe38a', true);
+            this.triggerMilestone('⏱ 疾风速通宝门已开启!', '2分30秒内突入御前 · 获黄金卷轴与细胞雨', '#ffe38a');
             this._openScrollPicker();
+          } else if (it.kind === 'relicShrine') {
+            SFX.bell(); SFX.portal();
+            spawnBurst(it.x, it.y - 54, 30, '#ffe38a', '#ff4d6a', 230, -110);
+            this._openRelicPicker();
           } else if (it.kind === 'chest') {
             const heal = 25;
             this.stats.hp = Math.min(this.stats.maxHp, this.stats.hp + heal);
@@ -917,6 +1001,18 @@
 
     chooseScroll(id) {
       if (!this.scrollPending) return;
+      if (this.relicOpen) {
+        const rel = (this.currentChoices || []).find((x) => x.id === id);
+        this.scrollPending = false; this.relicOpen = false; this.currentChoices = null;
+        this.hooks.onScrollChoice(null);
+        if (!rel) return;
+        this.activeRelic = rel;
+        this.hooks.SFX.bell(); this.hooks.SFX.portal();
+        this.hooks.spawnBurst(this.hooks.hero.x, this.hooks.hero.y - 72, 34, rel.col, '#ffe59c', 260, -110);
+        this.hooks.spawnPopup(this.hooks.hero.x, this.hooks.hero.y - 146, rel.icon + ' 圣物赐福 · ' + rel.title + '!', rel.col, true);
+        this.triggerMilestone(rel.icon + ' 红月圣物 · ' + rel.title, rel.desc, rel.col);
+        return;
+      }
       if (this.shopOpen) {
         const opt = (this.currentChoices || []).find((x) => x.id === id);
         this.scrollPending = false; this.shopOpen = false; this.currentChoices = null;
@@ -947,6 +1043,7 @@
       const sc = (this.currentChoices || PERK_POOL).find((x) => x.id === id);
       if (!sc) return;
       sc.apply(this.stats);
+      this.unlockedPerks.push({ title: sc.title, col: sc.col, tag: sc.tag });
       this.stats.rallyHp = Math.max(this.stats.rallyHp, this.stats.hp);
       this.scrollPending = false;
       this.currentChoices = null;
@@ -1449,12 +1546,44 @@
 
           const riposteMult = (strikeMeta.kind === 'riposte' && wObj && wObj.riposteBonus) ? wObj.riposteBonus : 1.0;
           const switchMult = strikeMeta.switchStrike ? 1.25 : 1.0;
-          const dmg = Math.round(baseDmg * this.stats.dmgMult * comboMult * riposteMult * switchMult * (crit ? (1.42 + this.stats.critBonus) : 1.0));
+          const relId = this.activeRelic ? this.activeRelic.id : null;
+          const bloodMult = (relId === 'relic_blood' && this.stats.hp < this.stats.maxHp * 0.5) ? 1.24 : 1.0;
+          const flameMult = (relId === 'relic_flame' && (e.burnT || 0) > 0) ? 1.20 : 1.0;
+          const frostShatter = (relId === 'relic_frost' && (e.frostT || 0) > 0 && (crit || strikeMeta.kind === 'slash3' || strikeMeta.kind === 'slam' || strikeMeta.kind === 'iai'));
+          const frostMult = frostShatter ? 1.55 : 1.0;
+          const dmg = Math.round(baseDmg * this.stats.dmgMult * comboMult * riposteMult * switchMult * bloodMult * flameMult * frostMult * (crit ? (1.42 + this.stats.critBonus) : 1.0));
           e.hp -= dmg;
           e.flash = 1.0;
           e.hitJitter = crit ? 1.0 : 0.65;
           e.poiseRegenT = 2.6;
           if (strikeMeta.shockStun && !e.boss) { e.state = 'stun'; e.stT = 1.65; e.poise = 0; }
+          // Active Starter Relic On-Hit Elemental Synergies!
+          if (relId === 'relic_flame') {
+            e.burnT = 3.2; e.burnTickT = Math.min(e.burnTickT || 0.5, 0.55);
+          } else if (relId === 'relic_frost') {
+            if (frostShatter) {
+              e.frostT = 0;
+              spawnBurst(e.x, e.y - e.h * 0.55, 22, '#9cf4ff', '#ffffff', 280, -80);
+              spawnPopup(e.x, e.y - e.h - 32, '❄️ 碎冰重击!', '#8cf4ff', true);
+            } else if (crit || strikeMeta.kind === 'slash3' || strikeMeta.kind === 'slam' || strikeMeta.kind === 'iai' || strikeMeta.kind === 'chargedDraw') {
+              e.frostT = 2.8;
+            }
+          } else if (relId === 'relic_thunder') {
+            this.relicHitCnt = (this.relicHitCnt || 0) + 1;
+            if (crit || this.relicHitCnt >= 3) {
+              this.relicHitCnt = 0;
+              let arcs = 0;
+              for (const other of this.enemies) {
+                if (other.dead || other === e || arcs >= 2) continue;
+                if (Math.hypot(other.x - e.x, other.y - e.y) < 260) {
+                  arcs++;
+                  this.hooks.slashLines.push({ x1: e.x, y1: e.y - e.h * 0.55, x2: other.x, y2: other.y - other.h * 0.55, life: 0.22, max: 0.22, col: '#58d4ff' });
+                  other.poise = Math.max(0, other.poise - 1);
+                  this._damageEnemyDirect(other, Math.round(28 * this.stats.dmgMult), false, knockDir, '⚡链雷');
+                }
+              }
+            }
+          }
           if (crit && wObj && wObj.lifestealCrit > 0 && this.stats.hp < this.stats.maxHp) {
             this.stats.hp = Math.min(this.stats.maxHp, this.stats.hp + wObj.lifestealCrit);
             this.stats.rallyHp = Math.max(this.stats.rallyHp, this.stats.hp);
@@ -1515,6 +1644,12 @@
           this.maxCombo = Math.max(this.maxCombo, hero.comboCount);
           hero.comboFade = 3.2;
           this.rankScore += crit ? 16 : 8;
+          for (const m of [15, 30, 50]) {
+            if (hero.comboCount >= m && !this.comboMilestones[m]) {
+              this.comboMilestones[m] = true;
+              this.triggerMilestone('🔥 ' + m + ' 连斩达成!', m >= 30 ? '剑意如虹 · 绯月无双态全开!' : '行云流水 · 保持攻势冲击更高评级!', '#ffe38a');
+            }
+          }
 
           const pal = this._pal();
           const hitY = e.y - e.h * 0.54;
@@ -1627,6 +1762,11 @@
       e.dead = true;
       this.kills++;
       this.noHitStreak++;
+      if (this.activeRelic && this.activeRelic.id === 'relic_blood' && this.stats.hp < this.stats.maxHp) {
+        this.stats.hp = Math.min(this.stats.maxHp, this.stats.hp + 8);
+        this.stats.rallyHp = Math.max(this.stats.rallyHp, this.stats.hp);
+        this.hooks.spawnPopup(this.hooks.hero.x, this.hooks.hero.y - 122, '🩸 +8 绯血狂宴', '#ff6488', false);
+      }
       if (this.curseKillsLeft > 0) {
         this.curseKillsLeft--;
         if (this.curseKillsLeft === 0) {
@@ -1779,7 +1919,8 @@
 
     // ==================== Simulation Step (Smart Anti-Air / Guard / Multi-Hit AI!) ====================
     step(dtRaw, dtGame) {
-      if (!this.active || this.mapOpen) return;
+      if (!this.active || this.mapOpen || this.paused) return;
+      if (this.milestoneT > 0) this.milestoneT = Math.max(0, this.milestoneT - dtRaw);
       if (!this.dead && !this.victory && !this.scrollPending) this.runTime += dtRaw;
       if (this.doorEdgeLockT > 0) this.doorEdgeLockT = Math.max(0, this.doorEdgeLockT - dtRaw);
       if (this.slowMoT > 0) this.slowMoT = Math.max(0, this.slowMoT - dtRaw);
@@ -2123,7 +2264,25 @@
 
         e.flash = Math.max(0, e.flash - dtGame * 5.2);
         e.hitJitter = Math.max(0, (e.hitJitter || 0) - dtGame * 6.5);
-        e.cd = Math.max(0, e.cd - dtGame);
+        // Elemental Relic Status Effects: Flame Burn DoT & Frost Chill Slow!
+        if ((e.burnT || 0) > 0) {
+          e.burnT = Math.max(0, e.burnT - dtGame);
+          e.burnTickT = (e.burnTickT || 0.55) - dtGame;
+          if (e.burnTickT <= 0) {
+            e.burnTickT = 0.60;
+            const bDmg = Math.max(6, Math.round(11 * this.stats.dmgMult));
+            e.hp -= bDmg; e.flash = Math.max(e.flash, 0.35);
+            spawnBurst(e.x, e.y - e.h * 0.55, 5, '#ff6828', '#ffe38a', 95, -55);
+            spawnPopup(e.x + (Math.random() * 14 - 7), e.y - e.h - 8, bDmg + '🔥', '#ff8242', false);
+            if (e.hp <= 0) { this._killEnemy(e, e.facing, false); continue; }
+          }
+        }
+        if ((e.frostT || 0) > 0) {
+          e.frostT = Math.max(0, e.frostT - dtGame);
+          e.vx *= 0.86;
+        }
+        const dtEnemy = (e.frostT || 0) > 0 ? (dtGame * 0.58) : dtGame;
+        e.cd = Math.max(0, e.cd - dtEnemy);
         e.guardCd = Math.max(0, (e.guardCd || 0) - dtGame);
         e.blinkCd = Math.max(0, (e.blinkCd || 0) - dtGame);
         e.shieldBrokenT = Math.max(0, (e.shieldBrokenT || 0) - dtGame);
@@ -2653,6 +2812,15 @@
           const ag = ctx.createRadialGradient(0, -104, 18, 0, -104, 142);
           ag.addColorStop(0, 'rgba(255, 62, 86, 0.48)'); ag.addColorStop(1, 'rgba(255, 24, 52, 0)');
           ctx.fillStyle = ag; ctx.beginPath(); ctx.arc(0, -104, 142, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+        if ((e.frostT || 0) > 0 || (e.burnT || 0) > 0) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          const eg = ctx.createRadialGradient(0, -e.h * 0.5, 6, 0, -e.h * 0.5, 52);
+          eg.addColorStop(0, (e.frostT || 0) > 0 ? 'rgba(128, 244, 255, 0.42)' : 'rgba(255, 108, 42, 0.44)');
+          eg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = eg; ctx.beginPath(); ctx.arc(0, -e.h * 0.5, 52, 0, Math.PI * 2); ctx.fill();
           ctx.restore();
         }
 
@@ -3594,6 +3762,26 @@
           ctx.fillStyle = '#68586e'; ctx.font = '900 14px serif'; ctx.textAlign = 'center';
           ctx.fillText('破', x, y - 36);
         }
+      } else if (it.kind === 'relicShrine') {
+        // Grand Glowing Crimson-Gold Starter Build Relic Shrine (开局红月流派神龛)!
+        const sg = ctx.createLinearGradient(x - 24, y - 54, x + 24, y);
+        sg.addColorStop(0, '#5a2232'); sg.addColorStop(1, '#1a0a14');
+        ctx.fillStyle = sg; ctx.strokeStyle = '#0e040c'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.roundRect(x - 26, y - 10, 52, 10, 2); ctx.fill(); ctx.stroke();
+        ctx.fillRect(x - 16, y - 44, 32, 34); ctx.strokeRect(x - 16, y - 44, 32, 34);
+        ctx.fillStyle = '#e8b654'; ctx.fillRect(x - 22, y - 48, 44, 5); ctx.strokeRect(x - 22, y - 48, 44, 5);
+        if (!it.used) {
+          ctx.save(); ctx.globalCompositeOperation = 'screen';
+          const beam = ctx.createLinearGradient(x, y - 180, x, y - 44);
+          beam.addColorStop(0, 'rgba(255, 224, 134, 0)'); beam.addColorStop(1, 'rgba(255, 198, 92, 0.32)');
+          ctx.fillStyle = beam; ctx.fillRect(x - 18, y - 180, 36, 136);
+          const og = ctx.createRadialGradient(x, y - 68 + bob, 2, x, y - 68 + bob, 26);
+          og.addColorStop(0, '#fff9de'); og.addColorStop(0.45, '#ff4d6a'); og.addColorStop(1, 'rgba(255, 36, 72, 0)');
+          ctx.fillStyle = og; ctx.beginPath(); ctx.arc(x, y - 68 + bob, 26, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+          ctx.fillStyle = '#ffe38a'; ctx.font = '900 14px serif'; ctx.textAlign = 'center';
+          ctx.fillText('魂', x, y - 63 + bob);
+        }
       } else if (it.kind === 'timedVault') {
         // Dead Cells Timed Speedrun Golden Hourglass Vault Gate!
         const openNow = !it.used && this.runTime <= (it.limitSec || 150);
@@ -3891,15 +4079,16 @@
 
       // Resource Row beneath HP Bar: Ruby Flask Orbs + Cells + Seals + No-Hit Streak
       const ry = 54;
+      const lowFlaskPulse = (isLowHp && this.stats.flasks > 0) ? (0.5 + 0.5 * Math.sin(t * 10)) : 0;
       for (let i = 0; i < this.stats.maxFlasks; i++) {
         const fx = bx + 11 + i * 16;
         const filled = i < this.stats.flasks;
-        ctx.beginPath(); ctx.arc(fx, ry - 3, 5.2, 0, Math.PI * 2);
+        ctx.beginPath(); ctx.arc(fx, ry - 3, filled ? (5.2 + lowFlaskPulse * 1.4) : 5.2, 0, Math.PI * 2);
         if (filled) {
           const fg = ctx.createRadialGradient(fx - 1.5, ry - 4.5, 1, fx, ry - 3, 5.5);
           fg.addColorStop(0, '#ffd4de'); fg.addColorStop(0.5, '#ff345c'); fg.addColorStop(1, '#8c0c24');
           ctx.fillStyle = fg; ctx.fill();
-          ctx.strokeStyle = '#ffe29c'; ctx.lineWidth = 1.1; ctx.stroke();
+          ctx.strokeStyle = lowFlaskPulse > 0.2 ? '#ffffff' : '#ffe29c'; ctx.lineWidth = lowFlaskPulse > 0.2 ? 1.6 : 1.1; ctx.stroke();
         } else {
           ctx.fillStyle = 'rgba(24, 12, 22, 0.75)'; ctx.fill();
           ctx.strokeStyle = 'rgba(236, 192, 108, 0.30)'; ctx.lineWidth = 1.0; ctx.stroke();
@@ -3907,10 +4096,19 @@
       }
       const resX = bx + 18 + this.stats.maxFlasks * 16;
       ctx.textAlign = 'left'; ctx.font = '800 11px system-ui, sans-serif';
+      if (lowFlaskPulse > 0.2) {
+        ctx.fillStyle = '#ffe38a'; ctx.font = '900 9.5px system-ui, sans-serif';
+        ctx.fillText('按R回血', bx + 4, ry + 11);
+        ctx.font = '800 11px system-ui, sans-serif';
+      }
       ctx.fillStyle = '#63f5ff'; ctx.fillText('💠 ' + this.cells, resX, ry);
-      ctx.fillStyle = '#ff728a'; ctx.fillText('🔥 印' + this.sealsBroken + '/2', resX + 54, ry);
+      ctx.fillStyle = '#ff728a'; ctx.fillText('🔥 印' + this.sealsBroken + '/2', resX + 52, ry);
       ctx.fillStyle = this.noHitStreak >= 5 ? '#ffe38a' : '#d8c2ce';
-      ctx.fillText('⚡×' + this.noHitStreak, resX + 112, ry);
+      ctx.fillText('⚡×' + this.noHitStreak, resX + 108, ry);
+      if (this.activeRelic) {
+        ctx.fillStyle = this.activeRelic.col; ctx.font = '850 10.5px system-ui, sans-serif';
+        ctx.fillText(this.activeRelic.icon + this.activeRelic.short, resX + 150, ry);
+      }
 
       // Circular Feiyue Portrait Medallion (drawn LAST on top so it cleanly overlaps bar start!)
       ctx.save();
@@ -4054,8 +4252,123 @@
         ctx.restore();
       }
 
+      // Milestone Honor Ribbon Toast (Combo 15/30/50, Relic Chosen, Speedrun Vault!)
+      if (this.milestoneT > 0.02 && !this.mapOpen && !this.paused) {
+        const ma = this.milestoneT > 2.2 ? (2.6 - this.milestoneT) / 0.4 : Math.min(1, this.milestoneT / 0.5);
+        ctx.save();
+        ctx.globalAlpha = clamp(ma, 0, 1);
+        const mw = 350, mh = 44, mx = (W - mw) * 0.5, my = 16;
+        const mg = ctx.createLinearGradient(mx, my, mx + mw, my);
+        mg.addColorStop(0, 'rgba(14,5,18,0)'); mg.addColorStop(0.18, 'rgba(22,8,24,0.88)');
+        mg.addColorStop(0.82, 'rgba(22,8,24,0.88)'); mg.addColorStop(1, 'rgba(14,5,18,0)');
+        ctx.fillStyle = mg; ctx.fillRect(mx, my, mw, mh);
+        ctx.strokeStyle = this.milestoneCol; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(mx + 44, my + 1); ctx.lineTo(mx + mw - 44, my + 1); ctx.moveTo(mx + 44, my + mh - 1); ctx.lineTo(mx + mw - 44, my + mh - 1); ctx.stroke();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = this.milestoneCol; ctx.font = '900 13.5px "Noto Serif SC", Georgia, serif';
+        ctx.fillText(this.milestoneText, W * 0.5, my + 19);
+        ctx.fillStyle = '#e8d4de'; ctx.font = '700 10px system-ui, sans-serif';
+        ctx.fillText(this.milestoneSub, W * 0.5, my + 35);
+        ctx.restore();
+      }
+
       if (this.mapOpen) this._drawFullWorldMap(ctx, W, H);
+      if (this.paused) this._drawPauseOverlay(ctx, W, H);
       if (this.dead) this._drawDefeatSummary(ctx, W, H);
+    }
+
+    _drawPauseOverlay(ctx, W, H) {
+      const w = this._worldDef();
+      const totalR = w ? w.roomList.length : 11;
+      const visCnt = Object.keys(this.visitedRooms).length;
+      const clrCnt = Object.keys(this.clearedRooms || {}).length;
+      const mm = Math.floor(this.runTime / 60), ss = Math.floor(this.runTime % 60);
+      const tStr = (mm < 10 ? '0' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss;
+      const bw = 540, bh = 336, ox = (W - bw) * 0.5, oy = (H - bh) * 0.5;
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(6, 2, 10, 0.78)'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = 'rgba(16, 7, 22, 0.97)';
+      ctx.strokeStyle = 'rgba(236, 192, 108, 0.62)'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.roundRect(ox, oy, bw, bh, 14); ctx.fill(); ctx.stroke();
+      // Gold L-brackets
+      ctx.strokeStyle = '#ffe38a'; ctx.lineWidth = 2.4;
+      const cL = 16;
+      ctx.beginPath();
+      ctx.moveTo(ox, oy + cL); ctx.lineTo(ox, oy); ctx.lineTo(ox + cL, oy);
+      ctx.moveTo(ox + bw - cL, oy); ctx.lineTo(ox + bw, oy); ctx.lineTo(ox + bw, oy + cL);
+      ctx.moveTo(ox, oy + bh - cL); ctx.lineTo(ox, oy + bh); ctx.lineTo(ox + cL, oy + bh);
+      ctx.moveTo(ox + bw - cL, oy + bh); ctx.lineTo(ox + bw, oy + bh); ctx.lineTo(ox + bw, oy + bh - cL);
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffe38a'; ctx.font = '900 22px "Noto Serif SC", Georgia, serif';
+      ctx.fillText('演 武 暂 停  ·  本 局 构 筑', W * 0.5, oy + 38);
+      ctx.fillStyle = '#bba4b2'; ctx.font = '700 11px system-ui, sans-serif';
+      ctx.fillText('按 ESC / P 键随时恢复战斗 · 探索 ' + visCnt + '/' + totalR + ' 房 · 肃清 ★' + clrCnt + ' · 耗时 ' + tStr, W * 0.5, oy + 58);
+
+      // Core Stat Cards (4 cols)
+      const statCards = [
+        ['全伤倍率', Math.round(this.stats.dmgMult * 100) + '%', '#ff6e8e'],
+        ['暴击增幅', '+' + Math.round((0.42 + this.stats.critBonus) * 100) + '%', '#ffe38a'],
+        ['斩杀 / 连击', this.kills + ' / ' + this.maxCombo, '#7ae8ff'],
+        ['红月封印', this.sealsBroken + ' / 2', '#ff8c42'],
+      ];
+      statCards.forEach(([k, v, col], idx) => {
+        const sx = ox + 22 + idx * 126, sy = oy + 74;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
+        ctx.strokeStyle = 'rgba(236, 192, 108, 0.16)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.roundRect(sx, sy, 118, 46, 8); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#a892a2'; ctx.font = '700 10px system-ui, sans-serif';
+        ctx.fillText(k, sx + 59, sy + 17);
+        ctx.fillStyle = col; ctx.font = '900 14px system-ui, sans-serif';
+        ctx.fillText(v, sx + 59, sy + 36);
+      });
+
+      // Active Starter Relic & Unlocked Scrolls
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#f2d6a0'; ctx.font = '800 11.5px system-ui, sans-serif';
+      ctx.fillText('◆ 开局红月圣物：', ox + 24, oy + 144);
+      if (this.activeRelic) {
+        ctx.fillStyle = this.activeRelic.col; ctx.font = '850 12px system-ui, sans-serif';
+        ctx.fillText(this.activeRelic.icon + ' ' + this.activeRelic.title + ' — ' + this.activeRelic.desc, ox + 128, oy + 144);
+      } else {
+        ctx.fillStyle = '#8b7888'; ctx.font = '700 11px system-ui, sans-serif';
+        ctx.fillText('尚未择取（可在【朱汐正门枢纽】按 F 择取红月流派神龛）', ox + 128, oy + 144);
+      }
+
+      ctx.fillStyle = '#f2d6a0'; ctx.font = '800 11.5px system-ui, sans-serif';
+      ctx.fillText('◆ 本局已激活秘卷（' + this.unlockedPerks.length + ' 枚）：', ox + 24, oy + 172);
+      if (this.unlockedPerks.length === 0) {
+        ctx.fillStyle = '#8b7888'; ctx.font = '700 11px system-ui, sans-serif';
+        ctx.fillText('探索卷轴石台、诅咒宝箱、无伤10斩赏金或击败精英将可获得强力红月秘卷', ox + 24, oy + 196);
+      } else {
+        this.unlockedPerks.slice(0, 8).forEach((pk, idx) => {
+          const px = ox + 24 + (idx % 4) * 124, py = oy + 184 + Math.floor(idx / 4) * 32;
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+          ctx.strokeStyle = pk.col; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.roundRect(px, py, 118, 24, 5); ctx.fill(); ctx.stroke();
+          ctx.textAlign = 'center'; ctx.fillStyle = pk.col; ctx.font = '800 10.5px system-ui, sans-serif';
+          ctx.fillText(pk.title, px + 59, py + 15.5);
+        });
+      }
+
+      // 3 Action Buttons (Resume / World Map / Restart)
+      const btnY = oy + bh - 56, btnH = 36, btnW = 152, gap = 14;
+      const startX = ox + (bw - (btnW * 3 + gap * 2)) * 0.5;
+      const btns = [
+        ['▶ 继续闯关 (ESC)', '#e63656', '#fff5ea'],
+        ['🗺 查看大地图 (M)', '#2b5f7a', '#a6f6ff'],
+        ['↺ 重新开局', '#3a2234', '#f0d8e0'],
+      ];
+      btns.forEach(([txt, bg, fg], idx) => {
+        const bx0 = startX + idx * (btnW + gap);
+        ctx.fillStyle = bg; ctx.strokeStyle = 'rgba(236, 192, 108, 0.55)'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.roundRect(bx0, btnY, btnW, btnH, 8); ctx.fill(); ctx.stroke();
+        ctx.textAlign = 'center'; ctx.fillStyle = fg; ctx.font = '850 12.5px system-ui, sans-serif';
+        ctx.fillText(txt, bx0 + btnW * 0.5, btnY + 22.5);
+      });
+      ctx.restore();
     }
 
     _drawDefeatSummary(ctx, W, H) {
@@ -4167,27 +4480,48 @@
     _drawFullWorldMap(ctx, W, H) {
       const w = this._worldDef();
       if (!w) return;
-      const boxW = 700, boxH = 408, ox = (W - boxW) * 0.5, oy = (H - boxH) * 0.5;
-      const cellW = 122, cellH = 68, gx0 = ox + 56, gy0 = oy + 82;
+      const t = performance.now() * 0.001;
+      const boxW = 720, boxH = 420, ox = (W - boxW) * 0.5, oy = (H - boxH) * 0.5;
+      const cellW = 124, cellH = 68, gx0 = ox + 64, gy0 = oy + 84;
 
       ctx.save();
-      ctx.fillStyle = 'rgba(6, 2, 12, 0.78)';
+      ctx.fillStyle = 'rgba(6, 2, 12, 0.84)';
       ctx.fillRect(0, 0, W, H);
 
-      ctx.fillStyle = 'rgba(16, 7, 24, 0.96)';
-      ctx.strokeStyle = '#e6b256'; ctx.lineWidth = 1.8;
-      ctx.beginPath(); ctx.roundRect(ox, oy, boxW, boxH, 14); ctx.fill(); ctx.stroke();
+      // Ornate Dark-Edo Star-Chart Scroll Frame + Subtle Grid + Gold Corner Brackets
+      const bgG = ctx.createLinearGradient(ox, oy, ox, oy + boxH);
+      bgG.addColorStop(0, 'rgba(22, 9, 28, 0.97)');
+      bgG.addColorStop(1, 'rgba(11, 5, 18, 0.98)');
+      ctx.fillStyle = bgG;
+      ctx.strokeStyle = 'rgba(236, 192, 108, 0.52)'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.roundRect(ox, oy, boxW, boxH, 12); ctx.fill(); ctx.stroke();
+
+      // Subtle Edo Architectural Map Grid
+      ctx.strokeStyle = 'rgba(236, 192, 108, 0.05)'; ctx.lineWidth = 1;
+      for (let gx = ox + 36; gx < ox + boxW; gx += 36) { ctx.beginPath(); ctx.moveTo(gx, oy + 70); ctx.lineTo(gx, oy + boxH - 46); ctx.stroke(); }
+      for (let gy = oy + 76; gy < oy + boxH - 46; gy += 34) { ctx.beginPath(); ctx.moveTo(ox + 18, gy); ctx.lineTo(ox + boxW - 18, gy); ctx.stroke(); }
+
+      // Ornate Golden Corner Brackets
+      ctx.strokeStyle = '#ffe38a'; ctx.lineWidth = 2.4;
+      const cL = 18;
+      ctx.beginPath();
+      ctx.moveTo(ox, oy + cL); ctx.lineTo(ox, oy); ctx.lineTo(ox + cL, oy);
+      ctx.moveTo(ox + boxW - cL, oy); ctx.lineTo(ox + boxW, oy); ctx.lineTo(ox + boxW, oy + cL);
+      ctx.moveTo(ox, oy + boxH - cL); ctx.lineTo(ox, oy + boxH); ctx.lineTo(ox + cL, oy + boxH);
+      ctx.moveTo(ox + boxW - cL, oy + boxH); ctx.lineTo(ox + boxW, oy + boxH); ctx.lineTo(ox + boxW, oy + boxH - cL);
+      ctx.stroke();
 
       ctx.textAlign = 'left';
-      ctx.fillStyle = '#ffe38a'; ctx.font = '900 18px system-ui, sans-serif';
-      ctx.fillText('🗺 朱汐宫立体大迷宫 · 11 房间四层拓扑图（总跨度 ' + Math.round(w.totalWidthPx / 100) / 10 + 'k px）', ox + 22, oy + 34);
+      ctx.fillStyle = '#ffe38a'; ctx.font = '900 18px "Noto Serif SC", Georgia, serif';
+      ctx.fillText('🗺 朱汐宫 · 四层立体绘卷大地图', ox + 22, oy + 34);
       const visCnt = Object.keys(this.visitedRooms).length;
-      ctx.fillStyle = '#c8b4c4'; ctx.font = '700 11.5px system-ui, sans-serif';
-      ctx.fillText('探索进度：' + visCnt + ' / ' + w.roomList.length + ' 房  ·  血月封印：' + this.sealsBroken + ' / 2  ·  点击任意已探索房间可快速传送  ·  按 M / ESC 关闭', ox + 22, oy + 56);
+      const clrCnt = Object.keys(this.clearedRooms || {}).length;
+      ctx.fillStyle = '#cbb6c8'; ctx.font = '700 11px system-ui, sans-serif';
+      ctx.fillText('已探索 ' + visCnt + '/' + w.roomList.length + ' 房  ·  已肃清 ★' + clrCnt + '  ·  血月封印 ' + this.sealsBroken + '/2  ·  点击任意已探索房间快速传送  ·  按 M / ESC 关闭', ox + 22, oy + 56);
 
       const tierNames = ['云霄高塔', '宫殿主层', '地下一层', '最深地宫'];
-      ctx.font = '700 10px system-ui, sans-serif'; ctx.fillStyle = 'rgba(255, 214, 134, 0.55)'; ctx.textAlign = 'right';
-      tierNames.forEach((tn, row) => ctx.fillText(tn, gx0 - 10, gy0 + row * cellH + 28));
+      ctx.font = '750 10px system-ui, sans-serif'; ctx.fillStyle = 'rgba(236, 192, 108, 0.60)'; ctx.textAlign = 'right';
+      tierNames.forEach((tn, row) => ctx.fillText(tn, gx0 - 12, gy0 + row * cellH + 28));
 
       for (const [idA, idB] of w.edges) {
         const a = w.rooms[idA], b = w.rooms[idB];
@@ -4196,8 +4530,8 @@
         const bx = gx0 + b.gridX * cellW + 52, by = gy0 + b.gridY * cellH + 24;
         const known = this.visitedRooms[idA] || this.visitedRooms[idB];
         ctx.save();
-        ctx.strokeStyle = known ? 'rgba(255, 214, 134, 0.72)' : 'rgba(140, 120, 160, 0.25)';
-        ctx.lineWidth = known ? 3.2 : 1.6;
+        ctx.strokeStyle = known ? 'rgba(236, 192, 108, 0.72)' : 'rgba(140, 120, 160, 0.24)';
+        ctx.lineWidth = known ? 3.0 : 1.5;
         if (!known) ctx.setLineDash([4, 4]);
         ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
         ctx.restore();
@@ -4207,9 +4541,16 @@
         const rx = gx0 + r.gridX * cellW, ry = gy0 + r.gridY * cellH, rw = 104, rh = 48;
         const vis = !!this.visitedRooms[r.id];
         const isCur = r.id === this.currentRoomId;
-        ctx.fillStyle = isCur ? 'rgba(34, 96, 78, 0.94)' : (vis ? 'rgba(34, 18, 46, 0.94)' : 'rgba(22, 14, 30, 0.78)');
-        ctx.strokeStyle = isCur ? '#5effc0' : (vis ? r.col : 'rgba(150, 132, 168, 0.35)');
-        ctx.lineWidth = isCur ? 2.4 : 1.4;
+        if (isCur) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(94, 255, 192, ' + (0.45 + 0.35 * Math.sin(t * 6)) + ')';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.roundRect(rx - 3, ry - 3, rw + 6, rh + 6, 10); ctx.stroke();
+          ctx.restore();
+        }
+        ctx.fillStyle = isCur ? 'rgba(24, 88, 72, 0.96)' : (vis ? 'rgba(34, 18, 46, 0.94)' : 'rgba(20, 12, 28, 0.78)');
+        ctx.strokeStyle = isCur ? '#5effc0' : (vis ? r.col : 'rgba(150, 132, 168, 0.32)');
+        ctx.lineWidth = isCur ? 2.2 : 1.3;
         ctx.beginPath(); ctx.roundRect(rx, ry, rw, rh, 8); ctx.fill(); ctx.stroke();
 
         ctx.textAlign = 'center';
@@ -4230,9 +4571,15 @@
         ctx.fillText(tags.slice(0, 2).join(' '), rx + rw * 0.5, ry + 37);
       }
 
+      // Dynamic Smart Route Guidance Banner at Map Bottom!
+      const tip = this.sealsBroken < 2
+        ? '🎯 推荐路线：↑攀登望月高塔 → 血竹云梢破除【封印①】，或 ↓下潜沉月古窖 → 深渊血池破除【封印②】，削弱天守 Boss！'
+        : '🎯 双印已破！推荐路线：速冲东侧【赤甲精英结界厅】（2:30内可开速通宝门）→ 直抵【血月天守御殿】斩首鬼门将！';
+      ctx.fillStyle = 'rgba(236, 192, 108, 0.12)';
+      ctx.beginPath(); ctx.roundRect(ox + 22, oy + boxH - 42, boxW - 44, 26, 6); ctx.fill();
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#e0ccd8'; ctx.font = '700 11px system-ui, sans-serif';
-      ctx.fillText('图例：● 当前位置   🔥 破除双印削弱关底 Boss   🛒 细胞行商   ☠ 诅咒宝箱   💠 传送石碑   （左右过门自动切换 · 上下门按 F 进入）', ox + boxW * 0.5, oy + boxH - 18);
+      ctx.fillStyle = '#ffe38a'; ctx.font = '800 11px system-ui, sans-serif';
+      ctx.fillText(tip, ox + boxW * 0.5, oy + boxH - 25);
       ctx.restore();
     }
   }

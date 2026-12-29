@@ -109,7 +109,8 @@
         { x: 1290, y: 336, drop: 'food' },
       ],
       interactables: [
-        { id: 'shrine_r1', kind: 'shrine', x: 350, y: 338, label: '正门初阶卷轴' },
+        { id: 'relic_start', kind: 'relicShrine', x: 525, y: 472, label: '⛩ 择取开局红月圣物（流派三选一）' },
+        { id: 'shrine_r1',   kind: 'shrine',      x: 350, y: 338, label: '正门初阶卷轴' },
       ],
       doors: [
         { id: 'west', x: 72,   y: 472, dir: 'left',  toRoom: 'r0_workshop', toDoor: 'east',   label: '← 绯樱藏书工坊（商贩）', autoEdge: true },

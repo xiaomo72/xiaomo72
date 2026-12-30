@@ -64,15 +64,18 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-
 .buff-chip.broken{opacity:.4;text-decoration:line-through;border-color:#64748b;color:#94a3b8}
 
 /* Safe Box Floating Prompt */
-.safe-dock{position:absolute;left:8px;bottom:6px;display:flex;align-items:center;gap:6px;z-index:5}
+.safe-dock{position:absolute;left:8px;bottom:6px;display:flex;align-items:center;gap:5px;z-index:5}
 .safe-btn{display:none;align-items:center;gap:5px;padding:4px 9px;border-radius:8px;border:1.5px solid #38bdf8;background:linear-gradient(135deg,rgba(14,116,144,.94),rgba(30,58,138,.94));color:#fff;font-size:11px;font-weight:800;cursor:pointer;box-shadow:0 0 14px rgba(56,189,248,.6);animation:safeBounce 1.1s ease-in-out infinite}
 .safe-btn.show{display:flex}
 .safe-btn.inspecting{animation:none;border-color:#fbbf24;background:linear-gradient(135deg,rgba(120,53,15,.94),rgba(30,58,138,.94))}
+.safe-all-btn{display:none;align-items:center;gap:3px;padding:4px 8px;border-radius:8px;border:1.5px solid #fbbf24;background:linear-gradient(135deg,rgba(180,83,9,.95),rgba(120,53,15,.95));color:#fef9c3;font-size:10px;font-weight:900;cursor:pointer;box-shadow:0 0 12px rgba(251,191,36,.45)}
+.safe-all-btn.show{display:flex}
+.safe-all-btn:active{transform:scale(.95)}
 @keyframes safeBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
 .safe-prog{width:46px;height:5px;background:rgba(0,0,0,.5);border-radius:3px;overflow:hidden}
 .safe-prog-fill{height:100%;background:linear-gradient(90deg,#38bdf8,#fbbf24);width:0%}
 
-.loot-toast{position:absolute;top:30px;left:50%;transform:translateX(-50%) translateY(-8px);opacity:0;pointer-events:none;z-index:8;padding:5px 12px;border-radius:99px;font-size:11px;font-weight:800;white-space:nowrap;border:1.5px solid var(--border);background:rgba(10,20,38,.95);box-shadow:0 6px 20px rgba(0,0,0,.55);transition:all .24s ease}
+.loot-toast{position:absolute;top:30px;left:50%;transform:translateX(-50%) translateY(-8px);opacity:0;pointer-events:none;z-index:8;padding:5px 12px;border-radius:99px;font-size:11px;font-weight:800;max-width:calc(100% - 16px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1.5px solid var(--border);background:rgba(10,20,38,.95);box-shadow:0 6px 20px rgba(0,0,0,.55);transition:all .24s ease}
 .loot-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .loot-toast.legend{background:linear-gradient(135deg,#78350f,#b45309);border-color:#fde047;color:#fef9c3}
 .loot-toast.mythic{background:linear-gradient(135deg,#4c0519,#9f1239);border-color:#fb7185;color:#ffe4e6;box-shadow:0 0 18px rgba(244,63,94,.75)}
@@ -95,11 +98,14 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-
 
 /* Main Scrollable Panel */
 .panel-body{flex:1;overflow-y:auto;padding:8px 9px calc(10px + var(--safe-b));display:flex;flex-direction:column;gap:8px;-webkit-overflow-scrolling:touch}
-.section-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:2px}
-.section-title{font-size:12px;font-weight:800;color:#bae6fd;display:flex;align-items:center;gap:5px}
-.mult-tabs{display:flex;gap:3px}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:2px;flex-wrap:wrap}
+.section-title{font-size:12px;font-weight:800;color:#bae6fd;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.mult-tabs{display:flex;gap:3px;flex-shrink:0}
 .mult-btn{padding:3px 7px;font-size:10px;font-weight:800;border-radius:6px;border:1px solid var(--border);background:var(--card);color:var(--muted);cursor:pointer}
 .mult-btn.on{border-color:var(--gold);color:var(--gold);background:rgba(251,191,36,.14)}
+.quick-wep-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;border-radius:10px;background:linear-gradient(135deg,rgba(120,53,15,.42),rgba(17,36,64,.95));border:1px solid rgba(251,191,36,.55)}
+.quick-wep-bar .qw-info{min-width:0;font-size:11px;color:#fef9c3;line-height:1.35}
+.quick-wep-bar .qw-sub{font-size:10px;color:#cbd5e1}
 
 /* Hero & Weapon Cards */
 .card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:8px 9px;display:flex;flex-direction:column;gap:6px}
@@ -112,6 +118,7 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-
 .hero-name{font-size:13px;font-weight:800;color:#fff}
 .hero-lv{font-size:10px;padding:1px 5px;border-radius:4px;background:rgba(56,189,248,.16);color:#7dd3fc;font-weight:800}
 .hero-mile{font-size:9px;padding:1px 5px;border-radius:4px;background:rgba(251,191,36,.15);color:#fde68a;font-weight:700}
+.hero-mile.major{background:rgba(244,114,182,.22);border:1px solid rgba(244,114,182,.5);color:#fbcfe8}
 .hero-desc{font-size:10px;color:var(--muted);line-height:1.3}
 .hero-dps{font-size:10px;color:var(--teal);font-weight:700}
 .buy-btn{min-width:86px;padding:6px 8px;border-radius:8px;border:1px solid rgba(56,189,248,.5);background:linear-gradient(180deg,#0284c7,#0369a1);color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-weight:800;font-size:11px}
@@ -330,6 +337,7 @@ body.moonsea #app{background:linear-gradient(180deg,#080d26 0%,#12153b 100%)}
           <div class="stage-sub" id="uiStageSub">波次 1 / 5 · 点击战场发射声呐弹</div>
         </div>
         <button class="nav-btn" id="btnNextFloor" title="下一层">▶</button>
+        <button class="nav-btn" id="btnMaxFloor" title="跳回本轮最高层">⏭</button>
       </div>
       <div class="stage-right">
         <button class="mode-pill push" id="btnAutoPush">⚡ 自动推图</button>
@@ -352,6 +360,7 @@ body.moonsea #app{background:linear-gradient(180deg,#080d26 0%,#12153b 100%)}
           <span id="safeLabel">三秒蓝鲸保险柜</span>
           <span class="safe-prog"><span class="safe-prog-fill" id="safeProgFill"></span></span>
         </button>
+        <button class="safe-all-btn" id="btnOpenAllSafes" title="一键打开全部蓝鲸保险柜">⚡全开</button>
       </div>
       <div class="fever-bar" id="feverBar">✨ 狂热中</div>
       <div class="loot-toast" id="lootToast"></div>
@@ -375,7 +384,7 @@ body.moonsea #app{background:linear-gradient(180deg,#080d26 0%,#12153b 100%)}
   <!-- Bottom Tabs -->
   <nav class="tabs">
     <button class="tab-btn on" data-tab="squad"><span class="ti">⚔️</span><span>小队</span></button>
-    <button class="tab-btn" data-tab="zones"><span class="ti">🗺️</span><span>海域</span></button>
+    <button class="tab-btn" data-tab="zones"><span class="ti">🗺️</span><span>海域</span><span class="dot" id="dotZones"></span></button>
     <button class="tab-btn" data-tab="museum"><span class="ti">💎</span><span>藏品</span><span class="dot" id="dotMuseum"></span></button>
     <button class="tab-btn" data-tab="prestige"><span class="ti">🌀</span><span>轮回</span><span class="dot" id="dotPrestige"></span></button>
     <button class="tab-btn" data-tab="codex"><span class="ti">🏆</span><span>成就</span></button>
@@ -471,12 +480,19 @@ const AudioSys = (() => {
     osc.connect(g); g.connect(ctx.destination);
     osc.start(t); osc.stop(t + dur + 0.02);
   }
+  const lastSfx = { hit: 0, tap: 0, kill: 0 };
+  function canPlay(key, minGapMs) {
+    const now = performance.now();
+    if (now - lastSfx[key] < minGapMs) return false;
+    lastSfx[key] = now;
+    return true;
+  }
   return {
     setEnabled(v) { enabled = !!v; },
     isEnabled() { return enabled; },
-    hit() { tone(rand(190, 260), 0.05, 'triangle', 0.035, 0, 110); },
-    tap() { tone(520, 0.06, 'sine', 0.05, 0, 880); },
-    kill() { tone(330, 0.06, 'square', 0.035, 0, 520); },
+    hit() { if (canPlay('hit', 50)) tone(rand(190, 260), 0.05, 'triangle', 0.035, 0, 110); },
+    tap() { if (canPlay('tap', 42)) tone(520, 0.06, 'sine', 0.05, 0, 880); },
+    kill() { if (canPlay('kill', 55)) tone(330, 0.06, 'square', 0.035, 0, 520); },
     buy() { tone(523, 0.06, 'triangle', 0.055); tone(659, 0.08, 'triangle', 0.055, 0.05); },
     skill() { tone(320, 0.14, 'sawtooth', 0.05, 0, 740); tone(640, 0.18, 'triangle', 0.05, 0.08, 960); },
     loot(rarity) {
@@ -526,7 +542,7 @@ const HEROES = [
     baseCost: 140, baseDps: 26, attackInterval: 0.95,
     skillName: '霜龙御境', skillShort: '霜龙', skillCd: 18, skillDur: 6,
     skillDesc: '展开 6 秒寒渊霜龙核：冻结 Boss 倒计时 + 持续发射追踪冰星弹。',
-    passiveDesc: '浮游护灵：攻击附带寒霜易伤，小光团协同输出。',
+    passiveDesc: '浮游护灵：攻击附带 +18% 寒霜易伤，小光团协同输出。',
     projColor: '#a5b4fc'
   },
   {
@@ -3243,7 +3259,21 @@ function getWeaponMult() {
   return m;
 }
 
+const calcCache = { tick: -1, museum: null, skins: null, globalDps: null, gold: null, luck: null, crit: null, critDmg: null, haste: null, totalDps: null };
+function invalidateCalcCache() {
+  calcCache.tick = -1;
+  calcCache.museum = calcCache.skins = calcCache.globalDps = calcCache.gold = calcCache.luck = calcCache.crit = calcCache.critDmg = calcCache.haste = calcCache.totalDps = null;
+}
+function ensureCalcTick() {
+  if (calcCache.tick !== runtime.tick) {
+    invalidateCalcCache();
+    calcCache.tick = runtime.tick;
+  }
+}
+
 function getMuseumBonuses() {
+  ensureCalcTick();
+  if (calcCache.museum) return calcCache.museum;
   let dps = 0, gold = 0, discovered = 0, stars = 0;
   for (const item of LOOT_ITEMS) {
     const cnt = state.museum[item.id] || 0;
@@ -3256,7 +3286,7 @@ function getMuseumBonuses() {
       gold += r.goldBonus * refine;
     }
   }
-  return { dpsMult: 1 + dps, goldMult: 1 + gold, discovered, stars };
+  return (calcCache.museum = { dpsMult: 1 + dps, goldMult: 1 + gold, discovered, stars });
 }
 
 function getAchMult() {
@@ -3270,6 +3300,8 @@ function getCorePassiveMult() {
 
 
 function getSkinBonuses() {
+  ensureCalcTick();
+  if (calcCache.skins) return calcCache.skins;
   let dps = 0, gold = 0, luck = 0, critDmg = 0, crit = 0;
   for (const sk of HERO_SKINS) {
     if (!state.skinsOwned[sk.id]) continue;
@@ -3280,7 +3312,7 @@ function getSkinBonuses() {
     else if (sk.bonusType === 'crit') crit += sk.bonusVal;
     else if (sk.bonusType === 'diva') { dps += 0.50; gold += 0.35; luck += 0.25; }
   }
-  return { dpsMult: 1 + dps, goldMult: 1 + gold, luckMult: 1 + luck, critDmg, crit };
+  return (calcCache.skins = { dpsMult: 1 + dps, goldMult: 1 + gold, luckMult: 1 + luck, critDmg, crit });
 }
 
 function getEclipseMult() {
@@ -3293,6 +3325,8 @@ function getTowerMult() {
 }
 
 function getGlobalDpsMult() {
+  ensureCalcTick();
+  if (calcCache.globalDps !== null) return calcCache.globalDps;
   const mus = getMuseumBonuses();
   let m = getWeaponMult() * mus.dpsMult * getAchMult() * getCorePassiveMult();
   m *= (1 + talentLv('tide_power') * 0.5);
@@ -3302,13 +3336,15 @@ function getGlobalDpsMult() {
   const sk = getSkinBonuses();
   m *= sk.dpsMult * getEclipseMult() * getTowerMult();
   if (runtime.skillBuffs.claude > 0) m *= 1.85;
-  if ((state.heroes.qwen || 0) > 0) m *= (1 + Object.keys(state.museum).length * 0.03);
+  if ((state.heroes.qwen || 0) > 0) m *= (1 + mus.discovered * 0.03);
   if (runtime.skillBuffs.glm > 0) m *= 1.75;
   if (runtime.fever && runtime.fever.kind === 'dmg') m *= 2.5;
-  return m;
+  return (calcCache.globalDps = m);
 }
 
 function getGoldMultiplier() {
+  ensureCalcTick();
+  if (calcCache.gold !== null) return calcCache.gold;
   const mus = getMuseumBonuses();
   let m = mus.goldMult * getAchMult() * (1 + talentLv('gold_flow') * 0.45);
   if ((state.heroes.claude || 0) > 0) m *= 1.35;
@@ -3319,42 +3355,50 @@ function getGoldMultiplier() {
   if (runtime.skillBuffs.claude > 0) m *= 1.6;
   if (runtime.skillBuffs.qwen > 0) m *= 1.8;
   if (runtime.fever && runtime.fever.kind === 'gold') m *= 3.0;
-  return m;
+  return (calcCache.gold = m);
 }
 
 function getLuckMultiplier() {
+  ensureCalcTick();
+  if (calcCache.luck !== null) return calcCache.luck;
   let m = 1 + talentLv('safe_luck') * 0.25;
   if ((state.heroes.gemini || 0) > 0) m *= 1.2;
   const sk = getSkinBonuses();
   m *= sk.luckMult;
   if (state.charms.diva) m *= 1.25;
   if (state.petsOwned.pet_jelly) m *= 1.35;
-  return m;
+  return (calcCache.luck = m);
 }
 
 function getCritChance() {
+  ensureCalcTick();
+  if (calcCache.crit !== null) return calcCache.crit;
   let c = 0.08 + talentLv('crit_edge') * 0.025;
   if ((state.heroes.gemini || 0) > 0) c += 0.06;
   c += getSkinBonuses().crit;
   if (state.petsOwned.pet_cat) c += 0.10;
   if (runtime.skillBuffs.gemini > 0) c += 0.45;
-  return clamp(c, 0, 0.95);
+  return (calcCache.crit = clamp(c, 0, 0.95));
 }
 
 function getCritDamage() {
+  ensureCalcTick();
+  if (calcCache.critDmg !== null) return calcCache.critDmg;
   let d = 2.0 + talentLv('crit_edge') * 0.25;
   d += getSkinBonuses().critDmg;
   if ((state.heroes.wenchun || 0) > 0) d += runtime.echoStacks * 0.06;
   if (runtime.skillBuffs.qwen > 0) d += 0.65;
-  return d;
+  return (calcCache.critDmg = d);
 }
 
 function getHasteMult() {
+  ensureCalcTick();
+  if (calcCache.haste !== null) return calcCache.haste;
   let h = 1 + talentLv('haste_tide') * 0.1;
   if (state.petsOwned.pet_jelly) h += 0.15;
   if (runtime.skillBuffs.kimi > 0) h *= 1.35;
   if (runtime.fever && runtime.fever.kind === 'dmg') h *= 1.35;
-  return h;
+  return (calcCache.haste = h);
 }
 
 function getHeroMilestoneMult(lv) {
@@ -3374,9 +3418,11 @@ function getHeroDps(h, lv = state.heroes[h.id] || 0) {
 }
 
 function getTotalDps() {
+  ensureCalcTick();
+  if (calcCache.totalDps !== null) return calcCache.totalDps;
   let sum = 0;
   for (const h of HEROES) sum += getHeroDps(h);
-  return Math.max(1, sum);
+  return (calcCache.totalDps = Math.max(1, sum));
 }
 
 function getTapDamage() {
@@ -3455,7 +3501,18 @@ const runtime = {
   lastUiSync: 0,
   lastSaveTick: 0,
   uiDirty: true,
+  tick: 0,
+  runEpoch: 0,
+  delayedHits: [],
+  bossBuffSig: '',
+  lastHiddenAt: 0,
 };
+
+function resetBattleContext() {
+  runtime.towerActive = false;
+  runtime.runEpoch++;
+  runtime.delayedHits.length = 0;
+}
 
 function pushLog(msg) {
   runtime.logs.unshift(`[${new Date().toTimeString().slice(0, 5)}] ${msg}`);
@@ -3500,7 +3557,9 @@ function advanceBounty(kind, amt = 1) {
 
 function startTowerChallenge() {
   const next = TOWER_BOSSES[state.towerTier || 0];
-  if (!next) { showToast('🌊 你已登顶全部 11 层潮塔试炼！', 'prismatic'); return; }
+  if (!next) { showToast(`🌊 你已登顶全部 ${TOWER_BOSSES.length} 层潮塔试炼！`, 'prismatic'); return; }
+  runtime.runEpoch++;
+  runtime.delayedHits.length = 0;
   runtime.towerActive = true;
   runtime.enemy = {
     name: `【潮塔 ${next.tier}层】${next.name}`,
@@ -3513,6 +3572,7 @@ function startTowerChallenge() {
   showToast(`🌊 潮塔回响 · 第 ${next.tier} 层首领降临！`, 'epic');
   endlessHud();
   updateStageHud();
+  runtime.uiDirty = true;
 }
 
 function spawnEncounter() {
@@ -3548,6 +3608,7 @@ function popEncounter() {
     showToast('🌈 捕获彩虹鲸泡！+1 蓝鲸保险柜 +4 歌姬鱼干！', 'prismatic');
     pushLog('🌈 点破彩虹鲸歌宝泡：获赠 1 只三秒蓝鲸保险柜 + 4 🐟！');
   }
+  invalidateCalcCache();
   runtime.uiDirty = true;
 }
 
@@ -3656,6 +3717,7 @@ function doEclipseRoll(count) {
   } else {
     showToast(`🌌 完成深海日蚀 ${count} 连抽！`, 'epic');
   }
+  invalidateCalcCache();
   checkAchievements();
   saveState();
   runtime.uiDirty = true;
@@ -3727,7 +3789,9 @@ function spawnFloat(x, y, text, color = '#fff', big = false) {
 }
 
 function spawnBurst(x, y, color, count = 8) {
-  for (let i = 0; i < count; i++) {
+  const room = Math.max(0, 140 - runtime.particles.length);
+  const n = Math.min(count, room);
+  for (let i = 0; i < n; i++) {
     const a = rand(0, Math.PI * 2), sp = rand(18, 72);
     runtime.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 12, color, size: rand(2, 3.5), life: rand(0.25, 0.55), maxLife: 0.55 });
   }
@@ -3740,11 +3804,12 @@ function dealDamage(amount, isCrit = false, source = 'auto', color = '#ffffff') 
   let dmg = amount;
   const ignoreArmor = source === 'ink_proc';
   if (!ignoreArmor && e.isQueen && !state.guardsDefeated.tide_shark) dmg *= 0.75; // 锚牙鲨卫护甲
+  if ((state.heroes.gpt || 0) > 0) dmg *= 1.18; // 星龙浮游护灵：寒霜易伤 +18%
   if ((state.heroes.kimi || 0) > 0 && e.isBoss) dmg *= 1.45; // 弥月暗月穿透：对 Boss +45%
   if (runtime.moonMarks > 0) dmg *= (1 + runtime.moonMarks * 0.06); // 月印易伤
   if (isCrit) {
     dmg *= getCritDamage();
-    if ((state.heroes.wenchun || 0) > 0) runtime.echoStacks = Math.min(30, runtime.echoStacks + 1);
+    if ((state.heroes.wenchun || 0) > 0) { runtime.echoStacks = Math.min(30, runtime.echoStacks + 1); invalidateCalcCache(); }
     if ((state.heroes.kimi || 0) > 0 && source !== 'moon_proc') runtime.moonMarks = Math.min(10, runtime.moonMarks + 1);
   }
   if (source === 'auto' && runtime.skillBuffs.kimi > 0) dmg *= 1.25; // 暗月结界银月溅射
@@ -3792,11 +3857,11 @@ function onEnemyKilled(e) {
     state.fish += fGain;
   }
 
-  // Safe box meter
-  state.safeMeter += e.isBoss ? (e.isMidBoss ? 4 : 6) : (e.isElite ? 3 : 1);
-  if (state.safeMeter >= 6) {
+  // Safe box meter (满 20 只时暂存进度 6/6，不白白扣除)
+  state.safeMeter = Math.min(6, state.safeMeter + (e.isBoss ? (e.isMidBoss ? 4 : 6) : (e.isElite ? 3 : 1)));
+  if (state.safeMeter >= 6 && state.pendingSafes < 20) {
     state.safeMeter -= 6;
-    state.pendingSafes = Math.min(20, state.pendingSafes + 1);
+    state.pendingSafes++;
     pushLog('🔒 发现一只三秒蓝鲸保险柜！点击战场左下角鉴定开箱。');
   }
 
@@ -3821,6 +3886,7 @@ function onEnemyKilled(e) {
     state.towerTier = Math.max(state.towerTier || 0, sp.tier);
     state.cores += sp.cores; state.totalCores += sp.cores;
     state.tickets = (state.tickets || 0) + sp.tickets;
+    invalidateCalcCache();
     AudioSys.loot('prismatic');
     runtime.screenFlash = { color: '#c084fc', life: 0.4 };
     showToast(`🌊 潮塔第 ${sp.tier} 层通关！+⭐${sp.cores} +🎟️${sp.tickets}`, 'prismatic');
@@ -3903,27 +3969,29 @@ function rollLootRarity() {
 
 function grantSpecificLoot(itemId, announce = true) {
   const item = LOOT_ITEMS.find(i => i.id === itemId);
-  if (!item) return;
+  if (!item) return null;
   const first = !state.museum[item.id];
   state.museum[item.id] = (state.museum[item.id] || 0) + 1;
+  invalidateCalcCache();
   const r = RARITIES[item.rarity];
   const bonusGold = getFloorGold(state.floor, false) * r.goldMult;
   state.gold += bonusGold;
   state.totalGoldRun += bonusGold;
+  if (first && runtime.tab !== 'museum') {
+    document.getElementById('dotMuseum').classList.add('show');
+  }
   if (announce) {
     AudioSys.loot(item.rarity);
-    if (first && runtime.tab !== 'museum') {
-      document.getElementById('dotMuseum').classList.add('show');
-    }
     const tag = first ? '【新收藏】' : `【★${state.museum[item.id]}】`;
     showToast(`${item.icon} ${r.name} ${item.name} ${tag} +¥${fmt(bonusGold)}`, item.rarity);
     pushLog(`🔒 开出 ${r.name}「${item.name}」${tag}，折算奖金 ¥${fmt(bonusGold)}`);
     if (item.rarity === 'mythic' || item.rarity === 'prismatic') {
       runtime.screenFlash = { color: item.rarity === 'prismatic' ? '#f472b6' : '#fb7185', life: 0.45 };
     }
+    checkAchievements();
+    runtime.uiDirty = true;
   }
-  checkAchievements();
-  runtime.uiDirty = true;
+  return { item, first, bonusGold };
 }
 
 function openSafeBox() {
@@ -3937,20 +4005,63 @@ function openSafeBox() {
   grantSpecificLoot(picked.id, true);
 }
 
+const RARITY_RANK = { common: 0, uncommon: 1, rare: 2, epic: 3, legend: 4, mythic: 5, prismatic: 6 };
+function openAllSafeBoxes() {
+  const total = state.pendingSafes;
+  if (total <= 0) return;
+  runtime.safeInspecting = false;
+  runtime.safeProg = 0;
+  let totalGold = 0, newCount = 0, best = null;
+  for (let i = 0; i < total; i++) {
+    state.pendingSafes--;
+    state.stats.safesOpened++;
+    const rarity = rollLootRarity();
+    const pool = LOOT_ITEMS.filter(x => x.rarity === rarity);
+    const picked = pick(pool);
+    const res = grantSpecificLoot(picked.id, false);
+    if (!res) continue;
+    totalGold += res.bonusGold;
+    if (res.first) newCount++;
+    if (!best || RARITY_RANK[res.item.rarity] > RARITY_RANK[best.rarity]) best = res.item;
+  }
+  advanceBounty('safes', total);
+  const bestRar = best ? best.rarity : 'common';
+  AudioSys.loot(bestRar);
+  if (bestRar === 'mythic' || bestRar === 'prismatic') {
+    runtime.screenFlash = { color: bestRar === 'prismatic' ? '#f472b6' : '#fb7185', life: 0.45 };
+  }
+  const bestLabel = best ? `${best.icon}${best.name}` : '';
+  showToast(`🔒 全开 ×${total}！最佳 ${bestLabel}${newCount ? ` · 新图鉴+${newCount}` : ''} +¥${fmt(totalGold)}`, bestRar);
+  pushLog(`🔒 一键全开 ${total} 只蓝鲸保险柜：最佳【${bestLabel}】${newCount ? `（新解锁 ${newCount} 件）` : ''}，共折算 ¥${fmt(totalGold)}`);
+  checkAchievements();
+  saveState();
+  runtime.uiDirty = true;
+  syncHud();
+}
+
 function getSafeInspectDuration() {
   let d = 3.0;
   if ((state.heroes.gemini || 0) > 0) d /= 1.35;
+  if (runtime.skillBuffs.gemini > 0) d /= 2.0; // 星猫大招：鉴定速度翻倍
   const autoLv = talentLv('auto_safe');
   if (autoLv > 0) d /= (1 + autoLv * 0.5);
-  return Math.max(0.45, d);
+  return Math.max(0.35, d);
 }
 
 // ============================================================
 // 9. HERO ACTIVE SKILLS
 // ============================================================
+function queueDelayedHit(delay, fn) {
+  runtime.delayedHits.push({ delay, epoch: runtime.runEpoch, fn });
+}
+
 function triggerSkill(heroId) {
   const h = HEROES.find(x => x.id === heroId);
-  if (!h || (state.heroes[heroId] || 0) <= 0) return;
+  if (!h) return;
+  if ((state.heroes[heroId] || 0) <= 0) {
+    showToast(`🔒 招募【${h.name}】解锁：${h.skillName} — ${h.skillDesc}`);
+    return;
+  }
   if (runtime.heroCd[heroId] > 0) return;
 
   AudioSys.skill();
@@ -3959,6 +4070,7 @@ function triggerSkill(heroId) {
   const cdScale = (state.heroes.qwen || 0) > 0 ? 0.88 : 1; // 千澜被动：全员冷却 -12%
   runtime.heroCd[heroId] = (h.skillCd * cdScale) / getHasteMult();
   runtime.skillBuffs[heroId] = h.skillDur;
+  invalidateCalcCache();
   runtime.screenFlash = { color: h.accent, life: 0.28 };
   const dps = getTotalDps();
 
@@ -3972,9 +4084,9 @@ function triggerSkill(heroId) {
     showToast('🐉 星龙展开：霜龙御境！冻结倒计时 + 冰星连射');
   } else if (heroId === 'gemini') {
     for (let i = 0; i < 5; i++) {
-      setTimeout(() => dealDamage(dps * 4.2, true, 'skill', '#f0abfc'), i * 80);
+      queueDelayedHit(i * 0.08, () => dealDamage(dps * 4.2, true, 'skill', '#f0abfc'));
     }
-    showToast('✨ 星猫发动：星跃幻闪！五连星刃暴击');
+    showToast('✨ 星猫发动：星跃幻闪！五连星刃暴击 + 开柜加速');
   } else if (heroId === 'claude') {
     dealDamage(dps * 12, false, 'skill', '#fbbf24');
     spawnBurst(322, 120, '#fbbf24', 22);
@@ -3983,8 +4095,10 @@ function triggerSkill(heroId) {
     const mult = 1 + runtime.echoStacks * 0.12;
     const stacks = runtime.echoStacks;
     runtime.echoStacks = 0;
+    invalidateCalcCache();
     for (let i = 0; i < 6; i++) {
-      setTimeout(() => dealDamage(dps * 4.5 * mult, i === 5, 'skill', '#d8b4fe'), i * 70);
+      const last = i === 5;
+      queueDelayedHit(i * 0.07, () => dealDamage(dps * 4.5 * mult, last, 'skill', '#d8b4fe'));
     }
     showToast(`⚡ 问春百裂·最终答复！（消耗 ${stacks} 层回响）`);
   } else if (heroId === 'kimi') {
@@ -3996,24 +4110,24 @@ function triggerSkill(heroId) {
     showToast(`🌙 弥月咏唱：暗月圣咏！（引爆 ${marks} 层月印，攻速 +35%）`);
   } else if (heroId === 'qwen') {
     for (let i = 0; i < 4; i++) {
-      setTimeout(() => {
+      queueDelayedHit(i * 0.11, () => {
         if (runtime.enemy && runtime.enemy.hp > 0) {
           runtime.projectiles.push({ x0: 48, y0: 174, x1: runtime.enemy.x, y1: runtime.enemy.y + rand(-14, 14), color: '#93c5fd', kind: 'lantern', t: 0, arc: 26 });
           dealDamage(dps * 5.5, Math.random() < getCritChance(), 'skill', '#93c5fd');
         }
-      }, i * 110);
+      });
     }
     spawnBurst(322, 140, '#fde68a', 20);
     showToast('🏮 千澜起舞：云扇花灯·千华夜舞！掉金 +80% 爆伤 +65%');
   } else if (heroId === 'glm') {
     runtime.glmPulse = 0.25;
     for (let i = 0; i < 3; i++) {
-      setTimeout(() => {
+      queueDelayedHit(i * 0.095, () => {
         if (runtime.enemy && runtime.enemy.hp > 0) {
           runtime.projectiles.push({ x0: 108, y0: 174, x1: runtime.enemy.x, y1: runtime.enemy.y + rand(-12, 12), color: '#f1f5f9', kind: 'ink', t: 0, arc: 12 });
           dealDamage(dps * 9.5, true, 'ink_proc', '#f1f5f9');
         }
-      }, i * 95);
+      });
     }
     spawnBurst(322, 142, '#f8fafc', 22);
     showToast('🦊 清墨掀笠：玄典封魔·墨狐斩！全队攻击 +75%');
@@ -4033,13 +4147,14 @@ function checkAchievements() {
       showToast(`🏆 成就达成：${a.name}`, 'legend');
     }
   }
-  if (unlockedNew) runtime.uiDirty = true;
+  if (unlockedNew) { invalidateCalcCache(); runtime.uiDirty = true; }
 }
 
 function doPrestige() {
   const gain = calcPrestigeGain();
   if (gain <= 0) return;
   AudioSys.prestige();
+  resetBattleContext();
   state.cores += gain;
   state.totalCores += gain;
   state.prestiges++;
@@ -4058,6 +4173,7 @@ function doPrestige() {
   runtime.glmPulse = 0;
   for (const k of Object.keys(runtime.heroCd)) runtime.heroCd[k] = 0;
   for (const k of Object.keys(runtime.skillBuffs)) runtime.skillBuffs[k] = 0;
+  invalidateCalcCache();
   pushLog(`🌀 完成第 ${state.prestiges} 次初潮轮回！获得 ⭐${fmt(gain)} 深海星核，从第 ${state.floor} 层重新启航！`);
   showToast(`🌀 初潮轮回！获得 ⭐${fmt(gain)} 深海星核`, 'prismatic');
   checkAchievements();
@@ -4133,6 +4249,17 @@ const HERO_SLOTS = [
   { id: 'qwen',    x: 56,  y: 184 },
   { id: 'glm',     x: 124, y: 184 },
 ];
+const HERO_SLOTS_SORTED = HERO_SLOTS.slice().sort((a, b) => a.y - b.y);
+const skyGradCache = {};
+function getSkyGrad(z) {
+  if (!skyGradCache[z.id]) {
+    const g = ctx.createLinearGradient(0, 0, 0, 168);
+    g.addColorStop(0, z.sky[0]);
+    g.addColorStop(1, z.sky[1]);
+    skyGradCache[z.id] = g;
+  }
+  return skyGradCache[z.id];
+}
 
 function initBgParticles() {
   runtime.bgParticles = [];
@@ -4195,10 +4322,7 @@ function drawArena(dt) {
   const animFrame = Math.floor(t * 3.4) % 2;
 
   // 1. Deep Ocean Gradient Backdrop
-  const grad = ctx.createLinearGradient(0, 0, 0, 168);
-  grad.addColorStop(0, z.sky[0]);
-  grad.addColorStop(1, z.sky[1]);
-  ctx.fillStyle = grad;
+  ctx.fillStyle = getSkyGrad(z);
   ctx.fillRect(0, 0, ARENA_W, 170);
 
   // Soft God-rays / Underwater Light Shafts
@@ -4398,8 +4522,7 @@ function drawArena(dt) {
   // 7. Draw High-Detail Pixel Heroes (up to 8, sorted by Y for depth)
   const ownedHeroCount = HEROES.reduce((n, h) => n + ((state.heroes[h.id] || 0) > 0 ? 1 : 0), 0);
   const heroScale = ownedHeroCount > 5 ? 1.56 : 1.72;
-  const sortedSlots = HERO_SLOTS.slice().sort((a, b) => a.y - b.y);
-  for (const slot of sortedSlots) {
+  for (const slot of HERO_SLOTS_SORTED) {
     if ((state.heroes[slot.id] || 0) <= 0) continue;
     const hf = (runtime.heroRecoil[slot.id] > 0.15 || runtime.skillBuffs[slot.id] > 0) ? 2 : animFrame;
     const skId = state.equippedSkins[slot.id] || '';
@@ -4554,15 +4677,31 @@ function drawArena(dt) {
 // 12. MAIN GAME LOOP
 // ============================================================
 function stepGame(dt) {
+  runtime.tick++;
   runtime.time += dt;
   swellStep(runtime.enemy);
   sequelStep(runtime.enemy);
+
+  // Delayed multi-hit skills (epoch-guarded, won't leak across prestige/reset)
+  for (let i = runtime.delayedHits.length - 1; i >= 0; i--) {
+    const h = runtime.delayedHits[i];
+    if (h.epoch !== runtime.runEpoch) { runtime.delayedHits.splice(i, 1); continue; }
+    h.delay -= dt;
+    if (h.delay <= 0) {
+      runtime.delayedHits.splice(i, 1);
+      h.fn();
+    }
+  }
+
   const haste = getHasteMult();
 
   // Cooldowns & Buffs
   for (const h of HEROES) {
     if (runtime.heroCd[h.id] > 0) runtime.heroCd[h.id] = Math.max(0, runtime.heroCd[h.id] - dt);
-    if (runtime.skillBuffs[h.id] > 0) runtime.skillBuffs[h.id] = Math.max(0, runtime.skillBuffs[h.id] - dt);
+    if (runtime.skillBuffs[h.id] > 0) {
+      runtime.skillBuffs[h.id] = Math.max(0, runtime.skillBuffs[h.id] - dt);
+      if (runtime.skillBuffs[h.id] === 0) invalidateCalcCache();
+    }
     if (runtime.heroRecoil[h.id] > 0) runtime.heroRecoil[h.id] = Math.max(0, runtime.heroRecoil[h.id] - dt * 5);
     if (state.autoSkill && (state.heroes[h.id] || 0) > 0 && runtime.heroCd[h.id] <= 0 && runtime.enemy && runtime.enemy.hp > 0) {
       triggerSkill(h.id);
@@ -4606,6 +4745,7 @@ function stepGame(dt) {
       if (runtime.bossTimer <= 0) {
         if (e.isTower) {
           runtime.towerActive = false;
+          runtime.uiDirty = true;
           pushLog(`⏱️ 潮塔试炼【${e.name}】超时，强化小队后再来挑战！`);
           showToast('潮塔试炼超时，已返回常规海域');
         } else {
@@ -4654,12 +4794,6 @@ function stepGame(dt) {
       }
     }
   }
-  // Baby Whale Pet gently assists safe box inspection!
-  if (state.petsOwned.pet_whale && state.pendingSafes > 0 && !runtime.safeInspecting) {
-    runtime.safeInspecting = true;
-    runtime.safeProg = 0;
-  }
-
   // Floating Encounter Bubble & Fever Buff Countdown
   if (runtime.encounter) {
     runtime.encounter.x += runtime.encounter.vx * dt;
@@ -4673,23 +4807,26 @@ function stepGame(dt) {
   }
   if (runtime.fever) {
     runtime.fever.left -= dt;
-    if (runtime.fever.left <= 0) runtime.fever = null;
+    if (runtime.fever.left <= 0) { runtime.fever = null; invalidateCalcCache(); }
   }
 
-  // Safe Box Inspection
+  // Safe Box Inspection (auto_safe 天赋全速自动；胖胖小蓝鲸在未点天赋时以 0.38× 缓慢协助推进)
   if (state.pendingSafes > 0) {
-    if (!runtime.safeInspecting && talentLv('auto_safe') > 0) {
+    const hasAutoChip = talentLv('auto_safe') > 0;
+    if (!runtime.safeInspecting && hasAutoChip) {
       runtime.safeInspecting = true;
       runtime.safeProg = 0;
     }
+    const dur = getSafeInspectDuration();
     if (runtime.safeInspecting) {
-      const dur = getSafeInspectDuration();
       runtime.safeProg += dt / dur;
-      if (runtime.safeProg >= 1) {
-        runtime.safeProg = 0;
-        runtime.safeInspecting = false;
-        openSafeBox();
-      }
+    } else if (state.petsOwned.pet_whale) {
+      runtime.safeProg += (dt / dur) * 0.38;
+    }
+    if (runtime.safeProg >= 1) {
+      runtime.safeProg = 0;
+      runtime.safeInspecting = false;
+      openSafeBox();
     }
   } else {
     runtime.safeInspecting = false;
@@ -4716,18 +4853,22 @@ function updateStageHud() {
   const z = getZoneForFloor(state.floor);
   document.getElementById('uiStageName').textContent = `${z.name} · 第 ${state.floor} 层`;
   const e = runtime.enemy;
-  document.getElementById('uiStageSub').textContent = e && e.isBoss
-    ? (e.isMidBoss ? `⚔️ 中阶首领战 · 限时击败突破下一层` : `⚠️ 镇域首领战 · 限时击败突破下一层`)
-    : `波次 ${Math.min(4, state.wave)} / 4 · 每 5 层必遇首领${e && e.isElite ? ' · ✦黄金精英出没!' : ''}`;
+  document.getElementById('uiStageSub').textContent = e && e.isTower
+    ? `🌊 潮塔回响试炼 · 限时 30s 击败首领`
+    : (e && e.isBoss
+      ? (e.isMidBoss ? `⚔️ 中阶首领战 · 限时击败突破下一层` : `⚠️ 镇域首领战 · 限时击败突破下一层`)
+      : `波次 ${Math.min(4, state.wave)} / 4 · 每 5 层必遇首领${e && e.isElite ? ' · ✦黄金精英出没!' : ''}`);
   document.getElementById('btnPrevFloor').disabled = state.floor <= 1;
   document.getElementById('btnNextFloor').disabled = state.floor >= state.bestFloorRun;
+  const maxBtn = document.getElementById('btnMaxFloor');
+  if (maxBtn) maxBtn.disabled = state.floor >= state.bestFloorRun;
 
   const autoBtn = document.getElementById('btnAutoPush');
   autoBtn.className = 'mode-pill' + (state.autoPush ? ' push' : '');
   autoBtn.textContent = state.autoPush ? '⚡ 自动推图' : '🔁 刷层锁定';
 
   const bossBtn = document.getElementById('btnFightBoss');
-  bossBtn.style.display = (isBossFloor(state.floor) && runtime.bossFailed) ? 'inline-block' : 'none';
+  bossBtn.style.display = (isBossFloor(state.floor) && runtime.bossFailed && !runtime.towerActive) ? 'inline-block' : 'none';
 }
 
 function endlessHud(){swellDisplay();sequelDisplay();}
@@ -4756,28 +4897,39 @@ function syncHud() {
       : `⏱️ ${runtime.bossTimer.toFixed(1)}s`;
     document.getElementById('bossFill').style.width = (clamp(e.hp / e.maxHp, 0, 1) * 100) + '%';
     const buffsEl = document.getElementById('bossBuffs');
-    if (e.isQueen) {
-      buffsEl.innerHTML = getQueenActiveBuffs().map(g =>
-        `<span class="buff-chip ${g.broken ? 'broken' : ''}">${g.word}:${g.broken ? '已破' : g.desc}</span>`
-      ).join('');
-    } else {
-      buffsEl.innerHTML = '';
+    const qSig = e.isQueen ? COURT_GUARDS.map(g => state.guardsDefeated[g.id] ? '1' : '0').join('') : '';
+    if (qSig !== runtime.bossBuffSig) {
+      runtime.bossBuffSig = qSig;
+      if (e.isQueen) {
+        buffsEl.innerHTML = getQueenActiveBuffs().map(g =>
+          `<span class="buff-chip ${g.broken ? 'broken' : ''}">${g.word}:${g.broken ? '已破' : g.desc}</span>`
+        ).join('');
+      } else {
+        buffsEl.innerHTML = '';
+      }
     }
   } else {
     bo.classList.remove('show');
   }
 
-  // Safe box button
+  // Safe box button & Open-All shortcut
   const sb = document.getElementById('btnSafeBox');
+  const sab = document.getElementById('btnOpenAllSafes');
   if (state.pendingSafes > 0) {
     sb.classList.add('show');
-    sb.classList.toggle('inspecting', runtime.safeInspecting);
+    const activeInspect = runtime.safeInspecting || (state.petsOwned.pet_whale && runtime.safeProg > 0);
+    sb.classList.toggle('inspecting', activeInspect);
     document.getElementById('safeLabel').textContent = runtime.safeInspecting
       ? `鉴定中 (${state.pendingSafes})`
-      : `蓝鲸保险柜 ×${state.pendingSafes}`;
-    document.getElementById('safeProgFill').style.width = (runtime.safeProg * 100) + '%';
+      : (state.petsOwned.pet_whale && runtime.safeProg > 0 ? `小蓝鲸协助 (${state.pendingSafes})` : `蓝鲸保险柜 ×${state.pendingSafes}`);
+    document.getElementById('safeProgFill').style.width = (clamp(runtime.safeProg, 0, 1) * 100) + '%';
+    if (sab) {
+      sab.classList.toggle('show', state.pendingSafes >= 3);
+      if (state.pendingSafes >= 3) sab.textContent = `⚡全开×${state.pendingSafes}`;
+    }
   } else {
     sb.classList.remove('show');
+    if (sab) sab.classList.remove('show');
   }
 
   // Fever Banner sync
@@ -4789,7 +4941,10 @@ function syncHud() {
     fb.classList.remove('show');
   }
 
-  // Prestige indicator dot
+  // Indicator dots (Zones bounties + Prestige)
+  const readyBounties = state.bounties.filter(b => b.progress >= b.target).length;
+  const dz = document.getElementById('dotZones');
+  if (dz) dz.classList.toggle('show', readyBounties > 0);
   const pGain = calcPrestigeGain();
   document.getElementById('dotPrestige').classList.toggle('show', pGain >= 2);
 
@@ -4802,6 +4957,8 @@ function syncHud() {
     renderPanel();
   } else if (runtime.tab === 'squad') {
     refreshSquadButtons();
+  } else if (runtime.tab === 'museum' && runtime.museumSub === 'eclipse') {
+    refreshEclipseButtons();
   }
 }
 
@@ -4820,7 +4977,15 @@ function buildSkillBar() {
     </button>
   `;
   row.querySelectorAll('[data-skill]').forEach(btn => {
-    btn.addEventListener('click', () => triggerSkill(btn.dataset.skill));
+    btn.addEventListener('click', () => {
+      const hid = btn.dataset.skill;
+      if ((state.heroes[hid] || 0) > 0 && runtime.heroCd[hid] > 0) {
+        const h = HEROES.find(x => x.id === hid);
+        if (h) showToast(`${h.icon} ${h.skillName}（冷却 ${Math.ceil(runtime.heroCd[hid])}s）：${h.skillDesc}`);
+        return;
+      }
+      triggerSkill(hid);
+    });
   });
   document.getElementById('btnAutoSkill').addEventListener('click', () => {
     state.autoSkill = !state.autoSkill;
@@ -4952,6 +5117,7 @@ function renderSquadPanel(body) {
       else if (pet.costType === 'fish') { if (state.fish < pet.cost) return; state.fish -= pet.cost; }
       else { if (state.cores < pet.cost) return; state.cores -= pet.cost; }
       state.petsOwned[pet.id] = true;
+      invalidateCalcCache();
       AudioSys.loot('legend');
       showToast(`🐾 ${pet.icon} ${pet.name} 加入战场伴飞！`, 'legend');
       pushLog(`🐾 领养浮游萌宠【${pet.name}】，已加入战场协同作战！`);
@@ -4966,6 +5132,7 @@ function renderSquadPanel(body) {
       else if (sk.costType === 'cores') { if (state.cores < sk.cost) return; state.cores -= sk.cost; }
       state.skinsOwned[sk.id] = true;
       state.equippedSkins[sk.heroId] = sk.id;
+      invalidateCalcCache();
       AudioSys.loot('epic');
       showToast(`👗 解锁并换装：【${sk.name}】(${sk.tag})`, 'epic');
       pushLog(`👗 解锁像素外观【${sk.name}】，永久加成已生效！`);
@@ -4981,9 +5148,24 @@ function renderSquadPanel(body) {
 
   const mults = [1, 10, 'NEXT', 'MAX'];
   const multLabel = m => m === 'MAX' ? 'MAX' : (m === 'NEXT' ? '突破' : '×' + m);
-  body.innerHTML = subHtml + `
+  const totalDps = getTotalDps();
+  const affordableWeps = WEAPONS.filter(w => !state.weapons[w.id] && state.gold >= w.cost);
+  const bestQuickWep = affordableWeps.length ? affordableWeps[affordableWeps.length - 1] : null;
+  const quickWepHtml = bestQuickWep ? `
+    <div class="quick-wep-bar" id="quickWepBar">
+      <div class="qw-info">
+        <div><b>🔫 可锻造军械：${bestQuickWep.icon} ${bestQuickWep.name}</b></div>
+        <div class="qw-sub">全队伤害跃升至 ×${bestQuickWep.mult}（${affordableWeps.length} 件可锻造）</div>
+      </div>
+      <button class="buy-btn gold" data-buy-wep="${bestQuickWep.id}">
+        <span>立即锻造</span>
+        <span class="cost">¥${fmt(bestQuickWep.cost)}</span>
+      </button>
+    </div>
+  ` : '';
+  body.innerHTML = subHtml + quickWepHtml + `
     <div class="section-head">
-      <div class="section-title">⚔️ 鲸渊八人小队 <span style="font-size:10px;color:var(--muted);font-weight:500">每 25 级 ×2.2 突破</span></div>
+      <div class="section-title">⚔️ 鲸渊八人小队 <span style="font-size:10px;color:var(--muted);font-weight:500">每25级×2.2 · 每100级×5.5</span></div>
       <div class="mult-tabs">
         ${mults.map(m => `<button class="mult-btn ${state.buyMult === m ? 'on' : ''}" data-mult="${m}"${m === 'NEXT' ? ' title="一键升至下个 25 级突破点"' : ''}>${multLabel(m)}</button>`).join('')}
       </div>
@@ -4992,8 +5174,10 @@ function renderSquadPanel(body) {
       ${HEROES.map(h => {
         const lv = state.heroes[h.id] || 0;
         const nextMile = (Math.floor(lv / 25) + 1) * 25;
+        const isMajorMile = nextMile % 100 === 0;
         const { count, cost } = getHeroUpgradeCost(h, state.buyMult);
         const dps = getHeroDps(h, lv);
+        const pct = lv > 0 && totalDps > 0 ? Math.round(dps / totalDps * 100) : 0;
         const btnText = lv === 0 ? '招募入队' : (state.buyMult === 'NEXT' ? `突破 +${count}` : `升级 +${count}`);
         return `
           <div class="hero-card ${lv === 0 ? 'locked' : ''}" data-hero="${h.id}">
@@ -5002,10 +5186,10 @@ function renderSquadPanel(body) {
               <div class="hero-name-row">
                 <span class="hero-name">${h.icon} ${h.name}</span>
                 <span class="hero-lv">${lv === 0 ? '未招募' : 'Lv.' + lv}</span>
-                ${lv > 0 ? `<span class="hero-mile">下个突破 Lv.${nextMile}</span>` : ''}
+                ${lv > 0 ? `<span class="hero-mile ${isMajorMile ? 'major' : ''}">${isMajorMile ? `★大突破 Lv.${nextMile} (×5.5)` : `下个突破 Lv.${nextMile}`}</span>` : ''}
               </div>
               <div class="hero-desc">${lv === 0 ? h.title + ' · ' + h.passiveDesc : h.skillName + '：' + h.passiveDesc}</div>
-              <div class="hero-dps">${lv === 0 ? `招募基础 DPS ${fmt(h.baseDps * getGlobalDpsMult())}` : `当前 DPS ${fmt(dps)}`}</div>
+              <div class="hero-dps">${lv === 0 ? `招募基础 DPS ${fmt(h.baseDps * getGlobalDpsMult())}` : `当前 DPS ${fmt(dps)} · 占 ${pct}%`}</div>
             </div>
             <button class="buy-btn ${lv === 0 ? 'gold' : ''}" data-buy-hero="${h.id}" ${state.gold < cost ? 'disabled' : ''}>
               <span>${btnText}</span>
@@ -5051,14 +5235,24 @@ function renderSquadPanel(body) {
     const { count, cost } = getHeroUpgradeCost(h, state.buyMult);
     if (state.gold < cost) return;
     state.gold -= cost;
-    const wasZero = (state.heroes[h.id] || 0) === 0;
-    state.heroes[h.id] = (state.heroes[h.id] || 0) + count;
+    const prevLv = state.heroes[h.id] || 0;
+    const nextLv = prevLv + count;
+    state.heroes[h.id] = nextLv;
     state.stats.upgrades = (state.stats.upgrades || 0) + count;
+    invalidateCalcCache();
     advanceBounty('upgrade', count);
-    AudioSys.buy();
-    if (wasZero) {
+    if (prevLv === 0) {
+      AudioSys.loot('legend');
       pushLog(`🎉 招募英雄【${h.name} · ${h.title}】加入像素小队！`);
       showToast(`🎉 ${h.icon} ${h.name} 加入小队！`, 'legend');
+    } else if (Math.floor(nextLv / 100) > Math.floor(prevLv / 100)) {
+      AudioSys.loot('legend');
+      showToast(`✨ ${h.icon} ${h.name} Lv.${nextLv} 大突破！基础攻击 ×5.5`, 'legend');
+    } else if (Math.floor(nextLv / 25) > Math.floor(prevLv / 25)) {
+      AudioSys.buy();
+      spawnFloat(110, 128, `${h.icon}Lv.${nextLv} 突破×2.2!`, '#fde047', true);
+    } else {
+      AudioSys.buy();
     }
     checkAchievements(); runtime.uiDirty = true; syncHud();
   }));
@@ -5067,6 +5261,7 @@ function renderSquadPanel(body) {
     if (!w || state.weapons[w.id] || state.gold < w.cost) return;
     state.gold -= w.cost;
     state.weapons[w.id] = true;
+    invalidateCalcCache();
     AudioSys.buy();
     pushLog(`🔫 解锁军械【${w.name}】，全队火力跃升至 ×${getWeaponMult()}！`);
     showToast(`🔫 装备 ${w.name}！全伤 ×${w.mult}`, 'epic');
@@ -5076,6 +5271,26 @@ function renderSquadPanel(body) {
 
 function refreshSquadButtons() {
   const body = document.getElementById('panelBody');
+  if (runtime.squadSub === 'wardrobe') {
+    for (const pet of PETS) {
+      const btn = body.querySelector(`[data-buy-pet="${pet.id}"]`);
+      if (!btn) continue;
+      const ok = pet.costType === 'gold' ? state.gold >= pet.cost
+        : pet.costType === 'corn' ? state.corn >= pet.cost
+        : pet.costType === 'fish' ? state.fish >= pet.cost : state.cores >= pet.cost;
+      btn.disabled = !ok;
+    }
+    for (const sk of HERO_SKINS) {
+      const btn = body.querySelector(`[data-buy-skin="${sk.id}"]`);
+      if (!btn) continue;
+      const ok = sk.costType === 'free' ? true
+        : sk.costType === 'gold' ? state.gold >= sk.cost
+        : sk.costType === 'corn' ? state.corn >= sk.cost
+        : sk.costType === 'fish' ? state.fish >= sk.cost : state.cores >= sk.cost;
+      btn.disabled = !ok;
+    }
+    return;
+  }
   for (const h of HEROES) {
     const btn = body.querySelector(`[data-buy-hero="${h.id}"]`);
     if (!btn) continue;
@@ -5086,9 +5301,13 @@ function refreshSquadButtons() {
       btn.querySelector('.cost').textContent = `¥${fmt(cost)}`;
     }
   }
+  let anyAffordableWep = false;
   for (const w of WEAPONS) {
-    const btn = body.querySelector(`[data-buy-wep="${w.id}"]`);
-    if (btn) btn.disabled = state.gold < w.cost;
+    if (!state.weapons[w.id] && state.gold >= w.cost) anyAffordableWep = true;
+    body.querySelectorAll(`[data-buy-wep="${w.id}"]`).forEach(btn => { btn.disabled = state.gold < w.cost; });
+  }
+  if (anyAffordableWep && !document.getElementById('quickWepBar')) {
+    runtime.uiDirty = true;
   }
 }
 
@@ -5158,6 +5377,7 @@ function renderZonesPanel(body) {
           <span style="font-size:11px;color:#f0abfc;font-weight:800">🎟️ 持有星券：${state.tickets || 0}</span>
         </div>
         <div style="font-size:10px;color:var(--muted)">领奖后立刻刷新下一条悬赏，无限赚取 🎟️ 日蚀星券、⭐ 星核与海量金币！</div>
+        ${readyBounties >= 2 ? `<button class="buy-btn gold" style="width:100%;padding:6px" id="btnClaimAllBounties">🎁 一键领取全部 ${readyBounties} 条悬赏</button>` : ''}
       </div>
       ${state.bounties.map((b, idx) => {
         const ready = b.progress >= b.target;
@@ -5176,6 +5396,29 @@ function renderZonesPanel(body) {
       }).join('')}
     `;
     body.querySelectorAll('[data-zsub]').forEach(b => b.addEventListener('click', () => { runtime.zonesSub = b.dataset.zsub; renderPanel(); }));
+    const claimAllBtn = document.getElementById('btnClaimAllBounties');
+    if (claimAllBtn) {
+      claimAllBtn.addEventListener('click', () => {
+        let totT = 0, totC = 0, totG = 0, claimed = 0;
+        for (let i = state.bounties.length - 1; i >= 0; i--) {
+          const item = state.bounties[i];
+          if (item.progress >= item.target) {
+            const goldR = getFloorGold(Math.max(1, state.floor), false) * item.rewardGoldMult;
+            totT += item.rewardTickets; totC += item.rewardCores; totG += goldR; claimed++;
+            state.bounties.splice(i, 1);
+          }
+        }
+        if (!claimed) return;
+        state.tickets = (state.tickets || 0) + totT;
+        state.cores += totC; state.totalCores += totC;
+        state.gold += totG; state.totalGoldRun += totG;
+        ensureBounties();
+        invalidateCalcCache();
+        AudioSys.loot('legend');
+        showToast(`🎁 全部领取 ×${claimed}：+🎟️${totT} +⭐${totC} +¥${fmt(totG)}`, 'legend');
+        saveState(); runtime.uiDirty = true; syncHud();
+      });
+    }
     body.querySelectorAll('[data-claim-bounty]').forEach(b => b.addEventListener('click', () => {
       const idx = Number(b.dataset.claimBounty);
       const item = state.bounties[idx];
@@ -5186,6 +5429,7 @@ function renderZonesPanel(body) {
       state.gold += goldR; state.totalGoldRun += goldR;
       state.bounties.splice(idx, 1);
       ensureBounties();
+      invalidateCalcCache();
       AudioSys.loot('legend');
       showToast(`🎁 领奖：+🎟️${item.rewardTickets} +⭐${item.rewardCores} +¥${fmt(goldR)}`, 'legend');
       saveState(); runtime.uiDirty = true; syncHud();
@@ -5259,6 +5503,7 @@ function renderZonesPanel(body) {
     b.addEventListener('click', () => {
       const f = Number(b.dataset.gotoFloor);
       if (state.bestFloorRun < f) return;
+      resetBattleContext();
       state.floor = f;
       state.wave = 1;
       runtime.bossFailed = false;
@@ -5271,6 +5516,7 @@ function renderZonesPanel(body) {
   bind('btnCornCharm', () => {
     if (state.corn < 100 || state.charms.corn) return;
     state.corn -= 100; state.charms.corn = true;
+    invalidateCalcCache();
     AudioSys.loot('legend');
     showToast('🌽 佩戴玉米棒饰品！永久全伤 ×1.45', 'legend');
     pushLog('🌽 兑换并佩戴「玉米棒饰品」！');
@@ -5288,6 +5534,7 @@ function renderZonesPanel(body) {
   bind('btnDivaCharm', () => {
     if (state.fish < 80 || state.charms.diva) return;
     state.fish -= 80; state.charms.diva = true;
+    invalidateCalcCache();
     AudioSys.loot('mythic');
     showToast('🐟 激活潮频歌姬祝福！永久全伤 ×1.75', 'mythic');
     pushLog('🐟 500 级舞台精简版：消耗 80 歌姬鱼干激活「潮频歌姬祝福」！');
@@ -5303,6 +5550,28 @@ function renderZonesPanel(body) {
   });
 }
 
+function getEclipseRollCostInfo(count) {
+  const cost1 = Math.max(2500, Math.floor(getFloorGold(Math.max(1, state.bestFloorRun), false) * 18));
+  const tickets = state.tickets || 0;
+  const ticketsUsed = Math.min(tickets, count);
+  const goldNeed = (count - ticketsUsed) * cost1;
+  const label = goldNeed === 0 ? `${ticketsUsed}🎟️`
+    : (ticketsUsed > 0 ? `${ticketsUsed}🎟️+¥${fmt(goldNeed)}` : `¥${fmt(goldNeed)}`);
+  return { cost1, ticketsUsed, goldNeed, canAfford: state.gold >= goldNeed, label };
+}
+
+function refreshEclipseButtons() {
+  const body = document.getElementById('panelBody');
+  for (const cnt of [1, 10, 100]) {
+    const btn = body.querySelector(`[data-roll="${cnt}"]`);
+    if (!btn) continue;
+    const info = getEclipseRollCostInfo(cnt);
+    btn.disabled = !info.canAfford;
+    const cEl = btn.querySelector('.cost');
+    if (cEl) cEl.textContent = info.label;
+  }
+}
+
 function renderMuseumPanel(body) {
   const sub = runtime.museumSub || 'hall';
   const subHtml = `
@@ -5313,7 +5582,9 @@ function renderMuseumPanel(body) {
   `;
 
   if (sub === 'eclipse') {
-    const cost1 = Math.max(2500, Math.floor(getFloorGold(Math.max(1, state.bestFloorRun), false) * 18));
+    const r1 = getEclipseRollCostInfo(1);
+    const r10 = getEclipseRollCostInfo(10);
+    const r100 = getEclipseRollCostInfo(100);
     const constLv = state.eclipseConst || 0;
     body.innerHTML = subHtml + `
       <div class="eclipse-banner">
@@ -5333,12 +5604,12 @@ function renderMuseumPanel(body) {
           <br>🌈 <b>典藏 UP 0.6%</b>（80抽硬保底 <b>${state.eclipsePity || 0}/80</b>）：潮频歌姬 / 终焉星核
           <br>🔥 <b>传说大红皮 2.2%</b>（30抽保底 <b>${state.eclipseMythicPity || 0}/30</b>）：极光魔女帽 / 皇家女仆 / 绯月墨龙 / 绯红执政官
           <br>✦ <b>史诗大金皮 5.5%</b>：深海执事 / 樱潮粉鲸 / 蜜桃糖霜猫 / 金阳问春
-          <br>💎 <b>补给 91.7%</b>：藏品精炼 / 星核 / 玉米 / 鱼干 · 重复皮肤自动返 ⭐星核+🎟️星券（¥${fmt(cost1)}/抽）
+          <br>💎 <b>补给 91.7%</b>：藏品精炼 / 星核 / 玉米 / 鱼干 · 重复皮肤自动返 ⭐星核+🎟️星券（¥${fmt(r1.cost1)}/抽）
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">
-          <button class="buy-btn purple" style="min-width:0" data-roll="1"><span>单抽 ×1</span><span class="cost">${(state.tickets||0)>=1 ? '1🎟️' : '¥'+fmt(cost1)}</span></button>
-          <button class="buy-btn purple" style="min-width:0" data-roll="10"><span>十连 ×10</span><span class="cost">${(state.tickets||0)>=10 ? '10🎟️' : '¥'+fmt(Math.max(0,10-(state.tickets||0))*cost1)}</span></button>
-          <button class="buy-btn gold" style="min-width:0" data-roll="100"><span>百连 ×100</span><span class="cost">豪掷出奇迹</span></button>
+          <button class="buy-btn purple" style="min-width:0" data-roll="1" ${r1.canAfford ? '' : 'disabled'}><span>单抽 ×1</span><span class="cost">${r1.label}</span></button>
+          <button class="buy-btn purple" style="min-width:0" data-roll="10" ${r10.canAfford ? '' : 'disabled'}><span>十连 ×10</span><span class="cost">${r10.label}</span></button>
+          <button class="buy-btn gold" style="min-width:0" data-roll="100" ${r100.canAfford ? '' : 'disabled'}><span>百连 ×100</span><span class="cost">${r100.label}</span></button>
         </div>
       </div>
 
@@ -5361,7 +5632,7 @@ function renderMuseumPanel(body) {
   }
 
   const mus = getMuseumBonuses();
-  const filters = [['all', '全部'], ['prismatic', '🌈幻彩'], ['mythic', '🔥大红'], ['legend', '✦大金'], ['epic', '史诗'], ['rare', '稀有']];
+  const filters = [['all', '全部'], ['prismatic', '🌈幻彩'], ['mythic', '🔥大红'], ['legend', '✦大金'], ['epic', '史诗'], ['rare', '稀有'], ['uncommon', '精良'], ['common', '普通']];
   const list = LOOT_ITEMS
     .filter(i => runtime.rarityFilter === 'all' || i.rarity === runtime.rarityFilter)
     .slice()
@@ -5422,7 +5693,7 @@ function renderPrestigePanel(body) {
       <div class="prestige-num">本次可获：⭐ ${fmt(gain)} 深海星核</div>
       <div style="font-size:11px;color:#cbd5e1;line-height:1.45">
         历史累计星核 <b>${fmt(state.totalCores)}</b>（永久提供 <b>×${getCorePassiveMult().toFixed(2)}</b> 全队伤害，花掉星核点天赋不会掉基础倍率！）。
-        <br>轮回将重置金币、英雄等级与当前层数，<b>永久保留藏品馆、星核、天赋、饰品与成就</b>。
+        <br>轮回将重置金币、英雄等级与当前层数，<b>永久保留藏品馆、星核、天赋、皮肤、萌宠、潮塔、饰品、星券与成就</b>。
       </div>
       <button class="buy-btn purple" style="width:100%;padding:9px;font-size:13px" id="btnDoPrestige" ${can ? '' : 'disabled'}>
         ${can ? `🌀 发动初潮轮回（+⭐${fmt(gain)}）` : `🔒 需本轮突破第 10 层（击败豆包）解锁`}
@@ -5471,6 +5742,7 @@ function renderPrestigePanel(body) {
       if (!t || lv >= t.max || state.cores < cost) return;
       state.cores -= cost;
       state.talents[t.id] = lv + 1;
+      invalidateCalcCache();
       AudioSys.buy();
       saveState();
       runtime.uiDirty = true;
@@ -5524,7 +5796,7 @@ function bindEvents() {
     const x = (ev.clientX - rect.left) / rect.width * ARENA_W;
     const y = (ev.clientY - rect.top) / rect.height * ARENA_H;
     // Check if user tapped the floating Encounter Bubble!
-    if (runtime.encounter && Math.hypot(x - runtime.encounter.x, y - runtime.encounter.y) <= 24) {
+    if (runtime.encounter && Math.hypot(x - runtime.encounter.x, y - runtime.encounter.y) <= 32) {
       popEncounter();
       return;
     }
@@ -5539,35 +5811,49 @@ function bindEvents() {
     }
   });
 
-  // Safe box manual inspect
+  // Safe box manual inspect & Open All
   document.getElementById('btnSafeBox').addEventListener('click', () => {
     if (state.pendingSafes <= 0) return;
     if (!runtime.safeInspecting) {
       runtime.safeInspecting = true;
-      runtime.safeProg = 0;
       AudioSys.tap();
     } else {
       // Tapping while inspecting speeds it up slightly!
       runtime.safeProg = Math.min(1, runtime.safeProg + 0.16);
     }
   });
+  const openAllBtn = document.getElementById('btnOpenAllSafes');
+  if (openAllBtn) openAllBtn.addEventListener('click', openAllSafeBoxes);
 
   // Floor controls
   document.getElementById('btnPrevFloor').addEventListener('click', () => {
     if (state.floor <= 1) return;
+    resetBattleContext();
     state.floor--; state.wave = 1; runtime.bossFailed = false;
     spawnEnemy(); runtime.uiDirty = true;
   });
   document.getElementById('btnNextFloor').addEventListener('click', () => {
     if (state.floor >= state.bestFloorRun) return;
+    resetBattleContext();
     state.floor++; state.wave = 1; runtime.bossFailed = false;
     spawnEnemy(); runtime.uiDirty = true;
   });
+  const maxFloorBtn = document.getElementById('btnMaxFloor');
+  if (maxFloorBtn) {
+    maxFloorBtn.addEventListener('click', () => {
+      if (state.floor >= state.bestFloorRun) return;
+      resetBattleContext();
+      state.floor = state.bestFloorRun; state.wave = 1; runtime.bossFailed = false;
+      spawnEnemy(); runtime.uiDirty = true;
+      showToast(`⏭ 已跃迁至本轮最高第 ${state.floor} 层`);
+    });
+  }
   document.getElementById('btnAutoPush').addEventListener('click', () => {
     state.autoPush = !state.autoPush;
     updateStageHud(); saveState();
   });
   document.getElementById('btnFightBoss').addEventListener('click', () => {
+    resetBattleContext();
     runtime.bossFailed = false;
     spawnEnemy();
   });
@@ -5609,6 +5895,13 @@ function bindEvents() {
     syncSoundBtn(); saveState();
   });
 
+  const syncControlToggles = () => {
+    syncThemeBtn();
+    syncSoundBtn();
+    const autoSkillBtn = document.getElementById('btnAutoSkill');
+    if (autoSkillBtn) autoSkillBtn.classList.toggle('on', !!state.autoSkill);
+  };
+
   // Offline modal
   document.getElementById('claimOfflineBtn').addEventListener('click', claimOffline);
   document.getElementById('closeOffline').addEventListener('click', claimOffline);
@@ -5633,9 +5926,14 @@ function bindEvents() {
       const json = decodeURIComponent(escape(atob(code)));
       JSON.parse(json);
       localStorage.setItem(SAVE_KEY, json);
+      resetBattleContext();
       loadState();
+      ensureBounties();
+      invalidateCalcCache();
+      syncControlToggles();
       spawnEnemy();
       runtime.uiDirty = true;
+      syncHud();
       sm.classList.remove('show');
       showToast('📥 存档导入成功！', 'legend');
     } catch {
@@ -5645,21 +5943,39 @@ function bindEvents() {
   document.getElementById('btnHardReset').addEventListener('click', () => {
     if (!confirm('确定要清空所有进度（包含藏品馆和深海星核）重新开始吗？')) return;
     localStorage.removeItem(SAVE_KEY);
+    resetBattleContext();
     state = createDefaultState();
+    ensureBounties();
     runtime.bossFailed = false;
     runtime.echoStacks = 0;
     runtime.moonMarks = 0;
     runtime.glmPulse = 0;
+    for (const k of Object.keys(runtime.heroCd)) runtime.heroCd[k] = 0;
+    for (const k of Object.keys(runtime.skillBuffs)) runtime.skillBuffs[k] = 0;
+    invalidateCalcCache();
+    syncControlToggles();
     spawnEnemy();
     runtime.uiDirty = true;
+    syncHud();
     sm.classList.remove('show');
     showToast('🗑️ 已重置存档');
   });
 
   window.addEventListener('beforeunload', saveState);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      runtime.lastHiddenAt = Date.now();
+      saveState();
+    } else if (runtime.lastHiddenAt) {
+      const awaySince = runtime.lastHiddenAt;
+      runtime.lastHiddenAt = 0;
+      lastTs = performance.now();
+      if (!pendingOfflineReward) computeOfflineEarnings(awaySince);
+    }
+  });
 }
 
+let lastTs = performance.now();
 // Start!
 const loaded = loadState();
 ensureBounties();
@@ -5673,7 +5989,6 @@ renderPanel();
 syncHud();
 if (loaded && loaded.lastSaved) computeOfflineEarnings(loaded.lastSaved);
 
-let lastTs = performance.now();
 function frame(ts) {
   const dt = Math.min(0.1, (ts - lastTs) / 1000);
   lastTs = ts;

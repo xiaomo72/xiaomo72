@@ -422,7 +422,30 @@
     },
     roll() { this.noise(0.12, 760, 0.065); },
     jump(dbl) { this.tone(dbl ? 460 : 290, dbl ? 820 : 540, 0.10, 'triangle', 0.058); },
-    step(alt) { this.noise(0.032, alt ? 1180 : 940, 0.026); this.tone(alt ? 165 : 138, 72, 0.036, 'triangle', 0.022); },
+    step(alt, surface = 'stone') {
+      if (surface === 'water') {
+        // Wet sunken cellar / abyss stone splash
+        this.noise(0.055, alt ? 2400 : 1950, 0.038);
+        this.tone(alt ? 340 : 280, 140, 0.045, 'sine', 0.022);
+      } else if (surface === 'wood') {
+        // Hollow lacquered cedar timber platform knock
+        this.noise(0.028, alt ? 880 : 720, 0.026);
+        this.tone(alt ? 215 : 185, 86, 0.042, 'triangle', 0.032);
+      } else if (surface === 'bamboo') {
+        // Crisp bamboo leaf rustle + dry earth
+        this.noise(0.048, alt ? 3200 : 2650, 0.030);
+        this.tone(alt ? 150 : 126, 68, 0.030, 'triangle', 0.018);
+      } else {
+        // Temple masonry stone tap
+        this.noise(0.032, alt ? 1180 : 940, 0.026);
+        this.tone(alt ? 165 : 138, 72, 0.036, 'triangle', 0.022);
+      }
+    },
+    heartbeat() {
+      // Subtle low-HP cinematic lub-dub heartbeat pulse
+      this.tone(62, 38, 0.11, 'sine', 0.085, 0);
+      this.tone(54, 34, 0.14, 'sine', 0.068, 0.15);
+    },
     land(heavy) { this.noise(heavy > 0.7 ? 0.095 : 0.055, heavy > 0.7 ? 560 : 880, 0.04 + heavy * 0.045); this.tone(110, 42, 0.08, 'sine', 0.035 + heavy * 0.04); },
     slam() { this.tone(138, 34, 0.28, 'sawtooth', 0.13); this.noise(0.24, 400, 0.14); },
     sheath() { this.tone(2050, 3260, 0.14, 'sine', 0.068); this.noise(0.05, 4200, 0.05); },
@@ -468,6 +491,9 @@
     stageBannerT: 0,
     stageFade: 0,
     bossIntro: null,
+    bossFinisher: null,
+    titleOpen: true,
+    heartbeatT: 0,
     killSlowT: 0,
     timeScale: 1,
     time: 0,
@@ -1212,13 +1238,46 @@
     state.camKickY *= Math.pow(0.76, dt0 * 60);
 
     // Real-time Katana ZERO / Dead Cells WebAudio Lowpass Muffle during Slow-Mo, Kill-Cam, Map, Pause, or Scroll Choice!
-    const shouldMuffle = state.killSlowT > 0 || (arena && arena.active && (arena.slowMoT > 0 || arena.scrollPending || arena.mapOpen || arena.paused));
+    const shouldMuffle = state.titleOpen || state.killSlowT > 0 || (arena && arena.active && (arena.slowMoT > 0 || arena.scrollPending || arena.mapOpen || arena.paused));
     BGM.setMuffled(shouldMuffle);
+
+    if (state.bossFinisher) {
+      state.bossFinisher.t += dt0;
+      if (state.bossFinisher.t >= state.bossFinisher.dur) state.bossFinisher = null;
+    }
+
+    // While AAA Title Screen Overlay is open, animate live ZhuXi Palace ambience & hero breathing, but freeze enemy aggro!
+    if (state.titleOpen) {
+      state.time += dt0;
+      state.stageFade = Math.max(0, state.stageFade - dt0 * 1.8);
+      hero.action = 'idle';
+      hero.actT = (hero.actT + dt0) % (ACTIONS.idle.dur || 1.2);
+      rig.updatePhysics(hero.x, hero.y, hero.facing, 0, 0, 'idle', hero.actT / (ACTIONS.idle.dur || 1.2), dt0, state.time, {
+        preview: false, doubleJumpSpin: 0, slamLanded: false, parryFlash: 0,
+      });
+      stepWorldEntities(dt0);
+      updateCamera(dt0);
+      return;
+    }
 
     if (arena && arena.active && (arena.mapOpen || arena.paused)) {
       state.stageFade = Math.max(0, state.stageFade - dt0 * 3.0);
       updateShake(dt0);
       return;
+    }
+
+    // Low-HP (<=30%) subtle rhythmic heartbeat audio pulse!
+    if (arena && arena.active && !arena.dead && !arena.victory && !arena.scrollPending) {
+      const hpFrac = arena.stats.hp / Math.max(1, arena.stats.maxHp);
+      if (hpFrac <= 0.30) {
+        state.heartbeatT -= dt0;
+        if (state.heartbeatT <= 0) {
+          SFX.heartbeat();
+          state.heartbeatT = hpFrac <= 0.16 ? 0.68 : 0.96;
+        }
+      } else {
+        state.heartbeatT = 0;
+      }
     }
 
     // Pause combat cleanly during Boss / Elite Entrance Illustrated Cut-In CG!
@@ -1659,9 +1718,11 @@
           const stepIdx = Math.floor((hero.actT / ACTIONS.run.dur) * 8) % 8;
           if ((stepIdx === 2 || stepIdx === 6) && hero.lastRunStep !== stepIdx) {
             hero.lastRunStep = stepIdx;
-            SFX.step(stepIdx === 6);
-            spawnBurst(hero.x - hero.facing * 10, hero.y - 3, 3, '#e2c2b0', '#ff5b76', 78, -26, hero.facing > 0 ? Math.PI - 0.35 : 0.35);
-            spawnWaterRipple(hero.x - hero.facing * 6, hero.y + 1, 28, 'rgba(255, 218, 178, 0.50)');
+            const onWood = hero.y < getFloorY(hero.x) - 10;
+            const surf = onWood ? 'wood' : (currentStage.biome === 'bamboo' ? 'bamboo' : ((currentStage.biome === 'catacomb' || currentStage.id === 'r5_cellar') ? 'water' : 'stone'));
+            SFX.step(stepIdx === 6, surf);
+            spawnBurst(hero.x - hero.facing * 10, hero.y - 3, 3, surf === 'water' ? '#8ce8ff' : (surf === 'bamboo' ? '#7ce8a6' : '#e2c2b0'), '#ff5b76', 78, -26, hero.facing > 0 ? Math.PI - 0.35 : 0.35);
+            spawnWaterRipple(hero.x - hero.facing * 6, hero.y + 1, surf === 'water' ? 38 : 28, surf === 'water' ? 'rgba(130, 234, 255, 0.58)' : 'rgba(255, 218, 178, 0.50)');
           }
         }
       } else {
@@ -3443,9 +3504,14 @@
       vg.addColorStop(1, bossP2 ? 'rgba(62, 4, 16, 0.56)' : 'rgba(6, 3, 12, 0.42)');
       ctx.fillStyle = vg;
       ctx.fillRect(0, 0, W, H);
-      // Rising fiery demon embers during Boss Phase 2!
+      // Rising fiery demon embers & crimson blood-mist sky veil during Boss Phase 2!
       if (bossP2) {
         ctx.save();
+        const skyVeil = ctx.createLinearGradient(0, 0, 0, H * 0.55);
+        skyVeil.addColorStop(0, 'rgba(156, 12, 34, ' + (0.22 + 0.08 * Math.sin(state.time * 4.5)) + ')');
+        skyVeil.addColorStop(1, 'rgba(156, 12, 34, 0)');
+        ctx.fillStyle = skyVeil;
+        ctx.fillRect(0, 0, W, H * 0.55);
         ctx.globalCompositeOperation = 'screen';
         for (let i = 0; i < 24; i++) {
           const ex = ((i * 97 + state.time * (28 + (i % 5) * 9)) % (W + 40)) - 20;
@@ -3589,6 +3655,60 @@
     // Dramatic Sekiro / Nine Sols / Granblue Boss & Elite Entrance Illustrated Cut-In CG!
     if (state.bossIntro) {
       drawBossIntroCG(state.bossIntro);
+    }
+
+    // Sekiro / Ghost of Tsushima Boss Slain Sumi-Ink Calligraphic Finisher Banner!
+    if (state.bossFinisher) {
+      const bf = state.bossFinisher;
+      const p = Math.max(0, Math.min(1, bf.t / bf.dur));
+      const inF = Math.min(1, p / 0.14);
+      const outF = p > 0.80 ? Math.max(0, 1 - (p - 0.80) / 0.20) : 1;
+      const alpha = inF * outF;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      // Dramatic dark sumi-ink horizontal slash tear across center
+      ctx.fillStyle = 'rgba(8, 2, 10, 0.76)';
+      ctx.fillRect(0, 0, W, H);
+      const bandH = 148 * inF;
+      ctx.beginPath();
+      ctx.moveTo(0, H * 0.5 - bandH * 0.55);
+      ctx.lineTo(W, H * 0.5 - bandH * 0.44);
+      ctx.lineTo(W, H * 0.5 + bandH * 0.55);
+      ctx.lineTo(0, H * 0.5 + bandH * 0.44);
+      ctx.closePath();
+      const bg = ctx.createLinearGradient(0, 0, W, 0);
+      bg.addColorStop(0, 'rgba(26, 4, 12, 0.96)');
+      bg.addColorStop(0.5, 'rgba(138, 12, 36, 0.94)');
+      bg.addColorStop(1, 'rgba(26, 4, 12, 0.96)');
+      ctx.fillStyle = bg; ctx.fill();
+      ctx.strokeStyle = '#ffe38a'; ctx.lineWidth = 2.6; ctx.stroke();
+
+      // Blazing razor crimson slash line streaking across the ink band
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      ctx.strokeStyle = '#fff5dc'; ctx.lineWidth = 3.0;
+      ctx.beginPath();
+      ctx.moveTo(W * 0.06, H * 0.5 + 32);
+      ctx.lineTo(W * 0.94, H * 0.5 - 32);
+      ctx.stroke();
+      ctx.restore();
+
+      // Giant Calligraphic Finisher Kanji Seal
+      const sc = 1.18 - inF * 0.18 + p * 0.06;
+      ctx.save();
+      ctx.translate(W * 0.5, H * 0.5);
+      ctx.scale(sc, sc);
+      ctx.textAlign = 'center';
+      ctx.font = '900 46px "Noto Serif SC", "Songti SC", Georgia, serif';
+      ctx.lineWidth = 7; ctx.strokeStyle = '#18030a';
+      ctx.strokeText(bf.title || '斩 · 业火修罗', 0, 10);
+      ctx.fillStyle = '#ffe8a8';
+      ctx.fillText(bf.title || '斩 · 业火修罗', 0, 10);
+      ctx.font = '800 13px system-ui, sans-serif';
+      ctx.fillStyle = '#ffd4dc';
+      ctx.fillText(bf.sub || '第一章 · 朱汐宫天守肃清', 0, 42);
+      ctx.restore();
+      ctx.restore();
     }
   }
 
@@ -3840,6 +3960,14 @@
     BGM.unlock();
     const k = e.code || '';
     const ch = (e.key || '').toLowerCase();
+    // Dismiss AAA Title Screen with Enter / Space!
+    if (state.titleOpen) {
+      if ((k === 'Enter' || k === 'Space') && !e.repeat) {
+        e.preventDefault();
+        dismissTitleOverlay();
+      }
+      return;
+    }
     // Skip Boss/Elite Entrance CG smoothly with Space / J / Escape after initial 0.35s reveal
     if (state.bossIntro && state.bossIntro.t > 0.35 && (k === 'Space' || k === 'KeyJ' || k === 'Escape' || ch === 'j')) {
       e.preventDefault();
@@ -4179,11 +4307,18 @@
     });
   }
 
+  function haptic(pat) {
+    try { if (navigator && typeof navigator.vibrate === 'function') navigator.vibrate(pat); } catch {}
+  }
+
   const arena = window.FeiyueCombatArena ? new window.FeiyueCombatArena({
-    FLOOR_Y, WALL_L, hero, rig, projectiles, particles, shockwaves, slashLines, SFX,
+    FLOOR_Y, WALL_L, hero, rig, projectiles, particles, shockwaves, slashLines, SFX, haptic,
     getWorldState, setStageById, computeLanternWarmth,
     getWeaponState: () => ({ current: getWeapon(), list: WEAPON_ORDER.map((id) => WEAPONS[id]) }),
     switchWeapon,
+    triggerBossFinisher: (title, sub) => {
+      state.bossFinisher = { t: 0, dur: 1.38, title, sub };
+    },
     onRoomChange: (room, silent) => {
       currentStage = room;
       WORLD_W = room.worldW || 1800;
@@ -4243,7 +4378,32 @@
   // ---------------- 5-Zone Quick-Jump Bar & Boss Stem Cell (0BC-3BC) Bar ----------------
   const stageBarEl = document.getElementById('stageBar');
   const bcBarEl = document.getElementById('bcBar');
+  const titleBcBarEl = document.getElementById('titleBcBar');
+  const titleOverlayEl = document.getElementById('titleOverlay');
+  const btnStartRunEl = document.getElementById('btnStartRun');
+  const btnTitleAltarEl = document.getElementById('btnTitleAltar');
+  const titleCellBankEl = document.getElementById('titleCellBank');
+  const titleClearStatEl = document.getElementById('titleClearStat');
   const stageDescEl = document.getElementById('stageFeatureDesc');
+
+  function dismissTitleOverlay() {
+    if (!state.titleOpen) return;
+    state.titleOpen = false;
+    if (titleOverlayEl) titleOverlayEl.classList.remove('show');
+    BGM.unlock();
+    SFX.sheath();
+    state.stageBannerT = 2.6;
+    clearAllKeys();
+    enterPlayMode();
+  }
+
+  if (btnStartRunEl) btnStartRunEl.addEventListener('click', dismissTitleOverlay);
+  if (btnTitleAltarEl) {
+    btnTitleAltarEl.addEventListener('click', () => {
+      BGM.unlock();
+      if (typeof toggleDrawer === 'function') toggleDrawer(true);
+    });
+  }
 
   function syncStageUi(activeRoomId) {
     const w = window.FEIYUE_WORLD;
@@ -4259,15 +4419,24 @@
       const totCnt = w ? w.roomList.length : 11;
       stageDescEl.textContent = curR.name + ' · 探索 ' + visCnt + '/' + totCnt + ' 房 · ' + curR.sub;
     }
-    if (bcBarEl && arena && arena.getMetaSnapshot) {
+    if (arena && arena.getMetaSnapshot) {
       const snap = arena.getMetaSnapshot();
-      bcBarEl.querySelectorAll('[data-bc]').forEach((b) => {
-        const bc = parseInt(b.dataset.bc, 10) || 0;
-        const unlocked = bc <= (snap.maxBc || 0);
-        b.classList.toggle('active', bc === (snap.activeBc || 0));
-        b.classList.toggle('locked', !unlocked);
-        b.title = unlocked ? '点击切换轮回业火阶级' : '通关上一阶级天守御殿后解锁';
-      });
+      for (const bar of [bcBarEl, titleBcBarEl]) {
+        if (!bar) continue;
+        bar.querySelectorAll('[data-bc]').forEach((b) => {
+          const bc = parseInt(b.dataset.bc, 10) || 0;
+          const unlocked = bc <= (snap.maxBc || 0);
+          b.classList.toggle('active', bc === (snap.activeBc || 0));
+          b.classList.toggle('locked', !unlocked);
+          b.title = unlocked ? '点击切换轮回业火阶级' : '通关上一阶级天守御殿后解锁';
+        });
+      }
+      if (titleCellBankEl) titleCellBankEl.textContent = '💠 ' + (snap.bank || 0) + ' 月魄';
+      if (titleClearStatEl) {
+        titleClearStatEl.textContent = (snap.clears || 0) > 0
+          ? ('🏆 已破轮回 ' + snap.clears + ' 次 · 最高 ' + (snap.maxBc || 0) + ' 阶')
+          : '初入朱汐宫 · 首位轮回者出阵';
+      }
     }
   }
 
@@ -4291,8 +4460,9 @@
     });
   }
 
-  if (bcBarEl) {
-    bcBarEl.querySelectorAll('[data-bc]').forEach((b) => {
+  for (const bar of [bcBarEl, titleBcBarEl]) {
+    if (!bar) continue;
+    bar.querySelectorAll('[data-bc]').forEach((b) => {
       b.addEventListener('click', () => {
         const bc = parseInt(b.dataset.bc, 10) || 0;
         if (!arena || !arena.selectBcTier) return;
@@ -4378,6 +4548,7 @@
 
   function toggleArenaMode() {
     if (!arena) return;
+    if (state.titleOpen) dismissTitleOverlay();
     if (arena.active) {
       // Top button restarts cleanly; panel button toggles sandbox!
       enterPlayMode();

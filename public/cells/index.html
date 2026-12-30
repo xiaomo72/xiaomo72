@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<meta name="cells-build" content="crimson-cells-2d-r39">
+<meta name="cells-build" content="crimson-cells-2d-r40">
 <title>血月轮回 · 朱汐宫</title>
-<link rel="stylesheet" href="./style.css?v=2d39">
+<link rel="stylesheet" href="./style.css?v=2d40">
 </head>
 <body>
 <div class="app">
@@ -44,6 +44,72 @@
     <section class="stage-wrap">
       <div class="canvas-shell" id="canvasShell">
         <canvas id="stage" width="960" height="540" aria-label="血月轮回第一章朱汐宫游戏画布"></canvas>
+
+        <!-- AAA Dark-Edo Title Screen & Multi-Hero Character Select Overlay -->
+        <div class="title-overlay show" id="titleOverlay" role="dialog" aria-modal="true" aria-label="血月轮回开场与角色选择">
+          <div class="title-card">
+            <div class="title-top">
+              <div class="title-kicker">CRIMSON SAMSARA · 第一章 · 朱汐宫</div>
+              <h2 class="title-logo">血月轮回</h2>
+              <div class="title-meta-row">
+                <span class="title-badge cyan" id="titleCellBank">💠 0 月魄</span>
+                <span class="title-badge gold" id="titleClearStat">轮回初启</span>
+              </div>
+            </div>
+
+            <div class="hero-roster" id="heroRoster">
+              <button type="button" class="hero-card active" data-hero="feiyue">
+                <div class="hero-portrait-wrap">
+                  <img src="/feiyue/media/portrait-hero.webp" alt="绯月">
+                  <span class="hero-status">已出战</span>
+                </div>
+                <div class="hero-info">
+                  <div class="hero-name-row">
+                    <strong>绯月</strong>
+                    <em>红月剑姬 · 首位轮回者</em>
+                  </div>
+                  <p class="hero-trait">极速闪避 · 见切弹反 · 四刃词条随心切</p>
+                  <div class="hero-weapons">
+                    <span>太刀</span><span>双刃</span><span>血镰</span><span>雷枪</span>
+                  </div>
+                </div>
+              </button>
+
+              <div class="hero-card locked" aria-disabled="true">
+                <div class="hero-portrait-wrap locked-sil">
+                  <div class="sil-moon">☾</div>
+                  <span class="hero-status soon">敬请期待</span>
+                </div>
+                <div class="hero-info">
+                  <div class="hero-name-row">
+                    <strong>下一位轮回者</strong>
+                    <em>第二章 · 封印中</em>
+                  </div>
+                  <p class="hero-trait">全新武器体系与专属奥义正在锻造中，敬请期待后续更新</p>
+                  <div class="hero-weapons">
+                    <span>神秘武装</span><span>专属流派</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="title-bc-row">
+              <span class="title-bc-label">🔥 轮回阶级</span>
+              <div class="bc-seg title-bc" id="titleBcBar" role="group" aria-label="轮回业火阶级">
+                <button type="button" data-bc="0" class="active">初阶</button>
+                <button type="button" data-bc="1">一阶</button>
+                <button type="button" data-bc="2">二阶</button>
+                <button type="button" data-bc="3">三阶</button>
+              </div>
+            </div>
+
+            <div class="title-actions">
+              <button type="button" id="btnStartRun" class="title-cta">⚔ 踏入朱汐宫 · 开启轮回</button>
+              <button type="button" id="btnTitleAltar" class="title-sub-btn">💠 月魄祭坛</button>
+            </div>
+            <div class="title-hint">按 Enter / Space 立即出阵 · 宝箱与精英将掉落随机品质词条武器</div>
+          </div>
+        </div>
 
         <!-- Crimson Scroll 3-Choice Modal -->
         <div class="scroll-overlay" id="scrollOverlay">
@@ -179,9 +245,9 @@
   </main>
 </div>
 
-<script src="./stages-data-r39.js"></script>
-<script src="./feiyue-2d-rig-r39.js"></script>
-<script src="./combat-arena-r39.js"></script>
-<script src="./stage-r39.js"></script>
+<script src="./stages-data-r40.js"></script>
+<script src="./feiyue-2d-rig-r40.js"></script>
+<script src="./combat-arena-r40.js"></script>
+<script src="./stage-r40.js"></script>
 </body>
 </html>

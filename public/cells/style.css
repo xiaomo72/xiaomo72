@@ -471,7 +471,7 @@ html, body {
   right: 14px;
   bottom: 12px;
   width: min(370px, calc(100vw - 24px));
-  z-index: 40;
+  z-index: 110;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -915,7 +915,7 @@ html, body {
     bottom: max(8px, env(safe-area-inset-bottom));
     width: calc(100vw - 16px);
     transform: translateX(calc(100vw + 24px));
-    z-index: 70;
+    z-index: 110;
   }
   .scroll-modal {
     width: 100%;
@@ -1037,4 +1037,302 @@ html, body {
   .scroll-opt { padding: 9px 10px; gap: 3px; }
   .scroll-opt strong { font-size: 13px; }
   .scroll-opt small { font-size: 10.5px; line-height: 1.3; }
+}
+
+/* ==================== AAA Title Screen & Multi-Hero Character Select Overlay ==================== */
+.title-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  background: radial-gradient(ellipse 72% 58% at 50% 24%, rgba(112, 14, 38, 0.36), rgba(8, 3, 12, 0.80) 70%);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.26s ease;
+  overflow-y: auto;
+}
+.title-overlay.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.title-card {
+  width: min(94vw, 680px);
+  margin: auto;
+  padding: 22px 24px 18px;
+  border-radius: 16px;
+  background: linear-gradient(168deg, rgba(26, 10, 26, 0.94), rgba(11, 5, 16, 0.97));
+  border: 1.5px solid rgba(236, 192, 108, 0.50);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.82), 0 0 42px rgba(224, 36, 74, 0.22), inset 0 1px 0 rgba(255, 232, 174, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.title-top {
+  text-align: center;
+}
+.title-kicker {
+  font-size: 10.5px;
+  letter-spacing: 0.24em;
+  color: #f3c882;
+  font-weight: 850;
+}
+.title-logo {
+  margin: 4px 0 8px;
+  font-family: "Noto Serif SC", "Songti SC", Georgia, serif;
+  font-size: clamp(28px, 4.4vw, 40px);
+  font-weight: 900;
+  letter-spacing: 0.18em;
+  background: linear-gradient(180deg, #fff9ec 0%, #ffe09a 52%, #f08a62 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 4px 14px rgba(212, 28, 66, 0.45));
+}
+.title-meta-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.title-badge {
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: 99px;
+  border: 1px solid rgba(236, 192, 108, 0.34);
+  background: rgba(18, 9, 24, 0.85);
+}
+.title-badge.cyan { color: #7aefff; border-color: rgba(99, 240, 255, 0.42); }
+.title-badge.gold { color: #ffe39a; border-color: rgba(236, 192, 108, 0.42); }
+
+.hero-roster {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
+}
+
+.hero-card {
+  appearance: none;
+  display: flex;
+  align-items: stretch;
+  gap: 11px;
+  padding: 10px 11px;
+  border-radius: 12px;
+  text-align: left;
+  color: #fff4ea;
+  font: inherit;
+  border: 1.5px solid rgba(236, 192, 108, 0.24);
+  background: linear-gradient(155deg, rgba(36, 14, 34, 0.88), rgba(14, 7, 20, 0.94));
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.hero-card.active {
+  cursor: pointer;
+  border-color: #ff6b86;
+  box-shadow: 0 0 22px rgba(255, 62, 98, 0.28), inset 0 1px 0 rgba(255, 224, 152, 0.22);
+}
+.hero-card.locked {
+  opacity: 0.64;
+  border-style: dashed;
+  background: linear-gradient(155deg, rgba(22, 12, 26, 0.72), rgba(10, 6, 16, 0.86));
+}
+
+.hero-portrait-wrap {
+  position: relative;
+  width: 74px;
+  min-height: 88px;
+  flex: none;
+  border-radius: 9px;
+  overflow: hidden;
+  border: 1.5px solid rgba(236, 192, 108, 0.50);
+  background: radial-gradient(circle at 50% 35%, rgba(168, 22, 52, 0.55), rgba(16, 6, 20, 0.95));
+}
+.hero-portrait-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+}
+.hero-portrait-wrap.locked-sil {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-color: rgba(180, 154, 198, 0.28);
+  background: radial-gradient(circle at 50% 40%, rgba(74, 42, 96, 0.42), rgba(10, 6, 18, 0.96));
+}
+.sil-moon {
+  font-size: 30px;
+  color: rgba(212, 184, 240, 0.48);
+  text-shadow: 0 0 14px rgba(178, 126, 245, 0.4);
+}
+.hero-status {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 4px;
+  text-align: center;
+  font-size: 9.5px;
+  font-weight: 850;
+  padding: 2px 0;
+  border-radius: 5px;
+  background: rgba(212, 24, 60, 0.90);
+  color: #fff6e8;
+}
+.hero-status.soon {
+  background: rgba(44, 30, 58, 0.90);
+  color: #cbb8d8;
+}
+
+.hero-info {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 5px;
+  min-width: 0;
+}
+.hero-name-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.hero-name-row strong {
+  font-family: "Noto Serif SC", Georgia, serif;
+  font-size: 16px;
+  color: #fff7ec;
+}
+.hero-name-row em {
+  font-style: normal;
+  font-size: 10.5px;
+  color: #f4c884;
+  font-weight: 750;
+}
+.hero-trait {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #ccb8c4;
+}
+.hero-weapons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.hero-weapons span {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(236, 192, 108, 0.24);
+  color: #f4dfb4;
+}
+
+.title-bc-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: rgba(12, 6, 18, 0.72);
+  border: 1px solid rgba(236, 192, 108, 0.20);
+}
+.title-bc-label {
+  font-size: 12px;
+  font-weight: 800;
+  color: #f5d298;
+  white-space: nowrap;
+}
+.title-bc {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(52px, 1fr));
+  gap: 4px;
+  padding: 2px;
+  border-radius: 8px;
+  background: rgba(8, 4, 14, 0.9);
+  border: 1px solid rgba(99, 240, 255, 0.22);
+}
+
+.title-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.title-cta {
+  appearance: none;
+  flex: 1;
+  max-width: 340px;
+  padding: 12px 20px;
+  border-radius: 11px;
+  border: 1.5px solid #ffe094;
+  background: linear-gradient(135deg, #c9183c 0%, #ef3b5e 52%, #b01234 100%);
+  color: #fff9f0;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  box-shadow: 0 8px 26px rgba(224, 30, 68, 0.45), inset 0 1px 0 rgba(255, 244, 214, 0.35);
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+.title-cta:hover { transform: translateY(-1px); filter: brightness(1.08); }
+.title-cta:active { transform: scale(0.97); }
+
+.title-sub-btn {
+  appearance: none;
+  padding: 12px 15px;
+  border-radius: 11px;
+  border: 1.5px solid rgba(99, 240, 255, 0.42);
+  background: linear-gradient(160deg, rgba(22, 62, 78, 0.85), rgba(10, 28, 40, 0.94));
+  color: #aef7ff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 850;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+.title-sub-btn:hover { transform: translateY(-1px); border-color: #9bf8ff; }
+
+.title-hint {
+  text-align: center;
+  font-size: 11px;
+  color: #a995a4;
+}
+
+@media (max-width: 680px) {
+  .title-card { padding: 15px 14px 14px; gap: 10px; }
+  .hero-roster { grid-template-columns: 1fr; gap: 8px; }
+  .hero-portrait-wrap { width: 62px; min-height: 74px; }
+  .title-bc-row { flex-direction: column; align-items: stretch; gap: 6px; }
+  .title-actions { flex-direction: column; align-items: stretch; gap: 8px; }
+  .title-cta { max-width: none; padding: 11px 16px; font-size: 14px; }
+  .title-sub-btn { padding: 9px 14px; }
+}
+
+@media (max-height: 480px) and (orientation: landscape) {
+  .title-card {
+    width: min(92vw, 640px);
+    padding: 10px 14px;
+    gap: 8px;
+  }
+  .title-logo { font-size: 22px; margin: 1px 0 4px; }
+  .title-kicker { font-size: 9px; }
+  .hero-roster { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .hero-card { padding: 7px 8px; gap: 8px; }
+  .hero-portrait-wrap { width: 52px; min-height: 62px; }
+  .hero-trait { display: none; }
+  .title-bc-row { padding: 5px 8px; }
+  .title-cta { padding: 8px 14px; font-size: 13px; }
+  .title-sub-btn { padding: 8px 12px; font-size: 12px; }
+  .title-hint { display: none; }
 }

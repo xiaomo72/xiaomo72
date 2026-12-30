@@ -16,6 +16,29 @@
 
   const META_KEY = 'crimson_cells_meta_v1';
 
+  const RARITY_TIERS = [
+    { tier: 0, name: '凡铁', tag: '',   col: '#d8c6d0', mult: 1.00 },
+    { tier: 1, name: '精良', tag: '+1', col: '#58c4ff', mult: 1.15 },
+    { tier: 2, name: '史诗', tag: '+2', col: '#cf6eff', mult: 1.32 },
+    { tier: 3, name: '传说', tag: '+3', col: '#ffd452', mult: 1.55 },
+  ];
+
+  const WEAPON_AFFIXES = [
+    { id: 'flame',     icon: '🔥', name: '烈焰附魔', short: '🔥灼烧+35%', desc: '命中点燃目标，对燃烧目标增伤 +35%' },
+    { id: 'frost',     icon: '❄️', name: '寒霜侵蚀', short: '❄️寒霜暴+30%', desc: '命中寒霜缓速 2.5s，对寒霜目标暴伤 +30%' },
+    { id: 'thunder',   icon: '⚡', name: '雷霆引爆', short: '⚡暴击落雷',  desc: '暴击劈落 +35 真伤天雷并削减 1 点架势' },
+    { id: 'leech',     icon: '🩸', name: '嗜血收割', short: '🩸击杀+6血',  desc: '击杀任意敌人立即回复 +6 点生命' },
+    { id: 'backstab',  icon: '🎯', name: '背刺绝杀', short: '🎯背刺+45%',  desc: '背刺与忍杀处决额外造成 +45% 伤害' },
+    { id: 'parryEcho', icon: '🦋', name: '见切回响', short: '🦋弹反刷Q',   desc: '完美弹反重置 Q 大招冷却并补 +1 苦无' },
+    { id: 'breaker',   icon: '💥', name: '破甲震击', short: '💥重击破盾',  desc: '重斩/蓄力直接震碎重盾并增伤 +25%' },
+  ];
+  const WEAPON_NAMES = {
+    katana: { name: '绯月太刀·红莲', short: '太刀', kanji: '刀' },
+    dual:   { name: '幽影双刃·苍岚', short: '双刃', kanji: '刃' },
+    scythe: { name: '业火血镰·断魂', short: '血镰', kanji: '镰' },
+    spear:  { name: '天雷绯枪·穿云', short: '雷枪', kanji: '枪' },
+  };
+
   const META_DEFS = [
     { id: 'bladeForge',  name: '血月锻刃', max: 5, baseCost: 18, stepCost: 16, desc: '每级永久提升 +10% 基础攻击伤害' },
     { id: 'flaskCap',    name: '血瓶扩容', max: 2, baseCost: 24, stepCost: 30, desc: '每级永久增加 +1 初始朱汐血瓶' },
@@ -151,6 +174,8 @@
       this.enemies = [];
       this.orbs = [];
       this.pickups = [];
+      this.weaponDrops = [];
+      this.weaponGear = this._freshWeaponGear();
       this.crates = [];
       this.pots = [];
       this.pendulums = [];
@@ -397,6 +422,62 @@
       };
     }
 
+    _freshWeaponGear() {
+      const mk = () => ({ rarity: 0, mult: 1.0, affixes: [] });
+      return { katana: mk(), dual: mk(), scythe: mk(), spear: mk() };
+    }
+
+    getWeaponGear(id) {
+      const g = (this.weaponGear && this.weaponGear[id]) || { rarity: 0, mult: 1.0, affixes: [] };
+      const tierDef = RARITY_TIERS[clamp(g.rarity || 0, 0, RARITY_TIERS.length - 1)] || RARITY_TIERS[0];
+      return { rarity: g.rarity || 0, mult: tierDef.mult, tierDef, affixes: g.affixes || [] };
+    }
+
+    _curHeroWeaponId() {
+      return (this.hooks.hero && this.hooks.hero.weapon) || 'katana';
+    }
+
+    _weaponHasAffix(id, affixId) {
+      const g = this.weaponGear && this.weaponGear[id];
+      return !!(g && g.affixes && g.affixes.some((a) => a.id === affixId));
+    }
+
+    spawnWeaponDrop(x, y, minRarity = 1, forcedWeaponId = null) {
+      if (!this.active) return null;
+      const wKeys = ['katana', 'dual', 'scythe', 'spear'];
+      const weaponId = forcedWeaponId && WEAPON_NAMES[forcedWeaponId]
+        ? forcedWeaponId
+        : wKeys[Math.floor(Math.random() * wKeys.length)];
+      const roll = Math.random();
+      let rarity = clamp(minRarity, 1, 3);
+      if (rarity === 1) {
+        if (roll > 0.86) rarity = 3;
+        else if (roll > 0.54) rarity = 2;
+      } else if (rarity === 2 && roll > 0.62) {
+        rarity = 3;
+      }
+      const tierDef = RARITY_TIERS[rarity];
+      const pool = WEAPON_AFFIXES.slice().sort(() => Math.random() - 0.5);
+      const affixes = pool.slice(0, rarity >= 2 ? 2 : 1);
+      const { wallL, wallR, getFloorY } = this._world();
+      const sx = clamp(x, wallL + 64, wallR - 64);
+      const sy = Math.min(y, getFloorY(sx) - 18);
+      const drop = {
+        id: 'wd_' + Date.now() + '_' + Math.floor(Math.random() * 9999),
+        weaponId, rarity, tierDef, affixes,
+        x: sx, y: sy, vx: (Math.random() - 0.5) * 90, vy: -230,
+        phase: Math.random() * 6.28,
+      };
+      this.weaponDrops.push(drop);
+      const rs = this.roomStates[this.currentRoomId];
+      if (rs && rs.weaponDrops && rs.weaponDrops !== this.weaponDrops) rs.weaponDrops.push(drop);
+      const wn = WEAPON_NAMES[weaponId] || WEAPON_NAMES.katana;
+      this.hooks.SFX.portal();
+      this.hooks.spawnBurst(sx, sy - 16, 22, tierDef.col, '#fff5e0', 220, -110);
+      this.hooks.spawnPopup(sx, sy - 64, '⚔ 掉落【' + tierDef.name + tierDef.tag + '】' + wn.short + '!', tierDef.col, true);
+      return drop;
+    }
+
     // ==================== Start / 11-Room Metroidvania World Persistence ====================
     startArena(roomId = 'r1_gate') {
       const w = this._worldDef();
@@ -447,6 +528,8 @@
       this.eliteRef = null;
       this.orbs = [];
       this.pickups = [];
+      this.weaponDrops = [];
+      this.weaponGear = this._freshWeaponGear();
       this.corpses = [];
       this.delayedFx = [];
       this.hooks.projectiles.length = 0;
@@ -473,6 +556,7 @@
       this.enemies = [];
       this.orbs = [];
       this.pickups = [];
+      this.weaponDrops = [];
       this.crates = [];
       this.pots = [];
       this.pendulums = [];
@@ -559,6 +643,7 @@
         shops: (room.shops || []).map((sh) => Object.assign({}, sh)),
         doors: (room.doors || []).map((d) => Object.assign({}, d)),
         grappleAnchors: (room.grappleAnchors || []).map((ga) => Object.assign({}, ga)),
+        weaponDrops: [],
         enemies,
       };
     }
@@ -589,6 +674,7 @@
       this.shops = rs.shops;
       this.doors = rs.doors;
       this.grappleAnchors = rs.grappleAnchors;
+      this.weaponDrops = rs.weaponDrops || (rs.weaponDrops = []);
       this.enemies = rs.enemies;
       this.bossRef = this.enemies.find((e) => e.boss) || null;
       this.eliteRef = this.enemies.find((e) => e.elite && !e.boss) || null;
@@ -930,6 +1016,23 @@
     tryInteract() {
       if (!this.active || this.dead || this.scrollPending) return false;
       const { hero, SFX, spawnBurst, spawnPopup, shockwaves, triggerShake } = this.hooks;
+      // Equip nearby Roguelike Weapon Drop first!
+      for (let i = this.weaponDrops.length - 1; i >= 0; i--) {
+        const wd = this.weaponDrops[i];
+        if (Math.abs(hero.x - wd.x) < 76 && Math.abs(hero.y - wd.y) < 92) {
+          this.weaponDrops.splice(i, 1);
+          this.weaponGear[wd.weaponId] = { rarity: wd.rarity, mult: wd.tierDef.mult, affixes: wd.affixes };
+          if (this.hooks.switchWeapon) this.hooks.switchWeapon(wd.weaponId);
+          SFX.portal(); SFX.sheath(); triggerShake(7);
+          const wn = WEAPON_NAMES[wd.weaponId] || WEAPON_NAMES.katana;
+          shockwaves.push({ x: hero.x, y: hero.y - 54, r: 10, maxR: 118, col: wd.tierDef.col, life: 0.30, max: 0.30 });
+          spawnBurst(hero.x, hero.y - 58, 30, wd.tierDef.col, '#fff9e6', 260, -100);
+          const afStr = wd.affixes.map((a) => a.short).join(' · ');
+          spawnPopup(hero.x, hero.y - 140, '⚔ 装备【' + wd.tierDef.name + wd.tierDef.tag + '】' + wn.short + '!', wd.tierDef.col, true);
+          this.triggerMilestone('⚔ 神兵入鞘 · 【' + wd.tierDef.name + wd.tierDef.tag + '】' + wn.name, afStr, wd.tierDef.col);
+          return true;
+        }
+      }
       if (!this.activeSeal) {
         for (const d of this.doors) {
           if (Math.abs(hero.x - d.x) < 68 && Math.abs(hero.y - d.y) < 88) {
@@ -981,7 +1084,8 @@
             }
             SFX.bossRoar(); SFX.portal(); triggerShake(10);
             spawnBurst(it.x, it.y - 36, 36, '#c468ff', '#ff2448', 260, -120);
-            spawnPopup(it.x, it.y - 106, '☠ 诅咒宝箱开启! 斩杀 5 敌解咒 · 获双倍月魄与秘卷!', '#e288ff', true);
+            spawnPopup(it.x, it.y - 106, '☠ 诅咒宝箱开启! 斩杀 5 敌解咒 · 获双倍月魄、史诗神兵与秘卷!', '#e288ff', true);
+            this.spawnWeaponDrop(it.x + 28, it.y - 26, 2);
             this._openScrollPicker();
           } else if (it.kind === 'timedVault') {
             const limit = it.limitSec || 150;
@@ -1000,8 +1104,9 @@
             SFX.bell(); SFX.portal(); triggerShake(11);
             shockwaves.push({ x: it.x, y: it.y - 44, r: 14, maxR: 180, col: '#ffe38a', life: 0.36, max: 0.36 });
             spawnBurst(it.x, it.y - 48, 42, '#ffe38a', '#63f5ff', 310, -130);
-            spawnPopup(it.x, it.y - 118, '🏆 疾风速通宝门开启! 满血 +25 月魄 & 黄金卷轴!', '#ffe38a', true);
-            this.triggerMilestone('⏱ 疾风速通宝门已开启!', '2分30秒内突入御前 · 获黄金卷轴与月魄雨', '#ffe38a');
+            spawnPopup(it.x, it.y - 118, '🏆 疾风速通宝门开启! 满血 + 传说神兵 & 黄金卷轴!', '#ffe38a', true);
+            this.triggerMilestone('⏱ 疾风速通宝门已开启!', '2分30秒内突入御前 · 获传说神兵与黄金卷轴', '#ffe38a');
+            this.spawnWeaponDrop(it.x + 30, it.y - 28, 3);
             this._openScrollPicker();
           } else if (it.kind === 'relicShrine') {
             SFX.bell(); SFX.portal();
@@ -1028,7 +1133,8 @@
             }
             SFX.portal();
             spawnBurst(it.x, it.y - 36, 30, '#ffe38a', '#c468ff', 230, -110);
-            spawnPopup(it.x, it.y - 100, '💎 ' + it.label + ' · +25 HP & 强力卷轴!', '#ffe38a', true);
+            spawnPopup(it.x, it.y - 100, '💎 ' + it.label + ' · 掉落词条神兵 & 强力卷轴!', '#ffe38a', true);
+            this.spawnWeaponDrop(it.x + 26, it.y - 24, 1);
             this._openScrollPicker();
           } else {
             SFX.portal();
@@ -1330,6 +1436,7 @@
       hero.hitDone = true;
 
       SFX.execute();
+      if (this.hooks.haptic) this.hooks.haptic([35, 28, 52]);
       triggerImpactFrame('execute', 0.14);
       triggerZoomPunch(0.14);
       triggerShake(14);
@@ -1347,7 +1454,8 @@
       this.stats.rallyHp = Math.max(this.stats.rallyHp, this.stats.hp);
       if (this.stats.perks.execMaster) this.iaiCD = 0;
 
-      const execDmg = target.boss ? Math.round(target.maxHp * 0.15) : (target.hp + 999);
+      const bsMult = this._weaponHasAffix(this._curHeroWeaponId(), 'backstab') ? 1.45 : 1.0;
+      const execDmg = target.boss ? Math.round(target.maxHp * 0.15 * bsMult) : (target.hp + 999);
       target.hp -= execDmg;
       target.flash = 1.0;
       target.state = target.boss ? 'recover' : 'hurt';
@@ -1407,6 +1515,12 @@
           if (this.stats.perks.ironGuard) this.shieldT = 2.8;
 
           SFX.parry();
+          if (this.hooks.haptic) this.hooks.haptic([18, 24, 22]);
+          if (this._weaponHasAffix(this._curHeroWeaponId(), 'parryEcho')) {
+            this.iaiCD = 0;
+            this.kunaiCharges = Math.min(this.kunaiMax, this.kunaiCharges + 1);
+            spawnPopup(hero.x, hero.y - 160, '🦋 见切回响 · Q就绪 +1苦无!', '#7aefff', true);
+          }
           triggerImpactFrame('parry', 0.068);
           triggerZoomPunch(0.10);
           this.hooks.setHitstop(0.088);
@@ -1560,6 +1674,10 @@
           const isStunCrit = e.state === 'stun';
           const isBackstab = !e.boss && (hero.facing === e.facing);
           const wObj = strikeMeta.weapon || (this.hooks.getWeaponState ? this.hooks.getWeaponState().current : null);
+          const wId = (wObj && wObj.id) || this._curHeroWeaponId();
+          const gear = this.getWeaponGear(wId);
+          const hasAf = (aid) => gear.affixes.some((a) => a.id === aid);
+          const isHeavyStrike = strikeMeta.kind === 'slash3' || strikeMeta.kind === 'slam' || strikeMeta.kind === 'iai' || strikeMeta.kind === 'chargedDraw' || strikeMeta.kind === 'riposte';
           const isAirBackDualCrit = !!(wObj && wObj.airBackCrit && (isBackstab || strikeMeta.kind === 'airSlash'));
           const isSpearTipCrit = !!(wObj && wObj.sweetSpot && Math.abs(e.x - hero.x) >= 106);
           const crit = baseCrit || isStunCrit || isBackstab || isAirBackDualCrit || isSpearTipCrit || !!strikeMeta.switchStrike || this.perfectCritReady;
@@ -1587,7 +1705,7 @@
           // Bronze Clockwork Golem Frontal Tower-Shield Guard!
           // Rewards Backstab, Ground Slam Break, Blood Scythe 3rd Cleave, Charged Draw-Slash, Iai Piercing, Riposte, or Perfect Parry!
           if (e.frontShield && isFront && e.state !== 'stun' && (e.shieldBrokenT || 0) <= 0 && (e.state === 'chase' || e.state === 'patrol' || e.state === 'recover')) {
-            if (strikeMeta.shieldBreak || strikeMeta.kind === 'slam' || strikeMeta.kind === 'iai' || strikeMeta.kind === 'chargedDraw' || strikeMeta.kind === 'riposte') {
+            if (strikeMeta.shieldBreak || (hasAf('breaker') && isHeavyStrike) || strikeMeta.kind === 'slam' || strikeMeta.kind === 'iai' || strikeMeta.kind === 'chargedDraw' || strikeMeta.kind === 'riposte') {
               e.shieldBrokenT = 4.0;
               e.state = 'stun'; e.stT = 2.2; e.poise = 0; e.flash = 1.0;
               SFX.parry(); SFX.explode();
@@ -1644,8 +1762,20 @@
           const frostShatter = (relId === 'relic_frost' && (e.frostT || 0) > 0 && (crit || strikeMeta.kind === 'slash3' || strikeMeta.kind === 'slam' || strikeMeta.kind === 'iai'));
           const frostMult = frostShatter ? 1.55 : 1.0;
           const maidenShieldMult = e.shieldedByMaiden ? 0.35 : 1.0;
-          const dmg = Math.max(1, Math.round(baseDmg * this.stats.dmgMult * comboMult * riposteMult * switchMult * bloodMult * flameMult * frostMult * maidenShieldMult * (crit ? (1.42 + this.stats.critBonus) : 1.0)));
+          const afFlameMult = (hasAf('flame') && (e.burnT || 0) > 0) ? 1.35 : 1.0;
+          const afBackMult = (hasAf('backstab') && isBackstab) ? 1.45 : 1.0;
+          const afBreakMult = (hasAf('breaker') && isHeavyStrike) ? 1.25 : 1.0;
+          const afFrostCrit = (hasAf('frost') && (e.frostT || 0) > 0 && crit) ? 0.30 : 0.0;
+          const dmg = Math.max(1, Math.round(baseDmg * gear.mult * this.stats.dmgMult * comboMult * riposteMult * switchMult * bloodMult * flameMult * frostMult * afFlameMult * afBackMult * afBreakMult * maidenShieldMult * (crit ? (1.42 + this.stats.critBonus + afFrostCrit) : 1.0)));
           e.hp -= dmg;
+          if (hasAf('flame')) { e.burnT = Math.max(e.burnT || 0, 3.2); e.burnTickT = Math.min(e.burnTickT || 0.5, 0.55); }
+          if (hasAf('frost')) { e.frostT = Math.max(e.frostT || 0, 2.5); }
+          if (hasAf('thunder') && crit && e.hp > 0) {
+            const zDmg = Math.round(35 * gear.mult);
+            e.hp -= zDmg; e.poise = Math.max(0, e.poise - 1);
+            this.delayedFx.push({ kind: 'lightningZap', x: e.x, y: e.y - e.h * 0.58, facing: knockDir, t: 0.22, max: 0.22 });
+            spawnPopup(e.x, e.y - e.h - 34, '⚡雷爆 +' + zDmg, '#7aefff', false);
+          }
           if (e.shieldedByMaiden) {
             spawnBurst(e.x, e.y - e.h * 0.52, 8, '#c876ff', '#ffe38a', 150, -30);
           }
@@ -1795,6 +1925,7 @@
         // Directional Camera Impact Kick along strike vector for visceral tactile punch!
         triggerShake(hadCrit ? 9.5 : 4.5, knockDir * (hadCrit ? 9 : 4.5), hadCrit ? -3 : -1.5);
         if (hadCrit) {
+          if (this.hooks.haptic) this.hooks.haptic(14);
           triggerZoomPunch(0.07);
           triggerImpactFrame('crimson', 0.048);
           if (this.hooks.spawnDebris) this.hooks.spawnDebris(hero.x + knockDir * 86, hero.y, 7, '#423650', 210);
@@ -1989,6 +2120,11 @@
         this.stats.rallyHp = Math.max(this.stats.rallyHp, this.stats.hp);
         this.hooks.spawnPopup(this.hooks.hero.x, this.hooks.hero.y - 122, '🩸 +8 绯血狂宴', '#ff6488', false);
       }
+      if (this._weaponHasAffix(this._curHeroWeaponId(), 'leech') && this.stats.hp < this.stats.maxHp) {
+        this.stats.hp = Math.min(this.stats.maxHp, this.stats.hp + 6);
+        this.stats.rallyHp = Math.max(this.stats.rallyHp, this.stats.hp);
+        this.hooks.spawnPopup(this.hooks.hero.x, this.hooks.hero.y - 134, '🩸 +6 嗜血收割', '#ff7898', false);
+      }
       if (this.curseKillsLeft > 0) {
         this.curseKillsLeft--;
         if (this.curseKillsLeft === 0) {
@@ -2021,9 +2157,12 @@
       const { spawnBurst, spawnPopup, shockwaves, SFX, triggerZoomPunch, triggerImpactFrame, triggerKillSlow } = this.hooks;
       SFX.enemyDie();
       if (e.boss) {
+        if (this.hooks.haptic) this.hooks.haptic([45, 30, 65]);
         triggerZoomPunch(0.18); triggerImpactFrame('execute', 0.18); this.hooks.setHitstop(0.14);
-        if (triggerKillSlow) triggerKillSlow(0.62);
+        if (triggerKillSlow) triggerKillSlow(1.25);
+        if (this.hooks.triggerBossFinisher) this.hooks.triggerBossFinisher('斩 · 业火修罗', '第一章 · 朱汐宫天守肃清');
       } else if (e.elite) {
+        if (this.hooks.haptic) this.hooks.haptic([24, 20, 32]);
         triggerZoomPunch(0.12); triggerImpactFrame('crimson', 0.10);
         if (triggerKillSlow) triggerKillSlow(0.38);
       }
@@ -2032,6 +2171,7 @@
       spawnPopup(e.x, e.y - e.h - 26, e.boss ? '🏆 绯铠鬼门将 · 斩首讨伐!' : (e.elite ? '☠ 赤甲鬼将击破!' : (e.affix ? '👑 精英变异击破!' : '斩杀!')), '#ffe38a', e.elite || e.boss || !!e.affix);
       if (e.affix) {
         this.pickups.push({ x: e.x, y: e.y - 20, vy: -230, kind: 'food', heal: 24 });
+        if (Math.random() < 0.78) this.spawnWeaponDrop(e.x + 18, e.y - 24, 1);
       }
 
       // Kamikaze Spider killed mid-flight triggers Chain Explosion against nearby foes!
@@ -2085,13 +2225,14 @@
           if (this.activeSeal && this.activeSeal.id === 'elite') this.activeSeal = null;
           SFX.portal();
           this.pickups.push({ x: e.x, y: e.y - 24, vy: -240, kind: 'food', heal: 42 });
-          spawnPopup(e.x, e.y - 140, '🔓 精英结界解除! 掉落红月卷轴与烤肉!', '#ffe38a', true);
+          this.spawnWeaponDrop(e.x + 28, e.y - 26, 2);
+          spawnPopup(e.x, e.y - 140, '🔓 精英结界解除! 掉落史诗神兵、红月卷轴与烤肉!', '#ffe38a', true);
           setTimeout(() => { if (this.active && !this.dead) this._openScrollPicker(); }, 650);
         }
       } else if (e.arenaId === 'boss') {
         this.clearedArenas.boss = true;
         this.activeSeal = null;
-        setTimeout(() => { if (this.active && !this.dead) this._triggerStage1Victory(); }, 1100);
+        setTimeout(() => { if (this.active && !this.dead) this._triggerStage1Victory(); }, 1480);
       } else if (e.arenaId && this.activeSeal && this.activeSeal.isChallenge && this.activeSeal.id === e.arenaId) {
         const rem = this.enemies.filter((x) => !x.dead && x.arenaId === e.arenaId).length;
         if (rem === 0) {
@@ -2108,9 +2249,10 @@
             for (let k = 0; k < 28; k++) {
               this.orbs.push({ x: ax + (Math.random() - 0.5) * 50, y: ay - 46, vx: (Math.random() - 0.5) * 320, vy: -200 - Math.random() * 190, life: 0 });
             }
+            this.spawnWeaponDrop(ax + 34, ay - 26, 2);
             SFX.bell(); SFX.portal();
-            this.triggerMilestone('🏆 血月试炼大胜!', '满血恢复 + 28 月魄雨 & 黄金红月秘卷!', '#ffe38a');
-            spawnPopup(ax, ay - 134, '🏆 试炼大捷! 满血 + 28 月魄 & 红月秘卷!', '#ffe38a', true);
+            this.triggerMilestone('🏆 血月试炼大胜!', '满血恢复 + 史诗神兵 + 28 月魄雨 & 红月秘卷!', '#ffe38a');
+            spawnPopup(ax, ay - 134, '🏆 试炼大捷! 满血 + 史诗神兵 & 红月秘卷!', '#ffe38a', true);
             setTimeout(() => { if (this.active && !this.dead && !this.scrollPending) this._openScrollPicker(); }, 550);
           }
         }
@@ -2600,6 +2742,20 @@
         }
       }
       if (bankDirty) this._saveMeta();
+
+      // Step dropped Roguelike Weapon Orbs physics
+      for (const wd of (this.weaponDrops || [])) {
+        wd.phase = (wd.phase || 0) + dtGame * 3.8;
+        const fy = getFloorY(wd.x);
+        wd.vy = (wd.vy || 0) + 920 * dtGame;
+        wd.x = clamp(wd.x + (wd.vx || 0) * dtGame, wallL + 52, wallR - 52);
+        wd.y += wd.vy * dtGame;
+        if (wd.y >= fy) {
+          wd.y = fy;
+          wd.vy = Math.abs(wd.vy) > 90 ? -wd.vy * 0.28 : 0;
+          wd.vx = (wd.vx || 0) * 0.65;
+        }
+      }
 
       if (this.dead || this.victory || this.scrollPending) return;
 
@@ -3318,6 +3474,60 @@
         ctx.fillStyle = '#ff7da0'; ctx.beginPath(); ctx.arc(pk.x - 6, pk.y - 6 + bob, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#fff3df'; ctx.beginPath(); ctx.arc(pk.x, pk.y - 10 + bob, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#7de8a6'; ctx.beginPath(); ctx.arc(pk.x + 6, pk.y - 14 + bob, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+
+      // 3.5) Luminous Roguelike Weapon Loot Orbs & Floating Affix Comparison Card!
+      for (const wd of (this.weaponDrops || [])) {
+        const col = wd.tierDef.col;
+        const bob = Math.sin(time * 4.5 + (wd.phase || 0)) * 5;
+        const wx = Math.round(wd.x), wy = Math.round(wd.y);
+        const wn = WEAPON_NAMES[wd.weaponId] || WEAPON_NAMES.katana;
+        ctx.save();
+        // Rarity vertical light pillar (Dead Cells / Diablo loot beacon!)
+        ctx.globalCompositeOperation = 'screen';
+        const beamH = wd.rarity >= 3 ? 132 : (wd.rarity === 2 ? 104 : 78);
+        const bg = ctx.createLinearGradient(wx, wy, wx, wy - beamH);
+        bg.addColorStop(0, col); bg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.globalAlpha = 0.42 + 0.14 * Math.sin(time * 5 + wx);
+        ctx.fillStyle = bg;
+        ctx.fillRect(wx - 11, wy - beamH, 22, beamH);
+        // Floating glowing weapon sigil orb
+        ctx.globalAlpha = 1;
+        const og = ctx.createRadialGradient(wx, wy - 24 + bob, 2, wx, wy - 24 + bob, 22);
+        og.addColorStop(0, '#ffffff'); og.addColorStop(0.45, col); og.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = og; ctx.beginPath(); ctx.arc(wx, wy - 24 + bob, 22, 0, Math.PI * 2); ctx.fill();
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.fillStyle = '#180920'; ctx.strokeStyle = col; ctx.lineWidth = 2.0;
+        ctx.beginPath(); ctx.arc(wx, wy - 24 + bob, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fff9ee'; ctx.font = '900 13px "Noto Serif SC", Georgia, serif'; ctx.textAlign = 'center';
+        ctx.fillText(wn.kanji, wx, wy - 19 + bob);
+
+        // When Hero approaches, display crisp comparison & affix tooltip card!
+        if (Math.abs(hero.x - wd.x) < 115 && Math.abs(hero.y - wd.y) < 110) {
+          const curG = this.getWeaponGear(wd.weaponId);
+          const dmgPct = Math.round((wd.tierDef.mult - 1) * 100);
+          const curPct = Math.round((curG.mult - 1) * 100);
+          const lines = [
+            '【' + wd.tierDef.name + wd.tierDef.tag + '】' + wn.name + '  (+' + dmgPct + '%伤)',
+            ...wd.affixes.map((a) => a.icon + ' ' + a.name + ' · ' + a.desc),
+            '当前该槽位: ' + curG.tierDef.name + (curPct > 0 ? (' +' + curPct + '%') : '') + '  ·  按 F 装备替换',
+          ];
+          const cw = 252, ch = 22 + lines.length * 16;
+          const cx0 = wx - cw * 0.5, cy0 = wy - 56 - ch;
+          ctx.fillStyle = 'rgba(12, 5, 18, 0.94)';
+          ctx.strokeStyle = col; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.roundRect(cx0, cy0, cw, ch, 8); ctx.fill(); ctx.stroke();
+          ctx.textAlign = 'left';
+          ctx.fillStyle = col; ctx.font = '900 11px system-ui, sans-serif';
+          ctx.fillText(lines[0], cx0 + 10, cy0 + 17);
+          for (let li = 1; li < lines.length - 1; li++) {
+            ctx.fillStyle = '#f4e6ec'; ctx.font = '700 9.5px system-ui, sans-serif';
+            ctx.fillText(lines[li], cx0 + 10, cy0 + 17 + li * 16);
+          }
+          ctx.fillStyle = '#ffe38a'; ctx.font = '850 9.5px system-ui, sans-serif';
+          ctx.fillText(lines[lines.length - 1], cx0 + 10, cy0 + ch - 8);
+        }
         ctx.restore();
       }
 
@@ -5405,6 +5615,9 @@
       if (wState && wState.list) {
         wState.list.forEach((wp, idx) => {
           const isAct = wState.current && wState.current.id === wp.id;
+          const gear = this.getWeaponGear(wp.id);
+          const hasRarity = gear.rarity > 0;
+          const borderCol = isAct ? (hasRarity ? gear.tierDef.col : wp.col) : (hasRarity ? gear.tierDef.col : 'rgba(236, 192, 108, 0.24)');
           const sx = baseX + idx * (slotW + slotGap);
           ctx.save();
           // Chamfered corner dark lacquer card
@@ -5414,11 +5627,12 @@
           ctx.lineTo(sx, wY + slotH); ctx.lineTo(sx, wY + 6); ctx.closePath();
           ctx.fillStyle = isAct ? 'rgba(32, 16, 36, 0.92)' : 'rgba(10, 5, 16, 0.72)';
           ctx.fill();
-          if (isAct) {
-            ctx.shadowColor = wp.col; ctx.shadowBlur = 12;
+          if (isAct || hasRarity) {
+            ctx.shadowColor = hasRarity ? gear.tierDef.col : wp.col;
+            ctx.shadowBlur = isAct ? 12 : 6;
           }
-          ctx.strokeStyle = isAct ? wp.col : 'rgba(236, 192, 108, 0.24)';
-          ctx.lineWidth = isAct ? 1.8 : 1.0;
+          ctx.strokeStyle = borderCol;
+          ctx.lineWidth = isAct ? 2.0 : (hasRarity ? 1.4 : 1.0);
           ctx.stroke();
           ctx.shadowBlur = 0;
 
@@ -5427,15 +5641,22 @@
           ctx.font = '900 9.5px ui-monospace, Consolas, monospace'; ctx.textAlign = 'left';
           ctx.fillText(wp.key, sx + 5, wY + 11);
 
+          // Rarity Level Badge top-right (+1 / +2 / +3)
+          if (hasRarity) {
+            ctx.fillStyle = gear.tierDef.col;
+            ctx.font = '900 9px ui-monospace, Consolas, monospace'; ctx.textAlign = 'right';
+            ctx.fillText(gear.tierDef.tag, sx + slotW - 4, wY + 11);
+          }
+
           // Calligraphic Weapon Kanji Seal Center
           ctx.textAlign = 'center';
           ctx.font = '900 17px "Noto Serif SC", Georgia, serif';
-          ctx.fillStyle = isAct ? '#fff9ee' : '#8b7788';
+          ctx.fillStyle = isAct ? '#fff9ee' : (hasRarity ? gear.tierDef.col : '#8b7788');
           ctx.fillText(kanjiMap[wp.id] || '刀', sx + slotW * 0.5 + 3, wY + 23);
 
           // Weapon Short Name Bottom
           ctx.font = (isAct ? '850' : '700') + ' 9.5px system-ui, sans-serif';
-          ctx.fillStyle = isAct ? wp.col : '#a4909e';
+          ctx.fillStyle = isAct ? (hasRarity ? gear.tierDef.col : wp.col) : '#a4909e';
           ctx.fillText(wp.short, sx + slotW * 0.5, wY + 37);
           ctx.restore();
         });
@@ -5470,12 +5691,15 @@
         ctx.fillText(sk.sub, sx + slotW - 4, skY + 20);
       });
 
-      // Subtle Current-Weapon Passive Line cleanly above the Action Bar
+      // Subtle Current-Weapon Passive & Random Affix Line cleanly above the Action Bar
       if (wState && wState.current && wState.current.desc) {
+        const curGear = this.getWeaponGear(wState.current.id);
+        const rTag = curGear.rarity > 0 ? (' [' + curGear.tierDef.name + curGear.tierDef.tag + ']') : '';
+        const afTag = curGear.affixes.length > 0 ? (' · ' + curGear.affixes.map((a) => a.short).join(' ')) : (' · ' + wState.current.desc);
         ctx.textAlign = 'left'; ctx.font = '750 10px system-ui, sans-serif';
         ctx.shadowColor = 'rgba(0,0,0,0.95)'; ctx.shadowBlur = 4;
-        ctx.fillStyle = wState.current.col;
-        ctx.fillText('◆ ' + wState.current.name + ' · ' + wState.current.desc, baseX + 2, skY - 7);
+        ctx.fillStyle = curGear.rarity > 0 ? curGear.tierDef.col : wState.current.col;
+        ctx.fillText('◆ ' + wState.current.name + rTag + afTag, baseX + 2, skY - 7);
         ctx.shadowBlur = 0;
       }
       ctx.restore();

@@ -694,6 +694,7 @@
         grav: kind === 'petal' ? 105 : (kind === 'ink' ? 520 : 420),
       });
     }
+    if (particles.length > 160) particles.splice(0, particles.length - 160);
   }
 
   function spawnPopup(x, y, text, col = '#fff4e0', big = false) {
@@ -705,20 +706,34 @@
       py -= 24;
     }
     popups.push({ x, y: py, vy: -52, text, col, big, life: big ? 0.92 : 0.68, max: big ? 0.92 : 0.68 });
+    if (popups.length > 28) popups.shift();
   }
 
+  // Zero-GC Pre-Allocated Offscreen Canvas Ring Buffer Pool for Afterimages (eliminates dash/iai GC stutters!)
+  const AFTERIMAGE_POOL_SIZE = 14;
+  const afterimagePool = Array.from({ length: AFTERIMAGE_POOL_SIZE }, () => {
+    const c = document.createElement('canvas');
+    c.width = CELL.W; c.height = CELL.H;
+    return c;
+  });
+  let afterimagePoolIdx = 0;
+
   function addAfterimage(spriteCanvas, x, y, facing, tint = '#e8294b') {
-    const snap = document.createElement('canvas');
-    snap.width = CELL.W;
-    snap.height = CELL.H;
+    const snap = afterimagePool[afterimagePoolIdx];
+    afterimagePoolIdx = (afterimagePoolIdx + 1) % AFTERIMAGE_POOL_SIZE;
     const sc = snap.getContext('2d');
+    sc.globalCompositeOperation = 'source-over';
+    sc.globalAlpha = 1;
+    sc.clearRect(0, 0, snap.width, snap.height);
     sc.drawImage(spriteCanvas, 0, 0, CELL.W, CELL.H);
     sc.globalCompositeOperation = 'source-atop';
     sc.fillStyle = tint;
     sc.globalAlpha = 0.64;
     sc.fillRect(0, 0, snap.width, snap.height);
+    sc.globalCompositeOperation = 'source-over';
+    sc.globalAlpha = 1;
     afterimages.push({ img: snap, x: Math.round(x), y: Math.round(y), facing, alpha: 0.50 });
-    if (afterimages.length > 14) afterimages.shift();
+    if (afterimages.length > AFTERIMAGE_POOL_SIZE) afterimages.shift();
   }
 
   function triggerShake(amt, kickX = 0, kickY = 0) {
@@ -3075,7 +3090,8 @@
         ctx.strokeStyle = '#8ef5c0'; ctx.lineWidth = 1.4;
         ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(-14, 0); ctx.stroke();
         ctx.beginPath(); ctx.arc(-16.5, 0, 2.8, 0, Math.PI * 2); ctx.stroke();
-        ctx.shadowColor = '#44e69a'; ctx.shadowBlur = 10;
+        ctx.fillStyle = 'rgba(68, 230, 154, 0.36)';
+        ctx.beginPath(); ctx.arc(10, 0, 8, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#d8ffe8';
         ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(4, -2.2); ctx.lineTo(4, 2.2); ctx.closePath(); ctx.fill();
       } else {
@@ -3089,8 +3105,9 @@
         ctx.fillStyle = colMain;
         ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(-24, -5.5); ctx.lineTo(-19, 0); ctx.lineTo(-24, 5.5); ctx.closePath(); ctx.fill();
 
-        // Razor pointed glowing warhead
-        ctx.shadowColor = colMain; ctx.shadowBlur = 12;
+        // Razor pointed glowing warhead (fast additive halo, zero shadowBlur!)
+        ctx.fillStyle = colGlow + '0.35)';
+        ctx.beginPath(); ctx.arc(12, 0, 9.5, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#ffffff';
         ctx.beginPath(); ctx.moveTo(19, 0); ctx.lineTo(7, -4.2); ctx.lineTo(10, 0); ctx.lineTo(7, 4.2); ctx.closePath(); ctx.fill();
       }
@@ -4195,26 +4212,41 @@
     });
   }
 
-  let lastTs = performance.now(), fpsFrames = 0, fpsAccum = 0;
+  let lastTs = performance.now(), fpsFrames = 0, fpsAccum = 0, lastFrameErrMsg = '';
   function frame(now) {
-    const dt = (now - lastTs) / 1000;
+    // Schedule next animation frame FIRST so no transient exception can ever freeze the game loop!
+    requestAnimationFrame(frame);
+    const rawDt = (now - lastTs) / 1000;
     lastTs = now;
+    const dt = Number.isFinite(rawDt) ? Math.max(0, Math.min(0.05, rawDt)) : 0.016;
     fpsFrames++; fpsAccum += dt;
     if (fpsAccum >= 0.4) {
-      state.fps = Math.round(fpsFrames / fpsAccum);
+      state.fps = Math.round(fpsFrames / Math.max(0.001, fpsAccum));
       fpsFrames = 0; fpsAccum = 0;
       if (hudFps) hudFps.textContent = state.fps + ' FPS';
     }
-    step(dt);
-    render();
+    try {
+      if (!Number.isFinite(hero.x) || !Number.isFinite(hero.y)) {
+        hero.x = 240; hero.y = getFloorY(240); hero.vx = 0; hero.vy = 0;
+      }
+      if (shockwaves.length > 24) shockwaves.splice(0, shockwaves.length - 24);
+      if (slashLines.length > 28) slashLines.splice(0, slashLines.length - 28);
+      if (slashScars.length > 24) slashScars.splice(0, slashScars.length - 24);
+      step(dt);
+      render();
+    } catch (err) {
+      const msg = String((err && err.stack) || err);
+      if (msg !== lastFrameErrMsg) {
+        lastFrameErrMsg = msg;
+        console.error('[Cells frame guard]', err);
+      }
+    }
 
     const meta = ACTIONS[hero.action] || ACTIONS.idle;
     const pct = Math.min(100, Math.round(((hero.actT % meta.dur) / meta.dur) * 100));
     if (hudAction) hudAction.textContent = meta.name;
     if (hudFrame) hudFrame.textContent = '帧进度 ' + pct + '%';
     if (hudCombo) hudCombo.textContent = '连击 ' + hero.comboCount;
-
-    requestAnimationFrame(frame);
   }
 
   // ---------------- Dead Cells Live Combat Arena & 3-Scroll Upgrade Picker ----------------

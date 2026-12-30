@@ -271,6 +271,8 @@
       this.heroPortrait.src = '/feiyue/media/portrait-hero.webp';
 
       this.meta = this._loadMeta();
+      this._metaSaveTimer = 0;
+      this._dashCloneCanvas = null;
       this._applyVfxTheme();
       this.stats = this._freshStats();
     }
@@ -338,7 +340,16 @@
       } catch { return def; }
     }
 
-    _saveMeta() {
+    _saveMeta(immediate = true) {
+      if (!immediate) {
+        if (this._metaSaveTimer) return;
+        this._metaSaveTimer = setTimeout(() => {
+          this._metaSaveTimer = 0;
+          this._saveMeta(true);
+        }, 260);
+        return;
+      }
+      if (this._metaSaveTimer) { clearTimeout(this._metaSaveTimer); this._metaSaveTimer = 0; }
       try { localStorage.setItem(META_KEY, JSON.stringify(this.meta)); } catch {}
       if (this.hooks.onMetaChange) this.hooks.onMetaChange();
     }
@@ -459,8 +470,19 @@
       const tierDef = RARITY_TIERS[rarity];
       const pool = WEAPON_AFFIXES.slice().sort(() => Math.random() - 0.5);
       const affixes = pool.slice(0, rarity >= 2 ? 2 : 1);
-      const { wallL, wallR, getFloorY } = this._world();
-      const sx = clamp(x, wallL + 64, wallR - 64);
+      const { wallL, wallR, getFloorY, stage } = this._world();
+      let sx = clamp(x, wallL + 64, wallR - 64);
+      // Avoid dropping weapons inside toxic pools or floor spikes so players can always equip safely!
+      for (const tp of (this.toxicPools || [])) {
+        if (sx >= tp.x - 18 && sx <= tp.x + tp.w + 18) {
+          sx = (sx < tp.x + tp.w * 0.5) ? clamp(tp.x - 36, wallL + 64, wallR - 64) : clamp(tp.x + tp.w + 36, wallL + 64, wallR - 64);
+        }
+      }
+      for (const sp of ((stage && stage.spikes) || [])) {
+        if (sx >= sp.x - 16 && sx <= sp.x + sp.w + 16) {
+          sx = (sx < sp.x + sp.w * 0.5) ? clamp(sp.x - 32, wallL + 64, wallR - 64) : clamp(sp.x + sp.w + 32, wallL + 64, wallR - 64);
+        }
+      }
       const sy = Math.min(y, getFloorY(sx) - 18);
       const drop = {
         id: 'wd_' + Date.now() + '_' + Math.floor(Math.random() * 9999),
@@ -1341,13 +1363,22 @@
       if (!this.active || this.dead) return;
       if (this.stats.perks.dashClone) {
         const pal = this._pal();
-        const snap = document.createElement('canvas');
-        snap.width = this.hooks.rig.W; snap.height = this.hooks.rig.H;
+        if (!this._dashCloneCanvas) {
+          this._dashCloneCanvas = document.createElement('canvas');
+          this._dashCloneCanvas.width = this.hooks.rig.W;
+          this._dashCloneCanvas.height = this.hooks.rig.H;
+        }
+        const snap = this._dashCloneCanvas;
         const sc = snap.getContext('2d');
+        sc.globalCompositeOperation = 'source-over';
+        sc.globalAlpha = 1;
+        sc.clearRect(0, 0, snap.width, snap.height);
         sc.drawImage(this.hooks.rig.buf, 0, 0, snap.width, snap.height);
         sc.globalCompositeOperation = 'source-atop';
         sc.fillStyle = '#9e38ff'; sc.globalAlpha = 0.72;
         sc.fillRect(0, 0, snap.width, snap.height);
+        sc.globalCompositeOperation = 'source-over';
+        sc.globalAlpha = 1;
         this.delayedFx.push({
           kind: 'dashClone', x, y, facing, t: 0.24, max: 0.24, img: snap,
           dmg: Math.round(32 * this.stats.dmgMult * (1 + (this.stats.perks.dashClone - 1) * 0.4)),
@@ -2726,6 +2757,13 @@
       }
 
       let bankDirty = false;
+      // Auto-absorb excess orbs beyond 48 directly into bank so orb-rain showers stay locked 60FPS!
+      while (this.orbs.length > 48) {
+        this.orbs.shift();
+        this.cells++;
+        this.meta.bank = (this.meta.bank || 0) + 1;
+        bankDirty = true;
+      }
       for (let i = this.orbs.length - 1; i >= 0; i--) {
         const o = this.orbs[i]; o.life += dtGame;
         const fy = getFloorY(o.x);
@@ -2741,7 +2779,7 @@
           }
         }
       }
-      if (bankDirty) this._saveMeta();
+      if (bankDirty) this._saveMeta(false);
 
       // Step dropped Roguelike Weapon Orbs physics
       for (const wd of (this.weaponDrops || [])) {
@@ -3401,6 +3439,7 @@
       if (!this.active) return;
       const st = this._stage();
       const { getFloorY } = this._world();
+      const { hero } = this.hooks;
 
       // 1) Floor Spike Pits
       for (const sp of (st.spikes || [])) {
@@ -3466,11 +3505,13 @@
         ctx.restore();
       }
 
-      // 3) Healing Dango Pickups
+      // 3) Healing Dango Pickups (fast zero-shadowBlur radial aura)
       for (const pk of this.pickups) {
         const bob = Math.sin(time * 6 + pk.x) * 3;
         ctx.save();
-        ctx.shadowColor = '#8cffbe'; ctx.shadowBlur = 12; ctx.strokeStyle = '#240b14'; ctx.lineWidth = 1.4;
+        ctx.fillStyle = 'rgba(140, 255, 190, 0.22)';
+        ctx.beginPath(); ctx.arc(pk.x, pk.y - 10 + bob, 16, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#240b14'; ctx.lineWidth = 1.4;
         ctx.fillStyle = '#ff7da0'; ctx.beginPath(); ctx.arc(pk.x - 6, pk.y - 6 + bob, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#fff3df'; ctx.beginPath(); ctx.arc(pk.x, pk.y - 10 + bob, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#7de8a6'; ctx.beginPath(); ctx.arc(pk.x + 6, pk.y - 14 + bob, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -3566,9 +3607,7 @@
             ctx.translate(tx, ty);
             ctx.rotate(Math.sin(time * 2.6 + k) * 0.14);
             ctx.fillStyle = '#f5e2ba'; ctx.strokeStyle = '#6e1022'; ctx.lineWidth = 1.2;
-            ctx.shadowColor = '#ff385c'; ctx.shadowBlur = 10;
             ctx.fillRect(-7, -14, 14, 28); ctx.strokeRect(-7, -14, 14, 28);
-            ctx.shadowBlur = 0;
             ctx.fillStyle = '#b81430'; ctx.font = '900 10px serif'; ctx.textAlign = 'center';
             ctx.fillText(k % 2 === 0 ? '封' : '禁', 0, 4);
             ctx.restore();
@@ -4148,12 +4187,15 @@
         ctx.restore();
       }
 
-      // 8) Turquoise Cell Orbs
-      for (const o of this.orbs) {
+      // 8) Turquoise Cell Orbs (zero-shadowBlur additive halos for locked 60FPS during orb showers!)
+      if (this.orbs.length > 0) {
         ctx.save();
-        ctx.shadowColor = '#4ef0ff'; ctx.shadowBlur = 14; ctx.fillStyle = '#4ef0ff';
-        ctx.beginPath(); ctx.arc(o.x, o.y, 4.8, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(o.x, o.y, 2.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(78, 240, 255, 0.24)';
+        for (const o of this.orbs) { ctx.beginPath(); ctx.arc(o.x, o.y, 10.5, 0, Math.PI * 2); ctx.fill(); }
+        ctx.fillStyle = '#4ef0ff';
+        for (const o of this.orbs) { ctx.beginPath(); ctx.arc(o.x, o.y, 4.6, 0, Math.PI * 2); ctx.fill(); }
+        ctx.fillStyle = '#ffffff';
+        for (const o of this.orbs) { ctx.beginPath(); ctx.arc(o.x, o.y, 2.0, 0, Math.PI * 2); ctx.fill(); }
         ctx.restore();
       }
     }

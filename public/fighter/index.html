@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head><meta name="fighter-art" content="canonical-cels-r2"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' https://static.cloudflareinsights.com 'sha256-1J8ceYFyRax0BFX51lShrhiXNLmi52+Y2zP9HdhCYZ8=' 'sha256-nrN+ahq7KIP9uR1uqtl+9UJWV+Hhyr5+VmgvZwjapls=' 'sha256-kdPYUCNaLG2y/RXt+wtyBMQZrRZnZoVJMTFfm6+5pCU=';style-src 'unsafe-inline';img-src 'self' data: blob: https://cdn.discordapp.com;media-src data: blob:;connect-src 'self' wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 https://whale-cloud.2441736283bb.workers.dev https://cloudflareinsights.com;object-src 'none';base-uri 'none';form-action 'none'"><meta name="jingyuan-fighter-release" content="hd-all10stages-csp-r20261220">
+<head><meta name="fighter-art" content="canonical-cels-r2"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' https://static.cloudflareinsights.com 'sha256-9OLW+C7vsl/ZBMVYeI0gHEGh8WWjRarMAh70xqBvBcE=' 'sha256-nrN+ahq7KIP9uR1uqtl+9UJWV+Hhyr5+VmgvZwjapls=' 'sha256-kdPYUCNaLG2y/RXt+wtyBMQZrRZnZoVJMTFfm6+5pCU=';style-src 'unsafe-inline';img-src 'self' data: blob: https://cdn.discordapp.com;media-src data: blob:;connect-src 'self' wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 https://whale-cloud.2441736283bb.workers.dev https://cloudflareinsights.com;object-src 'none';base-uri 'none';form-action 'none'"><meta name="jingyuan-fighter-release" content="training-readout-r20261230">
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="whale-fighter-release" content="input-facing-r3"><title>鲸渊2026</title>
@@ -1654,7 +1654,7 @@ body.wf-landscape.in-battle .wf-dc-av{width:18px;height:18px}
 <button type="button" class="wf-btn" data-round-seconds="60">60秒</button>
 <button type="button" class="wf-btn" data-round-seconds="120">120秒</button>
 <button type="button" class="wf-btn" data-round-seconds="180">180秒</button>
-<button type="button" class="wf-btn" data-round-seconds="0">无限</button>
+<button type="button" class="wf-btn" data-round-seconds="0">不限时</button>
 </div>
 <div class="settings-row" role="group" aria-label="血量">
 <span class="settings-label"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21L3 12C-2 4 7 0 12 7C17 0 26 4 21 12Z"/></svg>血量</span>
@@ -6611,7 +6611,7 @@ const p1Team = (opts.p1Team && opts.p1Team.length) ? [...opts.p1Team] : ['xijing
 const p2Team = (opts.p2Team && opts.p2Team.length) ? [...opts.p2Team] : ['xingmao'];
 const stageId = opts.stageId || 'harbor';
 const aiDiff = opts.aiDifficulty || 'normal';
-const roundSeconds = [60, 120, 180, 0].includes(opts.roundSeconds) ? opts.roundSeconds : 120;
+const roundSeconds = mode === 'training' ? 0 : ([60, 120, 180, 0].includes(opts.roundSeconds) ? opts.roundSeconds : 120);
 const hpScale = [1, 2, 3, 5].includes(opts.hpScale) ? opts.hpScale : 1;
 const match = {
 mode,
@@ -6782,6 +6782,7 @@ if(f.grounded&&opp&&['idle','walk','run','crouch'].includes(f.state)&&Math.abs(o
 f.state = 'attack';
 f.move = mv;
 f.moveFrame = 0;
+if (match.mode === 'training' && f.slot === 0) match.trainLast = {move: mv, name: mv.name, result: '', adv: null};
 if(f.heroId==='wenchun'&&moveId==='AIR_HP')f.vy=Math.max(f.vy,2.8);
 f.moveEx = isEx;
 f.moveHitDone = 0;
@@ -6824,7 +6825,8 @@ if (mv.teleportBehind && opp) {
 // 原地留下延迟爆炸幻影
 if (mv.decoyBomb) {
 match.projectiles.push({
-owner: f.slot, heroId: f.heroId,
+owner: f.slot,
+...(match.mode === 'training' && f.slot === 0 ? {trainRecord: match.trainLast} : {}), heroId: f.heroId,
 type: 'decoy',
 x: f.x,
 y: f.y,
@@ -7190,6 +7192,23 @@ return a && b && a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + 
 }
 function pushDirSafe(match, atk, def) { return atk ? (def.x >= atk.x ? 1 : -1) : 1; }
 function applyHit(match, atk, def, spec, isProjectile = false) {
+const last = match.mode === 'training' && atk?.slot === 0 && (isProjectile ? spec.trainRecord === match.trainLast : atk.move === match.trainLast?.move) ? match.trainLast : null;
+const applied = resolveHit(match, atk, def, spec, isProjectile);
+if (last && applied) {
+  const guarded = def.state === 'block' || def.state === 'guard_crush';
+  if (guarded || def.state === 'hitstun' || def.state === 'knockdown') {
+    last.result = guarded ? (def.state === 'guard_crush' ? '破防' : '被防') : '命中';
+    const remaining = atk.move ? Math.max(0, atk.move.startup + atk.move.active + atk.move.recovery - atk.moveFrame) : 0;
+    last.adv = def.grounded && atk.grounded && ['block','hitstun','guard_crush'].includes(def.state) &&
+      ['attack','idle','walk','crouch','run'].includes(atk.state) ? def.stateTimer - remaining - (isProjectile ? 0 : 1) : null;
+  } else {
+    last.result = '被化解';
+    last.adv = null;
+  }
+}
+return applied;
+}
+function resolveHit(match, atk, def, spec, isProjectile = false) {
 if (def.invulnTimer > 0 || def.state === 'knockdown' || def.state === 'ko') return false;
 // 1. 绯语古籍当身反击判定！
 if (def.state === 'attack' && def.move && def.move.counterStance &&
@@ -7473,7 +7492,7 @@ hitstun: mv.hitstun, blockstun: mv.blockstun, hitstop: mv.hitstop,
 pushX: mv.pushX, pushY: mv.pushY, knockdown: mv.knockdown, wallBounce: mv.wallBounce,
 guardDmg: mv.guardDmg, frostSlow: mv.frostSlow, breakMark: mv.breakMark, ...over };
 }
-function spawnSuperFx(match, pr) { match.projectiles.push(pr); return pr; }
+function spawnSuperFx(match, pr) { if (match.mode === 'training' && pr.owner === 0) pr.trainRecord = match.trainLast; match.projectiles.push(pr); return pr; }
 function scriptSuper(match, f, opp, mv) {
 if (!mv.superKind || !opp) return;
 const t = f.moveFrame - mv.startup; // active 内帧 0..
@@ -7670,6 +7689,7 @@ const pr = mv.projectile;
 const hits = f.moveEx && pr.exHits ? pr.exHits : (pr.hits || 1);
 match.projectiles.push({
 owner: f.slot,
+...(match.mode === 'training' && f.slot === 0 ? {trainRecord: match.trainLast} : {}),
 type: pr.type, heroId: f.heroId,
 x: f.x + f.facing * 34,
 y: f.y + (pr.yOff || -68),
@@ -7705,6 +7725,7 @@ if (mv.groundTrap && opp) {
 const tx = clamp(opp.x + opp.vx * 2, 36, STAGE_W - 36);
 match.projectiles.push({
 owner: f.slot,
+...(match.mode === 'training' && f.slot === 0 ? {trainRecord: match.trainLast} : {}),
 type: 'cloud_pillar', heroId: f.heroId,
 x: tx,
 y: GROUND_Y,
@@ -7725,6 +7746,7 @@ if (mv.skyStrike && opp) {
 const tx = clamp(opp.x + opp.vx * 2, 36, STAGE_W - 36);
 match.projectiles.push({
 owner: f.slot,
+...(match.mode === 'training' && f.slot === 0 ? {trainRecord: match.trainLast} : {}),
 type: 'starfall_page', heroId: f.heroId,
 x: tx,
 y: GROUND_Y,
@@ -8474,6 +8496,17 @@ let padUserToggled = false;
 let orientMode = 'auto';   // 'auto' | 'landscape' | 'portrait'
 const ORIENT_KEY = 'xijing_fighter_orient_v1';
 let match = null,lockedLook=false;
+const trainKeys = ['trainingDummy','trainingMaxMeter','showBoxes','trainingData','trainingP2Meter','trainingNoRegen'];
+let trainPrefs = {};
+function rememberTraining() {
+  if (match?.mode === 'training') trainPrefs = Object.fromEntries(trainKeys.map(k => [k,match[k]]));
+}
+function syncTrainingButtons(m) {
+  $('btnTrainDummy').textContent = '木桩:' + (DUMMY_MODES.find(d => d[0] === m.trainingDummy)?.[1] || '站立');
+  const switches = {btnTrainMeter: ['⚡ 无限满气',m.trainingMaxMeter],btnTrainBoxes: ['▦ 判定框',m.showBoxes],
+    btnTrainData: ['数据面板',m.trainingData],btnTrainP2Meter: ['木桩满气',m.trainingP2Meter],btnTrainNoRegen: ['木桩不回血',m.trainingNoRegen]};
+  for (const [id,[label,on]] of Object.entries(switches)) $(id).textContent = label + ':' + (on ? '开' : '关');
+}
 let rafId = null;
 let lastTs = 0;
 let accMs = 0;
@@ -8697,8 +8730,8 @@ p2Team.map((id, i) => `<span class="team-slot">${format === '3v3' ? (i + 1) + '.
 // 对局时间 / 血量设置（联机客机以房主设置为准）
 const guestLocked = mode === 'online' && ns.roomCode && !ns.isHost;
 document.querySelectorAll('[data-round-seconds]').forEach(btn => {
-btn.classList.toggle('active', Number(btn.dataset.roundSeconds) === roundSeconds);
-btn.disabled = guestLocked;
+btn.classList.toggle('active', Number(btn.dataset.roundSeconds) === (mode === 'training' ? 0 : roundSeconds));
+btn.disabled = guestLocked || mode === 'training';
 btn.onclick = () => { roundSeconds = Number(btn.dataset.roundSeconds); saveMatchSettings(); FighterAudio.play('select'); renderMenu(); };
 });
 document.querySelectorAll('[data-hp-scale]').forEach(btn => {
@@ -8770,7 +8803,7 @@ const sum = $('startSummary');
 if (sum) {
 const st = STAGES.find(x => x.id === stageId);
 const modeName = { cpu: '人机对战', online: '在线PVP', local: '同机双人', training: '练习场' }[mode] || mode;
-sum.textContent = `${modeName} · ${format} · ${st ? st.name : ''} · ${roundSeconds ? roundSeconds + '秒' : '无限'} · 血量${hpScale * 100}%`;
+sum.textContent = `${modeName} · ${format} · ${st ? st.name : ''} · ${mode === 'training' ? '不限时' : (roundSeconds ? roundSeconds + '秒' : '无限')} · 血量${hpScale * 100}%`;
 }
 if (mode === 'online') renderOnlineUI();
 }
@@ -8983,7 +9016,9 @@ roundSeconds: opts.roundSeconds,
 hpScale: opts.hpScale,
 });
 }
+rememberTraining();
 match = FighterEngine.createMatch(opts);match.lockLook=lockedLook;
+if (match.mode === 'training') { Object.assign(match, trainPrefs); syncTrainingButtons(match); }
 match.duelId=opts.duelId;duelBoard.begin(match,opts.duelId,ns);
 try { FighterSprites.prioritizeSprites([...(opts.p1Team || []), ...(opts.p2Team || [])]); } catch (e) {}
 resultShown = false;
@@ -9000,7 +9035,7 @@ $('btnTrainBoxes').classList.toggle('hidden', !isTrain);
 for (const id of ['btnTrainDummy','btnTrainData','btnTrainReset','btnTrainP2Meter','btnTrainNoRegen','btnTrainLowHp']) {
 const el = $(id); if (el) el.classList.toggle('hidden', !isTrain);
 }
-const tdp = $('trainDataPanel'); if (tdp) {tdp.open=false;tdp.classList.toggle('hidden', !isTrain);$('trainSummary').textContent='连段 0 · 伤害 0';$('trainDataReadout').textContent='';}
+const tdp = $('trainDataPanel'); if (tdp) {tdp.open=false;tdp.classList.toggle('hidden', !isTrain || !match.trainingData);$('trainSummary').textContent='连段 0 · 伤害 0';$('trainDataReadout').textContent='';}
 $('btnRestart').classList.toggle('hidden', opts.mode === 'online_guest');
 const p2Hint = $('pcKeyP2Hint');
 if (p2Hint) p2Hint.classList.toggle('hidden', opts.mode !== 'local');
@@ -9011,7 +9046,7 @@ const label = opts.mode === 'cpu'
 : opts.mode === 'training'
 ? '◎ 招式练习场'
 : `◎ 在线 PVP (${opts.mode === 'online_host' ? '房主 P1' : '挑战者 P2'})`;
-$('battleInfoBadge').textContent = label + ` · ${opts.roundSeconds ? opts.roundSeconds + '秒' : '无限时间'} · 血量${(opts.hpScale || 1) * 100}%`;
+$('battleInfoBadge').textContent = label + ` · ${isTrain ? '不限时' : (opts.roundSeconds ? opts.roundSeconds + '秒' : '无限时间')} · 血量${(opts.hpScale || 1) * 100}%`;
 padUserToggled = false;
 applyLayoutMode();
 fitCanvasResolution(true);
@@ -9025,6 +9060,7 @@ clearHeldInput();
 _startGuardUntil = 0; // 返回选人后可立即开新局，不被防连点误伤
 cancelAnimationFrame(rafId);
 rafId = null;
+rememberTraining();
 match = null;
 FighterAudio.setMusic('menu');
 const _tdp=$('trainDataPanel'); if(_tdp)_tdp.classList.add('hidden');
@@ -9140,13 +9176,15 @@ const a = match.p1, b = match.p2;
 const mv = a.move;
 const phase = mv ? (a.moveFrame < mv.startup ? '发生' : (a.moveFrame < mv.startup + mv.active ? '判定' : '收招')) : '-';
 const cancel = (a.hitConfirmed && mv) ? '可取消!' : '-';
-const adv = (b.state === 'hitstun' || b.state === 'block')
-? ((b.stateTimer || 0) - (mv ? Math.max(0, mv.startup + mv.active + mv.recovery - a.moveFrame) : 0)) : '-';
+const last = match.trainLast;
+const pending = last && match.projectiles.some(p => p.trainRecord === last && p.hitsLeft > 0);
+const outcome = last?.result || (mv ? '出招中' : (pending ? '飞行中' : (last ? '挥空' : '—')));
+const adv = last?.adv == null ? '—' : (last.adv > 0 ? '+' : '') + last.adv;
 const summary='连段 ' + (a.comboDisplay || 0) + ' · 伤害 ' + (a.comboDamage || 0);
 const sum=$('trainSummary'); if(sum.textContent!==summary) sum.textContent=summary;
 $('trainDataReadout').textContent =
-'最高连段 ' + (match.stats.p1MaxCombo || 0) + ' · 招式 ' + (mv ? mv.name : '—') + (mv ? ' · ' + phase + ' ' + a.moveFrame + '/' + (mv.startup + mv.active + mv.recovery) : '') +
-(cancel==='-'?'':' · 可取消') + '\n' + '距离 ' + Math.round(Math.abs(b.x - a.x)) + ' · 帧优 ' + adv + ' · 木桩 ' +
+'最高连段 ' + (match.stats.p1MaxCombo || 0) + ' · 招式 ' + (mv?.name || last?.name || '—') + (mv ? ' · ' + phase + ' ' + a.moveFrame + '/' + (mv.startup + mv.active + mv.recovery) : '') +
+(cancel==='-'?'':' · 可取消') + '\n' + '距离 ' + Math.round(Math.abs(b.x - a.x)) + ' · ' + outcome + ' · 帧差 ' + adv + ' · 木桩 ' +
 ({stand:'站立',block:'格挡',jump:'跳跃',counter:'反击',random:'随机防御'}[match.trainingDummy] || '站立');
 }
 }
@@ -9846,7 +9884,7 @@ f.lastFwdTap=f.lastBackTap=-99;f.dirHistory=[];f.prevInp=FighterEngine.emptyInpu
 f.state = 'idle'; f.stateTimer = 0; f.move = null; f.comboCount = 0; f.comboDisplay = 0; f.comboDamage = 0;
 f.hp = f.maxHp; f.guard = MAX_GUARD; f._px = x; f._py = GROUND_Y;
 }
-clearHeldInput();match.hitstop=match.superFreeze=0;match.cutIn=null;match.projectiles = []; match.phase = 'fight';
+clearHeldInput();match.hitstop=match.superFreeze=0;match.cutIn=null;match.projectiles = []; match.trainLast = null; match.phase = 'fight';
 };
 $('btnTrainP2Meter').onclick = () => {
 if (!match) return;

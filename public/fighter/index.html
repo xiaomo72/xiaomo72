@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head><meta name="fighter-art" content="canonical-cels-r2"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' https://static.cloudflareinsights.com 'sha256-9OLW+C7vsl/ZBMVYeI0gHEGh8WWjRarMAh70xqBvBcE=' 'sha256-nrN+ahq7KIP9uR1uqtl+9UJWV+Hhyr5+VmgvZwjapls=' 'sha256-kdPYUCNaLG2y/RXt+wtyBMQZrRZnZoVJMTFfm6+5pCU=';style-src 'unsafe-inline';img-src 'self' data: blob: https://cdn.discordapp.com;media-src data: blob:;connect-src 'self' wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 https://whale-cloud.2441736283bb.workers.dev https://cloudflareinsights.com;object-src 'none';base-uri 'none';form-action 'none'"><meta name="jingyuan-fighter-release" content="training-readout-r20261230">
+<head><meta name="fighter-art" content="canonical-cels-r2"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' https://static.cloudflareinsights.com 'sha256-HQPx309u+qSPGZvDnAxzuDtBIEwOd41pHR0F0exR6vM=' 'sha256-nrN+ahq7KIP9uR1uqtl+9UJWV+Hhyr5+VmgvZwjapls=' 'sha256-kdPYUCNaLG2y/RXt+wtyBMQZrRZnZoVJMTFfm6+5pCU=';style-src 'unsafe-inline';img-src 'self' data: blob: https://cdn.discordapp.com;media-src data: blob:;connect-src 'self' wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 https://whale-cloud.2441736283bb.workers.dev https://cloudflareinsights.com;object-src 'none';base-uri 'none';form-action 'none'"><meta name="jingyuan-fighter-release" content="training-readout-hotfix-r20261230">
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="whale-fighter-release" content="input-facing-r3"><title>鲸渊2026</title>
@@ -8496,6 +8496,7 @@ let padUserToggled = false;
 let orientMode = 'auto';   // 'auto' | 'landscape' | 'portrait'
 const ORIENT_KEY = 'xijing_fighter_orient_v1';
 let match = null,lockedLook=false;
+const DUMMY_MODES = [['stand','站立'],['block','格挡'],['jump','跳跃'],['counter','反击'],['random','随机防御']];
 const trainKeys = ['trainingDummy','trainingMaxMeter','showBoxes','trainingData','trainingP2Meter','trainingNoRegen'];
 let trainPrefs = {};
 function rememberTraining() {
@@ -9859,7 +9860,6 @@ if (!match) return;
 match.showBoxes = !match.showBoxes;
 $('btnTrainBoxes').textContent = match.showBoxes ? '▦ 判定框:开' : '▦ 判定框:关';
 };
-const DUMMY_MODES = [['stand','站立'],['block','格挡'],['jump','跳跃'],['counter','反击'],['random','随机防御']];
 $('btnTrainDummy').onclick = () => {
 if (!match) return;
 const i = DUMMY_MODES.findIndex(d => d[0] === match.trainingDummy);

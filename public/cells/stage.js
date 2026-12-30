@@ -37,7 +37,7 @@
     stageImages[st.id] = img;
   });
 
-  // Preload all 4 hand-painted scenic biome backdrops & bake into ONE Seamless World-Space Feathered Panorama!
+  // Preload all 8 hand-painted scenic biome backdrops (zero unused 6000px panorama VRAM leak!)
   const biomeImages = {};
   const BIOME_SRCS = {
     palace:     './assets/stage-palace-bg.jpg?v=2d1',
@@ -49,92 +49,10 @@
     crypt:      './assets/stage-crypt-bg.jpg?v=2d33',
     tenshu:     './assets/stage-tenshu-bg.jpg?v=2d1',
   };
-  const PANO_PARALLAX = 0.78;
-  const PANO_PAD = 480;
-  const PANO_W = Math.ceil(6800 * PANO_PARALLAX + PANO_PAD + W * 0.5 + 96);
-  let biomePanorama = null;
-  let biomeLoadedCount = 0;
-
-  function _tileBiomeOnto(targetCtx, img, xStart, xEnd, h) {
-    const bayW = W;
-    const b0 = Math.max(0, Math.floor(xStart / bayW) - 1);
-    const b1 = Math.ceil(xEnd / bayW) + 1;
-    for (let b = b0; b <= b1; b++) {
-      const bx = b * bayW;
-      if (bx + bayW < xStart || bx > xEnd) continue;
-      if (b % 2 === 0) {
-        targetCtx.drawImage(img, bx, 0, bayW + 2, h);
-      } else {
-        targetCtx.save();
-        targetCtx.translate(bx + bayW + 2, 0);
-        targetCtx.scale(-1, 1);
-        targetCtx.drawImage(img, 0, 0, bayW + 2, h);
-        targetCtx.restore();
-      }
-    }
-  }
-
-  function rebuildBiomePanorama() {
-    // Bake a continuous world-space feathered scroll so biomes blend physically in world space
-    // (left stays Palace while right seamlessly reveals Blood Bamboo — ZERO full-screen ghost fade!)
-    const segs = [
-      { key: 'palace',     wx1: -600, wx2: 1100 },
-      { key: 'bamboo',     wx1: 1100, wx2: 2420 },
-      { key: 'clocktower', wx1: 2420, wx2: 4960 },
-      { key: 'palace',     wx1: 4960, wx2: 5840 },
-      { key: 'tenshu',     wx1: 5840, wx2: 7600 },
-    ];
-    const FEATHER = 310;
-    const pano = document.createElement('canvas');
-    pano.width = PANO_W;
-    pano.height = H;
-    const pg = pano.getContext('2d');
-    pg.fillStyle = '#0c0612';
-    pg.fillRect(0, 0, PANO_W, H);
-
-    const tmp = document.createElement('canvas');
-    tmp.width = PANO_W;
-    tmp.height = H;
-    const tg = tmp.getContext('2d');
-
-    for (let i = 0; i < segs.length; i++) {
-      const s = segs[i];
-      const img = biomeImages[s.key] || stageImages[STAGES[0].id];
-      if (!img || !img.complete || img.naturalWidth === 0) continue;
-      const px1 = i === 0 ? 0 : Math.max(0, Math.round(s.wx1 * PANO_PARALLAX + PANO_PAD - FEATHER * 0.5));
-      const px2 = i === segs.length - 1 ? PANO_W : Math.min(PANO_W, Math.round(s.wx2 * PANO_PARALLAX + PANO_PAD + FEATHER * 0.5));
-
-      if (i === 0) {
-        pg.save();
-        pg.beginPath(); pg.rect(0, 0, px2, H); pg.clip();
-        _tileBiomeOnto(pg, img, 0, px2, H);
-        pg.restore();
-      } else {
-        tg.clearRect(0, 0, PANO_W, H);
-        tg.save();
-        tg.beginPath(); tg.rect(px1, 0, px2 - px1, H); tg.clip();
-        _tileBiomeOnto(tg, img, px1, px2, H);
-        tg.restore();
-        // Horizontal feathered alpha mask along left transition seam
-        tg.globalCompositeOperation = 'destination-in';
-        const mg = tg.createLinearGradient(px1, 0, px1 + FEATHER, 0);
-        mg.addColorStop(0, 'rgba(0,0,0,0)');
-        mg.addColorStop(0.28, 'rgba(0,0,0,0.22)');
-        mg.addColorStop(0.72, 'rgba(0,0,0,0.82)');
-        mg.addColorStop(1, 'rgba(0,0,0,1)');
-        tg.fillStyle = mg;
-        tg.fillRect(px1, 0, px2 - px1, H);
-        tg.globalCompositeOperation = 'source-over';
-        pg.drawImage(tmp, 0, 0);
-      }
-    }
-    biomePanorama = pano;
-  }
 
   Object.keys(BIOME_SRCS).forEach((k) => {
     const im = new Image();
     im.decoding = 'async';
-    im.onload = () => { biomeLoadedCount++; rebuildBiomePanorama(); };
     im.src = BIOME_SRCS[k];
     biomeImages[k] = im;
   });
@@ -299,13 +217,31 @@
   }
 
   const canvas = document.getElementById('stage');
-  const DPR = 2; // Crisp 1920x1080 Retina 2x supersampled Canvas 2D rendering!
-  canvas.width = W * DPR;
-  canvas.height = H * DPR;
+  // Smart Adaptive DPR (1.0x on standard displays, up to 1.5x crisp HiDPI on Retina/mobile -> cuts fill-rate 44%-75%!)
+  const DPR = Math.min(1.5, Math.max(1, window.devicePixelRatio || 1));
+  canvas.width = Math.round(W * DPR);
+  canvas.height = Math.round(H * DPR);
   const ctx = canvas.getContext('2d', { alpha: false });
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
+  function resetCanvasState() {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 0;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'medium';
+  }
+  resetCanvasState();
+  canvas.addEventListener('contextrestored', resetCanvasState);
+
+  // Pre-cached screen vignette gradients (zero per-frame gradient allocation!)
+  const vignetteNormal = ctx.createRadialGradient(W / 2, H / 2, W * 0.34, W / 2, H / 2, W * 0.65);
+  vignetteNormal.addColorStop(0, 'rgba(0,0,0,0)');
+  vignetteNormal.addColorStop(1, 'rgba(6, 3, 12, 0.42)');
+  const vignetteBossP2 = ctx.createRadialGradient(W / 2, H / 2, W * 0.34, W / 2, H / 2, W * 0.65);
+  vignetteBossP2.addColorStop(0, 'rgba(0,0,0,0)');
+  vignetteBossP2.addColorStop(1, 'rgba(62, 4, 16, 0.56)');
 
   const ACTIONS = window.FEIYUE_ACTIONS;
   const CELL = window.FEIYUE_CELL;
@@ -3173,13 +3109,19 @@
   }
 
   function render() {
+    // Unconditionally enforce DPR transform & clean state EVERY frame (prevents Chrome GPU context reset shrink!)
+    resetCanvasState();
+    ctx.fillStyle = '#0c0612';
+    ctx.fillRect(0, 0, W, H);
+
     const effZoom = state.zoom + state.zoomPunch;
+    const isPalace = state.backdrop === 'palace';
     ctx.save();
+    try {
     ctx.translate(W / 2 + Math.round(state.shakeX + state.camKickX), H / 2 + Math.round(state.shakeY + state.camKickY));
     ctx.scale(effZoom, effZoom);
     ctx.translate(-Math.round(state.camX), -Math.round(state.camY));
 
-    const isPalace = state.backdrop === 'palace';
     if (isPalace) drawPalaceBackdrop();
     else drawStudioBackdrop();
 
@@ -3508,7 +3450,10 @@
       ctx.restore();
     }
 
-    ctx.restore();
+    } finally {
+      ctx.restore();
+      resetCanvasState();
+    }
 
     if (isPalace) {
       drawForegroundParallax();
@@ -3516,10 +3461,7 @@
 
     if (isPalace) {
       const bossP2 = arena && arena.active && arena.bossRef && !arena.bossRef.dead && arena.bossRef.phase === 2;
-      const vg = ctx.createRadialGradient(W / 2, H / 2, W * 0.34, W / 2, H / 2, W * 0.65);
-      vg.addColorStop(0, 'rgba(0,0,0,0)');
-      vg.addColorStop(1, bossP2 ? 'rgba(62, 4, 16, 0.56)' : 'rgba(6, 3, 12, 0.42)');
-      ctx.fillStyle = vg;
+      ctx.fillStyle = bossP2 ? vignetteBossP2 : vignetteNormal;
       ctx.fillRect(0, 0, W, H);
       // Rising fiery demon embers & crimson blood-mist sky veil during Boss Phase 2!
       if (bossP2) {

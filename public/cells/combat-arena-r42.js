@@ -5670,13 +5670,15 @@
           ctx.fillStyle = isAct ? 'rgba(32, 16, 36, 0.92)' : 'rgba(10, 5, 16, 0.72)';
           ctx.fill();
           if (isAct || hasRarity) {
-            ctx.shadowColor = hasRarity ? gear.tierDef.col : wp.col;
-            ctx.shadowBlur = isAct ? 12 : 6;
+            ctx.strokeStyle = hasRarity ? gear.tierDef.col : wp.col;
+            ctx.globalAlpha = isAct ? 0.30 : 0.16;
+            ctx.lineWidth = isAct ? 5.0 : 3.2;
+            ctx.stroke();
+            ctx.globalAlpha = 1;
           }
           ctx.strokeStyle = borderCol;
           ctx.lineWidth = isAct ? 2.0 : (hasRarity ? 1.4 : 1.0);
           ctx.stroke();
-          ctx.shadowBlur = 0;
 
           // Keycap Badge top-left
           ctx.fillStyle = isAct ? wp.col : 'rgba(236, 192, 108, 0.55)';
@@ -5738,11 +5740,12 @@
         const curGear = this.getWeaponGear(wState.current.id);
         const rTag = curGear.rarity > 0 ? (' [' + curGear.tierDef.name + curGear.tierDef.tag + ']') : '';
         const afTag = curGear.affixes.length > 0 ? (' · ' + curGear.affixes.map((a) => a.short).join(' ')) : (' · ' + wState.current.desc);
+        const txt = '◆ ' + wState.current.name + rTag + afTag;
         ctx.textAlign = 'left'; ctx.font = '750 10px system-ui, sans-serif';
-        ctx.shadowColor = 'rgba(0,0,0,0.95)'; ctx.shadowBlur = 4;
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.88)';
+        ctx.fillText(txt, baseX + 3, skY - 6);
         ctx.fillStyle = curGear.rarity > 0 ? curGear.tierDef.col : wState.current.col;
-        ctx.fillText('◆ ' + wState.current.name + rTag + afTag, baseX + 2, skY - 7);
-        ctx.shadowBlur = 0;
+        ctx.fillText(txt, baseX + 2, skY - 7);
       }
       ctx.restore();
 

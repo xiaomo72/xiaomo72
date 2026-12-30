@@ -39,7 +39,7 @@
     // ==================== ROW 1, COL 0: 绯樱藏书工坊 (West Safe Wing · Shop & Secret Start) ====================
     r0_workshop: {
       id: 'r0_workshop', code: '西翼', name: '绯樱藏书工坊', tier: 1, tierTag: '★ 序幕安全区',
-      sub: '西翼秘阁 · 局内细胞商贩与初阶试炼卷轴',
+      sub: '西翼秘阁 · 局内月魄商贩与初阶试炼卷轴',
       gridX: 0, gridY: 1, col: '#ff9eb8', biome: 'workshop', bgm: 'palace', bgmTitle: '绯樱夜月 · 藏书工坊（和风重混）',
       worldW: 1360, worldMinY: 0, worldMaxY: 560, baseFloorY: 472,
       getFloorY: flatFloor(472),
@@ -59,7 +59,7 @@
       ],
       gates: [], levers: [], spikes: [],
       teleporters: [{ id: 'tp_r0', x: 1080, y: 472, name: '藏书工坊石碑', activated: false }],
-      shops: [{ id: 'shop_r0', x: 640, y: 472, label: '朱汐细胞行商' }],
+      shops: [{ id: 'shop_r0', x: 640, y: 472, label: '朱汐月魄行商' }],
       braziers: [{ x: 460, y: 472 }],
       crates: [
         { x: 350, y: 472, drop: 'cells' },
@@ -557,7 +557,7 @@
       ],
       secretWalls: [], gates: [], levers: [], spikes: [],
       teleporters: [{ id: 'tp_r9', x: 1560, y: 472, name: '天守御前石碑', activated: false }],
-      shops: [{ id: 'shop_r9', x: 1450, y: 472, label: '御前细胞行商' }],
+      shops: [{ id: 'shop_r9', x: 1450, y: 472, label: '御前月魄行商' }],
       braziers: [{ x: 680, y: 472 }, { x: 860, y: 472 }],
       hangingBraziers: [
         { x: 780, y: 218, chainTop: 60 },
@@ -641,10 +641,10 @@
   ];
 
   const BC_TIERS = [
-    { bc: 0, name: '0BC · 初入朱汐', hpMult: 1.00, dmgMult: 1.00, cellMult: 1.0, desc: '11 房间 4 层立体大迷宫' },
-    { bc: 1, name: '1BC · 猩红苦难', hpMult: 1.30, dmgMult: 1.22, cellMult: 1.4, desc: '敌血+30% · 攻+22% · 细胞×1.4' },
-    { bc: 2, name: '2BC · 血月修罗', hpMult: 1.65, dmgMult: 1.45, cellMult: 1.9, desc: '敌血+65% · 攻+45% · 细胞×1.9' },
-    { bc: 3, name: '3BC · 绝境绯月', hpMult: 2.05, dmgMult: 1.72, cellMult: 2.6, desc: '敌血×2 · 攻+72% · 细胞×2.6' },
+    { bc: 0, name: '初阶 · 初入朱汐', hpMult: 1.00, dmgMult: 1.00, cellMult: 1.0, desc: '11 房间 4 层立体大迷宫' },
+    { bc: 1, name: '一阶 · 猩红苦难', hpMult: 1.30, dmgMult: 1.22, cellMult: 1.4, desc: '敌血+30% · 攻+22% · 月魄×1.4' },
+    { bc: 2, name: '二阶 · 血月修罗', hpMult: 1.65, dmgMult: 1.45, cellMult: 1.9, desc: '敌血+65% · 攻+45% · 月魄×1.9' },
+    { bc: 3, name: '三阶 · 绝境血月', hpMult: 2.05, dmgMult: 1.72, cellMult: 2.6, desc: '敌血×2 · 攻+72% · 月魄×2.6' },
   ];
 
   // Backward-compatible exports + brand-new Metroidvania World export!

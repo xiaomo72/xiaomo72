@@ -17,7 +17,7 @@
   const META_KEY = 'crimson_cells_meta_v1';
 
   const META_DEFS = [
-    { id: 'bladeForge',  name: '绯月锻刃', max: 5, baseCost: 18, stepCost: 16, desc: '每级永久提升 +10% 基础斩击伤害' },
+    { id: 'bladeForge',  name: '血月锻刃', max: 5, baseCost: 18, stepCost: 16, desc: '每级永久提升 +10% 基础攻击伤害' },
     { id: 'flaskCap',    name: '血瓶扩容', max: 2, baseCost: 24, stepCost: 30, desc: '每级永久增加 +1 初始朱汐血瓶' },
     { id: 'vfxChroma',   name: '剑气幻彩', max: 2, baseCost: 20, stepCost: 26, desc: 'Lv1 解锁紫电幽影 · Lv2 解锁煌金天照' },
     { id: 'startScroll', name: '初阶秘卷', max: 1, baseCost: 36, stepCost: 36, desc: '开局自动获得 1 枚随机强力流派潜能' },
@@ -722,12 +722,12 @@
 
     _openShopPicker() {
       const opts = [
-        { id: 'shop_heal',   school: 'g', tag: '🛒 行商补给 · 💠 10 细胞', title: '补满血瓶 & 恢复 45% 生命', col: '#4ee69a', cost: 10,
-          desc: '当前持有 💠 ' + this.cells + ' 细胞 · 立即回血 45% 并补满朱汐血瓶' },
-        { id: 'shop_forge',  school: 'r', tag: '🛒 行商淬刃 · 💠 15 细胞', title: '绯月淬火（全伤 +18%）', col: '#ff4d6a', cost: 15,
-          desc: '当前持有 💠 ' + this.cells + ' 细胞 · 本局所有斩击/苦无/爆符永久增伤 +18%' },
-        { id: 'shop_kunai',  school: 'p', tag: '🛒 忍具扩充 · 💠 16 细胞', title: '苦无袋扩容 +1 & 血上限 +25', col: '#c468ff', cost: 16,
-          desc: '当前持有 💠 ' + this.cells + ' 细胞 · 苦无上限 +1 且最大生命 +25 并回血' },
+        { id: 'shop_heal',   school: 'g', tag: '🛒 行商补给 · 💠 10 月魄', title: '补满血瓶 & 恢复 45% 生命', col: '#4ee69a', cost: 10,
+          desc: '当前持有 💠 ' + this.cells + ' 月魄 · 立即回血 45% 并补满朱汐血瓶' },
+        { id: 'shop_forge',  school: 'r', tag: '🛒 行商淬刃 · 💠 15 月魄', title: '绯月淬火（全伤 +18%）', col: '#ff4d6a', cost: 15,
+          desc: '当前持有 💠 ' + this.cells + ' 月魄 · 本局所有斩击/苦无/爆符永久增伤 +18%' },
+        { id: 'shop_kunai',  school: 'p', tag: '🛒 忍具扩充 · 💠 16 月魄', title: '苦无袋扩容 +1 & 血上限 +25', col: '#c468ff', cost: 16,
+          desc: '当前持有 💠 ' + this.cells + ' 月魄 · 苦无上限 +1 且最大生命 +25 并回血' },
       ];
       this.scrollPending = true;
       this.shopOpen = true;
@@ -981,7 +981,7 @@
             }
             SFX.bossRoar(); SFX.portal(); triggerShake(10);
             spawnBurst(it.x, it.y - 36, 36, '#c468ff', '#ff2448', 260, -120);
-            spawnPopup(it.x, it.y - 106, '☠ 诅咒宝箱开启! 斩杀 5 敌解咒 · 获双倍细胞与秘卷!', '#e288ff', true);
+            spawnPopup(it.x, it.y - 106, '☠ 诅咒宝箱开启! 斩杀 5 敌解咒 · 获双倍月魄与秘卷!', '#e288ff', true);
             this._openScrollPicker();
           } else if (it.kind === 'timedVault') {
             const limit = it.limitSec || 150;
@@ -1000,8 +1000,8 @@
             SFX.bell(); SFX.portal(); triggerShake(11);
             shockwaves.push({ x: it.x, y: it.y - 44, r: 14, maxR: 180, col: '#ffe38a', life: 0.36, max: 0.36 });
             spawnBurst(it.x, it.y - 48, 42, '#ffe38a', '#63f5ff', 310, -130);
-            spawnPopup(it.x, it.y - 118, '🏆 疾风速通宝门开启! 满血 +25 细胞 & 黄金卷轴!', '#ffe38a', true);
-            this.triggerMilestone('⏱ 疾风速通宝门已开启!', '2分30秒内突入御前 · 获黄金卷轴与细胞雨', '#ffe38a');
+            spawnPopup(it.x, it.y - 118, '🏆 疾风速通宝门开启! 满血 +25 月魄 & 黄金卷轴!', '#ffe38a', true);
+            this.triggerMilestone('⏱ 疾风速通宝门已开启!', '2分30秒内突入御前 · 获黄金卷轴与月魄雨', '#ffe38a');
             this._openScrollPicker();
           } else if (it.kind === 'relicShrine') {
             SFX.bell(); SFX.portal();
@@ -1071,7 +1071,7 @@
         if (!opt) return;
         if (this.cells < opt.cost) {
           this.hooks.SFX.hurt();
-          this.hooks.spawnPopup(this.hooks.hero.x, this.hooks.hero.y - 134, '💠 细胞不足（需 ' + opt.cost + ' 细胞）', '#ff647a', true);
+          this.hooks.spawnPopup(this.hooks.hero.x, this.hooks.hero.y - 134, '💠 月魄不足（需 ' + opt.cost + ' 月魄）', '#ff647a', true);
           return;
         }
         this.cells -= opt.cost;
@@ -1474,7 +1474,7 @@
 
       if (this.stats.hp <= 0) {
         this.dead = true;
-        spawnPopup(hero.x, hero.y - 148, '绯月陨落 · 按 R 重新闯关', '#ff4d6a', true);
+        spawnPopup(hero.x, hero.y - 148, '血月陨落 · 按 R 重新轮回', '#ff4d6a', true);
       }
     }
 
@@ -2012,7 +2012,7 @@
           });
         }
         this.hooks.SFX.portal();
-        this.hooks.spawnPopup(this.hooks.hero.x, this.hooks.hero.y - 156, '🏆 无伤 ' + this.noHitStreak + ' 斩赏金! 细胞雨 & +20HP!', '#ffe38a', true);
+        this.hooks.spawnPopup(this.hooks.hero.x, this.hooks.hero.y - 156, '🏆 无伤 ' + this.noHitStreak + ' 斩赏金! 月魄雨 & +20HP!', '#ffe38a', true);
         if (!this.scrollPending && !e.boss) {
           setTimeout(() => { if (this.active && !this.dead && !this.scrollPending) this._openScrollPicker(); }, 520);
         }
@@ -2109,8 +2109,8 @@
               this.orbs.push({ x: ax + (Math.random() - 0.5) * 50, y: ay - 46, vx: (Math.random() - 0.5) * 320, vy: -200 - Math.random() * 190, life: 0 });
             }
             SFX.bell(); SFX.portal();
-            this.triggerMilestone('🏆 血月试炼大胜!', '满血恢复 + 28 细胞雨 & 黄金红月秘卷!', '#ffe38a');
-            spawnPopup(ax, ay - 134, '🏆 试炼大捷! 满血 + 28 细胞 & 红月秘卷!', '#ffe38a', true);
+            this.triggerMilestone('🏆 血月试炼大胜!', '满血恢复 + 28 月魄雨 & 黄金红月秘卷!', '#ffe38a');
+            spawnPopup(ax, ay - 134, '🏆 试炼大捷! 满血 + 28 月魄 & 红月秘卷!', '#ffe38a', true);
             setTimeout(() => { if (this.active && !this.dead && !this.scrollPending) this._openScrollPicker(); }, 550);
           }
         }
@@ -2130,7 +2130,7 @@
               vx: (Math.random() - 0.5) * 240, vy: -170 - Math.random() * 160, life: 0,
             });
           }
-          spawnPopup(this.hooks.hero.x, this.hooks.hero.y - 166, '★ 区域肃清! 奖励细胞与团子!', '#ffe38a', true);
+          spawnPopup(this.hooks.hero.x, this.hooks.hero.y - 166, '★ 区域肃清! 奖励月魄与团子!', '#ffe38a', true);
         }
       }
     }
@@ -5335,7 +5335,7 @@
         : (this.parryRiposteT > 0 ? '  ⚡见切!' : (this.shieldT > 0 ? '  🛡霸体' : ''));
       ctx.fillText(Math.ceil(this.stats.hp) + ' / ' + this.stats.maxHp + stTag, bx + 10, by + 11.2);
       ctx.textAlign = 'right'; ctx.fillStyle = '#f2d6a0'; ctx.font = '800 9.5px system-ui, sans-serif';
-      ctx.fillText(bc.bc + 'BC · ' + (room ? room.code : ''), bx + bw - 12, by + 11);
+      ctx.fillText((bc.bc === 0 ? '初阶' : (bc.bc + '阶')) + ' · ' + (room ? room.code : ''), bx + bw - 12, by + 11);
 
       // Resource Row beneath HP Bar: Ruby Flask Orbs + Cells + Seals + No-Hit Streak
       const ry = 54;
@@ -5646,9 +5646,9 @@
       ctx.beginPath(); ctx.roundRect(ox, oy, bw, bh, 14); ctx.fill(); ctx.stroke();
       ctx.textAlign = 'center';
       ctx.fillStyle = '#ff4d6a'; ctx.font = '900 26px "Noto Serif SC", Georgia, serif';
-      ctx.fillText('绯 月 陨 落', W * 0.5, oy + 46);
+      ctx.fillText('月 落 轮 回', W * 0.5, oy + 46);
       ctx.fillStyle = '#d9c4d0'; ctx.font = '700 11.5px system-ui, sans-serif';
-      ctx.fillText('本局收获的 💠 ' + this.cells + ' 细胞已永久存入祭坛（当前余额 💠 ' + (this.meta.bank || 0) + '）', W * 0.5, oy + 70);
+      ctx.fillText('本局收获的 💠 ' + this.cells + ' 月魄已永久存入祭坛（当前余额 💠 ' + (this.meta.bank || 0) + '）', W * 0.5, oy + 70);
 
       const items = [
         ['探索进度', visCnt + ' / ' + totalR + ' 房', '#7ae8ff'],
@@ -5668,7 +5668,7 @@
         ctx.fillText(v, cx + 60, cy + 36);
       });
       ctx.fillStyle = '#ffe38a'; ctx.font = '850 12.5px system-ui, sans-serif';
-      ctx.fillText('按 R 键立即重开朱汐宫  ·  或点右上角「💠 细胞祭坛」永久强化', W * 0.5, oy + bh - 20);
+      ctx.fillText('按 R 键或点击画面立即重启轮回  ·  点右上角「💠 月魄祭坛」永久强化', W * 0.5, oy + bh - 20);
       ctx.restore();
     }
 

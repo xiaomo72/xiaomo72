@@ -3752,15 +3752,15 @@
   const actionButtons = Array.from(document.querySelectorAll('#actionGrid button[data-act]'));
 
   function syncUi() {
-    hudMode.textContent = state.mode === 'play' ? '自由操控' : '动作循环鉴赏';
-    btnPlayMode.textContent = state.mode === 'play' ? '当前：自由操控' : '切回自由操控';
+    if (hudMode) hudMode.textContent = state.mode === 'play' ? '自由操控' : '动作循环鉴赏';
+    if (btnPlayMode) btnPlayMode.textContent = state.mode === 'play' ? '当前：自由操控' : '切回自由操控';
     actionButtons.forEach((b) => {
       b.classList.toggle('active', state.mode === 'showcase' && b.dataset.act === state.showcaseAct);
     });
   }
 
   actionButtons.forEach((b) => b.addEventListener('click', () => startShowcase(b.dataset.act)));
-  btnPlayMode.addEventListener('click', () => enterPlayMode());
+  if (btnPlayMode) btnPlayMode.addEventListener('click', () => enterPlayMode());
 
   document.querySelectorAll('[data-zoom]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -3779,42 +3779,54 @@
   });
 
   const btnBackdrop = document.getElementById('btnBackdrop');
-  btnBackdrop.addEventListener('click', () => {
-    state.backdrop = state.backdrop === 'palace' ? 'studio' : 'palace';
-    btnBackdrop.textContent = state.backdrop === 'palace' ? '🌙 朱汐宫夜月' : '🧱 暗格建模台';
-    btnBackdrop.classList.toggle('on', state.backdrop === 'studio');
-  });
+  if (btnBackdrop) {
+    btnBackdrop.addEventListener('click', () => {
+      state.backdrop = state.backdrop === 'palace' ? 'studio' : 'palace';
+      btnBackdrop.textContent = state.backdrop === 'palace' ? '🌙 朱汐宫夜月' : '🧱 暗格建模台';
+      btnBackdrop.classList.toggle('on', state.backdrop === 'studio');
+    });
+  }
 
   const btnRim = document.getElementById('btnRim');
-  btnRim.addEventListener('click', () => { state.rimLight = !state.rimLight; btnRim.classList.toggle('on', state.rimLight); });
+  if (btnRim) btnRim.addEventListener('click', () => { state.rimLight = !state.rimLight; btnRim.classList.toggle('on', state.rimLight); });
 
   const btnHitbox = document.getElementById('btnHitbox');
-  btnHitbox.addEventListener('click', () => { state.showHitbox = !state.showHitbox; btnHitbox.classList.toggle('on', state.showHitbox); });
+  if (btnHitbox) btnHitbox.addEventListener('click', () => { state.showHitbox = !state.showHitbox; btnHitbox.classList.toggle('on', state.showHitbox); });
 
   const btnSound = document.getElementById('btnSound');
-  btnSound.addEventListener('click', () => {
-    SFX.on = !SFX.on;
-    BGM.setEnabled(SFX.on);
-    btnSound.textContent = SFX.on ? '🔊' : '🔇';
-    btnSound.classList.toggle('on', SFX.on);
-  });
+  if (btnSound) {
+    btnSound.addEventListener('click', () => {
+      SFX.on = !SFX.on;
+      BGM.setEnabled(SFX.on);
+      btnSound.textContent = SFX.on ? '🔊' : '🔇';
+      btnSound.classList.toggle('on', SFX.on);
+    });
+  }
 
   const btnTurret = document.getElementById('btnTurret');
-  btnTurret.addEventListener('click', () => {
-    state.turretOn = !state.turretOn;
-    btnTurret.textContent = state.turretOn ? '🔥 弹反炮台：开' : '🔥 弹反炮台：关';
-    btnTurret.classList.toggle('on', state.turretOn);
-  });
+  if (btnTurret) {
+    btnTurret.addEventListener('click', () => {
+      state.turretOn = !state.turretOn;
+      btnTurret.textContent = state.turretOn ? '🔥 弹反炮台：开' : '🔥 弹反炮台：关';
+      btnTurret.classList.toggle('on', state.turretOn);
+    });
+  }
 
-  document.getElementById('btnDummy').addEventListener('click', () => {
-    dummy.wobble = 0; dummy.wobbleV = 0; dummy.totalDmg = 0; hero.comboCount = 0;
-    spawnBurst(dummy.x, dummy.y - 64, 12, '#ffe38a', '#ff5268', 130, -40);
-  });
+  const btnDummy = document.getElementById('btnDummy');
+  if (btnDummy) {
+    btnDummy.addEventListener('click', () => {
+      dummy.wobble = 0; dummy.wobbleV = 0; dummy.totalDmg = 0; hero.comboCount = 0;
+      spawnBurst(dummy.x, dummy.y - 64, 12, '#ffe38a', '#ff5268', 130, -40);
+    });
+  }
 
-  document.getElementById('btnHurtTest').addEventListener('click', () => {
-    if (state.mode === 'showcase') startShowcase('hurt');
-    else startAction('hurt');
-  });
+  const btnHurtTest = document.getElementById('btnHurtTest');
+  if (btnHurtTest) {
+    btnHurtTest.addEventListener('click', () => {
+      if (state.mode === 'showcase') startShowcase('hurt');
+      else startAction('hurt');
+    });
+  }
 
   function clearAllKeys() {
     keys.left = false; keys.right = false; keys.down = false; keys.up = false; keys.atkHeld = false;
@@ -4063,16 +4075,16 @@
     if (fpsAccum >= 0.4) {
       state.fps = Math.round(fpsFrames / fpsAccum);
       fpsFrames = 0; fpsAccum = 0;
-      hudFps.textContent = state.fps + ' FPS';
+      if (hudFps) hudFps.textContent = state.fps + ' FPS';
     }
     step(dt);
     render();
 
     const meta = ACTIONS[hero.action] || ACTIONS.idle;
     const pct = Math.min(100, Math.round(((hero.actT % meta.dur) / meta.dur) * 100));
-    hudAction.textContent = meta.name;
-    hudFrame.textContent = '帧进度 ' + pct + '%';
-    hudCombo.textContent = '连击 ' + hero.comboCount;
+    if (hudAction) hudAction.textContent = meta.name;
+    if (hudFrame) hudFrame.textContent = '帧进度 ' + pct + '%';
+    if (hudCombo) hudCombo.textContent = '连击 ' + hero.comboCount;
 
     requestAnimationFrame(frame);
   }
@@ -4142,7 +4154,7 @@
         '<div><span>通关耗时</span><b>' + summary.timeStr + '</b></div>' +
         '<div><span>演武评级</span><b style="color:' + summary.rankCol + '">' + summary.rank + ' · ' + summary.rankSub + '</b></div>' +
         '<div><span>斩杀总数</span><b>' + summary.kills + ' 敌</b></div>' +
-        '<div><span>收集细胞</span><b style="color:#63f5ff">💠 ' + summary.cells + '</b></div>' +
+        '<div><span>收集月魄</span><b style="color:#63f5ff">💠 ' + summary.cells + '</b></div>' +
         '<div><span>最高连击</span><b style="color:#ffe38a">' + summary.maxCombo + ' 连</b></div>' +
         '<div><span>当前难度</span><b>' + summary.bcName + '</b></div>';
     }
@@ -4254,7 +4266,7 @@
         const unlocked = bc <= (snap.maxBc || 0);
         b.classList.toggle('active', bc === (snap.activeBc || 0));
         b.classList.toggle('locked', !unlocked);
-        b.title = unlocked ? '点击切换红月细胞难度' : '通关上一难度鬼门大殿后解锁';
+        b.title = unlocked ? '点击切换轮回业火阶级' : '通关上一阶级天守御殿后解锁';
       });
     }
   }
@@ -4285,7 +4297,7 @@
         const bc = parseInt(b.dataset.bc, 10) || 0;
         if (!arena || !arena.selectBcTier) return;
         if (!arena.selectBcTier(bc)) {
-          spawnPopup(hero.x, hero.y - 134, '通关上一难度天守阁解锁 ' + bc + 'BC!', '#ffe38a', false);
+          spawnPopup(hero.x, hero.y - 134, '通关上一阶级天守御殿解锁 ' + bc + ' 阶轮回!', '#ffe38a', false);
         } else {
           SFX.sheath();
           syncStageUi();
@@ -4303,7 +4315,7 @@
   function syncAltarUi() {
     if (!arena || !arena.getMetaSnapshot) return;
     const snap = arena.getMetaSnapshot();
-    if (altarBankEl) altarBankEl.textContent = '💠 ' + snap.bank + ' 细胞';
+    if (altarBankEl) altarBankEl.textContent = '💠 ' + snap.bank + ' 月魄';
     if (altarListEl) {
       altarListEl.innerHTML = snap.upgrades.map((u) => {
         const maxed = u.lv >= u.max;
@@ -4329,7 +4341,7 @@
         const unlocked = snap.unlockedThemes.includes(id);
         b.classList.toggle('active', snap.activeTheme === id);
         b.classList.toggle('locked', !unlocked);
-        b.title = unlocked ? '点击切换剑气配色' : '需在细胞祭坛解锁「剑气幻彩」';
+        b.title = unlocked ? '点击切换剑气配色' : '需在月魄祭坛解锁「剑气幻彩」';
       });
     }
   }
@@ -4340,7 +4352,7 @@
         if (!arena || !arena.selectVfxTheme) return;
         const ok = arena.selectVfxTheme(b.dataset.vfx);
         if (!ok) {
-          spawnPopup(hero.x, hero.y - 130, '需先在细胞祭坛解锁幻彩!', '#ffe38a', false);
+          spawnPopup(hero.x, hero.y - 130, '需先在月魄祭坛解锁幻彩!', '#ffe38a', false);
         } else {
           SFX.sheath();
           syncAltarUi();

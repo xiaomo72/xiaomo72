@@ -45,7 +45,7 @@
     ctx.drawImage(rec.img,(frame%6)*cw,Math.floor(frame/6)*ch,cw,ch,(w-cw*scale)/2,y,cw*scale,ch*scale);
     ctx.restore();ctx.canvas.dataset.motionFrame=String(frame+1);ctx.canvas.dataset.motionTotal='36';return true;
   }
-  const active=new WeakMap();
+  const active=new WeakMap(),pulses=new WeakMap();
   function mount(stage,id,mood){
     const stop=active.get(stage);if(stop)stop();
     stage.classList.remove('whale-painted-motion');
@@ -57,7 +57,7 @@
     canvas.className='whale-motion-cel';canvas.hidden=true;canvas.setAttribute('role','img');
     canvas.setAttribute('aria-label',stage.title.replace(/^点一点和/,'').replace(/互动$/,'')+'待机');
     stage.append(canvas);
-    let raf=0,closed=false,t0=0,visible=true,observer;
+    let raf=0,closed=false,last=0,elapsed=0,visible=true,observer,boost=null;
     const close=()=>{
       if(closed)return;closed=true;
       cancelAnimationFrame(raf);observer?.disconnect();canvas.remove();
@@ -65,7 +65,7 @@
       for(const item of old)if(item.dataset.motionFallback==='yes'){
         item.style.removeProperty('display');delete item.dataset.motionFallback;
       }
-      if(active.get(stage)===close){active.delete(stage);stage.classList.remove('whale-painted-motion');}
+      if(active.get(stage)===close){active.delete(stage);pulses.delete(stage);stage.classList.remove('whale-painted-motion');}
     };
     function bubble(){if(!raf&&!document.hidden&&visible)raf=requestAnimationFrame(frame);}
     if('IntersectionObserver' in window){
@@ -76,7 +76,7 @@
     function frame(t){
       raf=0;
       if(!canvas.isConnected||rec.failed){close();return;}
-      if(document.hidden||!visible){t0=0;return;}
+      if(document.hidden||!visible){last=0;return;}
       if(rec.ok){
         const box=stage.getBoundingClientRect(),dp=Math.max(1,Math.min(3,devicePixelRatio||1)),w=box.width,h=box.height;
         if(w>0&&h>0){
@@ -84,8 +84,16 @@
             canvas.hidden=false;stage.classList.add('whale-painted-motion');}
           const rw=Math.round(w*dp),rh=Math.round(h*dp);
           const resized=rw!==canvas.width||rh!==canvas.height;
-          if(!t0)t0=t;
-          const time=(t-t0)/1000,n=celAt(rec,time)+1;
+          const dt=last?Math.min(.10,Math.max(0,t-last)/1000):0;
+          last=t;
+          let rate=1;
+          if(boost){
+            const p=(t-boost.at)/boost.ms;
+            if(p>=1)boost=null;
+            else if(p>0)rate+=boost.amount*Math.sin(Math.PI*p)**2;
+          }
+          elapsed+=dt*rate;
+          const time=elapsed,n=celAt(rec,time)+1;
           if(resized||canvas.dataset.motionFrame!==String(n)){
             if(resized){canvas.width=rw;canvas.height=rh;}
             context.setTransform(dp,0,0,dp,0,0);
@@ -96,7 +104,9 @@
       }
       bubble();
     }
-    active.set(stage,close);bubble();return true;
+    active.set(stage,close);
+    if(stage.id==='mascotStage')pulses.set(stage,(amount,ms)=>{if(!motion.matches)boost={amount,ms,at:performance.now()};});
+    bubble();return true;
   }
-  window.WhaleLobbyMotion=Object.freeze({mount,draw});
+  window.WhaleLobbyMotion=Object.freeze({mount,draw,pulse:(stage,amount,ms)=>pulses.get(stage)?.(amount,ms)});
 })();

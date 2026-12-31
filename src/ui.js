@@ -646,15 +646,18 @@ const App = (() => {
     stage.parentElement?.classList.toggle('fei-home',curHero.id==='feiyue');
     stage.parentElement?.classList.toggle('large-idle',MOTION_CARD_SKINS.has(save.equipped.skinId));
     stage.title='点一点和'+curHero.name+'互动';
+    stage.setAttribute('aria-label','和'+curHero.name+'互动');
     const id=save.equipped.skinId;
     if (MOTION_CARD_SKINS.has(id)) {
       // Expressions and dialogue must not replace or restart the updated sprite.
       if (stage.dataset.lobbyMotionSkin!==id) {
+        window.WhaleLobbyReact?.cancel(stage);
         stage.innerHTML=renderMotionCard(id);
         window.WhaleLobbyMotion?.mount(stage,id,'default');
         stage.dataset.lobbyMotionSkin=id;
       }
     } else if (stage.dataset.portrait!==portraitKey || stage.dataset.lobbyMotionSkin) {
+      window.WhaleLobbyReact?.cancel(stage);
       delete stage.dataset.lobbyMotionSkin;
       stage.innerHTML=Art.renderWhalePortraitSVG(id,mascotMood);
       window.WhaleLobbyMotion?.mount(stage,id,mascotMood);
@@ -680,8 +683,7 @@ const App = (() => {
     // 当前英雄立绘与整备概要
     const curHero = getCurrentHero();
     renderLobbyMascot(curHero);
-    $('mascotSpeech').textContent = mascotLine;
-    $('mascotSpeech').title=mascotLine;
+    syncMascotSpeech();
     $('heroTopName').textContent=curHero.name;
 
     const w = WEAPONS.find(x => x.id === save.equipped.weaponId) || WEAPONS[0];
@@ -1977,7 +1979,9 @@ const HolidayWardrobe2D=(()=>{
     album.apply();
   }
 
+  let wardrobePane='profile';
   function renderSkinsTab(panel) {
+    const prevScroll=panel.querySelector('.wardrobe-roster')?.scrollLeft??0;
     if(feiVisible()&&feiWardrobe==='theme'){panel.innerHTML=feiThemeShop();return;}
     const viewHero = (skinViewHeroId!=='feiyue'||feiVisible())&&HERO_BY_ID[skinViewHeroId] || HEROES[0];
     const heroSkins = SKINS.filter(s => (s.heroId || 'whale') === viewHero.id).sort((a,b)=>Number(!!b.holiday)-Number(!!a.holiday));
@@ -1986,14 +1990,14 @@ const HolidayWardrobe2D=(()=>{
 
     panel.innerHTML = `
       <div class="base-page-head"><div><small>特工档案</small><h2>换装</h2></div></div>${feiVisible()?feiWardrobeTabs():''}
-      <div class="section-h"><span>🌟 选择特工</span></div>
-      <div class="hero-mini-row" role="group" aria-label="选择查看的特工">
+      <div class="section-h"><span>🌟 选择特工</span><small class="wardrobe-scroll-hint">左右滑动查看</small></div>
+      <div class="hero-mini-row wardrobe-roster" role="group" aria-label="选择查看的特工">
         ${HEROES.filter(h=>h.id!=='feiyue'||feiVisible()).map(h => {
           const owned = save.ownedHeroes.includes(h.id);
           const active = h.id === viewHero.id;
           const isCur = save.equipped.heroId === h.id;
           return `
-            <button type="button" class="hero-pick-card ${active ? 'selected' : ''}" style="--hero-accent:${h.accent};padding:8px;" data-hero-noel="${h.id}" aria-pressed="${active}" aria-controls="wardrobeHeroProfile" onclick="App.focusHeroTab('${h.id}',event.detail===0)">
+            <button type="button" class="hero-pick-card ${active ? 'selected' : ''}" style="--hero-accent:${h.accent};padding:8px;" data-hero-noel="${h.id}" aria-pressed="${active}" aria-controls="wardrobeHeroProfile wardrobeLooksPane" onclick="App.focusHeroTab('${h.id}',event.detail===0)">
               <span class="hero-card-figure">${renderMotionCard(h.defaultSkin)}</span>
               <strong style="font-size:12.5px;">${h.badge} ${h.name}</strong>
               <span class="map-tag" style="background:${isCur ? '#10b981' : owned ? '#3b82f6' : '#64748b'};font-size:9.5px;padding:1.5px 6px;">
@@ -2004,6 +2008,10 @@ const HolidayWardrobe2D=(()=>{
         }).join('')}
       </div>
 
+      <nav class="wardrobe-panes" aria-label="特工详情">
+        <button type="button" class="btn btn-sm" data-wardrobe-pane="profile" aria-controls="wardrobeProfileInfo" aria-pressed="${wardrobePane==='profile'}" onclick="App.setWardrobePane('profile')">档案</button>
+        <button type="button" class="btn btn-sm" data-wardrobe-pane="looks" aria-controls="wardrobeLooksPane" aria-pressed="${wardrobePane==='looks'}" onclick="App.setWardrobePane('looks')">外观 <small>${heroSkins.length} 套</small></button>
+      </nav>
       <section class="wardrobe-profile" id="wardrobeHeroProfile" aria-labelledby="wardrobeProfileName">
         <div class="wardrobe-profile-head">
           <div><h3 id="wardrobeProfileName">${viewHero.badge} ${viewHero.name}</h3><span class="wardrobe-profile-title">${viewHero.title}</span></div>
@@ -2014,14 +2022,16 @@ const HolidayWardrobe2D=(()=>{
                 : `<span class="loot-badge" style="background:#087f62;">出战中</span>`)
           }
         </div>
+        <div id="wardrobeProfileInfo" class="wardrobe-pane" ${wardrobePane!=='profile'?'hidden':''}>
         ${viewHero.bio ? `<p class="wardrobe-profile-bio">${viewHero.bio}</p>` : ''}
         ${viewHero.deploymentNote ? `<p class="wardrobe-profile-note"><strong>出战须知</strong> ${viewHero.deploymentNote}</p>` : ''}
         <div class="wardrobe-profile-skills">
           <div><strong>${viewHero.skillIcon} ${viewHero.skillName}</strong><small>主动 · 冷却 ${viewHero.skillCd} 秒</small><p>${viewHero.skillDesc}</p></div>
           ${viewHero.passiveDesc ? `<div><strong>${viewHero.passiveName}</strong><small>被动</small><p>${viewHero.passiveDesc}</p></div>` : ''}
         </div>
+        </div>
       </section>
-      <div class="section-h">外观</div>
+      <section id="wardrobeLooksPane" class="wardrobe-pane" aria-label="可用外观" ${wardrobePane!=='looks'?'hidden':''}>
       <div class="shop-grid">
         ${heroSkins.map(s => {
           const owned = save.ownedSkins.includes(s.id);
@@ -2053,7 +2063,23 @@ const HolidayWardrobe2D=(()=>{
           `;
         }).join('')}
       </div>
+      </section>
     `;
+    const roster=panel.querySelector('.wardrobe-roster');
+    if(roster)roster.scrollLeft=prevScroll;
+  }
+
+  function setWardrobePane(pane) {
+    if(pane!=='profile'&&pane!=='looks')return;
+    const panel=$('tabPanel'),profile=panel.querySelector('#wardrobeProfileInfo'),looks=panel.querySelector('#wardrobeLooksPane');
+    if(!profile||!looks)return;
+    wardrobePane=pane;
+    profile.hidden=pane!=='profile';
+    looks.hidden=pane!=='looks';
+    for(const button of panel.querySelectorAll('[data-wardrobe-pane]')){
+      button.setAttribute('aria-pressed',String(button.dataset.wardrobePane===pane));
+    }
+    SFX.uiClick();
   }
 
   function renderHallListInnerHTML(rooms, st) {
@@ -3039,10 +3065,21 @@ const HolidayWardrobe2D=(()=>{
     renderLobby();
   }
 
+  function syncMascotSpeech(){
+    const speech=$('mascotSpeech');
+    if(speech.textContent!==mascotLine)speech.textContent=mascotLine;
+    speech.title=mascotLine;
+  }
   function pokeMascot() {
+    const id=save.equipped.skinId;
+    const reaction=window.WhaleLobbyReact?.play($('mascotStage'),id);
+    if(reaction){
+      if(reaction.accepted){SFX.uiClick();mascotLine=reaction.line;syncMascotSpeech();}
+      return;
+    }
     SFX.uiClick();
-    if(save.equipped.skinId==='diva'){
-      mascotLine=Diva.react();$('mascotSpeech').textContent=mascotLine;return
+    if(id==='diva'){
+      mascotLine=Diva.react();syncMascotSpeech();return
     }
     const curHero = getCurrentHero();
     const moods = ['default', 'cheer', 'sparkle'];
@@ -5480,7 +5517,7 @@ fireBtn.addEventListener('touchcancel',up,{passive:false});
     selectDifficulty,
 setWarnings,warningsOn,enterDeepTide,
     pokeMascot,
-    focusHeroTab,openHolidayGallery,
+    focusHeroTab, setWardrobePane,openHolidayGallery,
     pickRegisterHero,
     switchHero,
     unlockHero,

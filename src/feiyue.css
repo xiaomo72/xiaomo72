@@ -567,3 +567,25 @@ body.compact-landscape #lobbyView .hero-col .mascot-card.large-idle{--idle-w:192
 .wardrobe-profile-skills small{display:block;margin-top:2px}
 .wardrobe-profile-head .btn{white-space:normal;max-width:100%}
 @media(max-width:500px){body:not(.compact-landscape) .wardrobe-profile-skills{grid-template-columns:minmax(0,1fr)}}
+
+/* The tap marks sit at the edges and leave the original pose and name readable. */
+#mascotStage:focus-visible{outline:2px solid #a4e9ed;outline-offset:3px;border-radius:12px}
+#mascotStage.whale-painted-motion:active{transform:none}
+.whale-tap-reaction{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+.whale-tap-reaction svg{position:absolute;height:auto;filter:drop-shadow(0 0 3px #252037)}
+.wardrobe-pane[hidden]{display:none!important}
+.wardrobe-scroll-hint{display:none;font-size:.74rem;font-weight:600}
+.wardrobe-panes{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:3px 0 9px}
+.wardrobe-panes>.btn{min-height:44px;margin:0;box-shadow:none}
+.wardrobe-panes small{font-size:.8em;margin-inline-start:4px;font-weight:inherit}
+.wardrobe-panes>.btn[aria-pressed="true"]{background:#20556f;color:#f4fbff;border-color:#83cbdc}
+.fei-active .wardrobe-panes>.btn[aria-pressed="true"]{background:#813d54;color:#fff6e7;border-color:#ce9a9f}
+@media(max-width:680px){
+  #lobbyView .hero-mini-row.wardrobe-roster{
+    display:flex;gap:8px;overflow-x:auto;overscroll-behavior-inline:contain;
+    scroll-snap-type:x proximity;scrollbar-width:thin;padding:3px 4px 8px;margin-bottom:8px;max-width:100%;min-width:0
+  }
+  #lobbyView .wardrobe-roster .hero-pick-card{flex:0 0 99px;scroll-snap-align:start}
+  #lobbyView .wardrobe-roster .hero-card-figure{height:88px}
+  #lobbyView .wardrobe-scroll-hint{display:inline}
+}

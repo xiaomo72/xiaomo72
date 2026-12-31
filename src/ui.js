@@ -646,11 +646,20 @@ const App = (() => {
     stage.parentElement?.classList.toggle('fei-home',curHero.id==='feiyue');
     stage.parentElement?.classList.toggle('large-idle',MOTION_CARD_SKINS.has(save.equipped.skinId));
     stage.title='点一点和'+curHero.name+'互动';
-    if (stage.dataset.portrait!==portraitKey) {
-      stage.innerHTML=Art.renderWhalePortraitSVG(save.equipped.skinId,mascotMood);
-      window.WhaleLobbyMotion?.mount(stage,save.equipped.skinId,mascotMood);
-      stage.dataset.portrait=portraitKey;
+    const id=save.equipped.skinId;
+    if (MOTION_CARD_SKINS.has(id)) {
+      // Expressions and dialogue must not replace or restart the updated sprite.
+      if (stage.dataset.lobbyMotionSkin!==id) {
+        stage.innerHTML=renderMotionCard(id);
+        window.WhaleLobbyMotion?.mount(stage,id,'default');
+        stage.dataset.lobbyMotionSkin=id;
+      }
+    } else if (stage.dataset.portrait!==portraitKey || stage.dataset.lobbyMotionSkin) {
+      delete stage.dataset.lobbyMotionSkin;
+      stage.innerHTML=Art.renderWhalePortraitSVG(id,mascotMood);
+      window.WhaleLobbyMotion?.mount(stage,id,mascotMood);
     }
+    stage.dataset.portrait=portraitKey;
   }
 
   function renderLobby() {

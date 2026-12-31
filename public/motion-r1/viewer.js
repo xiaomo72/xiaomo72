@@ -8,19 +8,30 @@
     if(rec){items.delete(id);items.set(id,rec);return rec;}
     const img=new Image(),ends=[];let duration=0;
     for(const n of poses[id].h)ends.push(duration+=n);
-    rec={img,ends,duration,ok:false,failed:false,cell:poses[id].cell||[128,166]};
+    const cell=poses[id].cell||[128,166];
+    rec={img,ends,duration,ok:false,failed:false,cell:cell.map(n=>n*2)};
     items.set(id,rec);
-    if(items.size>4)items.delete(items.keys().next().value);
-    img.onload=()=>{rec.ok=img.naturalWidth===6*rec.cell[0]&&img.naturalHeight===6*rec.cell[1];rec.failed=!rec.ok;};
-    img.onerror=()=>{rec.failed=true;};
-    img.src='/motion-r1/'+id+'.webp';
+    if(items.size>3)items.delete(items.keys().next().value);
+    function checkSize(){return img.naturalWidth===6*rec.cell[0]&&img.naturalHeight===6*rec.cell[1];}
+    function useStandard(){
+      rec.cell=cell;
+      img.onload=()=>{rec.ok=checkSize();rec.failed=!rec.ok;};
+      img.onerror=()=>{rec.failed=true;};
+      img.src='/motion-r1/'+id+'.webp';
+    }
+    img.onload=()=>{if(checkSize())rec.ok=true;else useStandard();};
+    img.onerror=useStandard;
+    img.src='/motion-r1/hd/'+id+'.webp';
     return rec;
+  }
+  function celAt(rec,time){
+    const tick=motion.matches?0:(Math.max(0,time)*60)%rec.duration;
+    return Math.max(0,rec.ends.findIndex(n=>n>tick));
   }
   function draw(ctx,id,time,w,h,record){
     const rec=record||get(id);
     if(!rec?.ok)return false;
-    const tick=motion.matches?0:(Math.max(0,time)*60)%rec.duration;
-    const frame=Math.max(0,rec.ends.findIndex(n=>n>tick));
+    const frame=celAt(rec,time);
     const [cw,ch]=rec.cell,scale=Math.min(w/cw,h/ch)*.94;
     ctx.save();ctx.imageSmoothingQuality='high';
     ctx.drawImage(rec.img,(frame%6)*cw,Math.floor(frame/6)*ch,cw,ch,(w-cw*scale)/2,(h-ch*scale)*.90,cw*scale,ch*scale);
@@ -59,16 +70,20 @@
       if(!canvas.isConnected||rec.failed){close();return;}
       if(document.hidden||!visible){t0=0;return;}
       if(rec.ok){
-        const box=stage.getBoundingClientRect(),dp=Math.max(1,Math.min(2,devicePixelRatio||1)),w=box.width,h=box.height;
+        const box=stage.getBoundingClientRect(),dp=Math.max(1,Math.min(3,devicePixelRatio||1)),w=box.width,h=box.height;
         if(w>0&&h>0){
           if(canvas.hidden){for(const e of old){e.style.display='none';e.dataset.motionFallback='yes';}
             canvas.hidden=false;stage.classList.add('whale-painted-motion');}
           const rw=Math.round(w*dp),rh=Math.round(h*dp);
-          if(rw!==canvas.width||rh!==canvas.height){canvas.width=rw;canvas.height=rh;}
-          context.setTransform(dp,0,0,dp,0,0);
-          context.clearRect(0,0,w,h);
+          const resized=rw!==canvas.width||rh!==canvas.height;
           if(!t0)t0=t;
-          draw(context,id,(t-t0)/1000,w,h,rec);
+          const time=(t-t0)/1000,n=celAt(rec,time)+1;
+          if(resized||canvas.dataset.motionFrame!==String(n)){
+            if(resized){canvas.width=rw;canvas.height=rh;}
+            context.setTransform(dp,0,0,dp,0,0);
+            context.clearRect(0,0,w,h);
+            draw(context,id,time,w,h,rec);
+          }
         }
       }
       bubble();

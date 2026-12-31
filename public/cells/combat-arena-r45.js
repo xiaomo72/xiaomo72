@@ -39,6 +39,30 @@
     spear:  { name: '天雷绯枪·穿云', short: '雷枪', kanji: '枪' },
   };
 
+  // Hades-Inspired Duo Blessings (圣物 × 词条共鸣 或 锻刀炉主动觉醒的流派终极质变!)
+  const DUO_BLESSINGS = [
+    {
+      id: 'duo_stormfire', icon: '🔥⚡', short: '雷火天劫', title: '双重祝福 · 雷火天劫', col: '#ffae42',
+      pairs: [['relic_flame', 'thunder'], ['relic_thunder', 'flame']],
+      desc: '攻击点燃敌人自动引爆焦雷天劫（+45% 雷火范围爆震并削减架势，0.7s 冷却）！',
+    },
+    {
+      id: 'duo_frostblood', icon: '❄️🩸', short: '冻血碎刃', title: '双重祝福 · 冻血碎刃', col: '#7cf2ff',
+      pairs: [['relic_frost', 'leech'], ['relic_blood', 'frost']],
+      desc: '攻击霜冻目标触发碎冰血爆：额外 +40% 伤并瞬间汲取 +6 HP 生命！',
+    },
+    {
+      id: 'duo_cryothunder', icon: '⚡❄️', short: '极寒雷狱', title: '双重祝福 · 极寒雷狱', col: '#68d8ff',
+      pairs: [['relic_thunder', 'frost'], ['relic_frost', 'thunder']],
+      desc: '暴击或雷击将敌人深度冰封 2.4s，并赐予下一次攻击必定暴击充能！',
+    },
+    {
+      id: 'duo_hellblood', icon: '🔥🩸', short: '修罗血焰', title: '双重祝福 · 修罗血焰', col: '#ff4268',
+      pairs: [['relic_flame', 'leech'], ['relic_blood', 'flame']],
+      desc: '斩杀燃烧敌人引爆 360° 血焰新星，永久全伤 +2%（上限 +30%）并回复 +10 HP！',
+    },
+  ];
+
   const META_DEFS = [
     { id: 'bladeForge',  name: '血月锻刃', max: 5, baseCost: 18, stepCost: 16, desc: '每级永久提升 +10% 基础攻击伤害' },
     { id: 'flaskCap',    name: '血瓶扩容', max: 2, baseCost: 24, stepCost: 30, desc: '每级永久增加 +1 初始朱汐血瓶' },
@@ -109,8 +133,8 @@
     },
     palaceBoss: {
       name: '绯铠鬼门将 · 业火修罗', row: -1, drawW: 306, drawH: 258, footY: 250,
-      w: 102, h: 184, maxHp: 2400, speed: 255, patrolSpd: 72, range: 182, dmg: 36, cells: 78,
-      windup: 0.31, strike: 0.19, recover: 0.30, poise: 16, elite: true, boss: true, hyperArmor: true,
+      w: 102, h: 184, maxHp: 2150, speed: 255, patrolSpd: 72, range: 182, dmg: 35, cells: 82,
+      windup: 0.32, strike: 0.19, recover: 0.31, poise: 15, elite: true, boss: true, hyperArmor: true,
     },
     // === Biome-Exclusive New Enemies (2d-r22) ===
     bambooNinja: {
@@ -531,6 +555,87 @@
       return drop;
     }
 
+    hasDuo(id) {
+      return !!(this.activeDuos && this.activeDuos.some((d) => d.id === id));
+    }
+
+    _unlockDuo(duo) {
+      if (!duo || this.hasDuo(duo.id)) return false;
+      if (!this.activeDuos) this.activeDuos = [];
+      this.activeDuos.push(duo);
+      this.hooks.SFX.bell(); this.hooks.SFX.portal();
+      this.hooks.triggerShake(10);
+      const { hero, shockwaves, spawnBurst, spawnPopup } = this.hooks;
+      shockwaves.push({ x: hero.x, y: hero.y - 64, r: 14, maxR: 185, col: duo.col, life: 0.40, max: 0.40 });
+      spawnBurst(hero.x, hero.y - 64, 38, duo.col, '#fff9de', 310, -120);
+      spawnPopup(hero.x, hero.y - 156, '✦ ' + duo.icon + ' ' + duo.title + ' 觉醒!!', duo.col, true);
+      this.triggerMilestone('✦ ' + duo.icon + ' ' + duo.title + '!', duo.desc, duo.col);
+      return true;
+    }
+
+    _checkDuoResonance() {
+      if (!this.activeRelic) return;
+      const relId = this.activeRelic.id;
+      const g = this.getWeaponGear(this._curHeroWeaponId());
+      const afIds = new Set((g.affixes || []).map((a) => a.id));
+      for (const duo of DUO_BLESSINGS) {
+        if (this.hasDuo(duo.id)) continue;
+        if (duo.pairs.some(([r, af]) => r === relId && afIds.has(af))) {
+          this._unlockDuo(duo);
+          break;
+        }
+      }
+    }
+
+    _openForgePicker(it) {
+      const wId = this._curHeroWeaponId();
+      const wn = WEAPON_NAMES[wId] || WEAPON_NAMES.katana;
+      const g = this.getWeaponGear(wId);
+      const upgCosts = [18, 28, 42];
+      const nextTier = g.rarity < 3 ? RARITY_TIERS[g.rarity + 1] : null;
+      const upgCost = g.rarity < 3 ? upgCosts[g.rarity] : 32;
+      const relId = this.activeRelic ? this.activeRelic.id : null;
+      let candDuo = DUO_BLESSINGS.find((d) => !this.hasDuo(d.id) && relId && d.pairs.some(([r]) => r === relId));
+      if (!candDuo) candDuo = DUO_BLESSINGS.find((d) => !this.hasDuo(d.id));
+      const opts = [
+        nextTier ? {
+          id: 'forge_upgrade', cost: upgCost, col: nextTier.col,
+          tag: '🔨 淬火升阶 · 💠 ' + upgCost + ' 月魄（持有 ' + this.cells + '）',
+          title: wn.short + ' 升阶至【' + nextTier.name + nextTier.tag + '】',
+          desc: '基础伤害升至 +' + Math.round((nextTier.mult - 1) * 100) + '%，并锻入全新强力随机词条！',
+        } : {
+          id: 'forge_masterwork', cost: 32, col: '#ffd452',
+          tag: '🔨 传说精铸 · 💠 32 月魄（持有 ' + this.cells + '）',
+          title: '红月传世精铸（全伤 +12%）',
+          desc: wn.short + '已达传说极境，再行精铸可令全武器伤害永久额外 +12%！',
+        },
+        {
+          id: 'forge_reforge', cost: 14, col: '#68d8ff',
+          tag: '🔥 重铸词条 · 💠 14 月魄（持有 ' + this.cells + '）',
+          title: '重洗 ' + wn.short + ' 全部随机词条',
+          desc: '当前词条：' + (g.affixes.length ? g.affixes.map((a) => a.short).join(' · ') : '无词条') + ' → 重铸新词条并触发元素共鸣！',
+        },
+        candDuo ? {
+          id: 'forge_duo_' + candDuo.id, cost: 26, col: candDuo.col, duo: candDuo,
+          tag: '✦ 双重祝福觉醒 · 💠 26 月魄（持有 ' + this.cells + '）',
+          title: candDuo.icon + ' 觉醒【' + candDuo.short + '】',
+          desc: candDuo.desc,
+        } : {
+          id: 'forge_keen', cost: 24, col: '#ff5274',
+          tag: '⚔ 极意淬锋 · 💠 24 月魄（持有 ' + this.cells + '）',
+          title: '全伤 +10% & 暴击率 +12%',
+          desc: '所有双重祝福已觉醒！以炉火淬炼刃锋，永久强化斩击威力与暴击！',
+        },
+      ];
+      this.scrollPending = true;
+      this.forgeOpen = it;
+      this.currentChoices = opts;
+      this.hooks.onScrollChoice(opts, {
+        kicker: '🔥 朱汐锻刀炉 · 当前手持【' + g.tierDef.name + g.tierDef.tag + '】' + wn.name,
+        title: '以月魄引燃炉火：淬火升阶、重洗词条或觉醒双重祝福',
+      });
+    }
+
     // ==================== Start / 11-Room Metroidvania World Persistence ====================
     startArena(roomId = 'r1_gate') {
       const w = this._worldDef();
@@ -544,7 +649,11 @@
       this.paused = false;
       this.shopOpen = false;
       this.relicOpen = false;
+      this.forgeOpen = null;
       this.activeRelic = null;
+      this.activeDuos = [];
+      this.duoStormCd = 0;
+      this.hellbloodStacks = 0;
       this.relicHitCnt = 0;
       this.unlockedPerks = [];
       this.milestoneT = 0;
@@ -1107,6 +1216,7 @@
           const afStr = wd.affixes.map((a) => a.short).join(' · ');
           spawnPopup(hero.x, hero.y - 140, '⚔ 装备【' + wd.tierDef.name + wd.tierDef.tag + '】' + wn.short + '!', wd.tierDef.col, true);
           this.triggerMilestone('⚔ 神兵入鞘 · 【' + wd.tierDef.name + wd.tierDef.tag + '】' + wn.name, afStr, wd.tierDef.col);
+          this._checkDuoResonance();
           return true;
         }
       }
@@ -1138,6 +1248,13 @@
         }
         if (Math.abs(hero.x - it.x) < 76 && Math.abs(hero.y - it.y) < 92) {
           it.used = true;
+          if (it.kind === 'forgeAnvil') {
+            it.used = false;
+            SFX.sheath(); SFX.bell();
+            spawnBurst(it.x, it.y - 46, 20, '#ff8832', '#ffe38a', 210, -110);
+            this._openForgePicker(it);
+            return true;
+          }
           if (it.kind === 'spring') {
             const heal = Math.round(this.stats.maxHp * 0.50);
             this.stats.hp = Math.min(this.stats.maxHp, this.stats.hp + heal);
@@ -1267,7 +1384,7 @@
           },
           {
             id: 'evt_fox_blood', col: '#ff4d6a',
-            tag: '🩸 血筹 · 消耗 25% 当前生命',
+            tag: '🩸 血筹 · 消耗 20% 当前生命',
             title: '以血为筹 · 稳换战力',
             desc: '无视月魄数量，立刻换取【全攻击 +22%】并补满 +1 瓶血瓶！',
           },
@@ -1283,9 +1400,9 @@
         opts = [
           {
             id: 'evt_blood_pact', col: '#ff2b52',
-            tag: '☠ 恶魔契约 · -28% 最大生命上限',
+            tag: '☠ 恶魔契约 · -22% 最大生命上限',
             title: '割腕立契 · 煞气永驻',
-            desc: '牺牲 28% 最大生命上限，永久获得【全伤 +35% · 暴击 +20%】，并当场锻造一件【传说词条神兵】！',
+            desc: '牺牲 22% 最大生命上限，永久获得【全伤 +35% · 暴击 +20%】，并当场锻造一件【传说词条神兵】！',
           },
           {
             id: 'evt_blood_curse', col: '#c468ff',
@@ -1369,6 +1486,63 @@
 
     chooseScroll(id) {
       if (!this.scrollPending) return;
+      if (this.forgeOpen) {
+        const opt = (this.currentChoices || []).find((x) => x.id === id);
+        this.scrollPending = false; this.forgeOpen = null; this.currentChoices = null;
+        this.hooks.onScrollChoice(null);
+        if (!opt) return;
+        const { hero, SFX, spawnBurst, spawnPopup, shockwaves, triggerShake } = this.hooks;
+        if (this.cells < (opt.cost || 0)) {
+          SFX.hurt();
+          spawnPopup(hero.x, hero.y - 134, '💠 月魄不足（需 ' + opt.cost + ' 月魄）', '#ff647a', true);
+          return;
+        }
+        this.cells -= (opt.cost || 0);
+        const wId = this._curHeroWeaponId();
+        const wn = WEAPON_NAMES[wId] || WEAPON_NAMES.katana;
+        const g = this.getWeaponGear(wId);
+        if (opt.id === 'forge_upgrade') {
+          const nextR = Math.min(3, g.rarity + 1);
+          const nextTier = RARITY_TIERS[nextR];
+          const curAff = (g.affixes || []).slice();
+          const wantCnt = nextR >= 2 ? 2 : 1;
+          const avail = WEAPON_AFFIXES.filter((a) => !curAff.some((c) => c.id === a.id)).sort(() => Math.random() - 0.5);
+          while (curAff.length < wantCnt && avail.length) curAff.push(avail.shift());
+          this.weaponGear[wId] = { rarity: nextR, mult: nextTier.mult, affixes: curAff };
+          SFX.bell(); SFX.sheath(); triggerShake(9);
+          shockwaves.push({ x: hero.x, y: hero.y - 58, r: 10, maxR: 135, col: nextTier.col, life: 0.34, max: 0.34 });
+          spawnBurst(hero.x, hero.y - 62, 34, nextTier.col, '#ffe59c', 270, -110);
+          spawnPopup(hero.x, hero.y - 146, '🔨 淬火成功 · 【' + nextTier.name + nextTier.tag + '】' + wn.short + '!', nextTier.col, true);
+          this._checkDuoResonance();
+        } else if (opt.id === 'forge_masterwork') {
+          this.stats.dmgMult += 0.12;
+          SFX.bell(); SFX.sheath(); triggerShake(8);
+          spawnBurst(hero.x, hero.y - 62, 28, '#ffd452', '#fff5d6', 250, -100);
+          spawnPopup(hero.x, hero.y - 142, '🔨 传世精铸 · 全伤 +12%!', '#ffd452', true);
+        } else if (opt.id === 'forge_reforge') {
+          const curR = Math.max(1, g.rarity);
+          const tierDef = RARITY_TIERS[curR];
+          const wantCnt = curR >= 2 ? 2 : 1;
+          const oldIds = new Set((g.affixes || []).map((a) => a.id));
+          let pool = WEAPON_AFFIXES.filter((a) => !oldIds.has(a.id)).sort(() => Math.random() - 0.5);
+          if (pool.length < wantCnt) pool = WEAPON_AFFIXES.slice().sort(() => Math.random() - 0.5);
+          const nextAff = pool.slice(0, wantCnt);
+          this.weaponGear[wId] = { rarity: g.rarity > 0 ? g.rarity : 1, mult: tierDef.mult, affixes: nextAff };
+          SFX.sheath(); SFX.portal(); triggerShake(7);
+          spawnBurst(hero.x, hero.y - 62, 26, '#68d8ff', '#ffe59c', 240, -90);
+          spawnPopup(hero.x, hero.y - 142, '🔥 重铸完成 · ' + nextAff.map((a) => a.short).join(' '), '#68d8ff', true);
+          this._checkDuoResonance();
+        } else if (opt.duo) {
+          this._unlockDuo(opt.duo);
+        } else if (opt.id === 'forge_keen') {
+          this.stats.dmgMult += 0.10;
+          this.stats.critBonus = (this.stats.critBonus || 0) + 0.12;
+          SFX.sheath(); triggerShake(7);
+          spawnBurst(hero.x, hero.y - 62, 26, '#ff5274', '#ffe59c', 240, -90);
+          spawnPopup(hero.x, hero.y - 142, '⚔ 极意淬锋 · 全伤+10% 暴击+12%!', '#ff6e8e', true);
+        }
+        return;
+      }
       if (this.eventOpen) {
         const it = this.eventOpen;
         this.scrollPending = false; this.eventOpen = null; this.currentChoices = null;
@@ -1404,7 +1578,7 @@
           return;
         }
         if (id === 'evt_fox_blood') {
-          const loss = Math.max(8, Math.round(this.stats.hp * 0.25));
+          const loss = Math.max(8, Math.round(this.stats.hp * 0.20));
           this.stats.hp = Math.max(1, this.stats.hp - loss);
           this.stats.dmgMult += 0.22;
           this.stats.flasks = Math.min(this.stats.maxFlasks, this.stats.flasks + 1);
@@ -1423,7 +1597,7 @@
           return;
         }
         if (id === 'evt_blood_pact') {
-          const cut = Math.max(15, Math.round(this.stats.maxHp * 0.28));
+          const cut = Math.max(12, Math.round(this.stats.maxHp * 0.22));
           this.stats.maxHp = Math.max(55, this.stats.maxHp - cut);
           this.stats.hp = Math.min(this.stats.hp, this.stats.maxHp);
           this.stats.rallyHp = this.stats.hp;
@@ -1503,6 +1677,7 @@
         this.hooks.spawnBurst(this.hooks.hero.x, this.hooks.hero.y - 72, 34, rel.col, '#ffe59c', 260, -110);
         this.hooks.spawnPopup(this.hooks.hero.x, this.hooks.hero.y - 146, rel.icon + ' 圣物赐福 · ' + rel.title + '!', rel.col, true);
         this.triggerMilestone(rel.icon + ' 红月圣物 · ' + rel.title, rel.desc, rel.col);
+        this._checkDuoResonance();
         return;
       }
       if (this.shopOpen) {
@@ -2054,14 +2229,14 @@
           // Counterplay: Backstab, Slam/Iai/ChargedDraw/Breaker heavy shatter, or Parry her counter-flash for instant Stun!
           if (e.dancer && e.state === 'mirrorStance' && isFront) {
             if (isHeavyStrike || strikeMeta.shieldBreak || hasAf('breaker') || isBackstab) {
-              e.state = 'stun'; e.stT = 2.0; e.poise = 0; e.flash = 1.0; e.mirrorCd = 4.2;
+              e.state = 'stun'; e.stT = 2.0; e.poise = 0; e.flash = 1.0; e.mirrorCd = 4.6;
               SFX.parry(); SFX.explode(); this.hooks.triggerShake(10);
               shockwaves.push({ x: e.x, y: e.y - e.h * 0.56, r: 10, maxR: 112, col: '#9ee8ff', life: 0.26, max: 0.26 });
               spawnBurst(e.x, e.y - e.h * 0.56, 28, '#d8f6ff', '#ff4d6a', 310, -80);
               spawnPopup(e.x, e.y - e.h - 24, '💎 震碎镜盾! 破防暴击!', '#8cf0ff', true);
             } else {
-              e.mirrorCd = 3.8;
-              e.state = 'windup'; e.stT = 0.20; e.hitDealt = false; e.moveKind = 'mirrorCounter'; e.comboLeft = 0;
+              e.mirrorCd = 4.5;
+              e.state = 'windup'; e.stT = 0.26; e.hitDealt = false; e.moveKind = 'mirrorCounter'; e.comboLeft = 0;
               e.flash = 0.65;
               SFX.parry(); this.hooks.triggerShake(7);
               shockwaves.push({ x: e.x - e.facing * 22, y: e.y - e.h * 0.56, r: 8, maxR: 88, col: '#d8f6ff', life: 0.22, max: 0.22, kind: 'impact' });
@@ -2277,6 +2452,35 @@
             spawnPopup(e.x, e.y - e.h - 20, '🔔 幽钟瞬移!', '#d29cff', false);
           }
 
+          // Hades-Style Duo Blessing Combat Synergies (雷火天劫 / 冻血碎刃 / 极寒雷狱)!
+          if (this.hasDuo('duo_stormfire') && (e.burnT || 0) > 0 && (this.duoStormCd || 0) <= 0 && e.hp > 0) {
+            this.duoStormCd = 0.72;
+            const sfDmg = Math.max(18, Math.round(dmg * 0.45));
+            SFX.explode();
+            shockwaves.push({ x: e.x, y: e.y - e.h * 0.52, r: 10, maxR: 138, col: '#ffae42', life: 0.28, max: 0.28 });
+            this.delayedFx.push({ kind: 'lightningZap', x: e.x, y: e.y - e.h * 0.55, facing: knockDir, t: 0.24, max: 0.24 });
+            spawnPopup(e.x, e.y - e.h - 46, '🔥⚡ 雷火天劫 +' + sfDmg, '#ffbe5c', true);
+            for (const other of this.enemies) {
+              if (!other.dead && Math.hypot(other.x - e.x, other.y - e.y) < 145) {
+                other.poise = Math.max(0, other.poise - 1);
+                this._damageEnemyDirect(other, sfDmg, false, knockDir, '⚡雷火');
+              }
+            }
+          }
+          if (this.hasDuo('duo_frostblood') && (e.frostT || 0) > 0 && e.hp > 0) {
+            const fbDmg = Math.max(14, Math.round(dmg * 0.40));
+            e.hp -= fbDmg;
+            if (this.stats.hp < this.stats.maxHp) {
+              this.stats.hp = Math.min(this.stats.maxHp, this.stats.hp + 6);
+              this.stats.rallyHp = Math.max(this.stats.rallyHp, this.stats.hp);
+            }
+            spawnBurst(e.x, e.y - e.h * 0.54, 14, '#7cf2ff', '#ff4268', 220, -60);
+            spawnPopup(e.x, e.y - e.h - 44, '❄️🩸 冻血碎刃 +' + fbDmg + ' (+6血)', '#8cf4ff', false);
+          }
+          if (this.hasDuo('duo_cryothunder') && (crit || hasAf('thunder')) && e.hp > 0) {
+            e.frostT = Math.max(e.frostT || 0, 2.4);
+            this.perfectCritReady = true;
+          }
           if (e.hp <= 0) { killedAny = true; this._killEnemy(e, knockDir, false); }
         }
       }
@@ -2493,6 +2697,17 @@
         this.stats.hp = Math.min(this.stats.maxHp, this.stats.hp + 6);
         this.stats.rallyHp = Math.max(this.stats.rallyHp, this.stats.hp);
         this.hooks.spawnPopup(this.hooks.hero.x, this.hooks.hero.y - 134, '🩸 +6 嗜血收割', '#ff7898', false);
+      }
+      if (this.hasDuo('duo_hellblood') && (e.burnT || 0) > 0) {
+        if ((this.hellbloodStacks || 0) < 15) {
+          this.hellbloodStacks = (this.hellbloodStacks || 0) + 1;
+          this.stats.dmgMult += 0.02;
+        }
+        this.stats.hp = Math.min(this.stats.maxHp, this.stats.hp + 10);
+        this.stats.rallyHp = Math.max(this.stats.rallyHp, this.stats.hp);
+        this.hooks.shockwaves.push({ x: e.x, y: e.y - e.h * 0.5, r: 12, maxR: 146, col: '#ff4268', life: 0.30, max: 0.30 });
+        this.hooks.spawnBurst(e.x, e.y - e.h * 0.5, 22, '#ff4268', '#ffe38a', 260, -90);
+        this.hooks.spawnPopup(this.hooks.hero.x, this.hooks.hero.y - 148, '🔥🩸 修罗血焰! 永久攻+' + (this.hellbloodStacks * 2) + '% & +10HP', '#ff6484', true);
       }
       if (this.curseKillsLeft > 0) {
         this.curseKillsLeft--;
@@ -2738,6 +2953,7 @@
       if (this.doorEdgeLockT > 0) this.doorEdgeLockT = Math.max(0, this.doorEdgeLockT - dtRaw);
       if (this.slowMoT > 0) this.slowMoT = Math.max(0, this.slowMoT - dtRaw);
       if (this.parryRiposteT > 0) this.parryRiposteT = Math.max(0, this.parryRiposteT - dtRaw);
+      if (this.duoStormCd > 0) this.duoStormCd = Math.max(0, this.duoStormCd - dtGame);
       if (this.iaiCD > 0) this.iaiCD = Math.max(0, this.iaiCD - dtGame);
       if (this.grappleCD > 0) this.grappleCD = Math.max(0, this.grappleCD - dtGame);
       if (this.talismanCD > 0) this.talismanCD = Math.max(0, this.talismanCD - dtGame);
@@ -3125,10 +3341,10 @@
             shockwaves.push({ x: bx, y: by - 12, r: 10, maxR: 108, col: '#ff5824', life: 0.28, max: 0.28 });
             spawnBurst(bx, by - 12, 26, '#ff6428', '#ffe38a', 290, -130);
             if (!fx.reflected) {
-              if (!this.dead && Math.hypot(hero.x - bx, (hero.y - 54) - (by - 12)) < 88) {
+              if (!this.dead && Math.hypot(hero.x - bx, (hero.y - 54) - (by - 12)) < 76) {
                 this.onHeroDamage(fx.dmg || 22, hero.x >= bx ? 1 : -1, { tag: '红莲爆竹' });
               }
-              this.delayedFx.push({ kind: 'affixFireTrail', x: bx, y: fy, t: 2.4, max: 2.4, dmg: 9, tickCd: 0.35 });
+              this.delayedFx.push({ kind: 'affixFireTrail', x: bx, y: fy, t: 2.0, max: 2.0, dmg: 8, tickCd: 0.35 });
             } else {
               for (const e of this.enemies) {
                 if (!e.dead && Math.hypot(e.x - bx, (e.y - e.h * 0.5) - by) < 126) {
@@ -3187,9 +3403,9 @@
           if ((fx.warmT || 0) > 0) { fx.warmT = Math.max(0, fx.warmT - dtGame); }
           else {
             fx.tickCd = Math.max(0, (fx.tickCd || 0) - dtGame);
-            if (fx.tickCd <= 0 && !this.dead && Math.abs(hero.x - fx.x) < (fx.r || 72) && Math.abs(hero.y - fx.y) < 62) {
-              fx.tickCd = 0.72;
-              this.onHeroDamage(fx.dmg || 10, hero.x >= fx.x ? 1 : -1, { unparryable: true, tag: '腐毒瘴雾' });
+            if (fx.tickCd <= 0 && !this.dead && Math.abs(hero.x - fx.x) < (fx.r || 72) && Math.abs(hero.y - fx.y) < 58) {
+              fx.tickCd = 0.85;
+              this.onHeroDamage(fx.dmg || 8, hero.x >= fx.x ? 1 : -1, { unparryable: true, tag: '腐毒瘴雾' });
             }
           }
           if (fx.t <= 0) this.delayedFx.splice(i, 1);
@@ -3446,7 +3662,7 @@
             SFX.explode(); this.hooks.triggerShake(13);
             shockwaves.push({ x: e.x, y: e.y - 24, r: 10, maxR: 138, col: '#ff2b52', life: 0.30, max: 0.30 });
             spawnBurst(e.x, e.y - 24, 34, '#ff2b52', '#ffe38a', 310, -100);
-            if (!this.dead && Math.hypot(hero.x - e.x, (hero.y - 60) - (e.y - 24)) < 116) {
+            if (!this.dead && Math.hypot(hero.x - e.x, (hero.y - 60) - (e.y - 24)) < 104) {
               const prevParry = hero.parryFlash;
               this.onHeroDamage(e.dmg, hero.x >= e.x ? 1 : -1, { tag: '血莲自爆' });
               // If Feiyue perfect-parried the explosion, turn it into a chain blast against foes!
@@ -3467,7 +3683,7 @@
             SFX.slam(); this.hooks.triggerShake(9);
             shockwaves.push({ x: e.x, y: fy - 4, r: 10, maxR: 112, col: '#b854ff', life: 0.28, max: 0.28, kind: 'ground' });
             spawnBurst(e.x, fy - 10, 24, '#b854ff', '#6ef09c', 260, -110);
-            this.delayedFx.push({ kind: 'toadCloud', x: e.x, y: fy, t: 3.4, max: 3.4, warmT: 0.12, r: 74, dmg: 10, tickCd: 0.25 });
+            this.delayedFx.push({ kind: 'toadCloud', x: e.x, y: fy, t: 2.8, max: 2.8, warmT: 0.16, r: 70, dmg: 8, tickCd: 0.30 });
             if (!this.dead && Math.abs(hero.x - e.x) < 92 && Math.abs(hero.y - e.y) < 74) {
               this.onHeroDamage(e.dmg, dirToHero, { tag: '腐蟾重压' });
             }
@@ -3697,8 +3913,8 @@
             }
           } else if (e.warden) {
             if (absDx > 165 && absDx < 365 && absDy < 90 && (e.hookCd || 0) <= 0 && e.cd <= 0) {
-              e.hookCd = 4.0; e.cd = 1.05;
-              e.state = 'windup'; e.stT = 0.42; e.hitDealt = false;
+              e.hookCd = 4.6; e.cd = 1.15;
+              e.state = 'windup'; e.stT = 0.48; e.hitDealt = false;
               e.moveKind = 'wardenHook'; e.comboLeft = 0;
               SFX.sheath(); SFX.warn();
               spawnPopup(e.x, e.y - e.h - 18, '⛓ 血锁钩爪!', '#ff4d6a', false);
@@ -4263,6 +4479,18 @@
           ? (Math.sin(time * 4.4 + e.x * 0.03) * 6 - 6)
           : (e.grounded ? (Math.abs(e.vx) > 25 ? -Math.abs(Math.sin(e.walkPh)) * 5 : 0) : 0);
 
+        // Blood-Chain Warden Hook Aiming Red Dashed Telegraph Line during windup!
+        if (e.warden && e.state === 'windup' && e.moveKind === 'wardenHook') {
+          ctx.save(); ctx.globalCompositeOperation = 'screen';
+          ctx.strokeStyle = 'rgba(255, 58, 92, ' + (0.55 + 0.35 * Math.sin(time * 32)).toFixed(2) + ')';
+          ctx.lineWidth = 2.0; ctx.setLineDash([8, 6]);
+          ctx.beginPath();
+          ctx.moveTo(x + e.facing * 22, y - 76);
+          ctx.lineTo(x + e.facing * 355, y - 72);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+        }
         // Tightening Dimensional Tension Beam for Boss Iai & Boss Ultimate「天裂斩」!
         if (e.state === 'bossIaiWarn') {
           const p = clamp(e.stT / 0.54, 0, 1);
@@ -4673,6 +4901,16 @@
           ctx.moveTo(-4, -56); ctx.quadraticCurveTo(30, -14, 29, 0); ctx.quadraticCurveTo(30, 14, -4, 56);
           ctx.quadraticCurveTo(22, 12, 20, 0); ctx.quadraticCurveTo(22, -12, -4, -56); ctx.closePath(); ctx.fill();
         } else if (fx.kind === 'pyroBomb') {
+          // Ground Red Landing Target Ring Telegraph directly beneath airborne bomb!
+          if (!fx.reflected) {
+            const gFy = getFloorY(fx.x);
+            const hFrac = clamp(1 - Math.max(0, gFy - fx.y) / 260, 0.25, 1);
+            ctx.save(); ctx.globalCompositeOperation = 'screen';
+            ctx.strokeStyle = 'rgba(255, 72, 48, ' + (0.35 + hFrac * 0.45).toFixed(2) + ')';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.ellipse(fx.x, gFy - 2, 22 + hFrac * 36, 5 + hFrac * 6, 0, 0, Math.PI * 2); ctx.stroke();
+            ctx.restore();
+          }
           // Spinning lacquered crimson-black firecracker sphere with sizzling spark trail & reflected gold aura!
           ctx.translate(fx.x, fx.y);
           ctx.save(); ctx.globalCompositeOperation = 'screen';
@@ -6444,6 +6682,43 @@
         ctx.fillStyle = openNow ? '#ffe38a' : '#7e708c';
         ctx.font = '900 18px serif'; ctx.textAlign = 'center';
         ctx.fillText(it.used ? '启' : (openNow ? '速' : '封'), x, y - 38);
+      } else if (it.kind === 'forgeAnvil') {
+        // AAA Dark-Edo Master Blacksmith Forge Hearth & Glowing Katana Anvil (朱汐锻刀炉 — 炭火熔炉 + 铁砧赤刃 + 淬火木桶!)
+        const flk = Math.sin(time * 14 + x) * 2.5;
+        ctx.save(); ctx.globalCompositeOperation = 'screen';
+        const fg = ctx.createRadialGradient(x - 10, y - 34, 6, x - 10, y - 34, 76);
+        fg.addColorStop(0, 'rgba(255, 142, 48, 0.55)'); fg.addColorStop(0.55, 'rgba(255, 68, 28, 0.22)'); fg.addColorStop(1, 'rgba(255, 42, 18, 0)');
+        ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(x - 10, y - 34, 76, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        ctx.strokeStyle = '#10050c'; ctx.lineWidth = 1.6;
+        ctx.fillStyle = '#362c42';
+        ctx.beginPath(); ctx.roundRect(x - 42, y - 46, 36, 46, [6, 6, 0, 0]); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#180a10';
+        ctx.beginPath(); ctx.roundRect(x - 36, y - 34, 24, 22, [10, 10, 2, 2]); ctx.fill();
+        ctx.fillStyle = '#ff5424';
+        ctx.beginPath(); ctx.ellipse(x - 24, y - 15, 11, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffe282';
+        ctx.beginPath();
+        ctx.moveTo(x - 31, y - 16); ctx.lineTo(x - 27, y - 28 + flk); ctx.lineTo(x - 24, y - 22);
+        ctx.lineTo(x - 21 + flk * 0.3, y - 32 - flk); ctx.lineTo(x - 17, y - 16); ctx.closePath(); ctx.fill();
+        for (let k = 0; k < 4; k++) {
+          const ep = (time * 0.9 + k * 0.25) % 1;
+          ctx.fillStyle = k % 2 === 0 ? '#ffe38a' : '#ff6428';
+          ctx.beginPath(); ctx.arc(x - 24 + Math.sin(time * 5 + k * 2) * 12, y - 34 - ep * 42, 1.8, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = '#4e281e'; ctx.fillRect(x + 4, y - 18, 24, 18); ctx.strokeRect(x + 4, y - 18, 24, 18);
+        ctx.fillStyle = '#3c344a';
+        ctx.beginPath();
+        ctx.moveTo(x - 2, y - 30); ctx.lineTo(x + 36, y - 30); ctx.lineTo(x + 28, y - 24);
+        ctx.lineTo(x + 26, y - 18); ctx.lineTo(x + 6, y - 18); ctx.lineTo(x + 8, y - 24);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ff6832'; ctx.fillRect(x + 2, y - 34, 28, 3.8);
+        ctx.fillStyle = '#fff3b8'; ctx.fillRect(x + 6, y - 33.5, 20, 1.8);
+        ctx.fillStyle = '#5a3022'; ctx.fillRect(x + 34, y - 18, 16, 18); ctx.strokeRect(x + 34, y - 18, 16, 18);
+        ctx.fillStyle = '#c49244'; ctx.fillRect(x + 34, y - 14, 16, 2.5); ctx.fillRect(x + 34, y - 6, 16, 2.5);
+        ctx.fillStyle = '#63f5ff'; ctx.fillRect(x + 36, y - 19, 12, 2.5);
+        ctx.fillStyle = '#ffe38a'; ctx.font = '900 12px serif'; ctx.textAlign = 'center';
+        ctx.fillText('锻', x - 24, y - 52);
       } else if (it.kind === 'foxGambler') {
         // AAA Roguelike Event Prop: Kitsune Blood Dice Gambling Shrine (妖狐血赌坊 — 摇骰妖狐 + 朱漆赌桌 + 红烛赌灯!)
         const shakeCup = !it.used ? Math.sin(time * 16) * 2.2 : 0;
@@ -6886,6 +7161,11 @@
       if (this.activeRelic) {
         ctx.fillStyle = this.activeRelic.col; ctx.font = '850 10.5px system-ui, sans-serif';
         ctx.fillText(this.activeRelic.icon + this.activeRelic.short, resX + 150, ry);
+      }
+      if (this.activeDuos && this.activeDuos.length > 0) {
+        const d0 = this.activeDuos[this.activeDuos.length - 1];
+        ctx.fillStyle = d0.col; ctx.font = '900 10px system-ui, sans-serif';
+        ctx.fillText('✦' + d0.short, resX + 198, ry);
       }
 
       // Circular Feiyue Portrait Medallion (drawn LAST on top so it cleanly overlaps bar start!)
@@ -7359,8 +7639,10 @@
         if (r.isBossRoom) tags.push('☠Boss');
         else if (r.tier) tags.push('★'.repeat(r.tier));
         if (r.hasSealAltar) tags.push('🔥封印');
+        if (r.hasForge) tags.push('🔨锻炉');
         if (r.hasShop) tags.push('🛒行商');
         if (r.hasCursedChest) tags.push('☠诅咒');
+        if (r.eventTag) tags.push(r.eventTag);
         ctx.font = '700 9.5px system-ui, sans-serif';
         ctx.fillStyle = isCur ? '#8cffbe' : (vis ? r.col : '#685b74');
         ctx.fillText(tags.slice(0, 2).join(' '), rx + rw * 0.5, ry + 37);

@@ -449,22 +449,22 @@
   const WEAPONS = {
     katana: {
       id: 'katana', key: '1', name: '绯月太刀·红莲', short: '太刀', col: '#ff5274',
-      spdMult: 1.0, dmgMult: 1.0, reachMult: 1.0, riposteBonus: 1.25, doubleHit: false, airBackCrit: false, lifestealCrit: 0, shieldBreak3: false, sweetSpot: false, tripleThrust3: false,
-      desc: '均衡见切+25% · 长按J一闪',
+      spdMult: 1.02, dmgMult: 1.04, reachMult: 1.04, riposteBonus: 1.30, doubleHit: false, airBackCrit: false, lifestealCrit: 0, shieldBreak3: false, sweetSpot: false, tripleThrust3: false,
+      desc: '均衡见切+30% · 长按J一闪',
     },
     dual: {
       id: 'dual', key: '2', name: '幽影双刃·苍岚', short: '双刃', col: '#52f0be',
-      spdMult: 1.35, dmgMult: 0.62, reachMult: 0.92, riposteBonus: 1.0, doubleHit: true, airBackCrit: true, lifestealCrit: 0, shieldBreak3: false, sweetSpot: false, tripleThrust3: false,
+      spdMult: 1.36, dmgMult: 0.65, reachMult: 0.94, riposteBonus: 1.0, doubleHit: true, airBackCrit: true, lifestealCrit: 0, shieldBreak3: false, sweetSpot: false, tripleThrust3: false,
       desc: '空背必暴 · 长按J五连乱舞 · Q影裂',
     },
     scythe: {
       id: 'scythe', key: '3', name: '业火血镰·断魂', short: '血镰', col: '#d870ff',
-      spdMult: 0.80, dmgMult: 1.44, reachMult: 1.44, riposteBonus: 1.0, doubleHit: false, airBackCrit: false, lifestealCrit: 4, shieldBreak3: true, sweetSpot: false, tripleThrust3: false,
+      spdMult: 0.80, dmgMult: 1.42, reachMult: 1.44, riposteBonus: 1.0, doubleHit: false, airBackCrit: false, lifestealCrit: 4, shieldBreak3: true, sweetSpot: false, tripleThrust3: false,
       desc: '暴击吸血 · 长按J聚怪破盾 · Q冥火浪',
     },
     spear: {
       id: 'spear', key: '4', name: '天雷绯枪·穿云', short: '雷枪', col: '#58d4ff',
-      spdMult: 1.08, dmgMult: 0.96, reachMult: 1.82, riposteBonus: 1.15, doubleHit: false, airBackCrit: false, lifestealCrit: 0, shieldBreak3: false, sweetSpot: true, tripleThrust3: true,
+      spdMult: 1.08, dmgMult: 1.00, reachMult: 1.80, riposteBonus: 1.15, doubleHit: false, airBackCrit: false, lifestealCrit: 0, shieldBreak3: false, sweetSpot: true, tripleThrust3: true,
       desc: '枪尖必暴 · 三段三连刺 · Q落雷狱',
     },
   };
@@ -3753,6 +3753,7 @@
 
     if (isPalace) {
       const bossP2 = arena && arena.active && arena.bossRef && !arena.bossRef.dead && arena.bossRef.phase === 2;
+      drawBiomeWeather(bossP2);
       ctx.fillStyle = bossP2 ? vignetteBossP2 : vignetteNormal;
       ctx.fillRect(0, 0, W, H);
       // Rising fiery demon embers & crimson blood-mist sky veil during Boss Phase 2!
@@ -3772,6 +3773,10 @@
           ctx.beginPath(); ctx.arc(ex, ey, r, 0, Math.PI * 2); ctx.fill();
         }
         ctx.restore();
+      }
+      // Off-Screen Threat Direction Indicators (prevents cheap blind-side arrows, bombs & hooks!)
+      if (arena && arena.active && !arena.dead && !arena.mapOpen && !arena.paused && !state.bossIntro) {
+        drawOffscreenThreatIndicators();
       }
     }
 
@@ -4030,7 +4035,6 @@
       const dw = sr.w * scale, dh = sr.h * scale;
       ctx.save();
       ctx.globalAlpha = inF * outF;
-      ctx.shadowColor = cg.accent; ctx.shadowBlur = 24;
       ctx.translate(W * 0.73 + slideX + driftX, H * 0.54);
       ctx.scale(-1, 1); // Face menacingly LEFT toward Feiyue & the title calligraphy!
       ctx.drawImage(cg.img, sr.x, sr.y, sr.w, sr.h, -dw * 0.5, -dh * 0.52, dw, dh);
@@ -4089,6 +4093,27 @@
     ctx.font = '600 14px system-ui, sans-serif';
     ctx.fillText(cg.quote, tx + 2, H * 0.5 + 64);
 
+    // Traditional Vermilion Hanko Stamp Seal slamming down next to the Boss title!
+    if (p > 0.22) {
+      const sp = Math.min(1, (p - 0.22) / 0.14);
+      const stampSc = 2.1 - 1.1 * (1 - Math.pow(1 - sp, 3));
+      const sx = tx + (isBoss ? 360 : 300), sy = H * 0.5 - 24;
+      ctx.save();
+      ctx.globalAlpha = sp * outF;
+      ctx.translate(sx, sy); ctx.rotate(-0.08); ctx.scale(stampSc, stampSc);
+      ctx.fillStyle = 'rgba(196, 18, 42, 0.92)';
+      ctx.strokeStyle = '#ff8a9e'; ctx.lineWidth = 2.0;
+      ctx.beginPath(); ctx.roundRect(-22, -22, 44, 44, 4); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255, 240, 224, 0.75)'; ctx.lineWidth = 1.2;
+      ctx.strokeRect(-18, -18, 36, 36);
+      ctx.fillStyle = '#fff5e6'; ctx.textAlign = 'center';
+      ctx.font = '900 16px "Noto Serif SC", Georgia, serif';
+      const sealChars = isBoss ? ['修', '罗'] : ['鬼', '将'];
+      ctx.fillText(sealChars[0], 0, -2);
+      ctx.fillText(sealChars[1], 0, 14);
+      ctx.restore();
+    }
+
     // Subtle skip hint on bottom letterbox bar
     ctx.textAlign = 'right';
     ctx.fillStyle = 'rgba(255, 224, 168, 0.72)';
@@ -4103,6 +4128,107 @@
       ctx.globalCompositeOperation = 'screen';
       ctx.fillStyle = 'rgba(255, 245, 230, ' + (fp * 0.85) + ')';
       ctx.fillRect(0, H * 0.5 - 6 * fp, W, 12 * fp);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  // AAA Dynamic Biome Weather & Boss Phase 2 Fire-Rain (zero shadowBlur, locked 60FPS!)
+  function drawBiomeWeather(bossP2) {
+    const bKey = currentStage.biome || currentStage.id || 'palace';
+    const t = state.time;
+    ctx.save();
+    if (bossP2) {
+      // Blazing Diagonal Crimson Fire-Rain streaks during Boss Phase 2!
+      ctx.globalCompositeOperation = 'screen';
+      ctx.lineWidth = 1.6;
+      for (let i = 0; i < 34; i++) {
+        const rx = ((i * 89 + t * (280 + (i % 4) * 55)) % (W + 160)) - 80;
+        const ry = ((i * 67 + t * (540 + (i % 5) * 65)) % (H + 90)) - 45;
+        ctx.strokeStyle = i % 3 === 0 ? 'rgba(255, 224, 138, 0.42)' : 'rgba(255, 78, 42, 0.46)';
+        ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 14, ry + 28); ctx.stroke();
+      }
+    } else if (bKey === 'bamboo') {
+      // Moonlit Diagonal Silver-Jade Rain + Soft Distant Lightning Pulse in Bamboo Forest!
+      ctx.strokeStyle = 'rgba(176, 232, 220, 0.22)';
+      ctx.lineWidth = 1.15;
+      ctx.beginPath();
+      for (let i = 0; i < 32; i++) {
+        const rx = ((i * 97 - t * 190) % (W + 120) + (W + 120)) % (W + 120) - 60;
+        const ry = ((i * 73 + t * 560) % (H + 60)) - 30;
+        ctx.moveTo(rx, ry); ctx.lineTo(rx - 9, ry + 26);
+      }
+      ctx.stroke();
+      // Subtle atmospheric distant lightning flicker every ~8.8s
+      const lt = t % 8.8;
+      if (lt < 0.16) {
+        const fa = Math.sin((lt / 0.16) * Math.PI) * 0.14;
+        ctx.fillStyle = 'rgba(168, 228, 255, ' + fa.toFixed(3) + ')';
+        ctx.fillRect(0, 0, W, H * 0.55);
+      }
+    } else if (bKey === 'clocktower' || bKey === 'vault' || bKey === 'crypt') {
+      // Drifting Abyssal Violet-Cyan Phosphor Will-o'-Wisps!
+      ctx.globalCompositeOperation = 'screen';
+      for (let i = 0; i < 16; i++) {
+        const wx = ((i * 113 + Math.sin(t * 0.7 + i) * 32) % W + W) % W;
+        const wy = ((H - ((i * 83 + t * (16 + (i % 3) * 7)) % (H + 40))) + H) % H;
+        const a = 0.22 + 0.18 * Math.sin(t * 3.2 + i * 1.7);
+        ctx.fillStyle = i % 2 === 0 ? ('rgba(176, 118, 255, ' + a.toFixed(2) + ')') : ('rgba(116, 228, 255, ' + a.toFixed(2) + ')');
+        ctx.beginPath(); ctx.arc(wx, wy, 1.8 + (i % 2) * 0.8, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  // AAA Off-Screen Threat Direction Indicators (Crimson Edge Arrows for Off-Screen Winding-Up Foes & Projectiles!)
+  function drawOffscreenThreatIndicators() {
+    if (!arena || !arena.active) return;
+    const camLeft = state.camX - W * 0.5;
+    const camRight = state.camX + W * 0.5;
+    const camTop = state.camY - H * 0.5;
+    const threats = [];
+
+    for (const e of (arena.enemies || [])) {
+      if (e.dead || !e.alerted) continue;
+      if (e.state !== 'windup' && e.state !== 'bossIaiWarn' && e.state !== 'bossUltCharge' && e.state !== 'strike') continue;
+      if (e.x < camLeft + 14) threats.push({ side: -1, sy: e.y - e.h * 0.5 - camTop, heavy: e.boss || e.warden || e.state === 'bossIaiWarn' });
+      else if (e.x > camRight - 14) threats.push({ side: 1, sy: e.y - e.h * 0.5 - camTop, heavy: e.boss || e.warden || e.state === 'bossIaiWarn' });
+    }
+    for (const pr of projectiles) {
+      if (pr.reflected) continue;
+      if (pr.x < camLeft + 10 && pr.vx > 0) threats.push({ side: -1, sy: pr.y - camTop, heavy: false });
+      else if (pr.x > camRight - 10 && pr.vx < 0) threats.push({ side: 1, sy: pr.y - camTop, heavy: false });
+    }
+    for (const fx of (arena.delayedFx || [])) {
+      if (fx.kind === 'pyroBomb' && !fx.reflected) {
+        if (fx.x < camLeft + 10 && fx.vx > 0) threats.push({ side: -1, sy: fx.y - camTop, heavy: true });
+        else if (fx.x > camRight - 10 && fx.vx < 0) threats.push({ side: 1, sy: fx.y - camTop, heavy: true });
+      }
+    }
+    if (!threats.length) return;
+
+    const pulse = 0.72 + 0.28 * Math.sin(state.time * 18);
+    ctx.save();
+    for (const side of [-1, 1]) {
+      const list = threats.filter((t) => t.side === side);
+      if (!list.length) continue;
+      const avgY = Math.max(108, Math.min(H - 110, list.reduce((s, t) => s + t.sy, 0) / list.length));
+      const heavy = list.some((t) => t.heavy);
+      const ex = side < 0 ? 22 : (W - 22);
+      ctx.save();
+      ctx.globalAlpha = pulse;
+      ctx.translate(ex, avgY);
+      ctx.fillStyle = heavy ? 'rgba(255, 36, 72, 0.90)' : 'rgba(255, 168, 52, 0.88)';
+      ctx.strokeStyle = '#fff5dc'; ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      if (side < 0) {
+        ctx.moveTo(-12, 0); ctx.lineTo(6, -13); ctx.lineTo(2, 0); ctx.lineTo(6, 13);
+      } else {
+        ctx.moveTo(12, 0); ctx.lineTo(-6, -13); ctx.lineTo(-2, 0); ctx.lineTo(-6, 13);
+      }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff9e6'; ctx.font = '900 11px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(heavy ? '危' : '!', side < 0 ? 15 : -15, 4);
       ctx.restore();
     }
     ctx.restore();

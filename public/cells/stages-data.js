@@ -39,11 +39,11 @@
     // ==================== ROW 1, COL 0: 绯樱藏书工坊 (West Safe Wing · Shop & Secret Start) ====================
     r0_workshop: {
       id: 'r0_workshop', code: '西翼', name: '绯樱藏书工坊', tier: 1, tierTag: '★ 序幕安全区',
-      sub: '西翼秘阁 · 局内月魄商贩与初阶试炼卷轴',
+      sub: '西翼秘阁 · 行商、朱汐锻刀炉（升阶/重铸/双重祝福）与妖狐赌坊',
       gridX: 0, gridY: 1, col: '#ff9eb8', biome: 'workshop', bgm: 'palace', bgmTitle: '绯樱夜月 · 藏书工坊（和风重混）',
       worldW: 1360, worldMinY: 0, worldMaxY: 560, baseFloorY: 472,
       getFloorY: flatFloor(472),
-      hasShop: true, hasTeleporter: true,
+      hasShop: true, hasForge: true, hasTeleporter: true, eventTag: '🎲赌坊',
       platforms: [
         { x: 140, y: 330, w: 240, style: 'palace' },
         { x: 520, y: 265, w: 260, style: 'palace' },
@@ -73,13 +73,14 @@
       interactables: [
         { id: 'shrine_r0_sec', kind: 'shrine',     x: 155, y: 472, label: '暗壁秘藏卷轴', behindWall: 'sw_r0_book' },
         { id: 'spring_r0',     kind: 'spring',     x: 185, y: 330, label: '工坊净手灵泉' },
+        { id: 'forge_r0',      kind: 'forgeAnvil', x: 825, y: 472, label: '🔥 朱汐锻刀炉（升阶/重铸/双重祝福）' },
         { id: 'gamble_r0',     kind: 'foxGambler', x: 650, y: 265, label: '🎲 妖狐血赌坊（豪赌神器/掀桌）' },
       ],
       doors: [
         { id: 'east', x: 1295, y: 472, dir: 'right', toRoom: 'r1_gate', toDoor: 'west', label: '→ 朱汐正门枢纽', autoEdge: true },
       ],
       spawns: [
-        { type: 'palaceRonin', x: 820, y: 472, pMin: 710, pMax: 960 },
+        { type: 'palaceRonin', x: 1020, y: 472, pMin: 940, pMax: 1180 },
       ],
       lanterns: [{ x: 240, y: 310 }, { x: 640, y: 310 }, { x: 1060, y: 310 }],
     },
@@ -91,9 +92,10 @@
       gridX: 1, gridY: 1, col: '#ff6e8e', biome: 'palace', bgm: 'palace', bgmTitle: '绯樱夜月 · 朱汐正门（和风重混）',
       worldW: 1960, worldMinY: -40, worldMaxY: 580, baseFloorY: 472,
       getFloorY: flatFloor(472),
-      hasTeleporter: true,
+      hasTeleporter: true, eventTag: '⚔剑魂',
       platforms: [
         { x: 260,  y: 338, w: 220, style: 'palace' },
+        { x: 520,  y: 266, w: 118, style: 'palace' }, // Smooth stepping eave up to Tower Gate!
         { x: 650,  y: 330, w: 240, style: 'palace' },
         { x: 820,  y: 196, w: 300, style: 'palace' }, // Upper tower gate balcony!
         { x: 1180, y: 336, w: 240, style: 'palace' },
@@ -151,7 +153,7 @@
       sub: '四层纵深钟楼竖塔 · 蹬墙、升降梯与钩锁直冲云霄',
       gridX: 1, gridY: 0, col: '#ffd982', biome: 'tower', bgm: 'palace', bgmTitle: '望月高塔 · 绯月扶摇（和风重混）',
       worldW: 1440, worldMinY: -360, worldMaxY: 560, baseFloorY: 472,
-      getFloorY: flatFloor(472),
+      getFloorY: flatFloor(472), eventTag: '📦伪匣',
       platforms: [
         // 1st -> 4th vertical tower floors!
         { x: 160, y: 342, w: 320, style: 'attic' },
@@ -172,6 +174,7 @@
         { id: 'ga_r2_2', x: 860, y: 120 },
         { id: 'ga_r2_3', x: 460, y: 10 },
         { id: 'ga_r2_4', x: 620, y: -175 },
+        { id: 'ga_r2_5', x: 760, y: -185 },
       ],
       jumpPads: [
         { x: 520, y: 472, power: 790 },
@@ -189,6 +192,7 @@
       pots: [{ x: 260, y: 342 }, { x: 1050, y: -150 }],
       interactables: [
         { id: 'chest_r2_sec', kind: 'chest',      x: 225,  y: -76, label: '望月塔顶秘宝', behindWall: 'sw_r2_top' },
+        { id: 'spring_r2',    kind: 'spring',     x: 320,  y: 150, label: '高塔净月灵泉' },
         { id: 'mimic_r2',     kind: 'mimicChest', x: 1150, y: 240, label: '望月朱金秘匣' },
       ],
       doors: [
@@ -327,7 +331,7 @@
       gridX: 1, gridY: 2, col: '#c468ff', biome: 'clocktower', bgm: 'cellar', bgmTitle: '沉月暗窖 · 幽渊石窟（暗调版）',
       worldW: 2020, worldMinY: 0, worldMaxY: 700, baseFloorY: 590,
       getFloorY: basinFloor(472, 220, 380, 590, 1640, 1800),
-      hasTeleporter: true,
+      hasTeleporter: true, eventTag: '🩸血杯',
       platforms: [
         { x: 460,  y: 452, w: 230, style: 'cellar' },
         { x: 820,  y: 382, w: 280, style: 'clocktower' },
@@ -355,7 +359,7 @@
         { id: 'pt_r5_1', x: 880, y: 590, shooterX: 590, shooterY: 546, dir: 1, cd: 0, pressT: 0 },
       ],
       toxicPools: [
-        { x: 1160, y: 590, w: 150 },
+        { x: 1185, y: 590, w: 120 },
       ],
       signposts: [
         { x: 175,  y: 472, lines: ['← 幽渊宝库', '☠ 诅咒宝箱'] },
@@ -441,7 +445,7 @@
       gridX: 2, gridY: 2, col: '#5ee8ff', biome: 'vault', bgm: 'cellar', bgmTitle: '幽渊暗渠 · 沉月深井（暗调版）',
       worldW: 2140, worldMinY: 0, worldMaxY: 740, baseFloorY: 620,
       getFloorY: basinFloor(472, 200, 380, 620, 1740, 1920),
-      hasSealAltar: true, hasTeleporter: true,
+      hasSealAltar: true, hasTeleporter: true, eventTag: '📦伪匣',
       platforms: [
         { x: 460,  y: 472, w: 230, style: 'clocktower' },
         { x: 780,  y: 380, w: 280, style: 'clocktower' },
@@ -474,8 +478,12 @@
         { id: 'pt_r7_1', x: 1180, y: 620, shooterX: 1560, shooterY: 576, dir: -1, cd: 0, pressT: 0 },
       ],
       toxicPools: [
-        { x: 790,  y: 620, w: 170 },
-        { x: 1475, y: 620, w: 160 },
+        { x: 810,  y: 620, w: 140 },
+        { x: 1485, y: 620, w: 140 },
+      ],
+      signposts: [
+        { x: 400,  y: 620, lines: ['↓ 咒钟地宫', '★★★★ 死斗试炼'] },
+        { x: 1815, y: 472, lines: ['→ 精英结界厅', '升降捷径直抵'] },
       ],
       crates: [{ x: 540, y: 472, drop: 'cells' }, { x: 1360, y: 425, drop: 'food' }],
       interactables: [
@@ -549,7 +557,7 @@
       gridX: 3, gridY: 1, col: '#ff9642', biome: 'palace', bgm: 'elite', bgmTitle: '赤甲鬼将 · 武士战鼓（重混版）',
       worldW: 1780, worldMinY: -20, worldMaxY: 560, baseFloorY: 472,
       getFloorY: flatFloor(472),
-      hasTeleporter: true, hasShop: true,
+      hasTeleporter: true, hasShop: true, hasForge: true, eventTag: '🩸血杯',
       platforms: [
         { x: 280,  y: 326, w: 220, style: 'palace' },
         { x: 960,  y: 326, w: 220, style: 'palace' },
@@ -561,8 +569,8 @@
         { id: 'ga_r9_2', x: 900,  y: 195 },
       ],
       secretWalls: [], gates: [], levers: [], spikes: [],
-      teleporters: [{ id: 'tp_r9', x: 1560, y: 472, name: '天守御前石碑', activated: false }],
-      shops: [{ id: 'shop_r9', x: 1450, y: 472, label: '御前月魄行商' }],
+      teleporters: [{ id: 'tp_r9', x: 1590, y: 472, name: '天守御前石碑', activated: false }],
+      shops: [{ id: 'shop_r9', x: 1365, y: 472, label: '御前月魄行商' }],
       braziers: [{ x: 680, y: 472 }, { x: 860, y: 472 }],
       hangingBraziers: [
         { x: 780, y: 218, chainTop: 60 },
@@ -570,8 +578,9 @@
       crates: [{ x: 200, y: 472, drop: 'food' }, { x: 1440, y: 346, drop: 'cells' }],
       interactables: [
         { id: 'timed_r9',  kind: 'timedVault', x: 255,  y: 472, limitSec: 150, label: '⏱ 2:30 疾风速通宝门' },
+        { id: 'forge_r9',  kind: 'forgeAnvil', x: 1495, y: 472, label: '🔥 御前锻刀炉（升阶传说/双重祝福）' },
         { id: 'blood_r9',  kind: 'bloodAltar', x: 1380, y: 346, label: '🩸 御前恶魔血杯（决战前赌命强化）' },
-        { id: 'spring_r9', kind: 'spring',     x: 1640, y: 472, label: '御前朱汐灵泉' },
+        { id: 'spring_r9', kind: 'spring',     x: 1660, y: 472, label: '御前朱汐灵泉' },
       ],
       arenas: {
         elite: { id: 'elite', triggerX: 360, sealL: 160, sealR: 1240, title: '⚔ 精英结界 · 朱汐执戟鬼将' },

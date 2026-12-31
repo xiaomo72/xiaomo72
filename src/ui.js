@@ -1853,6 +1853,8 @@ const HolidayWardrobe2D=(()=>{
     const current=save.equipped.heroId;
     const start=FESTIVE_SKIN_IDS.find(id=>SKIN_BY_ID[id].heroId===current)||FESTIVE_SKIN_IDS[0];
     skinViewHeroId=SKIN_BY_ID[start].heroId;
+    feiWardrobe='looks';
+    wardrobePane='looks';
     setTab('skins');
     previewSkin(start);
   }
@@ -1898,6 +1900,8 @@ const HolidayWardrobe2D=(()=>{
       item.onclick=()=>{
         dialog.close();
         skinViewHeroId=s.heroId;
+        feiWardrobe='looks';
+        wardrobePane='looks';
         if(activeTab==='skins') renderLobby();
         else setTab('skins');
         const card=$('tabPanel').querySelector('[data-skin-card="'+id+'"]');
@@ -1981,7 +1985,9 @@ const HolidayWardrobe2D=(()=>{
 
   let wardrobePane='profile';
   function renderSkinsTab(panel) {
-    const prevScroll=panel.querySelector('.wardrobe-roster')?.scrollLeft??0;
+    const oldRoster=panel.querySelector('.wardrobe-roster');
+    const prevScroll=oldRoster?.scrollLeft??0;
+    const previousHero=oldRoster?.querySelector('[aria-pressed="true"]')?.dataset.heroNoel;
     if(feiVisible()&&feiWardrobe==='theme'){panel.innerHTML=feiThemeShop();return;}
     const viewHero = (skinViewHeroId!=='feiyue'||feiVisible())&&HERO_BY_ID[skinViewHeroId] || HEROES[0];
     const heroSkins = SKINS.filter(s => (s.heroId || 'whale') === viewHero.id).sort((a,b)=>Number(!!b.holiday)-Number(!!a.holiday));
@@ -2066,7 +2072,17 @@ const HolidayWardrobe2D=(()=>{
       </section>
     `;
     const roster=panel.querySelector('.wardrobe-roster');
-    if(roster)roster.scrollLeft=prevScroll;
+    if(roster){
+      roster.scrollLeft=prevScroll;
+      if(previousHero!==viewHero.id&&roster.scrollWidth>roster.clientWidth){
+        const card=roster.querySelector('[aria-pressed="true"]');
+        if(card){
+          const bounds=roster.getBoundingClientRect(),box=card.getBoundingClientRect();
+          if(box.left<bounds.left+4)roster.scrollLeft+=box.left-bounds.left-4;
+          else if(box.right>bounds.right-4)roster.scrollLeft+=box.right-bounds.right+4;
+        }
+      }
+    }
   }
 
   function setWardrobePane(pane) {

@@ -657,6 +657,7 @@ const App = (() => {
     stage.title='点一点和'+curHero.name+'互动';
     if (stage.dataset.portrait!==portraitKey) {
       stage.innerHTML=Art.renderWhalePortraitSVG(save.equipped.skinId,mascotMood);
+      window.WhaleLobbyMotion?.mount(stage,save.equipped.skinId,mascotMood);
       stage.dataset.portrait=portraitKey;
     }
     $('mascotSpeech').textContent = mascotLine;
@@ -1841,7 +1842,7 @@ const HolidayWardrobe2D=(()=>{
       const figure=document.createElement('div');figure.className='fei-preview';figure.innerHTML=Art.renderWhalePortraitSVG(id);
       const b=document.createElement('button');b.type='button';b.className='btn btn-sm';b.textContent='关闭';
       b.onclick=()=>d.close();d.onclose=()=>d.remove();
-      d.append(h,figure,b);document.body.append(d);d.showModal();b.focus();return;
+      d.append(h,figure,b);document.body.append(d);d.showModal();window.WhaleLobbyMotion?.mount(figure,id,'default');b.focus();return;
     }
     if(id==='diva')return showDiva();
     const s=SKIN_BY_ID[id], dialog=$('skinDialog');
@@ -1912,6 +1913,9 @@ const HolidayWardrobe2D=(()=>{
         const ratio=Math.min(h/88,w/(firing?109:92)),x=w*(firing?.40:.50),y=h*.60,ground=y+ratio*22;
         ctx.setTransform(shot.width/w,0,0,shot.height/h,0,0);
         ctx.clearRect(0,0,w,h);
+        if(mode==='idle'&&window.WhaleLobbyMotion?.draw(ctx,id,time,w,h)){
+          previewFrame=requestAnimationFrame(frame);return;
+        }
         if(run){
           ctx.fillStyle=s.holiday?'#f2c99162':'#9ed5ff65';
           const step=w/8;

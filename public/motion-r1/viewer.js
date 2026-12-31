@@ -1,0 +1,79 @@
+(()=>{
+  'use strict';
+  const poses={"butler":{"h":[15,10,11,5,3,4,4,3,2,6,4,3,4,3,3,5,3,4,7,5,5,5,3,4,4,3,3,4,3,2,3,2,3,14,9,9]},"sakura":{"h":[16,11,10,6,4,3,5,3,3,4,3,3,4,3,3,5,3,3,6,4,3,5,3,4,5,3,3,4,3,2,3,2,3,15,10,9]},"aurora":{"h":[14,9,9,5,3,4,4,3,3,4,3,2,4,3,2,6,4,5,6,4,3,5,3,3,4,3,3,4,3,2,3,2,3,14,10,9]},"royal":{"h":[16,11,11,5,3,4,5,3,3,5,3,4,4,3,3,8,5,5,6,4,3,5,3,3,4,3,3,4,3,2,3,2,1,16,11,10]},"gpt_eclipse":{"h":[15,10,11,5,3,3,4,3,2,4,3,3,6,4,4,3,2,3,4,3,3,4,3,3,7,5,4,4,3,3,3,2,3,14,10,9]},"gem_candy":{"h":[14,9,9,4,3,2,3,2,2,3,2,3,3,2,3,3,2,2,3,2,3,6,4,4,4,3,3,3,2,3,3,2,1,14,10,9]},"claude_crimson":{"h":[15,10,9,6,4,4,4,3,3,6,4,3,3,2,3,2,1,2,6,4,3,4,3,3,4,3,3,7,5,4,3,2,3,15,10,9]},"noel_whale":{"h":[12,8,9,4,3,3,3,2,3,3,2,3,3,2,2,3,2,3,4,3,2,5,3,3,4,3,3,3,2,3,4,3,3,14,9,9]},"noel_dragon":{"h":[16,11,10,5,3,3,4,3,3,5,3,3,6,4,3,4,3,3,7,5,5,7,5,5,5,3,4,4,3,2,3,2,3,17,11,11]},"noel_cat":{"h":[14,9,9,4,3,2,4,3,3,5,3,3,3,2,3,5,3,4,4,3,2,6,4,5,4,3,2,3,2,3,3,2,1,15,10,10]},"noel_scribe":{"h":[15,10,9,4,3,3,4,3,3,4,3,2,4,3,2,4,3,3,6,4,3,6,4,5,5,3,4,7,5,5,4,3,3,15,10,10]},"azure":{"h":[14,10,9,4,3,2,3,2,3,3,2,2,4,3,2,3,2,2,5,3,3,4,3,2,4,3,2,3,2,3,3,2,3,13,9,9]},"gpt_lotus":{"h":[15,10,10,6,4,5,4,3,3,4,3,2,4,3,3,6,4,3,8,6,5,4,3,3,4,3,3,4,3,2,4,3,2,18,12,12]},"gem_star":{"h":[16,11,11,5,3,4,3,2,2,3,2,2,3,2,2,4,3,2,4,3,2,3,2,3,3,2,2,3,2,2,2,1,2,16,11,11]},"claude_amber":{"h":[13,9,9,5,3,4,4,3,3,4,3,2,6,4,3,4,3,3,3,2,3,5,3,3,8,6,5,5,3,3,4,3,2,16,11,10]},"feiyue_court":{"h":[6.2,6.2,6.2,2.7,2.7,2.7,2.5,2.5,2.5,2.2,2.2,2.2,2.2,2.2,2.2,2.1,2.1,2.1,3.5,3.5,3.5,2.8,2.8,2.8,2.24,2.24,2.24,2.3,2.3,2.3,2.44,2.44,2.44,3.2,3.2,3.2],"cell":[160,190]},"feiyue_summer":{"h":[5.4,5.4,5.4,2.3,2.3,2.3,2.2,2.2,2.2,1.9,1.9,1.9,2.0,2.0,2.0,2.4,2.4,2.4,3.36,3.36,3.36,2.2,2.2,2.2,1.9,1.9,1.9,2.16,2.16,2.16,2.48,2.48,2.48,3.2,3.2,3.2],"cell":[160,190]}},items=new Map();
+  const motion=matchMedia('(prefers-reduced-motion: reduce)');
+  function get(id){
+    if(!Object.prototype.hasOwnProperty.call(poses,id))return null;
+    let rec=items.get(id);
+    if(rec){items.delete(id);items.set(id,rec);return rec;}
+    const img=new Image(),ends=[];let duration=0;
+    for(const n of poses[id].h)ends.push(duration+=n);
+    rec={img,ends,duration,ok:false,failed:false,cell:poses[id].cell||[128,166]};
+    items.set(id,rec);
+    if(items.size>4)items.delete(items.keys().next().value);
+    img.onload=()=>{rec.ok=img.naturalWidth===6*rec.cell[0]&&img.naturalHeight===6*rec.cell[1];rec.failed=!rec.ok;};
+    img.onerror=()=>{rec.failed=true;};
+    img.src='/motion-r1/'+id+'.webp';
+    return rec;
+  }
+  function draw(ctx,id,time,w,h,record){
+    const rec=record||get(id);
+    if(!rec?.ok)return false;
+    const tick=motion.matches?0:(Math.max(0,time)*60)%rec.duration;
+    const frame=Math.max(0,rec.ends.findIndex(n=>n>tick));
+    const [cw,ch]=rec.cell,scale=Math.min(w/cw,h/ch)*.94;
+    ctx.save();ctx.imageSmoothingQuality='high';
+    ctx.drawImage(rec.img,(frame%6)*cw,Math.floor(frame/6)*ch,cw,ch,(w-cw*scale)/2,(h-ch*scale)*.90,cw*scale,ch*scale);
+    ctx.restore();ctx.canvas.dataset.motionFrame=String(frame+1);ctx.canvas.dataset.motionTotal='36';return true;
+  }
+  const active=new WeakMap();
+  function mount(stage,id,mood){
+    const stop=active.get(stage);if(stop)stop();
+    stage.classList.remove('whale-painted-motion');
+    // Keep the original reaction graphics for game events and the mascot poke.
+    if(mood!=='default')return false;
+    const rec=get(id);if(!rec)return false;
+    const old=[...stage.children],canvas=document.createElement('canvas'),context=canvas.getContext('2d');
+    if(!context)return false;
+    canvas.className='whale-motion-cel';canvas.hidden=true;canvas.setAttribute('role','img');
+    canvas.setAttribute('aria-label',stage.title.replace(/^点一点和/,'').replace(/互动$/,'')+'待机');
+    stage.append(canvas);
+    let raf=0,closed=false,t0=0,visible=true,observer;
+    const close=()=>{
+      if(closed)return;closed=true;
+      cancelAnimationFrame(raf);observer?.disconnect();canvas.remove();
+      document.removeEventListener('visibilitychange',bubble);
+      for(const item of old)if(item.dataset.motionFallback==='yes'){
+        item.style.removeProperty('display');delete item.dataset.motionFallback;
+      }
+      if(active.get(stage)===close){active.delete(stage);stage.classList.remove('whale-painted-motion');}
+    };
+    function bubble(){if(!raf&&!document.hidden&&visible)raf=requestAnimationFrame(frame);}
+    if('IntersectionObserver' in window){
+      observer=new IntersectionObserver(entries=>{visible=entries[0]?.isIntersecting!==false;if(visible)bubble();});
+      observer.observe(stage);
+    }
+    document.addEventListener('visibilitychange',bubble);
+    function frame(t){
+      raf=0;
+      if(!canvas.isConnected||rec.failed){close();return;}
+      if(document.hidden||!visible){t0=0;return;}
+      if(rec.ok){
+        const box=stage.getBoundingClientRect(),dp=Math.max(1,Math.min(2,devicePixelRatio||1)),w=box.width,h=box.height;
+        if(w>0&&h>0){
+          if(canvas.hidden){for(const e of old){e.style.display='none';e.dataset.motionFallback='yes';}
+            canvas.hidden=false;stage.classList.add('whale-painted-motion');}
+          const rw=Math.round(w*dp),rh=Math.round(h*dp);
+          if(rw!==canvas.width||rh!==canvas.height){canvas.width=rw;canvas.height=rh;}
+          context.setTransform(dp,0,0,dp,0,0);
+          context.clearRect(0,0,w,h);
+          if(!t0)t0=t;
+          draw(context,id,(t-t0)/1000,w,h,rec);
+        }
+      }
+      bubble();
+    }
+    active.set(stage,close);bubble();return true;
+  }
+  window.WhaleLobbyMotion=Object.freeze({mount,draw});
+})();

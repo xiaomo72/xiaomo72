@@ -35,6 +35,28 @@ const pubDir = path.join(__dirname, 'public');
 fs.mkdirSync(pubDir, { recursive: true });
 fs.writeFileSync(path.join(pubDir, 'index.html'), outHtml, 'utf8');
 require('./preview/hub/build.cjs')(pubDir, outHtml);
+// The palace is a separate entry; add only its visual adapter at build time.
+const palacePath=path.join(pubDir,'feiyue','palace.html');
+if(fs.existsSync(palacePath)){
+  let palace=fs.readFileSync(palacePath,'utf8');
+  const motion=fs.readFileSync(path.join(srcDir,'palace','motion.js'),'utf8');
+  const point='    function renderPlayer(c,s){';
+  const before=`      if(f.at&&!f.unsheathe&&p.dashTimer<=0){
+        slashBody(c,f.at,Math.max(0,s.time-f.at.when),summerFX(s),s.bladeForge?.rank||0,power);
+      }else layer(ix);`;
+  const after=`      if(!normalFeiCel(c,s,low)){
+        if(f.at&&!f.unsheathe&&p.dashTimer<=0){
+          slashBody(c,f.at,Math.max(0,s.time-f.at.when),summerFX(s),s.bladeForge?.rank||0,power);
+        }else layer(ix);
+      }`;
+  if(!palace.includes('    const newFeiCels=')){
+    if(palace.split(point).length!==2 || palace.split(before).length!==2)
+      throw Error('Palace motion adapter no longer matches the original renderer');
+    palace=palace.replace(point,()=>motion+point).replace(before,()=>after);
+    fs.writeFileSync(palacePath,palace);
+  }
+}
+
 
 fs.writeFileSync(path.join(__dirname, '.bundle-check.js'), jsBundle, 'utf8');
 

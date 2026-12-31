@@ -1868,7 +1868,9 @@ export default {
         if(limited)return limited;
 
         if(request.method==='POST'&&request.body){
-          const cap=path==='/api/auth'||path==='/api/save'?1250000:path==='/api/chaota/save'?300000:16384;
+          // Settlement input carries the full replay; use the endpoint's existing
+          // envelope instead of the ordinary 16 KiB request limit.
+          const cap=path==='/api/feiyue/palace/finish'?2100000:path==='/api/auth'||path==='/api/save'?1250000:path==='/api/chaota/save'?300000:16384;
           const reader=request.body.getReader(),parts=[];
           let n=0;
           for(;;){
@@ -1930,7 +1932,7 @@ export default {
       if(request.method==='GET'&&path==='/api/feiyue/status'){
         const available=env.FEIYUE_PALACE_ENABLED==='true'&&env.FEIYUE_STORE_ENABLED==='true'&&
           env.FEIYUE_RELEASE_ENABLED==='true'&&!!env.PALACE_VERIFIER?.fetch;
-        const r=jsonRes({ok:true,available});r.headers.set('Cache-Control','no-store');r.headers.set('X-Palace-Recovery','1');return r;
+        const r=jsonRes({ok:true,available});r.headers.set('Cache-Control','no-store');r.headers.set('X-Palace-Recovery','1');r.headers.set('X-Palace-Replay-Budget','2100000');return r;
       }
       if(request.method==='POST'&&path==='/api/feiyue/store')return await feiStoreRequest(request,env);
       if(request.method==='POST'&&path==='/api/feiyue/palace/begin')return await feiPalaceLifecycle(request,env,'begin');

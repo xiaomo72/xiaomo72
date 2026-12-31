@@ -3138,6 +3138,7 @@ if(blocked){dmg-=blocked;spawnFloatText(p.x,p.y-53,'暮潮回响 · 抵挡 '+blo
         distLeft: w.range,
         type: w.type,
       });
+      if(!fromRemote)window.WhaleBattleMotion?.noteBubble(state.bullets.at(-1),state.player,state.time,state.skinId);
     }
   }
 
@@ -5741,7 +5742,15 @@ atDepth(state.player.y,3,()=>{
       ctx.globalAlpha = (state.player.bushRevealTimer || 0) > 0 ? 0.78 : 0.48;
     }
     if(eclipseLevel===4)drawEclipseHalo(ctx,state.player.x,state.player.y,state.time,eclipseStill);
-    Art.drawChibiWhalePlayer(ctx, state.player, state.skinId, state.time);
+    const move=input.joyMove,stick=input.joyAim,k=input.keys||{},mouse=input.aimMode==='mouse';
+    const dx=Number(!!(k.d||k.arrowright))-Number(!!(k.a||k.arrowleft)),dy=Number(!!(k.s||k.arrowdown))-Number(!!(k.w||k.arrowup));
+    const aimPressure=Math.hypot(stick?.dx||0,stick?.dy||0),aimDrag=!!input.courtGrip?.drag;
+    const look={mouse,firing:!!input.touchFireBtn,held:mouse&&input.mouseDown,
+      aim:!mouse&&(aimDrag||!!stick?.active&&aimPressure>.18),
+      drive:!!(dx||dy||move?.active&&Math.hypot(move.dx||0,move.dy||0)>.08),
+      pressure:aimDrag?1:aimPressure,mx:input.mouseX,my:input.mouseY};
+    if(!window.WhaleBattleMotion?.draw(ctx,state.player,state.skinId,state.time,!look.held&&!look.firing&&!look.aim,look))
+      Art.drawChibiWhalePlayer(ctx, state.player, state.skinId, state.time);
     if(state.cornCharm)CornArt.charm(ctx,state.player,state.time);
     if (state.heroDef?.id === 'gpt') {
       // 星龙专属被动：浮游冰晶小光团伴飞
@@ -5918,6 +5927,7 @@ ctx.fillText((Math.ceil(danger.remaining*10)/10).toFixed(1)+'s',0,0);
     for (const b of state.bullets) {
       if (b.x + 80 < vLeft || b.x - 80 > vRight || b.y + 80 < vTop || b.y - 80 > vBottom) continue;
       if(b.path || b.solo===4){Diva.note(ctx,b,state.time);continue}
+      if(window.WhaleBattleMotion?.inkShow(ctx,b,state.time))continue;
       if(b.costume) Art.drawTrail(ctx,b,state.time);
       ctx.save();
       if (b.type === 'BOOMERANG' || b.type === 'OMEGA') {

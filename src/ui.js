@@ -634,6 +634,18 @@ const App = (() => {
   }
 
   // ==================== 大厅渲染 ====================
+  function renderLobbyMascot(curHero) {
+    const stage=$('mascotStage'), portraitKey=save.equipped.skinId+'/'+mascotMood+'/'+WinterWardrobe.enabled;
+    stage.parentElement?.classList.toggle('singerHome',save.equipped.skinId==='diva');
+    stage.parentElement?.classList.toggle('fei-home',curHero.id==='feiyue');
+    stage.title='点一点和'+curHero.name+'互动';
+    if (stage.dataset.portrait!==portraitKey) {
+      stage.innerHTML=Art.renderWhalePortraitSVG(save.equipped.skinId,mascotMood);
+      window.WhaleLobbyMotion?.mount(stage,save.equipped.skinId,mascotMood);
+      stage.dataset.portrait=portraitKey;
+    }
+  }
+
   function renderLobby() {
     if(window===window.top)void CourtAccount.refresh();
     guardGear(save);
@@ -651,15 +663,7 @@ const App = (() => {
 
     // 当前英雄立绘与整备概要
     const curHero = getCurrentHero();
-    const stage=$('mascotStage'), portraitKey=save.equipped.skinId+'/'+mascotMood+'/'+WinterWardrobe.enabled;
-    stage.parentElement?.classList.toggle('singerHome',save.equipped.skinId==='diva');
-    stage.parentElement?.classList.toggle('fei-home',curHero.id==='feiyue');
-    stage.title='点一点和'+curHero.name+'互动';
-    if (stage.dataset.portrait!==portraitKey) {
-      stage.innerHTML=Art.renderWhalePortraitSVG(save.equipped.skinId,mascotMood);
-      window.WhaleLobbyMotion?.mount(stage,save.equipped.skinId,mascotMood);
-      stage.dataset.portrait=portraitKey;
-    }
+    renderLobbyMascot(curHero);
     $('mascotSpeech').textContent = mascotLine;
     $('mascotSpeech').title=mascotLine;
     $('heroTopName').textContent=curHero.name;
@@ -4365,7 +4369,20 @@ returnLobby();PearlEcho.menu();setTab(dest==='stash'?'stash':'museum');
     else if(buttons.parentNode===box)box.after(buttons);
     $('hudEditRaidBtn').textContent=on?'按键':'🎛️';
   }
+  let lobbyResultIdleTimer;
   function returnLobby() {
+    const fromResult = !$('resultModal').classList.contains('hidden');
+    const resultMood = mascotMood;
+    const resultSkin = save.equipped.skinId;
+    if (fromResult) {
+      clearTimeout(lobbyResultIdleTimer);
+      lobbyResultIdleTimer = setTimeout(() => {
+        if (mascotMood !== resultMood || save.equipped.skinId !== resultSkin ||
+            !$('resultModal').classList.contains('hidden')) return;
+        mascotMood = 'default';
+        if (!$('lobbyView').classList.contains('hidden')) renderLobbyMascot(getCurrentHero());
+      }, 1900);
+    }
     courtControls(false);
     Music.play("harbor");
     SFX.uiClick();

@@ -1921,7 +1921,11 @@ const actionMap64=["/wABAP8BAP8AAwD9/wMB/f4DAv3+AwL9/gMB/QADAf0BAwD9AAEA/wAAAAD+
    if(q.bridge){
      const b=q.bridge,age=b.age+=dt,phaseTotal=r.inTurn+r.mid+r.next;
      if(!ordinary||Math.abs(wrap((near-b.to)*STEP))>STEP+.03){
-       if(kind==='hold'&&!dash)a.direction=b.to;
+       // Releasing movement halfway through a pivot must settle the cel
+       // already on screen, not snap to the abandoned destination.
+       if(kind==='hold'&&!dash){
+         q.at=a.direction*STEP;q.gap=0;q.want=a.direction;
+       }
        q.bridge=null;q.cool=.132;return false;
      }
      if(age>=phaseTotal){
@@ -1989,8 +1993,8 @@ const actionMap64=["/wABAP8BAP8AAwD9/wMB/f4DAv3+AwL9/gMB/QADAf0BAwD9AAEA/wAAAAD+
      if(dash&&q.hold<=0&&Math.hypot(p.dashDx||0,p.dashDy||0)>.1){q.at=Math.atan2(p.dashDy,p.dashDx);kind='dash';}
      else if(q.drive&&q.hold<=0){q.at=forward;kind='travel';}
    }
+   const turning=bridgeTurn(i,q,a,safeDir(Math.round(q.at/STEP)),dt,kind,hand,dash);
    const near=safeDir(Math.round(q.at/STEP)),dist=Math.abs(wrap(q.at-a.direction*STEP)),dirGap=Math.abs(wrap(a.direction*STEP-near*STEP));
-   const turning=bridgeTurn(i,q,a,near,dt,kind,hand,dash);
    if(turning){q.gap=0;q.want=a.direction;}
    else if(near===a.direction||dist<STEP*.5+.091&&!hand.realShot){q.gap=0;q.want=near;}
    else{

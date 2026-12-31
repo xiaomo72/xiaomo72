@@ -49,7 +49,7 @@
   function mount(stage,id,mood){
     const stop=active.get(stage);if(stop)stop();
     stage.classList.remove('whale-painted-motion');
-    // Keep the original reaction graphics for game events and the mascot poke.
+    // Unregistered portraits keep their original static art.
     if(mood!=='default')return false;
     const rec=get(id);if(!rec)return false;
     const old=[...stage.children],canvas=document.createElement('canvas'),context=canvas.getContext('2d');
@@ -57,34 +57,39 @@
     canvas.className='whale-motion-cel';canvas.hidden=true;canvas.setAttribute('role','img');
     canvas.setAttribute('aria-label',stage.title.replace(/^点一点和/,'').replace(/互动$/,'')+'待机');
     stage.append(canvas);
-    let raf=0,closed=false,last=0,elapsed=0,visible=true,observer,boost=null;
+    let raf=0,closed=false,last=null,elapsed=0,visible=true,observer,boost=null,painted=null;
     const close=()=>{
       if(closed)return;closed=true;
       cancelAnimationFrame(raf);observer?.disconnect();canvas.remove();
-      document.removeEventListener('visibilitychange',bubble);
+      document.removeEventListener('visibilitychange',pageVisibility);
       for(const item of old)if(item.dataset.motionFallback==='yes'){
         item.style.removeProperty('display');delete item.dataset.motionFallback;
       }
       if(active.get(stage)===close){active.delete(stage);pulses.delete(stage);stage.classList.remove('whale-painted-motion');}
     };
-    function bubble(){if(!raf&&!document.hidden&&visible)raf=requestAnimationFrame(frame);}
+    function bubble(){if(!closed&&!raf&&!document.hidden&&visible)raf=requestAnimationFrame(frame);}
+    function pause(){
+      if(raf)cancelAnimationFrame(raf);
+      raf=0;last=null;boost=null;
+    }
+    function pageVisibility(){if(document.hidden)pause();else bubble();}
     if('IntersectionObserver' in window){
-      observer=new IntersectionObserver(entries=>{visible=entries[0]?.isIntersecting!==false;if(visible)bubble();});
+      observer=new IntersectionObserver(entries=>{visible=entries[0]?.isIntersecting!==false;if(visible)bubble();else pause();});
       observer.observe(stage);
     }
-    document.addEventListener('visibilitychange',bubble);
+    document.addEventListener('visibilitychange',pageVisibility);
     function frame(t){
       raf=0;
       if(!canvas.isConnected||rec.failed){close();return;}
-      if(document.hidden||!visible){last=0;return;}
+      if(document.hidden||!visible){pause();return;}
       if(rec.ok){
         const box=stage.getBoundingClientRect(),dp=Math.max(1,Math.min(3,devicePixelRatio||1)),w=box.width,h=box.height;
         if(w>0&&h>0){
           if(canvas.hidden){for(const e of old){e.style.display='none';e.dataset.motionFallback='yes';}
             canvas.hidden=false;stage.classList.add('whale-painted-motion');}
-          const rw=Math.round(w*dp),rh=Math.round(h*dp);
+          const rw=Math.max(1,Math.round(w*dp)),rh=Math.max(1,Math.round(h*dp));
           const resized=rw!==canvas.width||rh!==canvas.height;
-          const dt=last?Math.min(.10,Math.max(0,t-last)/1000):0;
+          const dt=last!==null?Math.min(.10,Math.max(0,t-last)/1000):0;
           last=t;
           let rate=1;
           if(boost){
@@ -94,13 +99,14 @@
           }
           elapsed+=dt*rate;
           const time=elapsed,n=celAt(rec,time)+1;
-          if(resized||canvas.dataset.motionFrame!==String(n)){
+          const changedFit=!painted||painted.w!==w||painted.h!==h||painted.dp!==dp;
+          if(resized||changedFit||canvas.dataset.motionFrame!==String(n)){
             if(resized){canvas.width=rw;canvas.height=rh;}
             context.setTransform(dp,0,0,dp,0,0);
-            context.clearRect(0,0,w,h);
-            draw(context,id,time,w,h,rec,stage.id==='mascotStage');
+            context.clearRect(0,0,rw/dp,rh/dp);
+            draw(context,id,time,w,h,rec,stage.id==='mascotStage');painted={w,h,dp};
           }
-        }
+        }else last=null;
       }
       bubble();
     }

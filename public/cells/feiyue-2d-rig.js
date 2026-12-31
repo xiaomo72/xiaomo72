@@ -1076,8 +1076,11 @@
         ctx.globalCompositeOperation = 'screen';
         ctx.strokeStyle = this.sealFlash.col; ctx.lineWidth = 2.2;
         ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.stroke();
-        ctx.fillStyle = '#fff9ee'; ctx.shadowColor = this.sealFlash.col; ctx.shadowBlur = 14;
-        ctx.font = '900 22px "Noto Serif SC", Georgia, serif'; ctx.textAlign = 'center';
+        ctx.fillStyle = this.sealFlash.col; ctx.globalAlpha = Math.sin(sf * Math.PI * 0.85) * 0.45;
+        ctx.font = '900 26px "Noto Serif SC", Georgia, serif'; ctx.textAlign = 'center';
+        ctx.fillText(this.sealFlash.ch, 0, 9);
+        ctx.fillStyle = '#fff9ee'; ctx.globalAlpha = Math.sin(sf * Math.PI * 0.85);
+        ctx.font = '900 22px "Noto Serif SC", Georgia, serif';
         ctx.fillText(this.sealFlash.ch, 0, 8);
         ctx.restore();
       }
@@ -1407,8 +1410,6 @@
       if (hot) {
         ctx.save();
         ctx.globalCompositeOperation = 'screen';
-        ctx.shadowColor = '#ff385c';
-        ctx.shadowBlur = 12;
         const auraG = ctx.createLinearGradient(14, 0, L + 4, k * L * L);
         auraG.addColorStop(0, 'rgba(255, 42, 82, 0)');
         auraG.addColorStop(0.35, 'rgba(255, 64, 96, 0.34)');
@@ -1620,22 +1621,25 @@
       coreG.addColorStop(0.32, arc.hot ? pal.coreHot : pal.core);
       coreG.addColorStop(0.74, arc.hot ? pal.edgeHot : pal.edge);
       coreG.addColorStop(1, '#ffffff');
+      // Soft outer additive glow pass (replaces expensive per-frame shadowBlur!)
+      ctx.fillStyle = arc.hot ? pal.glowHot : pal.glow;
+      ctx.globalAlpha = env * 0.34;
+      buildBrushPath(1.01, arc.hot ? 38 : 26, 0, 0.55);
+      ctx.fill();
+
+      ctx.globalAlpha = env * 0.96;
       ctx.fillStyle = coreG;
-      ctx.shadowColor = arc.hot ? pal.glowHot : pal.glow;
-      ctx.shadowBlur = arc.hot ? 20 : 12;
       buildBrushPath(1.0, arc.hot ? 26 : 18, 0, 0.55);
       ctx.fill();
 
       // Layer 3: Razor-thin white-hot cutting edge right along the outer arc
       ctx.fillStyle = '#fffcf5';
-      ctx.shadowBlur = 8;
       buildBrushPath(1.005, arc.hot ? 9.0 : 5.8, 0, 0);
       ctx.fill();
 
       // Layer 4: Three crisp dry-brush ink-filaments (飞白速线) + trailing spark flecks
       ctx.globalAlpha = env * 0.72;
       ctx.fillStyle = arc.hot ? pal.wispHot : pal.wisp;
-      ctx.shadowBlur = 0;
       buildBrushPath(1.10, arc.hot ? 5.2 : 3.6, -0.05, 0);
       ctx.fill();
       buildBrushPath(0.86, arc.hot ? 4.8 : 3.2, 0.06, 0);
@@ -1680,7 +1684,16 @@
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(ang);
-      ctx.shadowColor = outerCol; ctx.shadowBlur = 16;
+      ctx.save();
+      ctx.globalAlpha *= 0.34;
+      ctx.fillStyle = outerCol;
+      ctx.beginPath();
+      ctx.moveTo(-len * 0.52, 0);
+      ctx.quadraticCurveTo(0, -halfW * 1.9, len * 0.72, 0);
+      ctx.quadraticCurveTo(0, halfW * 1.9, -len * 0.52, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
       ctx.fillStyle = outerCol;
       ctx.beginPath();
       ctx.moveTo(-len * 0.45, 0);
@@ -1714,9 +1727,13 @@
       g.addColorStop(0.25, flash > 0.2 ? 'rgba(255, 255, 255, 0.85)' : 'rgba(255, 214, 120, 0.58)');
       g.addColorStop(0.55, flash > 0.2 ? 'rgba(255, 224, 130, 0.92)' : 'rgba(235, 42, 78, 0.62)');
       g.addColorStop(1, 'rgba(180, 16, 44, 0)');
+      ctx.fillStyle = flash > 0.2 ? 'rgba(255, 255, 255, 0.26)' : 'rgba(255, 207, 102, 0.24)';
+      ctx.beginPath();
+      ctx.ellipse(x - 16, y, 34 * pulse, 64 * pulse, 0.26, -1.08, 1.08);
+      ctx.ellipse(x - 24, y, 22 * pulse, 52 * pulse, 0.26, 1.08, -1.08, true);
+      ctx.closePath();
+      ctx.fill();
       ctx.fillStyle = g;
-      ctx.shadowColor = flash > 0.2 ? '#ffffff' : '#ffcf66';
-      ctx.shadowBlur = flash > 0.2 ? 22 : 12;
       ctx.beginPath();
       ctx.ellipse(x - 16, y, 26 * pulse, 56 * pulse, 0.26, -1.06, 1.06);
       ctx.ellipse(x - 24, y, 22 * pulse, 52 * pulse, 0.26, 1.06, -1.06, true);
@@ -1807,7 +1824,10 @@
 
     _drawGlintStar(ctx, x, y, size, coreCol, haloCol) {
       ctx.save();
-      ctx.shadowColor = haloCol; ctx.shadowBlur = 12;
+      ctx.fillStyle = haloCol;
+      ctx.globalAlpha *= 0.32;
+      ctx.beginPath(); ctx.arc(x, y, size * 0.58, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
       ctx.fillStyle = haloCol;
       ctx.beginPath();
       ctx.moveTo(x - size, y); ctx.lineTo(x - 1.8, y - 1.8); ctx.lineTo(x, y - size * 0.72);

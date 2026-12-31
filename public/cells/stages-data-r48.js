@@ -202,7 +202,6 @@
       pots: [{ x: 260, y: 342 }, { x: 1050, y: -150 }],
       interactables: [
         { id: 'chest_r2_sec', kind: 'chest',      x: 225,  y: -76, label: '望月塔顶秘宝', behindWall: 'sw_r2_top' },
-        { id: 'spring_r2',    kind: 'spring',     x: 320,  y: 150, label: '高塔净月灵泉' },
         { id: 'mimic_r2',     kind: 'mimicChest', x: 1150, y: 240, label: '望月朱金秘匣' },
       ],
       doors: [
@@ -586,7 +585,6 @@
       interactables: [
         { id: 'shrine_r8_1', kind: 'shrine', x: 740, y: 266, label: '地宫试炼卷轴' },
         { id: 'chest_r8_2',  kind: 'chest',  x: 880, y: 266, label: '咒钟秘藏宝箱' },
-        { id: 'spring_r8',   kind: 'spring', x: 810, y: 472, label: '地宫复苏灵泉' },
       ],
       doors: [
         { id: 'west', x: 110,  y: 472, dir: 'up', toRoom: 'r5_cellar', toDoor: 'down', label: '↑ 返回 · 沉月古窖' },
@@ -711,10 +709,10 @@
   ];
 
   const BC_TIERS = [
-    { bc: 0, name: '初阶 · 初入朱汐', hpMult: 1.00, dmgMult: 1.00, cellMult: 1.0, desc: '11 房间 4 层立体大迷宫' },
-    { bc: 1, name: '一阶 · 猩红苦难', hpMult: 1.30, dmgMult: 1.22, cellMult: 1.4, desc: '敌血+30% · 攻+22% · 月魄×1.4' },
-    { bc: 2, name: '二阶 · 血月修罗', hpMult: 1.65, dmgMult: 1.45, cellMult: 1.9, desc: '敌血+65% · 攻+45% · 月魄×1.9' },
-    { bc: 3, name: '三阶 · 绝境血月', hpMult: 2.05, dmgMult: 1.72, cellMult: 2.6, desc: '敌血×2 · 攻+72% · 月魄×2.6' },
+    { bc: 0, name: '初阶 · 初入朱汐', hpMult: 1.00, dmgMult: 1.00, cellMult: 1.00, desc: '11 房间 4 层立体大迷宫 · 紧凑硬核平衡' },
+    { bc: 1, name: '一阶 · 猩红苦难', hpMult: 1.35, dmgMult: 1.28, cellMult: 1.45, desc: '敌血+35% · 攻+28% · 月魄×1.45' },
+    { bc: 2, name: '二阶 · 血月修罗', hpMult: 1.75, dmgMult: 1.55, cellMult: 2.00, desc: '敌血+75% · 攻+55% · 月魄×2.0' },
+    { bc: 3, name: '三阶 · 绝境血月', hpMult: 2.25, dmgMult: 1.85, cellMult: 2.80, desc: '敌血×2.25 · 攻+85% · 月魄×2.8' },
   ];
 
   // Backward-compatible exports + brand-new Metroidvania World export!

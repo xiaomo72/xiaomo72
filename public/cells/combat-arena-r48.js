@@ -18,19 +18,19 @@
 
   const RARITY_TIERS = [
     { tier: 0, name: '凡铁', tag: '',   col: '#d8c6d0', mult: 1.00 },
-    { tier: 1, name: '精良', tag: '+1', col: '#58c4ff', mult: 1.15 },
-    { tier: 2, name: '史诗', tag: '+2', col: '#cf6eff', mult: 1.32 },
-    { tier: 3, name: '传说', tag: '+3', col: '#ffd452', mult: 1.55 },
+    { tier: 1, name: '精良', tag: '+1', col: '#58c4ff', mult: 1.12 },
+    { tier: 2, name: '史诗', tag: '+2', col: '#cf6eff', mult: 1.25 },
+    { tier: 3, name: '传说', tag: '+3', col: '#ffd452', mult: 1.42 },
   ];
 
   const WEAPON_AFFIXES = [
-    { id: 'flame',     icon: '🔥', name: '烈焰附魔', short: '🔥灼烧+35%', desc: '命中点燃目标，对燃烧目标增伤 +35%' },
-    { id: 'frost',     icon: '❄️', name: '寒霜侵蚀', short: '❄️寒霜暴+30%', desc: '命中寒霜缓速 2.5s，对寒霜目标暴伤 +30%' },
-    { id: 'thunder',   icon: '⚡', name: '雷霆引爆', short: '⚡暴击落雷',  desc: '暴击劈落 +35 真伤天雷并削减 1 点架势' },
-    { id: 'leech',     icon: '🩸', name: '嗜血收割', short: '🩸击杀+6血',  desc: '击杀任意敌人立即回复 +6 点生命' },
-    { id: 'backstab',  icon: '🎯', name: '背刺绝杀', short: '🎯背刺+45%',  desc: '背刺与忍杀处决额外造成 +45% 伤害' },
+    { id: 'flame',     icon: '🔥', name: '烈焰附魔', short: '🔥灼烧+25%', desc: '命中点燃目标，对燃烧目标增伤 +25%' },
+    { id: 'frost',     icon: '❄️', name: '寒霜侵蚀', short: '❄️寒霜暴+25%', desc: '命中寒霜缓速 2.5s，对寒霜目标暴伤 +25%' },
+    { id: 'thunder',   icon: '⚡', name: '雷霆引爆', short: '⚡暴击落雷',  desc: '暴击劈落 +24 真伤天雷并削减 1 点架势' },
+    { id: 'leech',     icon: '🩸', name: '嗜血收割', short: '🩸击杀+4血',  desc: '击杀任意敌人立即回复 +4 点生命' },
+    { id: 'backstab',  icon: '🎯', name: '背刺绝杀', short: '🎯背刺+35%',  desc: '背刺与忍杀处决额外造成 +35% 伤害' },
     { id: 'parryEcho', icon: '🦋', name: '见切回响', short: '🦋弹反刷Q',   desc: '完美弹反重置 Q 大招冷却并补 +1 苦无' },
-    { id: 'breaker',   icon: '💥', name: '破甲震击', short: '💥重击破盾',  desc: '重斩/蓄力直接震碎重盾并增伤 +25%' },
+    { id: 'breaker',   icon: '💥', name: '破甲震击', short: '💥重击破盾',  desc: '重斩/蓄力直接震碎重盾并增伤 +22%' },
   ];
   const WEAPON_NAMES = {
     katana: { name: '绯月太刀·红莲', short: '太刀', kanji: '刀' },
@@ -44,22 +44,22 @@
     {
       id: 'duo_stormfire', icon: '🔥⚡', short: '雷火天劫', title: '双重祝福 · 雷火天劫', col: '#ffae42',
       pairs: [['relic_flame', 'thunder'], ['relic_thunder', 'flame']],
-      desc: '攻击点燃敌人自动引爆焦雷天劫（+45% 雷火范围爆震并削减架势，0.7s 冷却）！',
+      desc: '攻击点燃敌人自动引爆焦雷天劫（+32% 雷火范围爆震并削减架势，0.85s 冷却）！',
     },
     {
       id: 'duo_frostblood', icon: '❄️🩸', short: '冻血碎刃', title: '双重祝福 · 冻血碎刃', col: '#7cf2ff',
       pairs: [['relic_frost', 'leech'], ['relic_blood', 'frost']],
-      desc: '攻击霜冻目标触发碎冰血爆：额外 +40% 伤并瞬间汲取 +6 HP 生命！',
+      desc: '攻击霜冻目标触发碎冰血爆：额外 +28% 伤并瞬间汲取 +3 HP 生命！',
     },
     {
       id: 'duo_cryothunder', icon: '⚡❄️', short: '极寒雷狱', title: '双重祝福 · 极寒雷狱', col: '#68d8ff',
       pairs: [['relic_thunder', 'frost'], ['relic_frost', 'thunder']],
-      desc: '暴击或雷击将敌人深度冰封 2.4s，并赐予下一次攻击必定暴击充能！',
+      desc: '暴击或雷击将敌人深度冰封 2.2s，并赐予下一次攻击必定暴击充能！',
     },
     {
       id: 'duo_hellblood', icon: '🔥🩸', short: '修罗血焰', title: '双重祝福 · 修罗血焰', col: '#ff4268',
       pairs: [['relic_flame', 'leech'], ['relic_blood', 'flame']],
-      desc: '斩杀燃烧敌人引爆 360° 血焰新星，永久全伤 +2%（上限 +30%）并回复 +10 HP！',
+      desc: '斩杀燃烧敌人引爆 360° 血焰新星，永久全伤 +1.5%（上限 +22%）并回复 +5 HP！',
     },
   ];
 
@@ -128,13 +128,13 @@
     },
     palaceElite: {
       name: '赤甲执戟精英 · 赤甲鬼将', row: 3, drawW: 208, drawH: 208, footY: 200,
-      w: 74, h: 150, maxHp: 540, speed: 178, patrolSpd: 68, range: 156, dmg: 31, cells: 24,
-      windup: 0.38, strike: 0.22, recover: 0.44, poise: 5, elite: true, boss: false, hyperArmor: true,
+      w: 74, h: 150, maxHp: 680, speed: 186, patrolSpd: 68, range: 158, dmg: 34, cells: 24,
+      windup: 0.36, strike: 0.22, recover: 0.40, poise: 6, elite: true, boss: false, hyperArmor: true,
     },
     palaceBoss: {
       name: '绯铠鬼门将 · 业火修罗', row: -1, drawW: 306, drawH: 258, footY: 250,
-      w: 102, h: 184, maxHp: 2150, speed: 255, patrolSpd: 72, range: 182, dmg: 35, cells: 82,
-      windup: 0.32, strike: 0.19, recover: 0.31, poise: 15, elite: true, boss: true, hyperArmor: true,
+      w: 102, h: 184, maxHp: 2850, speed: 266, patrolSpd: 72, range: 184, dmg: 38, cells: 82,
+      windup: 0.31, strike: 0.19, recover: 0.29, poise: 18, elite: true, boss: true, hyperArmor: true,
     },
     // === Biome-Exclusive New Enemies (2d-r22) ===
     bambooNinja: {
@@ -756,12 +756,12 @@
     _createRoomState(room) {
       const bc = this._curBcTier();
       const sealBossMult = Math.max(0.76, 1 - this.sealsBroken * 0.12);
-      // 4-Tier Progressive Difficulty Escalation Curve (Early rooms forgiving & airy -> Deep rooms fierce & high-reward!)
+      // 4-Tier Progressive Difficulty Escalation Curve (Early rooms tight & fair -> Deep rooms fierce & tactical!)
       const tierTable = {
-        1: { hp: 0.82, dmg: 0.80, cell: 1.00 },
-        2: { hp: 1.00, dmg: 0.95, cell: 1.08 },
-        3: { hp: 1.18, dmg: 1.10, cell: 1.28 },
-        4: { hp: 1.32, dmg: 1.20, cell: 1.50 },
+        1: { hp: 0.90, dmg: 0.88, cell: 1.00 },
+        2: { hp: 1.08, dmg: 1.04, cell: 1.08 },
+        3: { hp: 1.26, dmg: 1.18, cell: 1.28 },
+        4: { hp: 1.44, dmg: 1.28, cell: 1.50 },
       };
       const ts = tierTable[room.tier || 2] || tierTable[2];
       const enemies = (room.spawns || []).map((sp, i) => {
@@ -1268,20 +1268,15 @@
           if (it.kind === 'restBench') {
             it.used = false;
             hero.x = it.x; hero.vx = 0; hero.vy = 0;
+            if (typeof it.healBudget !== 'number') it.healBudget = Math.round(this.stats.maxHp * 0.55);
             this.benchSit = {
-              x: it.x, y: it.y, t: 0, healAcc: 0,
+              x: it.x, y: it.y, t: 0, healAcc: 0, ref: it,
               title: it.label || '观月石凳',
               quote: it.quote || '绯月悬梢，竹雨洗刃。百鬼未歇，且饮半盏残茶。',
             };
-            if (!it.flaskRestored) {
-              it.flaskRestored = true;
-              this.stats.flasks = Math.min(this.stats.maxFlasks, this.stats.flasks + 1);
-              spawnPopup(it.x, it.y - 114, '🍵 观月小憩 · 缓速回血 & +1 血瓶!', '#ffe8b8', true);
-            } else {
-              spawnPopup(it.x, it.y - 114, '🍵 观月小憩 · 静赏血月回复生命', '#ffe8b8', false);
-            }
+            spawnPopup(it.x, it.y - 114, it.healBudget > 0 ? '🍵 观月小憩 · 静赏血月缓速回血' : '🍵 观月小憩 · 残茶已尽，静赏血月', '#ffe8b8', false);
             SFX.bell(); SFX.flask();
-            spawnBurst(it.x, it.y - 42, 22, '#ffd8a8', '#ff8aa8', 160, -80);
+            spawnBurst(it.x, it.y - 42, 16, '#ffd8a8', '#ff8aa8', 150, -70);
             return true;
           }
           if (it.kind === 'forgeAnvil') {
@@ -2008,13 +2003,13 @@
       shockwaves.push({ x: target.x, y: cy, r: 12, maxR: 138, col: '#ff3458', life: 0.32, max: 0.32 });
       spawnBurst(target.x, cy, 38, '#ff2a50', '#ffe38a', 340, -100);
 
-      const heal = 14 + (this.stats.perks.execMaster ? 12 : 0);
+      const heal = 10 + (this.stats.perks.execMaster ? 8 : 0);
       this.stats.hp = Math.min(this.stats.maxHp, this.stats.hp + heal);
       this.stats.rallyHp = Math.max(this.stats.rallyHp, this.stats.hp);
       if (this.stats.perks.execMaster) this.iaiCD = 0;
 
-      const bsMult = this._weaponHasAffix(this._curHeroWeaponId(), 'backstab') ? 1.45 : 1.0;
-      const execDmg = target.boss ? Math.round(target.maxHp * 0.15 * bsMult) : (target.hp + 999);
+      const bsMult = this._weaponHasAffix(this._curHeroWeaponId(), 'backstab') ? 1.35 : 1.0;
+      const execDmg = target.boss ? Math.round(target.maxHp * 0.13 * bsMult) : (target.hp + 999);
       target.hp -= execDmg;
       target.flash = 1.0;
       target.state = target.boss ? 'recover' : 'hurt';
@@ -2379,16 +2374,19 @@
           const frostShatter = (relId === 'relic_frost' && (e.frostT || 0) > 0 && (crit || strikeMeta.kind === 'slash3' || strikeMeta.kind === 'slam' || strikeMeta.kind === 'iai'));
           const frostMult = frostShatter ? 1.55 : 1.0;
           const maidenShieldMult = e.shieldedByMaiden ? 0.35 : 1.0;
-          const afFlameMult = (hasAf('flame') && (e.burnT || 0) > 0) ? 1.35 : 1.0;
-          const afBackMult = (hasAf('backstab') && isBackstab) ? 1.45 : 1.0;
-          const afBreakMult = (hasAf('breaker') && isHeavyStrike) ? 1.25 : 1.0;
-          const afFrostCrit = (hasAf('frost') && (e.frostT || 0) > 0 && crit) ? 0.30 : 0.0;
-          const dmg = Math.max(1, Math.round(baseDmg * gear.mult * this.stats.dmgMult * comboMult * riposteMult * switchMult * bloodMult * flameMult * frostMult * afFlameMult * afBackMult * afBreakMult * maidenShieldMult * (crit ? (1.42 + this.stats.critBonus + afFrostCrit) : 1.0)));
+          const afFlameMult = (hasAf('flame') && (e.burnT || 0) > 0) ? 1.25 : 1.0;
+          const afBackMult = (hasAf('backstab') && isBackstab) ? 1.35 : 1.0;
+          const afBreakMult = (hasAf('breaker') && isHeavyStrike) ? 1.22 : 1.0;
+          const afFrostCrit = (hasAf('frost') && (e.frostT || 0) > 0 && crit) ? 0.25 : 0.0;
+          const rawMult = gear.mult * this.stats.dmgMult * comboMult * riposteMult * switchMult * bloodMult * flameMult * frostMult * afFlameMult * afBackMult * afBreakMult;
+          // Smooth Diminishing Returns above 2.35x so stacked builds feel super rewarding without 1-shotting Bosses!
+          const effMult = rawMult > 2.35 ? (2.35 + (rawMult - 2.35) * 0.52) : rawMult;
+          const dmg = Math.max(1, Math.round(baseDmg * effMult * maidenShieldMult * (crit ? (1.38 + this.stats.critBonus + afFrostCrit) : 1.0)));
           e.hp -= dmg;
           if (hasAf('flame')) { e.burnT = Math.max(e.burnT || 0, 3.2); e.burnTickT = Math.min(e.burnTickT || 0.5, 0.55); }
           if (hasAf('frost')) { e.frostT = Math.max(e.frostT || 0, 2.5); }
           if (hasAf('thunder') && crit && e.hp > 0) {
-            const zDmg = Math.round(35 * gear.mult);
+            const zDmg = Math.round(24 * gear.mult);
             e.hp -= zDmg; e.poise = Math.max(0, e.poise - 1);
             this.delayedFx.push({ kind: 'lightningZap', x: e.x, y: e.y - e.h * 0.58, facing: knockDir, t: 0.22, max: 0.22 });
             spawnPopup(e.x, e.y - e.h - 34, '⚡雷爆 +' + zDmg, '#7aefff', false);
@@ -2427,7 +2425,8 @@
               }
             }
           }
-          if (crit && wObj && wObj.lifestealCrit > 0 && this.stats.hp < this.stats.maxHp) {
+          if (crit && wObj && wObj.lifestealCrit > 0 && this.stats.hp < this.stats.maxHp && (this.lifestealCd || 0) <= 0) {
+            this.lifestealCd = 0.55;
             this.stats.hp = Math.min(this.stats.maxHp, this.stats.hp + wObj.lifestealCrit);
             this.stats.rallyHp = Math.max(this.stats.rallyHp, this.stats.hp);
             spawnPopup(hero.x, hero.y - 114, '+' + wObj.lifestealCrit + ' 血镰吸血', '#e08aff', false);
@@ -2509,11 +2508,12 @@
                   : isSpearTipCrit
                     ? (dmg + ' 枪尖穿刺!')
                     : (strikeMeta.launch && !e.boss && !e.elite ? (dmg + ' 挑空!') : isStunCrit ? (dmg + ' 破招暴击!') : isBackstab ? (dmg + ' 背刺暴击!') : crit ? (dmg + ' 暴击!') : String(dmg));
-          // Directional blade-vector ink-splatter + white-hot cooling sparks (NOT circular confetti!)
+          // Directional blade-vector ink-splatter + white-hot cooling sparks (crowd-throttled for 60FPS multi-target strikes!)
           const sprayAng = knockDir > 0 ? cutAng * 0.5 : (Math.PI - cutAng * 0.5);
-          spawnBurst(e.x, hitY, crit ? 26 : 15, crit ? pal.slashAccent : pal.slashCol, '#ff6884', crit ? 340 : 230, -55, sprayAng);
+          const burstCnt = hitCount === 1 ? (crit ? 20 : 12) : (crit ? 10 : 6);
+          spawnBurst(e.x, hitY, burstCnt, crit ? pal.slashAccent : pal.slashCol, '#ff6884', crit ? 320 : 220, -55, sprayAng);
           spawnPopup(e.x + (Math.random() * 14 - 7), e.y - e.h - 14, label, crit ? pal.slashAccent : '#fff3e4', crit);
-          if (crit) shockwaves.push({ x: e.x, y: hitY, r: 8, maxR: 72, col: pal.slashAccent, life: 0.22, max: 0.22 });
+          if (crit && hitCount <= 2) shockwaves.push({ x: e.x, y: hitY, r: 8, maxR: 72, col: pal.slashAccent, life: 0.22, max: 0.22 });
 
           // Crypt Bell Wraith Phase-Blink Evasion & Resonant Bell Toll when struck up close!
           if (e.wraith && e.hp > 0 && e.state !== 'stun' && (e.blinkCd || 0) <= 0 && Math.abs(hero.x - e.x) < 120) {
@@ -2528,31 +2528,32 @@
 
           // Hades-Style Duo Blessing Combat Synergies (雷火天劫 / 冻血碎刃 / 极寒雷狱)!
           if (this.hasDuo('duo_stormfire') && (e.burnT || 0) > 0 && (this.duoStormCd || 0) <= 0 && e.hp > 0) {
-            this.duoStormCd = 0.72;
-            const sfDmg = Math.max(18, Math.round(dmg * 0.45));
+            this.duoStormCd = 0.85;
+            const sfDmg = Math.max(14, Math.round(dmg * 0.32));
             SFX.explode();
-            shockwaves.push({ x: e.x, y: e.y - e.h * 0.52, r: 10, maxR: 138, col: '#ffae42', life: 0.28, max: 0.28 });
-            this.delayedFx.push({ kind: 'lightningZap', x: e.x, y: e.y - e.h * 0.55, facing: knockDir, t: 0.24, max: 0.24 });
+            shockwaves.push({ x: e.x, y: e.y - e.h * 0.52, r: 10, maxR: 132, col: '#ffae42', life: 0.26, max: 0.26 });
+            this.delayedFx.push({ kind: 'lightningZap', x: e.x, y: e.y - e.h * 0.55, facing: knockDir, t: 0.22, max: 0.22 });
             spawnPopup(e.x, e.y - e.h - 46, '🔥⚡ 雷火天劫 +' + sfDmg, '#ffbe5c', true);
             for (const other of this.enemies) {
-              if (!other.dead && Math.hypot(other.x - e.x, other.y - e.y) < 145) {
+              if (!other.dead && Math.hypot(other.x - e.x, other.y - e.y) < 140) {
                 other.poise = Math.max(0, other.poise - 1);
                 this._damageEnemyDirect(other, sfDmg, false, knockDir, '⚡雷火');
               }
             }
           }
           if (this.hasDuo('duo_frostblood') && (e.frostT || 0) > 0 && e.hp > 0) {
-            const fbDmg = Math.max(14, Math.round(dmg * 0.40));
+            const fbDmg = Math.max(10, Math.round(dmg * 0.28));
             e.hp -= fbDmg;
-            if (this.stats.hp < this.stats.maxHp) {
-              this.stats.hp = Math.min(this.stats.maxHp, this.stats.hp + 6);
+            if (this.stats.hp < this.stats.maxHp && (this.frostBloodCd || 0) <= 0) {
+              this.frostBloodCd = 0.55;
+              this.stats.hp = Math.min(this.stats.maxHp, this.stats.hp + 3);
               this.stats.rallyHp = Math.max(this.stats.rallyHp, this.stats.hp);
             }
-            spawnBurst(e.x, e.y - e.h * 0.54, 14, '#7cf2ff', '#ff4268', 220, -60);
-            spawnPopup(e.x, e.y - e.h - 44, '❄️🩸 冻血碎刃 +' + fbDmg + ' (+6血)', '#8cf4ff', false);
+            spawnBurst(e.x, e.y - e.h * 0.54, 10, '#7cf2ff', '#ff4268', 210, -60);
+            spawnPopup(e.x, e.y - e.h - 44, '❄️🩸 冻血碎刃 +' + fbDmg, '#8cf4ff', false);
           }
           if (this.hasDuo('duo_cryothunder') && (crit || hasAf('thunder')) && e.hp > 0) {
-            e.frostT = Math.max(e.frostT || 0, 2.4);
+            e.frostT = Math.max(e.frostT || 0, 2.2);
             this.perfectCritReady = true;
           }
           if (e.hp <= 0) { killedAny = true; this._killEnemy(e, knockDir, false); }
@@ -2567,17 +2568,18 @@
       if (hitCount > 0) {
         const hadCrit = baseCrit || this.perfectCritReady || !!strikeMeta.switchStrike;
         this.perfectCritReady = false;
-        this.hooks.setHitstop(hadCrit ? 0.068 : 0.032);
+        // Snappy Dead-Cells Hitstop (44ms crit / 24ms light) — crisp punch without feeling stuttery in crowds!
+        this.hooks.setHitstop(hadCrit ? 0.044 : 0.024);
         // Directional Camera Impact Kick along strike vector for visceral tactile punch!
-        triggerShake(hadCrit ? 9.5 : 4.5, knockDir * (hadCrit ? 9 : 4.5), hadCrit ? -3 : -1.5);
+        triggerShake(hadCrit ? 8.5 : 4.2, knockDir * (hadCrit ? 8 : 4), hadCrit ? -2.5 : -1.2);
         if (hadCrit) {
           if (this.hooks.haptic) this.hooks.haptic(14);
-          triggerZoomPunch(0.07);
-          triggerImpactFrame('crimson', 0.048);
-          if (this.hooks.spawnDebris) this.hooks.spawnDebris(hero.x + knockDir * 86, hero.y, 7, '#423650', 210);
+          triggerZoomPunch(0.06);
+          triggerImpactFrame('crimson', 0.040);
+          if (this.hooks.spawnDebris) this.hooks.spawnDebris(hero.x + knockDir * 86, hero.y, 5, '#423650', 200);
         }
         SFX.hit(hadCrit, hero.comboCount);
-        if (hadCrit) flash(this._pal().slashCol, 0.14);
+        if (hadCrit) flash(this._pal().slashCol, 0.12);
       }
       return hitCount;
     }
@@ -2688,9 +2690,9 @@
 
     _triggerBossPhase2(b) {
       b.phase = 2;
-      b.speed = Math.round(b.speed * 1.20);
-      b.windupDur *= 0.84;
-      b.recoverDur *= 0.78;
+      b.speed = Math.round(b.speed * 1.24);
+      b.windupDur *= 0.80;
+      b.recoverDur *= 0.72;
       b.poise = b.poiseMax;
       b.state = 'recover'; b.stT = 0.44;
       this.hooks.SFX.bossRoar();
@@ -2761,11 +2763,11 @@
       shockwaves.push({ x: hbl.x, y: hbl.y - 10, r: 12, maxR: 168, col: '#c468ff', life: 0.32, max: 0.32 });
       spawnBurst(hbl.x, hbl.y - 18, 44, '#f2c256', '#c468ff', 350, -160);
       spawnPopup(hbl.x, hbl.y - 104, '🔔 梵钟天降 · 震碎重盾重砸!!', '#ffe38a', true);
-      const dmg = Math.round(195 * this.stats.dmgMult);
+      const dmg = Math.round(145 * Math.min(1.6, this.stats.dmgMult));
       for (const e of this.enemies) {
-        if (!e.dead && Math.hypot(e.x - hbl.x, e.y - hbl.y) < 185) {
-          if (e.frontShield) e.shieldBrokenT = 5.0;
-          if (!e.boss) { e.state = 'stun'; e.stT = 2.8; e.poise = 0; }
+        if (!e.dead && Math.hypot(e.x - hbl.x, e.y - hbl.y) < 180) {
+          if (e.frontShield) e.shieldBrokenT = 4.2;
+          if (!e.boss) { e.state = 'stun'; e.stT = 2.2; e.poise = 0; }
           else { e.poise = Math.max(0, e.poise - 4); }
           this._damageEnemyDirect(e, dmg, true, e.x >= hbl.x ? 1 : -1, '🔔梵钟重砸!');
         }
@@ -2776,17 +2778,17 @@
       hb.state = 'done';
       const { SFX, spawnBurst, spawnPopup, triggerShake, triggerZoomPunch, triggerImpactFrame, shockwaves } = this.hooks;
       SFX.explode(); SFX.slam();
-      triggerShake(15, 0, 9); triggerZoomPunch(0.10); triggerImpactFrame('crimson', 0.072);
-      if (this.hooks.spawnDebris) this.hooks.spawnDebris(hb.x, hb.y, 14, '#3d2838', 270);
-      shockwaves.push({ x: hb.x, y: hb.y - 6, r: 16, maxR: 220, col: '#ff5c28', life: 0.36, max: 0.36, kind: 'ground' });
-      shockwaves.push({ x: hb.x, y: hb.y - 24, r: 12, maxR: 165, col: '#ffe38a', life: 0.30, max: 0.30 });
-      spawnBurst(hb.x, hb.y - 28, 44, '#ff5c28', '#ffe38a', 360, -160);
+      triggerShake(14, 0, 8); triggerZoomPunch(0.09); triggerImpactFrame('crimson', 0.064);
+      if (this.hooks.spawnDebris) this.hooks.spawnDebris(hb.x, hb.y, 10, '#3d2838', 250);
+      shockwaves.push({ x: hb.x, y: hb.y - 6, r: 16, maxR: 210, col: '#ff5c28', life: 0.34, max: 0.34, kind: 'ground' });
+      shockwaves.push({ x: hb.x, y: hb.y - 24, r: 12, maxR: 155, col: '#ffe38a', life: 0.28, max: 0.28 });
+      spawnBurst(hb.x, hb.y - 28, 30, '#ff5c28', '#ffe38a', 340, -150);
       spawnPopup(hb.x, hb.y - 98, '🔥 断链天火砸杀!', '#ffae42', true);
-      const dmg = Math.round(135 * this.stats.dmgMult);
+      const dmg = Math.round(105 * Math.min(1.6, this.stats.dmgMult));
       for (const e of this.enemies) {
-        if (!e.dead && Math.hypot(e.x - hb.x, e.y - hb.y) < 215) {
-          if (e.frontShield) e.shieldBrokenT = 4.5;
-          if (!e.boss) { e.state = 'stun'; e.stT = 2.0; e.poise = 0; }
+        if (!e.dead && Math.hypot(e.x - hb.x, e.y - hb.y) < 205) {
+          if (e.frontShield) e.shieldBrokenT = 4.0;
+          if (!e.boss) { e.state = 'stun'; e.stT = 1.7; e.poise = 0; }
           else { e.poise = Math.max(0, e.poise - 3); }
           e.burnT = 3.5;
           this._damageEnemyDirect(e, dmg, true, e.x >= hb.x ? 1 : -1, '天火砸杀!');
@@ -2799,12 +2801,11 @@
       br.alive = false;
       const { SFX, spawnBurst, spawnPopup, triggerShake, triggerZoomPunch, triggerImpactFrame, shockwaves } = this.hooks;
       SFX.explode();
-      triggerShake(13); triggerZoomPunch(0.08); triggerImpactFrame('crimson', 0.06);
-      shockwaves.push({ x: br.x, y: br.y - 26, r: 14, maxR: 195, col: '#ff6432', life: 0.34, max: 0.34 });
-      shockwaves.push({ x: br.x, y: br.y - 26, r: 10, maxR: 135, col: '#ffe38a', life: 0.28, max: 0.28 });
-      spawnBurst(br.x, br.y - 32, 36, '#ff682c', '#ffe38a', 330, -140);
+      triggerShake(12); triggerZoomPunch(0.07); triggerImpactFrame('crimson', 0.055);
+      shockwaves.push({ x: br.x, y: br.y - 26, r: 14, maxR: 185, col: '#ff6432', life: 0.32, max: 0.32 });
+      spawnBurst(br.x, br.y - 28, 24, '#ff682c', '#ffe38a', 300, -130);
       spawnPopup(br.x, br.y - 88, '🔥 宫灯火油爆燃!', '#ffae42', true);
-      const dmg = Math.round(105 * this.stats.dmgMult);
+      const dmg = Math.round(80 * Math.min(1.5, this.stats.dmgMult));
       for (const e of this.enemies) {
         if (!e.dead && Math.hypot(e.x - br.x, e.y - br.y) < 195) {
           if (!e.boss && !e.elite) { e.vy = -340; e.grounded = false; e.state = 'hurt'; e.stT = 0.5; }
@@ -2814,35 +2815,55 @@
       }
     }
 
+    _spawnOrbs(x, y, totalCount, knockDir = 0) {
+      // Smart Orb Batching: collapses excess orb showers into gilded 5x orbs so multi-kills NEVER drop FPS!
+      let rem = Math.max(0, Math.round(totalCount));
+      while (rem >= 5 && (rem > 6 || this.orbs.length > 20)) {
+        this.orbs.push({
+          x: x + (Math.random() - 0.5) * 34, y: y + (Math.random() - 0.5) * 24,
+          vx: knockDir * (35 + Math.random() * 120) + (Math.random() - 0.5) * 180,
+          vy: -155 - Math.random() * 170, life: 0, val: 5,
+        });
+        rem -= 5;
+      }
+      for (let i = 0; i < rem; i++) {
+        this.orbs.push({
+          x: x + (Math.random() - 0.5) * 32, y: y + (Math.random() - 0.5) * 24,
+          vx: knockDir * (35 + Math.random() * 120) + (Math.random() - 0.5) * 160,
+          vy: -140 - Math.random() * 160, life: 0, val: 1,
+        });
+      }
+    }
+
     _killEnemy(e, knockDir, isExec) {
       e.dead = true;
       this.kills++;
       this.noHitStreak++;
       if (this.activeRelic && this.activeRelic.id === 'relic_blood' && this.stats.hp < this.stats.maxHp) {
-        this.stats.hp = Math.min(this.stats.maxHp, this.stats.hp + 8);
+        this.stats.hp = Math.min(this.stats.maxHp, this.stats.hp + 5);
         this.stats.rallyHp = Math.max(this.stats.rallyHp, this.stats.hp);
-        this.hooks.spawnPopup(this.hooks.hero.x, this.hooks.hero.y - 122, '🩸 +8 绯血狂宴', '#ff6488', false);
+        this.hooks.spawnPopup(this.hooks.hero.x, this.hooks.hero.y - 122, '🩸 +5 绯血狂宴', '#ff6488', false);
       }
       if (this._weaponHasAffix(this._curHeroWeaponId(), 'leech') && this.stats.hp < this.stats.maxHp) {
-        this.stats.hp = Math.min(this.stats.maxHp, this.stats.hp + 6);
+        this.stats.hp = Math.min(this.stats.maxHp, this.stats.hp + 4);
         this.stats.rallyHp = Math.max(this.stats.rallyHp, this.stats.hp);
-        this.hooks.spawnPopup(this.hooks.hero.x, this.hooks.hero.y - 134, '🩸 +6 嗜血收割', '#ff7898', false);
+        this.hooks.spawnPopup(this.hooks.hero.x, this.hooks.hero.y - 134, '🩸 +4 嗜血收割', '#ff7898', false);
       }
       if (this.hasDuo('duo_hellblood') && (e.burnT || 0) > 0) {
         if ((this.hellbloodStacks || 0) < 15) {
           this.hellbloodStacks = (this.hellbloodStacks || 0) + 1;
-          this.stats.dmgMult += 0.02;
+          this.stats.dmgMult += 0.015;
         }
-        this.stats.hp = Math.min(this.stats.maxHp, this.stats.hp + 10);
+        this.stats.hp = Math.min(this.stats.maxHp, this.stats.hp + 5);
         this.stats.rallyHp = Math.max(this.stats.rallyHp, this.stats.hp);
-        this.hooks.shockwaves.push({ x: e.x, y: e.y - e.h * 0.5, r: 12, maxR: 146, col: '#ff4268', life: 0.30, max: 0.30 });
-        this.hooks.spawnBurst(e.x, e.y - e.h * 0.5, 22, '#ff4268', '#ffe38a', 260, -90);
-        this.hooks.spawnPopup(this.hooks.hero.x, this.hooks.hero.y - 148, '🔥🩸 修罗血焰! 永久攻+' + (this.hellbloodStacks * 2) + '% & +10HP', '#ff6484', true);
+        this.hooks.shockwaves.push({ x: e.x, y: e.y - e.h * 0.5, r: 12, maxR: 138, col: '#ff4268', life: 0.28, max: 0.28 });
+        this.hooks.spawnBurst(e.x, e.y - e.h * 0.5, 16, '#ff4268', '#ffe38a', 240, -85);
+        this.hooks.spawnPopup(this.hooks.hero.x, this.hooks.hero.y - 148, '🔥🩸 修罗血焰! 永久攻+' + Math.round(this.hellbloodStacks * 1.5) + '% & +5HP', '#ff6484', true);
       }
       if (this.curseKillsLeft > 0) {
         this.curseKillsLeft--;
         if (this.curseKillsLeft === 0) {
-          const heal = Math.round(this.stats.maxHp * 0.40);
+          const heal = Math.round(this.stats.maxHp * 0.30);
           this.stats.hp = Math.min(this.stats.maxHp, this.stats.hp + heal);
           this.stats.rallyHp = Math.max(this.stats.rallyHp, this.stats.hp);
           this.hooks.SFX.portal();
@@ -2852,17 +2873,12 @@
       // Dead Cells / Hades No-Hit Kill Streak Bounty (every 10 no-hit kills!)
       if (this.noHitStreak > 0 && this.noHitStreak % 10 === 0) {
         this.noHitBounties++;
-        const heal = 20;
+        const heal = 10;
         this.stats.hp = Math.min(this.stats.maxHp, this.stats.hp + heal);
         this.stats.rallyHp = Math.max(this.stats.rallyHp, this.stats.hp);
-        for (let k = 0; k < 12; k++) {
-          this.orbs.push({
-            x: e.x + (Math.random() - 0.5) * 40, y: e.y - 50,
-            vx: (Math.random() - 0.5) * 260, vy: -180 - Math.random() * 160, life: 0,
-          });
-        }
+        this._spawnOrbs(e.x, e.y - 50, 12, 0);
         this.hooks.SFX.portal();
-        this.hooks.spawnPopup(this.hooks.hero.x, this.hooks.hero.y - 156, '🏆 无伤 ' + this.noHitStreak + ' 斩赏金! 月魄雨 & +20HP!', '#ffe38a', true);
+        this.hooks.spawnPopup(this.hooks.hero.x, this.hooks.hero.y - 156, '🏆 无伤 ' + this.noHitStreak + ' 斩赏金! 月魄雨 & +10HP!', '#ffe38a', true);
         if (!this.scrollPending && !e.boss) {
           setTimeout(() => { if (this.active && !this.dead && !this.scrollPending) this._openScrollPicker(); }, 520);
         }
@@ -2924,13 +2940,7 @@
 
       const rankCellMult = this.rankScore >= 175 ? 1.25 : 1.0;
       const cellCount = Math.round((isExec ? e.cells * 2 : e.cells) * rankCellMult);
-      for (let i = 0; i < cellCount; i++) {
-        this.orbs.push({
-          x: e.x + (Math.random() - 0.5) * 34, y: e.y - e.h * 0.55 + (Math.random() - 0.5) * 28,
-          vx: knockDir * (40 + Math.random() * 140) + (Math.random() - 0.5) * 160,
-          vy: -140 - Math.random() * 180, life: 0,
-        });
-      }
+      this._spawnOrbs(e.x, e.y - e.h * 0.55, cellCount, knockDir);
 
       if (e.arenaId === 'elite') {
         const rem = this.enemies.filter((x) => !x.dead && x.arenaId === 'elite').length;
@@ -2994,27 +3004,23 @@
 
       // Miasma Venom Toad Death Burst — leaves a delayed toxic vapor cloud (0.65s safe telegraph to dash out!)
       if (e.toad) {
-        const fy = getFloorY(e.x);
+        const fy = this._world().getFloorY(e.x);
         this.delayedFx.push({ kind: 'toadCloud', x: e.x, y: fy, t: 3.6, max: 3.6, warmT: 0.65, r: 78, dmg: 11, tickCd: 0.2 });
         spawnBurst(e.x, e.y - 44, 24, '#b854ff', '#6ef09c', 260, -100);
         spawnPopup(e.x, e.y - e.h - 14, '☠ 毒囊破裂 · 瘴雾弥漫!', '#c478ff', false);
       }
 
-      // Room Clear Bonus (Hades / Dead Cells Room Purge Reward + Gold ★ Stamp on 2D Map!)
+      // Room Clear Bonus (Hades / Dead Cells Room Purge Reward — cells always, emergency dango only when HP < 45%!)
       const curRoomId = this.currentRoomId;
       if (curRoomId && !this.clearedRooms[curRoomId] && this.enemies.length > 0) {
         const anyAlive = this.enemies.some((x) => !x.dead);
         if (!anyAlive) {
           this.clearedRooms[curRoomId] = true;
           SFX.bell();
-          this.pickups.push({ x: e.x, y: e.y - 20, vy: -220, kind: 'food', heal: 26 });
-          for (let k = 0; k < 10; k++) {
-            this.orbs.push({
-              x: e.x + (Math.random() - 0.5) * 44, y: e.y - 44,
-              vx: (Math.random() - 0.5) * 240, vy: -170 - Math.random() * 160, life: 0,
-            });
-          }
-          spawnPopup(this.hooks.hero.x, this.hooks.hero.y - 166, '★ 区域肃清! 奖励月魄与团子!', '#ffe38a', true);
+          const lowHp = this.stats.hp < this.stats.maxHp * 0.45;
+          if (lowHp) this.pickups.push({ x: e.x, y: e.y - 20, vy: -220, kind: 'food', heal: 18 });
+          this._spawnOrbs(e.x, e.y - 44, 12, 0);
+          spawnPopup(this.hooks.hero.x, this.hooks.hero.y - 166, lowHp ? '★ 区域肃清! 奖励月魄与应急团子!' : '★ 区域肃清! 奖励月魄雨!', '#ffe38a', true);
         }
       }
     }
@@ -3084,6 +3090,8 @@
       if (this.slowMoT > 0) this.slowMoT = Math.max(0, this.slowMoT - dtRaw);
       if (this.parryRiposteT > 0) this.parryRiposteT = Math.max(0, this.parryRiposteT - dtRaw);
       if (this.duoStormCd > 0) this.duoStormCd = Math.max(0, this.duoStormCd - dtGame);
+      if (this.lifestealCd > 0) this.lifestealCd = Math.max(0, this.lifestealCd - dtGame);
+      if (this.frostBloodCd > 0) this.frostBloodCd = Math.max(0, this.frostBloodCd - dtGame);
       if (this.iaiCD > 0) this.iaiCD = Math.max(0, this.iaiCD - dtGame);
       if (this.grappleCD > 0) this.grappleCD = Math.max(0, this.grappleCD - dtGame);
       if (this.talismanCD > 0) this.talismanCD = Math.max(0, this.talismanCD - dtGame);
@@ -3126,11 +3134,14 @@
       }
       if (this.benchSit) {
         this.benchSit.t += dtRaw;
-        if (this.stats.hp < this.stats.maxHp) {
-          this.benchSit.healAcc += this.stats.maxHp * 0.22 * dtRaw;
+        const ref = this.benchSit.ref;
+        const budget = ref ? (ref.healBudget || 0) : 0;
+        if (this.stats.hp < this.stats.maxHp && budget > 0) {
+          this.benchSit.healAcc += this.stats.maxHp * 0.16 * dtRaw;
           if (this.benchSit.healAcc >= 1) {
-            const add = Math.floor(this.benchSit.healAcc);
+            const add = Math.min(budget, Math.floor(this.benchSit.healAcc));
             this.benchSit.healAcc -= add;
+            if (ref) ref.healBudget = Math.max(0, budget - add);
             this.stats.hp = Math.min(this.stats.maxHp, this.stats.hp + add);
             this.stats.rallyHp = Math.max(this.stats.rallyHp, this.stats.hp);
           }
@@ -3605,11 +3616,12 @@
       }
 
       let bankDirty = false;
-      // Auto-absorb excess orbs beyond 48 directly into bank so orb-rain showers stay locked 60FPS!
-      while (this.orbs.length > 48) {
-        this.orbs.shift();
-        this.cells++;
-        this.meta.bank = (this.meta.bank || 0) + 1;
+      // Auto-absorb excess orbs beyond 32 directly into bank so orb-rain showers stay locked 60FPS!
+      while (this.orbs.length > 32) {
+        const dropO = this.orbs.shift();
+        const v = dropO.val || 1;
+        this.cells += v;
+        this.meta.bank = (this.meta.bank || 0) + v;
         bankDirty = true;
       }
       for (let i = this.orbs.length - 1; i >= 0; i--) {
@@ -3618,11 +3630,13 @@
         if (o.life < 0.26) { o.vy += 680 * dtGame; o.x += o.vx * dtGame; o.y = Math.min(fy - 10, o.y + o.vy * dtGame); }
         else {
           const tx = hero.x, ty = hero.y - 68, dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy) || 1;
-          const spd = 500 + o.life * 440;
+          const spd = 540 + o.life * 480;
           o.x += (dx / d) * spd * dtGame; o.y += (dy / d) * spd * dtGame;
-          if (d < 24) {
-            this.cells++; this.meta.bank = (this.meta.bank || 0) + 1; bankDirty = true;
-            SFX.cell(); spawnBurst(tx, ty, 3, '#63f5ff', '#ffffff', 90, -25);
+          if (d < 26) {
+            const v = o.val || 1;
+            this.cells += v; this.meta.bank = (this.meta.bank || 0) + v; bankDirty = true;
+            SFX.cell();
+            if (v >= 5 || i % 3 === 0) spawnBurst(tx, ty, v >= 5 ? 4 : 2, v >= 5 ? '#ffe38a' : '#63f5ff', '#ffffff', 90, -25);
             this.orbs.splice(i, 1);
           }
         }
@@ -4403,9 +4417,12 @@
       const st = this._stage();
       const { getFloorY } = this._world();
       const { hero } = this.hooks;
+      const vb = this.hooks.getViewBounds ? this.hooks.getViewBounds() : { left: -1e6, right: 1e6 };
+      const inView = (x, pad = 120) => (x + pad >= vb.left && x - pad <= vb.right);
 
       // 1) Floor Spike Pits
       for (const sp of (st.spikes || [])) {
+        if (!inView(sp.x + sp.w * 0.5, sp.w * 0.5 + 80)) continue;
         ctx.save();
         ctx.fillStyle = '#12050c'; ctx.fillRect(sp.x, sp.y - 4, sp.w, 12);
         for (let sx = sp.x + 6; sx < sp.x + sp.w - 4; sx += 14) {
@@ -4419,18 +4436,19 @@
       // 2) Metroidvania Props: Secret Walls, Iron Gates, Levers, Teleporters, Grapple Anchors, Shrines, Chests, Crates, Oil Braziers
       this._drawMetroidvaniaProps(ctx, time);
       for (const it of this.interactables) {
+        if (!inView(it.x, 140)) continue;
         if (it.behindWall) {
           const w = this.secretWalls.find((s) => s.id === it.behindWall);
           if (w && w.alive) continue;
         }
         this._drawInteractable(ctx, it, time);
       }
-      for (const cr of this.crates) if (cr.alive) this._drawCrate(ctx, cr);
-      for (const pt of (this.pots || [])) if (pt.alive) this._drawPot(ctx, pt);
-      for (const tp of (this.toxicPools || [])) this._drawToxicPool(ctx, tp, time);
-      for (const tr of (this.pressureTraps || [])) this._drawPressureTrap(ctx, tr, time);
-      for (const pd of (this.pendulums || [])) this._drawPendulum(ctx, pd, time);
-      for (const br of this.braziers) if (br.alive) this._drawOilBrazier(ctx, br, time);
+      for (const cr of this.crates) if (cr.alive && inView(cr.x, 80)) this._drawCrate(ctx, cr);
+      for (const pt of (this.pots || [])) if (pt.alive && inView(pt.x, 80)) this._drawPot(ctx, pt);
+      for (const tp of (this.toxicPools || [])) if (inView(tp.x + tp.w * 0.5, tp.w * 0.5 + 80)) this._drawToxicPool(ctx, tp, time);
+      for (const tr of (this.pressureTraps || [])) if (inView(tr.x, 260)) this._drawPressureTrap(ctx, tr, time);
+      for (const pd of (this.pendulums || [])) if (inView(pd.x, 240)) this._drawPendulum(ctx, pd, time);
+      for (const br of this.braziers) if (br.alive && inView(br.x, 110)) this._drawOilBrazier(ctx, br, time);
       // 2.1) Cracked Slam-Break Floors, Aerial Pogo Wind-Bells & Heavy Bronze Hanging Bells!
       for (const sf of (this.slamFloors || [])) {
         const x = Math.round(sf.x), y = Math.round(sf.y), w = Math.round(sf.w || 96);
@@ -4725,9 +4743,10 @@
         }
       }
 
-      // 6) Living Multi-Pose Night-Lit Stage 1 Monsters, Biome Archetypes, Elite & Boss!
+      // 6) Living Multi-Pose Night-Lit Stage 1 Monsters, Biome Archetypes, Elite & Boss (Frustum-Culled for 60FPS!)
       for (const e of this.enemies) {
         if (e.dead || e.state === 'ninjaVanish') continue;
+        if (!inView(e.x, e.boss ? 280 : 190)) continue;
         const x = Math.round(e.x), y = Math.round(e.y);
         const bob = e.tpl.float
           ? (Math.sin(time * 4.4 + e.x * 0.03) * 6 - 6)
@@ -5363,7 +5382,8 @@
           ctx.fillStyle = '#eafffa'; ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill();
         } else if (fx.kind === 'bloodDrainOrb') {
           ctx.globalCompositeOperation = 'screen';
-          ctx.shadowColor = '#d870ff'; ctx.shadowBlur = 14;
+          ctx.fillStyle = 'rgba(216, 112, 255, 0.34)';
+          ctx.beginPath(); ctx.arc(fx.x, fx.y, 12, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = '#e496ff';
           ctx.beginPath(); ctx.arc(fx.x, fx.y, 5.5, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = '#ffffff';
@@ -5452,9 +5472,8 @@
           ctx.translate(fx.x, fx.y);
           ctx.globalCompositeOperation = 'screen';
           ctx.globalAlpha = clamp(p * 1.4, 0, 1);
-          const fg = ctx.createRadialGradient(0, -10, 3, 0, -8, 32);
-          fg.addColorStop(0, '#ffe89c'); fg.addColorStop(0.5, '#ff4824'); fg.addColorStop(1, 'rgba(180, 16, 40, 0)');
-          ctx.fillStyle = fg; ctx.beginPath(); ctx.ellipse(0, -6, 30, 14, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(255, 72, 36, 0.32)';
+          ctx.beginPath(); ctx.ellipse(0, -6, 30, 13, 0, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = '#ff6a28';
           ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(-6, -20 - flick); ctx.lineTo(0, -10); ctx.lineTo(8, -24 + flick); ctx.lineTo(14, 0); ctx.closePath(); ctx.fill();
         } else if (fx.kind === 'affixPhantomSlash') {
@@ -5482,15 +5501,19 @@
         ctx.restore();
       }
 
-      // 8) Turquoise Cell Orbs (zero-shadowBlur additive halos for locked 60FPS during orb showers!)
+      // 8) Turquoise & Gilded 5x Cell Orbs (zero-shadowBlur batched halos for locked 60FPS!)
       if (this.orbs.length > 0) {
         ctx.save();
         ctx.fillStyle = 'rgba(78, 240, 255, 0.24)';
-        for (const o of this.orbs) { ctx.beginPath(); ctx.arc(o.x, o.y, 10.5, 0, Math.PI * 2); ctx.fill(); }
+        for (const o of this.orbs) { if ((o.val || 1) < 5) { ctx.beginPath(); ctx.arc(o.x, o.y, 10, 0, Math.PI * 2); ctx.fill(); } }
+        ctx.fillStyle = 'rgba(255, 224, 122, 0.30)';
+        for (const o of this.orbs) { if ((o.val || 1) >= 5) { ctx.beginPath(); ctx.arc(o.x, o.y, 14, 0, Math.PI * 2); ctx.fill(); } }
         ctx.fillStyle = '#4ef0ff';
-        for (const o of this.orbs) { ctx.beginPath(); ctx.arc(o.x, o.y, 4.6, 0, Math.PI * 2); ctx.fill(); }
+        for (const o of this.orbs) { if ((o.val || 1) < 5) { ctx.beginPath(); ctx.arc(o.x, o.y, 4.5, 0, Math.PI * 2); ctx.fill(); } }
+        ctx.fillStyle = '#ffe38a';
+        for (const o of this.orbs) { if ((o.val || 1) >= 5) { ctx.beginPath(); ctx.arc(o.x, o.y, 6.8, 0, Math.PI * 2); ctx.fill(); } }
         ctx.fillStyle = '#ffffff';
-        for (const o of this.orbs) { ctx.beginPath(); ctx.arc(o.x, o.y, 2.0, 0, Math.PI * 2); ctx.fill(); }
+        for (const o of this.orbs) { ctx.beginPath(); ctx.arc(o.x, o.y, (o.val || 1) >= 5 ? 3.0 : 2.0, 0, Math.PI * 2); ctx.fill(); }
         ctx.restore();
       }
     }
@@ -5673,12 +5696,12 @@
         }
       }
 
-      // Glowing ancient lotus striking-boss & ghostly violet spirit kanji!
-      ctx.fillStyle = e.state === 'windup' ? '#ffffff' : '#d28aff';
-      ctx.shadowColor = '#b868ff'; ctx.shadowBlur = 14;
+      // Glowing ancient lotus striking-boss & ghostly violet spirit kanji (zero shadowBlur!)
       ctx.font = '900 17px serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(184, 104, 255, 0.42)';
+      ctx.fillText('呪', 0, 8);
+      ctx.fillStyle = e.state === 'windup' ? '#ffffff' : '#d28aff';
       ctx.fillText('呪', 0, 7);
-      ctx.shadowBlur = 0;
 
       // 3 Orbiting Aged Cursed Paper Ofuda Talismans with fluttering tails!
       for (let k = 0; k < 3; k++) {
@@ -5973,10 +5996,11 @@
       ctx.strokeStyle = '#140618'; ctx.lineWidth = 5;
       ctx.beginPath(); ctx.moveTo(0, 32); ctx.lineTo(0, -34); ctx.stroke();
       ctx.strokeStyle = '#e8b654'; ctx.lineWidth = 2.4; ctx.stroke();
-      // Glowing spirit orb crown & zigzag shide paper streamers
-      ctx.fillStyle = '#d482ff'; ctx.shadowColor = '#c468ff'; ctx.shadowBlur = 12;
+      // Glowing spirit orb crown & zigzag shide paper streamers (zero shadowBlur!)
+      ctx.fillStyle = 'rgba(196, 104, 255, 0.35)';
+      ctx.beginPath(); ctx.arc(0, -36, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#d482ff';
       ctx.beginPath(); ctx.arc(0, -36, 5.5, 0, Math.PI * 2); ctx.fill();
-      ctx.shadowBlur = 0;
       const shSw = Math.sin(t * 8 + e.x) * 3;
       ctx.fillStyle = '#f8f0ff'; ctx.strokeStyle = '#5c1e86'; ctx.lineWidth = 1.2;
       for (const side of [-1, 1]) {

@@ -247,16 +247,31 @@
   const CELL = window.FEIYUE_CELL;
   const rig = new window.FeiyueRig();
 
-  // ---------------- WebAudio Crisp Action SFX ----------------
+  // ---------------- WebAudio Crisp Action SFX (Pre-Cached Noise Buffer + Crowd-Combat Throttle!) ----------------
   const SFX = {
     on: true,
     ac: null,
+    _noiseBuf: null,
+    _cdMap: Object.create(null),
+    _canPlay(key, minMs) {
+      const now = performance.now();
+      if (now - (this._cdMap[key] || 0) < minMs) return false;
+      this._cdMap[key] = now;
+      return true;
+    },
     ctx() {
       if (!this.on) return null;
       if (!this.ac) {
         try { this.ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { return null; }
       }
       if (this.ac.state === 'suspended') this.ac.resume().catch(() => {});
+      if (!this._noiseBuf && this.ac) {
+        const len = Math.max(1, Math.floor(this.ac.sampleRate * 0.5));
+        const buf = this.ac.createBuffer(1, len, this.ac.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+        this._noiseBuf = buf;
+      }
       return this.ac;
     },
     tone(f1, f2, dur, type = 'triangle', vol = 0.08, delay = 0) {
@@ -275,20 +290,19 @@
     },
     noise(dur, freq = 1400, vol = 0.07) {
       const ac = this.ctx();
-      if (!ac) return;
-      const len = Math.max(1, Math.floor(ac.sampleRate * dur));
-      const buf = ac.createBuffer(1, len, ac.sampleRate);
-      const d = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
-      const src = ac.createBufferSource(); src.buffer = buf;
+      if (!ac || !this._noiseBuf) return;
+      const t = ac.currentTime;
+      const src = ac.createBufferSource();
+      src.buffer = this._noiseBuf;
       const flt = ac.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.value = freq;
       const g = ac.createGain();
-      g.gain.setValueAtTime(vol, ac.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
       src.connect(flt).connect(g).connect(ac.destination);
-      src.start();
+      src.start(t, Math.random() * 0.12, Math.min(0.45, dur + 0.02));
     },
     slash(heavy, weaponId = 'katana') {
+      if (!this._canPlay('slash', 34)) return;
       if (weaponId === 'spear') {
         // High-voltage snapping thunder lance thrust!
         this.noise(heavy ? 0.16 : 0.085, heavy ? 2800 : 3400, heavy ? 0.11 : 0.075);
@@ -315,6 +329,7 @@
       if (heavy) this.tone(112, 36, 0.20, 'sine', 0.11);
     },
     hit(crit, combo = 0) {
+      if (!this._canPlay(crit ? 'hitC' : 'hit', 38)) return;
       // Musical Japanese Miyako-Bushi Pentatonic Pitch Escalation as combo climbs!
       const scale = [1.0, 1.067, 1.333, 1.5, 1.6, 2.0, 2.133, 2.667];
       const mult = scale[Math.min(scale.length - 1, Math.floor(Math.max(0, combo) / 3))];
@@ -329,6 +344,7 @@
       }
     },
     parry() {
+      if (!this._canPlay('parry', 45)) return;
       // Authentic Sekiro resonant steel-on-steel CLANG!
       this.tone(1680, 1590, 0.34, 'triangle', 0.12);
       this.tone(2590, 2480, 0.30, 'sine', 0.10, 0.006);
@@ -344,6 +360,7 @@
       this.tone(1620, 2480, 0.26, 'triangle', 0.08, 0.12);
     },
     explode() {
+      if (!this._canPlay('explode', 72)) return;
       this.tone(118, 28, 0.42, 'sawtooth', 0.15);
       this.noise(0.34, 380, 0.16);
     },
@@ -388,10 +405,11 @@
     flask() { this.tone(420, 660, 0.12, 'sine', 0.06); this.tone(660, 990, 0.18, 'sine', 0.06, 0.11); },
     hurt() { this.tone(190, 72, 0.17, 'sawtooth', 0.09); },
     perfectDodge() { this.tone(760, 240, 0.26, 'sine', 0.095); this.tone(1280, 1920, 0.20, 'triangle', 0.075, 0.03); },
-    enemyDie() { this.noise(0.16, 760, 0.11); this.tone(220, 52, 0.20, 'sawtooth', 0.08); },
-    cell() { this.tone(1380, 1840, 0.075, 'sine', 0.042); },
-    warn() { this.tone(940, 1480, 0.09, 'triangle', 0.06); },
+    enemyDie() { if (!this._canPlay('enemyDie', 55)) return; this.noise(0.16, 760, 0.11); this.tone(220, 52, 0.20, 'sawtooth', 0.08); },
+    cell() { if (!this._canPlay('cell', 42)) return; this.tone(1380, 1840, 0.075, 'sine', 0.042); },
+    warn() { if (!this._canPlay('warn', 80)) return; this.tone(940, 1480, 0.09, 'triangle', 0.06); },
     bell() {
+      if (!this._canPlay('bell', 68)) return;
       // Deep resonant temple bronze bell DUOOOONG!
       this.tone(220, 214, 1.15, 'sine', 0.14);
       this.tone(332, 326, 0.92, 'triangle', 0.085, 0.01);
@@ -459,7 +477,7 @@
     },
     scythe: {
       id: 'scythe', key: '3', name: '业火血镰·断魂', short: '血镰', col: '#d870ff',
-      spdMult: 0.80, dmgMult: 1.42, reachMult: 1.44, riposteBonus: 1.0, doubleHit: false, airBackCrit: false, lifestealCrit: 4, shieldBreak3: true, sweetSpot: false, tripleThrust3: false,
+      spdMult: 0.80, dmgMult: 1.42, reachMult: 1.44, riposteBonus: 1.0, doubleHit: false, airBackCrit: false, lifestealCrit: 3, shieldBreak3: true, sweetSpot: false, tripleThrust3: false,
       desc: '暴击吸血 · 长按J聚怪破盾 · Q冥火浪',
     },
     spear: {
@@ -612,14 +630,17 @@
     });
   }
 
-  // ---------------- VFX Helpers (Directional Ink-Splatter & Cooling Metal Sparks!) ----------------
+  // ---------------- VFX Helpers (Directional Ink-Splatter & Cooling Metal Sparks, Crowd-Throttled!) ----------------
   function spawnBurst(x, y, count, col1, col2, speed = 220, upBias = -60, dirAng = null) {
-    for (let i = 0; i < count; i++) {
+    // Auto-trim burst size under heavy multi-enemy load so 60FPS never dips during 6-foe brawls!
+    const loadScale = (particles.length > 64 || state.fps < 48) ? 0.50 : 1.0;
+    const effCnt = Math.max(2, Math.round(count * loadScale));
+    for (let i = 0; i < effCnt; i++) {
       const spread = dirAng !== null ? (dirAng + (Math.random() - 0.5) * 0.92) : (Math.random() * Math.PI * 2);
       const sp = (0.42 + Math.random() * 0.95) * speed;
       const r = i % 5;
       const kind = r === 0 ? 'petal' : (r === 1 ? 'ink' : 'spark');
-      const maxL = kind === 'ink' ? (0.28 + Math.random() * 0.24) : (0.18 + Math.random() * 0.28);
+      const maxL = kind === 'ink' ? (0.24 + Math.random() * 0.20) : (0.16 + Math.random() * 0.24);
       particles.push({
         x, y, vx: Math.cos(spread) * sp, vy: Math.sin(spread) * sp + upBias,
         life: maxL, max: maxL,
@@ -630,7 +651,10 @@
         grav: kind === 'petal' ? 105 : (kind === 'ink' ? 520 : 420),
       });
     }
-    if (particles.length > 160) particles.splice(0, particles.length - 160);
+    if (particles.length > 96) particles.splice(0, particles.length - 96);
+    if (shockwaves.length > 12) shockwaves.splice(0, shockwaves.length - 12);
+    if (slashLines.length > 14) slashLines.splice(0, slashLines.length - 14);
+    if (slashScars.length > 14) slashScars.splice(0, slashScars.length - 14);
   }
 
   function spawnPopup(x, y, text, col = '#fff4e0', big = false) {
@@ -3318,20 +3342,20 @@
 
     ctx.fillStyle = '#e8a842';
     ctx.beginPath(); ctx.roundRect(x - 22, y - 9, 9, 13, 3); ctx.fill(); ctx.stroke();
-    ctx.shadowColor = '#ff526c'; ctx.shadowBlur = 14;
+    ctx.fillStyle = 'rgba(255, 82, 108, 0.32)';
+    ctx.beginPath(); ctx.arc(x - 4, y - 4, 13, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = turret.warn > 0 ? '#ffffff' : '#ffe38a';
     ctx.beginPath(); ctx.arc(x - 4, y - 4, 7, 0, Math.PI * 2); ctx.fill();
-    ctx.shadowBlur = 0;
 
     if (turret.warn > 0) {
       const bob = Math.sin(state.time * 42) * 3;
-      ctx.shadowColor = '#ffe347'; ctx.shadowBlur = 14;
+      ctx.fillStyle = 'rgba(255, 227, 71, 0.28)';
+      ctx.beginPath(); ctx.roundRect(x - 11, y - 66 + bob, 22, 38, 6); ctx.fill();
       ctx.fillStyle = '#1a0a14';
       ctx.beginPath(); ctx.roundRect(x - 7, y - 62 + bob, 14, 30, 4); ctx.fill();
       ctx.fillStyle = '#ffe552';
       ctx.beginPath(); ctx.roundRect(x - 3.5, y - 58 + bob, 7, 16, 2); ctx.fill();
       ctx.beginPath(); ctx.arc(x, y - 37 + bob, 3.4, 0, Math.PI * 2); ctx.fill();
-      ctx.shadowBlur = 0;
     }
     ctx.restore();
   }
@@ -3632,15 +3656,10 @@
       ctx.closePath();
       ctx.fill();
 
-      // Additive razor crimson-gold flash beam
+      // Additive razor crimson-gold flash beam (zero per-line gradient allocation for locked 60FPS!)
       ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = Math.min(1, p * 1.15);
-      const beamGrad = ctx.createLinearGradient(-halfL, 0, halfL, 0);
-      beamGrad.addColorStop(0, 'rgba(210, 22, 62, 0)');
-      beamGrad.addColorStop(0.24, sl.col);
-      beamGrad.addColorStop(0.68, '#ff7348');
-      beamGrad.addColorStop(1, 'rgba(255, 226, 178, 0)');
-      ctx.fillStyle = beamGrad;
+      ctx.globalAlpha = Math.min(1, p * 0.92);
+      ctx.fillStyle = sl.col;
       ctx.beginPath();
       ctx.moveTo(-halfL, 0);
       ctx.quadraticCurveTo(halfL * 0.08, -outerW, halfL, 0);
@@ -4784,6 +4803,10 @@
   const arena = window.FeiyueCombatArena ? new window.FeiyueCombatArena({
     FLOOR_Y, WALL_L, hero, rig, projectiles, particles, shockwaves, slashLines, SFX, haptic,
     getWorldState, setStageById, computeLanternWarmth,
+    getViewBounds: () => {
+      const halfW = W / (2 * Math.max(0.75, state.zoom)) + 230;
+      return { left: state.camX - halfW, right: state.camX + halfW };
+    },
     getWeaponState: () => ({ current: getWeapon(), list: WEAPON_ORDER.map((id) => WEAPONS[id]) }),
     switchWeapon,
     triggerBossFinisher: (title, sub) => {

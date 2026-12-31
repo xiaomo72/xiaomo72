@@ -3714,23 +3714,111 @@
           ctx.restore();
         }
 
-        // Ground contact ambient occlusion shadow (dual-layer matching Feiyue!)
+        // Ground contact ambient occlusion shadow (dual-layer matching Feiyue + Elite/Boss dark-crimson rune ring!)
         const fy = getFloorY(x);
-        const shRad = e.boss ? 62 : (e.elite ? 40 : (e.hound ? 38 : 28));
-        ctx.fillStyle = 'rgba(4, 2, 10, 0.36)';
-        ctx.beginPath(); ctx.ellipse(x, Math.min(y + 1, fy + 1), shRad, 7, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = 'rgba(4, 2, 10, 0.62)';
-        ctx.beginPath(); ctx.ellipse(x, Math.min(y + 1, fy + 1), shRad * 0.58, 4, 0, 0, Math.PI * 2); ctx.fill();
+        const shRad = e.boss ? 66 : (e.elite ? 44 : (e.hound ? 40 : 30));
+        ctx.fillStyle = 'rgba(4, 2, 10, 0.38)';
+        ctx.beginPath(); ctx.ellipse(x, Math.min(y + 1, fy + 1), shRad, 7.5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(4, 2, 10, 0.65)';
+        ctx.beginPath(); ctx.ellipse(x, Math.min(y + 1, fy + 1), shRad * 0.58, 4.2, 0, 0, Math.PI * 2); ctx.fill();
+
+        // Archetype Ground Rune Halo & Ambient Foot Embers for Elites, Mutated Foes, Boss & Occult Casters!
+        if (e.boss || e.elite || e.affix) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          const ringR = e.boss ? 68 : 42;
+          const pulseA = 0.28 + 0.16 * Math.sin(time * 4.5 + e.x * 0.02);
+          ctx.strokeStyle = e.affix === 'storm'
+            ? `rgba(88, 212, 255, ${pulseA.toFixed(2)})`
+            : `rgba(255, 58, 92, ${pulseA.toFixed(2)})`;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.ellipse(x, Math.min(y, fy), ringR, ringR * 0.17, 0, 0, Math.PI * 2); ctx.stroke();
+          // Rising dark-crimson demon embers around Boss/Elite/Mutated silhouettes
+          const emberCnt = e.boss ? 5 : 3;
+          for (let k = 0; k < emberCnt; k++) {
+            const ep = (time * 0.72 + k * (1 / emberCnt) + (e.x * 0.003)) % 1;
+            const ex = x + Math.sin(time * 3.1 + k * 2.4 + e.x) * (e.w * 0.45);
+            const ey = y - 10 - ep * (e.h * 0.92);
+            ctx.fillStyle = e.affix === 'storm'
+              ? `rgba(118, 228, 255, ${(1 - ep) * 0.65})`
+              : `rgba(255, ${108 + ((k * 35) % 90)}, 72, ${(1 - ep) * 0.68})`;
+            ctx.beginPath(); ctx.arc(ex, ey, (1 - ep) * 2.8 + 0.8, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+        } else if (e.wraith || e.maiden) {
+          ctx.save(); ctx.globalCompositeOperation = 'screen';
+          for (let k = 0; k < 3; k++) {
+            const ep = (time * 0.65 + k * 0.333) % 1;
+            const ex = x + Math.cos(time * 2.8 + k * 2.1) * 24;
+            const ey = y - 18 - ep * (e.h * 0.75);
+            ctx.fillStyle = `rgba(196, 122, 255, ${(1 - ep) * 0.58})`;
+            ctx.beginPath(); ctx.arc(ex, ey, 2.2, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+        } else if (e.golem) {
+          // Bronze Clockwork Golem Furnace Steam & Molten Sparks puffing from shoulders!
+          ctx.save(); ctx.globalCompositeOperation = 'screen';
+          for (let k = 0; k < 2; k++) {
+            const sp = (time * 0.85 + k * 0.5) % 1;
+            const sx = x - e.facing * 12 + Math.sin(time * 4 + k) * 8;
+            const sy = y - e.h * 0.78 - sp * 34;
+            ctx.fillStyle = k === 0 ? `rgba(255, 198, 120, ${(1 - sp) * 0.52})` : `rgba(218, 206, 232, ${(1 - sp) * 0.24})`;
+            ctx.beginPath(); ctx.arc(sx, sy, k === 0 ? 2.2 : (4 + sp * 7), 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+        } else if (e.ninja && Math.abs(e.vx) > 60) {
+          // Bamboo Shinobi drifting emerald leaf / smoke motes while sprinting!
+          ctx.save(); ctx.globalCompositeOperation = 'screen';
+          for (let k = 0; k < 2; k++) {
+            const lp = (time * 1.4 + k * 0.5) % 1;
+            const lx = x - e.facing * (14 + lp * 36);
+            const ly = y - 24 - k * 28 + Math.sin(time * 8 + k) * 6;
+            ctx.fillStyle = `rgba(104, 242, 174, ${(1 - lp) * 0.55})`;
+            ctx.beginPath(); ctx.ellipse(lx, ly, 4.2, 1.8, time * 5 + k, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+        }
 
         ctx.save();
-        // Authentic Dead Cells / Nine Sols impact hitstop micro-vibration!
-        const jitX = (e.hitJitter || 0) > 0.05 ? Math.sin(time * 95 + e.x) * (e.hitJitter * 5.2) : 0;
+        // AAA Dead Cells / Nine Sols Procedural Secondary Motion (Breath, Stride Lean, Windup Coil, Strike Lunge & Hit Recoil!)
+        const jitX = (e.hitJitter || 0) > 0.05 ? Math.sin(time * 95 + e.x) * (e.hitJitter * 5.6) : 0;
         ctx.translate(x + jitX, y + bob);
-        // Subtle organic breath/stride squash only (REAL action poses come from multi-frame atlas!)
-        const breath = Math.sin(time * 3.6 + e.walkPh) * 0.015;
-        let sx = 1 - breath, sy = 1 + breath;
-        if (e.state === 'strike') { sx = 1.05; sy = 0.96; }
-        ctx.scale(e.facing * sx, sy);
+
+        const breath = Math.sin(time * 3.8 + (e.walkPh || 0) + e.x * 0.015) * 0.020;
+        let sx = 1 - breath, sy = 1 + breath, tilt = 0;
+        const speedFrac = clamp(Math.abs(e.vx || 0) / Math.max(80, e.tpl.speed || 160), 0, 1);
+
+        if (e.state === 'windup' || e.state === 'bossIaiWarn' || e.state === 'bossUltCharge') {
+          // Anticipation coil-back squash!
+          const wDur = Math.max(0.18, e.windupDur || e.tpl.windup || 0.35);
+          const wp = clamp(1 - (e.stT || 0) / wDur, 0, 1);
+          sx = 1 - 0.075 * wp;
+          sy = 1 + 0.065 * wp;
+          tilt = -0.095 * wp;
+        } else if (e.state === 'strike' || e.state === 'bossIaiDash') {
+          // Explosive forward strike lunge stretch!
+          sx = 1.11;
+          sy = 0.92;
+          tilt = 0.105;
+        } else if (e.state === 'stun') {
+          // Staggered off-balance dizzy sway!
+          tilt = -0.06 + Math.sin(time * 9.5 + e.x) * 0.085;
+          sx = 1.03; sy = 0.96;
+        } else if (speedFrac > 0.18 && !e.tpl.float) {
+          // Aggressive forward pursuit lean & footwork energy!
+          tilt = 0.068 * speedFrac;
+          const stepPulse = Math.abs(Math.sin(e.walkPh || 0)) * 0.025 * speedFrac;
+          sx += stepPulse; sy -= stepPulse;
+        }
+        // Impact recoil whip-back on hit!
+        if ((e.hitJitter || 0) > 0.08) {
+          tilt -= 0.14 * clamp(e.hitJitter, 0, 1);
+          sx *= 0.94; sy *= 1.06;
+        }
+
+        ctx.scale(e.facing, 1);
+        ctx.rotate(tilt);
+        ctx.scale(sx, sy);
 
         if (e.boss && e.phase === 2) {
           ctx.save();
@@ -3751,6 +3839,32 @@
         }
 
         this._drawLitMultiFrameSprite(ctx, e);
+
+        // Directional kinetic speed lines during enemy lunge strike (makes strikes feel crisp & deadly!)
+        if ((e.state === 'strike' || e.state === 'bossIaiDash') && !e.ranged) {
+          ctx.save(); ctx.globalCompositeOperation = 'screen';
+          ctx.strokeStyle = 'rgba(255, 224, 162, 0.44)'; ctx.lineWidth = 1.6;
+          for (let s = 0; s < 3; s++) {
+            const syL = -e.h * (0.28 + s * 0.24);
+            ctx.beginPath(); ctx.moveTo(-e.w * 0.85, syL); ctx.lineTo(-e.w * 0.25, syL); ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Clockwork Bronze Golem Active Frontal Shield Energy Ward (crystal-clear combat telegraph: guard intact vs broken!)
+        if (e.frontShield && !(e.shieldBrokenT > 0) && e.state !== 'stun') {
+          ctx.save(); ctx.globalCompositeOperation = 'screen';
+          const shX = e.w * 0.46, shY = -e.h * 0.48, shH = e.h * 0.44;
+          const sg = ctx.createLinearGradient(shX - 10, shY - shH, shX + 14, shY + shH);
+          sg.addColorStop(0, 'rgba(255, 218, 128, 0.12)');
+          sg.addColorStop(0.5, 'rgba(242, 184, 78, 0.58)');
+          sg.addColorStop(1, 'rgba(255, 218, 128, 0.12)');
+          ctx.strokeStyle = sg; ctx.lineWidth = 4.5;
+          ctx.beginPath(); ctx.arc(shX - 18, shY, shH, -0.78, 0.78); ctx.stroke();
+          ctx.strokeStyle = 'rgba(255, 245, 206, 0.72)'; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.arc(shX - 15, shY, shH * 0.94, -0.68, 0.68); ctx.stroke();
+          ctx.restore();
+        }
 
         if (e.slashArcT > 0 && !e.ranged) this._drawEnemySlashArc(ctx, e, e.slashArcT / 0.26);
         ctx.restore();
@@ -3794,13 +3908,31 @@
           }
         }
 
-        // Compact HP Bar + Mutated Elite Affix Crown & Orbiting Storm/Enrage Aura!
+        // AAA Compact HP Bar + Sekiro Hairline Posture Gauge + Mutated Elite Affix Crown!
         if (!e.boss && (e.alerted || e.hp < e.maxHp || e.affix)) {
-          const bw = (e.elite || e.affix) ? 74 : 48;
-          const bx = x - bw * 0.5, by = y - e.h - 16;
-          ctx.fillStyle = 'rgba(10, 4, 14, 0.85)'; ctx.fillRect(bx - 1, by - 1, bw + 2, 6);
-          ctx.fillStyle = e.affix ? '#f2b84b' : (e.elite ? '#ff9447' : '#d92848');
-          ctx.fillRect(bx, by, bw * clamp(e.hp / e.maxHp, 0, 1), 4);
+          const isHigh = !!(e.elite || e.affix || e.golem);
+          const bw = isHigh ? 78 : 50;
+          const bx = x - bw * 0.5, by = y - e.h - 17;
+          // Crisp dark lacquer bar housing with gilded end ticks
+          ctx.fillStyle = 'rgba(10, 4, 14, 0.90)'; ctx.fillRect(bx - 1.5, by - 1.5, bw + 3, 7);
+          const hpFrac = clamp(e.hp / e.maxHp, 0, 1);
+          ctx.fillStyle = e.affix ? '#f2b84b' : (e.elite ? '#ff8e3c' : '#e0284c');
+          ctx.fillRect(bx, by, bw * hpFrac, 4);
+          ctx.fillStyle = 'rgba(255, 236, 200, 0.35)';
+          ctx.fillRect(bx, by, bw * hpFrac, 1.2);
+
+          // Sekiro-style Hairline Posture/Stagger Gauge underneath HP bar for Elites, Shield Golems & Multi-Poise Foes!
+          if ((e.poiseMax || 0) >= 2 && (isHigh || e.poise < e.poiseMax)) {
+            const pDmgFrac = clamp(1 - (e.poise || 0) / Math.max(1, e.poiseMax || 1), 0, 1);
+            const py = by + 5.5;
+            ctx.fillStyle = 'rgba(10, 4, 14, 0.85)'; ctx.fillRect(bx - 1, py, bw + 2, 3.2);
+            const pCol = pDmgFrac > 0.72 ? '#ffe566' : '#f29e38';
+            ctx.fillStyle = pCol;
+            // Fills outward from center just like Sekiro's posture bar!
+            const halfW = (bw * 0.5) * pDmgFrac;
+            ctx.fillRect(x - halfW, py + 0.6, halfW * 2, 2.0);
+          }
+
           if (e.affix) {
             const afMap = { storm: ['⚡ 雷狱变异', '#58d4ff'], flame: ['🔥 业火变异', '#ff7838'], phantom: ['⚔ 血影变异', '#d482ff'] };
             const [afTxt, afCol] = afMap[e.affix] || ['👑 精英', '#ffe38a'];
@@ -3834,12 +3966,16 @@
           ctx.restore();
         }
 
-        // Sekiro Execution Diamond (◆ F 处决)!
+        // Sekiro Execution Diamond (◆ F 处决 — zero shadowBlur radial crimson bloom!)
         if (this._isExecutable(e)) {
           const pulse = 1 + Math.sin(time * 16) * 0.14;
           const cy = y - e.h * 0.54;
           ctx.save(); ctx.translate(x, cy); ctx.scale(pulse, pulse);
-          ctx.shadowColor = '#ff1c44'; ctx.shadowBlur = 18;
+          ctx.save(); ctx.globalCompositeOperation = 'screen';
+          const exg = ctx.createRadialGradient(0, 0, 2, 0, 0, 28);
+          exg.addColorStop(0, 'rgba(255, 42, 82, 0.85)'); exg.addColorStop(1, 'rgba(255, 20, 52, 0)');
+          ctx.fillStyle = exg; ctx.beginPath(); ctx.arc(0, 0, 28, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
           ctx.fillStyle = '#ff1e46'; ctx.strokeStyle = '#fff3d6'; ctx.lineWidth = 1.8;
           ctx.beginPath(); ctx.moveTo(0, -13); ctx.lineTo(13, 0); ctx.lineTo(0, 13); ctx.lineTo(-13, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
           ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(0, 0, 3.6, 0, Math.PI * 2); ctx.fill();
@@ -4692,55 +4828,119 @@
       ctx.restore();
     }
 
-    // Swinging Oxidized Bronze Crescent Guillotine Pendulum (Clock Tower / Castlevania Hazard — hits BOTH Hero & Enemies!)
+    // AAA Swinging Oxidized Bronze Crescent Guillotine Pendulum (Interlocking Iron Chain + Rotating Gear Hub + Velocity Swoosh!)
     _drawPendulum(ctx, pd, time) {
       const ang = pd.ang || 0;
+      const spd = Math.cos(time * (pd.spd || 2.1) + (pd.ph || 0)); // instantaneous angular velocity proxy
       const px = Math.round(pd.x), py = Math.round(pd.y);
       ctx.save();
       ctx.translate(px, py);
-      // Heavy riveted bronze ceiling gear pivot mount
-      ctx.fillStyle = '#2d2236'; ctx.strokeStyle = '#0e0614'; ctx.lineWidth = 2.0;
-      ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#d9a446'; ctx.beginPath(); ctx.arc(0, 0, 5.5, 0, Math.PI * 2); ctx.fill();
 
-      ctx.rotate(-ang);
-      // Heavy iron suspension chain rod
-      ctx.strokeStyle = '#120816'; ctx.lineWidth = 6.5;
-      ctx.beginPath(); ctx.moveTo(0, 10); ctx.lineTo(0, pd.len - 18); ctx.stroke();
-      ctx.strokeStyle = '#7e748c'; ctx.lineWidth = 2.4; ctx.setLineDash([7, 4]); ctx.stroke();
-      ctx.setLineDash([]);
-
-      // Giant Double-Edged Crescent Bronze & Razor-Steel Guillotine Blade at bottom!
-      ctx.translate(0, pd.len);
-      // Subtle metallic danger gleam halo
-      ctx.save(); ctx.globalCompositeOperation = 'screen';
-      const gl = ctx.createRadialGradient(0, 0, 6, 0, 0, 54);
-      gl.addColorStop(0, 'rgba(255, 198, 128, 0.30)'); gl.addColorStop(1, 'rgba(255, 58, 86, 0)');
-      ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(0, 0, 54, 0, Math.PI * 2); ctx.fill();
+      // Ornate rotating clockwork toothed bronze gear pivot hub
+      ctx.save();
+      ctx.rotate(-ang * 1.4);
+      ctx.fillStyle = '#3d2820'; ctx.strokeStyle = '#0e0614'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#8f622c';
+      for (let t = 0; t < 8; t++) {
+        ctx.rotate(Math.PI / 4);
+        ctx.fillRect(-3, -21, 6, 5);
+        ctx.strokeRect(-3, -21, 6, 5);
+      }
+      ctx.fillStyle = '#251a2e'; ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#e8b654'; ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
 
-      // Ornate bronze crescent body
-      const bg = ctx.createLinearGradient(-46, -24, 46, 26);
-      bg.addColorStop(0, '#5a3c22'); bg.addColorStop(0.5, '#c89242'); bg.addColorStop(1, '#3b2416');
-      ctx.fillStyle = bg; ctx.strokeStyle = '#0e0610'; ctx.lineWidth = 2.2;
+      ctx.rotate(-ang);
+
+      // Velocity-reactive motion-blur slash swoosh arc trailing behind the blade!
+      if (Math.abs(spd) > 0.22) {
+        const dir = spd > 0 ? 1 : -1;
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        ctx.strokeStyle = 'rgba(255, 198, 128, ' + (Math.abs(spd) * 0.34).toFixed(2) + ')';
+        ctx.lineWidth = 16;
+        ctx.beginPath();
+        ctx.arc(0, 0, pd.len + 16, Math.PI * 0.5, Math.PI * 0.5 + dir * 0.36 * Math.abs(spd), dir < 0);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(255, 58, 92, ' + (Math.abs(spd) * 0.42).toFixed(2) + ')';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.arc(0, 0, pd.len + 26, Math.PI * 0.5, Math.PI * 0.5 + dir * 0.44 * Math.abs(spd), dir < 0);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Authentic interlocking wrought-iron chain links (replaces dashed line!)
+      const linkStep = 12;
+      const chainEnd = Math.max(24, pd.len - 20);
+      for (let ly = 14, idx = 0; ly < chainEnd; ly += linkStep, idx++) {
+        if (idx % 2 === 0) {
+          // Front-facing oval forged iron ring
+          ctx.strokeStyle = '#100712'; ctx.lineWidth = 5.4;
+          ctx.beginPath(); ctx.ellipse(0, ly, 4.4, 7.2, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = '#7c748c'; ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.ellipse(0, ly, 4.4, 7.2, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = 'rgba(255, 224, 180, 0.42)'; ctx.lineWidth = 1.0;
+          ctx.beginPath(); ctx.arc(-1.2, ly - 1.5, 3.2, Math.PI * 0.85, Math.PI * 1.65); ctx.stroke();
+        } else {
+          // Side-on connecting iron link
+          ctx.fillStyle = '#100712'; ctx.fillRect(-3.2, ly - 6.5, 6.4, 13);
+          ctx.fillStyle = '#605670'; ctx.fillRect(-1.8, ly - 5.5, 3.6, 11);
+          ctx.fillStyle = '#b4a8c4'; ctx.fillRect(-1.2, ly - 4.5, 1.2, 9);
+        }
+      }
+
+      // Heavy forged collar clamp attaching blade to chain
+      ctx.translate(0, pd.len);
+      ctx.fillStyle = '#2d1c28'; ctx.strokeStyle = '#0e0610'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.roundRect(-14, -22, 28, 22, 4); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#d9a446'; ctx.fillRect(-12, -16, 24, 3);
+
+      // Subtle crimson-gold danger gleam halo
+      ctx.save(); ctx.globalCompositeOperation = 'screen';
+      const gl = ctx.createRadialGradient(0, 6, 6, 0, 6, 58);
+      gl.addColorStop(0, 'rgba(255, 196, 120, 0.28)'); gl.addColorStop(0.55, 'rgba(255, 48, 82, 0.14)'); gl.addColorStop(1, 'rgba(255, 42, 74, 0)');
+      ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(0, 6, 58, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      // Forged Dark-Steel & Carved Bronze Double-Horned Crescent Guillotine Blade!
+      const bg = ctx.createLinearGradient(-56, -24, 56, 36);
+      bg.addColorStop(0, '#302438'); bg.addColorStop(0.28, '#8a5d2e'); bg.addColorStop(0.5, '#d6a44e'); bg.addColorStop(0.74, '#754b24'); bg.addColorStop(1, '#24182a');
+      ctx.fillStyle = bg; ctx.strokeStyle = '#0c0510'; ctx.lineWidth = 2.2;
       ctx.beginPath();
-      ctx.moveTo(-48, -14);
-      ctx.quadraticCurveTo(0, 10, 48, -14);
-      ctx.quadraticCurveTo(36, 28, 0, 32);
-      ctx.quadraticCurveTo(-36, 28, -48, -14);
+      ctx.moveTo(-56, -16);
+      ctx.quadraticCurveTo(-24, 4, 0, 2);
+      ctx.quadraticCurveTo(24, 4, 56, -16);
+      ctx.quadraticCurveTo(44, 30, 0, 36);
+      ctx.quadraticCurveTo(-44, 30, -56, -16);
       ctx.closePath(); ctx.fill(); ctx.stroke();
 
-      // Razor bright steel lower cutting bevel + blood-crimson edge sheen!
-      ctx.strokeStyle = '#f2f6ff'; ctx.lineWidth = 3.2;
+      // Dark etched steel inner fuller groove & rivets
+      ctx.fillStyle = 'rgba(18, 10, 24, 0.56)';
       ctx.beginPath();
-      ctx.moveTo(-46, -12); ctx.quadraticCurveTo(-34, 25, 0, 29); ctx.quadraticCurveTo(34, 25, 46, -12);
-      ctx.stroke();
-      ctx.strokeStyle = 'rgba(255, 52, 86, 0.55)'; ctx.lineWidth = 1.6;
+      ctx.moveTo(-40, -2); ctx.quadraticCurveTo(0, 12, 40, -2);
+      ctx.quadraticCurveTo(28, 20, 0, 23); ctx.quadraticCurveTo(-28, 20, -40, -2);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#e6b860';
+      for (const rx of [-26, -14, 14, 26]) {
+        ctx.beginPath(); ctx.arc(rx, 8, 2.1, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Razor bright steel lower cutting bevel + dried blood-crimson edge patina!
+      ctx.strokeStyle = '#eef4ff'; ctx.lineWidth = 3.2;
       ctx.beginPath();
-      ctx.moveTo(-36, 6); ctx.quadraticCurveTo(0, 26, 36, 6);
+      ctx.moveTo(-54, -14); ctx.quadraticCurveTo(-41, 27, 0, 33); ctx.quadraticCurveTo(41, 27, 54, -14);
       ctx.stroke();
-      // Center bronze boss bolt
-      ctx.fillStyle = '#ffe38a'; ctx.beginPath(); ctx.arc(0, 2, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(220, 28, 62, 0.72)'; ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-36, 14); ctx.quadraticCurveTo(0, 31, 36, 14);
+      ctx.stroke();
+
+      // Center gilded demon-eye boss medallion
+      ctx.fillStyle = '#1c0c18'; ctx.beginPath(); ctx.arc(0, 5, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f2c45a'; ctx.beginPath(); ctx.arc(0, 5, 5.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#c81c38'; ctx.beginPath(); ctx.arc(0, 5, 2.2, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
 
@@ -5013,141 +5213,326 @@
         ctx.restore();
       }
 
-      // 6) Living Painterly Edo Merchant Stall with Breathing Kitsune-Mask Shopkeeper NPC, Swaying Noren Curtains & Lantern Glow!
+      // 6) AAA Dark-Edo Double-Eave Kitsune Merchant Shrine Stall (朱汐月魄行商亭 — 障子深景 + 狐面折扇 + 双层飞檐 + 暖帘提灯!)
       for (const sh of this.shops) {
         const x = Math.round(sh.x), y = Math.round(sh.y);
-        const breath = Math.sin(time * 2.8) * 1.8;
-        const sw = Math.sin(time * 2.4 + x) * 2.8;
+        const breath = Math.sin(time * 2.6) * 1.8;
+        const sw = Math.sin(time * 2.2 + x) * 3.0;
+        const fanSw = Math.sin(time * 3.4) * 0.24;
         ctx.save();
-        // Warm golden lantern floor glow spill
+
+        // Warm golden lantern ambient spill on stone floor & interior
         ctx.save(); ctx.globalCompositeOperation = 'screen';
-        const sl = ctx.createRadialGradient(x, y - 20, 8, x, y - 20, 96);
-        sl.addColorStop(0, 'rgba(255, 198, 108, 0.30)'); sl.addColorStop(1, 'rgba(255, 130, 50, 0)');
-        ctx.fillStyle = sl; ctx.beginPath(); ctx.arc(x, y - 20, 96, 0, Math.PI * 2); ctx.fill();
+        const sl = ctx.createRadialGradient(x, y - 42, 12, x, y - 42, 128);
+        sl.addColorStop(0, 'rgba(255, 194, 102, 0.34)');
+        sl.addColorStop(0.55, 'rgba(255, 122, 48, 0.14)');
+        sl.addColorStop(1, 'rgba(255, 92, 32, 0)');
+        ctx.fillStyle = sl; ctx.beginPath(); ctx.arc(x, y - 42, 128, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
 
-        ctx.fillStyle = 'rgba(4,2,10,0.52)'; ctx.beginPath(); ctx.ellipse(x, y + 2, 52, 7, 0, 0, Math.PI * 2); ctx.fill();
+        // Deep contact shadow + stepped Edo stone plinth base
+        ctx.fillStyle = 'rgba(4,2,10,0.58)'; ctx.beginPath(); ctx.ellipse(x, y + 2, 74, 8, 0, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = '#12050c'; ctx.lineWidth = 1.6;
+        ctx.fillStyle = '#32293e';
+        ctx.beginPath(); ctx.roundRect(x - 66, y - 7, 132, 7, 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = 'rgba(255, 224, 180, 0.12)'; ctx.fillRect(x - 64, y - 6, 128, 2);
 
-        // Back timber stall posts
-        ctx.fillStyle = '#4a1b24';
-        ctx.fillRect(x - 42, y - 82, 7, 82); ctx.strokeRect(x - 42, y - 82, 7, 82);
-        ctx.fillRect(x + 35, y - 82, 7, 82); ctx.strokeRect(x + 35, y - 82, 7, 82);
+        // Interior warm Shoji screen backdrop & katana/relic display shelf (gives authentic 3D stall depth!)
+        const bgS = ctx.createLinearGradient(0, y - 96, 0, y - 28);
+        bgS.addColorStop(0, '#2a121b'); bgS.addColorStop(0.55, '#4c2026'); bgS.addColorStop(1, '#1c0a12');
+        ctx.fillStyle = bgS; ctx.fillRect(x - 54, y - 96, 108, 72); ctx.strokeRect(x - 54, y - 96, 108, 72);
+        // Illuminated amber shoji paper lattice inside back wall
+        ctx.fillStyle = 'rgba(255, 206, 128, 0.18)';
+        ctx.fillRect(x - 46, y - 88, 92, 48);
+        ctx.strokeStyle = 'rgba(34, 12, 18, 0.65)'; ctx.lineWidth = 1.2;
+        for (let lx = x - 30; lx <= x + 30; lx += 20) {
+          ctx.beginPath(); ctx.moveTo(lx, y - 88); ctx.lineTo(lx, y - 40); ctx.stroke();
+        }
+        ctx.beginPath(); ctx.moveTo(x - 46, y - 72); ctx.lineTo(x + 46, y - 72); ctx.moveTo(x - 46, y - 56); ctx.lineTo(x + 46, y - 56); ctx.stroke();
+        // Mounted ceremonial katana silhouette on rear wall rack
+        ctx.strokeStyle = '#d9a446'; ctx.lineWidth = 2.0;
+        ctx.beginPath(); ctx.moveTo(x - 40, y - 62); ctx.lineTo(x - 16, y - 65); ctx.stroke();
+        ctx.strokeStyle = '#9e1c34'; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(x + 18, y - 65); ctx.lineTo(x + 42, y - 62); ctx.stroke();
 
-        // Living Mysterious Fox-Mask / Bamboo-Hat Merchant NPC behind the counter!
+        // Living Mysterious Kitsune-Mask Merchant NPC behind the counter (hooded indigo kimono + gold-eyed fox mask + swaying folding fan!)
         ctx.save();
         ctx.translate(x + 2, y - 34 + breath);
-        // Indigo haori robe shoulders
-        const ng = ctx.createLinearGradient(-16, -24, 16, 12);
-        ng.addColorStop(0, '#2a3052'); ng.addColorStop(1, '#141528');
+        ctx.strokeStyle = '#12050c'; ctx.lineWidth = 1.5;
+        // Flowing indigo-violet haori cloak with gold shoulder trim
+        const ng = ctx.createLinearGradient(-22, -26, 22, 14);
+        ng.addColorStop(0, '#363b64'); ng.addColorStop(0.5, '#202242'); ng.addColorStop(1, '#101022');
         ctx.fillStyle = ng;
-        ctx.beginPath(); ctx.moveTo(-18, 12); ctx.quadraticCurveTo(-15, -12, -8, -18); ctx.lineTo(8, -18); ctx.quadraticCurveTo(15, -12, 18, 12); ctx.closePath(); ctx.fill(); ctx.stroke();
-        // Crimson scarf collar
-        ctx.fillStyle = '#a81c36'; ctx.beginPath(); ctx.ellipse(0, -16, 10, 4.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        // Smiling pale Kitsune fox mask
-        ctx.fillStyle = '#f5e8d4';
-        ctx.beginPath(); ctx.ellipse(0, -25, 8.5, 9, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-24, 14); ctx.quadraticCurveTo(-20, -14, -10, -21);
+        ctx.lineTo(10, -21); ctx.quadraticCurveTo(20, -14, 24, 14);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Layered crimson kimono collar & gold obijime cord
+        ctx.fillStyle = '#a81c36';
+        ctx.beginPath(); ctx.moveTo(-10, -20); ctx.lineTo(0, -6); ctx.lineTo(10, -20); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#e8b654'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(-11, -18); ctx.lineTo(0, -4); ctx.lineTo(11, -18); ctx.stroke();
+        // Sculpted porcelain Kitsune fox mask with pointed fox ears & glowing golden eyes!
+        ctx.strokeStyle = '#12050c'; ctx.lineWidth = 1.4;
+        ctx.fillStyle = '#f8ecd6';
+        ctx.beginPath();
+        ctx.moveTo(-9, -30); ctx.lineTo(-10, -41); ctx.lineTo(-3, -34);
+        ctx.lineTo(3, -34); ctx.lineTo(10, -41); ctx.lineTo(9, -30);
+        ctx.quadraticCurveTo(9, -19, 0, -16); ctx.quadraticCurveTo(-9, -19, -9, -30);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Crimson Kitsune cheek markings & glowing eyes
         ctx.fillStyle = '#c81c38';
-        ctx.beginPath(); ctx.moveTo(-5, -26); ctx.lineTo(-1.5, -24.5); ctx.lineTo(-5, -24); ctx.fill();
-        ctx.beginPath(); ctx.moveTo(5, -26); ctx.lineTo(1.5, -24.5); ctx.lineTo(5, -24); ctx.fill();
-        // Wide conical sedge merchant hat (kasa)
-        ctx.fillStyle = '#8a623a';
-        ctx.beginPath(); ctx.moveTo(-22, -29); ctx.quadraticCurveTo(0, -45, 22, -29); ctx.quadraticCurveTo(0, -25, -22, -29); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillRect(-7, -38, 2.2, 4); ctx.fillRect(4.8, -38, 2.2, 4);
+        ctx.beginPath(); ctx.moveTo(-7, -25); ctx.lineTo(-3.5, -23.5); ctx.lineTo(-6.5, -22.5); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(7, -25); ctx.lineTo(3.5, -23.5); ctx.lineTo(6.5, -22.5); ctx.fill();
+        ctx.fillStyle = '#ffb838';
+        ctx.beginPath(); ctx.moveTo(-6, -28.5); ctx.lineTo(-2, -27); ctx.lineTo(-5.5, -26.5); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(6, -28.5); ctx.lineTo(2, -27); ctx.lineTo(5.5, -26.5); ctx.fill();
+        // Wide conical sedge merchant kasa hat with hanging crimson silk cords
+        const hg = ctx.createLinearGradient(0, -52, 0, -32);
+        hg.addColorStop(0, '#b8864c'); hg.addColorStop(1, '#5c3c22');
+        ctx.fillStyle = hg;
+        ctx.beginPath(); ctx.moveTo(-27, -33); ctx.quadraticCurveTo(0, -52, 27, -33); ctx.quadraticCurveTo(0, -29, -27, -33); ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Animated gilded crimson folding fan held by merchant!
+        ctx.save();
+        ctx.translate(16, -2); ctx.rotate(-0.35 + fanSw);
+        ctx.fillStyle = '#b81a38'; ctx.strokeStyle = '#e8b654'; ctx.lineWidth = 1.1;
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 13, -1.9, -0.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.restore();
         ctx.restore();
 
-        // Carved cedar display counter + glowing turquoise cell vials & red healing flasks!
-        const cg = ctx.createLinearGradient(x - 42, y - 28, x + 42, y);
-        cg.addColorStop(0, '#6b3b28'); cg.addColorStop(0.5, '#422018'); cg.addColorStop(1, '#200d10');
-        ctx.fillStyle = cg; ctx.fillRect(x - 42, y - 26, 84, 26); ctx.strokeRect(x - 42, y - 26, 84, 26);
-        ctx.fillStyle = '#c89444'; ctx.fillRect(x - 44, y - 29, 88, 4); ctx.strokeRect(x - 44, y - 29, 88, 4);
-        // Glowing blue cell bottle + red crimson potion + tied scroll on counter
-        ctx.fillStyle = '#63f5ff'; ctx.beginPath(); ctx.roundRect(x - 30, y - 40, 8, 11, 3); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#ff4d6a'; ctx.beginPath(); ctx.roundRect(x - 18, y - 38, 8, 9, 3); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#f2dfc0'; ctx.fillRect(x + 16, y - 34, 18, 5); ctx.strokeRect(x + 16, y - 34, 18, 5);
+        // Thick vermilion lacquered corner columns with brass collar ferrules
+        ctx.strokeStyle = '#12050c'; ctx.lineWidth = 1.6;
+        for (const px of [-56, 47]) {
+          const pg = ctx.createLinearGradient(x + px, 0, x + px + 9, 0);
+          pg.addColorStop(0, '#420d18'); pg.addColorStop(0.5, '#8f1d32'); pg.addColorStop(1, '#260710');
+          ctx.fillStyle = pg; ctx.fillRect(x + px, y - 98, 9, 91); ctx.strokeRect(x + px, y - 98, 9, 91);
+          ctx.fillStyle = '#dfa848';
+          ctx.fillRect(x + px - 1, y - 94, 11, 4);
+          ctx.fillRect(x + px - 1, y - 14, 11, 4);
+        }
 
-        // Swaying 3-Panel Crimson Noren Cloth Curtains (暖帘) with Gold Kanji!
-        const panels = [-32, -8, 16];
-        const chars = ['绯', '商', '行'];
+        // Carved cedar lacquer display counter with framed panels & glowing wares!
+        const cg = ctx.createLinearGradient(x - 56, y - 34, x + 56, y - 7);
+        cg.addColorStop(0, '#6e3a28'); cg.addColorStop(0.5, '#421e18'); cg.addColorStop(1, '#200c10');
+        ctx.fillStyle = cg; ctx.fillRect(x - 54, y - 32, 108, 25); ctx.strokeRect(x - 54, y - 32, 108, 25);
+        // Gold-inlaid counter lattice front panels
+        ctx.strokeStyle = 'rgba(224, 174, 88, 0.52)'; ctx.lineWidth = 1.2;
+        ctx.strokeRect(x - 46, y - 27, 40, 15); ctx.strokeRect(x + 6, y - 27, 40, 15);
+        // Thick lacquered counter slab
+        ctx.strokeStyle = '#12050c'; ctx.lineWidth = 1.5;
+        ctx.fillStyle = '#9c2236'; ctx.fillRect(x - 58, y - 36, 116, 5); ctx.strokeRect(x - 58, y - 36, 116, 5);
+        ctx.fillStyle = '#e8b654'; ctx.fillRect(x - 56, y - 36, 112, 1.6);
+
+        // Glowing shop wares on counter: turquoise moon-soul bottle, ruby flask, gilded scroll & incense burner
+        ctx.fillStyle = '#52f0ff'; ctx.beginPath(); ctx.roundRect(x - 42, y - 49, 9, 13, 3); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 40, y - 46, 2, 6);
+        ctx.fillStyle = '#ff3d64'; ctx.beginPath(); ctx.roundRect(x - 28, y - 46, 9, 10, 3); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#f5e2ba'; ctx.fillRect(x + 20, y - 42, 22, 6); ctx.strokeRect(x + 20, y - 42, 22, 6);
+        ctx.fillStyle = '#d9a446'; ctx.fillRect(x + 29, y - 43, 4, 8);
+
+        // Swaying 4-Panel Crimson Noren Cloth Curtains (暖帘) with gold trim!
+        const panels = [-46, -22, 2, 26];
+        const chars = ['朱', '汐', '商', '行'];
         panels.forEach((px, idx) => {
-          ctx.fillStyle = '#8f142c';
+          ctx.fillStyle = '#8c122a';
           ctx.beginPath();
-          ctx.moveTo(x + px, y - 78); ctx.lineTo(x + px + 18, y - 78);
-          ctx.lineTo(x + px + 18 + sw * 0.7, y - 58); ctx.lineTo(x + px + sw * 0.7, y - 58);
+          ctx.moveTo(x + px, y - 92); ctx.lineTo(x + px + 20, y - 92);
+          ctx.lineTo(x + px + 20 + sw * 0.65, y - 69); ctx.lineTo(x + px + sw * 0.65, y - 69);
           ctx.closePath(); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = '#ffe38a'; ctx.font = '900 10px serif'; ctx.textAlign = 'center';
-          ctx.fillText(chars[idx], x + px + 9 + sw * 0.35, y - 64);
+          ctx.fillStyle = '#e6b250';
+          ctx.fillRect(x + px + 1 + sw * 0.55, y - 72, 18, 2);
+          ctx.fillStyle = '#ffe8a8'; ctx.font = '900 10.5px serif'; ctx.textAlign = 'center';
+          ctx.fillText(chars[idx], x + px + 10 + sw * 0.35, y - 77);
         });
 
-        // Curved Dark-Slate Tiled Edo Awning Roof
-        const rg = ctx.createLinearGradient(0, y - 98, 0, y - 76);
-        rg.addColorStop(0, '#363248'); rg.addColorStop(0.6, '#1c1828'); rg.addColorStop(1, '#100a18');
+        // Double-Tiered Curved Dark-Slate Tiled Edo Pagoda Awning Roof with Gilded Ridge & Upturned Eave Tips!
+        const rg = ctx.createLinearGradient(0, y - 122, 0, y - 90);
+        rg.addColorStop(0, '#443e58'); rg.addColorStop(0.55, '#201c30'); rg.addColorStop(1, '#100a18');
         ctx.fillStyle = rg;
+        // Lower broad curved eave
         ctx.beginPath();
-        ctx.moveTo(x - 58, y - 76); ctx.quadraticCurveTo(x, y - 102, x + 58, y - 76);
-        ctx.lineTo(x + 48, y - 72); ctx.lineTo(x - 48, y - 72); ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#e0aa4a'; ctx.fillRect(x - 44, y - 78, 88, 2.5);
+        ctx.moveTo(x - 76, y - 92); ctx.quadraticCurveTo(x - 32, y - 102, x, y - 116);
+        ctx.quadraticCurveTo(x + 32, y - 102, x + 76, y - 92);
+        ctx.lineTo(x + 64, y - 87); ctx.lineTo(x - 64, y - 87); ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Upper carved ridge beam & gilded Oni-gawara finials
+        ctx.fillStyle = '#2d283e';
+        ctx.beginPath();
+        ctx.moveTo(x - 42, y - 112); ctx.quadraticCurveTo(x, y - 122, x + 42, y - 112);
+        ctx.lineTo(x + 36, y - 106); ctx.lineTo(x - 36, y - 106); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#e8b654';
+        ctx.fillRect(x - 38, y - 114, 76, 3);
+        ctx.beginPath(); ctx.arc(x - 40, y - 113, 3.5, 0, Math.PI * 2); ctx.arc(x + 40, y - 113, 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillRect(x - 58, y - 92, 116, 2.5);
 
-        // Hanging Glowing Amber Paper Chochin Lantern on Left Eave
-        ctx.strokeStyle = '#240b12'; ctx.lineWidth = 1.4;
-        ctx.beginPath(); ctx.moveTo(x - 46, y - 74); ctx.lineTo(x - 46 + sw, y - 58); ctx.stroke();
-        ctx.fillStyle = '#ff6e42'; ctx.beginPath(); ctx.ellipse(x - 46 + sw, y - 50, 8, 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#fff0b2'; ctx.beginPath(); ctx.ellipse(x - 46 + sw, y - 50, 4, 6, 0, 0, Math.PI * 2); ctx.fill();
+        // Twin Hanging Glowing Amber Chochin Paper Lanterns on Left & Right Eaves!
+        for (const side of [-1, 1]) {
+          const lx = x + side * 62 + sw * 0.85, ly = y - 66;
+          ctx.strokeStyle = '#240b12'; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(x + side * 62, y - 88); ctx.lineTo(lx, ly - 10); ctx.stroke();
+          ctx.save(); ctx.globalCompositeOperation = 'screen';
+          const lg = ctx.createRadialGradient(lx, ly, 2, lx, ly, 28);
+          lg.addColorStop(0, 'rgba(255, 224, 138, 0.65)'); lg.addColorStop(1, 'rgba(255, 110, 42, 0)');
+          ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(lx, ly, 28, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+          ctx.fillStyle = '#e85232'; ctx.beginPath(); ctx.ellipse(lx, ly, 7.5, 10.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#fff2ba'; ctx.beginPath(); ctx.ellipse(lx, ly, 4.0, 6.8, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#1c0a12'; ctx.fillRect(lx - 4.5, ly - 11, 9, 2.8); ctx.fillRect(lx - 4.5, ly + 8.5, 9, 2.8);
+          ctx.strokeStyle = '#d42644'; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(lx, ly + 11); ctx.lineTo(lx + sw * 0.4, ly + 19); ctx.stroke();
+        }
 
-        if (Math.abs(hero.x - x) < 115 && Math.abs(hero.y - y) < 95) {
-          ctx.fillStyle = 'rgba(14,5,18,0.88)'; ctx.strokeStyle = '#ffe38a'; ctx.lineWidth = 1.2;
-          ctx.beginPath(); ctx.roundRect(x - 66, y - 118, 132, 22, 6); ctx.fill(); ctx.stroke();
+        if (Math.abs(hero.x - x) < 120 && Math.abs(hero.y - y) < 100) {
+          ctx.fillStyle = 'rgba(14,5,18,0.90)'; ctx.strokeStyle = '#ffe38a'; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.roundRect(x - 68, y - 140, 136, 22, 6); ctx.fill(); ctx.stroke();
           ctx.fillStyle = '#ffe38a'; ctx.font = '800 10.5px system-ui, sans-serif'; ctx.textAlign = 'center';
-          ctx.fillText('F · ' + sh.label, x, y - 103);
+          ctx.fillText('F · ' + sh.label, x, y - 125);
         }
         ctx.restore();
       }
 
-      // 7) Painterly Japanese Archway Portals (Up Pagoda Gate / Down Crypt Stone Arch / Soft Edge Light Curtains!)
+      // 7) AAA Japanese Torii Pagoda Stairway Gates & Gothic-Edo Stone Crypt Archways!
       for (const d of this.doors) {
         const x = Math.round(d.x), y = Math.round(d.y);
         const near = Math.abs(hero.x - x) < 115 && Math.abs(hero.y - y) < 105;
         const pulse = 0.65 + Math.sin(time * 4.2 + x) * 0.25;
+        const sw = Math.sin(time * 2.5 + x * 0.02) * 2.5;
         ctx.save();
         if (d.dir === 'up') {
-          // Carved Vermilion Lacquered Pagoda Stairway Gate with Warm Golden Interior Glow!
+          // Carved Vermilion Torii Pagoda Gate with Double Curved Slate Eaves, Twin Mini-Lanterns & Golden Stairway Glow!
           ctx.save(); ctx.globalCompositeOperation = 'screen';
-          const pg = ctx.createRadialGradient(x, y - 46, 6, x, y - 46, 60);
-          pg.addColorStop(0, 'rgba(255, 214, 128, ' + (0.48 * pulse) + ')'); pg.addColorStop(1, 'rgba(255, 140, 50, 0)');
-          ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(x, y - 46, 60, 0, Math.PI * 2); ctx.fill();
+          const pg = ctx.createRadialGradient(x, y - 54, 8, x, y - 54, 78);
+          pg.addColorStop(0, 'rgba(255, 220, 134, ' + (0.52 * pulse) + ')');
+          pg.addColorStop(0.55, 'rgba(255, 132, 54, ' + (0.22 * pulse) + ')');
+          pg.addColorStop(1, 'rgba(255, 90, 32, 0)');
+          ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(x, y - 54, 78, 0, Math.PI * 2); ctx.fill();
           ctx.restore();
-          // Interior ascending warm stairwell depth
-          const ig = ctx.createLinearGradient(0, y - 84, 0, y);
-          ig.addColorStop(0, 'rgba(255, 224, 146, 0.42)'); ig.addColorStop(0.55, 'rgba(128, 36, 46, 0.58)'); ig.addColorStop(1, 'rgba(18, 6, 16, 0.90)');
-          ctx.fillStyle = ig; ctx.fillRect(x - 24, y - 84, 48, 84);
-          // Miniature ascending stone steps inside doorway
-          ctx.fillStyle = 'rgba(255, 218, 152, 0.26)';
-          for (let s = 0; s < 4; s++) ctx.fillRect(x - 20 + s * 3, y - 14 - s * 14, 40 - s * 6, 4);
-          // Vermilion pillars & curved slate eaves
+
+          // Carved stone stepped threshold base
           ctx.strokeStyle = '#12050c'; ctx.lineWidth = 1.6;
-          ctx.fillStyle = '#7c1628';
-          ctx.fillRect(x - 30, y - 88, 9, 88); ctx.strokeRect(x - 30, y - 88, 9, 88);
-          ctx.fillRect(x + 21, y - 88, 9, 88); ctx.strokeRect(x + 21, y - 88, 9, 88);
-          ctx.fillStyle = '#242032';
-          ctx.beginPath(); ctx.moveTo(x - 46, y - 86); ctx.quadraticCurveTo(x, y - 106, x + 46, y - 86); ctx.lineTo(x + 36, y - 78); ctx.lineTo(x - 36, y - 78); ctx.closePath(); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = '#e0aa4a'; ctx.fillRect(x - 32, y - 84, 64, 3);
+          ctx.fillStyle = '#3a3046';
+          ctx.beginPath(); ctx.roundRect(x - 42, y - 6, 84, 6, 2); ctx.fill(); ctx.stroke();
+
+          // Recessed ascending warm-lit stairway corridor inside gate
+          const ig = ctx.createLinearGradient(0, y - 92, 0, y - 6);
+          ig.addColorStop(0, 'rgba(255, 232, 162, 0.52)');
+          ig.addColorStop(0.45, 'rgba(156, 46, 52, 0.68)');
+          ig.addColorStop(1, 'rgba(18, 6, 16, 0.94)');
+          ctx.fillStyle = ig; ctx.fillRect(x - 26, y - 92, 52, 86);
+          // Perspective ascending stone steps with warm edge gleam
+          for (let s = 0; s < 5; s++) {
+            const sy = y - 14 - s * 14, swid = 44 - s * 6;
+            ctx.fillStyle = 'rgba(42, 16, 26, 0.72)'; ctx.fillRect(x - swid * 0.5, sy, swid, 6);
+            ctx.fillStyle = 'rgba(255, 224, 152, ' + (0.22 + s * 0.08) + ')'; ctx.fillRect(x - swid * 0.5, sy, swid, 2);
+          }
+          // Subtle swaying crimson silk curtain valance at top of doorway
+          ctx.fillStyle = '#82142a';
+          ctx.beginPath();
+          ctx.moveTo(x - 25, y - 90); ctx.lineTo(x + 25, y - 90);
+          ctx.lineTo(x + 24 + sw * 0.5, y - 74); ctx.quadraticCurveTo(x + sw * 0.4, y - 79, x - 24 + sw * 0.5, y - 74);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+
+          // Fluted Vermilion Gate Pillars with Stone Plinths & Brass Collar Bands
+          for (const px of [-34, 24]) {
+            const cg = ctx.createLinearGradient(x + px, 0, x + px + 10, 0);
+            cg.addColorStop(0, '#440c18'); cg.addColorStop(0.5, '#961e34'); cg.addColorStop(1, '#260710');
+            ctx.fillStyle = cg; ctx.fillRect(x + px, y - 96, 10, 90); ctx.strokeRect(x + px, y - 96, 10, 90);
+            ctx.fillStyle = '#2d2438'; ctx.fillRect(x + px - 2, y - 14, 14, 8); ctx.strokeRect(x + px - 2, y - 14, 14, 8);
+            ctx.fillStyle = '#e4b04e'; ctx.fillRect(x + px - 1, y - 92, 12, 4); ctx.fillRect(x + px - 1, y - 54, 12, 3);
+          }
+
+          // Crossbeam lintel (Nuki) + Double-Curved Upturned Dark-Slate Torii Roof + Name Plaque!
+          ctx.fillStyle = '#781428'; ctx.fillRect(x - 42, y - 94, 84, 7); ctx.strokeRect(x - 42, y - 94, 84, 7);
+          const rg = ctx.createLinearGradient(0, y - 118, 0, y - 92);
+          rg.addColorStop(0, '#46405c'); rg.addColorStop(0.6, '#221d32'); rg.addColorStop(1, '#100a18');
+          ctx.fillStyle = rg;
+          ctx.beginPath();
+          ctx.moveTo(x - 56, y - 96); ctx.quadraticCurveTo(x - 24, y - 104, x, y - 116);
+          ctx.quadraticCurveTo(x + 24, y - 104, x + 56, y - 96);
+          ctx.lineTo(x + 45, y - 89); ctx.lineTo(x - 45, y - 89); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#e8b654'; ctx.fillRect(x - 42, y - 96, 84, 2.5);
+          // Central carved gold-framed Torii tablet「昇」
+          ctx.fillStyle = '#1b0912'; ctx.strokeStyle = '#e8b654'; ctx.lineWidth = 1.4;
+          ctx.fillRect(x - 9, y - 103, 18, 17); ctx.strokeRect(x - 9, y - 103, 18, 17);
+          ctx.fillStyle = '#ffe38a'; ctx.font = '900 11px serif'; ctx.textAlign = 'center';
+          ctx.fillText('昇', x, y - 90.5);
+          // Twin mini glowing vermilion eaves lanterns
+          for (const side of [-1, 1]) {
+            const lx = x + side * 44 + sw * 0.5, ly = y - 78;
+            ctx.fillStyle = '#ff683c'; ctx.beginPath(); ctx.ellipse(lx, ly, 4.5, 6.2, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#fff2be'; ctx.beginPath(); ctx.ellipse(lx, ly, 2.2, 3.6, 0, 0, Math.PI * 2); ctx.fill();
+          }
         } else if (d.dir === 'down') {
-          // Weathered Stone Crypt Archway with Iron Chains & Deep Violet Underground Mist!
+          // Carved Gothic-Edo Stone Crypt Archway with Individual Voussoirs, Keystone Seal, Hanging Chains & Violet Mist!
           ctx.save(); ctx.globalCompositeOperation = 'screen';
-          const pg = ctx.createRadialGradient(x, y - 42, 6, x, y - 42, 58);
-          pg.addColorStop(0, 'rgba(176, 108, 255, ' + (0.48 * pulse) + ')'); pg.addColorStop(1, 'rgba(92, 34, 180, 0)');
-          ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(x, y - 42, 58, 0, Math.PI * 2); ctx.fill();
+          const pg = ctx.createRadialGradient(x, y - 46, 8, x, y - 46, 74);
+          pg.addColorStop(0, 'rgba(182, 112, 255, ' + (0.54 * pulse) + ')');
+          pg.addColorStop(0.55, 'rgba(98, 38, 192, ' + (0.24 * pulse) + ')');
+          pg.addColorStop(1, 'rgba(64, 18, 140, 0)');
+          ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(x, y - 46, 74, 0, Math.PI * 2); ctx.fill();
           ctx.restore();
-          const dg = ctx.createLinearGradient(0, y - 80, 0, y);
-          dg.addColorStop(0, 'rgba(14, 6, 26, 0.94)'); dg.addColorStop(0.6, 'rgba(66, 26, 118, 0.62)'); dg.addColorStop(1, 'rgba(148, 92, 235, 0.35)');
+
+          // Weathered stone plinth base
+          ctx.strokeStyle = '#0e0716'; ctx.lineWidth = 1.6;
+          ctx.fillStyle = '#2d243b';
+          ctx.beginPath(); ctx.roundRect(x - 40, y - 6, 80, 6, 2); ctx.fill(); ctx.stroke();
+
+          // Deep abyss interior with spiraling dark stairs & swirling violet mist
+          const dg = ctx.createLinearGradient(0, y - 88, 0, y - 6);
+          dg.addColorStop(0, 'rgba(12, 5, 24, 0.96)');
+          dg.addColorStop(0.55, 'rgba(62, 24, 116, 0.70)');
+          dg.addColorStop(1, 'rgba(156, 98, 242, 0.42)');
           ctx.fillStyle = dg;
-          ctx.beginPath(); ctx.roundRect(x - 24, y - 80, 48, 80, [24, 24, 0, 0]); ctx.fill();
-          // Carved stone arch voussoirs
-          ctx.strokeStyle = '#4a3d5e'; ctx.lineWidth = 5;
-          ctx.beginPath(); ctx.roundRect(x - 26, y - 82, 52, 82, [26, 26, 0, 0]); ctx.stroke();
-          ctx.strokeStyle = '#0e0716'; ctx.lineWidth = 1.6; ctx.stroke();
-          // Descending dark steps inside crypt arch
-          ctx.fillStyle = 'rgba(182, 134, 255, 0.25)';
-          for (let s = 0; s < 4; s++) ctx.fillRect(x - 16 + s * 2, y - 54 + s * 13, 32 - s * 4, 3.5);
+          ctx.beginPath(); ctx.roundRect(x - 26, y - 86, 52, 80, [26, 26, 0, 0]); ctx.fill();
+          for (let s = 0; s < 5; s++) {
+            const sy = y - 62 + s * 12, swid = 38 - s * 5;
+            ctx.fillStyle = 'rgba(20, 10, 34, 0.78)'; ctx.fillRect(x - swid * 0.5, sy, swid, 5);
+            ctx.fillStyle = 'rgba(198, 152, 255, ' + (0.18 + s * 0.06) + ')'; ctx.fillRect(x - swid * 0.5, sy, swid, 1.8);
+          }
+
+          // Heavy outer stone surround & individual radial masonry voussoir blocks!
+          const sg = ctx.createLinearGradient(x - 36, y - 96, x + 36, y);
+          sg.addColorStop(0, '#5a4d70'); sg.addColorStop(0.5, '#382e4a'); sg.addColorStop(1, '#1d162a');
+          ctx.strokeStyle = sg; ctx.lineWidth = 10;
+          ctx.beginPath(); ctx.roundRect(x - 31, y - 90, 62, 84, [31, 31, 0, 0]); ctx.stroke();
+          ctx.strokeStyle = '#0e0716'; ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.roundRect(x - 36, y - 95, 72, 89, [36, 36, 0, 0]); ctx.stroke();
+          ctx.beginPath(); ctx.roundRect(x - 26, y - 85, 52, 79, [26, 26, 0, 0]); ctx.stroke();
+          // Radial masonry joint cuts along arch & horizontal jamb courses
+          ctx.strokeStyle = 'rgba(10, 5, 18, 0.85)'; ctx.lineWidth = 1.5;
+          for (let k = 0; k <= 6; k++) {
+            const a = Math.PI + (k / 6) * Math.PI;
+            ctx.beginPath();
+            ctx.moveTo(x + Math.cos(a) * 26, y - 59 + Math.sin(a) * 26);
+            ctx.lineTo(x + Math.cos(a) * 36, y - 59 + Math.sin(a) * 36);
+            ctx.stroke();
+          }
+          for (let jy = y - 54; jy < y - 10; jy += 16) {
+            ctx.beginPath();
+            ctx.moveTo(x - 36, jy); ctx.lineTo(x - 26, jy);
+            ctx.moveTo(x + 26, jy); ctx.lineTo(x + 36, jy);
+            ctx.stroke();
+          }
+          // Carved trapezoidal keystone with glowing violet seal rune
+          ctx.fillStyle = '#4c3e64'; ctx.strokeStyle = '#0e0716'; ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(x - 9, y - 99); ctx.lineTo(x + 9, y - 99);
+          ctx.lineTo(x + 6, y - 82); ctx.lineTo(x - 6, y - 82); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#d498ff'; ctx.font = '900 10px serif'; ctx.textAlign = 'center';
+          ctx.fillText('冥', x, y - 87);
+          // Twin hanging rusted iron chains inside upper arch corners + flickering ghostly blue brazier wisps!
+          ctx.strokeStyle = '#6c627e'; ctx.lineWidth = 1.8;
+          for (const side of [-1, 1]) {
+            ctx.beginPath();
+            ctx.moveTo(x + side * 16, y - 78);
+            ctx.quadraticCurveTo(x + side * 16 + sw * 0.6, y - 64, x + side * 15 + sw, y - 52);
+            ctx.stroke();
+            // Miniature flanking soul-fire candles on stone pillars
+            const fx = x + side * 36, fy = y - 36;
+            ctx.fillStyle = '#241b30'; ctx.fillRect(fx - 3, fy, 6, 12);
+            ctx.fillStyle = '#78e6ff'; ctx.beginPath(); ctx.arc(fx, fy - 3 - Math.sin(time * 8 + side) * 1.2, 3.2, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(fx, fy - 3, 1.4, 0, Math.PI * 2); ctx.fill();
+          }
         } else {
           // Soft Luminous East/West Transition Light Veil
           ctx.save(); ctx.globalCompositeOperation = 'screen';
@@ -5165,55 +5550,108 @@
           ctx.font = '800 10.5px system-ui, sans-serif';
           const lbl = (d.autoEdge ? '' : 'F · ') + d.label;
           const tw = Math.max(106, ctx.measureText(lbl).width + 18);
-          ctx.fillStyle = 'rgba(12, 5, 18, 0.88)';
-          ctx.strokeStyle = near ? '#ffe38a' : 'rgba(255, 214, 134, 0.42)'; ctx.lineWidth = 1.2;
-          ctx.beginPath(); ctx.roundRect(x - tw * 0.5, y - 118, tw, 21, 6); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = 'rgba(12, 5, 18, 0.90)';
+          ctx.strokeStyle = near ? '#ffe38a' : 'rgba(255, 214, 134, 0.44)'; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.roundRect(x - tw * 0.5, y - 130, tw, 21, 6); ctx.fill(); ctx.stroke();
           ctx.fillStyle = near ? '#ffe38a' : '#e4ced8'; ctx.textAlign = 'center';
-          ctx.fillText(lbl, x, y - 104);
+          ctx.fillText(lbl, x, y - 116);
         }
         ctx.restore();
       }
     }
 
     _drawInteractable(ctx, it, time) {
-      // Hand-crafted Japanese Temple Props: Tsukubai Stone Spring, Edo Lacquer Chest & Silk Scroll Pedestal!
+      // AAA Hand-Crafted Edo Temple Props: Mossy Stone Lotus Tsukubai, Crimson Seal Altar, Ornate Lacquer Chests & Silk Scrolls!
       const x = Math.round(it.x), y = Math.round(it.y);
       const bob = Math.sin(time * 3.8 + x) * 3;
       ctx.save();
-      ctx.fillStyle = 'rgba(4, 2, 10, 0.48)';
-      ctx.beginPath(); ctx.ellipse(x, y + 1, 30, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(4, 2, 10, 0.52)';
+      ctx.beginPath(); ctx.ellipse(x, y + 1, 36, 6, 0, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#12060c'; ctx.lineWidth = 1.5;
 
       if (it.kind === 'spring') {
-        // Carved Japanese Stone Tsukubai Basin (手水舍) with Bamboo Spout & Shimmering Jade Water!
-        // Bamboo post & spout on right
-        ctx.fillStyle = '#3d5434';
-        ctx.fillRect(x + 18, y - 48, 7, 48); ctx.strokeRect(x + 18, y - 48, 7, 48);
-        ctx.fillStyle = '#4e6b40';
-        ctx.beginPath(); ctx.roundRect(x + 4, y - 44, 24, 6, 2); ctx.fill(); ctx.stroke();
-        // Carved stone basin body
-        const sg = ctx.createLinearGradient(x - 28, y - 24, x + 24, y);
-        sg.addColorStop(0, '#5a4e68'); sg.addColorStop(0.55, '#32293e'); sg.addColorStop(1, '#181220');
+        // AAA Mossy Carved Stone Lotus Tsukubai Spring (古苔莲华手水舍) with Curved Bamboo Shishi-Odoshi Spout & Floating Lotus!
+        // Stepped carved river-stone pedestal base
+        ctx.fillStyle = '#2d2638';
+        ctx.beginPath(); ctx.roundRect(x - 34, y - 7, 68, 7, 3); ctx.fill(); ctx.stroke();
+        // Curved aged jade-bamboo fountain stand & spout with node rings & hemp twine
+        const bmG = ctx.createLinearGradient(x + 18, 0, x + 28, 0);
+        bmG.addColorStop(0, '#2a4228'); bmG.addColorStop(0.5, '#547c46'); bmG.addColorStop(1, '#1e301c');
+        ctx.fillStyle = bmG;
+        ctx.fillRect(x + 19, y - 56, 8, 50); ctx.strokeRect(x + 19, y - 56, 8, 50);
+        // Bamboo node segments
+        ctx.fillStyle = '#82a868';
+        ctx.fillRect(x + 18, y - 42, 10, 2.2); ctx.fillRect(x + 18, y - 24, 10, 2.2);
+        // Angled pouring bamboo chute + hemp lashing
+        ctx.save();
+        ctx.translate(x + 22, y - 48); ctx.rotate(-0.18);
+        ctx.fillStyle = '#5c844c';
+        ctx.beginPath(); ctx.roundRect(-22, -3.5, 28, 7, 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#a8844c'; ctx.fillRect(-3, -4.5, 6, 9); ctx.strokeRect(-3, -4.5, 6, 9);
+        ctx.restore();
+
+        // Sculpted stone lotus basin body with carved petals & lush green moss tufts
+        const sg = ctx.createLinearGradient(x - 30, y - 30, x + 24, y - 6);
+        sg.addColorStop(0, '#6a5d7c'); sg.addColorStop(0.5, '#3b324a'); sg.addColorStop(1, '#1b1526');
         ctx.fillStyle = sg;
         ctx.beginPath();
-        ctx.moveTo(x - 26, y - 22); ctx.lineTo(x + 22, y - 22);
-        ctx.lineTo(x + 17, y); ctx.lineTo(x - 21, y); ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#6c5f7c';
-        ctx.beginPath(); ctx.roundRect(x - 29, y - 26, 54, 6, 3); ctx.fill(); ctx.stroke();
+        ctx.moveTo(x - 28, y - 26); ctx.lineTo(x + 22, y - 26);
+        ctx.quadraticCurveTo(x + 22, y - 10, x + 14, y - 6);
+        ctx.lineTo(x - 20, y - 6);
+        ctx.quadraticCurveTo(x - 28, y - 10, x - 28, y - 26);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Carved stone lotus petal relief arches along basin flank
+        ctx.strokeStyle = 'rgba(218, 206, 240, 0.24)'; ctx.lineWidth = 1.2;
+        for (const ox of [-16, -3, 10]) {
+          ctx.beginPath(); ctx.arc(x + ox, y - 12, 7, Math.PI, 0); ctx.stroke();
+        }
+        // Heavy carved stone lip & velvety moss clusters
+        ctx.strokeStyle = '#12060c'; ctx.lineWidth = 1.5;
+        ctx.fillStyle = '#75688a';
+        ctx.beginPath(); ctx.roundRect(x - 31, y - 31, 56, 7, 3.5); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#3d6e44';
+        ctx.beginPath(); ctx.ellipse(x - 22, y - 28, 7, 3.2, -0.2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(x + 15, y - 10, 6, 3.0, 0.15, 0, Math.PI * 2); ctx.fill();
+
         if (!it.used) {
-          // Cascading turquoise water stream + rippling surface + drifting healing spirit motes
-          ctx.globalCompositeOperation = 'screen';
-          ctx.strokeStyle = 'rgba(116, 245, 255, 0.78)'; ctx.lineWidth = 2.6;
-          ctx.beginPath(); ctx.moveTo(x + 6, y - 38); ctx.quadraticCurveTo(x + 2, y - 31, x + 1, y - 24); ctx.stroke();
-          const wg = ctx.createRadialGradient(x - 2, y - 24, 2, x - 2, y - 24, 24);
-          wg.addColorStop(0, '#d8ffff'); wg.addColorStop(0.5, '#4ee6d4'); wg.addColorStop(1, 'rgba(62, 220, 210, 0)');
-          ctx.fillStyle = wg; ctx.beginPath(); ctx.ellipse(x - 2, y - 24, 22, 5.5, 0, 0, Math.PI * 2); ctx.fill();
-          for (let k = 0; k < 4; k++) {
-            const my = y - 30 - ((time * 28 + k * 14) % 44);
-            const mx = x - 12 + k * 7 + Math.sin(time * 3 + k) * 4;
-            ctx.fillStyle = k % 2 === 0 ? '#9effdc' : '#7ae8ff';
+          // Soft healing turquoise aura + sparkling waterfall arc + rippling lotus surface!
+          ctx.save(); ctx.globalCompositeOperation = 'screen';
+          const aura = ctx.createRadialGradient(x - 3, y - 32, 4, x - 3, y - 32, 46);
+          aura.addColorStop(0, 'rgba(138, 255, 238, 0.56)');
+          aura.addColorStop(0.55, 'rgba(64, 218, 204, 0.22)');
+          aura.addColorStop(1, 'rgba(42, 180, 190, 0)');
+          ctx.fillStyle = aura; ctx.beginPath(); ctx.arc(x - 3, y - 32, 46, 0, Math.PI * 2); ctx.fill();
+
+          // Pouring translucent spring water stream
+          ctx.strokeStyle = 'rgba(168, 255, 255, 0.88)'; ctx.lineWidth = 3.2;
+          ctx.beginPath(); ctx.moveTo(x + 2, y - 43); ctx.quadraticCurveTo(x - 2, y - 36, x - 2, y - 28); ctx.stroke();
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2; ctx.stroke();
+
+          // Shimmering basin water surface + concentric splash ripple
+          const wg = ctx.createRadialGradient(x - 3, y - 29, 2, x - 3, y - 29, 24);
+          wg.addColorStop(0, '#e8ffff'); wg.addColorStop(0.55, '#4ee8d4'); wg.addColorStop(1, 'rgba(48, 210, 200, 0)');
+          ctx.fillStyle = wg; ctx.beginPath(); ctx.ellipse(x - 3, y - 29, 23, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+          const ripR = 4 + ((time * 18) % 14);
+          ctx.strokeStyle = 'rgba(220, 255, 255, ' + (1 - ripR / 18).toFixed(2) + ')'; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.ellipse(x - 2, y - 29, ripR, ripR * 0.24, 0, 0, Math.PI * 2); ctx.stroke();
+
+          // Rising jade-cyan healing spirit motes
+          for (let k = 0; k < 5; k++) {
+            const my = y - 34 - ((time * 28 + k * 12) % 48);
+            const mx = x - 16 + k * 7.5 + Math.sin(time * 3.2 + k) * 4;
+            ctx.fillStyle = k % 2 === 0 ? '#a8ffe0' : '#7ef0ff';
             ctx.beginPath(); ctx.arc(mx, my, 2.0, 0, Math.PI * 2); ctx.fill();
           }
+          ctx.restore();
+
+          // Delicate floating pink-white lotus blossom resting on the basin water!
+          const lx = x - 13 + Math.sin(time * 2.2) * 1.5, ly = y - 30.5;
+          ctx.fillStyle = '#387a4e'; ctx.beginPath(); ctx.ellipse(lx, ly + 1.5, 6.5, 2.2, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ff98b6';
+          ctx.beginPath(); ctx.ellipse(lx - 3, ly - 1, 3.2, 1.8, -0.4, 0, Math.PI * 2); ctx.ellipse(lx + 3, ly - 1, 3.2, 1.8, 0.4, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffe8f0';
+          ctx.beginPath(); ctx.ellipse(lx, ly - 2.2, 2.4, 3.2, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffe072'; ctx.beginPath(); ctx.arc(lx, ly - 1.5, 1.2, 0, Math.PI * 2); ctx.fill();
         }
       } else if (it.kind === 'sealAltar') {
         // Grand 3-Tier Carved Crimson-Moon Shrine Altar with Floating Rotating Blood-Jade Wheel!
@@ -5276,23 +5714,46 @@
           ctx.fillText('魂', x, y - 63 + bob);
         }
       } else if (it.kind === 'challengeAltar') {
-        // Dead Cells Blood-Moon War Trial Monolith (血月死斗试炼碑 — 交叉太刀浮雕 + 燃烧战纹!)
-        const cg = ctx.createLinearGradient(x - 22, y - 76, x + 22, y);
-        cg.addColorStop(0, it.used ? '#2e2436' : '#5e1424'); cg.addColorStop(1, '#140610');
-        ctx.fillStyle = cg; ctx.strokeStyle = '#0c040a'; ctx.lineWidth = 1.8;
-        ctx.beginPath(); ctx.roundRect(x - 26, y - 9, 52, 9, 2); ctx.fill(); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(x - 17, y - 9); ctx.lineTo(x - 13, y - 68); ctx.lineTo(x, y - 80); ctx.lineTo(x + 13, y - 68); ctx.lineTo(x + 17, y - 9); ctx.closePath(); ctx.fill(); ctx.stroke();
+        // AAA Blood-Moon War Trial Monolith (血月死斗试炼碑 — 交叉太刀浮雕 + 燃烧战纹 + 地阵!)
         if (!it.used) {
           ctx.save(); ctx.globalCompositeOperation = 'screen';
-          const bg = ctx.createRadialGradient(x, y - 50 + bob, 4, x, y - 50 + bob, 42);
-          bg.addColorStop(0, 'rgba(255, 52, 86, 0.78)'); bg.addColorStop(1, 'rgba(255, 36, 72, 0)');
-          ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(x, y - 50 + bob, 42, 0, Math.PI * 2); ctx.fill();
+          const flr = ctx.createRadialGradient(x, y - 2, 4, x, y - 2, 52);
+          flr.addColorStop(0, 'rgba(255, 42, 78, 0.45)'); flr.addColorStop(1, 'rgba(255, 24, 52, 0)');
+          ctx.fillStyle = flr; ctx.beginPath(); ctx.ellipse(x, y - 2, 52, 10, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+        // Stepped stone war plinth & twin crossed iron katana silhouettes behind monolith
+        ctx.strokeStyle = '#0c040a'; ctx.lineWidth = 1.8;
+        ctx.fillStyle = '#2d2236';
+        ctx.beginPath(); ctx.roundRect(x - 32, y - 9, 64, 9, 2); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = it.used ? '#544a62' : '#c8b8d6'; ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(x - 24, y - 64); ctx.lineTo(x + 24, y - 16);
+        ctx.moveTo(x + 24, y - 64); ctx.lineTo(x - 24, y - 16);
+        ctx.stroke();
+        ctx.strokeStyle = '#e6b250'; ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(x - 21, y - 58); ctx.lineTo(x - 15, y - 64);
+        ctx.moveTo(x + 21, y - 58); ctx.lineTo(x + 15, y - 64);
+        ctx.stroke();
+        // Carved jagged obsidian war stele
+        const cg = ctx.createLinearGradient(x - 22, y - 88, x + 22, y);
+        cg.addColorStop(0, it.used ? '#34293d' : '#6e162a'); cg.addColorStop(0.55, it.used ? '#221a2a' : '#3a0b1a'); cg.addColorStop(1, '#12050e');
+        ctx.fillStyle = cg; ctx.strokeStyle = '#0c040a'; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(x - 18, y - 9); ctx.lineTo(x - 14, y - 74); ctx.lineTo(x, y - 90); ctx.lineTo(x + 14, y - 74); ctx.lineTo(x + 18, y - 9); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = it.used ? 'rgba(138, 124, 152, 0.35)' : 'rgba(255, 198, 108, 0.55)'; ctx.lineWidth = 1.2;
+        ctx.strokeRect(x - 10, y - 66, 20, 48);
+        if (!it.used) {
+          ctx.save(); ctx.globalCompositeOperation = 'screen';
+          const bg = ctx.createRadialGradient(x, y - 54 + bob, 4, x, y - 54 + bob, 46);
+          bg.addColorStop(0, 'rgba(255, 58, 92, 0.82)'); bg.addColorStop(1, 'rgba(255, 36, 72, 0)');
+          ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(x, y - 54 + bob, 46, 0, Math.PI * 2); ctx.fill();
           ctx.restore();
           ctx.fillStyle = '#ffe38a'; ctx.font = '900 18px serif'; ctx.textAlign = 'center';
-          ctx.fillText('战', x, y - 38);
+          ctx.fillText('战', x, y - 40);
         } else {
           ctx.fillStyle = '#6c5c74'; ctx.font = '900 15px serif'; ctx.textAlign = 'center';
-          ctx.fillText('胜', x, y - 38);
+          ctx.fillText('胜', x, y - 40);
         }
       } else if (it.kind === 'timedVault') {
         // Dead Cells Timed Speedrun Golden Hourglass Vault Gate!
@@ -5315,70 +5776,94 @@
         ctx.fillText(it.used ? '启' : (openNow ? '速' : '封'), x, y - 38);
       } else if (it.kind === 'chest' || it.kind === 'cursedChest') {
         const isCursed = it.kind === 'cursedChest';
-        const cg = ctx.createLinearGradient(0, y - 38, 0, y);
-        cg.addColorStop(0, it.used ? '#3d2830' : (isCursed ? '#6c1ca6' : '#a61c38')); cg.addColorStop(0.55, it.used ? '#291820' : (isCursed ? '#3c0b62' : '#6b0e22')); cg.addColorStop(1, '#1e070f');
+        // Carved Edo stone altar pad beneath treasure chest
+        ctx.fillStyle = '#2d2438'; ctx.strokeStyle = '#10060e'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.roundRect(x - 32, y - 6, 64, 6, 2); ctx.fill(); ctx.stroke();
+        const cg = ctx.createLinearGradient(0, y - 44, 0, y - 6);
+        cg.addColorStop(0, it.used ? '#3d2830' : (isCursed ? '#741eb2' : '#b81e3e'));
+        cg.addColorStop(0.55, it.used ? '#291820' : (isCursed ? '#3c0b62' : '#6b0e22'));
+        cg.addColorStop(1, '#1c060e');
         ctx.fillStyle = cg;
-        ctx.beginPath(); ctx.roundRect(x - 25, y - 24, 50, 24, 3); ctx.fill(); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(x - 26, y - 24); ctx.quadraticCurveTo(x, y - 40, x + 26, y - 24); ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = it.used ? '#5c4b3c' : (isCursed ? '#c478ff' : '#e0aa4a');
-        ctx.fillRect(x - 19, y - 31, 4.5, 31); ctx.fillRect(x + 14.5, y - 31, 4.5, 31);
-        ctx.fillRect(x - 26, y - 25, 52, 3.5);
+        ctx.beginPath(); ctx.roundRect(x - 27, y - 30, 54, 24, 3); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x - 28, y - 30); ctx.quadraticCurveTo(x, y - 47, x + 28, y - 30); ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Ornate hammered brass / amethyst-steel chest bands & corner studs
+        ctx.fillStyle = it.used ? '#5c4b3c' : (isCursed ? '#c478ff' : '#e6b250');
+        ctx.fillRect(x - 21, y - 38, 5, 32); ctx.fillRect(x + 16, y - 38, 5, 32);
+        ctx.fillRect(x - 28, y - 31, 56, 3.8);
+        ctx.fillStyle = it.used ? '#44362c' : '#fff0b2';
+        for (const sx of [-18.5, 18.5]) {
+          ctx.fillRect(x + sx - 1, y - 24, 2, 2); ctx.fillRect(x + sx - 1, y - 13, 2, 2);
+        }
         if (isCursed && !it.used) {
-          // Crossed glowing violet curse chains + blinking crimson demon eye lock!
-          ctx.strokeStyle = '#d482ff'; ctx.lineWidth = 2.2;
-          ctx.beginPath(); ctx.moveTo(x - 24, y - 30); ctx.lineTo(x + 24, y - 4); ctx.moveTo(x + 24, y - 30); ctx.lineTo(x - 24, y - 4); ctx.stroke();
-          ctx.fillStyle = '#14041c'; ctx.beginPath(); ctx.ellipse(x, y - 21, 9, 6, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          // Crossed forged violet curse chains + blinking crimson demon-eye lock!
+          ctx.strokeStyle = '#d482ff'; ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.moveTo(x - 26, y - 36); ctx.lineTo(x + 26, y - 9); ctx.moveTo(x + 26, y - 36); ctx.lineTo(x - 26, y - 9); ctx.stroke();
+          ctx.fillStyle = '#14041c'; ctx.beginPath(); ctx.ellipse(x, y - 26, 10, 6.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
           const blink = Math.abs(Math.sin(time * 2.2)) > 0.12 ? 1 : 0.2;
-          ctx.fillStyle = '#ff2850'; ctx.beginPath(); ctx.ellipse(x, y - 21, 5.5, 3.5 * blink, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#fff5e0'; ctx.fillRect(x - 0.8, y - 23.5, 1.6, 5 * blink);
+          ctx.fillStyle = '#ff2850'; ctx.beginPath(); ctx.ellipse(x, y - 26, 6, 3.8 * blink, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fff5e0'; ctx.fillRect(x - 0.8, y - 28.5, 1.6, 5.2 * blink);
           // Rising eerie violet curse wisps
           ctx.save(); ctx.globalCompositeOperation = 'screen';
-          const gg = ctx.createRadialGradient(x, y - 24, 3, x, y - 24, 38);
-          gg.addColorStop(0, 'rgba(198, 92, 255, 0.58)'); gg.addColorStop(1, 'rgba(120, 24, 210, 0)');
-          ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(x, y - 24, 38, 0, Math.PI * 2); ctx.fill();
+          const gg = ctx.createRadialGradient(x, y - 28, 3, x, y - 28, 44);
+          gg.addColorStop(0, 'rgba(198, 92, 255, 0.62)'); gg.addColorStop(1, 'rgba(120, 24, 210, 0)');
+          ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(x, y - 28, 44, 0, Math.PI * 2); ctx.fill();
           ctx.restore();
         } else {
-          ctx.beginPath(); ctx.roundRect(x - 6, y - 27, 12, 11, 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = it.used ? '#4d3e34' : '#e6b250';
+          ctx.beginPath(); ctx.roundRect(x - 7, y - 33, 14, 12, 2); ctx.fill(); ctx.stroke();
           if (!it.used) {
-            ctx.globalCompositeOperation = 'screen';
-            const gg = ctx.createRadialGradient(x, y - 22, 2, x, y - 22, 28);
-            gg.addColorStop(0, 'rgba(255, 228, 138, 0.45)'); gg.addColorStop(1, 'rgba(255, 196, 80, 0)');
-            ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(x, y - 22, 28, 0, Math.PI * 2); ctx.fill();
+            ctx.save(); ctx.globalCompositeOperation = 'screen';
+            const gg = ctx.createRadialGradient(x, y - 28, 2, x, y - 28, 34);
+            gg.addColorStop(0, 'rgba(255, 228, 138, 0.52)'); gg.addColorStop(1, 'rgba(255, 196, 80, 0)');
+            ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(x, y - 28, 34, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
           }
         }
       } else {
-        // Carved Japanese Stone Pedestal + Detailed Floating Silk Scroll (和风卷轴石台)!
-        const sg = ctx.createLinearGradient(x - 20, y - 36, x + 20, y);
-        sg.addColorStop(0, '#544662'); sg.addColorStop(0.55, '#2d2238'); sg.addColorStop(1, '#150f1c');
+        // AAA Carved Edo Stone Pedestal + Twin Incense Candles + Floating Unfurled Silk Scroll (和风秘卷祭坛)!
+        const sg = ctx.createLinearGradient(x - 24, y - 40, x + 24, y);
+        sg.addColorStop(0, '#605270'); sg.addColorStop(0.55, '#322740'); sg.addColorStop(1, '#160f20');
         ctx.fillStyle = sg;
-        ctx.beginPath(); ctx.roundRect(x - 22, y - 7, 44, 7, 2); ctx.fill(); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(x - 14, y - 7); ctx.lineTo(x - 10, y - 32); ctx.lineTo(x + 10, y - 32); ctx.lineTo(x + 14, y - 7); ctx.closePath(); ctx.fill(); ctx.stroke();
-        // Red-gold lacquer offering tray
-        ctx.fillStyle = '#8c142c';
-        ctx.beginPath(); ctx.roundRect(x - 20, y - 37, 40, 6, 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#dca448'; ctx.fillRect(x - 20, y - 37, 40, 2);
+        ctx.beginPath(); ctx.roundRect(x - 26, y - 8, 52, 8, 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x - 16, y - 8); ctx.lineTo(x - 11, y - 36); ctx.lineTo(x + 11, y - 36); ctx.lineTo(x + 16, y - 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Carved stone lotus relief lines on pedestal body
+        ctx.strokeStyle = 'rgba(224, 210, 240, 0.22)'; ctx.lineWidth = 1.2;
+        ctx.strokeRect(x - 7, y - 31, 14, 18);
+        // Red-gold lacquer offering tray with upturned corners
+        ctx.strokeStyle = '#12060c'; ctx.lineWidth = 1.5;
+        ctx.fillStyle = '#941630';
+        ctx.beginPath(); ctx.roundRect(x - 23, y - 42, 46, 7, 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#e8b654'; ctx.fillRect(x - 23, y - 42, 46, 2.2);
+        // Twin flanking miniature shrine candles
+        for (const cx of [-21, 21]) {
+          ctx.fillStyle = '#e6d8be'; ctx.fillRect(x + cx - 2, y - 16, 4, 8);
+          if (!it.used) {
+            ctx.fillStyle = '#ffe082'; ctx.beginPath(); ctx.arc(x + cx, y - 18.5 - Math.sin(time * 9 + cx) * 0.8, 2.4, 0, Math.PI * 2); ctx.fill();
+          }
+        }
         if (!it.used) {
-          const sy = y - 56 + bob;
+          const sy = y - 62 + bob;
           ctx.save();
           ctx.globalCompositeOperation = 'screen';
-          const ag = ctx.createRadialGradient(x, sy, 2, x, sy, 28);
-          ag.addColorStop(0, 'rgba(255, 224, 132, 0.55)'); ag.addColorStop(0.6, 'rgba(255, 62, 96, 0.25)'); ag.addColorStop(1, 'rgba(255, 42, 78, 0)');
-          ctx.fillStyle = ag; ctx.beginPath(); ctx.arc(x, sy, 28, 0, Math.PI * 2); ctx.fill();
+          const beam = ctx.createLinearGradient(x, y - 140, x, y - 40);
+          beam.addColorStop(0, 'rgba(255, 224, 132, 0)'); beam.addColorStop(1, 'rgba(255, 198, 92, 0.26)');
+          ctx.fillStyle = beam; ctx.fillRect(x - 16, y - 140, 32, 100);
+          const ag = ctx.createRadialGradient(x, sy, 2, x, sy, 32);
+          ag.addColorStop(0, 'rgba(255, 228, 138, 0.65)'); ag.addColorStop(0.55, 'rgba(255, 68, 98, 0.28)'); ag.addColorStop(1, 'rgba(255, 42, 78, 0)');
+          ctx.fillStyle = ag; ctx.beginPath(); ctx.arc(x, sy, 32, 0, Math.PI * 2); ctx.fill();
           ctx.restore();
-          // Detailed unrolled parchment silk scroll with wooden end-rollers & crimson silk tie
-          ctx.fillStyle = '#f5e2ba'; ctx.strokeStyle = '#38121a'; ctx.lineWidth = 1.3;
-          ctx.beginPath(); ctx.roundRect(x - 14, sy - 9, 28, 18, 2); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = '#b81a38'; ctx.fillRect(x - 14, sy - 9, 28, 3.2); ctx.fillRect(x - 14, sy + 5.8, 28, 3.2);
-          // Gold-capped wooden scroll rollers on left & right
+          // Detailed unrolled parchment silk scroll with gold-capped rollers & crimson brocade border
+          ctx.fillStyle = '#f6e4be'; ctx.strokeStyle = '#38121a'; ctx.lineWidth = 1.3;
+          ctx.beginPath(); ctx.roundRect(x - 16, sy - 10, 32, 20, 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#b81a38'; ctx.fillRect(x - 16, sy - 10, 32, 3.4); ctx.fillRect(x - 16, sy + 6.6, 32, 3.4);
           ctx.fillStyle = '#52221a';
-          ctx.fillRect(x - 17, sy - 11, 4, 22); ctx.strokeRect(x - 17, sy - 11, 4, 22);
-          ctx.fillRect(x + 13, sy - 11, 4, 22); ctx.strokeRect(x + 13, sy - 11, 4, 22);
-          ctx.fillStyle = '#e6b250';
-          ctx.fillRect(x - 17, sy - 12, 4, 3); ctx.fillRect(x - 17, sy + 9, 4, 3);
-          ctx.fillRect(x + 13, sy - 12, 4, 3); ctx.fillRect(x + 13, sy + 9, 4, 3);
-          // Miniature crimson kanji mark in center of scroll
-          ctx.fillStyle = '#a8142e'; ctx.font = '900 10px serif'; ctx.textAlign = 'center';
-          ctx.fillText('秘', x, sy + 3.5);
+          ctx.fillRect(x - 19, sy - 12, 4.2, 24); ctx.strokeRect(x - 19, sy - 12, 4.2, 24);
+          ctx.fillRect(x + 14.8, sy - 12, 4.2, 24); ctx.strokeRect(x + 14.8, sy - 12, 4.2, 24);
+          ctx.fillStyle = '#e8b654';
+          ctx.fillRect(x - 19, sy - 13, 4.2, 3); ctx.fillRect(x - 19, sy + 10, 4.2, 3);
+          ctx.fillRect(x + 14.8, sy - 13, 4.2, 3); ctx.fillRect(x + 14.8, sy + 10, 4.2, 3);
+          ctx.fillStyle = '#a8142e'; ctx.font = '900 10.5px serif'; ctx.textAlign = 'center';
+          ctx.fillText('秘', x, sy + 3.8);
         }
       }
       ctx.globalCompositeOperation = 'source-over';

@@ -2481,16 +2481,68 @@
     ctx.stroke();
     ctx.restore();
 
-    // Climbable Architectural Pillars (Wall-Jump Shafts!)
+    // AAA Room Ceiling Architectural Framing + Biome Storytelling Environmental Set-Pieces!
+    drawRoomCeilingFraming(st, camLeft, camRight, bKey);
+    drawRoomStorytellingProps(st, camLeft, camRight, bKey);
+
+    // AAA Climbable Architectural Pillars (Fluted Vermilion/Stone Columns + Carved Stone Plinth + Capital + Shimenawa Rope & Shide!)
     for (const pil of (st.pillars || [])) {
+      if (pil.x + pil.w < camLeft - 40 || pil.x > camRight + 40) continue;
+      const isStone = (bKey === 'clocktower' || bKey === 'crypt' || bKey === 'vault');
+      const sw = Math.sin(state.time * 3.1 + pil.x * 0.03) * 2.4;
       ctx.save();
+      // Subtle wall-cast drop shadow
+      ctx.fillStyle = 'rgba(4, 2, 10, 0.42)';
+      ctx.fillRect(pil.x + 5, pil.y + 4, pil.w, pil.h);
+
+      // Fluted cylindrical column shaft gradient
       const pg = ctx.createLinearGradient(pil.x, 0, pil.x + pil.w, 0);
-      pg.addColorStop(0, '#3a0d19'); pg.addColorStop(0.5, '#8c1c30'); pg.addColorStop(1, '#260812');
-      ctx.fillStyle = pg; ctx.strokeStyle = '#14050b'; ctx.lineWidth = 1.6;
+      if (isStone) {
+        pg.addColorStop(0, '#221a30'); pg.addColorStop(0.28, '#5a4b72'); pg.addColorStop(0.55, '#3b3050'); pg.addColorStop(1, '#161022');
+      } else {
+        pg.addColorStop(0, '#2c0814'); pg.addColorStop(0.28, '#a6243a'); pg.addColorStop(0.55, '#721426'); pg.addColorStop(1, '#1c050c');
+      }
+      ctx.fillStyle = pg; ctx.strokeStyle = '#10050b'; ctx.lineWidth = 1.6;
       ctx.fillRect(pil.x, pil.y, pil.w, pil.h); ctx.strokeRect(pil.x, pil.y, pil.w, pil.h);
-      ctx.fillStyle = '#d9a446';
-      ctx.fillRect(pil.x - 2, pil.y + 4, pil.w + 4, 5);
-      ctx.fillRect(pil.x - 2, pil.y + pil.h - 9, pil.w + 4, 5);
+
+      // Vertical architectural fluting & subtle specular edge
+      ctx.fillStyle = 'rgba(255, 224, 198, 0.14)';
+      ctx.fillRect(pil.x + pil.w * 0.24, pil.y + 10, 2.2, Math.max(8, pil.h - 22));
+      ctx.fillStyle = 'rgba(8, 3, 14, 0.36)';
+      ctx.fillRect(pil.x + pil.w * 0.68, pil.y + 10, 2.4, Math.max(8, pil.h - 22));
+
+      // Carved stone/bronze stepped plinth base + ornate Dougong capital collar!
+      ctx.fillStyle = isStone ? '#46395c' : '#2d2438';
+      ctx.fillRect(pil.x - 5, pil.y + pil.h - 14, pil.w + 10, 14); ctx.strokeRect(pil.x - 5, pil.y + pil.h - 14, pil.w + 10, 14);
+      ctx.fillStyle = isStone ? '#584870' : '#3a1420';
+      ctx.fillRect(pil.x - 6, pil.y - 2, pil.w + 12, 11); ctx.strokeRect(pil.x - 6, pil.y - 2, pil.w + 12, 11);
+      // Gilded bronze hoop collars & rivets
+      ctx.fillStyle = '#e0ac4c';
+      ctx.fillRect(pil.x - 3, pil.y + 8, pil.w + 6, 4); ctx.strokeRect(pil.x - 3, pil.y + 8, pil.w + 6, 4);
+      ctx.fillRect(pil.x - 3, pil.y + pil.h - 18, pil.w + 6, 4); ctx.strokeRect(pil.x - 3, pil.y + pil.h - 18, pil.w + 6, 4);
+      ctx.fillStyle = '#fff0b2';
+      ctx.fillRect(pil.x - 1, pil.y + 9, pil.w + 2, 1.2);
+
+      // Mid-column twisted hemp Shimenawa rope & fluttering white Shide paper zigzag streamers!
+      if (pil.h >= 120) {
+        const ry = pil.y + Math.min(72, pil.h * 0.36);
+        ctx.fillStyle = '#b68c4c'; ctx.strokeStyle = '#24140c'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.roundRect(pil.x - 3, ry - 4, pil.w + 6, 8, 3); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#6c4a20'; ctx.lineWidth = 1.0;
+        for (let tx = pil.x; tx < pil.x + pil.w; tx += 6) {
+          ctx.beginPath(); ctx.moveTo(tx, ry - 3); ctx.lineTo(tx + 4, ry + 3); ctx.stroke();
+        }
+        // Twin white sacred Shide paper zigzags fluttering gently
+        ctx.fillStyle = '#f6ecd8'; ctx.strokeStyle = '#26141a'; ctx.lineWidth = 1.0;
+        for (const sx of [pil.x + 5, pil.x + pil.w - 8]) {
+          ctx.beginPath();
+          ctx.moveTo(sx, ry + 4); ctx.lineTo(sx + 5, ry + 4);
+          ctx.lineTo(sx + 3 + sw * 0.5, ry + 13); ctx.lineTo(sx + 6 + sw * 0.8, ry + 13);
+          ctx.lineTo(sx + 2 + sw, ry + 24); ctx.lineTo(sx - 2 + sw * 0.8, ry + 22);
+          ctx.lineTo(sx + 1 + sw * 0.4, ry + 14); ctx.lineTo(sx - 1, ry + 14);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
+      }
       ctx.restore();
     }
 
@@ -2722,17 +2774,25 @@
     }
 
     if (style === 'cellar') {
-      // Zone 3: Hanging dungeon timber catwalk suspended by iron chains!
-      ctx.strokeStyle = 'rgba(130, 108, 118, 0.65)'; ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(x + 14, y - 140); ctx.lineTo(x + 14, y + 2);
-      ctx.moveTo(x + w - 14, y - 140); ctx.lineTo(x + w - 14, y + 2);
-      ctx.stroke();
+      // AAA Hanging Dungeon Timber Catwalk with Interlocking Iron Chains, Moss & Forged Iron Brackets!
+      for (const cx of [x + 14, x + w - 14]) {
+        for (let cy = y - 136, idx = 0; cy < y; cy += 10, idx++) {
+          ctx.strokeStyle = '#0e0712'; ctx.lineWidth = 4.0;
+          ctx.beginPath(); ctx.ellipse(cx, cy, idx % 2 === 0 ? 3.2 : 1.8, 5.2, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = '#7c708a'; ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.ellipse(cx, cy, idx % 2 === 0 ? 3.2 : 1.8, 5.2, 0, 0, Math.PI * 2); ctx.stroke();
+        }
+      }
       ctx.strokeStyle = '#12070e'; ctx.lineWidth = 1.6;
-      const cg = ctx.createLinearGradient(0, y, 0, y + 12);
-      cg.addColorStop(0, '#5a3a30'); cg.addColorStop(0.6, '#361f1d'); cg.addColorStop(1, '#1b0d12');
-      ctx.fillStyle = cg; ctx.beginPath(); ctx.roundRect(x - 4, y, w + 8, 11, 3); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = 'rgba(210, 160, 145, 0.42)'; ctx.fillRect(x, y + 1, w, 1.8);
+      const cg = ctx.createLinearGradient(0, y, 0, y + 14);
+      cg.addColorStop(0, '#6a4438'); cg.addColorStop(0.55, '#3b211f'); cg.addColorStop(1, '#1a0c12');
+      ctx.fillStyle = cg; ctx.beginPath(); ctx.roundRect(x - 6, y, w + 12, 13, 3); ctx.fill(); ctx.stroke();
+      // Plank seams & iron strap bands
+      ctx.fillStyle = '#2a2232';
+      for (const bx of [x + 10, x + w - 18]) {
+        ctx.fillRect(bx, y - 1, 8, 15); ctx.strokeRect(bx, y - 1, 8, 15);
+      }
+      ctx.fillStyle = 'rgba(220, 174, 154, 0.44)'; ctx.fillRect(x - 2, y + 1.2, w + 4, 1.8);
       ctx.restore();
       return;
     }
@@ -2763,33 +2823,56 @@
     }
 
     if (style === 'clocktower') {
-      // Stage 3: Riveted antique-bronze clockwork gantry with LIVE rotating gears underneath!
+      // AAA Gothic-Clockwork Forged Bronze Truss Bridge with Arched Iron Brackets, Gear Pulleys & Carved Stone-Iron Deck!
       if (pl.moveAxis) {
         for (const gx of [x + 26, x + w - 26]) {
           ctx.save();
-          ctx.translate(gx, y + 15);
+          ctx.translate(gx, y + 18);
           ctx.rotate(state.time * (pl.moveAxis === 'y' ? 2.4 : 1.8) * (gx > x + w * 0.5 ? -1 : 1));
           ctx.fillStyle = '#6e4a22'; ctx.strokeStyle = '#1c0f0a'; ctx.lineWidth = 1.3;
-          ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
           for (let k = 0; k < 6; k++) {
             ctx.rotate(Math.PI / 3);
-            ctx.fillRect(-2, -13, 4, 4);
+            ctx.fillRect(-2, -14, 4, 4.5);
           }
-          ctx.fillStyle = '#e0b05c'; ctx.beginPath(); ctx.arc(0, 0, 3.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#e0b05c'; ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2); ctx.fill();
           ctx.restore();
         }
       }
+      // Sculpted wrought-iron arched support corbels underneath bridge deck
+      ctx.fillStyle = '#24192e'; ctx.strokeStyle = '#0e0714'; ctx.lineWidth = 1.4;
+      for (const side of [0, 1]) {
+        const bx = side === 0 ? x + 8 : x + w - 24;
+        ctx.beginPath();
+        ctx.moveTo(bx, y + 13); ctx.lineTo(bx + 16, y + 13);
+        ctx.quadraticCurveTo(bx + (side === 0 ? 12 : 4), y + 22, bx + (side === 0 ? 2 : 14), y + 27);
+        ctx.lineTo(bx + (side === 0 ? 0 : 16), y + 27);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+      // Lower recessed forged-iron girder truss beam
+      ctx.fillStyle = '#1c1326';
+      ctx.fillRect(x + 4, y + 11, w - 8, 7); ctx.strokeRect(x + 4, y + 11, w - 8, 7);
+      ctx.strokeStyle = 'rgba(176, 128, 66, 0.35)'; ctx.lineWidth = 1.2;
+      for (let tx = x + 12; tx < x + w - 24; tx += 22) {
+        ctx.beginPath(); ctx.moveTo(tx, y + 11); ctx.lineTo(tx + 11, y + 18); ctx.lineTo(tx + 22, y + 11); ctx.stroke();
+      }
+      // Heavy riveted oxidized-bronze & slate upper deck slab
+      ctx.strokeStyle = '#100714'; ctx.lineWidth = 1.6;
       const cg = ctx.createLinearGradient(0, y, 0, y + 13);
-      cg.addColorStop(0, '#a67b3c'); cg.addColorStop(0.45, '#5c3c1e'); cg.addColorStop(1, '#29170e');
+      cg.addColorStop(0, '#785a38'); cg.addColorStop(0.35, '#46312a'); cg.addColorStop(1, '#1f1422');
       ctx.fillStyle = cg;
       ctx.beginPath();
-      ctx.moveTo(x - 8, y); ctx.lineTo(x + w + 8, y);
-      ctx.lineTo(x + w, y + 12); ctx.lineTo(x, y + 12); ctx.closePath();
+      ctx.moveTo(x - 10, y); ctx.lineTo(x + w + 10, y);
+      ctx.lineTo(x + w + 3, y + 12); ctx.lineTo(x - 3, y + 12); ctx.closePath();
       ctx.fill(); ctx.stroke();
-      ctx.fillStyle = 'rgba(255, 224, 146, 0.72)'; ctx.fillRect(x - 4, y + 1, w + 8, 2);
-      ctx.fillStyle = '#f2c86b';
-      for (let rx = x + 12; rx < x + w - 8; rx += 26) {
-        ctx.beginPath(); ctx.arc(rx, y + 6.5, 1.8, 0, Math.PI * 2); ctx.fill();
+      // Carved stone-slate deck highlight & hammered bronze end caps
+      ctx.fillStyle = 'rgba(226, 198, 255, 0.34)'; ctx.fillRect(x - 6, y + 1, w + 12, 2);
+      ctx.fillStyle = '#b6843c';
+      ctx.fillRect(x - 8, y + 1, 10, 10); ctx.strokeRect(x - 8, y + 1, 10, 10);
+      ctx.fillRect(x + w - 2, y + 1, 10, 10); ctx.strokeRect(x + w - 2, y + 1, 10, 10);
+      ctx.fillStyle = '#e8c06e';
+      for (let rx = x + 16; rx < x + w - 12; rx += 32) {
+        ctx.beginPath(); ctx.arc(rx, y + 6.5, 1.6, 0, Math.PI * 2); ctx.fill();
       }
       ctx.restore();
       return;
@@ -2845,6 +2928,215 @@
       ctx.strokeStyle = '#9e1c34'; ctx.lineWidth = 1.6;
       ctx.beginPath(); ctx.moveTo(tx, y + 6); ctx.quadraticCurveTo(tx + sw * 0.5, y + 14, tx + sw, y + 21); ctx.stroke();
       ctx.fillStyle = '#d9a452'; ctx.beginPath(); ctx.arc(tx, y + 8, 1.8, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // AAA Room Architectural Ceiling Framing (Dark Timber Rafters / Gothic Stone Vaults & Hanging Cages / Bamboo Canopy!)
+  function drawRoomCeilingFraming(st, camLeft, camRight, bKey) {
+    const topY = Math.min(0, state.camY - H * 0.5);
+    const t = state.time;
+    ctx.save();
+    if (bKey === 'clocktower' || bKey === 'crypt' || bKey === 'vault') {
+      // Gothic-Edo Overhead Stone Arch Cornice + Swaying Rusted Iron Chains & Dungeon Cages!
+      const cg = ctx.createLinearGradient(0, topY, 0, topY + 58);
+      cg.addColorStop(0, 'rgba(8, 4, 16, 0.88)'); cg.addColorStop(1, 'rgba(8, 4, 16, 0)');
+      ctx.fillStyle = cg; ctx.fillRect(camLeft, topY, camRight - camLeft, 58);
+      const step = 320;
+      const startX = Math.floor(camLeft / step) * step;
+      for (let ax = startX; ax <= camRight + step; ax += step) {
+        if (ax < 80 || ax > WORLD_W - 80) continue;
+        // Arched stone vault rib silhouette framing top of chamber
+        ctx.strokeStyle = 'rgba(28, 18, 40, 0.86)'; ctx.lineWidth = 10;
+        ctx.beginPath(); ctx.arc(ax + step * 0.5, topY + 18, step * 0.5, 0, Math.PI); ctx.stroke();
+        ctx.strokeStyle = 'rgba(138, 96, 174, 0.20)'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(ax + step * 0.5, topY + 22, step * 0.5 - 4, 0.08, Math.PI - 0.08); ctx.stroke();
+
+        // Hanging swaying iron dungeon cage on alternating bays (pure atmospheric depth, zero gameplay collision!)
+        const hash = Math.abs(Math.sin(ax * 0.017) * 1000) | 0;
+        const sw = Math.sin(t * 1.4 + ax * 0.01) * 5;
+        if (hash % 2 === 0) {
+          const cx = ax + 88;
+          const cy = topY + 78 + (hash % 28);
+          ctx.strokeStyle = 'rgba(98, 86, 118, 0.62)'; ctx.lineWidth = 2.0;
+          ctx.beginPath(); ctx.moveTo(cx, topY); ctx.quadraticCurveTo(cx + sw * 0.5, (topY + cy) * 0.5, cx + sw, cy); ctx.stroke();
+          // Wrought-iron hanging gibbet cage silhouette
+          ctx.save();
+          ctx.translate(cx + sw, cy); ctx.rotate(sw * 0.015);
+          ctx.fillStyle = 'rgba(16, 10, 26, 0.72)'; ctx.strokeStyle = 'rgba(84, 70, 104, 0.72)'; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.roundRect(-14, 0, 28, 38, [8, 8, 2, 2]); ctx.fill(); ctx.stroke();
+          for (const bx of [-7, 0, 7]) {
+            ctx.beginPath(); ctx.moveTo(bx, 1); ctx.lineTo(bx, 37); ctx.stroke();
+          }
+          ctx.beginPath(); ctx.moveTo(-14, 16); ctx.lineTo(14, 16); ctx.stroke();
+          // Faint eerie violet wisp inside cage
+          ctx.fillStyle = 'rgba(168, 108, 255, ' + (0.28 + 0.16 * Math.sin(t * 3 + ax)).toFixed(2) + ')';
+          ctx.beginPath(); ctx.arc(0, 24, 5, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+        // Periodic subterranean ceiling water droplet falling down to floor!
+        const dropPhase = (t * 0.55 + (hash % 10) * 0.13) % 1;
+        const dx = ax + 190;
+        const fy = getFloorY(dx);
+        const dy = topY + 12 + dropPhase * dropPhase * (fy - topY - 12);
+        if (dropPhase < 0.92) {
+          ctx.fillStyle = 'rgba(162, 224, 255, 0.52)';
+          ctx.beginPath(); ctx.ellipse(dx, dy, 1.5, 4.2, 0, 0, Math.PI * 2); ctx.fill();
+        } else {
+          const sp = (dropPhase - 0.92) / 0.08;
+          ctx.strokeStyle = 'rgba(176, 232, 255, ' + ((1 - sp) * 0.55).toFixed(2) + ')'; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.ellipse(dx, fy - 1, 3 + sp * 14, 1 + sp * 3, 0, 0, Math.PI * 2); ctx.stroke();
+        }
+      }
+    } else if (bKey === 'bamboo') {
+      // Overhanging Moonlit Dark-Jade Bamboo Canopy Fronds & Fluttering Paper Talismans!
+      const step = 280;
+      for (let bx = Math.floor(camLeft / step) * step; bx <= camRight + step; bx += step) {
+        const sw = Math.sin(t * 1.9 + bx * 0.015) * 6;
+        ctx.fillStyle = 'rgba(10, 24, 18, 0.72)';
+        ctx.beginPath();
+        ctx.moveTo(bx - 40, topY);
+        ctx.quadraticCurveTo(bx + 20 + sw, topY + 46, bx + 94 + sw * 1.2, topY + 34);
+        ctx.quadraticCurveTo(bx + 36 + sw * 0.5, topY + 18, bx + 18, topY);
+        ctx.closePath(); ctx.fill();
+        // Slender bamboo leaves silhouetted against blood-moon mist
+        ctx.fillStyle = 'rgba(20, 48, 36, 0.78)';
+        for (let k = 0; k < 3; k++) {
+          const lx = bx + 26 + k * 24 + sw * (0.6 + k * 0.2), ly = topY + 24 + k * 8;
+          ctx.beginPath(); ctx.ellipse(lx, ly, 16, 3.2, 0.35 + k * 0.14, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    } else if (bKey !== 'tenshu') {
+      // Carved Dark-Cedar Palace Ceiling Beam & Subtle Gilded Rafter Brackets framing top of chamber!
+      const beamG = ctx.createLinearGradient(0, topY, 0, topY + 24);
+      beamG.addColorStop(0, '#14060c'); beamG.addColorStop(0.65, '#2b0e18'); beamG.addColorStop(1, 'rgba(16, 6, 12, 0)');
+      ctx.fillStyle = beamG; ctx.fillRect(camLeft, topY, camRight - camLeft, 24);
+      ctx.fillStyle = 'rgba(224, 174, 88, 0.30)';
+      ctx.fillRect(camLeft, topY + 13, camRight - camLeft, 1.5);
+      for (let rx = Math.floor(camLeft / 180) * 180; rx <= camRight + 180; rx += 180) {
+        ctx.fillStyle = '#240b14'; ctx.strokeStyle = '#0e0409'; ctx.lineWidth = 1.2;
+        ctx.fillRect(rx - 8, topY, 16, 22); ctx.strokeRect(rx - 8, topY, 16, 22);
+        ctx.fillStyle = '#c89242'; ctx.fillRect(rx - 6, topY + 16, 12, 2.5);
+      }
+    }
+    ctx.restore();
+  }
+
+  // AAA Biome Environmental Storytelling Floor/Midground Set-Pieces (Jizo Statues, Candle Clusters, Weapon Racks & Tattered Banners!)
+  function drawRoomStorytellingProps(st, camLeft, camRight, bKey) {
+    const t = state.time;
+    const spacing = bKey === 'tenshu' ? 380 : 340;
+    const startX = Math.max(180, Math.floor(camLeft / spacing) * spacing + 140);
+    const endX = Math.min(WORLD_W - 180, camRight + spacing);
+    ctx.save();
+    for (let px = startX; px <= endX; px += spacing) {
+      const fy = getFloorY(px);
+      // Avoid crowding directly behind doors/shops/interactables
+      let crowded = false;
+      for (const it of (st.interactables || [])) { if (Math.abs(it.x - px) < 95) { crowded = true; break; } }
+      if (!crowded) for (const sh of (st.shops || [])) { if (Math.abs(sh.x - px) < 115) { crowded = true; break; } }
+      if (!crowded) for (const d of (st.doors || [])) { if (Math.abs(d.x - px) < 90) { crowded = true; break; } }
+      if (crowded) continue;
+
+      const variant = Math.abs(Math.floor(Math.sin(px * 0.031 + st.worldW) * 100)) % 3;
+      const flk = Math.sin(t * 9.5 + px) * 1.1;
+
+      if (bKey === 'bamboo') {
+        if (variant !== 2) {
+          // Weathered Mossy Stone Jizo Statue with Faded Crimson Bib (古苔红兜石地藏 — classic Sekiro/Muramasa mood!)
+          ctx.fillStyle = 'rgba(4, 2, 10, 0.42)'; ctx.beginPath(); ctx.ellipse(px, fy + 1, 20, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#0e0b14'; ctx.lineWidth = 1.4;
+          ctx.fillStyle = '#484d58';
+          ctx.beginPath(); ctx.roundRect(px - 17, fy - 7, 34, 7, 2); ctx.fill(); ctx.stroke();
+          // Cloaked stone torso & rounded head
+          const jg = ctx.createLinearGradient(px - 12, fy - 48, px + 12, fy - 7);
+          jg.addColorStop(0, '#6e7682'); jg.addColorStop(0.6, '#404652'); jg.addColorStop(1, '#232832');
+          ctx.fillStyle = jg;
+          ctx.beginPath(); ctx.moveTo(px - 12, fy - 7); ctx.quadraticCurveTo(px - 13, fy - 34, px - 6, fy - 38);
+          ctx.lineTo(px + 6, fy - 38); ctx.quadraticCurveTo(px + 13, fy - 34, px + 12, fy - 7); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.arc(px, fy - 44, 8.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          // Faded crimson cloth bib (Yodarekake) & moss patch
+          ctx.fillStyle = '#a21e34';
+          ctx.beginPath(); ctx.moveTo(px - 7, fy - 37); ctx.lineTo(px + 7, fy - 37); ctx.quadraticCurveTo(px, fy - 24, px - 7, fy - 37); ctx.fill();
+          ctx.fillStyle = '#3c6e46'; ctx.beginPath(); ctx.ellipse(px - 6, fy - 50, 5, 2.5, -0.3, 0, Math.PI * 2); ctx.fill();
+          // Tiny flickering offering candle beside Jizo
+          ctx.fillStyle = '#e8dcc4'; ctx.fillRect(px + 15, fy - 13, 3.5, 7);
+          ctx.fillStyle = '#ffe082'; ctx.beginPath(); ctx.arc(px + 16.8, fy - 15.5 + flk * 0.5, 2.4, 0, Math.PI * 2); ctx.fill();
+        } else {
+          // Mossy Stone Toro Garden Lantern (古石灯笼)
+          ctx.fillStyle = '#484d58'; ctx.strokeStyle = '#0e0b14'; ctx.lineWidth = 1.4;
+          ctx.fillRect(px - 12, fy - 7, 24, 7); ctx.strokeRect(px - 12, fy - 7, 24, 7);
+          ctx.fillRect(px - 5, fy - 36, 10, 29); ctx.strokeRect(px - 5, fy - 36, 10, 29);
+          ctx.fillRect(px - 11, fy - 50, 22, 14); ctx.strokeRect(px - 11, fy - 50, 22, 14);
+          ctx.fillStyle = '#ffe292'; ctx.fillRect(px - 5, fy - 46, 10, 7);
+          ctx.fillStyle = '#383e48';
+          ctx.beginPath(); ctx.moveTo(px - 18, fy - 49); ctx.quadraticCurveTo(px, fy - 62, px + 18, fy - 49); ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
+      } else if (bKey === 'clocktower' || bKey === 'crypt' || bKey === 'vault') {
+        // Flickering Gothic-Edo Wax Candle Cluster on Dripping Wax Stone Slab (地宫摇曳白蜡烛阵 — Castlevania/Blasphemous vibe!)
+        ctx.save(); ctx.globalCompositeOperation = 'screen';
+        const cg = ctx.createRadialGradient(px, fy - 18, 2, px, fy - 18, 42);
+        cg.addColorStop(0, 'rgba(255, 206, 118, 0.34)'); cg.addColorStop(1, 'rgba(255, 118, 42, 0)');
+        ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(px, fy - 18, 42, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        ctx.fillStyle = '#2d243a'; ctx.strokeStyle = '#0e0716'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.roundRect(px - 18, fy - 5, 36, 5, 2); ctx.fill(); ctx.stroke();
+        const candles = [[-10, 14], [-2, 22], [6, 11], [12, 17]];
+        for (let i = 0; i < candles.length; i++) {
+          const [ox, ch] = candles[i];
+          ctx.fillStyle = '#ddd0bc'; ctx.fillRect(px + ox - 2, fy - 5 - ch, 4.2, ch); ctx.strokeRect(px + ox - 2, fy - 5 - ch, 4.2, ch);
+          const f2 = Math.sin(t * 11 + px + i * 2.1) * 1.1;
+          ctx.fillStyle = '#ff9838'; ctx.beginPath(); ctx.ellipse(px + ox, fy - 8 - ch + f2 * 0.4, 2.2, 3.6, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fff9d6'; ctx.beginPath(); ctx.arc(px + ox, fy - 7 - ch, 1.2, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (bKey === 'tenshu') {
+        // Windswept Tattered Blood-Moon Samurai Battle Standard (天守阁残破战旗!)
+        const sw = Math.sin(t * 4.8 + px * 0.02) * 8;
+        ctx.strokeStyle = '#14060c'; ctx.lineWidth = 1.5;
+        ctx.fillStyle = '#3d221c'; ctx.fillRect(px - 2.5, fy - 88, 5, 88); ctx.strokeRect(px - 2.5, fy - 88, 5, 88);
+        ctx.fillStyle = '#e0ac4c'; ctx.beginPath(); ctx.arc(px, fy - 90, 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#7e1228';
+        ctx.beginPath();
+        ctx.moveTo(px + 2, fy - 84);
+        ctx.quadraticCurveTo(px + 22, fy - 82 + sw * 0.3, px + 36 + sw, fy - 74 + sw * 0.5);
+        ctx.lineTo(px + 26 + sw * 0.7, fy - 62 + sw * 0.3);
+        ctx.lineTo(px + 34 + sw * 0.9, fy - 50 + sw * 0.4);
+        ctx.quadraticCurveTo(px + 16, fy - 54, px + 2, fy - 52);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#e8b654'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(px + 14 + sw * 0.25, fy - 68 + sw * 0.15, 5.5, 0, Math.PI * 2); ctx.stroke();
+      } else {
+        // Palace / Workshop / Tower: Carved Lacquered Katana Weapon Rack OR Tall Temple Standing Lantern (朱漆刀架 / 奉纳烛台!)
+        if (variant === 0) {
+          // Carved Edo Lacquered Katana Stand (太刀架)
+          ctx.fillStyle = 'rgba(4,2,10,0.40)'; ctx.beginPath(); ctx.ellipse(px, fy + 1, 24, 4, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#5c1220'; ctx.strokeStyle = '#12050a'; ctx.lineWidth = 1.4;
+          ctx.fillRect(px - 22, fy - 6, 44, 6); ctx.strokeRect(px - 22, fy - 6, 44, 6);
+          ctx.fillRect(px - 15, fy - 42, 4.5, 36); ctx.strokeRect(px - 15, fy - 42, 4.5, 36);
+          ctx.fillRect(px + 10.5, fy - 42, 4.5, 36); ctx.strokeRect(px + 10.5, fy - 42, 4.5, 36);
+          // Resting twin curved ceremonial katanas on rack
+          ctx.strokeStyle = '#1e1018'; ctx.lineWidth = 3.2;
+          ctx.beginPath(); ctx.moveTo(px - 24, fy - 34); ctx.quadraticCurveTo(px, fy - 31, px + 24, fy - 36); ctx.stroke();
+          ctx.strokeStyle = '#9c1a32'; ctx.lineWidth = 2.0; ctx.stroke();
+          ctx.strokeStyle = '#e8b654'; ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.moveTo(px - 20, fy - 22); ctx.quadraticCurveTo(px, fy - 19, px + 20, fy - 24); ctx.stroke();
+        } else {
+          // Tall Lacquered Temple Floor Andon Lantern (朱漆行灯)
+          ctx.save(); ctx.globalCompositeOperation = 'screen';
+          const ag = ctx.createRadialGradient(px, fy - 42, 3, px, fy - 42, 44);
+          ag.addColorStop(0, 'rgba(255, 206, 124, 0.32)'); ag.addColorStop(1, 'rgba(255, 118, 42, 0)');
+          ctx.fillStyle = ag; ctx.beginPath(); ctx.arc(px, fy - 42, 44, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+          ctx.fillStyle = '#3d121c'; ctx.strokeStyle = '#12050a'; ctx.lineWidth = 1.4;
+          ctx.fillRect(px - 13, fy - 6, 26, 6); ctx.strokeRect(px - 13, fy - 6, 26, 6);
+          ctx.fillRect(px - 3, fy - 32, 6, 26); ctx.strokeRect(px - 3, fy - 32, 6, 26);
+          // Glowing washi paper lantern box
+          ctx.fillStyle = '#ffe8a8'; ctx.fillRect(px - 9, fy - 54, 18, 22); ctx.strokeRect(px - 9, fy - 54, 18, 22);
+          ctx.fillStyle = 'rgba(255, 148, 64, 0.55)'; ctx.beginPath(); ctx.arc(px, fy - 43 + flk * 0.4, 5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#241828';
+          ctx.beginPath(); ctx.moveTo(px - 15, fy - 53); ctx.quadraticCurveTo(px, fy - 63, px + 15, fy - 53); ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
+      }
     }
     ctx.restore();
   }

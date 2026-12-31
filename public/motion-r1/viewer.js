@@ -28,13 +28,21 @@
     const tick=motion.matches?0:(Math.max(0,time)*60)%rec.duration;
     return Math.max(0,rec.ends.findIndex(n=>n>tick));
   }
-  function draw(ctx,id,time,w,h,record){
+  // Measured on the aligned HD cels; normalized coordinates also fit the fallback atlas.
+  const lobbyFeiSilhouette={
+    feiyue_court:{body:241/380,sole:363/380},
+    feiyue_summer:{body:233/380,sole:363/380}
+  };
+  function draw(ctx,id,time,w,h,record,lobby=false){
     const rec=record||get(id);
     if(!rec?.ok)return false;
     const frame=celAt(rec,time);
-    const [cw,ch]=rec.cell,scale=Math.min(w/cw,h/ch)*.94;
+    const [cw,ch]=rec.cell;
+    const fit=lobby&&lobbyFeiSilhouette[id];
+    const scale=fit ? Math.min(h*.852/(ch*fit.body),w/(cw*.61)) : Math.min(w/cw,h/ch)*.94;
+    const y=fit ? h*.974-ch*fit.sole*scale : (h-ch*scale)*.90;
     ctx.save();ctx.imageSmoothingQuality='high';
-    ctx.drawImage(rec.img,(frame%6)*cw,Math.floor(frame/6)*ch,cw,ch,(w-cw*scale)/2,(h-ch*scale)*.90,cw*scale,ch*scale);
+    ctx.drawImage(rec.img,(frame%6)*cw,Math.floor(frame/6)*ch,cw,ch,(w-cw*scale)/2,y,cw*scale,ch*scale);
     ctx.restore();ctx.canvas.dataset.motionFrame=String(frame+1);ctx.canvas.dataset.motionTotal='36';return true;
   }
   const active=new WeakMap();
@@ -82,7 +90,7 @@
             if(resized){canvas.width=rw;canvas.height=rh;}
             context.setTransform(dp,0,0,dp,0,0);
             context.clearRect(0,0,w,h);
-            draw(context,id,time,w,h,rec);
+            draw(context,id,time,w,h,rec,stage.id==='mascotStage');
           }
         }
       }

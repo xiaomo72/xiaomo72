@@ -1018,6 +1018,10 @@
       return;
     }
     if (!hero.grounded) {
+      if (isDown() && arena && arena.active && arena.hasSlamFloorBelow && arena.hasSlamFloorBelow(hero.x, hero.y)) {
+        startAction('slam');
+        return;
+      }
       if (hero.airSlashesLeft <= 0) return;
       if (hero.action === 'airSlash' && hero.actT / ACTIONS.airSlash.dur < 0.62) { hero.atkBuf = 0.14; return; }
       startAction('airSlash');

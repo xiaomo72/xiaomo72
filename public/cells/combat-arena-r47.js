@@ -2194,7 +2194,7 @@
       }
       for (const hbl of (this.hangingBells || [])) {
         if (hbl.state !== 'hanging') continue;
-        if (bx < hbl.x + 32 && bx + bw > hbl.x - 32 && by < hbl.y + 28 && by + bh > hbl.chainTop) {
+        if (bx < hbl.x + 48 && bx + bw > hbl.x - 48 && by < hbl.y + 42 && by + bh > hbl.chainTop) {
           hbl.state = 'falling'; hbl.vy = 110;
           SFX.sheath(); SFX.bell();
           this.hooks.triggerShake(6);
@@ -2238,7 +2238,16 @@
         }
       }
 
-      // 2.6) Hollow Knight Spike-Pogo Check! Down-slashing over floor spikes bounces Feiyue cleanly upward!
+      // 2.6) Hollow Knight Spike-Pogo Check & Cracked Slam-Floor Down-Strike Fallback!
+      if (strikeMeta.pogo || strikeMeta.kind === 'slam') {
+        for (const sf of (this.slamFloors || [])) {
+          if (sf.broken) continue;
+          const hw = (sf.w || 96) * 0.5 + 24;
+          if (bx < sf.x + hw && bx + bw > sf.x - hw && by + bh >= sf.y - 28 && by <= sf.y + 22) {
+            if (this.onHeroSlamLand(sf.x, sf.y)) hitCount++;
+          }
+        }
+      }
       if (strikeMeta.pogo) {
         const st = this._stage();
         for (const sp of (st.spikes || [])) {
@@ -2705,6 +2714,17 @@
       this.hooks.SFX.parry();
       this.hooks.spawnBurst(hb.x, hb.y - 26, 14, '#ffe38a', '#ff6432', 190, -50);
       this.hooks.spawnPopup(hb.x, hb.y - 46, '⛓ 断链落火!', '#ffe38a', false);
+    }
+
+    hasSlamFloorBelow(hx, hy) {
+      if (!this.active || this.dead) return false;
+      for (const sf of (this.slamFloors || [])) {
+        if (sf.broken) continue;
+        if (Math.abs(hx - sf.x) < (sf.w || 96) * 0.5 + 52 && hy <= sf.y + 18 && (sf.y - hy) < 290) {
+          return true;
+        }
+      }
+      return false;
     }
 
     onHeroSlamLand(hx, hy) {
@@ -3323,7 +3343,7 @@
             if (hb.state === 'hanging' && Math.abs(hb.x - fx.x) < 28 && fx.y >= hb.chainTop && fx.y <= hb.y + 16) { this._cutHangingBrazier(hb); deadK = true; break; }
           }
           for (const hbl of (this.hangingBells || [])) {
-            if (hbl.state === 'hanging' && Math.abs(hbl.x - fx.x) < 32 && fx.y >= hbl.chainTop && fx.y <= hbl.y + 18) {
+            if (hbl.state === 'hanging' && Math.abs(hbl.x - fx.x) < 42 && fx.y >= hbl.chainTop && fx.y <= hbl.y + 28) {
               hbl.state = 'falling'; hbl.vy = 120;
               SFX.sheath(); SFX.bell();
               spawnPopup(hbl.x, hbl.y - 36, '🔔 苦无断链 · 梵钟天降!', '#ffe38a', true);
@@ -4491,6 +4511,12 @@
         ctx.fillStyle = '#d9a446'; ctx.fillRect(hx - 23, hy - 2, 46, 3.5); ctx.fillRect(hx - 18, hy - 22, 36, 2.5);
         ctx.fillStyle = '#ffe38a'; ctx.font = '900 13px serif'; ctx.textAlign = 'center';
         ctx.fillText('镇', hx, hy - 7);
+        if (hbl.state === 'hanging' && Math.abs(hero.x - hbl.x) < 175 && Math.abs(hero.y - hbl.y) < 185) {
+          ctx.fillStyle = 'rgba(14, 5, 18, 0.86)'; ctx.strokeStyle = '#ffe38a'; ctx.lineWidth = 1.1;
+          ctx.beginPath(); ctx.roundRect(hx - 48, hy - 62, 96, 18, 5); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ffe38a'; ctx.font = '850 9.5px system-ui, sans-serif';
+          ctx.fillText('⚔ 斩链重砸', hx, hy - 49.5);
+        }
         ctx.restore();
       }
       for (const hb of (this.hangingBraziers || [])) {

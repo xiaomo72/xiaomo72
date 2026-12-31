@@ -380,7 +380,7 @@
         { x: 1320, y: 296, chainTop: 110 },
       ],
       hangingBells: [
-        { x: 755,  y: 365, chainTop: 160 },
+        { x: 735,  y: 392, chainTop: 160 },
         { x: 1465, y: 365, chainTop: 160 },
       ],
       slamFloors: [

@@ -1439,6 +1439,28 @@ const footMap64=["AP8AAQD+AAEA/gABAf//AQH//wEA/wABAP8AAQD/AAEAAAAAAAAAAAAAAAAA/w
    if(!footMaps[i])footMaps[i]=Int8Array.from(atob(footMap64[i]),q=>q.charCodeAt(0));
    return footMaps[i];
  }
+ // Sampled from the solid soles of the original 224 cels, not the
+ // silhouette bounds (ears, wing tips and launchers must not move the shadow).
+ const soleAnchors=[[[[2.0,7.0],[7.0,15.0],[1.5,6.5],[3.5,5.5],[-0.5,5.5],[4.5,5.5],[6.5,6.5]],[[1.0,13.0],[3.5,5.5],[1.5,5.5],[2.5,5.5],[-4.0,5.0],[7.5,5.5],[10.5,25.5]],[[1.5,10.5],[3.5,5.5],[3.0,5.0],[3.0,5.0],[-0.5,5.5],[3.0,5.0],[1.5,5.5]],[[4.5,14.5],[-5.0,5.0],[-2.5,5.5],[-3.5,5.5],[1.0,5.0],[-8.5,5.5],[-11.0,26.0]],[[-1.5,6.5],[-7.0,15.0],[-1.5,6.5],[-3.5,5.5],[0.5,5.5],[-4.5,5.5],[-7.5,6.5]],[[-5.5,12.0],[2.5,14.0],[1.0,5.0],[0.0,5.0],[-2.0,5.0],[-8.0,15.5],[11.5,5.5]],[[-2.0,10.0],[-3.0,5.0],[-3.0,4.0],[-0.5,4.5],[-0.5,4.5],[-0.5,8.5],[-5.0,5.0]],[[-1.0,15.0],[-6.5,3.5],[-1.0,6.0],[-4.5,5.5],[-2.5,4.5],[6.0,14.0],[-18.0,5.0]]],[[[2.5,6.5],[3.0,17.0],[3.5,5.5],[8.5,5.5],[1.0,6.0],[4.5,5.5],[9.0,7.0]],[[1.5,12.5],[7.0,6.0],[-0.5,3.5],[3.5,5.5],[-6.0,5.0],[8.5,5.5],[10.0,25.0]],[[2.5,10.5],[0.0,6.0],[2.0,5.0],[3.0,6.0],[2.0,5.0],[3.0,5.0],[2.5,5.5]],[[-4.5,15.0],[-6.5,5.5],[-5.0,5.0],[-5.5,5.5],[-0.5,4.5],[-7.0,6.0],[-12.5,26.5]],[[-2.0,6.0],[-3.0,17.0],[-3.5,5.5],[-8.5,5.5],[-1.0,6.0],[-4.5,5.5],[-8.0,7.0]],[[-3.5,13.5],[-10.5,18.5],[-3.0,5.0],[3.0,13.0],[-2.0,5.0],[-9.0,15.0],[12.0,5.0]],[[-2.5,10.0],[-4.5,4.5],[-4.0,4.0],[-2.0,4.0],[-1.5,4.5],[0.0,9.0],[-5.0,5.0]],[[4.5,14.5],[-5.0,5.0],[0.0,5.0],[-3.5,5.5],[0.5,4.5],[9.0,6.0],[-17.0,6.0]]],[[[1.5,6.5],[-15.0,4.0],[-3.5,6.5],[-13.5,4.5],[-5.0,6.0],[3.5,5.5],[7.0,7.0]],[[-1.5,13.5],[-12.5,4.5],[-6.5,5.5],[2.0,6.0],[-8.0,5.0],[7.0,6.0],[7.0,22.0]],[[2.5,10.5],[-1.5,6.5],[0.5,4.5],[0.0,7.0],[1.0,5.0],[2.0,5.0],[2.0,6.0]],[[2.5,14.5],[-5.0,5.0],[-4.0,5.0],[-9.5,5.5],[0.5,5.5],[-7.0,6.0],[-13.5,24.0]],[[-2.0,7.0],[15.0,4.0],[3.5,6.5],[13.5,4.5],[5.0,6.0],[-4.0,5.0],[-6.5,6.5]],[[-2.5,13.0],[2.5,5.5],[-0.5,4.5],[-10.5,5.5],[0.5,5.5],[-7.0,13.0],[11.0,5.0]],[[-0.5,10.5],[-5.5,4.5],[-7.5,4.5],[-5.5,4.5],[-3.0,4.0],[-1.0,8.0],[-4.5,4.5]],[[5.5,18.0],[-10.5,4.5],[-0.5,5.5],[-9.0,5.0],[-0.5,5.5],[8.0,6.0],[-15.0,5.0]]],[[[3.0,7.0],[2.5,17.5],[1.5,6.5],[6.0,6.0],[3.0,6.0],[3.5,5.5],[9.5,7.5]],[[2.0,14.0],[6.0,6.0],[2.0,6.0],[7.0,6.0],[-3.0,5.0],[9.0,6.0],[12.0,29.5]],[[2.0,11.0],[1.5,6.5],[2.5,4.5],[3.5,6.5],[3.0,5.0],[2.5,5.5],[2.5,6.5]],[[-2.5,15.0],[-5.0,6.0],[-3.0,5.0],[-5.5,5.5],[0.0,5.0],[-9.0,6.0],[-14.5,28.0]],[[-2.0,7.0],[-2.5,17.5],[-1.5,6.5],[-6.0,6.0],[-3.0,6.0],[-4.5,5.5],[-7.5,7.5]],[[-3.5,14.0],[5.0,17.0],[0.0,5.0],[-0.5,4.5],[-1.0,5.0],[-10.0,6.0],[14.0,5.0]],[[0.0,10.0],[-4.0,5.0],[-2.0,5.0],[-0.5,4.5],[-0.5,4.5],[1.0,5.0],[-3.0,5.0]],[[5.5,18.5],[-7.0,4.0],[2.0,6.0],[-3.0,6.0],[0.5,5.5],[10.0,6.0],[-19.0,5.0]]]];
+ const nativeTiles=new Map();
+ function nativeTile(i,img,sheet,dir,k){
+   const key=(i*8+dir)*7+k,hit=nativeTiles.get(key);
+   if(hit)return hit;
+   const c=surface(sheet.w,sheet.h),g=c.getContext('2d'),tag=sheet.frames[dir][k];
+   g.imageSmoothingEnabled=false;
+   g.drawImage(img,tag[0],tag[1],sheet.w,sheet.h,0,0,sheet.w,sheet.h);
+   nativeTiles.set(key,c);
+   if(nativeTiles.size>72)nativeTiles.delete(nativeTiles.keys().next().value);
+   return c;
+ }
+ function modelGround(ctx,i,a,key,scale,dt,dash){
+   const [rawX,rawR]=soleAnchors[i][a.direction][key];
+   const x=cl(rawX*scale,-12,12),r=cl(rawR*scale+2.4,7,16);
+   const foot=a.modelGround??={x,r},k=1-Math.exp(-21*dt);
+   foot.x+=(x-foot.x)*k;foot.r+=(r-foot.r)*k;
+   E(ctx,0,.6,20,5.8,'rgba(27,35,56,.17)');
+   if(!dash)E(ctx,foot.x,.12,foot.r,2.45,'rgba(27,35,56,.22)');
+ }
  function wholeInk(i,img,sheet,dir,k){
    const key=i*56+dir*7+k,found=inkSource.get(key);if(found)return found;
    const c=surface(sheet.w,sheet.h),g=c.getContext('2d',{willReadFrequently:true}),tag=sheet.frames[dir][k];
@@ -2272,7 +2294,7 @@ const actionMap64=["/wABAP8BAP8AAwD9/wMB/f4DAv3+AwL9/gMB/QADAf0BAwD9AAEA/wAAAAD+
    if(!moving&&!dash)warmFootCels(i,img,sheet,a.direction);
    const drawKey=frame?frame.near:key,tag=sheet.frames[a.direction][drawKey],scale=sizes[i]/sheet.figure;
    ctx.save();ctx.translate(p.x,p.y+20);
-   E(ctx,0,0,20,6.05,'rgba(27,35,56,.24)');contactRipple(ctx,i,p,hand);
+   modelGround(ctx,i,a,drawKey,scale,dt,dash);contactRipple(ctx,i,p,hand);
    if(dash&&!reduced.matches){
      ctx.save();const s=ease(.03,.18,p.dashTimer);
      for(let k=1;k<=2;k++){
@@ -2295,7 +2317,12 @@ const actionMap64=["/wABAP8BAP8AAwD9/wMB/f4DAv3+AwL9/gMB/QADAf0BAwD9AAEA/wAAAAD+
      const source=frame?frame.data:wholeInk(i,img,sheet,a.direction,drawKey);
      const fabric=wardrobeLooks(id,source,sheet.w,sheet.h,a.direction,frame?'p'+frame.index:drawKey);
      ctx.drawImage(fabric,0,0,sheet.w,sheet.h,...box);
-   }else if(grip||frame)ctx.drawImage((grip||frame).c,0,0,sheet.w,sheet.h,...box);else ctx.drawImage(img,tag[0],tag[1],sheet.w,sheet.h,...box);
+   }else{
+     // Isolate the selected cel before resampling. At the two atlas edges
+     // touched by opaque art, a filter cannot mix in the neighboring pose.
+     const art=(grip||frame)?.c||nativeTile(i,img,sheet,a.direction,drawKey);
+     ctx.drawImage(art,0,0,sheet.w,sheet.h,...box);
+   }
    ctx.restore();const capsule=gripFX(ctx,i,hand,grip,box,sheet,a.direction,dash);
    if(beat.cast&&beat.gesture>.38&&grip&&!reduced.matches){
      // One small hand accent keyed to the native cast, not another screen effect.

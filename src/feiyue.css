@@ -511,3 +511,29 @@ html[data-whale-theme=feiyue] #heroPickModal .tide-skills summary{
 html[data-whale-theme=feiyue] #lobbyView .lobby-body .base-nav-shell .nav-tabs{
   box-shadow:inset 0 1px 0 var(--ruby-edge)
 }
+
+/* Full-size stage uses real layout space, not transform scaling over text. */
+#lobbyView .hero-col .mascot-card.large-idle{--idle-w:320px;--idle-h:328px}
+#lobbyView .hero-col .mascot-card.large-idle.fei-home{--idle-w:336px;--idle-h:352px}
+#lobbyView .hero-col .mascot-card.large-idle #mascotStage{
+  width:var(--idle-w);height:var(--idle-h);flex:none;max-width:100%;animation:none
+}
+@media(min-width:781px){
+  body:not(.compact-landscape) #lobbyView .lobby-body:has(.large-idle){grid-template-columns:366px minmax(0,1fr)}
+}
+body.compact-landscape #lobbyView .lobby-body:has(.large-idle){grid-template-columns:min(232px,42%) minmax(0,1fr)}
+body.compact-landscape #lobbyView .hero-col .mascot-card.large-idle{--idle-w:192px;--idle-h:196px}
+body.compact-landscape #lobbyView .hero-col .mascot-card.large-idle.fei-home{--idle-w:208px;--idle-h:216px}
+@media(max-width:780px){
+  body:not(.compact-landscape) #lobbyView .hero-col .mascot-card.large-idle{
+    --idle-w:114px;--idle-h:120px;grid-template-columns:var(--idle-w) minmax(0,1fr)
+  }
+  body:not(.compact-landscape) #lobbyView .hero-col .mascot-card.large-idle.fei-home{
+    --idle-w:clamp(154px,42vw,170px);--idle-h:calc(var(--idle-w) / .95)
+  }
+  body:not(.compact-landscape) #lobbyView .hero-col .mascot-card.large-idle .hero-top-copy{align-self:end}
+  body:not(.compact-landscape) #lobbyView .hero-col .mascot-card.large-idle #mascotSpeech{align-self:start}
+}
+.hero-card-figure{width:112px;max-width:100%;height:114px}
+.motion-card-cel{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.try-skin .motion-card-cel{height:94px}

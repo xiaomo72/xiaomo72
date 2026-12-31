@@ -634,10 +634,17 @@ const App = (() => {
   }
 
   // ==================== 大厅渲染 ====================
+  const MOTION_CARD_SKINS = new Set(['azure', 'gpt_lotus', 'gem_star', 'claude_amber', 'feiyue_court', 'feiyue_summer', 'butler', 'sakura', 'aurora', 'royal', 'gpt_eclipse', 'gem_candy', 'claude_crimson', 'noel_whale', 'noel_dragon', 'noel_cat', 'noel_scribe']);
+  function renderMotionCard(skinId) {
+    if (!MOTION_CARD_SKINS.has(skinId)) return Art.renderWhalePortraitSVG(skinId, 'default');
+    return `<img class="motion-card-cel" src="/motion-r1/cards/${skinId}.webp" alt="" width="160" height="176" decoding="async">`;
+  }
+
   function renderLobbyMascot(curHero) {
     const stage=$('mascotStage'), portraitKey=save.equipped.skinId+'/'+mascotMood+'/'+WinterWardrobe.enabled;
     stage.parentElement?.classList.toggle('singerHome',save.equipped.skinId==='diva');
     stage.parentElement?.classList.toggle('fei-home',curHero.id==='feiyue');
+    stage.parentElement?.classList.toggle('large-idle',MOTION_CARD_SKINS.has(save.equipped.skinId));
     stage.title='点一点和'+curHero.name+'互动';
     if (stage.dataset.portrait!==portraitKey) {
       stage.innerHTML=Art.renderWhalePortraitSVG(save.equipped.skinId,mascotMood);
@@ -1981,10 +1988,10 @@ const HolidayWardrobe2D=(()=>{
           const isCur = save.equipped.heroId === h.id;
           return `
             <div class="hero-pick-card ${active ? 'selected' : ''}" style="--hero-accent:${h.accent};padding:8px;" data-hero-noel="${h.id}" onclick="App.focusHeroTab('${h.id}')">
-              <div style="width:64px;height:66px;">${Art.renderWhalePortraitSVG(h.defaultSkin, 'default')}</div>
+              <div class="hero-card-figure">${renderMotionCard(h.defaultSkin)}</div>
               <strong style="font-size:12.5px;">${h.badge} ${h.name}</strong>
               <span class="map-tag" style="background:${isCur ? '#10b981' : owned ? '#3b82f6' : '#64748b'};font-size:9.5px;padding:1.5px 6px;">
-                ${isCur ? '出战中' : owned ? '已解锁' : formatMoney(heroPrice)}
+                ${isCur ? '出战中' : owned ? '已解锁' : formatMoney(h.unlockPrice||HERO_UNLOCK_PRICE)}
               </span>
             </div>
           `;
@@ -2012,7 +2019,7 @@ const HolidayWardrobe2D=(()=>{
             <div class="shop-card ${eq ? 'equipped' : ''}${s.holiday?' festive-skin':''}" data-skin-card="${s.id}">
               <div style="display:flex;gap:10px;align-items:center;">
                 <button class="try-skin" onclick="App.previewSkin('${s.id}')" aria-label="预览${s.name}">
-                  ${Art.renderWhalePortraitSVG(s.id, 'default')}
+                  ${renderMotionCard(s.id)}
                   <b>${s.holiday?'试穿预览':'动作预览'}</b>
                 </button>
                 <div>
@@ -3105,7 +3112,7 @@ const HolidayWardrobe2D=(()=>{
           const isCur = save.equipped.heroId === h.id;
           return `
             <div class="hero-pick-card ${isCur ? 'selected' : ''}" style="--hero-accent:${h.accent};" onclick="App.confirmInitialHero('${h.id}')">
-              <div style="width:110px;height:114px;">${Art.renderWhalePortraitSVG(h.defaultSkin, 'default')}</div>
+              <div style="width:110px;height:114px;">${renderMotionCard(h.defaultSkin)}</div>
               <strong style="font-size:15px;">${h.badge} ${h.name}</strong>
               <span class="map-tag" style="background:${h.accent};font-size:10px;">${h.title}</span>
               <div style="font-size:11.5px;font-weight:900;color:#0369a1;">${h.skillIcon} ${h.skillName} · ${h.skillCd} 秒冷却</div>

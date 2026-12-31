@@ -1362,6 +1362,17 @@
   }
 
   function stepPlay(dt) {
+    // Moon-Viewing Rest Bench: gently zoom out for scenic vista; any movement/action smoothly stands up!
+    if (arena && arena.active && arena.benchSit) {
+      state.targetZoom = 0.87;
+      if (isLeft() || isRight() || isUp() || keys.atkHeld || hero.action !== 'idle') {
+        arena.benchSit = null;
+        state.targetZoom = 1.0;
+      }
+    } else if (state.targetZoom < 0.99 && state.mode === 'play') {
+      state.targetZoom = 1.0;
+    }
+
     // Charged Draw-Slash accumulation while holding J (Hollow Knight Nail Art × Sekiro Ashina Cross!)
     if (keys.atkHeld && hero.action !== 'hurt' && !hero.grapple) {
       hero.chargeT = Math.min(0.60, hero.chargeT + dt);
@@ -1831,6 +1842,23 @@
         shockwaves.push({ x: hero.x, y: curFloorY - 4, r: 10, maxR: 92, col: pal.slashAccent, life: 0.26, max: 0.26, kind: 'ground' });
         spawnBurst(hero.x, curFloorY - 6, 28, pal.slashCol, pal.slashAccent, 290, -130);
         applyStrikeHit(ACTIONS.slam.dmg, true, hero.facing, ACTIONS.slam.box, { kind: 'slam', launch: true, scarAng: Math.PI * 0.5 });
+        if (arena && arena.active && arena.onHeroSlamLand) arena.onHeroSlamLand(hero.x, curFloorY);
+      }
+    }
+
+    // Ori / Hollow Knight Petal Updraft Vents (花瓣上升气流井 — 扶摇直上高塔与捷径!)
+    if (state.mode !== 'showcase') {
+      for (const ud of (currentStage.updrafts || [])) {
+        if (hero.x >= ud.x - ud.w * 0.5 && hero.x <= ud.x + ud.w * 0.5 && hero.y >= ud.yTop && hero.y <= ud.yBot + 16) {
+          const boost = (isUp() || keys.up) ? 1950 : 1420;
+          hero.vy = Math.max(-520, hero.vy - boost * dt);
+          hero.grounded = false;
+          hero.jumpsLeft = Math.max(hero.jumpsLeft, 1);
+          hero.airSlashesLeft = 2;
+          if (Math.random() < dt * 16) {
+            particles.push({ x: hero.x + (Math.random() - 0.5) * 34, y: hero.y - 12, vx: (Math.random() - 0.5) * 32, vy: -260 - Math.random() * 140, life: 0.45, max: 0.45, col: '#ffb4cc', len: 7, kind: 'spark', rot: 0, grav: -180 });
+          }
+        }
       }
     }
 
@@ -2575,6 +2603,48 @@
       ctx.stroke();
       ctx.restore();
     }
+    // Ori / Hollow Knight Swirling Petal Updraft Vents (花瓣上升气流井!)
+    for (const ud of (currentStage.updrafts || [])) {
+      const ux = Math.round(ud.x), uw = Math.round(ud.w || 84);
+      const yTop = ud.yTop, yBot = ud.yBot, h = Math.max(40, yBot - yTop);
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const ug = ctx.createLinearGradient(0, yBot, 0, yTop);
+      ug.addColorStop(0, 'rgba(134, 248, 214, 0.28)');
+      ug.addColorStop(0.55, 'rgba(255, 168, 198, 0.16)');
+      ug.addColorStop(1, 'rgba(255, 224, 168, 0)');
+      ctx.fillStyle = ug;
+      ctx.fillRect(ux - uw * 0.5, yTop, uw, h);
+      // Swirling translucent rising wind ribbons
+      for (let r = 0; r < 3; r++) {
+        ctx.strokeStyle = r === 1 ? 'rgba(255, 214, 168, 0.36)' : 'rgba(148, 250, 222, 0.34)';
+        ctx.lineWidth = r === 1 ? 1.8 : 1.3;
+        ctx.beginPath();
+        for (let s = 0; s <= 12; s++) {
+          const f = s / 12;
+          const sy = yBot - f * h;
+          const sx = ux + Math.sin(f * Math.PI * 3.5 - state.time * 5.2 + r * 2.1) * (uw * 0.34);
+          if (s === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+      }
+      // Rising glowing sakura petals riding the updraft!
+      for (let p = 0; p < 5; p++) {
+        const pf = (state.time * 0.72 + p * 0.20) % 1;
+        const py = yBot - pf * h;
+        const px = ux + Math.cos(state.time * 3.6 + p * 1.9 + pf * 4) * (uw * 0.35);
+        ctx.fillStyle = p % 2 === 0 ? 'rgba(255, 178, 206, 0.80)' : 'rgba(168, 255, 232, 0.75)';
+        ctx.beginPath(); ctx.ellipse(px, py, 3.8, 1.9, state.time * 4 + p, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+      // Carved wind-shrine grate ring on the floor base
+      ctx.save();
+      ctx.fillStyle = '#2d2438'; ctx.strokeStyle = '#100714'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.roundRect(ux - uw * 0.44, yBot - 5, uw * 0.88, 6, 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#8ef5d4'; ctx.fillRect(ux - uw * 0.36, yBot - 3.5, uw * 0.72, 2);
+      ctx.restore();
+    }
+
     for (const pad of (currentStage.jumpPads || [])) {
       const px = Math.round(pad.x), py = Math.round(pad.y);
       const bump = (pad.pulse || 0) * 6;

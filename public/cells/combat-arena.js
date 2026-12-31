@@ -227,6 +227,11 @@
       this.pressureTraps = [];
       this.toxicPools = [];
       this.braziers = [];
+      this.hangingBraziers = [];
+      this.hangingBells = [];
+      this.slamFloors = [];
+      this.pogoBells = [];
+      this.benchSit = null;
       this.interactables = [];
       this.secretWalls = [];
       this.gates = [];
@@ -725,6 +730,11 @@
       this.pressureTraps = [];
       this.toxicPools = [];
       this.braziers = [];
+      this.hangingBraziers = [];
+      this.hangingBells = [];
+      this.slamFloors = [];
+      this.pogoBells = [];
+      this.benchSit = null;
       this.interactables = [];
       this.secretWalls = [];
       this.gates = [];
@@ -794,6 +804,9 @@
       return {
         braziers: (room.braziers || []).map((b) => ({ x: b.x, y: b.y, alive: true })),
         hangingBraziers: (room.hangingBraziers || []).map((hb) => ({ x: hb.x, y: hb.y, chainTop: hb.chainTop || 60, vy: 0, state: 'hanging' })),
+        hangingBells: (room.hangingBells || []).map((hb) => ({ x: hb.x, y: hb.y, chainTop: hb.chainTop || 40, vy: 0, state: 'hanging' })),
+        slamFloors: (room.slamFloors || []).map((sf) => Object.assign({ broken: false }, sf)),
+        pogoBells: (room.pogoBells || []).map((pb) => Object.assign({ swing: 0, glowT: 0, cd: 0 }, pb)),
         crates: (room.crates || []).map((c) => ({ x: c.x, y: c.y, drop: c.drop, alive: true })),
         pots: (room.pots || []).map((p) => ({ x: p.x, y: p.y, alive: true })),
         pendulums: (room.pendulums || []).map((pd) => Object.assign({ ang: 0, tipX: pd.x, tipY: pd.y + pd.len, heroCd: 0 }, pd)),
@@ -825,6 +838,10 @@
       const rs = this.roomStates[room.id];
       this.braziers = rs.braziers;
       this.hangingBraziers = rs.hangingBraziers || [];
+      this.hangingBells = rs.hangingBells || [];
+      this.slamFloors = rs.slamFloors || [];
+      this.pogoBells = rs.pogoBells || [];
+      this.benchSit = null;
       this.crates = rs.crates;
       this.pots = rs.pots || [];
       this.pendulums = rs.pendulums || [];
@@ -1248,6 +1265,25 @@
         }
         if (Math.abs(hero.x - it.x) < 76 && Math.abs(hero.y - it.y) < 92) {
           it.used = true;
+          if (it.kind === 'restBench') {
+            it.used = false;
+            hero.x = it.x; hero.vx = 0; hero.vy = 0;
+            this.benchSit = {
+              x: it.x, y: it.y, t: 0, healAcc: 0,
+              title: it.label || '观月石凳',
+              quote: it.quote || '绯月悬梢，竹雨洗刃。百鬼未歇，且饮半盏残茶。',
+            };
+            if (!it.flaskRestored) {
+              it.flaskRestored = true;
+              this.stats.flasks = Math.min(this.stats.maxFlasks, this.stats.flasks + 1);
+              spawnPopup(it.x, it.y - 114, '🍵 观月小憩 · 缓速回血 & +1 血瓶!', '#ffe8b8', true);
+            } else {
+              spawnPopup(it.x, it.y - 114, '🍵 观月小憩 · 静赏血月回复生命', '#ffe8b8', false);
+            }
+            SFX.bell(); SFX.flask();
+            spawnBurst(it.x, it.y - 42, 22, '#ffd8a8', '#ff8aa8', 160, -80);
+            return true;
+          }
           if (it.kind === 'forgeAnvil') {
             it.used = false;
             SFX.sheath(); SFX.bell();
@@ -2156,6 +2192,35 @@
           this._cutHangingBrazier(hb); hitCount++;
         }
       }
+      for (const hbl of (this.hangingBells || [])) {
+        if (hbl.state !== 'hanging') continue;
+        if (bx < hbl.x + 32 && bx + bw > hbl.x - 32 && by < hbl.y + 28 && by + bh > hbl.chainTop) {
+          hbl.state = 'falling'; hbl.vy = 110;
+          SFX.sheath(); SFX.bell();
+          this.hooks.triggerShake(6);
+          spawnBurst(hbl.x, (hbl.chainTop + hbl.y) * 0.5, 16, '#ffe38a', '#c478ff', 220, -40);
+          spawnPopup(hbl.x, hbl.y - 36, '🔔 斩断梵钟铁链!', '#ffe38a', true);
+          hitCount++;
+        }
+      }
+      // 2.2) Aerial Pogo Wind-Bells (Hollow Knight × Celeste Mid-Air Chained Bounce!)
+      for (const pb of (this.pogoBells || [])) {
+        if ((pb.cd || 0) > 0) continue;
+        if (bx < pb.x + 32 && bx + bw > pb.x - 32 && by < pb.y + 34 && by + bh > pb.y - 30) {
+          pb.cd = 0.16; pb.swing = 1.0; pb.glowT = 0.65;
+          hitCount++;
+          SFX.bell();
+          shockwaves.push({ x: pb.x, y: pb.y, r: 8, maxR: 72, col: '#ffe38a', life: 0.24, max: 0.24 });
+          spawnBurst(pb.x, pb.y, 14, '#ffe38a', '#ff7898', 200, -60);
+          if (!hero.grounded) {
+            hero.vy = -565;
+            hero.jumpsLeft = 2;
+            hero.airSlashesLeft = 2;
+            hero.airStallUsed = false;
+            spawnPopup(pb.x, pb.y - 32, '🎐 铃音凌空!', '#ffe38a', false);
+          }
+        }
+      }
 
       // 2.5) Secret Breakable Walls & Mechanical Levers (slashable directly!)
       for (const sw of this.secretWalls) {
@@ -2642,6 +2707,51 @@
       this.hooks.spawnPopup(hb.x, hb.y - 46, '⛓ 断链落火!', '#ffe38a', false);
     }
 
+    onHeroSlamLand(hx, hy) {
+      if (!this.active || this.dead) return false;
+      const { SFX, spawnBurst, spawnPopup, shockwaves, triggerShake, triggerZoomPunch } = this.hooks;
+      for (const sf of (this.slamFloors || [])) {
+        if (sf.broken) continue;
+        if (Math.abs(hx - sf.x) < sf.w * 0.5 + 42 && Math.abs(hy - sf.y) < 42) {
+          sf.broken = true;
+          SFX.explode(); SFX.portal();
+          triggerShake(15); triggerZoomPunch(0.11);
+          shockwaves.push({ x: sf.x, y: sf.y - 4, r: 14, maxR: 185, col: '#ffe38a', life: 0.36, max: 0.36, kind: 'ground' });
+          shockwaves.push({ x: sf.x, y: sf.y - 4, r: 10, maxR: 125, col: '#c468ff', life: 0.30, max: 0.30, kind: 'ground' });
+          spawnBurst(sf.x, sf.y - 10, 40, '#ffe38a', '#9c78c8', 320, -180);
+          for (let k = 0; k < 22; k++) {
+            this.orbs.push({ x: sf.x + (Math.random() - 0.5) * 44, y: sf.y - 18, vx: (Math.random() - 0.5) * 300, vy: -220 - Math.random() * 190, life: 0 });
+          }
+          this.pickups.push({ x: sf.x - 26, y: sf.y - 16, vy: -240, kind: 'food', heal: 30 });
+          this.spawnWeaponDrop(sf.x + 26, sf.y - 24, sf.rarity || 2);
+          spawnPopup(sf.x, sf.y - 118, '💎 下砸破地 · 震出朱汐地底秘藏!', '#ffe38a', true);
+          this.triggerMilestone('💎 下砸破地 · 发现隐藏秘窖!', '喷出词条神兵 + 22 月魄雨 & 秘制团子!', '#ffe38a');
+          return true;
+        }
+      }
+      return false;
+    }
+
+    _detonateHangingBell(hbl) {
+      hbl.state = 'done';
+      const { SFX, spawnBurst, spawnPopup, triggerShake, triggerZoomPunch, triggerImpactFrame, shockwaves } = this.hooks;
+      SFX.bell(); SFX.slam(); SFX.explode();
+      triggerShake(16); triggerZoomPunch(0.11); triggerImpactFrame('parry', 0.08);
+      shockwaves.push({ x: hbl.x, y: hbl.y - 10, r: 16, maxR: 228, col: '#ffe38a', life: 0.38, max: 0.38, kind: 'ground' });
+      shockwaves.push({ x: hbl.x, y: hbl.y - 10, r: 12, maxR: 168, col: '#c468ff', life: 0.32, max: 0.32 });
+      spawnBurst(hbl.x, hbl.y - 18, 44, '#f2c256', '#c468ff', 350, -160);
+      spawnPopup(hbl.x, hbl.y - 104, '🔔 梵钟天降 · 震碎重盾重砸!!', '#ffe38a', true);
+      const dmg = Math.round(195 * this.stats.dmgMult);
+      for (const e of this.enemies) {
+        if (!e.dead && Math.hypot(e.x - hbl.x, e.y - hbl.y) < 185) {
+          if (e.frontShield) e.shieldBrokenT = 5.0;
+          if (!e.boss) { e.state = 'stun'; e.stT = 2.8; e.poise = 0; }
+          else { e.poise = Math.max(0, e.poise - 4); }
+          this._damageEnemyDirect(e, dmg, true, e.x >= hbl.x ? 1 : -1, '🔔梵钟重砸!');
+        }
+      }
+    }
+
     _detonateHangingBrazier(hb) {
       hb.state = 'done';
       const { SFX, spawnBurst, spawnPopup, triggerShake, triggerZoomPunch, triggerImpactFrame, shockwaves } = this.hooks;
@@ -2978,6 +3088,34 @@
           }
         }
       }
+      for (const hbl of (this.hangingBells || [])) {
+        if (hbl.state === 'falling') {
+          hbl.vy += 1720 * dtGame;
+          hbl.y += hbl.vy * dtGame;
+          const fy = this._world().getFloorY(hbl.x);
+          if (hbl.y >= fy) {
+            hbl.y = fy;
+            this._detonateHangingBell(hbl);
+          }
+        }
+      }
+      for (const pb of (this.pogoBells || [])) {
+        if (pb.cd > 0) pb.cd = Math.max(0, pb.cd - dtGame);
+        if (pb.swing > 0) pb.swing = Math.max(0, pb.swing - dtGame * 2.2);
+        if (pb.glowT > 0) pb.glowT = Math.max(0, pb.glowT - dtGame);
+      }
+      if (this.benchSit) {
+        this.benchSit.t += dtRaw;
+        if (this.stats.hp < this.stats.maxHp) {
+          this.benchSit.healAcc += this.stats.maxHp * 0.22 * dtRaw;
+          if (this.benchSit.healAcc >= 1) {
+            const add = Math.floor(this.benchSit.healAcc);
+            this.benchSit.healAcc -= add;
+            this.stats.hp = Math.min(this.stats.maxHp, this.stats.hp + add);
+            this.stats.rallyHp = Math.max(this.stats.rallyHp, this.stats.hp);
+          }
+        }
+      }
       for (const tp of this.teleporters) {
         if (!tp.activated && Math.abs(this.hooks.hero.x - tp.x) < 92 && Math.abs(this.hooks.hero.y - tp.y) < 110) {
           tp.activated = true;
@@ -3183,6 +3321,14 @@
           }
           for (const hb of (this.hangingBraziers || [])) {
             if (hb.state === 'hanging' && Math.abs(hb.x - fx.x) < 28 && fx.y >= hb.chainTop && fx.y <= hb.y + 16) { this._cutHangingBrazier(hb); deadK = true; break; }
+          }
+          for (const hbl of (this.hangingBells || [])) {
+            if (hbl.state === 'hanging' && Math.abs(hbl.x - fx.x) < 32 && fx.y >= hbl.chainTop && fx.y <= hbl.y + 18) {
+              hbl.state = 'falling'; hbl.vy = 120;
+              SFX.sheath(); SFX.bell();
+              spawnPopup(hbl.x, hbl.y - 36, '🔔 苦无断链 · 梵钟天降!', '#ffe38a', true);
+              deadK = true; break;
+            }
           }
           if (deadK || fx.t <= 0 || fx.x < wallL || fx.x > wallR) this.delayedFx.splice(i, 1);
         } else if (fx.kind === 'heroTalisman') {
@@ -4265,6 +4411,88 @@
       for (const tr of (this.pressureTraps || [])) this._drawPressureTrap(ctx, tr, time);
       for (const pd of (this.pendulums || [])) this._drawPendulum(ctx, pd, time);
       for (const br of this.braziers) if (br.alive) this._drawOilBrazier(ctx, br, time);
+      // 2.1) Cracked Slam-Break Floors, Aerial Pogo Wind-Bells & Heavy Bronze Hanging Bells!
+      for (const sf of (this.slamFloors || [])) {
+        const x = Math.round(sf.x), y = Math.round(sf.y), w = Math.round(sf.w || 96);
+        ctx.save();
+        if (sf.broken) {
+          ctx.fillStyle = '#07030c';
+          ctx.beginPath(); ctx.roundRect(x - w * 0.48, y - 2, w * 0.96, 18, 4); ctx.fill();
+          ctx.strokeStyle = '#5a486e'; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(x - w * 0.5, y); ctx.lineTo(x - w * 0.35, y + 7); ctx.moveTo(x + w * 0.5, y); ctx.lineTo(x + w * 0.35, y + 7); ctx.stroke();
+        } else {
+          const p = 0.55 + 0.40 * Math.sin(time * 4.5 + x);
+          ctx.save(); ctx.globalCompositeOperation = 'screen';
+          const sg = ctx.createRadialGradient(x, y - 2, 4, x, y - 2, w * 0.58);
+          sg.addColorStop(0, 'rgba(255, 224, 134, ' + (0.45 * p).toFixed(2) + ')');
+          sg.addColorStop(0.55, 'rgba(186, 108, 255, ' + (0.20 * p).toFixed(2) + ')');
+          sg.addColorStop(1, 'rgba(120, 48, 200, 0)');
+          ctx.fillStyle = sg; ctx.beginPath(); ctx.ellipse(x, y - 2, w * 0.58, 16, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+          ctx.fillStyle = '#3b304c'; ctx.strokeStyle = '#12081a'; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.roundRect(x - w * 0.5, y - 4, w, 12, 2); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = 'rgba(255, 228, 138, ' + (0.62 + 0.32 * p).toFixed(2) + ')'; ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          ctx.moveTo(x - w * 0.36, y - 2); ctx.lineTo(x - w * 0.10, y + 4); ctx.lineTo(x + w * 0.14, y - 2); ctx.lineTo(x + w * 0.38, y + 5);
+          ctx.moveTo(x, y - 3); ctx.lineTo(x - 6, y + 6);
+          ctx.stroke();
+          if (Math.abs(hero.x - x) < 140 && Math.abs(hero.y - y) < 150) {
+            ctx.fillStyle = 'rgba(14, 5, 18, 0.88)'; ctx.strokeStyle = '#ffe38a'; ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.roundRect(x - 68, y - 42, 136, 20, 5); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#ffe38a'; ctx.font = '850 10px system-ui, sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('⬇ 空中 S+J 下砸震碎', x, y - 28.5);
+          }
+        }
+        ctx.restore();
+      }
+      for (const pb of (this.pogoBells || [])) {
+        const bx = Math.round(pb.x), by = Math.round(pb.y);
+        const sw = Math.sin(time * 3.4 + bx * 0.03) * 0.08 + (pb.swing || 0) * Math.sin(time * 36) * 0.38;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(196, 152, 82, 0.55)'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(bx, pb.chainTop || (by - 120)); ctx.lineTo(bx, by - 14); ctx.stroke();
+        ctx.translate(bx, by - 12); ctx.rotate(sw);
+        ctx.save(); ctx.globalCompositeOperation = 'screen';
+        const gl = ctx.createRadialGradient(0, 12, 2, 0, 12, pb.glowT > 0 ? 44 : 26);
+        gl.addColorStop(0, pb.glowT > 0 ? 'rgba(255, 240, 156, 0.85)' : 'rgba(255, 198, 112, 0.42)');
+        gl.addColorStop(1, 'rgba(255, 90, 110, 0)');
+        ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(0, 12, pb.glowT > 0 ? 44 : 26, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        const bg = ctx.createLinearGradient(-13, 0, 13, 20);
+        bg.addColorStop(0, '#f2c868'); bg.addColorStop(0.55, '#b8223e'); bg.addColorStop(1, '#4a0b1a');
+        ctx.fillStyle = bg; ctx.strokeStyle = '#12050c'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(0, 10, 12, Math.PI, 0); ctx.lineTo(14, 18); ctx.lineTo(-14, 18); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ffe38a'; ctx.fillRect(-14, 15.5, 28, 2.8);
+        ctx.fillStyle = '#d82244'; ctx.fillRect(-4.5, 20, 9, 22); ctx.strokeRect(-4.5, 20, 9, 22);
+        ctx.fillStyle = '#ffe8b2'; ctx.font = '900 8.5px serif'; ctx.textAlign = 'center';
+        ctx.fillText('弹', 0, 34);
+        ctx.restore();
+      }
+      for (const hbl of (this.hangingBells || [])) {
+        if (hbl.state === 'done') continue;
+        const sw = hbl.state === 'hanging' ? Math.sin(time * 2.1 + hbl.x * 0.02) * 4 : 0;
+        const hx = Math.round(hbl.x + sw), hy = Math.round(hbl.y);
+        ctx.save();
+        if (hbl.state === 'hanging') {
+          ctx.strokeStyle = '#100712'; ctx.lineWidth = 5.0;
+          ctx.beginPath(); ctx.moveTo(hbl.x, hbl.chainTop); ctx.lineTo(hx, hy - 34); ctx.stroke();
+          ctx.strokeStyle = '#8a7e9c'; ctx.lineWidth = 2.0; ctx.setLineDash([6, 4]); ctx.stroke(); ctx.setLineDash([]);
+          const midY = (hbl.chainTop + hy - 34) * 0.5;
+          ctx.strokeStyle = 'rgba(255, 228, 138, ' + (0.55 + 0.40 * Math.sin(time * 8 + hbl.x)).toFixed(2) + ')';
+          ctx.lineWidth = 2.0;
+          ctx.beginPath(); ctx.arc(hbl.x + sw * 0.5, midY, 8, 0, Math.PI * 2); ctx.stroke();
+        }
+        const bg = ctx.createLinearGradient(hx - 24, hy - 34, hx + 24, hy + 8);
+        bg.addColorStop(0, '#725c42'); bg.addColorStop(0.45, '#465c52'); bg.addColorStop(1, '#1a2426');
+        ctx.fillStyle = bg; ctx.strokeStyle = '#0c060e'; ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(hx - 16, hy - 30); ctx.quadraticCurveTo(hx, hy - 40, hx + 16, hy - 30);
+        ctx.lineTo(hx + 24, hy + 6); ctx.lineTo(hx - 24, hy + 6); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#d9a446'; ctx.fillRect(hx - 23, hy - 2, 46, 3.5); ctx.fillRect(hx - 18, hy - 22, 36, 2.5);
+        ctx.fillStyle = '#ffe38a'; ctx.font = '900 13px serif'; ctx.textAlign = 'center';
+        ctx.fillText('镇', hx, hy - 7);
+        ctx.restore();
+      }
       for (const hb of (this.hangingBraziers || [])) {
         if (hb.state === 'done') continue;
         const sw = hb.state === 'hanging' ? Math.sin(time * 2.6 + hb.x * 0.02) * 5 : 0;
@@ -6010,6 +6238,10 @@
         ctx.moveTo(x + sw.w - 6, y + 46); ctx.lineTo(x + sw.w - 1, y + 58);
         ctx.stroke();
         ctx.strokeStyle = 'rgba(255, 250, 232, ' + (pulse * 0.85) + ')'; ctx.lineWidth = 1.0; ctx.stroke();
+        const fan = ctx.createRadialGradient(x + sw.w * 0.5, y + sw.h * 0.5, 4, x + sw.w * 0.5, y + sw.h * 0.5, 58);
+        fan.addColorStop(0, 'rgba(255, 224, 134, ' + (0.28 * pulse).toFixed(2) + ')');
+        fan.addColorStop(1, 'rgba(255, 198, 92, 0)');
+        ctx.fillStyle = fan; ctx.beginPath(); ctx.arc(x + sw.w * 0.5, y + sw.h * 0.5, 58, 0, Math.PI * 2); ctx.fill();
         // Orbiting Golden Guide Fireflies around unbroken Secret Walls (Dead Cells hidden rune hint!)
         for (let fIdx = 0; fIdx < 4; fIdx++) {
           const fa = time * 1.9 + fIdx * 1.57;
@@ -6453,6 +6685,22 @@
           ctx.fillStyle = 'rgba(255, 228, 152, ' + (0.72 * pulse) + ')';
           ctx.font = '900 18px system-ui, sans-serif'; ctx.textAlign = 'center';
           ctx.fillText(d.dir === 'right' ? '»' : '«', x + (d.dir === 'right' ? -10 : 10), y - 64);
+          // Visual Blood-Moon Seal Chains across Boss Gateway (breaks 1 chain per Seal Altar broken!)
+          if (d.toRoom === 'r10_boss' && this.sealsBroken < 2) {
+            const leftChains = 2 - this.sealsBroken;
+            ctx.save();
+            for (let c = 0; c < leftChains; c++) {
+              const y1 = y - 142 + c * 42, y2 = y - 36 - c * 28;
+              ctx.strokeStyle = '#18050c'; ctx.lineWidth = 5.5;
+              ctx.beginPath(); ctx.moveTo(x - 36, y1); ctx.lineTo(x + 4, y2); ctx.stroke();
+              ctx.strokeStyle = '#ff385c'; ctx.lineWidth = 2.4; ctx.setLineDash([7, 4]); ctx.stroke(); ctx.setLineDash([]);
+            }
+            ctx.fillStyle = '#240712'; ctx.strokeStyle = '#ff4d6a'; ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.roundRect(x - 30, y - 104, 24, 26, 4); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#ffe38a'; ctx.font = '900 12px serif'; ctx.textAlign = 'center';
+            ctx.fillText('印', x - 18, y - 87);
+            ctx.restore();
+          }
         }
         if (near || d.dir === 'up' || d.dir === 'down') {
           ctx.font = '800 10.5px system-ui, sans-serif';
@@ -6682,6 +6930,31 @@
         ctx.fillStyle = openNow ? '#ffe38a' : '#7e708c';
         ctx.font = '900 18px serif'; ctx.textAlign = 'center';
         ctx.fillText(it.used ? '启' : (openNow ? '速' : '封'), x, y - 38);
+      } else if (it.kind === 'restBench') {
+        ctx.save(); ctx.globalCompositeOperation = 'screen';
+        const rg = ctx.createRadialGradient(x - 34, y - 38, 4, x - 34, y - 38, 64);
+        rg.addColorStop(0, 'rgba(255, 218, 138, 0.44)'); rg.addColorStop(1, 'rgba(255, 138, 72, 0)');
+        ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(x - 34, y - 38, 64, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        ctx.strokeStyle = '#120814'; ctx.lineWidth = 1.4;
+        ctx.fillStyle = '#4c445c';
+        ctx.fillRect(x - 42, y - 7, 16, 7); ctx.strokeRect(x - 42, y - 7, 16, 7);
+        ctx.fillRect(x - 37, y - 32, 6, 25); ctx.strokeRect(x - 37, y - 32, 6, 25);
+        ctx.fillRect(x - 42, y - 46, 16, 14); ctx.strokeRect(x - 42, y - 46, 16, 14);
+        ctx.fillStyle = '#ffe8a8'; ctx.fillRect(x - 38, y - 43, 8, 8);
+        ctx.fillStyle = '#383046';
+        ctx.beginPath(); ctx.moveTo(x - 48, y - 45); ctx.quadraticCurveTo(x - 34, y - 57, x - 20, y - 45); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#3c324a';
+        ctx.fillRect(x - 18, y - 16, 9, 16); ctx.strokeRect(x - 18, y - 16, 9, 16);
+        ctx.fillRect(x + 15, y - 16, 9, 16); ctx.strokeRect(x + 15, y - 16, 9, 16);
+        const bg = ctx.createLinearGradient(x - 26, y - 24, x + 32, y - 14);
+        bg.addColorStop(0, '#6e4e58'); bg.addColorStop(0.5, '#4c384e'); bg.addColorStop(1, '#2d2034');
+        ctx.fillStyle = bg;
+        ctx.beginPath(); ctx.roundRect(x - 24, y - 23, 56, 8, 3); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#9e1c34'; ctx.beginPath(); ctx.roundRect(x - 16, y - 26, 30, 4, 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#6ec8b4'; ctx.beginPath(); ctx.roundRect(x + 18, y - 30, 8, 7, 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ff98b6'; ctx.beginPath(); ctx.arc(x + 22, y - 31, 2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#3e6e48'; ctx.beginPath(); ctx.ellipse(x - 18, y - 15, 5, 2.5, 0, 0, Math.PI * 2); ctx.fill();
       } else if (it.kind === 'forgeAnvil') {
         // AAA Dark-Edo Master Blacksmith Forge Hearth & Glowing Katana Anvil (朱汐锻刀炉 — 炭火熔炉 + 铁砧赤刃 + 淬火木桶!)
         const flk = Math.sin(time * 14 + x) * 2.5;
@@ -7297,6 +7570,28 @@
 
       // ---- 3) TOP-RIGHT: Translucent Edo Gold-Corner 2D Mini-Map ----
       this._draw2DMiniMap(ctx, W, room);
+
+      // ---- 4.5) Moon-Viewing Rest Bench Poetic Lore Plaque (Hollow Knight Bench Calm Mood!) ----
+      if (this.benchSit && !this.mapOpen && !this.paused) {
+        const a = clamp(this.benchSit.t / 0.5, 0, 1);
+        ctx.save();
+        ctx.globalAlpha = a;
+        const bw = 460, bh = 58, bx = (W - bw) * 0.5, by = 78;
+        const lg = ctx.createLinearGradient(bx, by, bx + bw, by);
+        lg.addColorStop(0, 'rgba(12, 4, 16, 0)');
+        lg.addColorStop(0.18, 'rgba(16, 6, 22, 0.86)');
+        lg.addColorStop(0.82, 'rgba(16, 6, 22, 0.86)');
+        lg.addColorStop(1, 'rgba(12, 4, 16, 0)');
+        ctx.fillStyle = lg; ctx.fillRect(bx, by, bw, bh);
+        ctx.strokeStyle = 'rgba(255, 224, 152, 0.45)'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(bx + 60, by + 2); ctx.lineTo(bx + bw - 60, by + 2); ctx.moveTo(bx + 60, by + bh - 2); ctx.lineTo(bx + bw - 60, by + bh - 2); ctx.stroke();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#ffe8b8'; ctx.font = '800 13.5px "Noto Serif SC", Georgia, serif';
+        ctx.fillText('「 ' + this.benchSit.quote + ' 」', W * 0.5, by + 26);
+        ctx.fillStyle = '#c8b2c2'; ctx.font = '650 10.5px system-ui, sans-serif';
+        ctx.fillText('🍵 静赏血月回复生命中 · 任意移动或跳跃起身', W * 0.5, by + 46);
+        ctx.restore();
+      }
 
       // ---- 4) TOP-CENTER: Sekiro / Hades Grand Boss Vitality & Posture Bar (Zero Bottom Overlap!) ----
       if (this.bossRef && !this.bossRef.dead && this.bossRef.alerted) {

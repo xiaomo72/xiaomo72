@@ -114,6 +114,9 @@
       hangingBraziers: [
         { x: 1320, y: 232, chainTop: 80 },
       ],
+      slamFloors: [
+        { id: 'sf_r1', x: 1465, y: 472, w: 96, rarity: 1 },
+      ],
       signposts: [
         { x: 170,  y: 472, lines: ['← 藏书工坊', '行商 · 秘藏'] },
         { x: 1770, y: 472, lines: ['→ 血竹幽径', '忍鬼 · 云梢'] },
@@ -180,6 +183,13 @@
         { x: 520, y: 472, power: 790 },
         { x: 1180, y: 240, power: 760 },
       ],
+      updrafts: [
+        { x: 615, yTop: -165, yBot: 472, w: 86 },
+      ],
+      pogoBells: [
+        { id: 'pb_r2_1', x: 540, y: 215, chainTop: 60 },
+        { id: 'pb_r2_2', x: 605, y: -168, chainTop: -310 },
+      ],
       secretWalls: [
         { id: 'sw_r2_top', x: 295, y: -76, w: 28, h: 124, hp: 2, maxHp: 2, style: 'wood', label: '塔顶秘壁' },
       ],
@@ -236,7 +246,19 @@
         { x: 450, y: 472, power: 760 },
         { x: 1450, y: 472, power: 760 },
       ],
-      secretWalls: [], gates: [], levers: [],
+      secretWalls: [],
+      gates: [
+        { id: 'gate_r3_short', x: 1860, y: 472, w: 26, h: 150, open: false, openFrac: 0, label: '云梢直降捷径闸' },
+      ],
+      levers: [
+        { id: 'lev_r3_short', x: 1775, y: 472, gateId: 'gate_r3_short', pulled: false, label: '开启云梢单向捷径' },
+      ],
+      pogoBells: [
+        { id: 'pb_r3_1', x: 575,  y: 382, chainTop: 240 },
+        { id: 'pb_r3_2', x: 655,  y: 368, chainTop: 240 },
+        { id: 'pb_r3_3', x: 1235, y: 382, chainTop: 200 },
+        { id: 'pb_r3_4', x: 1320, y: 368, chainTop: 200 },
+      ],
       spikes: [{ x: 520, y: 472, w: 180 }, { x: 1180, y: 472, w: 180 }],
       teleporters: [{ id: 'tp_r3', x: 260, y: 472, name: '血竹云梢石碑', activated: false }],
       shops: [],
@@ -244,7 +266,8 @@
       crates: [{ x: 760, y: 368, drop: 'food' }, { x: 1520, y: 268, drop: 'cells' }],
       interactables: [
         { id: 'seal_canopy', kind: 'sealAltar', x: 1140, y: 176, label: '血月封印祭坛① · 云梢之印' },
-        { id: 'shrine_r3',   kind: 'shrine',    x: 1660, y: 268, label: '云梢秘传卷轴' },
+        { id: 'shrine_r3',   kind: 'shrine',    x: 1595, y: 268, label: '云梢秘传卷轴' },
+        { id: 'bench_r3',    kind: 'restBench', x: 1715, y: 268, label: '🍵 云梢观月石凳', quote: '绯月悬梢，竹雨洗刃。百鬼未歇，且饮半盏残茶。' },
       ],
       doors: [
         { id: 'west', x: 72,   y: 310, dir: 'left',  toRoom: 'r2_tower',  toDoor: 'east',  label: '← 返回 · 望月高塔' },
@@ -295,6 +318,9 @@
         { x: 960,  y: 204, chainTop: 60 },
         { x: 1620, y: 210, chainTop: 60 },
       ],
+      slamFloors: [
+        { id: 'sf_r4', x: 990, y: 472, w: 100, rarity: 2 },
+      ],
       pressureTraps: [
         { id: 'pt_r4_1', x: 870, y: 472, shooterX: 1170, shooterY: 426, dir: -1, cd: 0, pressT: 0 },
       ],
@@ -306,7 +332,8 @@
       pots: [{ x: 460, y: 472 }, { x: 1460, y: 472 }],
       interactables: [
         { id: 'chal_r4',  kind: 'challengeAltar', x: 1490, y: 472, label: '⚔ 血月死斗试炼碑（双波精锐·大赏）' },
-        { id: 'chest_r4', kind: 'chest',          x: 1650, y: 332, label: '竹海绯月宝箱' },
+        { id: 'chest_r4', kind: 'chest',          x: 1590, y: 332, label: '竹海绯月宝箱' },
+        { id: 'bench_r4', kind: 'restBench',      x: 1735, y: 332, label: '🍵 竹海赏樱石凳', quote: '竹海深处无归途，唯有剑鸣伴寒雨。' },
       ],
       doors: [
         { id: 'west', x: 72,   y: 472, dir: 'left',  toRoom: 'r1_gate',   toDoor: 'east', label: '← 返回 · 朱汐正门枢纽', autoEdge: true },
@@ -351,6 +378,13 @@
       hangingBraziers: [
         { x: 760,  y: 288, chainTop: 110 },
         { x: 1320, y: 296, chainTop: 110 },
+      ],
+      hangingBells: [
+        { x: 755,  y: 365, chainTop: 160 },
+        { x: 1465, y: 365, chainTop: 160 },
+      ],
+      slamFloors: [
+        { id: 'sf_r5', x: 435, y: 590, w: 96, rarity: 2 },
       ],
       pendulums: [
         { x: 1155, y: 382, len: 186, amp: 0.78, spd: 1.9, ph: 0.5 },
@@ -418,6 +452,9 @@
       spikes: [{ x: 740, y: 472, w: 140 }],
       teleporters: [], shops: [],
       braziers: [{ x: 640, y: 472 }, { x: 1020, y: 472 }],
+      hangingBells: [
+        { x: 1085, y: 255, chainTop: 70 },
+      ],
       crates: [{ x: 1120, y: 332, drop: 'cells' }, { x: 940, y: 472, drop: 'food' }],
       pots: [{ x: 600, y: 472 }, { x: 1260, y: 472 }],
       interactables: [
@@ -464,8 +501,22 @@
         { x: 580, y: 620, power: 780 },
         { x: 1680, y: 620, power: 780 },
       ],
+      updrafts: [
+        { x: 1755, yTop: 410, yBot: 620, w: 90 },
+      ],
+      pogoBells: [
+        { id: 'pb_r7_1', x: 845,  y: 515, chainTop: 380 },
+        { id: 'pb_r7_2', x: 925,  y: 505, chainTop: 380 },
+        { id: 'pb_r7_3', x: 1515, y: 515, chainTop: 380 },
+        { id: 'pb_r7_4', x: 1595, y: 505, chainTop: 380 },
+      ],
       secretWalls: [],
-      gates: [], levers: [],
+      gates: [
+        { id: 'gate_r7_short', x: 1965, y: 472, w: 26, h: 150, open: false, openFrac: 0, label: '深渊升井捷径闸' },
+      ],
+      levers: [
+        { id: 'lev_r7_short', x: 1890, y: 472, gateId: 'gate_r7_short', pulled: false, label: '开启深渊单向捷径' },
+      ],
       spikes: [{ x: 640, y: 620, w: 130 }, { x: 1320, y: 620, w: 130 }],
       teleporters: [{ id: 'tp_r7', x: 455, y: 620, name: '深渊暗渠石碑', activated: false }],
       shops: [],
@@ -526,6 +577,10 @@
       ],
       secretWalls: [], gates: [], levers: [], spikes: [], teleporters: [], shops: [],
       braziers: [{ x: 480, y: 472 }, { x: 1140, y: 472 }],
+      hangingBells: [
+        { x: 560,  y: 230, chainTop: 60 },
+        { x: 1060, y: 230, chainTop: 60 },
+      ],
       crates: [{ x: 810, y: 266, drop: 'food' }],
       pots: [{ x: 320, y: 472 }, { x: 1300, y: 472 }],
       interactables: [

@@ -71,8 +71,9 @@
         { x: 920, y: 472 },
       ],
       interactables: [
-        { id: 'shrine_r0_sec', kind: 'shrine', x: 155, y: 472, label: '暗壁秘藏卷轴', behindWall: 'sw_r0_book' },
-        { id: 'spring_r0',     kind: 'spring', x: 185, y: 330, label: '工坊净手灵泉' },
+        { id: 'shrine_r0_sec', kind: 'shrine',     x: 155, y: 472, label: '暗壁秘藏卷轴', behindWall: 'sw_r0_book' },
+        { id: 'spring_r0',     kind: 'spring',     x: 185, y: 330, label: '工坊净手灵泉' },
+        { id: 'gamble_r0',     kind: 'foxGambler', x: 650, y: 265, label: '🎲 妖狐血赌坊（豪赌神器/掀桌）' },
       ],
       doors: [
         { id: 'east', x: 1295, y: 472, dir: 'right', toRoom: 'r1_gate', toDoor: 'west', label: '→ 朱汐正门枢纽', autoEdge: true },
@@ -126,6 +127,7 @@
       ],
       interactables: [
         { id: 'relic_start', kind: 'relicShrine', x: 525, y: 472, label: '⛩ 择取开局红月圣物（流派三选一）' },
+        { id: 'duel_r1',     kind: 'duelEvent',   x: 690, y: 472, label: '⚔ 浪人残魂碑（修罗剑决/明王金身）' },
         { id: 'shrine_r1',   kind: 'shrine',      x: 350, y: 338, label: '正门初阶卷轴' },
       ],
       doors: [
@@ -134,10 +136,10 @@
         { id: 'down', x: 1030, y: 472, dir: 'down',  toRoom: 'r5_cellar',   toDoor: 'up',     label: '↓ 下潜 · 沉月古窖' },
         { id: 'east', x: 1895, y: 472, dir: 'right', toRoom: 'r4_bamboo',   toDoor: 'west',   label: '→ 血竹幽径', autoEdge: true },
       ],
-      // Tier 1 Pacing: 3 well-spaced starter foes (Ronin -> Elevated Archer -> East Hound) for crisp warm-up!
+      // Tier 1 Pacing: 3 well-spaced starter foes (Ronin -> Pyro Gremlin Bombardier -> East Hound) for crisp warm-up!
       spawns: [
-        { type: 'palaceRonin',   x: 780,  y: 472, pMin: 620,  pMax: 960 },
-        { type: 'lanternArcher', x: 1290, y: 336, pMin: 1190, pMax: 1410 },
+        { type: 'palaceRonin',   x: 840,  y: 472, pMin: 680,  pMax: 1020 },
+        { type: 'pyroGremlin',   x: 1290, y: 336, pMin: 1190, pMax: 1410 },
         { type: 'crimsonHound',  x: 1610, y: 472, pMin: 1420, pMax: 1790 },
       ],
       lanterns: [{ x: 240, y: 320 }, { x: 640, y: 320 }, { x: 1030, y: 320 }, { x: 1480, y: 320 }, { x: 1780, y: 320 }],
@@ -186,17 +188,18 @@
       crates: [{ x: 1120, y: 240, drop: 'cells' }, { x: 430, y: 342, drop: 'food' }],
       pots: [{ x: 260, y: 342 }, { x: 1050, y: -150 }],
       interactables: [
-        { id: 'chest_r2_sec', kind: 'chest', x: 225, y: -76, label: '望月塔顶秘宝', behindWall: 'sw_r2_top' },
+        { id: 'chest_r2_sec', kind: 'chest',      x: 225,  y: -76, label: '望月塔顶秘宝', behindWall: 'sw_r2_top' },
+        { id: 'mimic_r2',     kind: 'mimicChest', x: 1150, y: 240, label: '望月朱金秘匣' },
       ],
       doors: [
         { id: 'bottom', x: 720,  y: 472,  dir: 'down',  toRoom: 'r1_gate',   toDoor: 'up',   label: '↓ 返回 · 朱汐正门枢纽' },
         { id: 'east',   x: 1255, y: -150, dir: 'right', toRoom: 'r3_canopy', toDoor: 'west', label: '→ 血竹云梢（封印祭坛①）' },
       ],
-      // Tier 2 Pacing: 1 distinct foe per vertical tower floor (no Shield Maiden/Elite Affix crowding yet!)
+      // Tier 2 Pacing: 1 distinct foe per vertical tower floor (introduces Mirror Dancer on 3rd floor!)
       spawns: [
         { type: 'lanternArcher', x: 310,  y: 342,  pMin: 180, pMax: 450 },
-        { type: 'bambooNinja',   x: 1090, y: 240,  pMin: 980, pMax: 1260 },
-        { type: 'palaceRonin',   x: 440,  y: 150,  pMin: 280, pMax: 590 },
+        { type: 'bambooNinja',   x: 1060, y: 240,  pMin: 980, pMax: 1240 },
+        { type: 'mirrorDancer',  x: 440,  y: 150,  pMin: 280, pMax: 590 },
         { type: 'umbrellaTengu', x: 860,  y: -150, pMin: 710, pMax: 1180 },
       ],
       lanterns: [{ x: 320, y: 260 }, { x: 1080, y: 160 }, { x: 400, y: 60 }, { x: 920, y: -210 }],
@@ -244,12 +247,12 @@
         { id: 'down', x: 840,  y: 472, dir: 'down',  toRoom: 'r4_bamboo', toDoor: 'up',    label: '↓ 跃下 · 血竹幽径' },
         { id: 'east', x: 1970, y: 472, dir: 'right', toRoom: 'r9_elite',  toDoor: 'upper', label: '→ 空降突入 · 精英结界上层', autoEdge: true },
       ],
-      // Tier 2 Sky Canopy: 4 spaced aerial & agile foes guarding Seal Altar ①
+      // Tier 2 Sky Canopy: 4 spaced aerial & agile foes guarding Seal Altar ① (introduces Pyro Gremlin & Miasma Toad!)
       spawns: [
         { type: 'bambooNinja',     x: 340,  y: 310, pMin: 160,  pMax: 440 },
-        { type: 'crimsonKamikaze', x: 820,  y: 235, pMin: 600,  pMax: 1020 },
+        { type: 'pyroGremlin',     x: 740,  y: 368, pMin: 650,  pMax: 880 },
         { type: 'cryptBellWraith', x: 1540, y: 268, pMin: 1440, pMax: 1730 },
-        { type: 'umbrellaTengu',   x: 1620, y: 472, pMin: 1420, pMax: 1860 },
+        { type: 'miasmaToad',      x: 1620, y: 472, pMin: 1420, pMax: 1860 },
       ],
       lanterns: [{ x: 280, y: 240 }, { x: 860, y: 260 }, { x: 1140, y: 120 }, { x: 1640, y: 210 }],
     },
@@ -307,11 +310,11 @@
         { id: 'down', x: 1120, y: 472, dir: 'down',  toRoom: 'r7_abyss',  toDoor: 'up',   label: '↓ 深入 · 深渊血池暗渠' },
         { id: 'east', x: 2055, y: 472, dir: 'right', toRoom: 'r9_elite',  toDoor: 'west', label: '→ 精英结界大殿', autoEdge: true },
       ],
-      // Tier 2 Bamboo Forest: 4 evenly-spaced foes (first introduction to Kamikaze Spider & Umbrella Tengu on main path!)
+      // Tier 2 Bamboo Forest: 4 evenly-spaced foes (Miasma Toad + Mirror Dancer + Kamikaze + Umbrella Tengu!)
       spawns: [
-        { type: 'bambooNinja',     x: 420,  y: 472, pMin: 220,  pMax: 600 },
+        { type: 'miasmaToad',      x: 420,  y: 472, pMin: 220,  pMax: 600 },
         { type: 'crimsonKamikaze', x: 880,  y: 295, pMin: 640,  pMax: 1140 },
-        { type: 'bambooNinja',     x: 1200, y: 256, pMin: 1060, pMax: 1360 },
+        { type: 'mirrorDancer',    x: 1200, y: 256, pMin: 1060, pMax: 1360 },
         { type: 'umbrellaTengu',   x: 1620, y: 472, pMin: 1420, pMax: 1820 },
       ],
       lanterns: [{ x: 280, y: 320 }, { x: 720, y: 170 }, { x: 1180, y: 170 }, { x: 1680, y: 320 }],
@@ -361,7 +364,8 @@
       crates: [{ x: 640, y: 590, drop: 'food' }, { x: 960, y: 382, drop: 'cells' }],
       pots: [{ x: 710, y: 590 }, { x: 1460, y: 590 }],
       interactables: [
-        { id: 'spring_r5', kind: 'spring', x: 1350, y: 446, label: '古窖寒泉' },
+        { id: 'blood_r5',  kind: 'bloodAltar', x: 565,  y: 452, label: '🩸 绯月恶魔血杯（立契/血咒/净化）' },
+        { id: 'spring_r5', kind: 'spring',     x: 1350, y: 446, label: '古窖寒泉' },
       ],
       doors: [
         { id: 'up',   x: 960,  y: 382, dir: 'up',    toRoom: 'r1_gate',  toDoor: 'down', label: '↑ 返回 · 朱汐正门枢纽' },
@@ -369,13 +373,13 @@
         { id: 'down', x: 1020, y: 590, dir: 'down',  toRoom: 'r8_crypt', toDoor: 'west', label: '↓ 深入地底 · 咒钟地宫试炼' },
         { id: 'east', x: 1955, y: 472, dir: 'right', toRoom: 'r7_abyss', toDoor: 'west', label: '→ 深渊血池（封印祭坛②）', autoEdge: true },
       ],
-      // Tier 3 Subterranean Hub: 5 foes — introduces Shield Maiden + Mutated Flame Golem + Bell Wraith + Kamikaze!
+      // Tier 3 Subterranean Hub: 5 foes — introduces Blood-Chain Warden + Shield Maiden + Bronze Golem + Bell Wraith!
       spawns: [
         { type: 'clockGolem',       x: 760,  y: 590, pMin: 580,  pMax: 980 },
         { type: 'soulShrineMaiden', x: 960,  y: 382, pMin: 830,  pMax: 1080 },
         { type: 'crimsonKamikaze',  x: 1140, y: 465, pMin: 900,  pMax: 1380 },
         { type: 'cryptBellWraith',  x: 1350, y: 446, pMin: 1240, pMax: 1460 },
-        { type: 'clockGolem',       x: 1460, y: 590, pMin: 1240, pMax: 1620, affix: 'flame' },
+        { type: 'chainWarden',      x: 1480, y: 590, pMin: 1240, pMax: 1620, affix: 'flame' },
       ],
       lanterns: [{ x: 340, y: 380 }, { x: 820, y: 440 }, { x: 1280, y: 440 }, { x: 1720, y: 380 }],
     },
@@ -421,11 +425,11 @@
         { id: 'east', x: 1455, y: 472, dir: 'right', toRoom: 'r5_cellar', toDoor: 'west', label: '→ 返回 · 沉月古窖', autoEdge: true },
       ],
       spawns: [
-        { type: 'clockGolem',       x: 1080, y: 472, pMin: 910,  pMax: 1320 },
+        { type: 'chainWarden',      x: 1080, y: 472, pMin: 910,  pMax: 1320 },
         { type: 'soulShrineMaiden', x: 1140, y: 332, pMin: 1030, pMax: 1250 },
+        { type: 'pyroGremlin',      x: 780,  y: 270, pMin: 660,  pMax: 900 },
         { type: 'crimsonKamikaze',  x: 680,  y: 350, pMin: 540,  pMax: 880 },
-        { type: 'cryptBellWraith',  x: 780,  y: 270, pMin: 660,  pMax: 900 },
-        { type: 'bambooNinja',      x: 340,  y: 320, pMin: 200,  pMax: 480 },
+        { type: 'mirrorDancer',     x: 340,  y: 320, pMin: 200,  pMax: 480 },
       ],
       lanterns: [{ x: 320, y: 310 }, { x: 780, y: 310 }, { x: 1220, y: 310 }],
     },
@@ -475,7 +479,8 @@
       ],
       crates: [{ x: 540, y: 472, drop: 'cells' }, { x: 1360, y: 425, drop: 'food' }],
       interactables: [
-        { id: 'seal_abyss', kind: 'sealAltar', x: 1080, y: 620, label: '血月封印祭坛② · 幽渊之印' },
+        { id: 'seal_abyss', kind: 'sealAltar',  x: 1080, y: 620, label: '血月封印祭坛② · 幽渊之印' },
+        { id: 'mimic_r7',   kind: 'mimicChest', x: 1360, y: 425, label: '幽渊黄金秘宝箱' },
       ],
       doors: [
         { id: 'west', x: 72,   y: 472, dir: 'left',  toRoom: 'r5_cellar', toDoor: 'east',  label: '← 返回 · 沉月古窖', autoEdge: true },
@@ -484,12 +489,12 @@
         { id: 'east', x: 2075, y: 472, dir: 'right', toRoom: 'r9_elite',  toDoor: 'lower', label: '↑ 升降捷径 · 直抵精英结界', autoEdge: true },
       ],
       spawns: [
-        { type: 'clockGolem',       x: 840,  y: 620, pMin: 780,  pMax: 1120 },
+        { type: 'chainWarden',      x: 840,  y: 620, pMin: 780,  pMax: 1120 },
         { type: 'soulShrineMaiden', x: 1080, y: 478, pMin: 940,  pMax: 1260 },
         { type: 'cryptBellWraith',  x: 900,  y: 380, pMin: 800,  pMax: 1040 },
-        { type: 'bambooNinja',      x: 1350, y: 425, pMin: 1240, pMax: 1480 },
+        { type: 'pyroGremlin',      x: 1350, y: 425, pMin: 1240, pMax: 1480 },
         { type: 'crimsonKamikaze',  x: 1480, y: 465, pMin: 1260, pMax: 1680 },
-        { type: 'clockGolem',       x: 1560, y: 620, pMin: 1460, pMax: 1710, affix: 'storm' },
+        { type: 'miasmaToad',       x: 1560, y: 620, pMin: 1460, pMax: 1710, affix: 'storm' },
       ],
       lanterns: [{ x: 360, y: 420 }, { x: 880, y: 480 }, { x: 1360, y: 480 }, { x: 1800, y: 420 }],
     },
@@ -524,14 +529,14 @@
         { id: 'west', x: 110,  y: 472, dir: 'up', toRoom: 'r5_cellar', toDoor: 'down', label: '↑ 返回 · 沉月古窖' },
         { id: 'east', x: 1510, y: 472, dir: 'up', toRoom: 'r7_abyss',  toDoor: 'down', label: '↑ 升至 · 深渊血池暗渠' },
       ],
-      // Tier 4 Deepest Crypt Gauntlet: 7-enemy high-intensity arena battle for dual secret treasure!
+      // Tier 4 Deepest Crypt Gauntlet: 7-enemy high-intensity arena battle showcasing full r44 roster!
       spawns: [
         { type: 'clockGolem',       x: 620,  y: 472, pMin: 340,  pMax: 920 },
-        { type: 'clockGolem',       x: 1080, y: 472, pMin: 780,  pMax: 1340, affix: 'flame' },
+        { type: 'chainWarden',      x: 1080, y: 472, pMin: 780,  pMax: 1340, affix: 'flame' },
         { type: 'soulShrineMaiden', x: 810,  y: 266, pMin: 680,  pMax: 940 },
-        { type: 'umbrellaTengu',    x: 450,  y: 472, pMin: 240,  pMax: 780,  affix: 'phantom' },
-        { type: 'crimsonKamikaze',  x: 1020, y: 310, pMin: 760,  pMax: 1320 },
-        { type: 'cryptBellWraith',  x: 340,  y: 332, pMin: 255,  pMax: 445 },
+        { type: 'mirrorDancer',     x: 450,  y: 472, pMin: 240,  pMax: 780,  affix: 'phantom' },
+        { type: 'miasmaToad',       x: 1020, y: 472, pMin: 760,  pMax: 1320 },
+        { type: 'pyroGremlin',      x: 340,  y: 332, pMin: 255,  pMax: 445 },
         { type: 'cryptBellWraith',  x: 1240, y: 332, pMin: 1155, pMax: 1345 },
       ],
       lanterns: [{ x: 360, y: 310 }, { x: 810, y: 260 }, { x: 1260, y: 310 }],
@@ -565,6 +570,7 @@
       crates: [{ x: 200, y: 472, drop: 'food' }, { x: 1440, y: 346, drop: 'cells' }],
       interactables: [
         { id: 'timed_r9',  kind: 'timedVault', x: 255,  y: 472, limitSec: 150, label: '⏱ 2:30 疾风速通宝门' },
+        { id: 'blood_r9',  kind: 'bloodAltar', x: 1380, y: 346, label: '🩸 御前恶魔血杯（决战前赌命强化）' },
         { id: 'spring_r9', kind: 'spring',     x: 1640, y: 472, label: '御前朱汐灵泉' },
       ],
       arenas: {

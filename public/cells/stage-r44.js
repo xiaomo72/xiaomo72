@@ -4489,10 +4489,14 @@
   const btnArena = document.getElementById('btnArena');
   const btnArenaPanel = document.getElementById('btnArenaPanel');
 
-  function renderScrollChoices(pool) {
+  function renderScrollChoices(pool, meta) {
     if (!scrollOverlay || !scrollGrid) return;
     if (!pool) { scrollOverlay.classList.remove('show'); return; }
     clearAllKeys();
+    const kickerEl = scrollOverlay.querySelector('.scroll-kicker');
+    const titleEl = scrollOverlay.querySelector('.scroll-modal h3');
+    if (kickerEl) kickerEl.textContent = (meta && meta.kicker) || '血月赐福 · 秘卷择一';
+    if (titleEl) titleEl.textContent = (meta && meta.title) || '择一枚红月秘卷强化战力';
     scrollGrid.innerHTML = pool.map((sc) =>
       '<button type="button" class="scroll-opt" data-scroll="' + sc.id + '" style="--sc:' + sc.col + '">' +
       '<span class="sc-tag">' + sc.tag + '</span>' +

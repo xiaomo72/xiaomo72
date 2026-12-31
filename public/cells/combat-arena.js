@@ -144,6 +144,27 @@
       w: 52, h: 128, maxHp: 122, speed: 112, patrolSpd: 44, range: 365, dmg: 18, cells: 15,
       windup: 0.48, strike: 0.20, recover: 0.64, poise: 1, elite: false, boss: false, maiden: true, float: true, ranged: true,
     },
+    // === AAA Dead Cells / Hollow Knight / Sekiro-Inspired New Enemies (2d-r44 Hand-Painted 3x4 Atlas!) ===
+    pyroGremlin: {
+      name: '红莲爆竹妖童 · 炮鬼', atlas: 'r44', row: 0, drawW: 162, drawH: 162, footY: 154,
+      w: 50, h: 108, maxHp: 124, speed: 156, patrolSpd: 68, range: 395, dmg: 22, cells: 14,
+      windup: 0.44, strike: 0.18, recover: 0.56, poise: 1, elite: false, boss: false, ranged: true, pyro: true,
+    },
+    chainWarden: {
+      name: '血锁狱卒 · 钩链斩首', atlas: 'r44', row: 1, drawW: 196, drawH: 196, footY: 188,
+      w: 66, h: 144, maxHp: 268, speed: 148, patrolSpd: 58, range: 138, dmg: 28, cells: 19,
+      windup: 0.42, strike: 0.22, recover: 0.48, poise: 4, elite: false, boss: false, warden: true, hyperArmor: true,
+    },
+    mirrorDancer: {
+      name: '绯樱镜姬 · 镜反居合', atlas: 'r44', row: 2, drawW: 178, drawH: 178, footY: 170,
+      w: 50, h: 124, maxHp: 174, speed: 242, patrolSpd: 88, range: 132, dmg: 24, cells: 17,
+      windup: 0.30, strike: 0.18, recover: 0.36, poise: 2, elite: false, boss: false, dancer: true,
+    },
+    miasmaToad: {
+      name: '毒瘴腐蟾 · 瘴沼妖蛙', atlas: 'r44', row: 3, drawW: 186, drawH: 186, footY: 176,
+      w: 80, h: 102, maxHp: 218, speed: 140, patrolSpd: 52, range: 220, dmg: 24, cells: 16,
+      windup: 0.44, strike: 0.24, recover: 0.52, poise: 3, elite: false, boss: false, toad: true,
+    },
   };
 
   // Pixel-audited per-frame X pivot & scale normalization so Boss & Enemies NEVER jump or shrink across poses!
@@ -231,6 +252,8 @@
       this.whiteBiomeAtlas = null;
       this.litR34Atlas = null;
       this.whiteR34Atlas = null;
+      this.litR44Atlas = null;
+      this.whiteR44Atlas = null;
       this.litBossAtlas = null;
       this.whiteBossAtlas = null;
 
@@ -257,6 +280,14 @@
         this.whiteR34Atlas = this._bakeWhiteAtlas(this.r34Atlas);
       };
       this.r34Atlas.src = './assets/stage1-r34-enemies-atlas.png?v=2d35';
+
+      this.r44Atlas = new Image();
+      this.r44Atlas.decoding = 'async';
+      this.r44Atlas.onload = () => {
+        this.litR44Atlas = this._bakeNightAtlas(this.r44Atlas, 400, 400);
+        this.whiteR44Atlas = this._bakeWhiteAtlas(this.r44Atlas);
+      };
+      this.r44Atlas.src = './assets/stage1-r44-enemies-atlas.png?v=2d44';
 
       this.bossAtlas = new Image();
       this.bossAtlas.decoding = 'async';
@@ -633,8 +664,10 @@
           elite: tpl.elite, boss: tpl.boss, ranged: !!tpl.ranged, hound: !!tpl.hound,
           ninja: !!tpl.ninja, golem: !!tpl.golem, wraith: !!tpl.wraith, frontShield: !!tpl.frontShield,
           kamikaze: !!tpl.kamikaze, tengu: !!tpl.tengu, maiden: !!tpl.maiden, float: !!tpl.float,
+          pyro: !!tpl.pyro, warden: !!tpl.warden, dancer: !!tpl.dancer, toad: !!tpl.toad,
           canGuard: !!tpl.canGuard, hyperArmor: !!tpl.hyperArmor,
           blinkCd: 1.2 + (i % 3) * 0.5, shieldBrokenT: 0, spellStep: i % 2,
+          hookCd: 1.4 + (i % 2) * 0.6, mirrorCd: 1.8 + (i % 2) * 0.7, toadStep: i % 2,
           shieldTargets: [], shieldedByMaiden: false, pendulumHitCd: 0,
           affixCd: 1.6 + (i % 2) * 0.7, affixWarnT: 0, flameTrailCd: 0.25,
           kawarimiLeft: tpl.ninja ? 1 : 0, howlUsed: false, enrageT: 0, backflipCd: 0, toxicCd: 0,
@@ -780,6 +813,28 @@
       this.milestoneT = 2.6;
     }
 
+    _openScrollPicker() {
+      const pool = [];
+      const bySchool = { r: [], p: [], g: [] };
+      for (const sc of PERK_POOL) {
+        if (bySchool[sc.school]) bySchool[sc.school].push(sc);
+      }
+      for (const k of ['r', 'p', 'g']) {
+        const arr = bySchool[k];
+        if (arr && arr.length) pool.push(arr[Math.floor(Math.random() * arr.length)]);
+      }
+      while (pool.length < 3 && PERK_POOL.length > pool.length) {
+        const cand = PERK_POOL[Math.floor(Math.random() * PERK_POOL.length)];
+        if (!pool.includes(cand)) pool.push(cand);
+      }
+      this.scrollPending = true;
+      this.relicOpen = false;
+      this.shopOpen = false;
+      this.eventOpen = null;
+      this.currentChoices = pool;
+      this.hooks.onScrollChoice(pool, { kicker: '📜 血月赐福 · 秘卷择一', title: '择一枚红月秘卷强化战力' });
+    }
+
     _openRelicPicker() {
       const allRelics = [
         { id: 'relic_flame', short: '业火', icon: '🔥', tag: '🔥 火焰流派圣物 · 开局赐福', title: '业火灼刃', col: '#ff6432',
@@ -796,7 +851,7 @@
       this.scrollPending = true;
       this.relicOpen = true;
       this.currentChoices = pool;
-      this.hooks.onScrollChoice(pool);
+      this.hooks.onScrollChoice(pool, { kicker: '⛩ 开局红月圣物 · 流派择一', title: '择一枚红月圣物定调本局流派' });
     }
 
     handleMapClick(cx, cy, W, H) {
@@ -840,7 +895,7 @@
       this.scrollPending = true;
       this.shopOpen = true;
       this.currentChoices = opts;
-      this.hooks.onScrollChoice(opts);
+      this.hooks.onScrollChoice(opts, { kicker: '🏮 朱汐月魄行商 · 局内补给', title: '狐面行商：以月魄换取克敌之物' });
     }
 
     // ==================== Solid Metroidvania Blockers (Closed Gates & Unbroken Secret Walls) ====================
@@ -1146,6 +1201,25 @@
             spawnBurst(it.x, it.y - 50, 40, '#ff2b52', '#ffe38a', 310, -130);
             spawnPopup(it.x, it.y - 118, '⚔ 血月死斗试炼开启! 第 1/2 波来袭!', '#ff5c78', true);
             this._spawnChallengeWave(chalId, 1, it.x, it.y, sealL, sealR);
+          } else if (it.kind === 'foxGambler' || it.kind === 'bloodAltar' || it.kind === 'duelEvent') {
+            SFX.bell(); SFX.portal();
+            spawnBurst(it.x, it.y - 54, 28, '#ffe38a', '#c468ff', 240, -110);
+            this._openEventPicker(it);
+          } else if (it.kind === 'mimicChest') {
+            // Dark Souls / Dead Cells Mimic Trap Ambush Event!
+            const room = this.currentRoom();
+            const sealL = Math.max(80, it.x - 360);
+            const sealR = Math.min((room ? room.worldW : 1800) - 80, it.x + 360);
+            SFX.bossRoar(); SFX.explode(); triggerShake(14);
+            shockwaves.push({ x: it.x, y: it.y - 32, r: 10, maxR: 195, col: '#c468ff', life: 0.36, max: 0.36 });
+            spawnBurst(it.x, it.y - 34, 42, '#c468ff', '#ff2b52', 320, -140);
+            spawnPopup(it.x, it.y - 118, '☠ 妖匣伪宝箱伏击!! 歼灭妖群夺传说秘宝!', '#e288ff', true);
+            this.triggerMilestone('☠ 奇遇伏击 · 妖匣伪宝箱!', '全歼守匣妖群即获传说神兵 + 35 月魄 & 秘卷!', '#c468ff');
+            this._startEventAmbush('mimic_' + it.id, '☠ 妖匣伏击 · 歼灭伪匣妖群夺宝!', it.x, it.y, sealL, sealR, [
+              { type: 'chainWarden',  dx: -155, dy: 0, affix: 'phantom' },
+              { type: 'pyroGremlin',  dx: 165,  dy: 0, affix: null },
+              { type: 'mirrorDancer', dx: 65,   dy: 0, affix: null },
+            ], { rarity: 3, cells: 35, scroll: true, title: '🏆 破匣夺宝大捷!', sub: '获传说神兵 + 35 月魄 & 红月秘卷!', col: '#ffe38a' });
           } else if (it.kind === 'chest') {
             const heal = 25;
             this.stats.hp = Math.min(this.stats.maxHp, this.stats.hp + heal);
@@ -1178,8 +1252,247 @@
       return false;
     }
 
+    _openEventPicker(it) {
+      let meta = { kicker: '血月奇遇 · 命运抉择', title: '择一条轮回之路' };
+      let opts = [];
+      if (it.kind === 'foxGambler') {
+        meta = { kicker: '🎲 朱汐奇遇 · 妖狐血赌坊', title: '白面妖狐摇响骰盅：敢下注吗，剑姬？' };
+        const canBet = this.cells >= 30;
+        opts = [
+          {
+            id: 'evt_fox_bet', col: '#ffe38a',
+            tag: canBet ? '🎲 豪赌 · 消耗 30 月魄' : '🎲 月魄不足（需 30 月魄）',
+            title: '孤注一掷 · 押注神器',
+            desc: '55% 概率当场爆出【传说词条神兵 + 65 月魄】；45% 概率惊动妖狐召出变异守卫（斩杀必掉传说神兵）！',
+          },
+          {
+            id: 'evt_fox_blood', col: '#ff4d6a',
+            tag: '🩸 血筹 · 消耗 25% 当前生命',
+            title: '以血为筹 · 稳换战力',
+            desc: '无视月魄数量，立刻换取【全攻击 +22%】并补满 +1 瓶血瓶！',
+          },
+          {
+            id: 'evt_fox_rob', col: '#c468ff',
+            tag: '⚔ 强抢 · 触发妖狐伏击战',
+            title: '识破千术 · 掀翻赌桌',
+            desc: '激怒妖狐召出 2 名变异护卫；全歼后直接掠夺【+40 月魄 & 红月秘卷三选一】！',
+          },
+        ];
+      } else if (it.kind === 'bloodAltar') {
+        meta = { kicker: '🩸 深渊奇遇 · 绯月恶魔血杯', title: '双蛇血杯翻涌着狂暴煞气，是否饮下？' };
+        opts = [
+          {
+            id: 'evt_blood_pact', col: '#ff2b52',
+            tag: '☠ 恶魔契约 · -28% 最大生命上限',
+            title: '割腕立契 · 煞气永驻',
+            desc: '牺牲 28% 最大生命上限，永久获得【全伤 +35% · 暴击 +20%】，并当场锻造一件【传说词条神兵】！',
+          },
+          {
+            id: 'evt_blood_curse', col: '#c468ff',
+            tag: '⚡ 血咒狂宴 · 背负 4 杀诅咒',
+            title: '饮尽魔血 · 双卷赐福',
+            desc: '背负 4 杀血咒（受击即危，斩杀 4 敌解咒），但立刻【满血满瓶 + 连选 2 次红月秘卷】！',
+          },
+          {
+            id: 'evt_blood_cleanse', col: '#7ae8ff',
+            tag: '💠 零风险 · 净化邪坛',
+            title: '斩碎血杯 · 凝练月魄',
+            desc: '摧毁恶魔血杯，安全获得【+35 月魄】并回复【35% 最大生命】！',
+          },
+        ];
+      } else if (it.kind === 'duelEvent') {
+        meta = { kicker: '⚔ 剑魂奇遇 · 浪人残魂双神碑', title: '古剑冢中浮现两位剑圣残魂，向你发出邀战' };
+        opts = [
+          {
+            id: 'evt_duel_shura', col: '#ff4d6a',
+            tag: '⚔ 修罗之魂 · 剑豪单挑试炼',
+            title: '迎战血影镜姬 · 夺取极速',
+            desc: '召出 1 名【血影变异 · 绯樱镜姬】1v1 决斗；胜出永久获【全伤 +18% · 居合冷却 -25% + 史诗神兵】！',
+          },
+          {
+            id: 'evt_duel_fudo', col: '#7ce8a8',
+            tag: '🛡 不动明王 · 稳健护体赐福',
+            title: '承接明王金身 · 固本培元',
+            desc: '无需死斗，永久获得【最大生命 +40 · 立即回满 40 HP】并附带一次护体御神盾！',
+          },
+          {
+            id: 'evt_duel_toast', col: '#ffe38a',
+            tag: '🍶 剑意传承 · 消耗 1 瓶血瓶',
+            title: '以酒敬剑魂 · 领悟奥义',
+            desc: '倾倒 1 瓶血瓶祭奠先贤（若无血瓶则免费获得 +12% 伤），立刻获【全伤 +24% + 秘卷三选一】！',
+          },
+        ];
+      }
+      this.scrollPending = true;
+      this.eventOpen = it;
+      this.currentChoices = opts;
+      this.hooks.onScrollChoice(opts, meta);
+    }
+
+    _startEventAmbush(ambushId, title, ax, ay, sealL, sealR, specs, reward) {
+      const bc = this._curBcTier();
+      const { getFloorY } = this._world();
+      this.activeSeal = { id: ambushId, sealL, sealR, title, isEventAmbush: true, altarX: ax, altarY: ay, reward };
+      specs.forEach((sp, i) => {
+        const tpl = ENEMY_TEMPLATES[sp.type] || ENEMY_TEMPLATES.palaceRonin;
+        const sx = clamp(ax + sp.dx, sealL + 46, sealR - 46);
+        const sy = getFloorY(sx) + (sp.dy || 0);
+        const maxHp = Math.round(tpl.maxHp * bc.hpMult * (sp.affix ? 1.32 : 1));
+        this.enemies.push({
+          id: ambushId + '_' + i + '_' + Date.now(),
+          type: sp.type, name: tpl.name, tpl, affix: sp.affix || null,
+          x: sx, y: sy, homeY: sy, vx: 0, vy: 0, grounded: !tpl.float,
+          facing: sx >= ax ? -1 : 1, w: tpl.w, h: tpl.h,
+          hp: maxHp, maxHp, dmg: Math.round(tpl.dmg * bc.dmgMult),
+          speed: tpl.speed, patrolSpd: tpl.patrolSpd, range: tpl.range,
+          cells: Math.max(6, Math.round((tpl.cells + 6) * bc.cellMult)),
+          poise: tpl.poise + (sp.affix ? 1 : 0), poiseMax: tpl.poise + (sp.affix ? 1 : 0),
+          elite: false, boss: false, ranged: !!tpl.ranged, hound: !!tpl.hound,
+          ninja: !!tpl.ninja, golem: !!tpl.golem, wraith: !!tpl.wraith, frontShield: !!tpl.frontShield,
+          kamikaze: !!tpl.kamikaze, tengu: !!tpl.tengu, maiden: !!tpl.maiden, float: !!tpl.float,
+          pyro: !!tpl.pyro, warden: !!tpl.warden, dancer: !!tpl.dancer, toad: !!tpl.toad,
+          canGuard: !!tpl.canGuard, hyperArmor: !!tpl.hyperArmor,
+          blinkCd: 1.4, shieldBrokenT: 0, spellStep: i % 2, hookCd: 1.6, mirrorCd: 1.8, toadStep: i % 2,
+          shieldTargets: [], shieldedByMaiden: false, pendulumHitCd: 0,
+          affixCd: 1.8, affixWarnT: 0, flameTrailCd: 0.25,
+          kawarimiLeft: tpl.ninja ? 1 : 0, howlUsed: false, enrageT: 0, backflipCd: 0, toxicCd: 0,
+          pMin: sealL + 40, pMax: sealR - 40, zone: this.currentRoomId, arenaId: ambushId,
+          alerted: true, alertFlash: 1.0, state: 'chase', stT: 0, cd: 0.36 + i * 0.14,
+          moveKind: 'normal', comboLeft: 0, iaiChain: 0, arrowsLeft: 0, phase: 1,
+          ultUsed: false, ultCd: 0, ultLines: null, poiseRegenT: 0, deflectHits: 0,
+          iaiY: sy - 72, iaiStartX: sx, iaiEndX: sx, hitDealt: false, flash: 0.75, guardCd: 0, walkPh: i * 1.4,
+          windupDur: tpl.windup, strikeDur: tpl.strike, recoverDur: tpl.recover, slashArcT: 0, dead: false,
+        });
+        this.hooks.spawnBurst(sx, sy - 56, 20, '#c468ff', '#ffe38a', 230, -85);
+      });
+    }
+
     chooseScroll(id) {
       if (!this.scrollPending) return;
+      if (this.eventOpen) {
+        const it = this.eventOpen;
+        this.scrollPending = false; this.eventOpen = null; this.currentChoices = null;
+        this.hooks.onScrollChoice(null);
+        const { hero, SFX, spawnBurst, spawnPopup, shockwaves, triggerShake } = this.hooks;
+        const room = this.currentRoom();
+        const sealL = Math.max(80, it.x - 360);
+        const sealR = Math.min((room ? room.worldW : 1800) - 80, it.x + 360);
+        if (id === 'evt_fox_bet') {
+          if (this.cells < 30) {
+            it.used = false;
+            SFX.hurt();
+            spawnPopup(hero.x, hero.y - 134, '💠 月魄不足 30，可选择血筹或掀桌!', '#ff647a', true);
+            return;
+          }
+          this.cells -= 30;
+          if (Math.random() < 0.55) {
+            for (let k = 0; k < 32; k++) this.orbs.push({ x: it.x, y: it.y - 44, vx: (Math.random() - 0.5) * 320, vy: -200 - Math.random() * 180, life: 0 });
+            this.cells += 33;
+            this.spawnWeaponDrop(it.x + 28, it.y - 26, 3);
+            SFX.bell(); SFX.portal(); triggerShake(10);
+            shockwaves.push({ x: it.x, y: it.y - 42, r: 12, maxR: 175, col: '#ffe38a', life: 0.34, max: 0.34 });
+            spawnPopup(it.x, it.y - 124, '🎲 豹子通杀! 爆出传说神兵 + 65 月魄!', '#ffe38a', true);
+            this.triggerMilestone('🎲 妖狐血赌坊 · 大获全胜!', '获得传说级词条神兵 + 65 月魄!', '#ffe38a');
+          } else {
+            SFX.bossRoar(); triggerShake(11);
+            spawnPopup(it.x, it.y - 124, '🦊 赌局炸庄! 击杀变异狱卒夺传说神兵!', '#ff4d6a', true);
+            this._startEventAmbush('fox_bet_' + it.id, '🦊 赌坊炸庄 · 斩杀守庄狱卒夺宝!', it.x, it.y, sealL, sealR, [
+              { type: 'chainWarden', dx: 155, dy: 0, affix: 'flame' },
+              { type: 'pyroGremlin', dx: -155, dy: 0, affix: null },
+            ], { rarity: 3, cells: 36, scroll: false, title: '🎲 掀庄夺宝成功!', sub: '获得传说神兵 + 36 月魄!', col: '#ffe38a' });
+          }
+          return;
+        }
+        if (id === 'evt_fox_blood') {
+          const loss = Math.max(8, Math.round(this.stats.hp * 0.25));
+          this.stats.hp = Math.max(1, this.stats.hp - loss);
+          this.stats.dmgMult += 0.22;
+          this.stats.flasks = Math.min(this.stats.maxFlasks, this.stats.flasks + 1);
+          SFX.flask(); triggerShake(7);
+          spawnBurst(hero.x, hero.y - 68, 28, '#ff3458', '#ffe38a', 240, -100);
+          spawnPopup(hero.x, hero.y - 140, '🩸 血筹换战 · 全伤 +22% & +1 血瓶!', '#ff6e8e', true);
+          return;
+        }
+        if (id === 'evt_fox_rob') {
+          SFX.bossRoar(); triggerShake(11);
+          spawnPopup(it.x, it.y - 124, '⚔ 掀翻赌桌! 击退妖狐护卫夺双赏!', '#c468ff', true);
+          this._startEventAmbush('fox_rob_' + it.id, '🦊 掀翻妖狐赌桌 · 击退护卫!', it.x, it.y, sealL, sealR, [
+            { type: 'mirrorDancer', dx: 155, dy: 0, affix: 'storm' },
+            { type: 'miasmaToad',   dx: -155, dy: 0, affix: 'flame' },
+          ], { rarity: 2, cells: 40, scroll: true, title: '🦊 强抢赌坊大捷!', sub: '获史诗神兵 + 40 月魄 & 红月秘卷!', col: '#c468ff' });
+          return;
+        }
+        if (id === 'evt_blood_pact') {
+          const cut = Math.max(15, Math.round(this.stats.maxHp * 0.28));
+          this.stats.maxHp = Math.max(55, this.stats.maxHp - cut);
+          this.stats.hp = Math.min(this.stats.hp, this.stats.maxHp);
+          this.stats.rallyHp = this.stats.hp;
+          this.stats.dmgMult += 0.35;
+          this.stats.critBonus = (this.stats.critBonus || 0) + 0.20;
+          this.spawnWeaponDrop(it.x + 28, it.y - 26, 3);
+          SFX.bossRoar(); SFX.portal(); triggerShake(12);
+          shockwaves.push({ x: it.x, y: it.y - 48, r: 12, maxR: 185, col: '#ff2448', life: 0.38, max: 0.38 });
+          spawnPopup(it.x, it.y - 132, '🩸 恶魔血契生效! 全伤+35% 暴击+20% & 传说神兵!', '#ff4d6a', true);
+          this.triggerMilestone('🩸 绯月恶魔血契!', '全伤 +35% · 暴击 +20% · 赐予传说神兵!', '#ff385c');
+          return;
+        }
+        if (id === 'evt_blood_curse') {
+          this.curseKillsLeft += 4;
+          this.stats.hp = this.stats.maxHp;
+          this.stats.rallyHp = this.stats.maxHp;
+          this.stats.flasks = this.stats.maxFlasks;
+          this._bonusScrollQueue = (this._bonusScrollQueue || 0) + 1;
+          SFX.bossRoar(); SFX.flask(); triggerShake(10);
+          spawnBurst(hero.x, hero.y - 68, 34, '#c468ff', '#ff2b52', 270, -110);
+          spawnPopup(hero.x, hero.y - 138, '⚡ 饮尽魔血! 满血满瓶 + 连选 2 次红月秘卷!', '#d482ff', true);
+          setTimeout(() => { if (this.active && !this.dead) this._openScrollPicker(); }, 180);
+          return;
+        }
+        if (id === 'evt_blood_cleanse') {
+          const heal = Math.round(this.stats.maxHp * 0.35);
+          this.stats.hp = Math.min(this.stats.maxHp, this.stats.hp + heal);
+          this.stats.rallyHp = Math.max(this.stats.rallyHp, this.stats.hp);
+          for (let k = 0; k < 22; k++) this.orbs.push({ x: it.x, y: it.y - 44, vx: (Math.random() - 0.5) * 280, vy: -180 - Math.random() * 160, life: 0 });
+          this.cells += 13;
+          SFX.flask(); SFX.portal();
+          spawnBurst(it.x, it.y - 48, 28, '#7ae8ff', '#8cffbe', 220, -100);
+          spawnPopup(it.x, it.y - 122, '💠 净化血杯 · +35 月魄 & +' + heal + ' HP!', '#7ae8ff', true);
+          return;
+        }
+        if (id === 'evt_duel_shura') {
+          SFX.bell(); SFX.bossRoar(); triggerShake(10);
+          spawnPopup(it.x, it.y - 124, '⚔ 修罗残魂降临! 击败血影镜姬夺极速赐福!', '#ff4d6a', true);
+          this._startEventAmbush('duel_shura_' + it.id, '⚔ 双神试炼 · 血影镜姬 1v1 剑决!', it.x, it.y, sealL, sealR, [
+            { type: 'mirrorDancer', dx: 165, dy: 0, affix: 'phantom' },
+          ], { rarity: 2, cells: 24, scroll: false, buffShura: true, title: '⚔ 修罗剑决胜出!', sub: '全伤 +18% · 居合冷却 -25% + 史诗神兵!', col: '#ff6e8e' });
+          return;
+        }
+        if (id === 'evt_duel_fudo') {
+          this.stats.maxHp += 40;
+          this.stats.hp = Math.min(this.stats.maxHp, this.stats.hp + 40);
+          this.stats.rallyHp = Math.max(this.stats.rallyHp, this.stats.hp);
+          this.shieldT = Math.max(this.shieldT || 0, 12);
+          SFX.bell(); SFX.flask();
+          spawnBurst(hero.x, hero.y - 68, 30, '#7ce8a8', '#ffe38a', 240, -100);
+          spawnPopup(hero.x, hero.y - 138, '🛡 不动明王金身 · 生命上限 +40 & 御神护盾!', '#7ce8a8', true);
+          return;
+        }
+        if (id === 'evt_duel_toast') {
+          if (this.stats.flasks > 0) {
+            this.stats.flasks--;
+            this.stats.dmgMult += 0.24;
+            SFX.bell(); SFX.portal();
+            spawnPopup(hero.x, hero.y - 138, '🍶 敬酒剑魂 · 全伤 +24% & 秘卷三选一!', '#ffe38a', true);
+            setTimeout(() => { if (this.active && !this.dead) this._openScrollPicker(); }, 180);
+          } else {
+            this.stats.dmgMult += 0.12;
+            SFX.bell();
+            spawnPopup(hero.x, hero.y - 138, '⚔ 剑魂嘉许 · 无酒亦赐全伤 +12%!', '#ffe38a', true);
+          }
+          return;
+        }
+        return;
+      }
       if (this.relicOpen) {
         const rel = (this.currentChoices || []).find((x) => x.id === id);
         this.scrollPending = false; this.relicOpen = false; this.currentChoices = null;
@@ -1230,6 +1543,10 @@
       this.hooks.SFX.flask();
       this.hooks.spawnBurst(this.hooks.hero.x, this.hooks.hero.y - 72, 24, sc.col, '#ffe59c', 190, -90);
       this.hooks.spawnPopup(this.hooks.hero.x, this.hooks.hero.y - 140, sc.title + ' 激活!', sc.col, true);
+      if ((this._bonusScrollQueue || 0) > 0) {
+        this._bonusScrollQueue--;
+        setTimeout(() => { if (this.active && !this.dead && !this.scrollPending) this._openScrollPicker(); }, 220);
+      }
     }
 
     _triggerStage1Victory() {
@@ -1733,6 +2050,26 @@
               continue;
             }
           }
+          // Crimson Mirror Blade Dancer「镜反架势」— punishes mindless frontal light-spam with an instant Mirror Counter Flash!
+          // Counterplay: Backstab, Slam/Iai/ChargedDraw/Breaker heavy shatter, or Parry her counter-flash for instant Stun!
+          if (e.dancer && e.state === 'mirrorStance' && isFront) {
+            if (isHeavyStrike || strikeMeta.shieldBreak || hasAf('breaker') || isBackstab) {
+              e.state = 'stun'; e.stT = 2.0; e.poise = 0; e.flash = 1.0; e.mirrorCd = 4.2;
+              SFX.parry(); SFX.explode(); this.hooks.triggerShake(10);
+              shockwaves.push({ x: e.x, y: e.y - e.h * 0.56, r: 10, maxR: 112, col: '#9ee8ff', life: 0.26, max: 0.26 });
+              spawnBurst(e.x, e.y - e.h * 0.56, 28, '#d8f6ff', '#ff4d6a', 310, -80);
+              spawnPopup(e.x, e.y - e.h - 24, '💎 震碎镜盾! 破防暴击!', '#8cf0ff', true);
+            } else {
+              e.mirrorCd = 3.8;
+              e.state = 'windup'; e.stT = 0.20; e.hitDealt = false; e.moveKind = 'mirrorCounter'; e.comboLeft = 0;
+              e.flash = 0.65;
+              SFX.parry(); this.hooks.triggerShake(7);
+              shockwaves.push({ x: e.x - e.facing * 22, y: e.y - e.h * 0.56, r: 8, maxR: 88, col: '#d8f6ff', life: 0.22, max: 0.22, kind: 'impact' });
+              spawnBurst(e.x - e.facing * 22, e.y - e.h * 0.56, 22, '#e6faff', '#ff4d6a', 290, -45);
+              spawnPopup(e.x, e.y - e.h - 24, '✦ 叮! 镜反居合反击!', '#9ee8ff', true);
+              continue;
+            }
+          }
           // Bronze Clockwork Golem Frontal Tower-Shield Guard!
           // Rewards Backstab, Ground Slam Break, Blood Scythe 3rd Cleave, Charged Draw-Slash, Iai Piercing, Riposte, or Perfect Parry!
           if (e.frontShield && isFront && e.state !== 'stun' && (e.shieldBrokenT || 0) <= 0 && (e.state === 'chase' || e.state === 'patrol' || e.state === 'recover')) {
@@ -2002,14 +2339,14 @@
       const { getFloorY } = this._world();
       const specs = wave === 1
         ? [
-            { type: 'umbrellaTengu',   dx: -165, dy: 0,    affix: null },
-            { type: 'crimsonKamikaze', dx: 135,  dy: -100, affix: null },
-            { type: 'palaceRonin',     dx: 195,  dy: 0,    affix: 'flame' },
+            { type: 'mirrorDancer', dx: -165, dy: 0,    affix: null },
+            { type: 'pyroGremlin',  dx: 155,  dy: 0,    affix: null },
+            { type: 'palaceRonin',  dx: 195,  dy: 0,    affix: 'flame' },
           ]
         : [
-            { type: 'soulShrineMaiden', dx: 180,  dy: -90, affix: null },
-            { type: 'bambooNinja',      dx: -185, dy: 0,   affix: 'phantom' },
-            { type: 'crimsonHound',     dx: 120,  dy: 0,   affix: 'storm' },
+            { type: 'chainWarden',  dx: -185, dy: 0,   affix: 'phantom' },
+            { type: 'miasmaToad',   dx: 135,  dy: 0,   affix: 'storm' },
+            { type: 'soulShrineMaiden', dx: 185, dy: -90, affix: null },
           ];
       specs.forEach((sp, i) => {
         const tpl = ENEMY_TEMPLATES[sp.type] || ENEMY_TEMPLATES.palaceRonin;
@@ -2028,8 +2365,9 @@
           elite: false, boss: false, ranged: !!tpl.ranged, hound: !!tpl.hound,
           ninja: !!tpl.ninja, golem: !!tpl.golem, wraith: !!tpl.wraith, frontShield: !!tpl.frontShield,
           kamikaze: !!tpl.kamikaze, tengu: !!tpl.tengu, maiden: !!tpl.maiden, float: !!tpl.float,
+          pyro: !!tpl.pyro, warden: !!tpl.warden, dancer: !!tpl.dancer, toad: !!tpl.toad,
           canGuard: !!tpl.canGuard, hyperArmor: !!tpl.hyperArmor,
-          blinkCd: 1.4, shieldBrokenT: 0, spellStep: i % 2,
+          blinkCd: 1.4, shieldBrokenT: 0, spellStep: i % 2, hookCd: 1.5, mirrorCd: 1.8, toadStep: i % 2,
           shieldTargets: [], shieldedByMaiden: false, pendulumHitCd: 0,
           affixCd: 1.6, affixWarnT: 0, flameTrailCd: 0.25,
           kawarimiLeft: tpl.ninja ? 1 : 0, howlUsed: false, enrageT: 0, backflipCd: 0, toxicCd: 0,
@@ -2264,6 +2602,26 @@
         this.clearedArenas.boss = true;
         this.activeSeal = null;
         setTimeout(() => { if (this.active && !this.dead) this._triggerStage1Victory(); }, 1480);
+      } else if (e.arenaId && this.activeSeal && this.activeSeal.isEventAmbush && this.activeSeal.id === e.arenaId) {
+        const rem = this.enemies.filter((x) => !x.dead && x.arenaId === e.arenaId).length;
+        if (rem === 0) {
+          const ax = this.activeSeal.altarX, ay = this.activeSeal.altarY;
+          const rw = this.activeSeal.reward || {};
+          this.activeSeal = null;
+          if (rw.buffShura) {
+            this.stats.dmgMult += 0.18;
+            this.stats.iaiCdMult = Math.max(0.45, (this.stats.iaiCdMult || 1) * 0.75);
+          }
+          const orbCnt = Math.min(36, rw.cells || 24);
+          for (let k = 0; k < orbCnt; k++) {
+            this.orbs.push({ x: ax + (Math.random() - 0.5) * 54, y: ay - 46, vx: (Math.random() - 0.5) * 320, vy: -200 - Math.random() * 180, life: 0 });
+          }
+          if (rw.rarity) this.spawnWeaponDrop(ax + 32, ay - 26, rw.rarity);
+          SFX.bell(); SFX.portal();
+          this.triggerMilestone(rw.title || '🏆 奇遇伏击大捷!', rw.sub || '获得丰厚战利品!', rw.col || '#ffe38a');
+          spawnPopup(ax, ay - 134, (rw.title || '🏆 奇遇大胜!') + ' ' + (rw.sub || ''), rw.col || '#ffe38a', true);
+          if (rw.scroll) setTimeout(() => { if (this.active && !this.dead && !this.scrollPending) this._openScrollPicker(); }, 520);
+        }
       } else if (e.arenaId && this.activeSeal && this.activeSeal.isChallenge && this.activeSeal.id === e.arenaId) {
         const rem = this.enemies.filter((x) => !x.dead && x.arenaId === e.arenaId).length;
         if (rem === 0) {
@@ -2287,6 +2645,14 @@
             setTimeout(() => { if (this.active && !this.dead && !this.scrollPending) this._openScrollPicker(); }, 550);
           }
         }
+      }
+
+      // Miasma Venom Toad Death Burst — leaves a delayed toxic vapor cloud (0.65s safe telegraph to dash out!)
+      if (e.toad) {
+        const fy = getFloorY(e.x);
+        this.delayedFx.push({ kind: 'toadCloud', x: e.x, y: fy, t: 3.6, max: 3.6, warmT: 0.65, r: 78, dmg: 11, tickCd: 0.2 });
+        spawnBurst(e.x, e.y - 44, 24, '#b854ff', '#6ef09c', 260, -100);
+        spawnPopup(e.x, e.y - e.h - 14, '☠ 毒囊破裂 · 瘴雾弥漫!', '#c478ff', false);
       }
 
       // Room Clear Bonus (Hades / Dead Cells Room Purge Reward + Gold ★ Stamp on 2D Map!)
@@ -2727,6 +3093,106 @@
           fx.y += fx.vy * dtGame;
           fx.rot += fx.vr * dtGame;
           if (fx.t <= 0) this.delayedFx.splice(i, 1);
+        } else if (fx.kind === 'pyroBomb') {
+          // Pyro Gremlin Parabolic Firecracker Bomb — gravity arc, parryable back at enemies, leaves fire embers!
+          fx.vy += 860 * dtGame;
+          fx.x += fx.vx * dtGame;
+          fx.y += fx.vy * dtGame;
+          fx.rot = (fx.rot || 0) + dtGame * (fx.vx >= 0 ? 9 : -9);
+          const fy = getFloorY(fx.x);
+          if (!fx.reflected && !this.dead && Math.hypot(hero.x - fx.x, (hero.y - 62) - fx.y) < 42) {
+            if (hero.parryT > 0) {
+              fx.reflected = true;
+              fx.vx = hero.facing * 560;
+              fx.vy = -260;
+              fx.t = 1.4;
+              hero.parryFlash = 1.0;
+              SFX.parry(); this.hooks.triggerShake(8);
+              shockwaves.push({ x: fx.x, y: fx.y, r: 8, maxR: 78, col: '#ffe38a', life: 0.22, max: 0.22 });
+              spawnPopup(fx.x, fx.y - 34, '⚡ 弹反爆竹!', '#ffe38a', true);
+            }
+          }
+          let boom = (fx.y >= fy - 6) || (fx.t <= 0);
+          if (fx.reflected && !boom) {
+            for (const e of this.enemies) {
+              if (!e.dead && Math.abs(e.x - fx.x) < e.w * 0.65 && fx.y > e.y - e.h && fx.y < e.y) { boom = true; break; }
+            }
+          }
+          if (boom) {
+            const bx = clamp(fx.x, wallL + 36, wallR - 36);
+            const by = Math.min(fy, fx.y);
+            SFX.explode(); this.hooks.triggerShake(9);
+            shockwaves.push({ x: bx, y: by - 12, r: 10, maxR: 108, col: '#ff5824', life: 0.28, max: 0.28 });
+            spawnBurst(bx, by - 12, 26, '#ff6428', '#ffe38a', 290, -130);
+            if (!fx.reflected) {
+              if (!this.dead && Math.hypot(hero.x - bx, (hero.y - 54) - (by - 12)) < 88) {
+                this.onHeroDamage(fx.dmg || 22, hero.x >= bx ? 1 : -1, { tag: '红莲爆竹' });
+              }
+              this.delayedFx.push({ kind: 'affixFireTrail', x: bx, y: fy, t: 2.4, max: 2.4, dmg: 9, tickCd: 0.35 });
+            } else {
+              for (const e of this.enemies) {
+                if (!e.dead && Math.hypot(e.x - bx, (e.y - e.h * 0.5) - by) < 126) {
+                  this._damageEnemyDirect(e, Math.round((fx.dmg || 22) * 3.2), true, Math.sign(fx.vx) || 1, '💥 爆竹反炸!');
+                }
+              }
+            }
+            this.delayedFx.splice(i, 1);
+          }
+        } else if (fx.kind === 'wardenChain') {
+          const prog = 1 - clamp(fx.t / fx.max, 0, 1);
+          const ext = prog < 0.45 ? (prog / 0.45) : (1 - (prog - 0.45) / 0.55);
+          const owner = fx.owner;
+          if (!owner || owner.dead) { this.delayedFx.splice(i, 1); continue; }
+          fx.ox = owner.x + owner.facing * 20;
+          fx.oy = owner.y - 76;
+          fx.tipX = fx.ox + fx.facing * (fx.maxLen * clamp(ext, 0, 1));
+          fx.tipY = fx.oy + 4;
+          if (!fx.resolved && prog < 0.52 && !this.dead && Math.abs(hero.x - fx.tipX) < 38 && Math.abs((hero.y - 68) - fx.tipY) < 58) {
+            fx.resolved = true;
+            const prevParry = hero.parryFlash;
+            this.onHeroDamage(Math.round((fx.dmg || 24) * 0.65), fx.facing, { tag: '血锁钩链' });
+            if (hero.parryFlash > prevParry + 0.2) {
+              owner.state = 'stun'; owner.stT = 2.2; owner.poise = 0; owner.flash = 1.0;
+              owner.vx = -owner.facing * 220;
+              SFX.explode(); this.hooks.triggerShake(11);
+              spawnPopup(owner.x, owner.y - owner.h - 24, '⛓ 弹断血锁 · 狱卒破防!', '#ffe38a', true);
+              this.delayedFx.splice(i, 1); continue;
+            } else {
+              hero.x = clamp(owner.x + owner.facing * 82, wallL + 40, wallR - 40);
+              hero.vx = -owner.facing * 120;
+              owner.state = 'windup'; owner.stT = 0.34; owner.hitDealt = false; owner.moveKind = 'normal'; owner.comboLeft = 0;
+              SFX.bell(); SFX.warn();
+              spawnPopup(hero.x, hero.y - 122, '⛓ 被血锁拉扯! 速闪/弹反!', '#ff4d6a', true);
+            }
+          }
+          if (fx.t <= 0) this.delayedFx.splice(i, 1);
+        } else if (fx.kind === 'toadTongue') {
+          const prog = 1 - clamp(fx.t / fx.max, 0, 1);
+          const ext = prog < 0.42 ? (prog / 0.42) : (1 - (prog - 0.42) / 0.58);
+          const owner = fx.owner;
+          if (!owner || owner.dead) { this.delayedFx.splice(i, 1); continue; }
+          fx.ox = owner.x + owner.facing * 24;
+          fx.oy = owner.y - 54;
+          fx.tipX = fx.ox + fx.facing * (fx.maxLen * clamp(ext, 0, 1));
+          fx.tipY = fx.oy - 4;
+          if (!fx.hitHero && prog < 0.55 && !this.dead) {
+            const minX = Math.min(fx.ox, fx.tipX) - 12, maxX = Math.max(fx.ox, fx.tipX) + 12;
+            if (hero.x >= minX && hero.x <= maxX && Math.abs((hero.y - 58) - fx.tipY) < 46) {
+              fx.hitHero = true;
+              this.onHeroDamage(fx.dmg || 22, fx.facing, { tag: '腐蟾毒舌' });
+            }
+          }
+          if (fx.t <= 0) this.delayedFx.splice(i, 1);
+        } else if (fx.kind === 'toadCloud') {
+          if ((fx.warmT || 0) > 0) { fx.warmT = Math.max(0, fx.warmT - dtGame); }
+          else {
+            fx.tickCd = Math.max(0, (fx.tickCd || 0) - dtGame);
+            if (fx.tickCd <= 0 && !this.dead && Math.abs(hero.x - fx.x) < (fx.r || 72) && Math.abs(hero.y - fx.y) < 62) {
+              fx.tickCd = 0.72;
+              this.onHeroDamage(fx.dmg || 10, hero.x >= fx.x ? 1 : -1, { unparryable: true, tag: '腐毒瘴雾' });
+            }
+          }
+          if (fx.t <= 0) this.delayedFx.splice(i, 1);
         } else if (fx.kind === 'trapArrow') {
           fx.x += fx.vx * dtGame;
           let gone = false;
@@ -2913,6 +3379,8 @@
         e.backflipCd = Math.max(0, (e.backflipCd || 0) - dtGame);
         e.toxicCd = Math.max(0, (e.toxicCd || 0) - dtGame);
         e.guardCd = Math.max(0, (e.guardCd || 0) - dtGame);
+        e.hookCd = Math.max(0, (e.hookCd || 0) - dtGame);
+        e.mirrorCd = Math.max(0, (e.mirrorCd || 0) - dtGame);
 
         // Mutated Elite Affix Mechanics (Storm Nova / Flame Trail!)
         if (e.affix && e.alerted && e.state !== 'stun') {
@@ -2986,6 +3454,24 @@
             }
             this._killEnemy(e, dirToHero, false);
             continue;
+          }
+        } else if (e.state === 'mirrorStance') {
+          e.vx *= Math.pow(0.84, dtGame * 60);
+          e.facing = dirToHero;
+          e.stT -= dtGame;
+          if (e.stT <= 0) { e.state = 'chase'; e.cd = 0.25; }
+        } else if (e.state === 'toadLeap') {
+          e.stT -= dtGame;
+          if (e.grounded && e.stT < 0.65) {
+            const fy = getFloorY(e.x);
+            SFX.slam(); this.hooks.triggerShake(9);
+            shockwaves.push({ x: e.x, y: fy - 4, r: 10, maxR: 112, col: '#b854ff', life: 0.28, max: 0.28, kind: 'ground' });
+            spawnBurst(e.x, fy - 10, 24, '#b854ff', '#6ef09c', 260, -110);
+            this.delayedFx.push({ kind: 'toadCloud', x: e.x, y: fy, t: 3.4, max: 3.4, warmT: 0.12, r: 74, dmg: 10, tickCd: 0.25 });
+            if (!this.dead && Math.abs(hero.x - e.x) < 92 && Math.abs(hero.y - e.y) < 74) {
+              this.onHeroDamage(e.dmg, dirToHero, { tag: '腐蟾重压' });
+            }
+            e.state = 'recover'; e.stT = 0.52; e.cd = 1.0;
           }
         } else if (e.state === 'ninjaVanish') {
           // Bamboo Shadow Shinobi Smoke-Step Ambush: reappears BEHIND Feiyue for a cross-slash!
@@ -3190,6 +3676,72 @@
                 e.moveKind = 'golemSmash'; e.comboLeft = 0; SFX.warn();
               }
             }
+          } else if (e.pyro) {
+            if (absDx < 148 && (e.backflipCd || 0) <= 0 && e.grounded) {
+              e.backflipCd = 3.6;
+              e.vx = -dirToHero * 290; e.vy = -310; e.grounded = false;
+              this.delayedFx.push({ kind: 'pyroBomb', x: e.x, y: e.y - 24, vx: dirToHero * 45, vy: -140, t: 0.92, max: 0.92, dmg: e.dmg, reflected: false });
+              SFX.roll(); SFX.warn();
+              spawnPopup(e.x, e.y - e.h - 16, '🧨 惊跳留雷!', '#ff7838', false);
+            } else if (absDx < 155) {
+              e.vx = -dirToHero * e.speed * 1.1; e.walkPh += dtGame * 9;
+            } else if (absDx > e.range) {
+              e.vx = dirToHero * e.speed; e.walkPh += dtGame * 8.5;
+            } else {
+              e.vx *= 0.80;
+              if (e.cd <= 0) {
+                e.state = 'windup'; e.stT = e.windupDur; e.hitDealt = false;
+                e.moveKind = 'pyroLob'; e.cd = 1.55;
+                SFX.warn();
+              }
+            }
+          } else if (e.warden) {
+            if (absDx > 165 && absDx < 365 && absDy < 90 && (e.hookCd || 0) <= 0 && e.cd <= 0) {
+              e.hookCd = 4.0; e.cd = 1.05;
+              e.state = 'windup'; e.stT = 0.42; e.hitDealt = false;
+              e.moveKind = 'wardenHook'; e.comboLeft = 0;
+              SFX.sheath(); SFX.warn();
+              spawnPopup(e.x, e.y - e.h - 18, '⛓ 血锁钩爪!', '#ff4d6a', false);
+            } else if (absDx > e.range) {
+              e.vx = dirToHero * e.speed; e.walkPh += dtGame * 7.2;
+            } else {
+              e.vx *= 0.72;
+              if (e.cd <= 0) {
+                e.state = 'windup'; e.stT = e.windupDur; e.hitDealt = false;
+                e.moveKind = 'normal'; e.comboLeft = 1;
+                SFX.warn();
+              }
+            }
+          } else if (e.dancer) {
+            if (absDx < 175 && absDy < 85 && (e.mirrorCd || 0) <= 0 && e.cd <= 0) {
+              e.mirrorCd = 3.8;
+              e.state = 'mirrorStance'; e.stT = 1.15;
+              SFX.sheath();
+              spawnBurst(e.x + e.facing * 18, e.y - 68, 12, '#d8f6ff', '#ff4d6a', 150, -30);
+              spawnPopup(e.x, e.y - e.h - 18, '🪞 镜反架势! 绕背或重击破镜', '#9ee8ff', false);
+            } else if (absDx > e.range) {
+              e.vx = dirToHero * e.speed; e.walkPh += dtGame * 13;
+            } else {
+              e.vx *= 0.74;
+              if (e.cd <= 0) {
+                e.state = 'windup'; e.stT = e.windupDur; e.hitDealt = false;
+                e.moveKind = 'normal'; e.comboLeft = 1;
+                SFX.warn();
+              }
+            }
+          } else if (e.toad) {
+            if (absDx > e.range + 45) {
+              e.vx = dirToHero * e.speed; e.walkPh += dtGame * 7;
+            } else {
+              e.vx *= 0.74;
+              if (e.cd <= 0) {
+                e.toadStep = ((e.toadStep || 0) + 1) % 2;
+                e.state = 'windup'; e.stT = e.windupDur; e.hitDealt = false;
+                e.moveKind = e.toadStep === 0 ? 'toadTongue' : 'toadLeap';
+                e.cd = 1.35;
+                SFX.warn();
+              }
+            }
           } else if (e.wraith) {
             // Sunken Crypt Bell Wraith AI: Alternating Ground Cursed-Seal Pillar & Homing Soul Wisps!
             if (absDx < 150) { e.vx = -dirToHero * e.speed * 1.1; e.walkPh += dtGame * 6; }
@@ -3257,7 +3809,36 @@
           e.vx *= 0.84; e.stT -= dtGame;
           if (e.stT <= 0) {
             e.state = 'strike'; e.stT = e.strikeDur; e.slashArcT = 0.26;
-            if (e.wraith) {
+            if (e.moveKind === 'pyroLob') {
+              const targetX = hero.x + hero.vx * 0.28;
+              const flightT = clamp(Math.abs(targetX - e.x) / 380, 0.45, 0.92);
+              const bvx = clamp((targetX - e.x) / flightT, -440, 440);
+              const bvy = clamp(((hero.y - 40) - (e.y - 84) - 0.5 * 860 * flightT * flightT) / flightT, -540, -240);
+              this.delayedFx.push({ kind: 'pyroBomb', x: e.x + e.facing * 20, y: e.y - 84, vx: bvx, vy: bvy, t: 1.8, max: 1.8, dmg: e.dmg, reflected: false });
+              e.hitDealt = true; SFX.slash(false);
+            } else if (e.moveKind === 'wardenHook') {
+              this.delayedFx.push({
+                kind: 'wardenChain', owner: e, ox: e.x + e.facing * 20, oy: e.y - 76,
+                tipX: e.x + e.facing * 20, tipY: e.y - 76, facing: e.facing, maxLen: 345,
+                t: 0.44, max: 0.44, dmg: e.dmg, resolved: false,
+              });
+              e.hitDealt = true; SFX.slash(true);
+            } else if (e.moveKind === 'mirrorCounter') {
+              e.vx = e.facing * 590;
+              SFX.slash(true);
+              this.hooks.slashLines.push({ x1: e.x, y1: e.y - 76, x2: e.x + e.facing * 185, y2: e.y - 48, life: 0.30, max: 0.30, col: '#9ee8ff' });
+            } else if (e.moveKind === 'toadTongue') {
+              this.delayedFx.push({
+                kind: 'toadTongue', owner: e, ox: e.x + e.facing * 24, oy: e.y - 54,
+                tipX: e.x + e.facing * 24, tipY: e.y - 54, facing: e.facing, maxLen: 228,
+                t: 0.34, max: 0.34, dmg: e.dmg, hitHero: false,
+              });
+              e.hitDealt = true; SFX.slash(false);
+            } else if (e.moveKind === 'toadLeap') {
+              e.state = 'toadLeap'; e.stT = 0.85; e.vy = -560;
+              e.vx = clamp((hero.x - e.x) * 1.4, -360, 360);
+              e.grounded = false; e.hitDealt = true; SFX.launch();
+            } else if (e.wraith) {
               if (e.moveKind === 'wraithSeal') {
                 const tx = clamp(hero.x + hero.vx * 0.20, wallL + 50, wallR - 50);
                 this.delayedFx.push({ kind: 'cryptSeal', x: tx, y: getFloorY(tx), t: 0.96, max: 0.96, dmg: e.dmg, erupted: false, hitHero: false });
@@ -3622,7 +4203,7 @@
         const tpl = c.tpl;
         if (tpl.atlas === 'procedural') continue;
         const isBoss = tpl.row === -1;
-        const img = isBoss ? this.bossAtlas : (tpl.atlas === 'biome' ? this.biomeAtlas : (tpl.atlas === 'r34' ? this.r34Atlas : this.enemyAtlas));
+        const img = isBoss ? this.bossAtlas : (tpl.atlas === 'biome' ? this.biomeAtlas : (tpl.atlas === 'r34' ? this.r34Atlas : (tpl.atlas === 'r44' ? this.r44Atlas : this.enemyAtlas)));
         if (!img || !img.complete || img.naturalWidth === 0) continue;
         const sy = isBoss ? 0 : tpl.row * 400;
         const sw = isBoss ? 520 : 400, sh = isBoss ? 440 : 400;
@@ -3851,6 +4432,27 @@
           ctx.restore();
         }
 
+        // Crimson Mirror Blade Dancer Active Icy-Silver Octagonal Mirror Guard Halo (crystal-clear counter telegraph!)
+        if (e.dancer && e.state === 'mirrorStance') {
+          ctx.save(); ctx.globalCompositeOperation = 'screen';
+          const mx = e.w * 0.48, my = -e.h * 0.54;
+          const pulse = 0.72 + 0.25 * Math.sin(time * 24);
+          const mg = ctx.createRadialGradient(mx, my, 4, mx, my, 42);
+          mg.addColorStop(0, `rgba(226, 250, 255, ${(0.72 * pulse).toFixed(2)})`);
+          mg.addColorStop(0.55, `rgba(128, 224, 255, ${(0.34 * pulse).toFixed(2)})`);
+          mg.addColorStop(1, 'rgba(110, 180, 255, 0)');
+          ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(mx, my, 42, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = `rgba(218, 248, 255, ${(0.88 * pulse).toFixed(2)})`; ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          for (let k = 0; k < 8; k++) {
+            const a = time * 2.2 + (k * Math.PI) / 4;
+            const px = mx + Math.cos(a) * 16, py = my + Math.sin(a) * 34;
+            if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.closePath(); ctx.stroke();
+          ctx.restore();
+        }
+
         // Clockwork Bronze Golem Active Frontal Shield Energy Ward (crystal-clear combat telegraph: guard intact vs broken!)
         if (e.frontShield && !(e.shieldBrokenT > 0) && e.state !== 'stun') {
           ctx.save(); ctx.globalCompositeOperation = 'screen';
@@ -4070,6 +4672,71 @@
           ctx.beginPath();
           ctx.moveTo(-4, -56); ctx.quadraticCurveTo(30, -14, 29, 0); ctx.quadraticCurveTo(30, 14, -4, 56);
           ctx.quadraticCurveTo(22, 12, 20, 0); ctx.quadraticCurveTo(22, -12, -4, -56); ctx.closePath(); ctx.fill();
+        } else if (fx.kind === 'pyroBomb') {
+          // Spinning lacquered crimson-black firecracker sphere with sizzling spark trail & reflected gold aura!
+          ctx.translate(fx.x, fx.y);
+          ctx.save(); ctx.globalCompositeOperation = 'screen';
+          const bg = ctx.createRadialGradient(0, 0, 2, 0, 0, fx.reflected ? 32 : 24);
+          bg.addColorStop(0, fx.reflected ? 'rgba(255, 240, 150, 0.85)' : 'rgba(255, 118, 46, 0.72)');
+          bg.addColorStop(1, 'rgba(255, 52, 24, 0)');
+          ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(0, 0, fx.reflected ? 32 : 24, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+          ctx.rotate(fx.rot || 0);
+          ctx.fillStyle = '#241418'; ctx.strokeStyle = '#0e060a'; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = fx.reflected ? '#ffe38a' : '#d62838'; ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(9, 0); ctx.stroke();
+          // Sparking fuse tip
+          ctx.fillStyle = '#fff5cc'; ctx.beginPath(); ctx.arc(0, -13, 3.8 + Math.sin(time * 48) * 1.4, 0, Math.PI * 2); ctx.fill();
+        } else if (fx.kind === 'wardenChain') {
+          // Extending Forged Blood-Iron Hook Chain with Wicked Crescent Meat-Hook!
+          const ox = fx.ox, oy = fx.oy, tx = fx.tipX, ty = fx.tipY;
+          const dx = tx - ox, dy = ty - oy, len = Math.hypot(dx, dy) || 1;
+          const steps = Math.max(2, Math.floor(len / 14));
+          for (let s = 0; s <= steps; s++) {
+            const f = s / steps;
+            const lx = ox + dx * f, ly = oy + dy * f + Math.sin(f * Math.PI) * 5;
+            ctx.strokeStyle = '#12060c'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.ellipse(lx, ly, 5.5, 3.2, 0, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = s % 2 === 0 ? '#a8263e' : '#867890'; ctx.lineWidth = 2.0;
+            ctx.beginPath(); ctx.ellipse(lx, ly, 5.5, 3.2, 0, 0, Math.PI * 2); ctx.stroke();
+          }
+          // Wicked gleaming crescent iron meat-hook at tip
+          ctx.save(); ctx.translate(tx, ty); ctx.scale(fx.facing || 1, 1);
+          ctx.strokeStyle = '#f2eef8'; ctx.lineWidth = 3.2;
+          ctx.beginPath(); ctx.arc(4, -2, 11, -Math.PI * 0.65, Math.PI * 0.65); ctx.stroke();
+          ctx.fillStyle = '#ff3458'; ctx.beginPath(); ctx.arc(10, -10, 3, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        } else if (fx.kind === 'toadTongue') {
+          // Snapping Glistening Toxic Violet-Crimson Toad Tongue Whip!
+          const ox = fx.ox, oy = fx.oy, tx = fx.tipX, ty = fx.tipY;
+          ctx.strokeStyle = '#2a0826'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(ox, oy); ctx.quadraticCurveTo((ox + tx) * 0.5, oy - 12, tx, ty); ctx.stroke();
+          ctx.strokeStyle = '#c8347c'; ctx.lineWidth = 5.5; ctx.stroke();
+          ctx.strokeStyle = '#f0a6d8'; ctx.lineWidth = 1.6; ctx.stroke();
+          ctx.fillStyle = '#78f0a4'; ctx.beginPath(); ctx.arc(tx, ty, 6.5, 0, Math.PI * 2); ctx.fill();
+        } else if (fx.kind === 'toadCloud') {
+          // Bubbling Violet-Emerald Miasma Toxic Cloud lingering on the floor!
+          const a = clamp(fx.t / Math.min(1.0, fx.max), 0, 1);
+          const r = fx.r || 74;
+          const warming = (fx.warmT || 0) > 0;
+          ctx.save();
+          ctx.globalAlpha = a * (warming ? 0.45 : 0.85);
+          ctx.globalCompositeOperation = 'screen';
+          const cg = ctx.createRadialGradient(fx.x, fx.y - 18, 6, fx.x, fx.y - 18, r);
+          cg.addColorStop(0, warming ? 'rgba(218, 168, 255, 0.55)' : 'rgba(134, 244, 158, 0.62)');
+          cg.addColorStop(0.55, 'rgba(148, 56, 212, 0.36)');
+          cg.addColorStop(1, 'rgba(90, 20, 140, 0)');
+          ctx.fillStyle = cg; ctx.beginPath(); ctx.ellipse(fx.x, fx.y - 18, r, r * 0.46, 0, 0, Math.PI * 2); ctx.fill();
+          // Rising toxic venom bubbles
+          for (let k = 0; k < 4; k++) {
+            const bp = (time * 1.1 + k * 0.25 + fx.x * 0.01) % 1;
+            const bx = fx.x + Math.sin(k * 2.4 + fx.x) * (r * 0.58);
+            const by = fx.y - 6 - bp * 42;
+            ctx.strokeStyle = k % 2 === 0 ? '#92ffad' : '#d284ff'; ctx.lineWidth = 1.4;
+            ctx.beginPath(); ctx.arc(bx, by, 2.5 + (1 - bp) * 3.5, 0, Math.PI * 2); ctx.stroke();
+          }
+          ctx.restore();
         } else if (fx.kind === 'golemQuakeWave') {
           // Bronze Clockwork Golem Multi-Spike Jagged Earthen & Molten-Bronze Shockwave!
           const dir = Math.sign(fx.vx) || 1;
@@ -4349,11 +5016,14 @@
       const isBoss = tpl.row === -1;
       const isBiome = tpl.atlas === 'biome';
       const isR34 = tpl.atlas === 'r34';
+      const isR44 = tpl.atlas === 'r44';
       const litImg = isBoss
         ? (this.litBossAtlas || this.bossAtlas)
         : (isBiome
           ? (this.litBiomeAtlas || this.biomeAtlas)
-          : (isR34 ? (this.litR34Atlas || this.r34Atlas) : (this.litEnemyAtlas || this.enemyAtlas)));
+          : (isR34
+            ? (this.litR34Atlas || this.r34Atlas)
+            : (isR44 ? (this.litR44Atlas || this.r44Atlas) : (this.litEnemyAtlas || this.enemyAtlas))));
       if (!litImg || !(litImg.width || litImg.naturalWidth)) return;
 
       let col = 0;
@@ -4372,8 +5042,8 @@
         else if (e.state === 'windup' || (e.shieldTargets && e.shieldTargets.length > 0)) col = 1;
         else col = 0;
       } else {
-        if (e.state === 'windup') col = 1;
-        else if (e.state === 'strike') col = 2;
+        if (e.state === 'windup' || e.state === 'mirrorStance') col = 1;
+        else if (e.state === 'strike' || e.state === 'toadLeap') col = 2;
         else col = 0;
       }
 
@@ -4384,7 +5054,7 @@
 
       // Per-frame pivot & scale normalization so Boss & Monsters NEVER jump or shrink across poses!
       const badj = isBoss ? BOSS_FRAME_ADJ[col] : null;
-      const eox = isBoss ? badj.ox : ((isBiome || isR34) ? 0 : ((ENEMY_FRAME_ADJ[tpl.row] && ENEMY_FRAME_ADJ[tpl.row][col]) || 0));
+      const eox = isBoss ? badj.ox : ((isBiome || isR34 || isR44) ? 0 : ((ENEMY_FRAME_ADJ[tpl.row] && ENEMY_FRAME_ADJ[tpl.row][col]) || 0));
       let dw = tpl.drawW * (badj ? badj.sx : 1);
       let dh = tpl.drawH * (badj ? badj.sy : 1);
       let fy = tpl.footY * (badj ? badj.sy : 1);
@@ -4434,7 +5104,7 @@
       if (e.flash > 0.14 || isKamikazeFlash) {
         const wImg = isBoss
           ? this.whiteBossAtlas
-          : (isBiome ? this.whiteBiomeAtlas : (isR34 ? this.whiteR34Atlas : this.whiteEnemyAtlas));
+          : (isBiome ? this.whiteBiomeAtlas : (isR34 ? this.whiteR34Atlas : (isR44 ? this.whiteR44Atlas : this.whiteEnemyAtlas)));
         if (wImg) {
           ctx.save();
           ctx.globalAlpha = clamp((isKamikazeFlash ? 0.58 : e.flash * 0.82), 0, 0.82);
@@ -5774,8 +6444,115 @@
         ctx.fillStyle = openNow ? '#ffe38a' : '#7e708c';
         ctx.font = '900 18px serif'; ctx.textAlign = 'center';
         ctx.fillText(it.used ? '启' : (openNow ? '速' : '封'), x, y - 38);
-      } else if (it.kind === 'chest' || it.kind === 'cursedChest') {
+      } else if (it.kind === 'foxGambler') {
+        // AAA Roguelike Event Prop: Kitsune Blood Dice Gambling Shrine (妖狐血赌坊 — 摇骰妖狐 + 朱漆赌桌 + 红烛赌灯!)
+        const shakeCup = !it.used ? Math.sin(time * 16) * 2.2 : 0;
+        if (!it.used) {
+          ctx.save(); ctx.globalCompositeOperation = 'screen';
+          const fg = ctx.createRadialGradient(x, y - 42, 6, x, y - 42, 66);
+          fg.addColorStop(0, 'rgba(255, 206, 108, 0.42)'); fg.addColorStop(0.6, 'rgba(210, 62, 128, 0.16)'); fg.addColorStop(1, 'rgba(255, 42, 78, 0)');
+          ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(x, y - 42, 66, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+        // Seated Kitsune Fox Dealer silhouette behind lacquered dice table
+        ctx.fillStyle = it.used ? '#2e2436' : '#581228'; ctx.strokeStyle = '#12050c'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(x - 20, y - 24); ctx.quadraticCurveTo(x - 16, y - 50, x - 6, y - 54); ctx.lineTo(x + 6, y - 54); ctx.quadraticCurveTo(x + 16, y - 50, x + 20, y - 24); ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Porcelain Fox Mask with tall crimson-tipped ears & sly golden eyes
+        ctx.fillStyle = it.used ? '#8a7e8e' : '#f8ecd6';
+        ctx.beginPath();
+        ctx.moveTo(x - 8, y - 62); ctx.lineTo(x - 10, y - 76); ctx.lineTo(x - 3, y - 67);
+        ctx.lineTo(x + 3, y - 67); ctx.lineTo(x + 10, y - 76); ctx.lineTo(x + 8, y - 62);
+        ctx.quadraticCurveTo(x + 8, y - 52, x, y - 50); ctx.quadraticCurveTo(x - 8, y - 52, x - 8, y - 62);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        if (!it.used) {
+          ctx.fillStyle = '#d81e3c'; ctx.fillRect(x - 7, y - 72, 2.2, 4); ctx.fillRect(x + 4.8, y - 72, 2.2, 4);
+          ctx.fillStyle = '#ffd24c'; ctx.fillRect(x - 5.5, y - 61, 3.2, 2); ctx.fillRect(x + 2.3, y - 61, 3.2, 2);
+        }
+        // Lacquered Gambling Low Table (Chabudai) + Shaking Black-Gold Dice Cup + Pair of Ivory Dice!
+        const tg = ctx.createLinearGradient(x - 34, y - 28, x + 34, y);
+        tg.addColorStop(0, '#78182c'); tg.addColorStop(0.55, '#460c1a'); tg.addColorStop(1, '#1e060e');
+        ctx.fillStyle = tg;
+        ctx.beginPath(); ctx.roundRect(x - 34, y - 24, 68, 12, 3); ctx.fill(); ctx.stroke();
+        ctx.fillRect(x - 28, y - 12, 7, 12); ctx.strokeRect(x - 28, y - 12, 7, 12);
+        ctx.fillRect(x + 21, y - 12, 7, 12); ctx.strokeRect(x + 21, y - 12, 7, 12);
+        ctx.fillStyle = '#e8b654'; ctx.fillRect(x - 32, y - 24, 64, 2.2);
+        // Shaking lacquer dice cup + twin ivory dice
+        ctx.save(); ctx.translate(x - 10 + shakeCup, y - 34); ctx.rotate(shakeCup * 0.08);
+        ctx.fillStyle = '#1c0c18'; ctx.beginPath(); ctx.roundRect(-6, -8, 12, 16, 3); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#e8b654'; ctx.fillRect(-6, -3, 12, 2.5);
+        ctx.restore();
+        ctx.fillStyle = '#fff5e4';
+        ctx.fillRect(x + 6, y - 31, 7, 7); ctx.strokeRect(x + 6, y - 31, 7, 7);
+        ctx.fillRect(x + 15, y - 30, 6, 6); ctx.strokeRect(x + 15, y - 30, 6, 6);
+        ctx.fillStyle = '#d81c38'; ctx.beginPath(); ctx.arc(x + 9.5, y - 27.5, 1.5, 0, Math.PI * 2); ctx.fill();
+        // Hanging mini crimson lantern「赌」
+        ctx.fillStyle = it.used ? '#463848' : '#d82242';
+        ctx.beginPath(); ctx.ellipse(x + 30, y - 54, 7, 9.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ffe38a'; ctx.font = '900 9.5px serif'; ctx.textAlign = 'center';
+        ctx.fillText('赌', x + 30, y - 51);
+      } else if (it.kind === 'bloodAltar') {
+        // AAA Roguelike Event Prop: Demon Blood-Moon Chalice Altar (绯月恶魔血杯 — 漆黑石座 + 翻涌血泉 + 血月弯印!)
+        if (!it.used) {
+          ctx.save(); ctx.globalCompositeOperation = 'screen';
+          const bg = ctx.createRadialGradient(x, y - 52, 5, x, y - 52, 62);
+          bg.addColorStop(0, 'rgba(255, 42, 78, 0.72)'); bg.addColorStop(0.55, 'rgba(176, 20, 62, 0.25)'); bg.addColorStop(1, 'rgba(120, 10, 42, 0)');
+          ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(x, y - 52, 62, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+        // Stepped obsidian altar base + sculpted serpent-entwined chalice stem
+        ctx.fillStyle = '#24182c'; ctx.strokeStyle = '#0c040e'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.roundRect(x - 30, y - 9, 60, 9, 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#382644';
+        ctx.beginPath(); ctx.moveTo(x - 16, y - 9); ctx.lineTo(x - 7, y - 40); ctx.lineTo(x + 7, y - 40); ctx.lineTo(x + 16, y - 9); ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Ornate wide stone blood chalice bowl
+        ctx.fillStyle = '#2c1c36';
+        ctx.beginPath(); ctx.moveTo(x - 24, y - 56); ctx.lineTo(x + 24, y - 56); ctx.quadraticCurveTo(x + 18, y - 38, x, y - 38); ctx.quadraticCurveTo(x - 18, y - 38, x - 24, y - 56); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#d9a446'; ctx.fillRect(x - 25, y - 58, 50, 3);
+        if (!it.used) {
+          // Boiling glowing crimson demon blood surface + floating crescent blood-moon sigil!
+          ctx.fillStyle = '#ff264c'; ctx.beginPath(); ctx.ellipse(x, y - 56, 21, 5, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffe38a';
+          const my = y - 78 + bob;
+          ctx.beginPath(); ctx.arc(x, my, 10, 0.3, Math.PI * 1.7); ctx.arc(x + 4, my - 1, 8, Math.PI * 1.65, 0.35, true); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#ff2b52'; ctx.font = '900 11px serif'; ctx.textAlign = 'center';
+          ctx.fillText('契', x, y - 20);
+        }
+      } else if (it.kind === 'duelEvent') {
+        // AAA Roguelike Event Prop: Wandering Ronin Spirit Sword Mound (浪人残魂双神碑 — 断刃石冢 + 蓝金剑魂!)
+        if (!it.used) {
+          ctx.save(); ctx.globalCompositeOperation = 'screen';
+          const dg = ctx.createRadialGradient(x, y - 56 + bob, 4, x, y - 56 + bob, 58);
+          dg.addColorStop(0, 'rgba(136, 238, 255, 0.58)'); dg.addColorStop(0.55, 'rgba(255, 198, 112, 0.22)'); dg.addColorStop(1, 'rgba(72, 160, 255, 0)');
+          ctx.fillStyle = dg; ctx.beginPath(); ctx.arc(x, y - 56 + bob, 58, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+        // Weathered river-stone samurai cairn mound
+        ctx.fillStyle = '#40384e'; ctx.strokeStyle = '#100816'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.ellipse(x, y - 7, 28, 10, 0, Math.PI, 0); ctx.lineTo(x + 28, y); ctx.lineTo(x - 28, y); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#564c68'; ctx.beginPath(); ctx.ellipse(x - 9, y - 10, 11, 6, -0.15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(x + 11, y - 9, 10, 5.5, 0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // Slanted ancient gleaming katana planted upright into the stone cairn + fluttering white prayer strip!
+        ctx.save(); ctx.translate(x, y - 14); ctx.rotate(0.14);
+        ctx.fillStyle = '#dfe8f8'; ctx.fillRect(-2.5, -50, 5, 50); ctx.strokeRect(-2.5, -50, 5, 50);
+        ctx.fillStyle = '#e8b654'; ctx.fillRect(-9, -52, 18, 4); ctx.strokeRect(-9, -52, 18, 4);
+        ctx.fillStyle = '#781428'; ctx.fillRect(-3.2, -70, 6.4, 18); ctx.strokeRect(-3.2, -70, 6.4, 18);
+        if (!it.used) {
+          const sw = Math.sin(time * 4.2 + x) * 5;
+          ctx.strokeStyle = '#a8f2ff'; ctx.lineWidth = 2.0;
+          ctx.beginPath(); ctx.moveTo(3, -52); ctx.quadraticCurveTo(16 + sw, -46, 22 + sw * 1.4, -34); ctx.stroke();
+        }
+        ctx.restore();
+        if (!it.used) {
+          ctx.fillStyle = '#9ef4ff'; ctx.font = '900 12px serif'; ctx.textAlign = 'center';
+          ctx.fillText('魂', x, y - 88 + bob);
+        }
+      } else if (it.kind === 'chest' || it.kind === 'cursedChest' || it.kind === 'mimicChest') {
         const isCursed = it.kind === 'cursedChest';
+        const isMimic = it.kind === 'mimicChest';
+        // Subtle periodic shudder + eerie violet breath slip on unopened Mimic Chests (classic Souls/Dead Cells tell!)
+        const mimicShiver = (isMimic && !it.used && Math.sin(time * 2.6) > 0.84) ? Math.sin(time * 58) * 1.8 : 0;
+        ctx.save();
+        ctx.translate(mimicShiver, 0);
         // Carved Edo stone altar pad beneath treasure chest
         ctx.fillStyle = '#2d2438'; ctx.strokeStyle = '#10060e'; ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.roundRect(x - 32, y - 6, 64, 6, 2); ctx.fill(); ctx.stroke();
@@ -5795,14 +6572,12 @@
           ctx.fillRect(x + sx - 1, y - 24, 2, 2); ctx.fillRect(x + sx - 1, y - 13, 2, 2);
         }
         if (isCursed && !it.used) {
-          // Crossed forged violet curse chains + blinking crimson demon-eye lock!
           ctx.strokeStyle = '#d482ff'; ctx.lineWidth = 2.4;
           ctx.beginPath(); ctx.moveTo(x - 26, y - 36); ctx.lineTo(x + 26, y - 9); ctx.moveTo(x + 26, y - 36); ctx.lineTo(x - 26, y - 9); ctx.stroke();
           ctx.fillStyle = '#14041c'; ctx.beginPath(); ctx.ellipse(x, y - 26, 10, 6.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
           const blink = Math.abs(Math.sin(time * 2.2)) > 0.12 ? 1 : 0.2;
           ctx.fillStyle = '#ff2850'; ctx.beginPath(); ctx.ellipse(x, y - 26, 6, 3.8 * blink, 0, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = '#fff5e0'; ctx.fillRect(x - 0.8, y - 28.5, 1.6, 5.2 * blink);
-          // Rising eerie violet curse wisps
           ctx.save(); ctx.globalCompositeOperation = 'screen';
           const gg = ctx.createRadialGradient(x, y - 28, 3, x, y - 28, 44);
           gg.addColorStop(0, 'rgba(198, 92, 255, 0.62)'); gg.addColorStop(1, 'rgba(120, 24, 210, 0)');
@@ -5811,14 +6586,20 @@
         } else {
           ctx.fillStyle = it.used ? '#4d3e34' : '#e6b250';
           ctx.beginPath(); ctx.roundRect(x - 7, y - 33, 14, 12, 2); ctx.fill(); ctx.stroke();
+          // Faint telltale crimson eye-slit & purple vapor when Mimic shivers!
+          if (isMimic && !it.used && Math.sin(time * 2.6) > 0.72) {
+            ctx.fillStyle = '#ff2448'; ctx.fillRect(x - 14, y - 30.5, 4, 2); ctx.fillRect(x + 10, y - 30.5, 4, 2);
+          }
           if (!it.used) {
             ctx.save(); ctx.globalCompositeOperation = 'screen';
             const gg = ctx.createRadialGradient(x, y - 28, 2, x, y - 28, 34);
-            gg.addColorStop(0, 'rgba(255, 228, 138, 0.52)'); gg.addColorStop(1, 'rgba(255, 196, 80, 0)');
+            gg.addColorStop(0, isMimic ? 'rgba(255, 182, 138, 0.50)' : 'rgba(255, 228, 138, 0.52)');
+            gg.addColorStop(1, 'rgba(255, 196, 80, 0)');
             ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(x, y - 28, 34, 0, Math.PI * 2); ctx.fill();
             ctx.restore();
           }
         }
+        ctx.restore();
       } else {
         // AAA Carved Edo Stone Pedestal + Twin Incense Candles + Floating Unfurled Silk Scroll (和风秘卷祭坛)!
         const sg = ctx.createLinearGradient(x - 24, y - 40, x + 24, y);

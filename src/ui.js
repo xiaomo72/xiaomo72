@@ -1986,40 +1986,42 @@ const HolidayWardrobe2D=(()=>{
 
     panel.innerHTML = `
       <div class="base-page-head"><div><small>特工档案</small><h2>换装</h2></div></div>${feiVisible()?feiWardrobeTabs():''}
-      <div class="section-h">
-        <span>🌟 选择特工</span>
-        <button class="btn btn-sm" onclick="App.openHeroPicker(true)">查看技能</button>
-      </div>
-      <div class="hero-mini-row" style="margin-bottom:12px;">
+      <div class="section-h"><span>🌟 选择特工</span></div>
+      <div class="hero-mini-row" role="group" aria-label="选择查看的特工">
         ${HEROES.filter(h=>h.id!=='feiyue'||feiVisible()).map(h => {
           const owned = save.ownedHeroes.includes(h.id);
           const active = h.id === viewHero.id;
           const isCur = save.equipped.heroId === h.id;
           return `
-            <div class="hero-pick-card ${active ? 'selected' : ''}" style="--hero-accent:${h.accent};padding:8px;" data-hero-noel="${h.id}" onclick="App.focusHeroTab('${h.id}')">
-              <div class="hero-card-figure">${renderMotionCard(h.defaultSkin)}</div>
+            <button type="button" class="hero-pick-card ${active ? 'selected' : ''}" style="--hero-accent:${h.accent};padding:8px;" data-hero-noel="${h.id}" aria-pressed="${active}" aria-controls="wardrobeHeroProfile" onclick="App.focusHeroTab('${h.id}',event.detail===0)">
+              <span class="hero-card-figure">${renderMotionCard(h.defaultSkin)}</span>
               <strong style="font-size:12.5px;">${h.badge} ${h.name}</strong>
               <span class="map-tag" style="background:${isCur ? '#10b981' : owned ? '#3b82f6' : '#64748b'};font-size:9.5px;padding:1.5px 6px;">
                 ${isCur ? '出战中' : owned ? '已解锁' : formatMoney(h.unlockPrice||HERO_UNLOCK_PRICE)}
               </span>
-            </div>
+            </button>
           `;
         }).join('')}
       </div>
 
-      <div class="section-h" style="flex-wrap:wrap;">
-        <span>${viewHero.badge} ${viewHero.name} · ${viewHero.title}</span>
-        ${!isHeroOwned
-          ? `<button class="btn btn-sm btn-gold" ${save.money < heroPrice ? 'disabled' : ''} onclick="App.unlockHero('${viewHero.id}')">🔓 解锁 ${viewHero.name} (${formatMoney(heroPrice)})</button>`
-          : (save.equipped.heroId !== viewHero.id
-              ? `<button class="btn btn-sm btn-green" onclick="App.switchHero('${viewHero.id}')">切换出战</button>`
-              : `<span class="loot-badge" style="background:#10b981;">出战中</span>`)
-        }
-      </div>
-      <div style="font-size:12px;color:#475569;margin-bottom:10px;">
-        <strong>${viewHero.skillIcon} ${viewHero.skillName} · 冷却 ${viewHero.skillCd} 秒</strong><br>${viewHero.skillDesc}${viewHero.passiveDesc ? `<br><strong>被动 · ${viewHero.passiveName}</strong>　${viewHero.passiveDesc}` : ''}
-      </div>
-
+      <section class="wardrobe-profile" id="wardrobeHeroProfile" aria-labelledby="wardrobeProfileName">
+        <div class="wardrobe-profile-head">
+          <div><h3 id="wardrobeProfileName">${viewHero.badge} ${viewHero.name}</h3><span class="wardrobe-profile-title">${viewHero.title}</span></div>
+          ${!isHeroOwned
+            ? `<button class="btn btn-sm btn-gold" ${save.money < heroPrice ? 'disabled' : ''} onclick="App.unlockHero('${viewHero.id}')">解锁 ${viewHero.name} · ${formatMoney(heroPrice)}</button>`
+            : (save.equipped.heroId !== viewHero.id
+                ? `<button class="btn btn-sm btn-green" onclick="App.switchHero('${viewHero.id}')">切换出战</button>`
+                : `<span class="loot-badge" style="background:#087f62;">出战中</span>`)
+          }
+        </div>
+        ${viewHero.bio ? `<p class="wardrobe-profile-bio">${viewHero.bio}</p>` : ''}
+        ${viewHero.deploymentNote ? `<p class="wardrobe-profile-note"><strong>出战须知</strong> ${viewHero.deploymentNote}</p>` : ''}
+        <div class="wardrobe-profile-skills">
+          <div><strong>${viewHero.skillIcon} ${viewHero.skillName}</strong><small>主动 · 冷却 ${viewHero.skillCd} 秒</small><p>${viewHero.skillDesc}</p></div>
+          ${viewHero.passiveDesc ? `<div><strong>${viewHero.passiveName}</strong><small>被动</small><p>${viewHero.passiveDesc}</p></div>` : ''}
+        </div>
+      </section>
+      <div class="section-h">外观</div>
       <div class="shop-grid">
         ${heroSkins.map(s => {
           const owned = save.ownedSkins.includes(s.id);
@@ -2821,7 +2823,7 @@ const HolidayWardrobe2D=(()=>{
   function feiThemeShop(){
     const owned=save.feiStoreV1?.theme===true;
     return feiWardrobeTabs()+`<section class="shop-card fei-workshop fei-theme-item">
-      <span class="fei-theme-picker-pose" aria-hidden="true"></span><h2>绯月 · 红月归宫</h2><p>朱汐宫全局外观，不影响战斗属性。</p>
+      <span class="fei-theme-picker-pose" aria-hidden="true"></span><h2>绯月 · 红月归宫</h2><p>更换基地、联机厅与行动界面的主题外观。不改变战斗属性。</p>
       ${owned?`<button class="btn btn-sm" onclick="App.setFeiTheme(true)">启用</button> <button class="btn btn-sm" onclick="App.setFeiTheme(false)">恢复原设定</button>`:`<button class="btn btn-gold" ${save.money<31660000?'disabled':''} onclick="App.operateFei('theme')">购买主题 · ${formatMoney(31660000)}</button>`}</section>`;
   }
   function feiForgeCard(){
@@ -3050,10 +3052,11 @@ const HolidayWardrobe2D=(()=>{
     renderLobby();
   }
 
-  function focusHeroTab(heroId) {
+  function focusHeroTab(heroId, restoreFocus=false) {
     SFX.uiClick();
     skinViewHeroId = heroId;
     renderLobby();
+    if (restoreFocus) $('tabPanel').querySelector('.hero-pick-card[aria-pressed="true"]')?.focus({preventScroll:true});
   }
 
   function pickRegisterHero(heroId) {

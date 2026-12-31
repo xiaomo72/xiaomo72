@@ -540,3 +540,30 @@ body.compact-landscape #lobbyView .hero-col .mascot-card.large-idle{--idle-w:192
 .try-skin .motion-card-cel{height:94px}
 
 #lobbyView .hero-col .mascot-card.large-idle.fei-home #mascotStage::before{bottom:0;height:5.2%}
+
+/* Wardrobe field notes: one reading order, usable with touch and keyboard. */
+#lobbyView .hero-mini-row{margin-block-end:14px}
+#lobbyView .hero-mini-row button.hero-pick-card{font-family:inherit;color:inherit;min-width:0}
+#lobbyView .hero-mini-row button.hero-pick-card:focus-visible{
+  outline:3px solid var(--hero-accent,#38bdf8);outline-offset:2px
+}
+.wardrobe-profile{
+  --profile-line:#8daec0;--profile-fill:#eff8ff;--profile-text:#173e57;--profile-sub:#35576c;
+  color:var(--profile-text);background:var(--profile-fill);border:1px solid var(--profile-line);
+  border-radius:16px;padding:12px 14px;margin-block:8px 14px;
+}
+.moonsea .wardrobe-profile{--profile-line:#507596;--profile-fill:#19344f;--profile-text:#f0f8ff;--profile-sub:#c6d9e7}
+.fei-active .wardrobe-profile{--profile-line:#a27178;--profile-fill:#fae9e1;--profile-text:#542d40;--profile-sub:#6c4553}
+.fei-active.moonsea .wardrobe-profile,.fei-active .moonsea .wardrobe-profile{
+  --profile-line:#966879;--profile-fill:#392a3b;--profile-text:#fff0e7;--profile-sub:#e7bdc9
+}
+.wardrobe-profile-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.wardrobe-profile h3{margin:0 0 2px;font-size:1.26rem}
+.wardrobe-profile-title,.wardrobe-profile-skills small{color:var(--profile-sub);font-size:.83rem}
+.wardrobe-profile-bio,.wardrobe-profile-note,.wardrobe-profile-skills p{font-size:.86rem;line-height:1.55;margin:8px 0 0;overflow-wrap:anywhere}
+.wardrobe-profile-note{border-inline-start:3px solid var(--profile-line);padding:4px 8px}
+.wardrobe-profile-skills{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.wardrobe-profile-skills>div{padding:8px 10px;border:1px solid var(--profile-line);border-radius:10px;min-width:0}
+.wardrobe-profile-skills small{display:block;margin-top:2px}
+.wardrobe-profile-head .btn{white-space:normal;max-width:100%}
+@media(max-width:500px){body:not(.compact-landscape) .wardrobe-profile-skills{grid-template-columns:minmax(0,1fr)}}

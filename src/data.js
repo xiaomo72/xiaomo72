@@ -100,9 +100,9 @@ const HEROES = [
   {
     id: 'claude',
     name: '绯语',
-    codename: 'Claude · 星海译码师',
+    codename: '星海译码师',
     badge: '📖',
-    title: 'Claude · 星海译码师',
+    title: '星海译码师',
     defaultSkin: 'claude_amber',
     skillName: '真理星象穹顶',
     skillIcon: '📖',
@@ -127,8 +127,10 @@ const HEROES = [
 
 HEROES.push({
   id:'feiyue',name:'绯月',title:'朱汐国归潮公主',badge:'🦋',defaultSkin:'feiyue_court',unlockPrice:10000000,starter:false,
-  skillName:'炽蝶开刃',skillIcon:'🦋',skillCd:11,skillDesc:'以绯樱连斩作战；开刃增强刀锋，锻到三阶后可凝出刀铠。',
-  passiveName:'蝶步擦身',passiveDesc:'闪避时擦过海怪招式，下一刀破势。仅限单人朱汐宫，不使用枪械和普通护甲。',
+  bio:'朱汐国沉入海中后，绯月带着家传的绯樱流亡。六年后，她循着归航灯回到旧渡口。这次，她要亲手推开宫门。',
+  deploymentNote:'仅在单人「沉都朱汐宫」出战。使用绯樱，不装备枪械或普通护甲。',
+  skillName:'炽蝶开刃',skillIcon:'🦋',skillCd:11,skillDesc:'开刃强化绯樱的连斩。绯樱达到三阶后，开刃还会凝出刀铠。',
+  passiveName:'蝶步擦身',passiveDesc:'用蝶步擦过海怪的招式，下一刀可破势。',
   hpBonus:0,speedBonus:1,dmgTakenMult:1,accent:'#be526c',lines:['刀我带着，旧门就让我自己推开。']
 });
 const HERO_BY_ID = Object.fromEntries(HEROES.map(h => [h.id, h]));

@@ -679,6 +679,7 @@ const App = (() => {
   // ==================== 大厅渲染 ====================
   const MOTION_CARD_SKINS = new Set(['azure', 'gpt_lotus', 'gem_star', 'claude_amber', 'feiyue_court', 'feiyue_summer', 'butler', 'sakura', 'aurora', 'royal', 'gpt_eclipse', 'gem_candy', 'claude_crimson', 'noel_whale', 'noel_dragon', 'noel_cat', 'noel_scribe']);
   function renderMotionCard(skinId) {
+    if(skinId==='diva')return Diva.portrait();
     if(Folio38.ids.includes(skinId))return '<whale-portrait class="motion-card-cel" data-skin-id="'+skinId+'"></whale-portrait>';
 
     if (!MOTION_CARD_SKINS.has(skinId)) return Art.renderWhalePortraitSVG(skinId, 'default');
@@ -1827,6 +1828,7 @@ Net.sendHello(true);SFX.pickup();renderLobby();if($('adornmentDialog')?.open){re
   function previewSkin(id){
     if(RaidEngine.isRunning())return;
     if(!id)id=skinViewHeroId===save.equipped.heroId?save.equipped.skinId:SKINS.find(s=>s.heroId===skinViewHeroId&&!s.holiday)?.id;
+    if(id==='diva')return showDiva();
     const d=$('lookbook41'),c=d.querySelector('canvas'),ctx=c.getContext('2d'),ids=Folio38.ids;
     const [exit,prev,next]=d.querySelectorAll('button'),name=d.querySelector('strong'),meta=d.querySelector('small'),caption=d.querySelector('output');
     const lines=[
@@ -1847,7 +1849,6 @@ Net.sendHello(true);SFX.pickup();renderLobby();if($('adornmentDialog')?.open){re
      ['你的信，刚从海对岸寄来。','拆开看看吧。','嗯，最后一笔是我写的。'],
      ['退后半步，看清绯樱的刀尖。','刀已归鞘，陪我走走吧。','下次别一个人走夜路。'],
      ['这一刀，借的是潮头的力。','你听，浪声像不像刀鸣？','这一程，换我护着你。'],
-     ['耳返里有你的声音！','第一排的位置给你留着。','下一首，唱给你听。'],
     ];
     let i=Math.max(0,ids.indexOf(id)),down=null,raf=0,last=0,time=0,count=0,placed=false;
     d.stop41?.();
@@ -1865,7 +1866,10 @@ Net.sendHello(true);SFX.pickup();renderLobby();if($('adornmentDialog')?.open){re
       c.setAttribute('aria-label','和'+name.textContent+'互动');d.dataset.skin=id;last=0
     }
     function tap(){
-      delete caption.dataset.hint;caption.textContent=lines[i][count++%3];c.tap40=true;SFX.uiClick();last=0
+      delete caption.dataset.hint;
+      if(id==='diva')caption.textContent=Diva.react();
+      else {caption.textContent=lines[i][count++%3];c.tap40=true}
+      SFX.uiClick();last=0
     }
     function frame(ms){
       if(!d.open)return;
@@ -1879,7 +1883,15 @@ Net.sendHello(true);SFX.pickup();renderLobby();if($('adornmentDialog')?.open){re
         const label='绯月　·　'+forgeName43(currentForge43());
         if(meta.textContent!==label)meta.textContent=label
       }
-      ctx.clearRect(0,0,w,h);placed=TideActors.portrait41(ctx,id,time,w,h,true)
+      ctx.clearRect(0,0,w,h);
+      // 左右翻页也使用歌姬原版模型，与专柜共用点击表情和时钟。
+      if(id==='diva'){
+        const scale=Math.min(w/400,h/400);
+        ctx.save();ctx.translate(w/2,h/2-162*scale);ctx.scale(scale,scale);
+        Diva.rig(ctx,ms/1000,-1,10,10);
+        ctx.restore();return;
+      }
+      placed=TideActors.portrait41(ctx,id,time,w,h,true)
     }
     exit.onclick=()=>d.close();prev.onclick=()=>select(i-1);next.onclick=()=>select(i+1);
     d.onclose=()=>{if(!d.open)stop()};
@@ -1956,7 +1968,7 @@ Net.sendHello(true);SFX.pickup();renderLobby();if($('adornmentDialog')?.open){re
               <div style="display:flex;gap:10px;align-items:center;">
                 <button class="try-skin" onclick="App.previewSkin('${s.id}')" aria-label="预览${s.name}">
                   ${renderMotionCard(s.id)}
-                  <b>高清立绘</b>
+                  <b>${s.id==='diva'?'动作预览':'高清立绘'}</b>
                 </button>
                 <div>
                   ${s.holiday?'<span class="noel-label">圣诞外观 · 大厅主题独立</span>':''}
@@ -3762,7 +3774,7 @@ $('courtFocusHUD').hidden=true;
     announceEntry();
     const guest=!Cloud.getSession().loggedIn;
     trialWithdrawal=false;
-    window.WhaleBattleMotion?.prepare(save.equipped.skinId); // 冷启动进局先解码所选皮肤八方向起始集(idle+run1-2+reload0+dash0),不一次预加载全库
+    if(save.equipped.skinId!=='diva')window.WhaleBattleMotion?.prepare(save.equipped.skinId); // 冷启动进局先解码所选皮肤八方向起始集(idle+run1-2+reload0+dash0),不一次预加载全库
     const started=RaidEngine.startRaid({
       mapId: entryMap,
       difficultyId: entryDifficulty,

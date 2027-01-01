@@ -2308,52 +2308,43 @@ body.compact-landscape .hud-edit-tip{display:none}
 
 #doseStrip button,#healBtn,#dashBtn,#skillBtn,#reloadBtn,#quickArmor {touch-action:none;-webkit-touch-callout:none;user-select:none}
 
-.mascot-card.singerHome{background:radial-gradient(ellipse at 25% 70%,#1c807a,#0c444d 55%,#082735);overflow:hidden;isolation:isolate;flex-shrink:0}
+.mascot-card.singerHome{background:radial-gradient(ellipse at 25% 70%,#1c807a,#0c444d 55%,#082735);overflow:hidden;padding:0 12px 12px;isolation:isolate;flex-shrink:0}
+.singerHome #mascotStage{width:240px;height:240px;animation:none;touch-action:manipulation;position:relative}
+.singerHome #mascotStage canvas{object-fit:contain}
+.singerHome #mascotSpeech{background:#042e38ab;color:#fff7da;border:1px solid #9df5e272;margin:0;text-align:left;font-weight:500;line-height:1.55;padding:10px;position:relative}
+.singerHome #mascotSpeech:before{content:'潮频歌姬　♪';display:block;color:#a2ffe5;letter-spacing:2px;font-size:13px;font-weight:800;margin-bottom:5px}
+.singerHome #mascotSpeech:after{content:'轻触星猫互动';display:block;color:#94cdcb;font-size:10px;margin-top:8px;letter-spacing:1px}
+body.compact-landscape .singerHome #mascotStage{width:144px;height:144px}
+@media(max-width:780px){
+body:not(.compact-landscape) .mascot-card.singerHome{padding:0 9px 0 0;gap:1px;align-items:center}
+body:not(.compact-landscape) .singerHome #mascotStage{width:min(46vw,196px);height:min(46vw,196px);align-self:flex-end}
+body:not(.compact-landscape) .singerHome #mascotSpeech{margin:8px 0;font-size:12px;flex:1;padding:9px}
+}
+
+/* Keep the original singer card isolated from the generic compact hero badge. */
 #lobbyView .hero-col .mascot-card.singerHome{
-  --singer-stage:212px;
-  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;
-  justify-items:center;align-content:center;align-items:center;gap:6px;padding:10px 14px 14px;
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+  gap:10px;min-height:0;min-width:0;padding:0 12px 12px;
+  background:radial-gradient(ellipse at 25% 70%,#1c807a,#0c444d 55%,#082735);
 }
+#lobbyView .hero-col .mascot-card.singerHome :is(.hero-top-copy,.deckHeroWinter,.tide-habitat){display:none}
 #lobbyView .hero-col .mascot-card.singerHome #mascotStage{
-  width:min(100%,var(--singer-stage));height:auto;aspect-ratio:1;
-  grid-column:1;grid-row:1;align-self:center;animation:none;touch-action:manipulation;
-}
-#lobbyView .hero-col .mascot-card.singerHome #mascotStage canvas{
-  object-fit:contain;mask-image:linear-gradient(#000 0 87%,transparent 100%);
-}
-#lobbyView .hero-col .mascot-card.singerHome .hero-top-copy{
-  display:block;grid-column:1;grid-row:2;min-width:0;z-index:1;color:#edfff6;text-align:center;
-}
-#lobbyView .hero-col .mascot-card.singerHome .hero-top-copy small{
-  display:block;font-size:11px;line-height:1.25;opacity:.82;
-}
-#lobbyView .hero-col .mascot-card.singerHome .hero-top-copy strong{
-  display:block;font-size:17px;line-height:1.3;
+  --old-singer-size:240px;
+  width:var(--old-singer-size);height:var(--old-singer-size);max-width:100%;aspect-ratio:1;flex:none;
+  align-self:center;animation:none;
 }
 #lobbyView .hero-col .mascot-card.singerHome #mascotSpeech{
-  grid-column:1;grid-row:3;align-self:center;min-width:0;width:100%;margin:0;padding:6px 8px;
-  background:none;border:0;box-shadow:none;color:#edfff6;font-size:13px;line-height:1.45;
-  text-align:center;white-space:normal;overflow:visible;overflow-wrap:anywhere;z-index:1;
+  box-sizing:border-box;width:100%;min-width:0;margin:0;padding:10px;
+  background:#042e38ab;color:#fff7da;border:1px solid #9df5e272;
+  text-align:left;font-size:12.5px;line-height:1.55;white-space:normal;overflow-wrap:anywhere;
 }
-#lobbyView .hero-col .mascot-card.singerHome #mascotSpeech::before,
-#lobbyView .hero-col .mascot-card.singerHome #mascotSpeech::after{content:none}
-body.compact-landscape #lobbyView .hero-col .mascot-card.singerHome{
-  --singer-stage:116px;gap:4px;padding:5px 8px 7px;
-}
+#lobbyView .hero-col .mascot-card.singerHome #mascotSpeech::before{content:'潮频歌姬　♪'}
+#lobbyView .hero-col .mascot-card.singerHome #mascotSpeech::after{content:'轻触星猫互动'}
+body.compact-landscape #lobbyView .hero-col .mascot-card.singerHome #mascotStage{--old-singer-size:144px}
 @media(max-width:780px){
-  body:not(.compact-landscape) #lobbyView .hero-col .mascot-card.singerHome{
-    --singer-stage:clamp(86px,29vw,128px);
-    grid-template-columns:var(--singer-stage) minmax(0,1fr);
-    grid-template-rows:auto auto;justify-items:start;align-content:center;
-    min-height:0;gap:3px 9px;padding:5px 12px 5px 6px;
-  }
-  body:not(.compact-landscape) #lobbyView .hero-col .mascot-card.singerHome #mascotStage{grid-row:1/3}
-  body:not(.compact-landscape) #lobbyView .hero-col .mascot-card.singerHome .hero-top-copy{
-    grid-column:2;grid-row:1;align-self:end;text-align:left;
-  }
-  body:not(.compact-landscape) #lobbyView .hero-col .mascot-card.singerHome #mascotSpeech{
-    grid-column:2;grid-row:2;align-self:start;text-align:left;padding:0;
-  }
+  body:not(.compact-landscape) #lobbyView .hero-col .mascot-card.singerHome{display:flex;flex-direction:row;gap:1px;padding:0 9px 0 0}
+  body:not(.compact-landscape) #lobbyView .hero-col .mascot-card.singerHome #mascotStage{--old-singer-size:min(46vw,196px);width:var(--old-singer-size);height:var(--old-singer-size);flex:0 0 var(--old-singer-size);align-self:flex-end}
+  body:not(.compact-landscape) #lobbyView .hero-col .mascot-card.singerHome #mascotSpeech{width:auto;flex:1;margin:8px 0;font-size:12px;padding:9px}
 }
 
 #diva .dvHead [data-act=zoom]{color:#ffebbd;border:1px solid #ebcb8688;margin-left:auto;margin-right:6px;padding:4px 10px}

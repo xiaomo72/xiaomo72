@@ -752,6 +752,20 @@ const App = (() => {
       stage.innerHTML=id==='diva'?Diva.portrait():Art.renderWhalePortraitSVG(id,mascotMood);
       if(id!=='diva')window.WhaleLobbyMotion?.mount(stage,id,mascotMood);
     }
+    if(card&&!card.dataset.gaze45Bound){
+      card.dataset.gaze45Bound='1';
+      card.addEventListener('pointermove',e=>{
+        if(card.classList.contains('singerHome'))return;
+        const cv=stage.querySelector('canvas.whale-motion-cel');if(!cv)return;
+        const r=card.getBoundingClientRect();if(!r.width||!r.height)return;
+        cv.lookTX45=Math.max(-1,Math.min(1,((e.clientX-r.left)/r.width-.5)*2));
+        cv.lookTY45=Math.max(-1,Math.min(1,((e.clientY-r.top)/r.height-.5)*2));
+      });
+      card.addEventListener('pointerleave',()=>{
+        const cv=stage.querySelector('canvas.whale-motion-cel');if(!cv)return;
+        cv.lookTX45=0;cv.lookTY45=0;
+      });
+    }
     const previous=stage.dataset.weapon41,chosen=save.equipped.weaponId;
     if(previous&&chosen!==previous&&stage.dataset.lobbyMotionSkin===id&&TideActors.supports(id)){
       const actor=stage.querySelector('canvas.whale-motion-cel');if(actor)actor.equip41=chosen
@@ -1944,6 +1958,13 @@ Net.sendHello(true);SFX.pickup();renderLobby();if($('adornmentDialog')?.open){re
     d.onclick=e=>{if(e.target===d&&e.clientX!==0){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}};
     c.onpointerdown=e=>{if(e.isPrimary){down=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId)}};
     c.onpointercancel=()=>down=null;
+    c.onpointermove=e=>{
+      if(id==='diva')return;
+      const r=c.getBoundingClientRect();if(!r.width||!r.height)return;
+      c.lookTX45=Math.max(-1,Math.min(1,((e.clientX-r.left)/r.width-.5)*2));
+      c.lookTY45=Math.max(-1,Math.min(1,((e.clientY-r.top)/r.height-.5)*2));
+    };
+    c.onpointerleave=()=>{if(id==='diva')return;c.lookTX45=0;c.lookTY45=0};
     c.onpointerup=e=>{if(!down||!e.isPrimary)return;const dx=e.clientX-down[0],dy=e.clientY-down[1];down=null;if(Math.abs(dx)>42&&Math.abs(dx)>Math.abs(dy))select(i+(dx>0?-1:1));else if(Math.hypot(dx,dy)<26)tap()};
     c.onclick=e=>{if(e.detail===0)tap()};
     d.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();select(i+(e.key==='ArrowLeft'?-1:1))}else if(e.target===c&&['Enter',' '].includes(e.key)){e.preventDefault();tap()}};
@@ -3008,7 +3029,11 @@ Net.sendHello(true);SFX.pickup();renderLobby();if($('adornmentDialog')?.open){re
   function setTab(t) {
     PearlEcho.menu();
     SFX.uiClick();
-    if(t!=='skins')lobbyPreviewSkinId=null;
+    if(t!=='skins'&&lobbyPreviewSkinId){
+      lobbyPreviewSkinId=null;
+      const curH=getCurrentHero();
+      mascotLine=(curH?.lines&&curH.lines[0])||WHALE_LINES.lobby[0];
+    }
     activeTab = t;
     toggleMoreNav(false);
     renderLobby();

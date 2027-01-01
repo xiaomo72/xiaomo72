@@ -4052,12 +4052,15 @@ body.compact-landscape #lobbyView .trial-copy{flex-flow:row wrap;align-items:cen
 }
 #lobbyView .hero-col .mascot-card.large-idle:not(.singerHome) #mascotStage{
   position:relative;isolation:isolate;
+  transition:transform .18s cubic-bezier(.22,1,.36,1);
+}
+#lobbyView .hero-col .mascot-card.large-idle:not(.singerHome) #mascotStage:active{
+  transform:scale(.985);
 }
 #lobbyView .hero-col .mascot-card.large-idle:not(.singerHome) #mascotStage::after{
-  content:"";position:absolute;left:50%;bottom:3.2%;width:66%;height:11%;transform:translateX(-50%);
+  content:"";position:absolute;left:50%;bottom:2.5%;width:72%;height:13%;transform:translateX(-50%);
   border-radius:50%;pointer-events:none;z-index:0;
-  background:radial-gradient(ellipse at center,rgba(124,244,234,.36) 0%,rgba(66,178,212,.16) 48%,transparent 76%);
-  box-shadow:0 0 22px rgba(84,224,220,.22);
+  background:radial-gradient(ellipse at center,rgba(124,244,234,.20) 0%,rgba(66,178,212,.09) 46%,transparent 78%);
 }
 #lobbyView .hero-col .mascot-card.large-idle:not(.singerHome) #mascotStage>.whale-motion-cel{
   position:relative;z-index:1;filter:drop-shadow(0 8px 14px rgba(3,12,26,.46));

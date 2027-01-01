@@ -2959,7 +2959,16 @@ Net.sendHello(true);SFX.pickup();renderLobby();if($('adornmentDialog')?.open){re
     $('tabPanel').scrollTop=0;
     // 顶栏固定在滚动容器之外。以容器而非视口为基准，避免切页签后仍停在旧页中间。
     const scroller=document.querySelector('#lobbyView .lobby-body');
-    if(scroller)scroller.scrollTop=0;
+    if(scroller){
+      scroller.scrollTop=0;
+      const nav=scroller.querySelector('.base-nav-shell');
+      // On phones, land on the wardrobe controls rather than repeating the lobby cards.
+      if(t==='skins'&&nav&&getComputedStyle(nav).position==='sticky'){
+        const panel=$('tabPanel');
+        const offset=panel.getBoundingClientRect().top-scroller.getBoundingClientRect().top-nav.offsetHeight-6;
+        scroller.scrollTop=Math.max(0,offset);
+      }
+    }
     if (t === 'coop' && typeof Net !== 'undefined' && Net.refreshHall) {
       Net.refreshHall();
     }

@@ -89,7 +89,25 @@ const App = (() => {
     };
   }
 
-  const readLocalDisk=()=>localStorage.getItem(SAVE_KEY);
+  // 防丢档:本机档按账号分开存;旧全局键只迁移给第一个登录账号一次,不串号。
+  function localSaveKey(username){
+    const user=username!==undefined?username:(typeof Cloud!=='undefined'?Cloud.getSession().username:'');
+    return user?SAVE_KEY+':'+encodeURIComponent(user):SAVE_KEY;
+  }
+  function migrateLegacyLocalSave(){
+    try{
+      const user=typeof Cloud!=='undefined'?Cloud.getSession().username:'';
+      if(!user||localStorage.getItem(SAVE_KEY+'_migrated_to'))return;
+      const legacy=localStorage.getItem(SAVE_KEY);
+      if(legacy&&!localStorage.getItem(localSaveKey(user))){
+        localStorage.setItem(localSaveKey(user),legacy);
+        localStorage.setItem(SAVE_KEY+'_migrated_to',user);
+        localStorage.removeItem(SAVE_KEY);
+      }
+    }catch{}
+  }
+  migrateLegacyLocalSave();
+  const readLocalDisk=()=>localStorage.getItem(localSaveKey());
   let localDiskVersion;
   try{localDiskVersion=readLocalDisk();}catch{}
   let localSyncDirty=false,localSyncConflict=false,localConflictCopy=null;
@@ -176,7 +194,7 @@ const App = (() => {
 
   function loadSave() {
     try {
-      const raw = localStorage.getItem(SAVE_KEY);
+      const raw = localStorage.getItem(localSaveKey());
       if (!raw) return defaultSave();
       return hydrateSave(JSON.parse(raw));
     } catch {
@@ -310,8 +328,8 @@ const App = (() => {
     if(rows.some(x=>x.raw===raw))return;
     localStorage.setItem(backupKey(),JSON.stringify([{raw,reason,at:Date.now()},...rows].slice(0,3)));
   }
-  function writeLocal(raw){
-    localStorage.setItem(SAVE_KEY,raw);
+  function writeLocal(raw,username){
+    localStorage.setItem(localSaveKey(username),raw);
     localDiskVersion=raw;
   }
   function markLocalConflict(raw){
@@ -353,6 +371,11 @@ const App = (() => {
     if(!localSyncDirty||localSyncConflict||!Cloud.getSession().loggedIn||Cloud.getSession().conflict||Cloud.getSession().syncing)return;
     try{await uploadLocalSave();}
     catch(err){
+      if(err.code==='save_too_weak'){
+        try{await Cloud.pullSave(prepareCloudAdoption({backup:true}));
+          showToast('本机接近空档，已自动拉取云端大档，未覆盖。','good',4200);renderLobby();return;
+        }catch{}
+      }
       if(!Cloud.getSession().syncing&&!localSyncConflict)
         showToast('云同步未完成，本机仍保留：'+err.message,'warn',4200);
     }
@@ -382,7 +405,7 @@ const App = (() => {
         if(disk&&disk!==original&&disk!==incoming)stashRecovery(disk,'拉取前同浏览器存档');
         stashRecovery(original,'拉取前本页存档');
       }
-      writeLocal(incoming);
+      writeLocal(incoming,res.username);
       save=hydrated;
       localSyncDirty=false;localSyncConflict=false;localConflictCopy=null;
     };
@@ -2505,8 +2528,10 @@ const HolidayWardrobe2D=(()=>{
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
               <button class="btn btn-sm btn-green" onclick="App.cloudPushNow()">☁️ 立即上传</button>
               <button class="btn btn-sm btn-primary" onclick="App.cloudPullNow()">⬇️ 拉取云档</button>
+              <button class="btn btn-sm" onclick="App.cloudHistory()">🕘 历史版本</button>
               <button class="btn btn-sm btn-pink" onclick="App.cloudLogout()">退出</button>
             </div>
+            <div id="cloudHistoryBox"></div>
           </div>
         `}
 
@@ -4999,7 +5024,7 @@ $('raidView').classList.remove('courtComfort','court-focus-on');
     bindTrial();
     window.addEventListener('online',retryDirtyCloud);
     window.addEventListener('storage',e=>{
-      if(Cloud.getSession().loggedIn&&((e.key===SAVE_KEY&&e.newValue!==localDiskVersion)||(e.key==='whale_cloud_cfg_v1'&&Cloud.sessionChanged?.()))){
+      if(Cloud.getSession().loggedIn&&((e.key===localSaveKey()&&e.newValue!==localDiskVersion)||(e.key==='whale_cloud_cfg_v1'&&Cloud.sessionChanged?.()))){
         markLocalConflict(JSON.stringify(save));
         paintSyncLine();
       }
@@ -5387,6 +5412,7 @@ fireBtn.addEventListener('touchcancel',up,{passive:false});
     try{
       clearTimeout(cloudSyncTimer);
       const r=await Cloud.discord('finish',data,prepareCloudAdoption({ask:true,backup:true}));
+      migrateLegacyLocalSave();
       if(r.mode==='login'){
         skinViewHeroId=save.equipped.heroId||'whale';registerHeroId=skinViewHeroId;applyHudLayout();
         const dcName=r.discord?.name||'';
@@ -5421,6 +5447,30 @@ fireBtn.addEventListener('touchcancel',up,{passive:false});
     }catch(err){
       showToast(err.cancelled?err.message:'拉取失败：'+err.message,err.cancelled?'info':'warn',4200);
     }finally{manualCloudBusy=false;renderLobby();}
+  }
+  async function cloudHistory(){
+    if(localCloudBusy())return;
+    SFX.uiClick();manualCloudBusy=true;
+    try{
+      const rows=await Cloud.saveHistory();
+      const box=$('cloudHistoryBox');
+      if(box)box.innerHTML=rows.length?`<div style="margin-top:8px;font-size:12px;line-height:1.6"><b>云端历史版本（最近${rows.length}份）</b><br>`+
+        rows.map(r=>`${new Date(r.created_at).toLocaleString('zh-CN',{hour12:false})} · ¥${Number(r.total_wealth).toLocaleString()} · 撤离${r.extracts}次 <button class="btn btn-sm" onclick="App.cloudRestore(${r.id})">恢复这份</button>`).join('<br>')+'</div>'
+        :'<div style="margin-top:8px;font-size:12px">暂无历史版本，保存几次后这里会出现。</div>';
+    }catch(err){showToast('读取历史失败：'+err.message,'warn',4200);}
+    finally{manualCloudBusy=false;}
+  }
+  async function cloudRestore(id){
+    if(localCloudBusy())return;
+    if(!confirm('恢复这份历史存档？当前进度会先存入历史版本，可以再恢复回来。'))return;
+    SFX.uiClick();manualCloudBusy=true;
+    try{
+      clearTimeout(cloudSyncTimer);
+      await Cloud.restoreSave(id,prepareCloudAdoption({backup:true}));
+      applyHudLayout();renderLobby();
+      showToast('已恢复历史版本，恢复前的进度已存入历史。','good',3200);
+    }catch(err){showToast('恢复失败：'+err.message,'warn',4200);}
+    finally{manualCloudBusy=false;renderLobby();}
   }
   function cloudLogout() {
     if(localCloudBusy())return;
@@ -5607,7 +5657,7 @@ setWarnings,warningsOn,enterDeepTide,
     cloudRegister,
     cloudLogin,finishDiscordAccount,
     cloudPushNow,saveRecoveryFile,
-    cloudPullNow,
+    cloudPullNow,cloudHistory,cloudRestore,
     cloudLogout,
     loadLeaderboard,
     exportSaveCode,

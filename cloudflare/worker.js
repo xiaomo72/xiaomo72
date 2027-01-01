@@ -267,6 +267,54 @@ function extractStats(saveObj) {
   };
 }
 
+
+// 防丢档:只拦“近乎空档盖大档”和带战绩倒退的极端财富跌幅,不误伤正常花钱。
+function saveTooWeak(incoming, cloud) {
+  if (!incoming || !cloud) return false;
+  const cloudProgress = cloud.extracts > 0 || cloud.discoveredCount > 0 || cloud.totalWealth > 100000;
+  if (!cloudProgress) return false;
+  const nearEmpty = incoming.money <= 15000 && incoming.stashValue === 0 &&
+    incoming.extracts === 0 && incoming.discoveredCount === 0 && incoming.kills === 0 && incoming.bestRun === 0;
+  if (nearEmpty) return true;
+  const regressed = incoming.extracts < cloud.extracts || incoming.discoveredCount < cloud.discoveredCount;
+  return regressed && cloud.totalWealth >= 500000 && incoming.totalWealth < cloud.totalWealth * 0.05;
+}
+let saveHistorySchemaReady = false;
+async function ensureSaveHistorySchema(db) {
+  if (saveHistorySchemaReady) return;
+  await db.prepare(`CREATE TABLE IF NOT EXISTS save_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    username TEXT NOT NULL,
+    revision INTEGER NOT NULL,
+    save_json TEXT NOT NULL,
+    money INTEGER NOT NULL DEFAULT 0,
+    total_wealth INTEGER NOT NULL DEFAULT 0,
+    extracts INTEGER NOT NULL DEFAULT 0,
+    discovered_count INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL
+  )`).run();
+  await db.prepare('CREATE INDEX IF NOT EXISTS idx_save_history_user ON save_history(username, id DESC)').run();
+  saveHistorySchemaReady = true;
+}
+async function recordSaveHistory(db, username, revision, saveJson, force) {
+  await ensureSaveHistorySchema(db);
+  if (!force) {
+    const last = await db.prepare('SELECT created_at,total_wealth,save_json FROM save_history WHERE username=? ORDER BY id DESC LIMIT 1').bind(username).first();
+    if (last && last.save_json === saveJson) return;
+    if (last && Date.now() - last.created_at < 600000) {
+      let st0 = { totalWealth: 0 }; try { st0 = extractStats(JSON.parse(saveJson)); } catch {}
+      const base = Math.max(1, last.total_wealth || 0);
+      if (Math.abs(st0.totalWealth - last.total_wealth) / base < 0.2) return;
+    }
+  }
+  let st = { money: 0, totalWealth: 0, extracts: 0, discoveredCount: 0 };
+  try { st = extractStats(JSON.parse(saveJson)); } catch {}
+  await db.prepare(`INSERT INTO save_history(username,revision,save_json,money,total_wealth,extracts,discovered_count,created_at)
+    VALUES (?,?,?,?,?,?,?,?)`).bind(username, revision || 0, saveJson, st.money, st.totalWealth, st.extracts, st.discoveredCount, Date.now()).run();
+  await db.prepare(`DELETE FROM save_history WHERE username=? AND id NOT IN
+    (SELECT id FROM save_history WHERE username=? ORDER BY id DESC LIMIT 5)`).bind(username, username).run();
+}
+
 const SelfGrants=(()=>{
 // Cloudflare Access + out-of-band D1 role. No public game session can grant this role.
 const PAGE = '/admin/self-grants';
@@ -1281,7 +1329,7 @@ async function frozen(db,user){
 }
 async function throttle(request,env,path){
   const ip=request.headers.get('CF-Connecting-IP')||'unknown';
-  const bucket=path==='/api/auth'?'AUTH_LIMIT':path==='/api/save'||path==='/api/chaota/save'||path==='/api/survival/submit'||path==='/api/corn/redeem'||path==='/api/collection-room/expand'||path.startsWith('/api/feiyue/')&&request.method==='POST'||path.startsWith('/api/eclipse/')&&request.method==='POST'?'WRITE_LIMIT':'READ_LIMIT';
+  const bucket=path==='/api/auth'?'AUTH_LIMIT':path==='/api/save'||path==='/api/save/restore'||path==='/api/chaota/save'||path==='/api/survival/submit'||path==='/api/corn/redeem'||path==='/api/collection-room/expand'||path.startsWith('/api/feiyue/')&&request.method==='POST'||path.startsWith('/api/eclipse/')&&request.method==='POST'?'WRITE_LIMIT':'READ_LIMIT';
   const limit=env[bucket];
   if(!limit)return jsonRes({ok:false,error:'请求保护尚未就绪'},503);
   const check=await limit.limit({key:ip});
@@ -1716,7 +1764,22 @@ async function discordRoute(request,env,path){
     }
     let row=await db.prepare(`SELECT p.username,p.token,p.save_json,p.updated_at FROM players p
       JOIN discord_identity_link d ON d.username=p.username WHERE d.discord_id=?`).bind(identity.id).first();
-    let created=false;
+    let created=false, autoClaimed=false;
+    if(!row){
+      // 防丢档:Discord username 与未绑定旧号完全一致且旧号有进度时,直接认领旧号,不再生成带后缀空号。只认 username,不认可随意改的显示名。
+      const claimNames=[...new Set([dcUser].filter(n=>n&&validName(n)&&n!==OWNER))];
+      for(const claimName of claimNames){
+        const legacy=await db.prepare(`SELECT p.username,p.token,p.save_json,p.updated_at FROM players p
+          WHERE lower(p.username)=lower(?) AND (p.total_wealth>15000 OR p.extracts>0 OR p.discovered_count>0)
+          AND NOT EXISTS (SELECT 1 FROM discord_identity_link d WHERE d.username=p.username)
+          AND NOT EXISTS (SELECT 1 FROM discord_legacy_profile l WHERE l.username=p.username)`).bind(claimName).first();
+        if(!legacy||await deny(legacy,identity.id))continue;
+        const made=await db.prepare(`INSERT OR IGNORE INTO discord_identity_link(discord_id,username,linked_at)
+          SELECT ?,?,? WHERE NOT EXISTS (SELECT 1 FROM discord_legacy_profile WHERE username=?)`)
+          .bind(identity.id,legacy.username,now,legacy.username).run();
+        if(made.meta?.changes){row=legacy;autoClaimed=true;break;}
+      }
+    }
     if(!row){
       const candidates=[];
       if(intent.username&&validName(intent.username))candidates.push(intent.username);
@@ -1761,7 +1824,7 @@ async function discordRoute(request,env,path){
     }
     let saveData;try{saveData=JSON.parse(row.save_json);}catch{return fail('原云档目前不可读取，未替换本机进度。',503);}
     return answer({
-      ok:true,mode:'login',username:row.username,token:row.token,saveData,updatedAt:row.updated_at,created,
+      ok:true,mode:'login',username:row.username,token:row.token,saveData,updatedAt:row.updated_at,created,autoClaimed,
       ...profileOptions(row,await avatarLinkFor(row.username)),
       discord:{id:identity.id,name:dcName,username:dcUser,globalName:dcGlobal,avatarUrl:dcAvatarUrl},
     });
@@ -2656,6 +2719,11 @@ export default {
           if(body.expectedUpdatedAt!==player.updated_at)return jsonRes({ok:false,error:'云档已更新，请先拉取'},409);
           if(!validSave(incoming,previousSave)){console.warn('guard.save.rejected');return jsonRes({ok:false,error:'资产或战绩未通过核对，云档未覆盖。请保留本地备份。'},422);}
         }
+        if(saveTooWeak(extractStats(incoming),extractStats(previousSave))){
+          const cloud=extractStats(previousSave);
+          return jsonRes({ok:false,code:'save_too_weak',error:'本机进度接近空档,已阻止覆盖云端大档。请先拉取云档。',
+            cloud:{money:cloud.money,totalWealth:cloud.totalWealth,extracts:cloud.extracts,discoveredCount:cloud.discoveredCount,updatedAt:player.updated_at}},409);
+        }
         // Eclipse mail/copies/tickets live in eclipse_ledger, never in a save upload.
         delete incoming.eclipseTickets;
         delete incoming.eclipseCopies;
@@ -2709,9 +2777,50 @@ export default {
           ).first();
           if(!saved)return jsonRes({ok:false,error:'已有新的云档。请先拉取云档，再继续游戏。'},409);
         }
+        try{await recordSaveHistory(env.DB,player.username,player.updated_at,player.save_json);}catch{}
         if(guarded)boardCache.clear();
         await scheduleCloudSaveObservation(ctx, env, player.username, body.saveData, saveJson, now);
         return jsonRes({ok:true,username:player.username,updatedAt:saved.updated_at,lastSeenAt:now,stats:st});
+      }
+
+      if ((request.method === 'GET' && path === '/api/save/history') ||
+          (request.method === 'POST' && path === '/api/save/restore')) {
+        const authHeader = request.headers.get('Authorization') || '';
+        const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+        const body = request.method === 'POST' ? await request.json().catch(() => null) : null;
+        const token = bearerToken || String(body?.token || '').trim();
+        if (!token) return jsonRes({ ok: false, error: '未登录或登录凭证缺失' }, 401);
+        const player = await env.DB.prepare(`SELECT username,corn_cash_claimed_at,save_json,updated_at FROM players WHERE token = ?`).bind(token).first();
+        if (!player) return jsonRes({ ok: false, error: '登录凭证无效或已过期，请重新登录' }, 401);
+        await ensureSaveHistorySchema(env.DB);
+        if (request.method === 'GET') {
+          const rows = await env.DB.prepare(`SELECT id,revision,money,total_wealth,extracts,discovered_count,created_at
+            FROM save_history WHERE username=? ORDER BY id DESC LIMIT 5`).bind(player.username).all();
+          return jsonRes({ ok: true, username: player.username, history: rows.results || [] });
+        }
+        const historyId = Number(body?.historyId ?? body?.id);
+        if (!Number.isSafeInteger(historyId) || historyId <= 0) return jsonRes({ ok: false, error: '缺少要恢复的版本' }, 400);
+        const target = await env.DB.prepare(`SELECT id,revision,save_json FROM save_history WHERE id=? AND username=?`)
+          .bind(historyId, player.username).first();
+        if (!target) return jsonRes({ ok: false, error: '未找到该历史版本' }, 404);
+        if (body.expectedUpdatedAt !== undefined && body.expectedUpdatedAt !== player.updated_at)
+          return jsonRes({ ok: false, error: '云档已更新，请先拉取再恢复。' }, 409);
+        let restored; try { restored = JSON.parse(target.save_json); } catch { return jsonRes({ ok: false, error: '历史版本不可读取' }, 503); }
+        // 恢复不能复活已领取/已消耗的服务端权益:与 /api/save 同样保留当前档的这些字段。
+        const currentSave = JSON.parse(player.save_json);
+        restored.cornCashClaimedAt = player.corn_cash_claimed_at || 0;
+        if (Object.hasOwn(currentSave, 'feiPalaceV1')) restored.feiPalaceV1 = currentSave.feiPalaceV1; else delete restored.feiPalaceV1;
+        if (env.FEIYUE_STORE_ENABLED === 'true' || Object.hasOwn(currentSave, 'feiStoreV1')) preserveFeiEntitlements(restored, currentSave);
+        delete restored.eclipseTickets; delete restored.eclipseCopies; delete restored.eclipseEquipped;
+        if (Object.hasOwn(currentSave, 'eclipseSupplies')) restored.eclipseSupplies = { ...currentSave.eclipseSupplies }; else delete restored.eclipseSupplies;
+        try { await recordSaveHistory(env.DB, player.username, player.updated_at, player.save_json, true); } catch {}
+        const st = extractStats(restored), now = Date.now();
+        const saved = await env.DB.prepare(`UPDATE players SET save_json=?,skin_id=?,money=?,stash_value=?,
+          total_wealth=?,best_run=?,extracts=?,kills=?,discovered_count=?,updated_at=MAX(?,updated_at+1),last_seen_at=?
+          WHERE username=? AND updated_at=? RETURNING updated_at`)
+          .bind(JSON.stringify(restored), st.skinId, st.money, st.stashValue, st.totalWealth, st.bestRun, st.extracts, st.kills, st.discoveredCount, now, now, player.username, player.updated_at).first();
+        if (!saved) return jsonRes({ ok: false, error: '恢复失败，请重试' }, 409);
+        return jsonRes({ ok: true, username: player.username, saveData: restored, updatedAt: saved.updated_at, restoredFrom: target.id });
       }
 
       // 3. 拉取当前云端最新存档接口

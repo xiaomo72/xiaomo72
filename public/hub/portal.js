@@ -180,7 +180,7 @@
    // Only compare revisions. Pulling (and adopting) a snapshot always requires
    // an explicit action in the account dialog and the existing backup checks.
    needsSync=Number.isSafeInteger(profile.saveUpdatedAt)&&profile.saveUpdatedAt>0&&
-     (profile.saveUpdatedAt>s.lastSyncAt||!localStorage.getItem('whale_extract_save_v1'));
+     (profile.saveUpdatedAt>s.lastSyncAt||!(localStorage.getItem('whale_extract_save_v1:'+encodeURIComponent(s.username))||localStorage.getItem('whale_extract_save_v1')));
    enter(profile);
    if(callbackError){showAccount();accountStatus.textContent=callbackError;}
   }catch(err){

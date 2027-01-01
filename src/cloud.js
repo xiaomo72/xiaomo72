@@ -110,6 +110,8 @@ const Cloud = (() => {
           ? `云存档暂不可用（${res.status}），请稍后重试或联系管理员`
           : (msg || `请求失败 (${res.status})`));
         err.status = res.status;
+        if(data?.code)err.code=data.code;
+        if(data?.cloud)err.cloud=data.cloud;
         if(path==='/api/feiyue/palace/begin'&&res.status===409&&data?.code==='PALACE_ACTIVE_RUN'&&palaceRunId(data.activeRun)){
           err.code=data.code;err.activeRun=data.activeRun;
         }
@@ -372,6 +374,28 @@ const Cloud = (() => {
     });
   }
 
+  async function saveHistory(){
+    if(!cfg.token)throw Error('请先登录云端账号');
+    const id={...cfg};
+    const res=await req('/api/save/history');
+    assertSame(id,false);
+    return res.history||[];
+  }
+  async function restoreSave(historyId,adopt){
+    if(!cfg.token)throw Error('请先登录云端账号');
+    const id={...cfg};
+    return exclusive(async()=>{
+      assertSame(id,false);
+      const res=await req('/api/save/restore',{method:'POST',body:{historyId,expectedUpdatedAt:cfg.lastSyncAt}});
+      assertSame(id,false);
+      if(res.username!==cfg.username||!validSnapshot(res))throw Error('恢复未返回完整进度，本机未覆盖。');
+      adopt?.(res);
+      rememberRevision(res.updatedAt,cfg.lastSyncAt);
+      conflict=false;lastError='';
+      return res;
+    });
+  }
+
   let lastServerNow = 0;
   let lastOnlineCount = null;
 
@@ -483,7 +507,7 @@ const Cloud = (() => {
     auth,discord,getDiscordProfile,refreshDiscordProfile,allowedDiscordAvatarUrl,
     pushSave,
     redeemCornCash,eclipseAction,eclipseStatus:()=>req('/api/eclipse/status'),
-    pullSave,expandCollection,feiyueAvailability,feiyueStore,palaceBegin,palacePending,palaceFinish,
+    pullSave,saveHistory,restoreSave,expandCollection,feiyueAvailability,feiyueStore,palaceBegin,palacePending,palaceFinish,
     fetchLeaderboard,
     fetchLeaderboardPage,
     pingPresence,

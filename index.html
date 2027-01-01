@@ -6754,6 +6754,8 @@ dialog *::-webkit-scrollbar-thumb:hover {
   #lobbyView .diff-card {
     padding: 8px 10px;
     gap: 3px;
+    line-height: 1.38;
+    text-decoration: none;
   }
   /* 左侧免滚动条 */
   #lobbyView .hero-col {
@@ -7115,8 +7117,28 @@ body.perf-low #lobbyView .tide-launch .btn-deploy::after {
 #raidView #courtQuickSettings #courtQuickPanel .btn {
   min-height: 36px;
   font-size: 12px;
-  border-width: 1px;
+  font-weight: 800;
+  border-radius: 8px;
+  border: 1px solid rgba(112, 224, 240, 0.36);
+  background: rgba(18, 46, 78, 0.92);
+  color: #e6fbff;
   box-shadow: none;
+  text-shadow: none;
+  filter: none;
+}
+#raidView #courtQuickSettings #courtQuickPanel .btn:hover:not(:disabled) {
+  background: rgba(28, 68, 110, 0.96);
+  border-color: rgba(125, 224, 248, 0.65);
+}
+#raidView #courtQuickSettings #courtQuickPanel .btn-primary {
+  background: linear-gradient(135deg, #0284c7, #0369a1);
+  border-color: rgba(125, 211, 252, 0.68);
+  color: #f0f9ff;
+}
+#raidView #courtQuickSettings #courtQuickPanel .btn-pink {
+  background: linear-gradient(135deg, #be123c, #9f1239);
+  border-color: rgba(251, 113, 133, 0.68);
+  color: #fff1f2;
 }
 #raidView #courtQuickSettings #courtQuickPanel .btn:last-child {
   grid-column: 1 / -1;
@@ -7210,10 +7232,31 @@ body.perf-low #lobbyView .tide-launch .btn-deploy::after {
 }
 #raidView .act-btn {
   border: 1.8px solid rgba(186, 238, 252, 0.72);
-  background: rgba(8, 24, 46, 0.84);
-  font-size: 10.5px;
-  gap: 2px;
+  background: rgba(8, 24, 46, 0.86);
+  font-size: 10px;
+  line-height: 1.1;
+  padding: 4px 2px 7px;
+  gap: 1px;
+  white-space: nowrap;
   transition: transform 0.08s ease, box-shadow 0.14s ease;
+}
+#raidView .act-btn .act-ico {
+  width: 18px;
+  height: 18px;
+}
+#raidView .act-btn.fire .act-ico {
+  width: 24px;
+  height: 24px;
+}
+#raidView #skillBtn #skillBtnIcon {
+  font-size: 16px;
+  line-height: 1;
+}
+#raidView #skillBtn #skillBtnLabel,
+#raidView #healBtn #medBadge,
+#raidView #interactBtn #interactBtnLabel {
+  font-size: 10px;
+  line-height: 1.1;
 }
 #raidView .act-btn.skill {
   background: linear-gradient(145deg, #38bdf8, #2563eb);
@@ -7296,19 +7339,23 @@ body.compact-landscape #raidView #raidViewBtn {
     align-items: center;
     justify-content: center;
     position: absolute;
-    right: -4px;
-    bottom: -3px;
+    left: 50%;
+    right: auto;
+    bottom: -6px;
+    transform: translateX(-50%);
     min-width: 18px;
-    height: 16px;
-    padding: 0 4px;
+    height: 15px;
+    padding: 0 5px;
     border-radius: 4px;
-    background: rgba(7, 20, 38, 0.92);
-    border: 1px solid rgba(148, 226, 245, 0.58);
-    color: #d8f8ff;
-    font: 800 9.5px/1 system-ui, sans-serif;
+    background: rgba(6, 18, 36, 0.96);
+    border: 1px solid rgba(148, 226, 245, 0.62);
+    color: #e0f9ff;
+    font: 800 9px/1 system-ui, sans-serif;
     letter-spacing: 0.02em;
     pointer-events: none;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
+    white-space: nowrap;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.55);
+    z-index: 2;
   }
   #raidView #doseStrip button[data-key]::after,
   #raidView .quick-tools .btn[data-key]::after {
@@ -7985,7 +8032,7 @@ whale-portrait canvas{display:block;width:100%;height:100%;object-fit:contain;po
         </button>
         <button id="healBtn" class="act-btn" data-hud-btn="heal" title="吃药 Q" onclick="RaidEngine.triggerHeal()">
           <svg class="act-ico" viewBox="0 0 24 24" fill="none" stroke="#6ee7b7" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4" stroke-width="1.8"/><path d="M12 8v8M8 12h8"/></svg>
-          <span id="medBadge">吃药×2</span>
+          <span id="medBadge">药×2</span>
           <kbd class="hud-keycap">Q</kbd>
         </button>
         <button id="reloadBtn" class="act-btn" data-hud-btn="reload" onclick="RaidEngine.triggerReload()">
@@ -7995,8 +8042,8 @@ whale-portrait canvas{display:block;width:100%;height:100%;object-fit:contain;po
         </button>
 
         <button id="skillBtn" class="act-btn skill" data-hud-btn="skill" onclick="RaidEngine.triggerWhaleSkill()">
-          <span id="skillBtnIcon" style="font-size:17px;">🐳</span>
-          <span id="skillBtnLabel">鲸歌E</span>
+          <span id="skillBtnIcon">🐳</span>
+          <span id="skillBtnLabel">鲸歌</span>
           <kbd class="hud-keycap">E</kbd>
           <div id="skillCdOverlay" class="act-cd hidden">0</div>
         </button>
@@ -33426,14 +33473,14 @@ showToast('限定红 · '+QueenEdition.numberName(item)+' · 须成功撤离才�
       const disabled=!count || cd>0;
       if (btn.disabled!==disabled) btn.disabled=disabled;
     });
-    setText($('medBadge'), `吃药×${h.medkits}`);
+    setText($('medBadge'), `药×${h.medkits}`);
     const kit = findUsableRepairKit(h.armorTier);
     setText($('quickArmor'), '修甲' + (kit ? '×' + save.repairKits[kit.id] : '×0'));
     $('squadHud').classList.toggle('hidden', !h.duo);
     if (h.duo) setText($('squadHud'), h.duo);
     if (h.heroDef) {
       setText($('skillBtnIcon'), h.heroDef.skillIcon || '🐳');
-      setText($('skillBtnLabel'), (h.heroDef.skillName || '技能').slice(0, 2) + 'E');
+      setText($('skillBtnLabel'), (h.heroDef.skillName || '技能').slice(0, 2));
     }
 
     // 撤离读条横幅

@@ -4041,14 +4041,14 @@ showToast('限定红 · '+QueenEdition.numberName(item)+' · 须成功撤离才�
       const disabled=!count || cd>0;
       if (btn.disabled!==disabled) btn.disabled=disabled;
     });
-    setText($('medBadge'), `吃药×${h.medkits}`);
+    setText($('medBadge'), `药×${h.medkits}`);
     const kit = findUsableRepairKit(h.armorTier);
     setText($('quickArmor'), '修甲' + (kit ? '×' + save.repairKits[kit.id] : '×0'));
     $('squadHud').classList.toggle('hidden', !h.duo);
     if (h.duo) setText($('squadHud'), h.duo);
     if (h.heroDef) {
       setText($('skillBtnIcon'), h.heroDef.skillIcon || '🐳');
-      setText($('skillBtnLabel'), (h.heroDef.skillName || '技能').slice(0, 2) + 'E');
+      setText($('skillBtnLabel'), (h.heroDef.skillName || '技能').slice(0, 2));
     }
 
     // 撤离读条横幅

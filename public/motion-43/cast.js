@@ -115,11 +115,39 @@ const Ink38=(()=>{
 window.Folio38=(()=>{
  const ids=["azure","butler","sakura","aurora","royal","gpt_lotus","gpt_eclipse","gem_star","gem_candy","claude_amber","claude_crimson","noel_whale","noel_dragon","noel_cat","noel_scribe","feiyue_court","feiyue_summer","diva"];
  customElements.define('whale-portrait',class extends HTMLElement{
+  static get observedAttributes(){return ['data-skin-id']}
   connectedCallback(){
-   const c=document.createElement('canvas');c.setAttribute('aria-hidden','true');c.width=360;c.height=360;
-   this.replaceChildren(c);
-   const paint=()=>{if(this.isConnected&&!TideActors.portrait41(c.getContext('2d'),this.dataset.skinId,0,360,360))setTimeout(paint,100)};
-   requestAnimationFrame(paint)
+   this._timer=0;this._tries=0;this._alive=true;
+   if(!this._canvas){
+    const c=document.createElement('canvas');
+    c.setAttribute('aria-hidden','true');c.width=360;c.height=360;
+    this._canvas=c;this.replaceChildren(c);
+   }
+   this._schedule(true);
+  }
+  attributeChangedCallback(name,oldVal,newVal){
+   if(name==='data-skin-id'&&oldVal!==newVal&&this._alive){
+    this._tries=0;if(this._canvas){this._canvas.skin41=null;this._canvas.getContext('2d').clearRect(0,0,360,360)}
+    this._schedule(true);
+   }
+  }
+  disconnectedCallback(){
+   this._alive=false;clearTimeout(this._timer);this._timer=0;
+  }
+  _schedule(now=false){
+   clearTimeout(this._timer);this._timer=0;
+   const run=()=>{
+    if(!this._alive||!this.isConnected||!this._canvas)return;
+    const id=this.dataset.skinId;
+    if(!id)return;
+    TideActors.preparePortrait(id);
+    const ctx=this._canvas.getContext('2d');
+    ctx.clearRect(0,0,360,360);
+    if(!TideActors.portrait41(ctx,id,0,360,360)){
+     if(++this._tries<90)this._timer=setTimeout(run,80);
+    }
+   };
+   if(now)requestAnimationFrame(run);else this._timer=setTimeout(run,80);
   }
  });
  return {ids}
@@ -203,14 +231,15 @@ ctx.drawImage(c,(w-216*k)/2,(h-280*k)*.9,216*k,280*k);return true;}};})();
     stage.classList.remove('whale-painted-motion');
     // Unregistered portraits keep their original static art.
     if(mood!=='default')return false;
-    const rec=get(id);if(!rec)return false;
+    const hasTide=TideActors.supports(id)||TideActors.extraKeys.includes(id);
+    const rec=get(id);if(!rec&&!hasTide)return false;
     TideActors.preparePortrait(id);
     const old=[...stage.children],canvas=document.createElement('canvas'),context=canvas.getContext('2d');
     if(!context)return false;
     canvas.className='whale-motion-cel';canvas.hidden=true;canvas.setAttribute('role','img');
     canvas.setAttribute('aria-label',stage.title.replace(/^点一点和/,'').replace(/互动$/,'')+'待机');
     stage.append(canvas);
-    let raf=0,closed=false,last=null,elapsed=0,visible=true,observer,boost=null,painted=null;
+    let raf=0,closed=false,last=null,elapsed=0,visible=true,observer,boost=null,painted=null,hasDrawn=false;
     const close=()=>{
       if(closed)return;closed=true;
       cancelAnimationFrame(raf);observer?.disconnect();canvas.remove();
@@ -218,28 +247,26 @@ ctx.drawImage(c,(w-216*k)/2,(h-280*k)*.9,216*k,280*k);return true;}};})();
       for(const item of old)if(item.dataset.motionFallback==='yes'){
         item.style.removeProperty('display');delete item.dataset.motionFallback;
       }
-      if(active.get(stage)===close){active.delete(stage);pulses.delete(stage);stage.classList.remove('whale-painted-motion');}
+      if(active.get(stage)===close){active.delete(stage);pulses.delete(stage);wakers.delete(stage);stage.classList.remove('whale-painted-motion');}
     };
     function bubble(){if(!closed&&!raf&&!document.hidden&&visible)raf=requestAnimationFrame(frame);}
     function pause(){
       if(raf)cancelAnimationFrame(raf);
       raf=0;last=null;boost=null;
     }
-    function pageVisibility(){if(document.hidden)pause();else bubble();}
+    function pageVisibility(){if(document.hidden)pause();else{painted=null;bubble();}}
     if('IntersectionObserver' in window){
-      observer=new IntersectionObserver(entries=>{visible=entries[0]?.isIntersecting!==false;if(visible)bubble();else pause();});
+      observer=new IntersectionObserver(entries=>{visible=entries[0]?.isIntersecting!==false;if(visible){painted=null;bubble();}else pause();});
       observer.observe(stage);
     }
     document.addEventListener('visibilitychange',pageVisibility);
     function frame(t){
       raf=0;
-      if(!canvas.isConnected||(rec.failed&&!window.WhaleFirstPose?.has(id))){close();return;}
+      if(!canvas.isConnected||(!hasTide&&rec?.failed&&!window.WhaleFirstPose?.has(id))){close();return;}
       if(document.hidden||!visible){pause();return;}
-      if(rec.ok||window.WhaleFirstPose?.has(id)){
+      if(hasTide||rec?.ok||window.WhaleFirstPose?.has(id)){
         const box=stage.getBoundingClientRect(),dp=Math.max(1.6,Math.min(3,devicePixelRatio||1)),w=box.width,h=box.height;
         if(w>0&&h>0){
-          if(canvas.hidden){for(const e of old){e.style.display='none';e.dataset.motionFallback='yes';}
-            canvas.hidden=false;stage.classList.add('whale-painted-motion');}
           const rw=Math.max(1,Math.round(w*dp)),rh=Math.max(1,Math.round(h*dp));
           const resized=rw!==canvas.width||rh!==canvas.height;
           const dt=last!==null?Math.min(.10,Math.max(0,t-last)/1000):0;
@@ -251,24 +278,61 @@ ctx.drawImage(c,(w-216*k)/2,(h-280*k)*.9,216*k,280*k);return true;}};})();
             else if(p>0)rate+=boost.amount*Math.sin(Math.PI*p)**2;
           }
           elapsed+=dt*rate;
-          const time=elapsed,n=celAt(rec,time)+1;
+          const time=elapsed,n=rec?celAt(rec,time)+1:1;
           const changedFit=!painted||painted.w!==w||painted.h!==h||painted.dp!==dp;
-          const first=!rec.ok;
-          if(((TideActors.supports(id)||TideActors.extraKeys.includes(id))&&canvas.dataset.paint40!==(Math.floor(time*30)+""))||resized||changedFit||(first?canvas.dataset.motionFallback!=='first':canvas.dataset.motionFrame!==String(n)||canvas.dataset.motionFallback==='first')){
+          const first=!rec?.ok;
+          const needDraw=(hasTide&&canvas.dataset.paint40!==(Math.floor(time*30)+""))||resized||changedFit||!hasDrawn||(first?canvas.dataset.motionFallback!=='first':canvas.dataset.motionFrame!==String(n)||canvas.dataset.motionFallback==='first');
+          if(needDraw){
             if(resized){canvas.width=rw;canvas.height=rh;}
             context.setTransform(dp,0,0,dp,0,0);
-            context.clearRect(0,0,rw/dp,rh/dp);
-            canvas.dataset.paint40=String(Math.floor(time*30));draw(context,id,time,w,h,rec,stage.id==='mascotStage');if(first)canvas.dataset.motionFallback='first';else delete canvas.dataset.motionFallback;painted={w,h,dp};
+            if(hasTide){
+              const tmpOk=TideActors.portrait41(context,id,time,w,h,false);
+              if(tmpOk){
+                // Re-draw cleanly onto cleared buffer so edges never stack across frames
+                context.clearRect(0,0,rw/dp,rh/dp);
+                TideActors.portrait41(context,id,time,w,h,false);
+                hasDrawn=true;
+                if(canvas.hidden){for(const e of old){e.style.display='none';e.dataset.motionFallback='yes';}
+                  canvas.hidden=false;stage.classList.add('whale-painted-motion');}
+                canvas.dataset.paint40=String(Math.floor(time*30));
+                canvas.dataset.motionFrame=String(Math.floor(time*30)%36+1);
+                delete canvas.dataset.motionFallback;
+                painted={w,h,dp};
+              }else if(!hasDrawn&&window.WhaleFirstPose?.has(id)){
+                context.clearRect(0,0,rw/dp,rh/dp);
+                if(window.WhaleFirstPose.draw(context,id,w,h)){
+                  hasDrawn=true;
+                  if(canvas.hidden){for(const e of old){e.style.display='none';e.dataset.motionFallback='yes';}
+                    canvas.hidden=false;stage.classList.add('whale-painted-motion');}
+                  canvas.dataset.motionFallback='first';
+                  painted={w,h,dp};
+                }
+              }
+            }else{
+              context.clearRect(0,0,rw/dp,rh/dp);
+              if(draw(context,id,time,w,h,rec,stage.id==='mascotStage')){
+                hasDrawn=true;
+                if(canvas.hidden){for(const e of old){e.style.display='none';e.dataset.motionFallback='yes';}
+                  canvas.hidden=false;stage.classList.add('whale-painted-motion');}
+                canvas.dataset.paint40=String(Math.floor(time*30));
+                if(first)canvas.dataset.motionFallback='first';else delete canvas.dataset.motionFallback;
+                painted={w,h,dp};
+              }
+            }
           }
         }else last=null;
       }
       bubble();
     }
     active.set(stage,close);
+    wakers.set(stage,()=>{if(closed)return;visible=true;painted=null;if(canvas)canvas.dataset.paint40='';if(!raf)bubble();});
     if(stage.id==='mascotStage')pulses.set(stage,(amount,ms)=>{if(!motion.matches)boost={amount,ms,at:performance.now()};});
-    if(window.WhaleFirstPose?.has(id))frame(performance.now());else bubble();return true;
+    frame(performance.now());
+    if(!hasDrawn)bubble();
+    return true;
   }
-  window.WhaleLobbyMotion=Object.freeze({mount,draw,prepare:get,pulse:(stage,amount,ms)=>pulses.get(stage)?.(amount,ms)});
+  const wakers=new WeakMap();
+  window.WhaleLobbyMotion=Object.freeze({mount,draw,prepare:get,wake:(stage)=>wakers.get(stage)?.(),pulse:(stage,amount,ms)=>pulses.get(stage)?.(amount,ms)});
 })();
 
 (()=>{
@@ -405,10 +469,16 @@ const TideActors=(()=>{
  function requestSheet(k,url=urls[k]){
    const im=new Image();
    im.decoding='async';
+   im._ready43=false;
    im.fetchPriority=/^[0-4]$|^solo$/.test(k)?'auto':'low';
    Object.defineProperty(images,k,{value:im,enumerable:true,configurable:true});
+   im.onload=()=>{
+     if(im._ready43)return;
+     if(typeof im.decode==='function')im.decode().then(()=>{im._ready43=true}).catch(()=>{if(im.complete&&im.naturalWidth>0)im._ready43=true});
+     else im._ready43=true;
+   };
    im.src=url;
-   im.decode().catch(()=>{});
+   if(typeof im.decode==='function')im.decode().then(()=>{im._ready43=true}).catch(()=>{if(im.complete&&im.naturalWidth>0)im._ready43=true});
    return im
  }
  for(const k of Object.keys(urls)){
@@ -434,15 +504,16 @@ const TideActors=(()=>{
  const weapons=['bubble_smg','coral_dual','azure_ar','tidal_sg','frost_spray','aurora_sniper','jelly_laser','shark_minigun','whale_cannon','star_bow','prism_beam','nova_launcher','abyss_trident','celestial_rail','mint_skate','bell_frost','coral_halo','storm_lantern','moon_echo','polar_rose'];
  function take(sheet,num){
   const key=sheet+'.'+num,im=images[sheet],tag=layout[sheet]?.[num];
-  if(!tag||!im?.naturalWidth)return null;
+  if(!tag||!im?.complete||!im?.naturalWidth||!im._ready43)return null;
   if(pool.has(key)){let a=pool.get(key);pool.delete(key);pool.set(key,a);return a}
   const [x,y,w,h,feet]=tag,cv=document.createElement('canvas');cv.width=w+6;cv.height=h+6;
   const b=cv.getContext('2d',{willReadFrequently:true});b.drawImage(im,x,y,w,h,3,3,w,h);
   const frame=b.getImageData(0,0,cv.width,cv.height),buf=frame.data;
-  let right=0,top=0,low=0;
+  let right=0,top=0,low=0,opaque=0;
   for(let j=0;j<cv.height;j++)for(let i=0;i<cv.width;i++){
    const k=(j*cv.width+i)*4,v=buf[k+3];
    if(!v)continue;
+   if(v>20)opaque++;
    const a=sheet==='guns'?sat((v-52)/185):sat((v-92)/149);
    buf[k+3]=255*a*a*(3-2*a);
    if(a>.65&&j>h*.33&&j<h*.61){
@@ -450,9 +521,10 @@ const TideActors=(()=>{
     else if(i>=right-5){low=j}
    }
   }
+  if(opaque<24)return null;
   b.putImageData(frame,0,0);
   const q={cv,w,h,feet,handX:right-3-.024*h,handY:(top+low)*.5-3};
-  pool.set(key,q);if(pool.size>62)pool.delete(pool.keys().next().value);
+  pool.set(key,q);if(pool.size>140)pool.delete(pool.keys().next().value);
   return q
  }
  const poses=(idx,col)=>col<5?take(idx/3|0,idx%3*5+col):take('act'+(idx/3|0),idx%3*4+col-5);
@@ -884,7 +956,7 @@ function accents43(c,r,sea,place,phase,alpha,scale=1,low=false){
  function portrait41(c,id,t,w,h,book=false){
    const i=keys41.indexOf(id);if(i<0)return false;
    const el=c.canvas,quiet=motionPreference41.matches;
-   if(el.skin41!==id){if(book||el.classList?.contains("whale-motion-cel"))preparePortrait(id);el.skin41=id;el.last41=-20;el.count41=0}
+   if(el.skin41!==id){preparePortrait(id);el.skin41=id;el.last41=-20;el.count41=0}
    if(el.tap40){el.last41=t;el.count41++;el.tap40=false}
    const age=t-el.last41,answer=age>=0&&age<1.68,choice=(el.count41-1)%3;
    const beat=profiles[id]?.[9]||[.99,.9,1.08][i-15];
@@ -912,12 +984,12 @@ function accents43(c,r,sea,place,phase,alpha,scale=1,low=false){
    const n=quiet?0:sin(clock*2.57),wave=quiet?0:sin(clock*1.73);
    const sign=(i%2?1:-1)*(choice===1?-1:1),hop=choice===2||[7,8,13,17].includes(i);
    const span=i<15?max(still.w/still.h,...['smile','wave'].map(k=>layout[k][i][2]/layout[k][i][3])):max(still.w/still.h,layout.solo[(i-15)*5+1][2]/layout.solo[(i-15)*5+1][3]);
-   const originalSize=min(h*(book?.909:.903),w*(book?.914:.94)/max(span,i===17?.97:.768));
+   const originalSize=min(h*(book?.825:.885),w*(book?.88:.92)/max(span,i===17?.97:.768));
    const formal=choice===1,sea=i===16;
    const camera=showBlade?smooth(age/.19)*(1-smooth((age-1.49)/.19)):0;
-   const limit=formal?min(h*.865,w/1.125):min(h*.666,w/1.63);
+   const limit=formal?min(h*.845,w/1.14):min(h*.66,w/1.64);
    const size=mix(originalSize,min(originalSize,limit),camera);
-   const y=mix(book?h*.477+originalSize*.5:h*.947,h*.492+size*(formal?.484:.613),camera);
+   const y=mix(book?h*.505+originalSize*.5:h*.942,h*.492+size*(formal?.484:.613),camera);
    c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.translate(w*.5-size*camera*(formal?.185:.275),y);
    c.save();c.scale(size,size);
    c.beginPath();c.ellipse(0,0,.245,.033,0,0,tau);c.fillStyle='#09183347';c.fill();

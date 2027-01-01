@@ -53,7 +53,7 @@
 <style>.fei-preview .whale-motion-cel,#mascotStage .whale-motion-cel{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none} .fei-preview .whale-motion-cel[hidden],#mascotStage .whale-motion-cel[hidden]{display:none} #mascotStage.whale-painted-motion{animation:none!important}</style><style>#raidView #raid-notice-lane.edge37{right:auto;left:max(7px,env(safe-area-inset-left));width:37%;padding:0;gap:4px;justify-items:start}
 whale-portrait.motion-card-cel{display:inline-grid;place-items:center;aspect-ratio:1;max-width:100%;max-height:100%;vertical-align:middle}
 whale-portrait canvas{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}</style>
-<script src="/motion-43/cast.js"></script>
+<script src="/motion-43/cast.js?v=44"></script>
 </head>
 <body><dialog id="diva" aria-label="潮频歌姬限定专柜"></dialog><dialog id="cornCashDialog" aria-label="限时金币兑换"></dialog>
   <div id="appRoot">
@@ -292,6 +292,7 @@ whale-portrait canvas{display:block;width:100%;height:100%;object-fit:contain;po
             <use href="#deck-gift" transform="translate(345 156) scale(.76)"/>
           </svg>
           <svg class="fei-card-fish" viewBox="0 0 150 55" aria-hidden="true"><g stroke="#633843" stroke-width="1.5" stroke-linejoin="round"><path d="M32 31 12 16q-7-1 2 15-8 15-1 15l21-13M43 20Q48 9 63 13l9 8M47 39q8 12 19 3" fill="#ad4e5b"/><path d="M29 31Q43 9 69 18Q92 23 93 32Q80 53 53 45Q38 42 29 31Z" fill="#f6ddaf"/><path d="M35 25q12-10 22-9l3 10-9 9-13-2Zm25 13q7-5 18-3l2 7q-10 4-20 4Z" fill="#a84759" stroke="none"/><path d="M71 20q13 4 17 10M44 37l7 3" fill="none" stroke="#ffefc7"/><circle cx="81" cy="28" r="2.5" fill="#482b38"/><circle cx="82" cy="27" r=".85" fill="#fff3d9" stroke="none"/></g><g fill="none" stroke="#bd7c76"><circle cx="104" cy="31" r="3"/><circle cx="112" cy="21" r="2"/><path d="M121 35q2-4 5-5m2 13q7-6 12-4"/></g></svg>
+          <div id="mascotPreviewBar" class="mascot-preview-bar" hidden></div>
           <div id="mascotStage" class="mascot-stage" role="button" tabindex="0" aria-label="和汐鲸互动" title="点一点和汐鲸互动" onclick="App.pokeMascot()" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();if(!event.repeat)App.pokeMascot()}"></div>
           <div class="hero-top-copy"><small>当前特工</small><strong id="heroTopName"></strong></div>
           <div id="mascotSpeech" class="speech-bubble" aria-live="polite" aria-atomic="true"></div>

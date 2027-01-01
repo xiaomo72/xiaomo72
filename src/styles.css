@@ -4014,3 +4014,161 @@ body.compact-landscape #lobbyView .trial-copy{flex-flow:row wrap;align-items:cen
 .moonsea :is(#lobbyView,dialog,.modal-backdrop) :not(.loot-tile):not(.loot-tile *)[style*="background:#fff1f2"],
 .moonsea :is(#lobbyView,dialog,.modal-backdrop) :not(.loot-tile):not(.loot-tile *)[style*="background:#fef2f2"]{background:#3d1c2e!important;border-color:#a84768!important;color:#fecdd3!important}
 .moonsea :is(#lobbyView,dialog,.modal-backdrop) :not(.loot-tile):not(.loot-tile *)[style*="background:#ecfdf5"]{background:#123638!important;border-color:#2f9488!important;color:#a7f3d0!important}
+
+/* ==================== v44 待机舞台质感升级 & 衣柜皮肤卡片重构 ==================== */
+.mascot-preview-bar{
+  position:relative;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  width:100%;margin-bottom:4px;padding:4px 8px 4px 10px;border-radius:999px;
+  background:rgba(12,38,62,.86);border:1px solid rgba(114,240,224,.58);color:#e8fffb;
+  font-size:11.5px;font-weight:800;backdrop-filter:blur(6px);box-shadow:0 4px 14px rgba(2,14,28,.35);
+}
+.mascot-preview-bar[hidden]{display:none!important}
+.mascot-preview-bar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.mascot-preview-bar button{
+  flex:none;cursor:pointer;padding:3px 9px;border-radius:999px;
+  border:1px solid rgba(255,224,142,.65);background:rgba(255,220,128,.16);
+  color:#ffeab0;font:800 10.5px/1.3 system-ui,sans-serif;white-space:nowrap;
+}
+.mascot-preview-bar button:hover{background:rgba(255,220,128,.28)}
+#lobbyView .hero-col .mascot-card.singerHome .mascot-preview-bar{display:flex;margin-top:8px}
+#lobbyView .hero-col .mascot-card.singerHome .mascot-preview-bar[hidden]{display:none!important}
+
+/* 左侧待机台：柔和聚光舞台 + 地面接触光晕 + 降低扁平矢量背景冲突，消除“抠图贴纸感” */
+#lobbyView .hero-col .mascot-card.large-idle:not(.singerHome){
+  position:relative;
+  background:
+    radial-gradient(ellipse 68% 42% at 50% 6%, rgba(162,240,255,.22) 0%, rgba(120,210,235,.06) 52%, transparent 76%),
+    radial-gradient(ellipse 76% 24% at 50% 78%, rgba(84,228,214,.20) 0%, transparent 72%),
+    linear-gradient(180deg, #102a46 0%, #0d223b 58%, #0a1b30 100%);
+  border-color:rgba(122,208,232,.46);
+  box-shadow:inset 0 1px 0 rgba(214,248,255,.18),0 10px 26px rgba(3,12,26,.42);
+}
+#lobbyView .hero-col .mascot-card.large-idle.is-previewing{
+  border-color:rgba(104,244,226,.78)!important;
+  box-shadow:inset 0 1px 0 rgba(214,248,255,.24),0 0 0 2px rgba(96,240,218,.28),0 12px 28px rgba(4,16,32,.48)!important;
+}
+#lobbyView .hero-col .mascot-card.large-idle:not(.singerHome) .tide-habitat{
+  opacity:.36;filter:saturate(.68) blur(.3px);
+}
+#lobbyView .hero-col .mascot-card.large-idle:not(.singerHome) #mascotStage{
+  position:relative;isolation:isolate;
+}
+#lobbyView .hero-col .mascot-card.large-idle:not(.singerHome) #mascotStage::after{
+  content:"";position:absolute;left:50%;bottom:3.2%;width:66%;height:11%;transform:translateX(-50%);
+  border-radius:50%;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse at center,rgba(124,244,234,.36) 0%,rgba(66,178,212,.16) 48%,transparent 76%);
+  box-shadow:0 0 22px rgba(84,224,220,.22);
+}
+#lobbyView .hero-col .mascot-card.large-idle:not(.singerHome) #mascotStage>.whale-motion-cel{
+  position:relative;z-index:1;filter:drop-shadow(0 8px 14px rgba(3,12,26,.46));
+}
+#lobbyView .hero-col .mascot-card.large-idle:not(.singerHome) .speech-bubble{
+  background:rgba(10,30,48,.78);color:#f0f9ff;border:1px solid rgba(132,222,238,.42);
+  backdrop-filter:blur(6px);box-shadow:0 4px 14px rgba(2,10,22,.28);
+}
+#lobbyView .hero-col .mascot-card.large-idle:not(.singerHome) .hero-top-copy{
+  color:#e8f6ff;text-shadow:0 1px 6px rgba(2,10,22,.5);
+}
+#lobbyView .hero-col .mascot-card.large-idle:not(.singerHome) .hero-top-copy small{color:#8ad8e8}
+
+/* 衣柜皮肤网格重构：1280px 下稳排舒展 2 列（星猫 4 套正好 2×2 满格无空白） */
+#wardrobeLooksPane .shop-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(274px,1fr));
+  gap:12px;
+}
+#lobbyView .skin-showcase-card{
+  padding:12px;border-radius:16px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;
+  transition:border-color .16s ease,box-shadow .16s ease,transform .16s ease;
+}
+#lobbyView .skin-showcase-card:hover{transform:translateY(-1px)}
+#lobbyView .skin-showcase-card.previewing{
+  border-color:#44e6cf!important;
+  box-shadow:0 0 0 2px rgba(68,230,207,.32),0 8px 18px rgba(4,20,36,.24)!important;
+}
+#lobbyView .skin-card-body{display:flex;gap:12px;align-items:stretch;min-width:0}
+#lobbyView .skin-showcase-card .try-skin{
+  position:relative;width:104px;height:114px;flex:0 0 104px;padding:6px 4px 20px;
+  border-radius:14px;border:1.5px solid rgba(110,180,214,.55);overflow:hidden;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+  background:radial-gradient(ellipse at 50% 35%,#effbff 0%,#d6effb 65%,#bfe3f5 100%);
+  transition:transform .15s ease,border-color .15s ease;
+}
+.moonsea #lobbyView .skin-showcase-card .try-skin{
+  border-color:rgba(122,208,232,.46);
+  background:radial-gradient(ellipse at 50% 38%,#244e70 0%,#15314d 62%,#0c2036 100%);
+}
+#lobbyView .skin-showcase-card.is-diva .try-skin{
+  border-color:rgba(116,240,216,.62);
+  background:radial-gradient(ellipse at 50% 42%,#1c7872 0%,#0d424a 64%,#082532 100%);
+}
+#lobbyView .skin-showcase-card .try-skin:hover{transform:scale(1.03);border-color:#56e6d4}
+#lobbyView .skin-showcase-card .try-skin .motion-card-cel,
+#lobbyView .skin-showcase-card .try-skin .divaPortrait{
+  width:100%;height:100%;object-fit:contain;display:grid;place-items:center;
+}
+#lobbyView .skin-showcase-card .try-skin .divaPortrait{
+  width:88px;height:88px;border-radius:50%;overflow:hidden;
+  box-shadow:0 0 0 1.5px rgba(140,250,228,.45);
+}
+#lobbyView .skin-showcase-card .try-skin>b{
+  position:absolute;left:0;right:0;bottom:0;padding:2.5px 4px;text-align:center;
+  font-size:10px;font-weight:800;letter-spacing:.04em;
+  background:rgba(12,38,62,.82);color:#e6fbff;border-top:1px solid rgba(130,224,240,.28);
+}
+#lobbyView .skin-card-info{
+  flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:4px;
+}
+#lobbyView .skin-card-tags{display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-height:18px}
+#lobbyView .skin-card-tags .noel-label,
+#lobbyView .skin-badge.diva,
+#lobbyView .skin-sub-tag{
+  display:inline-flex;align-items:center;margin:0;padding:1.5px 7px;border-radius:999px;
+  font-size:10px;font-weight:800;line-height:1.35;white-space:nowrap;
+}
+#lobbyView .skin-card-tags .noel-label{
+  background:rgba(198,42,78,.14);color:#b01c42;border:1px solid rgba(212,62,96,.42);
+}
+.moonsea #lobbyView .skin-card-tags .noel-label{
+  background:rgba(244,63,94,.22);color:#ffd4de;border:1px solid rgba(251,113,133,.58);
+}
+#lobbyView .skin-badge.diva{
+  background:rgba(16,185,129,.16);color:#047857;border:1px solid rgba(16,185,129,.45);
+}
+.moonsea #lobbyView .skin-badge.diva{
+  background:rgba(45,212,191,.20);color:#a7ffeb;border:1px solid rgba(94,234,212,.55);
+}
+#lobbyView .skin-sub-tag{
+  background:rgba(56,189,248,.12);color:#0369a1;border:1px solid rgba(56,189,248,.32);
+}
+.moonsea #lobbyView .skin-sub-tag{
+  background:rgba(125,211,252,.14);color:#cceeff;border:1px solid rgba(125,211,252,.36);
+}
+#lobbyView .skin-card-title{
+  font-size:15px;font-weight:900;line-height:1.25;letter-spacing:.02em;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+#lobbyView .skin-card-desc{
+  font-size:11.5px;line-height:1.45;color:#475569;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.moonsea #lobbyView .skin-card-desc{color:#bcd3e6}
+#lobbyView .skin-card-info .fx-label{font-size:11px;margin-top:2px}
+#lobbyView .skin-card-foot{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding-top:8px;border-top:1px solid rgba(120,168,196,.24);
+}
+#lobbyView .skin-card-price{font-size:13px;font-weight:900;color:#b45309;white-space:nowrap}
+.moonsea #lobbyView .skin-card-price{color:#ffdf94}
+#lobbyView .skin-card-btns{display:flex;align-items:center;gap:6px;flex:none}
+#lobbyView .skin-card-btns .btn{min-height:32px;padding:4px 10px;font-size:11.5px;white-space:nowrap}
+#lobbyView .skin-try-btn.active{
+  background:#0f766e!important;color:#ecfdf5!important;border-color:#5eead4!important;
+}
+#lobbyView .hero-mini-row .hero-pick-card .hero-card-figure{
+  display:grid;place-items:center;width:82px;height:82px;margin:0 auto;
+}
+@media(max-width:640px){
+  #wardrobeLooksPane .shop-grid{grid-template-columns:minmax(0,1fr)}
+  #lobbyView .skin-showcase-card .try-skin{width:92px;height:102px;flex-basis:92px}
+}

@@ -130,7 +130,31 @@ const App = (() => {
       this.style.display='block';this.replaceChildren(cv,note)
     }
   });
-  let activeTab = 'deploy', shopPage='med', ownedOnly=false;
+  let activeTab = 'deploy', shopPage='med', ownedOnly=false, lobbyPreviewSkinId=null;
+  function getDisplaySkinId(){
+    if(activeTab==='skins'&&lobbyPreviewSkinId&&SKIN_BY_ID[lobbyPreviewSkinId])return lobbyPreviewSkinId;
+    return save.equipped.skinId;
+  }
+  function trySkinOnStage(skinId){
+    const s=SKIN_BY_ID[skinId];
+    if(!s)return;
+    SFX.uiClick();
+    lobbyPreviewSkinId=(skinId===save.equipped.skinId?null:skinId);
+    if(s.heroId)skinViewHeroId=s.heroId;
+    const h=HERO_BY_ID[s.heroId];
+    mascotLine=(s.heroId===save.equipped.heroId&&skinId===save.equipped.skinId)
+      ?((h?.lines&&h.lines[0])||WHALE_LINES.lobby[0])
+      :`✨ 正在试穿【${s.name.split('（')[0]}】 · 轻触左侧舞台可互动`;
+    renderLobby();
+  }
+  function clearLobbyPreview(){
+    if(!lobbyPreviewSkinId)return;
+    SFX.uiClick();
+    lobbyPreviewSkinId=null;
+    const h=getCurrentHero();
+    mascotLine=(h?.lines&&h.lines[0])||WHALE_LINES.lobby[0];
+    renderLobby();
+  }
   let mascotMood = 'default';
   let mascotLine = WHALE_LINES.lobby[0];
   let bagModalOpen = false;
@@ -327,10 +351,15 @@ const App = (() => {
         if(i)save.weaponDurability[item.id]=item.maxDurability;
       }
       if(i)save.equipped.weaponId=item.id;
-      else {save.equipped.heroId=skinViewHeroId='gemini';save.equipped.skinId='diva'}
+      else {save.equipped.heroId=skinViewHeroId='gemini';save.equipped.skinId='diva';lobbyPreviewSkinId=null}
       mascotLine='耳返调好了。第一首，唱给你听。';
       persist();renderLobby();SFX.uiClick();
     });
+    const dv=document.getElementById('diva');
+    if(dv&&!dv._wakeBound44){
+      dv._wakeBound44=true;
+      dv.addEventListener('close',()=>{window.WhaleLobbyMotion?.wake?.($('mascotStage'));});
+    }
   }
   function backupKey(){
     const cs=Cloud.getSession();
@@ -687,13 +716,26 @@ const App = (() => {
   }
 
   function renderLobbyMascot(curHero) {
-    const stage=$('mascotStage'), portraitKey=save.equipped.skinId+'/'+mascotMood+'/'+WinterWardrobe.enabled;
-    stage.parentElement?.classList.toggle('singerHome',save.equipped.skinId==='diva');
-    stage.parentElement?.classList.toggle('fei-home',curHero.id==='feiyue');
-    stage.parentElement?.classList.toggle('large-idle',MOTION_CARD_SKINS.has(save.equipped.skinId));
-    stage.title='点一点和'+curHero.name+'互动';
-    stage.setAttribute('aria-label','和'+curHero.name+'互动');
-    const id=save.equipped.skinId;
+    const stage=$('mascotStage'), card=stage.parentElement;
+    const id=getDisplaySkinId();
+    const isPreviewing=activeTab==='skins'&&!!lobbyPreviewSkinId&&id!==save.equipped.skinId;
+    const displaySkin=SKIN_BY_ID[id];
+    const displayHero=HERO_BY_ID[displaySkin?.heroId||curHero.id]||curHero;
+    const portraitKey=id+'/'+mascotMood+'/'+WinterWardrobe.enabled;
+    card?.classList.toggle('singerHome',id==='diva');
+    card?.classList.toggle('fei-home',displayHero.id==='feiyue');
+    card?.classList.toggle('large-idle',MOTION_CARD_SKINS.has(id));
+    card?.classList.toggle('is-previewing',isPreviewing);
+    stage.title='点一点和'+displayHero.name+'互动';
+    stage.setAttribute('aria-label','和'+displayHero.name+'互动');
+    const previewBar=$('mascotPreviewBar');
+    if(previewBar){
+      previewBar.hidden=!isPreviewing;
+      if(isPreviewing){
+        const mainName=(displaySkin?.name||id).split('（')[0];
+        previewBar.innerHTML=`<span>✨ 试穿 · ${mainName}</span><button type="button" onclick="App.clearLobbyPreview()">恢复出战</button>`;
+      }
+    }
     if (MOTION_CARD_SKINS.has(id)) {
       // Expressions and dialogue must not replace or restart the updated sprite.
       if (stage.dataset.lobbyMotionSkin!==id) {
@@ -701,12 +743,14 @@ const App = (() => {
         stage.innerHTML=renderMotionCard(id);
         window.WhaleLobbyMotion?.mount(stage,id,'default');
         stage.dataset.lobbyMotionSkin=id;
+      } else {
+        window.WhaleLobbyMotion?.wake?.(stage);
       }
     } else if (stage.dataset.portrait!==portraitKey || stage.dataset.lobbyMotionSkin) {
       window.WhaleLobbyReact?.cancel(stage);
       delete stage.dataset.lobbyMotionSkin;
-      stage.innerHTML=Art.renderWhalePortraitSVG(id,mascotMood);
-      window.WhaleLobbyMotion?.mount(stage,id,mascotMood);
+      stage.innerHTML=id==='diva'?Diva.portrait():Art.renderWhalePortraitSVG(id,mascotMood);
+      if(id!=='diva')window.WhaleLobbyMotion?.mount(stage,id,mascotMood);
     }
     const previous=stage.dataset.weapon41,chosen=save.equipped.weaponId;
     if(previous&&chosen!==previous&&stage.dataset.lobbyMotionSkin===id&&TideActors.supports(id)){
@@ -733,9 +777,11 @@ const App = (() => {
 
     // 当前英雄立绘与整备概要
     const curHero = getCurrentHero();
+    const displaySkin = SKIN_BY_ID[getDisplaySkinId()];
+    const displayHero = HERO_BY_ID[displaySkin?.heroId||curHero.id]||curHero;
     renderLobbyMascot(curHero);
     syncMascotSpeech();
-    $('heroTopName').textContent=curHero.name;
+    $('heroTopName').textContent=displayHero.name;
 
     const w = WEAPONS.find(x => x.id === save.equipped.weaponId) || WEAPONS[0];
     const a = ARMORS.find(x => x.id === save.equipped.armorId) || ARMORS[0];
@@ -1894,7 +1940,7 @@ Net.sendHello(true);SFX.pickup();renderLobby();if($('adornmentDialog')?.open){re
       placed=TideActors.portrait41(ctx,id,time,w,h,true)
     }
     exit.onclick=()=>d.close();prev.onclick=()=>select(i-1);next.onclick=()=>select(i+1);
-    d.onclose=()=>{if(!d.open)stop()};
+    d.onclose=()=>{if(!d.open){stop();window.WhaleLobbyMotion?.wake?.($('mascotStage'));}};
     d.onclick=e=>{if(e.target===d&&e.clientX!==0){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}};
     c.onpointerdown=e=>{if(e.isPrimary){down=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId)}};
     c.onpointercancel=()=>down=null;
@@ -1963,28 +2009,37 @@ Net.sendHello(true);SFX.pickup();renderLobby();if($('adornmentDialog')?.open){re
         ${heroSkins.map(s => {
           const owned = save.ownedSkins.includes(s.id);
           const eq = save.equipped.skinId === s.id;
+          const previewing = getDisplaySkinId() === s.id && lobbyPreviewSkinId === s.id;
+          const [mainName, subRaw] = s.name.split('（');
+          const subName = subRaw ? subRaw.replace(/）$/, '') : '';
+          const tagHtml = s.id==='diva'
+            ? '<span class="skin-badge diva">♪ 典藏限定</span>'
+            : (s.holiday ? '<span class="noel-label">🎄 圣诞限定</span>' : '');
           return `
-            <div class="shop-card ${eq ? 'equipped' : ''}${s.holiday?' festive-skin':''}" data-skin-card="${s.id}">
-              <div style="display:flex;gap:10px;align-items:center;">
-                <button class="try-skin" onclick="App.previewSkin('${s.id}')" aria-label="预览${s.name}">
+            <div class="shop-card skin-showcase-card ${eq ? 'equipped' : ''}${previewing ? ' previewing' : ''}${s.holiday?' festive-skin':''}${s.id==='diva'?' is-diva':''}" data-skin-card="${s.id}">
+              <div class="skin-card-body">
+                <button type="button" class="try-skin" onclick="App.previewSkin('${s.id}')" aria-label="预览${s.name}">
                   ${renderMotionCard(s.id)}
-                  <b>${s.id==='diva'?'动作预览':'高清立绘'}</b>
+                  <b>${s.id==='diva'?'限定专柜':'高清立绘'}</b>
                 </button>
-                <div>
-                  ${s.holiday?'<span class="noel-label">圣诞外观 · 大厅主题独立</span>':''}
-                  <strong style="font-size:14px;">${s.name}</strong>
-                  <div style="font-size:11.5px;color:#475569;margin-top:4px;line-height:1.4;">${s.desc}</div>
+                <div class="skin-card-info">
+                  <div class="skin-card-tags">${tagHtml}${subName ? `<span class="skin-sub-tag">${subName}</span>` : ''}</div>
+                  <strong class="skin-card-title">${mainName}</strong>
+                  <div class="skin-card-desc">${s.desc}</div>
                   <div class="fx-label">✦ ${s.fxName}</div>
                 </div>
               </div>
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">
-                <strong style="font-size:13px;color:#b45309;">${owned ? '已解锁' : formatMoney(s.price)}</strong>
-                ${s.id==='diva'?'<button class="btn btn-sm btn-primary" onclick="App.showDiva()">限定专柜</button>':!isHeroOwned
-                  ? `<button class="btn btn-sm" disabled>先解锁特工</button>`
-                  : owned
-                    ? `<button class="btn btn-sm ${eq ? '' : 'btn-primary'}" ${eq ? 'disabled' : ''} onclick="App.equipItem('skin','${s.id}')">${eq ? '穿戴中' : '换上'}</button>`
-                    : `<button class="btn btn-sm btn-gold" ${save.money < s.price ? 'disabled' : ''} onclick="App.buyItem('skin','${s.id}')">解锁皮肤</button>`
-                }
+              <div class="skin-card-foot">
+                <strong class="skin-card-price">${owned ? '已解锁' : formatMoney(s.price)}</strong>
+                <div class="skin-card-btns">
+                  ${!eq ? `<button type="button" class="btn btn-sm skin-try-btn ${previewing ? 'active' : ''}" onclick="App.trySkinOnStage('${s.id}')">${previewing ? '试穿中' : '试穿'}</button>` : ''}
+                  ${s.id==='diva'?'<button type="button" class="btn btn-sm btn-primary" onclick="App.showDiva()">限定专柜</button>':!isHeroOwned
+                    ? `<button type="button" class="btn btn-sm" disabled>先解锁特工</button>`
+                    : owned
+                      ? `<button type="button" class="btn btn-sm ${eq ? '' : 'btn-primary'}" ${eq ? 'disabled' : ''} onclick="App.equipItem('skin','${s.id}')">${eq ? '穿戴中' : '换上'}</button>`
+                      : `<button type="button" class="btn btn-sm btn-gold" ${save.money < s.price ? 'disabled' : ''} onclick="App.buyItem('skin','${s.id}')">解锁</button>`
+                  }
+                </div>
               </div>
             </div>
           `;
@@ -2953,6 +3008,7 @@ Net.sendHello(true);SFX.pickup();renderLobby();if($('adornmentDialog')?.open){re
   function setTab(t) {
     PearlEcho.menu();
     SFX.uiClick();
+    if(t!=='skins')lobbyPreviewSkinId=null;
     activeTab = t;
     toggleMoreNav(false);
     renderLobby();
@@ -3019,7 +3075,7 @@ Net.sendHello(true);SFX.pickup();renderLobby();if($('adornmentDialog')?.open){re
     speech.title=mascotLine;
   }
   function pokeMascot() {
-    const id=save.equipped.skinId;
+    const id=getDisplaySkinId();
     const reaction=window.WhaleLobbyReact?.play($('mascotStage'),id);
     if(reaction){
       if(reaction.accepted){SFX.uiClick();mascotLine=reaction.line;syncMascotSpeech();}
@@ -3029,10 +3085,11 @@ Net.sendHello(true);SFX.pickup();renderLobby();if($('adornmentDialog')?.open){re
     if(id==='diva'){
       mascotLine=Diva.react();syncMascotSpeech();return
     }
-    const curHero = getCurrentHero();
+    const displaySkin=SKIN_BY_ID[id];
+    const curHero = HERO_BY_ID[displaySkin?.heroId||save.equipped.heroId]||getCurrentHero();
     const moods = ['default', 'cheer', 'sparkle'];
     mascotMood = moods[Math.floor(Math.random() * moods.length)];
-    const pool = save.equipped.skinId==='diva'?['嘘，海底也有回声。','下一拍，跟紧我。','这一首，只给你留了前排。']:curHero.lines || WHALE_LINES.lobby;
+    const pool = id==='diva'?['嘘，海底也有回声。','下一拍，跟紧我。','这一首，只给你留了前排。']:curHero.lines || WHALE_LINES.lobby;
     mascotLine = pool[Math.floor(Math.random() * pool.length)];
     renderLobby();
   }
@@ -3040,6 +3097,15 @@ Net.sendHello(true);SFX.pickup();renderLobby();if($('adornmentDialog')?.open){re
   function focusHeroTab(heroId, restoreFocus=false) {
     SFX.uiClick();
     skinViewHeroId = heroId;
+    if(activeTab==='skins'){
+      if(heroId===save.equipped.heroId){
+        const cur=SKIN_BY_ID[lobbyPreviewSkinId];
+        if(!cur||cur.heroId!==heroId)lobbyPreviewSkinId=null;
+      }else{
+        const def=HERO_BY_ID[heroId]?.defaultSkin||SKINS.find(s=>s.heroId===heroId)?.id;
+        if(def)lobbyPreviewSkinId=def;
+      }
+    }
     renderLobby();
     if (restoreFocus) $('tabPanel').querySelector('.hero-pick-card[aria-pressed="true"]')?.focus({preventScroll:true});
   }
@@ -3076,6 +3142,7 @@ Net.sendHello(true);SFX.pickup();renderLobby();if($('adornmentDialog')?.open){re
     const ownedHeroSkins = SKINS.filter(s => s.heroId === h.id && save.ownedSkins.includes(s.id));
     save.equipped.skinId = ownedHeroSkins.length ? ownedHeroSkins[0].id : h.defaultSkin;
     if (!save.ownedSkins.includes(save.equipped.skinId)) save.ownedSkins.push(save.equipped.skinId);
+    lobbyPreviewSkinId = null;
     mascotMood = 'default';
     mascotLine = (h.lines && h.lines[0]) || WHALE_LINES.lobby[0];
     if (typeof Net !== 'undefined') Net.sendHello(true);
@@ -3209,6 +3276,7 @@ Net.sendHello(true);SFX.pickup();renderLobby();if($('adornmentDialog')?.open){re
     if (kind === 'skin') {
       const sk = SKIN_BY_ID[id];
       if (sk && sk.heroId) save.equipped.heroId = sk.heroId;
+      lobbyPreviewSkinId = null;
       mascotMood = 'default';
     }
     if(kind==='skin' && typeof Net!=='undefined') Net.sendHello(true);
@@ -3275,6 +3343,7 @@ Net.sendHello(true);SFX.pickup();renderLobby();if($('adornmentDialog')?.open){re
     if (kind === 'skin') {
       const sk = SKIN_BY_ID[id];
       if (sk && sk.heroId) save.equipped.heroId = sk.heroId;
+      lobbyPreviewSkinId = null;
       mascotMood = 'default';
     }
     SFX.uiClick();
@@ -5490,7 +5559,7 @@ fireBtn.addEventListener('touchcancel',up,{passive:false});
     toggleMoreNav,filterStashView,selectMap,
     selectDifficulty,
 setWarnings,warningsOn,enterDeepTide,
-    pokeMascot,
+    pokeMascot, trySkinOnStage, clearLobbyPreview,
     focusHeroTab, setWardrobePane,openHolidayGallery,
     pickRegisterHero,
     switchHero,

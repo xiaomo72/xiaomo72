@@ -25,7 +25,7 @@ const jsBundle = jsFiles
   .join('\n').replace('/*__COURT_MEDIA__*/',()=>JSON.stringify(courtMedia)).replace(/SPRITE_(0|1)/g,(_,n)=>'data:image/webp;base64,'+fs.readFileSync(path.join(srcDir,'sprite'+n+'.webp')).toString('base64'));
 
 const outHtml = tpl
-  .replace('/*__INLINE_CSS__*/', () => css + '\n' + feiCss)
+  .replace('/*__INLINE_CSS__*/', () => css + '\n' + feiCss + '\n' + fs.readFileSync(path.join(srcDir, 'aaa-polish.css'), 'utf8'))
   .replace('/*__INLINE_JS__*/', () => jsBundle);
 
 const outPath = path.join(__dirname, 'index.html');

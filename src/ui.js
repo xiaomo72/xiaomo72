@@ -804,19 +804,32 @@ const App = (() => {
     const wDur = getItemDurability('weapon', w.id);
     const aDur = getItemDurability('armor', a.id);
 
+    const wCls = wDur.pct <= 30 ? 'bad' : wDur.pct <= 65 ? 'warn' : '';
+    const aCls = aDur.pct <= 30 ? 'bad' : aDur.pct <= 65 ? 'warn' : '';
     $('loadoutSummary').innerHTML = `
-      <div class="nameplate"><strong>🐳 ${nameText(Net.myName)}</strong>
+      <div class="loadout-head">
+        <strong>${nameText(Net.myName)}</strong>
         <button class="btn btn-sm" onclick="App.openRename()">改名 · ${formatMoney(RENAME_FEE)}</button>
       </div>
-      <div class="loadout-row"><span>当前特工</span><strong>${curHero.badge} ${curHero.name}</strong></div>
-      <div class="loadout-row"><span>专属技能</span><strong>${curHero.skillIcon} ${curHero.skillName}</strong></div>
-      <div class="loadout-row">
-        <span>主武器 (${wDur.pct}%)</span>
-        <strong style="color:${wDur.pct <= 30 ? '#ef4444' : 'inherit'}">${w.icon} ${w.name}</strong>
-      </div>
-      <div class="loadout-row">
-        <span>防具 (${aDur.pct}%)</span>
-        <strong style="color:${aDur.pct <= 30 ? '#ef4444' : 'inherit'}">🛡️+${a.maxShield} · 🎒${b.slots} 🔒${sb.slots}</strong>
+      <div class="loadout-grid">
+        <div class="loadout-cell">
+          <small>特工 · 技能</small>
+          <strong title="${curHero.name} · ${curHero.skillName}">${curHero.name} · ${curHero.skillName}</strong>
+        </div>
+        <div class="loadout-cell">
+          <small>主武器</small>
+          <strong style="color:${wDur.pct <= 30 ? '#ef4444' : ''}" title="${w.name}">${w.name}</strong>
+          <div class="mini-dur-row"><div class="mini-dur-track"><div class="mini-dur-fill ${wCls}" style="width:${wDur.pct}%"></div></div><span class="mini-dur-pct">${wDur.pct}%</span></div>
+        </div>
+        <div class="loadout-cell">
+          <small>防具护盾</small>
+          <strong style="color:${aDur.pct <= 30 ? '#ef4444' : ''}">+${a.maxShield} 护盾</strong>
+          <div class="mini-dur-row"><div class="mini-dur-track"><div class="mini-dur-fill ${aCls}" style="width:${aDur.pct}%"></div></div><span class="mini-dur-pct">${aDur.pct}%</span></div>
+        </div>
+        <div class="loadout-cell">
+          <small>携行容量</small>
+          <strong>包 ${b.slots} 格 · 险 ${sb.slots} 格</strong>
+        </div>
       </div>
     `;
 
@@ -846,10 +859,13 @@ const App = (() => {
     const netSt = typeof Net !== 'undefined' ? Net.getStatus() : { inRoom: false, peers: [], hallCount: 0 };
     const coopBtn = $('coopTabBtn');
     if (coopBtn) {
-      coopBtn.textContent = netSt.inRoom ? `联机·${netSt.peers.length+1}人` : '联机厅';
+      const coopText = $('coopTabText');
+      const label = netSt.inRoom ? `联机·${netSt.peers.length+1}人` : '联机厅';
+      if (coopText) coopText.textContent = label;
+      else coopBtn.textContent = label;
       coopBtn.dataset.rooms=netSt.inRoom?'':netSt.hallCount>0?String(Math.min(netSt.hallCount,99)):'';
     }
-    $('moreNavBtn').classList.toggle('active',['skins','museum','honors','cloud'].includes(activeTab));
+    $('moreNavBtn').classList.toggle('active',['museum','honors','cloud'].includes(activeTab));
     document.querySelectorAll('.tab-btn[data-tab]').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.tab === activeTab);
       btn.setAttribute?.('aria-pressed',String(btn.dataset.tab === activeTab));
@@ -1015,8 +1031,9 @@ const warningsOn=()=>save.warnings===true;
   function paintEclipse(){
     const state=eclipseWho===eclipseAccount()?eclipseState:{};
     const opened=eclipseLocalOpen();
-    const mail=$('eclipseMailButton');
-    mail.textContent=state.authenticated&&opened&&state.mail==='unclaimed'?'✉ 邮箱 · 1':'✉ 邮箱';
+    const mailLabel=$('eclipseMailLabel'),mail=$('eclipseMailButton');
+    const mailText=state.authenticated&&opened&&state.mail==='unclaimed'?'邮箱 · 1':'邮箱';
+    if(mailLabel)mailLabel.textContent=mailText;else if(mail)mail.textContent=mailText;
     const d=$('eclipseMail');
     if(d.open){
       const label=$('eclipseMailText'),claim=$('eclipseClaim');
@@ -3998,21 +4015,21 @@ showToast('限定红 · '+QueenEdition.numberName(item)+' · 须成功撤离才�
     }
     timerEl.classList.toggle('urgent', h.timeLeft <= 45);
 
-    const raidValue = `💰${formatMoney(h.totalValue)}  🎒${h.bagCount}/${h.bagSlots}  🔒${h.safeCount}/${h.safeSlots}`;
+    const raidValue = `估值 ${formatMoney(h.totalValue)} · 包 ${h.bagCount}/${h.bagSlots} · 险 ${h.safeCount}/${h.safeSlots}`;
     setText($('raidValText'), raidValue);
     setText($('weaponHudText'), `${h.weaponIcon} ${h.weaponName}`);
     setText($('ammoText'), h.reloading ? '换弹中...' : `${h.ammo} / ${h.magSize}`);
     const wDurEl = $('weaponDurHud');
     if (wDurEl && h.weaponMaxDurability) {
       const wp = Math.round((h.weaponDurability / h.weaponMaxDurability) * 100);
-      setText(wDurEl, `🔧 ${h.weaponDurability}/${h.weaponMaxDurability}`);
+      setText(wDurEl, `枪耐 ${h.weaponDurability}/${h.weaponMaxDurability}`);
       const wc = wp <= 0 ? '#ef4444' : wp <= 30 ? '#fbbf24' : '#93c5fd';
       if (wDurEl.style.color !== wc) wDurEl.style.color = wc;
     }
     const aDurEl = $('armorDurHud');
     if (aDurEl && h.armorMaxDurability) {
       const ap = Math.round((h.armorDurability / h.armorMaxDurability) * 100);
-      setText(aDurEl, `🛡️ 甲耐 ${h.armorDurability}/${h.armorMaxDurability}`);
+      setText(aDurEl, `甲耐 ${h.armorDurability}/${h.armorMaxDurability}`);
       const ac = ap <= 0 ? '#ef4444' : ap <= 30 ? '#fbbf24' : '#cbd5e1';
       if (aDurEl.style.color !== ac) aDurEl.style.color = ac;
     }
@@ -4100,14 +4117,20 @@ setText(stEl, h.concealed ? (h.tide?'🫧 海草隐匿 · 怪物不可见':'🌿
       }
     }
 
-    // 技能冷却遮罩
+    // 技能冷却扇形遮罩
     const dashCdEl = $('dashCdOverlay');
-    if (h.dashCd > 0) { dashCdEl.classList.remove('hidden'); setText(dashCdEl, h.dashCd.toFixed(1)); }
-    else dashCdEl.classList.add('hidden');
+    if (h.dashCd > 0) {
+      const dashMax = 2.3 * (h.heroDef?.dashCdMult || 1);
+      dashCdEl.style.setProperty('--cd-deg', (Math.min(1, h.dashCd / dashMax) * 360).toFixed(1) + 'deg');
+      dashCdEl.classList.remove('hidden'); setText(dashCdEl, h.dashCd.toFixed(1));
+    } else dashCdEl.classList.add('hidden');
 
     const skillCdEl = $('skillCdOverlay');
-    if (h.skillCd > 0) { skillCdEl.classList.remove('hidden'); setText(skillCdEl, String(Math.ceil(h.skillCd))); }
-    else skillCdEl.classList.add('hidden');
+    if (h.skillCd > 0) {
+      const skillMax = h.heroDef?.skillCd || 11;
+      skillCdEl.style.setProperty('--cd-deg', (Math.min(1, h.skillCd / skillMax) * 360).toFixed(1) + 'deg');
+      skillCdEl.classList.remove('hidden'); setText(skillCdEl, String(Math.ceil(h.skillCd)));
+    } else skillCdEl.classList.add('hidden');
 
     // 附近有箱子时高亮搜刮按钮
     const interBtn = $('interactBtn');
@@ -4115,7 +4138,7 @@ setText(stEl, h.concealed ? (h.tide?'🫧 海草隐匿 · 怪物不可见':'🌿
     interBtn.classList.toggle('unlocking', !!h.unlocking);
     interBtn.style.setProperty('--unlock', (h.unlockRatio * 360) + 'deg');
     setText($('interactBtnLabel'), h.unlocking ? `${h.unlockLeft}s` : h.wreckTouch ? '绞盘' : h.locked ? '按住3s' : h.canInteract ? (h.courtShell?'拾取':'搜刮!') : (h.canWingTouch||h.annexTouch) ? '触碰' : '搜刮');
-    setText($('autoAimBtn'), h.autoAim ? '🎯锁敌:开' : '🎯锁敌:关');
+    setText($('autoAimBtn'), h.autoAim ? '锁敌：开' : '锁敌：关');
 
     if (bagModalOpen) renderBagModal(h);
   }
@@ -4463,10 +4486,10 @@ returnLobby();PearlEcho.menu();setTab(dest==='stash'?'stash':'museum');
 }
   function courtControls(on){
     const box=$('courtQuickSettings'),buttons=$('courtQuickPanel');
-    box.open=false;box.hidden=!on;
-    if(on)box.append(buttons);
-    else if(buttons.parentNode===box)box.after(buttons);
-    $('hudEditRaidBtn').textContent=on?'按键':'🎛️';
+    if(!box)return;
+    box.open=false;box.hidden=false;
+    if(buttons&&buttons.parentNode!==box)box.append(buttons);
+    if($('hudEditRaidBtn'))$('hudEditRaidBtn').textContent='按键';
   }
   let lobbyResultIdleTimer;
   function returnLobby() {

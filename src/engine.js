@@ -172,7 +172,7 @@ const RaidEngine = (() => {
       typeof window !== 'undefined' && Math.min(window.innerWidth || 999, window.innerHeight || 999) <= 780;
     if (perfMode === 'low') return { dprCap: 1.15, maxParticles: 85, miniInterval: 115, navInterval: 0.36 };
     if (perfMode === 'high') return { dprCap: 2, maxParticles: 220, miniInterval: 65, navInterval: 0.24 };
-    return { dprCap: mobile ? 1.5 : 1.75, maxParticles: 145, miniInterval: 85, navInterval: 0.28 };
+    return { dprCap: 2, maxParticles: 145, miniInterval: 85, navInterval: 0.28 };
   }
 
   // 输入状态（同时支持 PC 键鼠 + 手机双摇杆 + 自动瞄准）
@@ -1518,7 +1518,7 @@ if(state?.mapDef.deepTide){
 const keep=state?.mapDef.deepTide&&input.aimMode==='touch'&&state.touchSize&&Math.abs(vw-state.touchSize.vw)<2&&Math.abs(vh-state.touchSize.vh)<156&&((vw>vh)===(state.touchSize.vw>state.touchSize.vh));
 if(state?.mapDef.deepTide)state.touchSize={vw,vh};
     const budget=state?.mapDef.deepTide&&CourtVisuals.throttled()&&perfMode!=='high'?1.15:getPerfLimits().dprCap;
-    const dpr = Math.min(window.devicePixelRatio || 1, budget);
+    const dpr = Math.min(Math.max(window.devicePixelRatio||1,perfMode==="low"?1:1.35),budget,Math.max(1,Math.sqrt(3600000/(vw*vh))));
     if(canvas.width!==Math.round(vw*dpr))canvas.width=Math.round(vw*dpr);
     if(canvas.height!==Math.round(vh*dpr))canvas.height=Math.round(vh*dpr);
     canvas.style.width = vw + 'px';
@@ -1562,7 +1562,9 @@ function courtFireContact(ev){
    const g=toGamePoint(pt.clientX,pt.clientY);
    input.courtGrip={id:pt.identifier,x:g.x,y:g.y,drag:false};
    input.aimMode='touch';input.touchFireBtn=true;
+   return true;
   }
+  return false; // 已有grip时不冒认处理:调用方走setTouchFire,其guard会保护grip中的开火状态
  }else if(grip){
   for(const pt of ev.changedTouches)if(pt.identifier===grip.id){
    if(ev.type==='touchmove'){
@@ -1571,10 +1573,10 @@ function courtFireContact(ev){
      grip.drag=true;grip.dir=Math.atan2(dy,dx);
     }else grip.drag=false;
    }else{input.touchFireBtn=false;input.courtGrip=null;}
-   break;
+   return true;
   }
  }
- return true;
+ return false; // v9:未匹配到grip的touchend不得吞掉松火信号,否则touchFireBtn粘住持续生成开火特效
 }
 function courtAim(p,walls,held){
  const heldTarget=state.aimTarget,depth=tideArenaDepth(p),range=p.weapon.range+48;
@@ -1612,6 +1614,9 @@ if(state?.mapDef.deepTide&&(e.sourceCapabilities?.firesTouchEvents||input.courtG
   }
   function onMouseUp() {
     input.mouseDown = false;
+  }
+  function onPointerUpFire(e) {
+    if (e.pointerType === 'mouse') input.mouseDown = false; // 触摸指针抬起不误清开火键/摇杆
   }
 
   // 手机双侧虚拟摇杆（左半屏移动，右半屏瞄准+射击；自动兼容虚拟横屏旋转）
@@ -1704,6 +1709,9 @@ input.courtGrip=null;if(state)state.aimTarget=null;
     window.addEventListener('mousemove', onMouseMove);
     window.addEventListener('mousedown', onMouseDown);
     window.addEventListener('mouseup', onMouseUp);
+    document.addEventListener('mouseleave', onMouseUp); // 窗外松开鼠标不粘住开火
+    window.addEventListener('pointerup', onPointerUpFire);
+    window.addEventListener('pointercancel', onPointerUpFire);
     canvas.addEventListener('touchstart', onTouchStart, { passive: false });
     canvas.addEventListener('touchmove', onTouchMove, { passive: false });
     canvas.addEventListener('touchend', onTouchEnd);
@@ -1727,6 +1735,9 @@ input.courtGrip=null;if(state)state.aimTarget=null;
     window.removeEventListener('mousemove', onMouseMove);
     window.removeEventListener('mousedown', onMouseDown);
     window.removeEventListener('mouseup', onMouseUp);
+    document.removeEventListener('mouseleave', onMouseUp);
+    window.removeEventListener('pointerup', onPointerUpFire);
+    window.removeEventListener('pointercancel', onPointerUpFire);
     if (canvas) {
       canvas.removeEventListener('touchstart', onTouchStart);
       canvas.removeEventListener('touchmove', onTouchMove);
@@ -2722,6 +2733,11 @@ beginCourtRite(e);
 if(direct&&!state.courtAid)orderCourtRelief(e);
 }
     e.hitFlash = 0.12;
+    if(!fromRemote&&direct&&!isSkill&&source!=='rail'&&!state.online&&(!state.roster||!state.roster.length)){
+      const a=Math.atan2(e.y-state.player.y,e.x-state.player.x);
+      e.closeImpact={at:state.time,x:e.x-Math.cos(a)*e.radius*.58,y:e.y-Math.sin(a)*e.radius*.48-e.radius*.28,a,
+        color:crit?'#ffcd76':e.armorReduce>0?'#9ae1f7':'#e4fcff',crit};
+    }
     e.bushRevealTimer = Math.max(e.bushRevealTimer || 0, 1.45);
     e.state = 'chase';
     e.alertMem = 5.0;
@@ -3083,7 +3099,7 @@ if(blocked){dmg-=blocked;spawnFloatText(p.x,p.y-53,'暮潮回响 · 抵挡 '+blo
     }
   }
 
-  function spawnWeaponBullets(ox, oy, baseAngle, w, fromRemote = false, skinId=state.skinId) {
+  function spawnWeaponBullets(ox, oy, baseAngle, w, fromRemote = false, skinId=state.skinId, actor=null) {
     const costume=Art.getSkin(skinId);
     const perpX = -Math.sin(baseAngle);
     const perpY = Math.cos(baseAngle);
@@ -3138,7 +3154,7 @@ if(blocked){dmg-=blocked;spawnFloatText(p.x,p.y-53,'暮潮回响 · 抵挡 '+blo
         distLeft: w.range,
         type: w.type,
       });
-      if(!fromRemote)window.WhaleBattleMotion?.noteBubble(state.bullets.at(-1),state.player,state.time,state.skinId);
+      if(actor||!fromRemote)window.WhaleBattleMotion?.noteShot(state.bullets.at(-1),actor||state.player,state.time,skinId);
     }
   }
 
@@ -3287,7 +3303,7 @@ if(blocked){dmg-=blocked;spawnFloatText(p.x,p.y-53,'暮潮回响 · 抵挡 '+blo
       if (Math.hypot(msg.x - state.player.x, msg.y - state.player.y) < 680) {
         SFX.shoot(w.type);
       }
-      spawnWeaponBullets(msg.x, msg.y, msg.angle, w, true, msg.skinId || rp?.skinId || 'azure');
+      spawnWeaponBullets(msg.x, msg.y, msg.angle, w, true, msg.skinId || rp?.skinId || 'azure', rp);
       return;
     }
 
@@ -5661,6 +5677,20 @@ atDepth(closeGuard?hero.y-.25:e.y,2,()=>{
       } else {
         WinterCombat.withActor(ctx, e, state.time, Art.drawEnemy);
       }
+      const impact=e.closeImpact;
+      if(impact&&e.hp>0&&!courtCalm.matches&&perfMode!=='low'){
+        const age=state.time-impact.at,life=impact.crit?.116:.083;
+        if(age>=0&&age<life){
+          const u=age/life,k=1-u;
+          ctx.save();ctx.translate(impact.x,impact.y);ctx.rotate(impact.a);
+          ctx.globalAlpha*=k*.82;ctx.strokeStyle=impact.color;ctx.lineWidth=impact.crit?1.7:1.15;
+          ctx.lineCap='round';ctx.beginPath();
+          for(const side of [-1,1]){
+            ctx.moveTo(-1.4*u,side*(1+u*2));ctx.lineTo(-4-u*3,side*(3+u*2.8));
+          }
+          ctx.stroke();ctx.restore();
+        }
+      }
       if (e.vulnTimer > 0) {
         ctx.save();
         ctx.font = '900 11.5px sans-serif';
@@ -5745,7 +5775,7 @@ atDepth(state.player.y,3,()=>{
     const move=input.joyMove,stick=input.joyAim,k=input.keys||{},mouse=input.aimMode==='mouse';
     const dx=Number(!!(k.d||k.arrowright))-Number(!!(k.a||k.arrowleft)),dy=Number(!!(k.s||k.arrowdown))-Number(!!(k.w||k.arrowup));
     const aimPressure=Math.hypot(stick?.dx||0,stick?.dy||0),aimDrag=!!input.courtGrip?.drag;
-    const look={mouse,firing:!!input.touchFireBtn,held:mouse&&input.mouseDown,
+    const look={mouse,local:true,firing:!!input.touchFireBtn,held:mouse&&input.mouseDown,
       aim:!mouse&&(aimDrag||!!stick?.active&&aimPressure>.18),
       drive:!!(dx||dy||move?.active&&Math.hypot(move.dx||0,move.dy||0)>.08),
       pressure:aimDrag?1:aimPressure,mx:input.mouseX,my:input.mouseY};
@@ -5928,8 +5958,11 @@ ctx.fillText((Math.ceil(danger.remaining*10)/10).toFixed(1)+'s',0,0);
       if (b.x + 80 < vLeft || b.x - 80 > vRight || b.y + 80 < vTop || b.y - 80 > vBottom) continue;
       if(b.path || b.solo===4){Diva.note(ctx,b,state.time);continue}
       if(window.WhaleBattleMotion?.inkShow(ctx,b,state.time))continue;
-      if(b.costume) Art.drawTrail(ctx,b,state.time);
+      const inkOff=window.WhaleBattleMotion?.inkOffset?.(b,state.time);
+      if(inkOff==='hide')continue;
+      if(b.costume&&!inkOff) Art.drawTrail(ctx,b,state.time);
       ctx.save();
+      if(inkOff)ctx.translate(inkOff[0],inkOff[1]);
       if (b.type === 'BOOMERANG' || b.type === 'OMEGA') {
         ctx.translate(b.x, b.y);
         ctx.rotate(b.type === 'OMEGA' ? Math.atan2(b.vy, b.vx) : (b.spin || state.time * 18));

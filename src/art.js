@@ -862,39 +862,12 @@ const Art = (() => {
   }
 
   const eclipseMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
-  function heldItem(ctx,p,s,time,m){
-    const wDef=p.weapon,ink='#2b1e32',left=Math.cos(p.angle)<0;
-    const dir=left?-1:1, recoil=p.recoil||0, dual=wDef.type==='DUAL';
-    const reload=p.reloadTimer>0?Math.sin(Math.PI*p.reloadTimer/wDef.reloadTime):0;
-    const vertical=Math.sin(p.angle);
-    const angle=Math.atan2(vertical,Math.abs(Math.cos(p.angle)))+
-      (p.dashTimer>0 ? .37:reload*.52-recoil*.07+m.wrist*.048);
-    const up=Math.max(0,-vertical);
-    // Keep the hands to the side of the cheek when looking up.
-    const offset=dual?29:wDef.type==='TRIDENT'||wDef.type==='BOOMERANG'?26:22;
-    const x=up*up*offset-2+m.lean*.45, y=10+Math.abs(vertical)*1.6+m.bob*.85;
-    const cos=Math.cos(angle),sin=Math.sin(angle);
-    const bow=wDef.type==='BOOMERANG', lance=wDef.type==='TRIDENT';
-    const base=lance?6+recoil*8:bow?10:9-recoil*3.5-reload*3;
-    const grip=dual?[[base+2,-7],[base+2,10]]:bow?[[base-4-recoil*4,0],[base+11,0]]:
-      lance?[[base-3,0],[base+8,0]]:[[base+2,3.3],[base+12,2.2]];
-    ctx.save();
-    ctx.scale(dir,1);
-    ctx.lineCap=ctx.lineJoin='round';
-    for(let i=0;i<2;i++){
-      const [gx,gy]=grip[i],hx=x+gx*cos-gy*sin,hy=y+gx*sin+gy*cos;
-      const sx=(i?8:-8)+m.lean,sy=7+m.bob;
-      ctx.beginPath();
-      ctx.moveTo(sx,sy);
-      ctx.quadraticCurveTo((sx+hx)*.5-2,Math.max(sy,hy)+5-reload*4,hx,hy);
-      ctx.lineWidth=9;ctx.strokeStyle=ink;ctx.stroke();
-      ctx.lineWidth=6;ctx.strokeStyle=s.id==='azure'?'#fff':s.coat;ctx.stroke();
-      ctx.lineWidth=1.4;ctx.strokeStyle=s.coatTrim;ctx.stroke();
-    }
-    ctx.translate(x,y);
-    ctx.rotate(angle);
-    ctx.translate(base,0);
-    const kick=recoil*4;
+  function propExtent(wDef){
+    if(wDef.id==='celestial_rail'&&wDef.eclipseTier)return 34;
+    return {DUAL:17,FROST:24,CHAIN:26,MG:30,BOOMERANG:16,TRIDENT:35,BEAM:28,NOVA:27,OMEGA:34,SR:37,SPLASH:32,SG:30}[wDef.type]||28;
+  }
+  function paintEquippedProp(ctx,p,time){
+    const wDef=p.weapon,ink='#2b1e32',kick=(p.recoil||0)*4;
     ctx.strokeStyle=ink;
     ctx.lineWidth=1.8;
     let flashX = 32;
@@ -1078,35 +1051,83 @@ const Art = (() => {
       ctx.fillStyle = '#fde047';
       ctx.beginPath(); ctx.arc(7, 0, 4.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     } else {
-      // 经典枪械：SMG / AR / SG / SR / SPLASH
-
-      const gunLen = wDef.type === 'SR' ? 30 : wDef.type === 'SPLASH' ? 25 : wDef.type === 'SG' ? 23 : 21;
-      const gunH = wDef.type === 'SPLASH' ? 10.5 : wDef.type === 'SG' ? 8.5 : 7;
-      flashX = gunLen + 7;
-      ctx.fillStyle = '#f8fafc';
-      roundRect(ctx, 0, -gunH / 2, gunLen, gunH, 3);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = wDef.color;
-      roundRect(ctx, 3, -gunH / 2 + 1.5, gunLen * 0.55, gunH - 3, 2);
-      ctx.fill();
-
-      if (wDef.type === 'SR') {
-        // 狙击瞄准镜
-        ctx.fillStyle = '#a855f7';
-        roundRect(ctx, 5, -gunH / 2 - 4, 11, 3.5, 1.5);
-        ctx.fill();
-        ctx.stroke();
-      } else if (wDef.type === 'SPLASH') {
-        // 星光炮大炮口
-        ctx.fillStyle = '#fbbf24';
-        roundRect(ctx, gunLen - 5, -gunH / 2 - 1.5, 6, gunH + 3, 2);
-        ctx.fill();
-        ctx.stroke();
+      // Enamel whale launcher, separate stock, reservoir, fins and brass pressure ring.
+      flashX=propExtent(wDef);
+      const end=flashX,gun=wDef.type,blue=wDef.color||'#50c6f1';
+      ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
+      const edge='#281d38',steel='#34405b',milk='#fff8e4',gold='#ffbc58';
+      function shape(path,color,width=.78,line=edge){
+        let s=new Path2D(path);ctx.fillStyle=color;ctx.fill(s);if(width){ctx.lineWidth=width;ctx.strokeStyle=line;ctx.stroke(s)}
       }
+      function box(x,y,w,h,r,color,l=.8){
+        ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=color;ctx.fill();
+        if(l){ctx.strokeStyle=edge;ctx.lineWidth=l;ctx.stroke()}
+      }
+      function circle(x,y,r,fill,l=0){
+        ctx.fillStyle=fill;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+        if(l){ctx.lineWidth=l;ctx.strokeStyle=edge;ctx.stroke()}
+      }
+      shape('M6 .1L11 .3L9 5.6Q8.7 6.7 7.2 6.4L4.8 5.9Q4 5.6 4.7 4.2Z',steel);
+      if(gun==='AR'||gun==='SG')shape('M12 1h4l1.1 4.3-3.8.9Z',steel);
+      shape('M5 -2Q1 -5 -1 -4Q-1 -1 1 .3Q-.6 1.8 .2 4L5 2Z',blue);
+      box(13,-2.35,end-14,4.7,1.3,steel);
+      box(16,-1.65,end-18,1.04,.5,'#a8cde0',0);
+      const flare=gun==='SPLASH'?4.8:gun==='SG'?3.8:2.9;
+      box(end-5,-flare,4.7,2*flare,1.3,gold,.92);
+      box(end-2.8,-flare-.24,2.55,2*flare+.48,.87,steel,.69);
+      box(end-1.8,-flare+.65,.94,flare*2-1.3,.4,'#8ef2fb',0);
+      if(gun==='SR'){
+        box(9,-6.8,10,3.2,1.15,steel);box(16.5,-7.2,3,4,.9,blue);
+      }else{
+        shape('M7 -2Q10 -7 15 -5.7L13 -2Z',blue);
+      }
+      shape('M3 -1.6Q6 -4.4 13 -3.85Q18 -3.7 18.6 -.7L18 2Q15 4.8 8.4 3.4Q2 2.6 3 -1.6Z',milk,1.03);
+      shape('M3.3 -.5Q4 -3.7 11 -3.5Q17 -3.7 18 -.6Q15 1.5 11 .35Q7.4 -.7 3.3 1Z',blue,0);
+      shape('M4 -.8Q9 -2.6 12 -.7Q7.1 -1.45 5 1.3Z','#b2f6ff',0);
+      circle(14.95,-.86,1.13,edge);circle(15.23,-1.19,.37,'white');
+      shape('M10 1.2Q12 2.8 13 1.9Q12.4 4.55 9.1 4.5L8.2 3.3Z',blue,.58);
+      circle(6.4,-.52,2.24,gold,.68);circle(6.4,-.52,1.42,'#3377ad');
+      circle(6.1,-.89,.69,'#cefaff');circle(16.5,1.25,.47,'#f09f85');
+      box(19.3,-2.73,1.65,5.45,.65,gold,.65);
+      ctx.restore();
     }
 
+    return [flashX,flashDual];
+  }
+
+  function heldItem(ctx,p,s,time,m){
+    const wDef=p.weapon,ink='#2b1e32',left=Math.cos(p.angle)<0;
+    const dir=left?-1:1, recoil=p.recoil||0, dual=wDef.type==='DUAL';
+    const reload=p.reloadTimer>0?Math.sin(Math.PI*p.reloadTimer/wDef.reloadTime):0;
+    const vertical=Math.sin(p.angle);
+    const angle=Math.atan2(vertical,Math.abs(Math.cos(p.angle)))+
+      (p.dashTimer>0 ? .37:reload*.52-recoil*.07+m.wrist*.048);
+    const up=Math.max(0,-vertical);
+    // Keep the hands to the side of the cheek when looking up.
+    const offset=dual?29:wDef.type==='TRIDENT'||wDef.type==='BOOMERANG'?26:22;
+    const x=up*up*offset-2+m.lean*.45, y=10+Math.abs(vertical)*1.6+m.bob*.85;
+    const cos=Math.cos(angle),sin=Math.sin(angle);
+    const bow=wDef.type==='BOOMERANG', lance=wDef.type==='TRIDENT';
+    const base=lance?6+recoil*8:bow?10:9-recoil*3.5-reload*3;
+    const grip=dual?[[base+2,-7],[base+2,10]]:bow?[[base-4-recoil*4,0],[base+11,0]]:
+      lance?[[base-3,0],[base+8,0]]:[[base+2,3.3],[base+12,2.2]];
+    ctx.save();
+    ctx.scale(dir,1);
+    ctx.lineCap=ctx.lineJoin='round';
+    for(let i=0;i<2;i++){
+      const [gx,gy]=grip[i],hx=x+gx*cos-gy*sin,hy=y+gx*sin+gy*cos;
+      const sx=(i?8:-8)+m.lean,sy=7+m.bob;
+      ctx.beginPath();
+      ctx.moveTo(sx,sy);
+      ctx.quadraticCurveTo((sx+hx)*.5-2,Math.max(sy,hy)+5-reload*4,hx,hy);
+      ctx.lineWidth=9;ctx.strokeStyle=ink;ctx.stroke();
+      ctx.lineWidth=6;ctx.strokeStyle=s.id==='azure'?'#fff':s.coat;ctx.stroke();
+      ctx.lineWidth=1.4;ctx.strokeStyle=s.coatTrim;ctx.stroke();
+    }
+    ctx.translate(x,y);
+    ctx.rotate(angle);
+    ctx.translate(base,0);
+    const [flashX,flashDual]=paintEquippedProp(ctx,p,time);
     for(const [gx,gy] of grip){
       ctx.save();
       ctx.translate(gx-base,gy);
@@ -1152,6 +1173,9 @@ const Art = (() => {
 
   // 主角：超萌二头身桌面宠物风 Q 版鲸鱼娘特工
   function drawChibiWhalePlayer(ctx, p, skinId, time) {
+    // Remote actors and hero-shaped decoys take the same costume route as the local actor.
+    const native=globalThis.WhaleBattleMotion;
+    if(native?.supports(skinId)&&native.draw(ctx,p,skinId,time,true,{drive:Math.hypot(p.vx||0,p.vy||0)>15,held:false,aim:false,pressure:0,firing:p.muzzleFlash>0,preview:false}))return;
     const s = getSkin(skinId);
     if(s.id==='diva')return Diva.player(ctx,p,time);
     const moving = Math.hypot(p.vx, p.vy) > 15;
@@ -2741,7 +2765,7 @@ const by=e.typeId.startsWith('tide_')?(CourtArt.bar(e)??DeepTide.barY(e)):e.type
     getSkin,profile,
     renderWhalePortraitSVG,drawTrail,drawMotif,
     roundRect,
-    drawChibiWhalePlayer,
+drawChibiWhalePlayer, paintEquippedProp, propExtent,
     drawEnemy,
     drawContainer,
     drawExtractZone,

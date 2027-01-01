@@ -78,7 +78,7 @@ const Diva=(()=>{
   const result={stamp,x,y,w,h};irisPatchCache.set(name,result);return result;
  }
  function paintSource(c,atlas,frame,flip,sx,sy,sw,sh,dx,dy,dw,dh){
-  c.drawImage(images[atlas],sx,sy,sw,sh,dx,dy,dw,dh);
+  Ink38.paint(c,images[atlas],sx,sy,sw,sh,dx,dy,dw,dh);
   for(let side=0;side<2;side++){
    const p=irisPatch(atlas,frame,side,flip);if(!p)continue;
    const x=Math.max(sx,p.x),y=Math.max(sy,p.y),r=Math.min(sx+sw,p.x+p.w),b=Math.min(sy+sh,p.y+p.h);
@@ -352,7 +352,7 @@ const Diva=(()=>{
  }
 
 
- function rig(c,t,i,age,cast,run=0,accent=false,aim=0,flip=false){
+ function rig(c,t,i,age,cast,run=0,accent=false,aim=0,flip=false,gait=t){
    const skill=cast>=0&&cast<.8,free=i<0||skill,a=skill?cast:age;
    const duration=free?.8:DIVA_GEAR[i].fireRate;
    const u=Math.min(1,Math.max(0,a/duration)),act=a>=0&&u<1;
@@ -365,7 +365,7 @@ const Diva=(()=>{
    aura(c,t,run,cast);
    c.save();c.lineJoin=c.lineCap='round';
    if(walking && images[1].naturalWidth){
-     runner(c,t,i,age,run,accent,aim,flip);c.restore();return
+     runner(c,gait,i,age,run,accent,aim,flip);c.restore();return
    }
    c.translate(0,339);const scale=free?.654:.687;c.scale(scale,scale);
    if(shifting){
@@ -523,6 +523,10 @@ const Diva=(()=>{
   for(const el of canvases){
    if(!el.offsetWidth)continue;
    const c=el.getContext('2d');c.clearRect(0,0,400,400);
+   if(TideActors.images.solo?.naturalWidth){
+     if(el.updated41!==since&&since>0){el.updated41=since;el.tap40=true}
+     TideActors.portrait41(c,'diva',t*.001,400,400);continue
+   }
    if(el.closest('#mascotStage')){closeup(c,t*.001,t*.001-since,mood);continue}
    part(c,200,38);
    dot(c,0,151,150,'#04474e');ring(c,0,151,145,gold,3);
@@ -554,8 +558,8 @@ const Diva=(()=>{
   const walking=Math.hypot(p.vx,p.vy)>18;
   const attacking=age<(p.weapon?.fireRate??.3)||cast<.8;
   if(walking&&!attacking){
-    if(Math.abs(p.vx)>12)p.divaLeft=p.vx<0
-  }else p.divaLeft=Math.cos(p.angle)<0;
+    if(Math.abs(p.vx)>23)p.divaLeft=p.vx<0
+  }else if(attacking&&Math.abs(Math.cos(p.angle))>.16||p.divaLeft==null)p.divaLeft=Math.cos(p.angle)<0;
   if(p.divaLeft)c.scale(-1,1);
   if(p.weapon?.period){
    const n=p.weapon.period;
@@ -564,8 +568,32 @@ const Diva=(()=>{
     dot(c,dx,28,3,'#062638');dot(c,dx,28,2,j<(p.beat||0)?gold:'#658898')
    }
   }
-  c.translate(0,-44);c.scale(.20,.20);
-  rig(c,t,i,i<0?age*4:age,cast,Math.min(1,Math.hypot(p.vx,p.vy)/155),p.beat===p.weapon?.period,Math.sin(p.angle),!!p.divaLeft);
+  const delta=Math.min(.07,Math.max(0,t-(p.divaTick??t)));p.divaTick=t;
+  const dist39=Math.hypot(p.x-(p.dx39??p.x),p.y-(p.dy39??p.y));
+  p.dx39=p.x;p.dy39=p.y;
+  const speed39=p.viewer39?Math.hypot(p.vx,p.vy):delta>0?Math.min(235,dist39/delta):0;
+  const stride=Math.min(1,speed39/155);
+  if(!p.dashTimer)p.gait39=(p.gait39||0)+speed39*delta/155;
+  p.divaStep=(p.divaStep??stride)+(stride-(p.divaStep??stride))*(1-Math.exp(-delta*19));
+  const lift=p.dashTimer>0?Math.sin(Math.PI*Math.min(1,p.dashTimer/.22))*3.1:0;
+  if(p.reloadTimer>0){
+    const q=Math.sin(Math.PI*Math.min(1,p.reloadTimer/(p.weapon.reloadTime||1)));
+    c.rotate(-q*.072);c.translate(-1.6*q,q*1.2)
+  }
+  if(TideActors.images.solo?.naturalWidth&&TideActors.images.strike?.naturalWidth){
+    const m=p.dashTimer>0?'dash':walking?'run':p.reloadTimer>0?'load':attacking||age<.41?'fire':'idle';
+    c.translate(0,21-lift*.36);
+    const ok=TideActors.extra(c,'diva',walking?p.gait39:t,62,m,m==='dash'?.22-p.dashTimer:m==='load'?1-p.reloadTimer/(p.weapon.reloadTime||1):cast<.8?cast:age,cast<.8?0:i);
+    if(ok){
+     if(walking&&(attacking||age<.24)&&!p.reloadTimer&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      const u=Math.min(1,Math.max(0,Math.min(age,cast)/.28));
+      c.globalAlpha*=1-u;ring(c,22,-38,3+9*u,mint,1.25);star(c,24+12*u,-40-9*u,4,gold)
+     }
+     c.restore();return
+    }c.translate(0,-21+lift*.36)
+  }
+  c.translate(-Math.max(0,1-age/.1)*1.1,-44-lift);c.scale(.20,.20);
+  rig(c,t,i,i<0?age*4:age,cast,p.divaStep,p.beat===p.weapon?.period,Math.sin(p.angle),!!p.divaLeft,p.gait39);
   c.restore()
  }
  function fish(mode){return App.collectiblePicture(LOOT_BY_ID.songfish,mode)}
@@ -597,7 +625,11 @@ const Diva=(()=>{
   c.restore();
   const w=DIVA_GEAR[i],interval=w?Math.max(.37,w.fireRate):1,beat=w?Math.max(0,Math.min(Math.floor(age/interval),(w.period||3)-1)):0;
   c.save();c.translate(194,8);c.scale(.986,.986);
-  rig(c,t,i,w?(age-interval*beat)*w.fireRate/interval:age,cast,run,w&&w.period===beat+1);
+  c.translate(0,334);
+  const sec=age-interval*beat,playing=w&&sec<interval||skill;
+  if(!TideActors.extra(c,'diva',t,308,playing?run>.2?'strafe':'fire':run>.2?'run':'idle',skill?cast:sec,skill?0:i)){
+   c.translate(0,-334);rig(c,t,i,w?(age-interval*beat)*w.fireRate/interval:age,cast,run,w&&w.period===beat+1)
+  }
   c.restore();demo(c,t,i,age,cast);
   if(w?.period)for(let j=0;j<w.period;j++){
     const x=200+(j-(w.period-1)*.5)*16;
@@ -636,27 +668,15 @@ const Diva=(()=>{
    <div class="dvHead"><span>✧ 首款限定 · 星猫</span><button data-act="zoom">看全身</button><button data-act="exit">返回大厅　×</button></div>
    <div class="dvTitle">潮频歌姬</div><div class="dvSub">T I D A L　 D I V A</div>
    <canvas width="800" height="752" id="dvStage"></canvas>
-   <div id="dvQuote"></div><div class="dvPlay"><button data-act="hit">▷　连招演示</button><button data-act="run" aria-pressed="false">跑动</button><button data-act="cast">✦　深海总谱</button></div>
+   <div id="dvQuote"></div>
    </section><section class="dvShop"><div class="dvAssets"><b>限定活动</b><span id="dvMoney"></span><span id="dvFish"></span></div>
    <div class="dvTabs">${items.map((o,i)=>`<button data-n="${i}"><span>${['♛','♪','♫','✧','☾'][i]}</span>${['限定装','波讯','连音','共鸣杖','潮牙'][i]}</button>`).join('')}</div>
    <div id="dvDetails"></div>
    <div class="dvHelp">${fish('thumb')}<span><b>歌姬鱼干</b>　蓝色藏品 · ¥1,000<br>随机格 ${s.warnings?'4.98%（已开预警）':'16.6%'} · 展出中的鱼干不参与兑换。<br>每箱首次拾取鱼干有 2% 概率唤醒小猫之神，击败得 66 个。<br><b id="dvEnd"></b></span></div>
    </section></div>`;
   const q=id=>d.querySelector('#dv'+id),c=q('Stage').getContext('2d');
-  let hit=-10,cast=-10,running=false,motion=0,zoom=n===0;
-  const zoomBtn=d.querySelector('[data-act="zoom"]');
-  function zoomMode(on){
-    zoom=on;zoomBtn.hidden=n!==0;zoomBtn.textContent=zoom?'看全身':'看近景';
-    if(on){running=false;motion=0;hit=cast=-10;const b=d.querySelector('[data-act="run"]');b.textContent='跑动';b.setAttribute('aria-pressed','false')}
-  }
-  zoomMode(zoom);
-  const lines=['耳返调好了。第一首，唱给你听。','听这一拍。','听，回声还在唱。','共鸣固定，深海也要听见。','去时一弯月，归来满天星。'];
-  function play(skill){
-   zoomMode(false);
-   hit=cast=-10;
-   if(skill)cast=performance.now()/1000;else hit=performance.now()/1000;
-   q('Quote').textContent=skill?'「 把整片海，写进这段副歌。 」':'「 '+lines[n]+' 」'
-  }
+  d.querySelector('[data-act="zoom"]').textContent='高清立绘';
+  function play(){q('Quote').textContent='轻触星猫，听听她的回应 ♪'}
   let live;
   function refresh(){
    live=divaActive();
@@ -674,29 +694,24 @@ const Diva=(()=>{
    const el=e.target.closest('button');
    if(!el){
     if(e.target===q('Stage')){
-      if(n===0&&!running){zoomMode(true);q('Quote').textContent='「 '+react()+' 」';hit=cast=-10}
-      else play(false)
+      c.canvas.tap40=true;q('Quote').textContent='「 '+react()+' 」'
     }
     return
   }
    if(el.dataset.n!==undefined){n=+el.dataset.n;refresh();play(false);return}
    const a=el.dataset.act;
-   if(a==='run'){zoomMode(false);running=!running;el.textContent=running?'停下':'跑动';el.setAttribute('aria-pressed',running);return}
-   if(a==='zoom'){zoomMode(!zoom);return}
+   if(a==='zoom'){App.previewSkin('diva');return}
    if(a==='exit'){d.close();return}
-   if(a==='hit'||a==='cast'){play(a==='cast');return}
+
    buy(n,a);if(d.open){refresh();play(false)}
   };
-  refresh();q('Quote').textContent=zoom?'轻触星猫，听听她的回应 ♪':'「 '+lines[n]+' 」';
+  refresh();play();
   if(!d.open)d.showModal();d.scrollTop=0;
-  function draw(ms){if(!d.open)return;if(live!==divaActive())refresh();const t=ms/1000;motion+=((running?1:0)-motion)*.16;if(zoom){
-    c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,400,376);c.save();
-    c.translate(12,0);c.scale(.94,.94);
-    closeup(c,t,t-since,mood);c.restore();
-    const fade=c.createLinearGradient(0,336,0,376);
-    fade.addColorStop(0,'#0000');fade.addColorStop(1,'#000');c.save();c.globalCompositeOperation='destination-out';c.fillStyle=fade;c.fillRect(0,336,400,40);
-    const side=c.createLinearGradient(0,0,47,0);side.addColorStop(0,'#000');side.addColorStop(1,'#0000');c.fillStyle=side;c.fillRect(0,0,47,376);c.restore()
-  }else stage(c,t,n-1,t-hit,t-cast,motion);raf=requestAnimationFrame(draw)}
+  function draw(ms){
+    if(!d.open)return;if(live!==divaActive())refresh();
+    c.clearRect(0,0,800,752);c.save();c.translate(0,120);
+    TideActors.portrait41(c,'diva',ms/1000,800,575);c.restore();raf=requestAnimationFrame(draw)
+  }
   raf=requestAnimationFrame(draw)
  }
  function catGod(c,e,t){

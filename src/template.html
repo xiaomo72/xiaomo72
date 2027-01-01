@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="whale-build" content="moonsea-r20261217" />
   <meta name="collectibles-release" content="museum-r20261217" />
-  <meta name="whale-action-release" content="whale-action-r20261231-motion" />
+  <meta name="whale-action-release" content="whale-action-r20270101-seven-forges" />
   <meta name="map-expedition-release" content="map-dual-loop-r20261218" />
   <meta name="lobby-coop-release" content="ocean-lobby-ready-r20261218" />
   <meta name="gear-lobby-patch" content="gear-and-coop-fold-r20261218" />
@@ -50,7 +50,11 @@
   <style>
 /*__INLINE_CSS__*/
   </style>
-<style>.fei-preview .whale-motion-cel,#mascotStage .whale-motion-cel{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none} .fei-preview .whale-motion-cel[hidden],#mascotStage .whale-motion-cel[hidden]{display:none} #mascotStage.whale-painted-motion{animation:none!important}</style><script src="/motion-r1/viewer.js?v=continuity-1"></script><script src="/motion-r1/react.js?v=lobby-tap-1"></script><script defer src="/motion-r1/battle.js?v=stride-budget-1"></script></head>
+<style>.fei-preview .whale-motion-cel,#mascotStage .whale-motion-cel{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none} .fei-preview .whale-motion-cel[hidden],#mascotStage .whale-motion-cel[hidden]{display:none} #mascotStage.whale-painted-motion{animation:none!important}</style><style>#raidView #raid-notice-lane.edge37{right:auto;left:max(7px,env(safe-area-inset-left));width:37%;padding:0;gap:4px;justify-items:start}
+whale-portrait.motion-card-cel{display:inline-grid;place-items:center;aspect-ratio:1;max-width:100%;max-height:100%;vertical-align:middle}
+whale-portrait canvas{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}</style>
+<script src="/motion-43/cast.js"></script>
+</head>
 <body><dialog id="diva" aria-label="潮频歌姬限定专柜"></dialog><dialog id="cornCashDialog" aria-label="限时金币兑换"></dialog>
   <div id="appRoot">
   <!-- 顶部浮动提示区 -->
@@ -562,38 +566,41 @@
     </div>
   </div>
 
-  <dialog id="skinDialog" aria-labelledby="skinTitle" onclick="if(event.target===this)this.close()">
-    <article>
-      <button class="art-close" aria-label="关闭预览" onclick="this.closest('dialog').close()">×</button>
-      <div id="skinStage" class="skin-stage">
-        <div id="wardrobe2DSlot" aria-hidden="true"></div>
-        <canvas width="1" height="1" id="previewShot" role="img" aria-label="局内动作预览"></canvas>
-      </div>
-      <div class="skin-controls">
-        <h3 id="skinTitle"></h3>
-        <div id="skinCaption"></div>
-        <div id="wardrobe2DTabs" role="group" aria-label="圣诞衣柜预览方式" hidden>
-          <button type="button" data-wardrobe-view="art" aria-pressed="true">立绘</button>
-          <button type="button" data-wardrobe-view="motion" aria-pressed="false">动作预览</button>
-        </div>
-        <div id="holidayGallery" hidden>
-          <div class="gallery-people" role="group" aria-label="换一套圣诞外观">
-            <button type="button" data-gallery-index="0">汐鲸</button><button type="button" data-gallery-index="1">星龙</button><button type="button" data-gallery-index="2">星猫</button><button type="button" data-gallery-index="3">绯语</button>
-          </div>
-          <div class="gallery-own-row">
-            <span id="holidayGalleryStatus" role="status"></span>
-            <button type="button" id="holidayGalleryItem">查看皮肤卡</button>
-          </div>
-        </div>
-        <div id="poseModes" role="group" aria-label="选择动作">
-          <button data-mode="idle">待机</button>
-          <button data-mode="run">跑动</button>
-          <button data-mode="fire">射击</button>
-        </div>
-        <small class="skin-stats-note">只改外观，不影响战斗属性</small>
-      </div>
-    </article>
-  </dialog>
+<style>
+#lookbook41{position:fixed;inset:0;margin:auto;box-sizing:border-box;padding:0;width:min(93vw,470px);max-width:96vw;height:min(86dvh,682px);max-height:96dvh;background:radial-gradient(ellipse at 50% 39%,#326481 0%,#13364c 55%,#091e31 100%);color:#fff4d9;box-shadow:0 22px 60px #03111f80,inset 0 1px #ffffff35;border:1px solid #d3bd87;border-radius:24px;overflow:hidden}
+#lookbook41::backdrop{background:#041723c9;backdrop-filter:blur(4px)}
+#lookbook41[open]{display:grid;grid-template-rows:54px minmax(0,1fr) auto auto;padding:8px 14px 16px;gap:4px}
+#lookbook41::after{content:"";position:absolute;inset:6px;pointer-events:none;border:1px solid #d6eadd40;border-radius:18px}
+#lookbook41 header,#lookbook41 nav{display:flex;align-items:center;justify-content:space-between;gap:6px;background:none;padding:0;box-shadow:none;border:0;position:relative}
+#lookbook41 header{padding-left:7px}
+#lookbook41 header span{display:flex;align-items:center;color:#b4e7e8;font-size:13px;letter-spacing:.18em;font-weight:700}
+#lookbook41 header span:before{content:"✦";margin-right:9px;color:#fedc97;font-size:17px}
+#lookbook41 button{appearance:none;min-width:44px;width:44px;height:44px;padding:0;margin:0;border-radius:50%;display:grid;place-items:center;background:#0d263955;border:1px solid #aadada67;box-shadow:none;color:#fff0d2;font:normal 23px system-ui;cursor:pointer;touch-action:manipulation}
+#lookbook41 button:active{background:#32627a}
+#lookbook41 .scene41{min-height:0;position:relative;isolation:isolate;overflow:hidden}
+#lookbook41 .scene41:before,#lookbook41 .scene41:after{content:"";pointer-events:none;position:absolute;top:47%;left:50%;width:min(87%,47vh);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:1px solid #a8d9db35;box-shadow:0 0 0 8px #8bfffb08,inset 0 0 40px #6cbfc618}
+#lookbook41 .scene41:after{display:none;top:94%;height:7.5%;width:67%;border-color:#e4ce9961;aspect-ratio:auto;background:radial-gradient(ellipse,#72d4df40,#6ecfc800 70%)}
+#lookbook41 canvas{display:block;width:100%;height:100%;min-height:0;position:relative;z-index:1;cursor:pointer;touch-action:none;outline-offset:-4px}
+#lookbook41 nav{margin:5px 6px}
+#lookbook41 nav>div{text-align:center;flex:1;min-width:0}
+#lookbook41 strong{display:block;color:#ffe4a5;line-height:1.35;font-size:clamp(17px,4.9vw,22px);letter-spacing:.08em}
+#lookbook41 small{display:block;font-size:12px;color:#abd6da;letter-spacing:.12em;margin-bottom:4px}
+#lookbook41 output{display:grid;place-items:center;margin:0 4px;text-align:center;color:#e4f7ef;line-height:1.5;font-size:14px;min-height:44px;padding:3px 6px;border-top:1px solid #b8d9d633}
+#lookbook41 output[data-hint]{color:#a9c9d2;font-size:13px}
+@media(max-height:480px) and (orientation:landscape){
+ #lookbook41[open]{width:min(90vw,700px);height:93dvh;grid-template-columns:55% 45%;grid-template-rows:58px 1fr 1fr;padding:10px 16px;gap:0}
+ #lookbook41 .scene41{grid-row:1/4;grid-column:1}
+ #lookbook41 nav{margin:0}
+ #lookbook41 strong{font-size:17px}
+}
+</style>
+<dialog id="lookbook41" aria-labelledby="title41">
+<header><span>鲸渊行动　/　立绘</span><button aria-label="关闭立绘" type="button" autofocus>×</button></header>
+<div class="scene41"><canvas tabindex="0" role="button" aria-label="轻触角色互动"></canvas></div>
+<nav><button type="button" aria-label="上一张立绘">‹</button><div><small></small><strong id="title41"></strong></div><button type="button" aria-label="下一张立绘">›</button></nav>
+<output aria-live="polite"></output>
+</dialog>
+
   <dialog id="artDialog" aria-labelledby="artName" onclick="if(event.target===this)this.close()">
     <article>
       <button class="art-close" aria-label="关闭大图" onclick="this.closest('dialog').close()">×</button>

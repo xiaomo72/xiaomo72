@@ -112,6 +112,24 @@ const App = (() => {
   try{localDiskVersion=readLocalDisk();}catch{}
   let localSyncDirty=false,localSyncConflict=false,localConflictCopy=null;
   let save = loadSave();
+  const currentForge43=()=>TideActors.forge43.grade(save.feiStoreV1?.rank);
+  globalThis.readFeiForge43=currentForge43;
+  function forgeName43(rank){return (rank?['','一','二','三','四','五','六','七'][rank]+'阶':'未锻')+' · '+TideActors.forge43.tags[rank]}
+  customElements.define('feiyue-steel',class extends HTMLElement{
+    connectedCallback(){
+      const r=currentForge43(),sea=save.equipped.skinId==='feiyue_summer';
+      const cv=document.createElement('canvas');cv.width=1080;cv.height=254;
+      cv.style.cssText='display:block;width:100%;border-radius:12px;margin-top:10px';
+      const ctx=cv.getContext('2d');const g=ctx.createLinearGradient(0,0,1080,260);
+      g.addColorStop(0,sea?'#16374d':'#442837');g.addColorStop(1,'#0a1e32');
+      ctx.fillStyle=g;ctx.fillRect(0,0,1080,254);
+      ctx.translate(240,140);ctx.scale(18.15,18.15);
+      TideActors.forge43.paint(ctx,sea,r,false,0,false);
+      cv.setAttribute('aria-label','绯樱 · '+forgeName43(r));
+      const note=document.createElement('p');note.textContent=forgeName43(r)+'　'+TideActors.forge43.detail[r];
+      this.style.display='block';this.replaceChildren(cv,note)
+    }
+  });
   let activeTab = 'deploy', shopPage='med', ownedOnly=false;
   let mascotMood = 'default';
   let mascotLine = WHALE_LINES.lobby[0];
@@ -481,6 +499,8 @@ const App = (() => {
       if(r&&blockStart(r)>=start)end=Math.min(end,blockStart(r));
     }
     lane.style.setProperty('--raid-notice-top',Math.ceil(start+8)+'px');
+    const shortSide=rotated?frame.width:frame.height,wideSide=rotated?frame.height:frame.width;
+    lane.classList.toggle('edge37',wideSide>shortSide&&start+72>shortSide*.5-39);
     const goal=$('mapEventHUD'), entry=$('raid-entry-toast');
     const span=el=>{const r=el.getBoundingClientRect();return rotated?r.width:r.height;};
     const entryToast=entry?.firstElementChild;
@@ -659,6 +679,8 @@ const App = (() => {
   // ==================== 大厅渲染 ====================
   const MOTION_CARD_SKINS = new Set(['azure', 'gpt_lotus', 'gem_star', 'claude_amber', 'feiyue_court', 'feiyue_summer', 'butler', 'sakura', 'aurora', 'royal', 'gpt_eclipse', 'gem_candy', 'claude_crimson', 'noel_whale', 'noel_dragon', 'noel_cat', 'noel_scribe']);
   function renderMotionCard(skinId) {
+    if(Folio38.ids.includes(skinId))return '<whale-portrait class="motion-card-cel" data-skin-id="'+skinId+'"></whale-portrait>';
+
     if (!MOTION_CARD_SKINS.has(skinId)) return Art.renderWhalePortraitSVG(skinId, 'default');
     return `<img class="motion-card-cel" src="/motion-r1/cards/${skinId}.webp" alt="" width="160" height="176" decoding="async">`;
   }
@@ -685,6 +707,11 @@ const App = (() => {
       stage.innerHTML=Art.renderWhalePortraitSVG(id,mascotMood);
       window.WhaleLobbyMotion?.mount(stage,id,mascotMood);
     }
+    const previous=stage.dataset.weapon41,chosen=save.equipped.weaponId;
+    if(previous&&chosen!==previous&&stage.dataset.lobbyMotionSkin===id&&TideActors.supports(id)){
+      const actor=stage.querySelector('canvas.whale-motion-cel');if(actor)actor.equip41=chosen
+    }
+    stage.dataset.weapon41=chosen;
     stage.dataset.portrait=portraitKey;
   }
 
@@ -1793,217 +1820,76 @@ Net.sendHello(true);SFX.pickup();renderLobby();if($('adornmentDialog')?.open){re
     bindGearBrowse(panel,shopPage);
   }
 
-/* Holiday portraits are loaded as static assets on demand. */
-const HolidayWardrobe2D=(()=>{
-  const assets={"noel_whale":"/holiday/noel-whale.jpg","noel_dragon":"/holiday/noel-dragon.jpg","noel_cat":"/holiday/noel-cat.jpg","noel_scribe":"/holiday/noel-scribe.jpg"},pictures=new Map();
-  function picture(id){
-    if(pictures.has(id)&&!pictures.get(id).error)return pictures.get(id);
-    const node=new Image();
-    node.className='wardrobe-2d-portrait';
-    node.decoding='async';
-    node.draggable=false;
-    const r={node,ready:false,error:false,when:null};
-    r.when=new Promise(resolve=>{
-      function finish(){
-        r.ready=node.naturalWidth>0&&node.naturalHeight>0;
-        r.error=!r.ready;
-        resolve();
-      }
-      node.addEventListener('load',finish,{once:true});
-      node.addEventListener('error',finish,{once:true});
-      node.src=assets[id];
-      if(node.complete)finish();
-    }).then(()=>{
-      if(r.ready&&typeof node.decode==='function')return node.decode().catch(()=>{});
-    });
-    pictures.set(id,r);
-    return r;
-  }
-  function mount({id,name,dialog,stage,shot,modes,resume,pause,initialView}){
-    const tabs=$('wardrobe2DTabs'),slot=$('wardrobe2DSlot');
-    const has=Object.prototype.hasOwnProperty.call(assets,id);
-    const source=has?picture(id):null;
-    let view=has&&initialView!=='motion'?'art':'motion',disposed=false;
-    if(source){
-      source.node.alt=name+'圣诞造型立绘';
-      slot.replaceChildren(source.node);
-    }else slot.replaceChildren();
-    tabs.hidden=!has;
-    dialog.toggleAttribute('data-holiday-2d',has);
-    function apply(){
-      if(disposed)return;
-      const art=view==='art'&&source?.ready&&!source.error;
-      const motion=view==='motion'||!has||source?.error;
-      const drawing=view==='art'&&has&&!source.ready&&!source.error;
-      if(art||drawing)pause();
-      else if(dialog.open)resume();
-      stage.dataset.wardrobeView=art?'art':drawing?'pending':'motion';
-      shot.setAttribute('aria-hidden',String(art||drawing));
-      slot.setAttribute('aria-hidden',String(!art));
-      modes.hidden=!motion;
-      for(const b of tabs.querySelectorAll('[data-wardrobe-view]'))
-        b.setAttribute('aria-pressed',String(b.dataset.wardrobeView===view));
-    }
-    tabs.onclick=e=>{
-      const button=e.target.closest('[data-wardrobe-view]');
-      const tab=button?.dataset.wardrobeView;
-      if(!has||source.error||tab===view||(tab!=='motion'&&tab!=='art'))return;
-      view=tab;
-      apply();
-    };
-    if(source)source.when.then(()=>{
-      if(disposed)return;
-      if(source.error){
-        tabs.hidden=true;
-        dialog.removeAttribute('data-holiday-2d');
-        view='motion';
-      }
-      apply();
-    });
-    apply();
-    return {apply,dispose(){
-      disposed=true;tabs.onclick=null;tabs.hidden=true;
-      modes.hidden=false;slot.replaceChildren();stage.dataset.wardrobeView='motion';
-      slot.setAttribute('aria-hidden','true');shot.removeAttribute('aria-hidden');
-      dialog.removeAttribute('data-holiday-2d');
-    }};
-  }
-  return {mount};
-})();
-
-  let previewFrame=0,releasePreview=null;
   function openHolidayGallery(){
-    const current=save.equipped.heroId;
-    const start=FESTIVE_SKIN_IDS.find(id=>SKIN_BY_ID[id].heroId===current)||FESTIVE_SKIN_IDS[0];
-    skinViewHeroId=SKIN_BY_ID[start].heroId;
-    feiWardrobe='looks';
-    wardrobePane='looks';
-    setTab('skins');
-    previewSkin(start);
+    const start=FESTIVE_SKIN_IDS.find(id=>SKIN_BY_ID[id].heroId===save.equipped.heroId)||FESTIVE_SKIN_IDS[0];
+    skinViewHeroId=SKIN_BY_ID[start].heroId;feiWardrobe='looks';wardrobePane='looks';setTab('skins');previewSkin(start)
   }
-  function previewSkin(id, changeLook=false){
-    if(SKIN_BY_ID[id]?.heroId==='feiyue'){
-      if(!feiVisible())return;
-      const d=document.createElement('dialog');d.className='fei-unlock-film';
-      const h=document.createElement('h2');h.textContent=SKIN_BY_ID[id].name;
-      const figure=document.createElement('div');figure.className='fei-preview';figure.innerHTML=Art.renderWhalePortraitSVG(id);
-      const b=document.createElement('button');b.type='button';b.className='btn btn-sm';b.textContent='关闭';
-      b.onclick=()=>d.close();d.onclose=()=>d.remove();
-      d.append(h,figure,b);document.body.append(d);d.showModal();window.WhaleLobbyMotion?.mount(figure,id,'default');b.focus();return;
+  function previewSkin(id){
+    if(RaidEngine.isRunning())return;
+    if(!id)id=skinViewHeroId===save.equipped.heroId?save.equipped.skinId:SKINS.find(s=>s.heroId===skinViewHeroId&&!s.holiday)?.id;
+    const d=$('lookbook41'),c=d.querySelector('canvas'),ctx=c.getContext('2d'),ids=Folio38.ids;
+    const [exit,prev,next]=d.querySelectorAll('button'),name=d.querySelector('strong'),meta=d.querySelector('small'),caption=d.querySelector('output');
+    const lines=[
+     ['欢迎回来，指挥官。','要和我一起潜下去吗？','下一颗，送给你！'],
+     ['怀表刚好慢了一秒。','茶还热着，先歇一歇。','好，按你的时间出发。'],
+     ['看，头发上落了片樱花。','再近些，我帮你摘。','别动，好像又落了一片。'],
+     ['北边的海亮起来了。','把眼睛闭上，数到三。','你看，极光追上我们了。'],
+     ['今天的舞会缺一位领舞。','借我一只手，可以吗？','这一步跳得不错。'],
+     ['别碰角尖，痒。','云缝里藏着一颗星。','牵好我的袖口，我们上去看看。'],
+     ['龙纹醒了，你看。','墨迹还湿，小心衣袖。','这枚印记，算我们的约定。'],
+     ['左爪，还是右爪？','猜对啦，星星归你。','再来一局，喵？'],
+     ['想尝尝这颗糖吗？','是海盐味的。','还有一颗，藏在蝴蝶结里！'],
+     ['刚好读到你喜欢的那段。','嘘，故事里的灯还亮着。','下一页由你来翻吧。'],
+     ['印泥调好了。','手伸过来，盖个小小的章。','好啦，你也是守卷人了。'],
+     ['这一声铃是为你摇的。','围巾分你一半。','走吧，趁雪还没停。'],
+     ['雪花落在角上了？','吹一口气试试。','呀，变成星星了。'],
+     ['我把铃铛藏好啦。','喵？还是被听见了。','礼物当然是你的。'],
+     ['你的信，刚从海对岸寄来。','拆开看看吧。','嗯，最后一笔是我写的。'],
+     ['退后半步，看清绯樱的刀尖。','刀已归鞘，陪我走走吧。','下次别一个人走夜路。'],
+     ['这一刀，借的是潮头的力。','你听，浪声像不像刀鸣？','这一程，换我护着你。'],
+     ['耳返里有你的声音！','第一排的位置给你留着。','下一首，唱给你听。'],
+    ];
+    let i=Math.max(0,ids.indexOf(id)),down=null,raf=0,last=0,time=0,count=0,placed=false;
+    d.stop41?.();
+    const stop=()=>{cancelAnimationFrame(raf);raf=0;down=null};
+    d.stop41=stop;
+    function select(n){
+      i=(n+ids.length)%ids.length;id=ids[i];const skin=SKIN_BY_ID[id];
+      count=0;c.tap40=false;c.skin41=null;placed=false;
+      const full=skin?.name||id;
+      name.textContent=full.split('（')[0].replace(/^.+? · /,'');
+      const hero=HERO_BY_ID[skin?.heroId||'whale']?.name;
+      meta.textContent=[hero,full.split('（')[1]?.replace('）','')||skin?.fxName].filter(Boolean).join('　·　');
+      if(i===15||i===16)meta.textContent='绯月　·　'+forgeName43(currentForge43());
+      caption.textContent=(i===15||i===16)?'轻触绯月看挥斩　·　再次轻触看持刀礼':'轻触角色互动　·　左右滑动切换';caption.dataset.hint='';
+      c.setAttribute('aria-label','和'+name.textContent+'互动');d.dataset.skin=id;last=0
     }
-    if(id==='diva')return showDiva();
-    const s=SKIN_BY_ID[id], dialog=$('skinDialog');
-    if(!s || RaidEngine.isRunning() || (dialog.open&&!changeLook) || (changeLook&&(!dialog.open||!s.holiday))) return;
-    const weapon=WEAPONS.find(w=>w.id===save.equipped.weaponId)||WEAPONS[0];
-    const shot=$('previewShot'),stage=$('skinStage'),modes=$('poseModes'),ctx=shot.getContext('2d');
-    if(!ctx)return;
-    const gallery=$('holidayGallery'),status=$('holidayGalleryStatus'),item=$('holidayGalleryItem');
-    const keepView=changeLook&&$('wardrobe2DTabs').querySelector('[data-wardrobe-view=motion]').getAttribute('aria-pressed')==='true'?'motion':'art';
-    const keepPose=changeLook&&['idle','run','fire'].includes(stage.dataset.pose)?stage.dataset.pose:'idle';
-    releasePreview?.();
-    $('skinTitle').textContent=s.name;
-    const hero=HERO_BY_ID[s.heroId];
-    $('skinCaption').textContent=s.holiday?hero.name+' · 圣诞外观':Art.profile(s).label+' · '+s.fxName;
-    gallery.hidden=!s.holiday;
-    dialog.toggleAttribute('data-holiday-gallery',!!s.holiday);
-    if(s.holiday){
-      const wearing=save.equipped.skinId===id,owned=save.ownedSkins.includes(id);
-      status.textContent=wearing?'穿戴中':owned?'已拥有':formatMoney(s.price);
-      status.dataset.owned=String(owned);
-      item.textContent='查看皮肤卡';
-      for(const b of gallery.querySelectorAll('[data-gallery-index]'))
-        b.setAttribute('aria-pressed',String(FESTIVE_SKIN_IDS[+b.dataset.galleryIndex]===id));
-      gallery.onclick=e=>{
-        const b=e.target.closest('[data-gallery-index]');
-        if(b){
-          const next=FESTIVE_SKIN_IDS[+b.dataset.galleryIndex];
-          if(next&&next!==id)previewSkin(next,true);
-        }
-      };
-      item.onclick=()=>{
-        dialog.close();
-        skinViewHeroId=s.heroId;
-        feiWardrobe='looks';
-        wardrobePane='looks';
-        if(activeTab==='skins') renderLobby();
-        else setTab('skins');
-        const card=$('tabPanel').querySelector('[data-skin-card="'+id+'"]');
-        const preview=card?.querySelector('.try-skin');
-        card?.scrollIntoView({block:'nearest'});
-        preview?.focus({preventScroll:true});
-      };
+    function tap(){
+      delete caption.dataset.hint;caption.textContent=lines[i][count++%3];c.tap40=true;SFX.uiClick();last=0
     }
-    shot.setAttribute('aria-label',s.name+'局内模型动作');
-    stage.dataset.costume=s.holiday?s.id:'base';
-    let mode,start,w=0,h=0,d=1;
-    function measure(){
-      const b=shot.getBoundingClientRect(),pixel=Math.max(1,Math.min(3,window.devicePixelRatio||1));
-      if(b.width<1||b.height<1)return;
-      if(w!==b.width||h!==b.height||d!==pixel||shot.width<2){
-        w=b.width;h=b.height;d=pixel;
-        shot.width=Math.round(w*d);shot.height=Math.round(h*d);
+    function frame(ms){
+      if(!d.open)return;
+      raf=requestAnimationFrame(frame);
+      if(document.hidden||last&&ms-last<30)return;
+      time+=last?Math.min(.08,(ms-last)/1000):.016;last=ms;
+      const dp=Math.min(3,Math.max(1.75,devicePixelRatio)),w=Math.round(c.clientWidth*dp),h=Math.round(c.clientHeight*dp);
+      if(!w||!h)return;
+      if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+      if(i===15||i===16){
+        const label='绯月　·　'+forgeName43(currentForge43());
+        if(meta.textContent!==label)meta.textContent=label
       }
+      ctx.clearRect(0,0,w,h);placed=TideActors.portrait41(ctx,id,time,w,h,true)
     }
-    function select(next){
-      mode=next;
-      start=performance.now();
-      stage.dataset.pose=mode;
-      for(const button of modes.children)button.setAttribute('aria-pressed',String(button.dataset.mode===mode));
-    }
-    select(keepPose);
-    modes.onclick=e=>{if(e.target.dataset.mode)select(e.target.dataset.mode);};
-    const resize=typeof ResizeObserver==='function'?new ResizeObserver(measure):null;
-    function frame(now){
-      previewFrame=0;
-      if(!dialog.open)return;
-      if(!resize||!w)measure();
-      const time=Math.max(0,(now-start)/1000), phase=time%1.04, firing=mode==='fire',run=mode==='run';
-      if(w&&h){
-        const ratio=Math.min(h/88,w/(firing?109:92)),x=w*(firing?.40:.50),y=h*.60,ground=y+ratio*22;
-        ctx.setTransform(shot.width/w,0,0,shot.height/h,0,0);
-        ctx.clearRect(0,0,w,h);
-        if(mode==='idle'&&window.WhaleLobbyMotion?.draw(ctx,id,time,w,h)){
-          previewFrame=requestAnimationFrame(frame);return;
-        }
-        if(run){
-          ctx.fillStyle=s.holiday?'#f2c99162':'#9ed5ff65';
-          const step=w/8;
-          for(let i=0;i<9;i++){
-            const line=i*step-(time*step*3)%step;
-            ctx.fillRect(line,ground+3,step*.46,1.3);
-          }
-        }
-        const angle=firing?0:run?.08:Math.sin(time*1.55)*.16;
-        ctx.save();
-        ctx.translate(x,y);
-        ctx.scale(ratio,ratio);
-        Art.drawChibiWhalePlayer(ctx,{x:0,y:0,vx:run?90:0,vy:0,angle,weapon,
-          recoil:firing?Math.max(0,1-phase*6):0,muzzleFlash:firing?.126-phase:0},id,time);
-        ctx.restore();
-      }
-      previewFrame=requestAnimationFrame(frame);
-    }
-    function pausePreview2D(){cancelAnimationFrame(previewFrame);previewFrame=0;}
-    function resumePreview2D(){
-      if(previewFrame)return;
-      measure();
-      frame(performance.now());
-    }
-    const album=HolidayWardrobe2D.mount({id,name:s.name,dialog,stage,shot,modes,resume:resumePreview2D,pause:pausePreview2D,initialView:keepView});
-    releasePreview=()=>{
-      pausePreview2D();
-      resize?.disconnect();
-      modes.onclick=null;
-      album.dispose();
-      gallery.onclick=item.onclick=null;
-      gallery.hidden=true;
-      dialog.removeAttribute('data-holiday-gallery');
-      releasePreview=null;
-    };
-    dialog.onclose=()=>{if(!dialog.open)releasePreview?.();};
-    if(!dialog.open)dialog.showModal();
-    resize?.observe(shot);
-    album.apply();
+    exit.onclick=()=>d.close();prev.onclick=()=>select(i-1);next.onclick=()=>select(i+1);
+    d.onclose=()=>{if(!d.open)stop()};
+    d.onclick=e=>{if(e.target===d&&e.clientX!==0){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}};
+    c.onpointerdown=e=>{if(e.isPrimary){down=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId)}};
+    c.onpointercancel=()=>down=null;
+    c.onpointerup=e=>{if(!down||!e.isPrimary)return;const dx=e.clientX-down[0],dy=e.clientY-down[1];down=null;if(Math.abs(dx)>42&&Math.abs(dx)>Math.abs(dy))select(i+(dx>0?-1:1));else if(Math.hypot(dx,dy)<26)tap()};
+    c.onclick=e=>{if(e.detail===0)tap()};
+    d.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();select(i+(e.key==='ArrowLeft'?-1:1))}else if(e.target===c&&['Enter',' '].includes(e.key)){e.preventDefault();tap()}};
+    select(i);if(!d.open)d.showModal();raf=requestAnimationFrame(frame)
   }
 
   let wardrobePane='profile';
@@ -2018,7 +1904,7 @@ const HolidayWardrobe2D=(()=>{
     const isHeroOwned = save.ownedHeroes.includes(viewHero.id);
 
     panel.innerHTML = `
-      <div class="base-page-head"><div><small>特工档案</small><h2>换装</h2></div></div>${feiVisible()?feiWardrobeTabs():''}
+      <div class="base-page-head"><div><small>特工档案</small><h2>换装</h2></div><button class="btn btn-sm" type="button" onclick="App.previewSkin()">高清立绘</button></div>${feiVisible()?feiWardrobeTabs():''}
       <div class="section-h"><span>🌟 选择特工</span><small class="wardrobe-scroll-hint">左右滑动查看</small></div>
       <div class="hero-mini-row wardrobe-roster" role="group" aria-label="选择查看的特工">
         ${HEROES.filter(h=>h.id!=='feiyue'||feiVisible()).map(h => {
@@ -2070,7 +1956,7 @@ const HolidayWardrobe2D=(()=>{
               <div style="display:flex;gap:10px;align-items:center;">
                 <button class="try-skin" onclick="App.previewSkin('${s.id}')" aria-label="预览${s.name}">
                   ${renderMotionCard(s.id)}
-                  <b>${s.holiday?'试穿预览':'动作预览'}</b>
+                  <b>高清立绘</b>
                 </button>
                 <div>
                   ${s.holiday?'<span class="noel-label">圣诞外观 · 大厅主题独立</span>':''}
@@ -2894,9 +2780,9 @@ const HolidayWardrobe2D=(()=>{
       ${owned?`<button class="btn btn-sm" onclick="App.setFeiTheme(true)">启用</button> <button class="btn btn-sm" onclick="App.setFeiTheme(false)">恢复原设定</button>`:`<button class="btn btn-gold" ${save.money<31660000?'disabled':''} onclick="App.operateFei('theme')">购买主题 · ${formatMoney(31660000)}</button>`}</section>`;
   }
   function feiForgeCard(){
-    const rank=Math.max(0,Math.min(7,Math.trunc(save.feiStoreV1?.rank||0))),isMax=rank===7;
+    const rank=currentForge43(),isMax=rank===7;
     const r=feiLastForge?.user===Cloud.getSession().username?feiLastForge?.receipt:null;
-    return `<section class="shop-card fei-workshop"><h3>绯樱 · 锻刀工坊</h3><img loading="lazy" decoding="async" width="720" height="480" style="display:block;width:100%;max-height:26rem;height:auto;object-fit:contain;border-radius:1rem" src="/feiyue/media/smith-art-${rank}.webp" alt="绯月在工坊鉴看${rank}阶绯樱"><p>当前 ${rank} 阶 · ${isMax?'已达最高阶':'本阶成功率 '+10/2**rank+'%'} · 三阶解锁刀铠。</p>
+    return `<section class="shop-card fei-workshop"><h3>绯樱 · 锻刀工坊</h3><img loading="lazy" decoding="async" width="720" height="480" style="display:block;width:100%;max-height:26rem;height:auto;object-fit:contain;border-radius:1rem" src="/feiyue/media/smith-art-${rank}.webp" alt="绯月在工坊鉴看${rank}阶绯樱" onerror="this.hidden=true"><feiyue-steel></feiyue-steel><p>当前 ${rank} 阶 · ${isMax?'已达最高阶':'本阶成功率 '+10/2**rank+'%'} · 三阶解锁刀铠。</p>
       <p>每次 100,000 游戏币。满阶或余额不足时自动停止，只按实际次数扣费。</p>
       <div class="supply-nav">${[1,10,100].map(n=>`<button class="btn btn-sm btn-gold" onclick="App.operateFei('forge',${n})" ${isMax||save.money<100000?'disabled':''}>${n===1?'锻刀':n===10?'十连锻':'百连锻'}</button>`).join('')}</div>
       ${r?`<div role="status">实锻 ${r.attempted} 次 · 扣除 ${formatMoney(r.paid)} · 成功 ${r.entries.filter(x=>x.ok).length} 次</div><details><summary>查看每次结果</summary><ol>${r.entries.map(x=>`<li>${x.ok?'锻成':'未成'} · ${x.rank} 阶</li>`).join('')}</ol></details>`:''}</section>`;
@@ -3876,6 +3762,7 @@ $('courtFocusHUD').hidden=true;
     announceEntry();
     const guest=!Cloud.getSession().loggedIn;
     trialWithdrawal=false;
+    window.WhaleBattleMotion?.prepare(save.equipped.skinId); // 冷启动进局先解码所选皮肤八方向起始集(idle+run1-2+reload0+dash0),不一次预加载全库
     const started=RaidEngine.startRaid({
       mapId: entryMap,
       difficultyId: entryDifficulty,

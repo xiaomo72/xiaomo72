@@ -1,5 +1,5 @@
 /* ============================================================================
- * 血月轮回 · 紫苑（Ziyuan）纯净 4×4 高清手绘双形态引擎 (2d-r60)
+ * 血月轮回 · 紫苑（Ziyuan）纯净 4×4 高清手绘双形态引擎 (2d-r61)
  * - 100% 废除一切矩形切图、矢量画腿、假薄纱、管状飘带与多余漂浮贴片
  * - 每一帧均为 100% 完整、纯净、未经切割的赛璐璐精修手绘全身原画
  * - 4 帧完整手绘奔跑循环（双形态骨盆/头部与脚底像素级对齐，零抖动零断腿）
@@ -115,13 +115,13 @@
       this.humanAtlas.decoding = 'async';
       this.humanReady = false;
       this.humanAtlas.onload = () => { this.humanReady = true; };
-      this.humanAtlas.src = './assets/ziyuan-human-atlas.png?v=2d60';
+      this.humanAtlas.src = './assets/ziyuan-human-atlas.png?v=2d61';
 
       this.dragonAtlas = new Image();
       this.dragonAtlas.decoding = 'async';
       this.dragonReady = false;
       this.dragonAtlas.onload = () => { this.dragonReady = true; };
-      this.dragonAtlas.src = './assets/ziyuan-dragon-atlas.png?v=2d60';
+      this.dragonAtlas.src = './assets/ziyuan-dragon-atlas.png?v=2d61';
 
       this.curState = this._emptyState(F.idle0);
     }

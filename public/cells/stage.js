@@ -940,7 +940,7 @@
     if (rig && rig.setWeaponStyle) rig.setWeaponStyle(hero.weapon);
     if (rig && rig.resetPhysics) rig.resetPhysics(hero.x, hero.y, hero.facing);
     if (arena && arena.hooks) arena.hooks.rig = rig;
-    const portraitSrc = next === 'ziyuan' ? './assets/ziyuan-human-portrait.png' : '/feiyue/media/portrait-hero.webp';
+    const portraitSrc = next === 'ziyuan' ? './assets/ziyuan-human-portrait.png?v=2d51' : '/feiyue/media/portrait-hero.webp';
     const av = document.querySelector('.brand-avatar');
     if (av) { av.src = portraitSrc; av.alt = next === 'ziyuan' ? '紫苑' : '绯月'; }
     if (arena && arena.setHeroPortrait) arena.setHeroPortrait(portraitSrc);
@@ -956,7 +956,7 @@
       hero.dragonForm = false;
       hero.dragonCD = 1.2;
       if (ziyuanRig && ziyuanRig.setDragonForm) ziyuanRig.setDragonForm(false, false);
-      if (arena && arena.setHeroPortrait) arena.setHeroPortrait('./assets/ziyuan-human-portrait.png');
+      if (arena && arena.setHeroPortrait) arena.setHeroPortrait('./assets/ziyuan-human-portrait.png?v=2d51');
       SFX.bodyResonate();
       shockwaves.push({ x: hero.x, y: hero.y - 68, r: 14, maxR: 120, col: '#b858ff', life: 0.28, max: 0.28 });
       spawnBurst(hero.x, hero.y - 68, 18, '#c876ff', '#ffe078', 210, -60);
@@ -976,7 +976,7 @@
     hero.dragonInvulnT = 0.42;
     hero.dragonCD = 0.5;
     if (ziyuanRig && ziyuanRig.setDragonForm) ziyuanRig.setDragonForm(true, true);
-    if (arena && arena.setHeroPortrait) arena.setHeroPortrait('./assets/ziyuan-dragon-portrait.png');
+    if (arena && arena.setHeroPortrait) arena.setHeroPortrait('./assets/ziyuan-dragon-portrait.png?v=2d51');
     SFX.dragonRoar();
     triggerShake(14);
     triggerZoomPunch(0.11);
@@ -1481,7 +1481,7 @@
           hero.dragonCD = 1.6;
           if (hasBlood) hero.dragonGauge = 25;
           if (ziyuanRig && ziyuanRig.setDragonForm) ziyuanRig.setDragonForm(false, false);
-          if (arena && arena.setHeroPortrait) arena.setHeroPortrait('./assets/ziyuan-human-portrait.png');
+          if (arena && arena.setHeroPortrait) arena.setHeroPortrait('./assets/ziyuan-human-portrait.png?v=2d51');
           SFX.bodyResonate();
           shockwaves.push({ x: hero.x, y: hero.y - 68, r: 14, maxR: 130, col: '#b858ff', life: 0.30, max: 0.30 });
           spawnPopup(hero.x, hero.y - 144, hasBlood ? '🐉 龙魂归体 · 龙血返还 25%' : '🐉 龙魂耗尽 · 回归人形态', '#d8a8ff', false);
@@ -5152,19 +5152,66 @@
   }
 
   if (btnStartRunEl) btnStartRunEl.addEventListener('click', dismissTitleOverlay);
-  // 标题界面：轮回者花名册切换（绯月 / 紫苑）与紫苑人/龙立绘预览切换
+  // 标题界面：双栏沉浸式角色展示厅（绯月 / 紫苑）与紫苑人/真龙立绘切换
+  const titleCardEl = document.getElementById('titleCard');
   const heroRosterEl = document.getElementById('heroRoster');
-  const btnZiyuanPreviewEl = document.getElementById('btnZiyuanPreview');
+  const showcaseImgEl = document.getElementById('showcaseImg');
+  const showcaseKickerEl = document.getElementById('showcaseKicker');
+  const showcaseNameEl = document.getElementById('showcaseName');
+  const showcaseTitleEl = document.getElementById('showcaseTitle');
+  const showcaseFormSegEl = document.getElementById('showcaseFormSeg');
   const ziyuanRosterImgEl = document.getElementById('ziyuanRosterImg');
+  const heroDetailDescEl = document.getElementById('heroDetailDesc');
+  const heroDetailTagsEl = document.getElementById('heroDetailTags');
   let ziyuanPreviewDragon = false;
-  if (btnZiyuanPreviewEl && ziyuanRosterImgEl) {
-    btnZiyuanPreviewEl.addEventListener('click', (e) => {
-      e.stopPropagation();
-      ziyuanPreviewDragon = !ziyuanPreviewDragon;
-      ziyuanRosterImgEl.src = ziyuanPreviewDragon
-        ? './assets/ziyuan-dragon-portrait.png'
-        : './assets/ziyuan-human-portrait.png';
-      btnZiyuanPreviewEl.textContent = ziyuanPreviewDragon ? '👤 人态' : '🐉 龙态';
+
+  function syncTitleShowcase(hid) {
+    const isZ = hid === 'ziyuan';
+    if (titleCardEl) titleCardEl.dataset.theme = isZ ? (ziyuanPreviewDragon ? 'dragon' : 'ziyuan') : 'feiyue';
+    if (showcaseFormSegEl) {
+      showcaseFormSegEl.hidden = !isZ;
+      showcaseFormSegEl.querySelectorAll('[data-form]').forEach((b) => {
+        b.classList.toggle('active', (b.dataset.form === 'dragon') === ziyuanPreviewDragon);
+      });
+    }
+    if (!isZ) {
+      if (showcaseImgEl) showcaseImgEl.src = '/feiyue/media/portrait-hero.webp';
+      if (showcaseKickerEl) showcaseKickerEl.textContent = '首位轮回者 · 朱汐剑侍';
+      if (showcaseNameEl) showcaseNameEl.textContent = '绯月';
+      if (showcaseTitleEl) showcaseTitleEl.textContent = '红月剑姬';
+      if (heroDetailDescEl) heroDetailDescEl.textContent = '极速闪避 · 见切弹反 · 四刃品质词条随心切，长按 J 施放奥义一闪。';
+      if (heroDetailTagsEl) {
+        heroDetailTagsEl.classList.remove('ziyuan-tags');
+        heroDetailTagsEl.innerHTML = '<span>1 太刀</span><span>2 双刃</span><span>3 血镰</span><span>4 雷枪</span>';
+      }
+    } else {
+      const zSrc = ziyuanPreviewDragon
+        ? './assets/ziyuan-dragon-portrait.png?v=2d51'
+        : './assets/ziyuan-human-portrait.png?v=2d51';
+      if (showcaseImgEl) showcaseImgEl.src = zSrc;
+      if (ziyuanRosterImgEl) ziyuanRosterImgEl.src = zSrc;
+      if (showcaseKickerEl) showcaseKickerEl.textContent = ziyuanPreviewDragon ? '真龙解放 · 紫渊女帝' : '第二位轮回者 · 无兵体修';
+      if (showcaseNameEl) showcaseNameEl.textContent = '紫苑';
+      if (showcaseTitleEl) showcaseTitleEl.textContent = ziyuanPreviewDragon ? '紫渊龙姬' : '紫渊龙裔';
+      if (heroDetailDescEl) {
+        heroDetailDescEl.textContent = ziyuanPreviewDragon
+          ? '真龙形态：攻击 ×1.35、范围 ×1.22、龙鳞减伤，Q 发射 420px「紫渊龙息」，三段跳长按展翼滑翔。'
+          : '纯身体强化（无冷兵器）：攻击叠龙印攒龙魂，Q 瞬充 +45%，满 40% 按 V 爆发化身「紫渊真龙」。';
+      }
+      if (heroDetailTagsEl) {
+        heroDetailTagsEl.classList.add('ziyuan-tags');
+        heroDetailTagsEl.innerHTML = '<span>1 龙爪</span><span>2 龙尾</span><span>3 龙翼</span><span>4 逆鳞</span>';
+      }
+    }
+  }
+
+  if (showcaseFormSegEl) {
+    showcaseFormSegEl.querySelectorAll('[data-form]').forEach((b) => {
+      b.addEventListener('click', () => {
+        ziyuanPreviewDragon = b.dataset.form === 'dragon';
+        syncTitleShowcase('ziyuan');
+        SFX.bodyResonate();
+      });
     });
   }
   if (heroRosterEl) {
@@ -5180,13 +5227,11 @@
           if (st) st.textContent = on ? '已出战' : '可出战';
         });
         setHeroId(hid);
+        syncTitleShowcase(hid);
         if (hid === 'ziyuan') SFX.bodyResonate();
         else SFX.sheath();
       };
       card.addEventListener('click', pick);
-      card.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); }
-      });
     });
   }
   if (btnTitleAltarEl) {

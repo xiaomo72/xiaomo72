@@ -731,7 +731,7 @@
         h.dragonInvulnT = 0;
         h.gliding = false;
         if (this.hooks.rig && this.hooks.rig.setDragonForm) this.hooks.rig.setDragonForm(false, false);
-        this.setHeroPortrait('./assets/ziyuan-human-portrait.png');
+        this.setHeroPortrait('./assets/ziyuan-human-portrait.png?v=2d51');
       }
       this.shieldT = 0;
       this.sealsBroken = 0;

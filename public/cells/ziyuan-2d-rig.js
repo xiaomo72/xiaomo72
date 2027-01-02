@@ -111,13 +111,13 @@
       this.humanAtlas.decoding = 'async';
       this.humanReady = false;
       this.humanAtlas.onload = () => { this.humanReady = true; };
-      this.humanAtlas.src = './assets/ziyuan-human-atlas.png?v=2d50';
+      this.humanAtlas.src = './assets/ziyuan-human-atlas.png?v=2d51';
 
       this.dragonAtlas = new Image();
       this.dragonAtlas.decoding = 'async';
       this.dragonReady = false;
       this.dragonAtlas.onload = () => { this.dragonReady = true; };
-      this.dragonAtlas.src = './assets/ziyuan-dragon-atlas.png?v=2d50';
+      this.dragonAtlas.src = './assets/ziyuan-dragon-atlas.png?v=2d51';
 
       this.curState = {
         frame: F.idle0, ox: 0, oy: 0, rot: 0, sx: 1, sy: 1,
@@ -451,21 +451,7 @@
       const st = this._evalFrame(action, u, opts);
       this.curState = { ...st, action, u };
 
-      // 1. 世界空间 Verlet 丝带（置于角色后方）
-      if (!opts.preview && this.ribbonMain[0].init) {
-        ctx.save();
-        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-        ctx.strokeStyle = dragon ? 'rgba(196, 112, 255, 0.72)' : 'rgba(182, 30, 52, 0.84)';
-        ctx.lineWidth = dragon ? 3.4 : 3.0;
-        ctx.beginPath();
-        ctx.moveTo(this.ribbonMain[0].x, this.ribbonMain[0].y);
-        for (let i = 1; i < this.ribbonMain.length; i++) ctx.lineTo(this.ribbonMain[i].x, this.ribbonMain[i].y);
-        ctx.stroke();
-        ctx.strokeStyle = dragon ? '#ffe078' : '#ffd27a';
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-        ctx.restore();
-      }
+      // 1. 已移除脑后多余的 Verlet 折线飘带（新图集已自带手绘飘逸高马尾与赤红中国结流苏，画面更干净）
 
       // 2. 渲染离屏高分辨率精灵 buffer（兼容残影 addAfterimage(rig.buf, ...)）
       const bc = this.bctx;
@@ -493,23 +479,24 @@
       }
       bc.restore();
 
-      // 3. 1:1 对齐绯月的朱汐宫暗夜环境光影与暖灯笼照明（彻底告别亮色贴纸浮空感！）
+      // 3. 纯净暗夜宫殿融合压光（保留宝蓝/皇家紫与瓷白肤色的通透度，杜绝 source-atop 灰粉发脏！）
       if (opts.palaceLighting && isReady) {
         const warm = opts.lanternWarmth || 0;
         bc.save();
         bc.scale(this.DPR, this.DPR);
         bc.globalCompositeOperation = 'source-atop';
-        const lg = bc.createLinearGradient(0, 22, 0, this.AY);
-        lg.addColorStop(0,    'rgba(255, 128, 152, ' + (0.11 + warm * 0.06) + ')'); // 顶部血月边缘微红
-        lg.addColorStop(0.46, 'rgba(26, 10, 38, '    + (0.10 - warm * 0.04) + ')'); // 中部朱汐暗夜融合
-        lg.addColorStop(0.82, 'rgba(18, 6, 28, 0.18)');                             // 下半身夜景压暗
-        lg.addColorStop(1,    'rgba(8, 3, 16, 0.34)');                              // 脚底接地 AO
+        // 仅在下半身裙摆与脚底做极克制的暗紫夜色接地 AO，上半身与脸部保持通透干净
+        const lg = bc.createLinearGradient(0, 26, 0, this.AY);
+        lg.addColorStop(0,    'rgba(255, 168, 186, ' + (0.04 + warm * 0.03) + ')');
+        lg.addColorStop(0.55, 'rgba(20, 10, 34, 0.00)');
+        lg.addColorStop(0.84, 'rgba(18, 8, 30, 0.12)');
+        lg.addColorStop(1,    'rgba(10, 4, 18, 0.26)');
         bc.fillStyle = lg;
         bc.fillRect(0, 0, this.W, this.H);
-        if (warm > 0.05) {
+        if (warm > 0.08) {
           const wg = bc.createRadialGradient(this.AX + 14, this.AY - 90, 8, this.AX, this.AY - 74, 128);
-          wg.addColorStop(0, 'rgba(255, 192, 104, ' + (warm * 0.18) + ')');
-          wg.addColorStop(1, 'rgba(255, 132, 56, 0)');
+          wg.addColorStop(0, 'rgba(255, 198, 122, ' + (warm * 0.13) + ')');
+          wg.addColorStop(1, 'rgba(255, 140, 68, 0)');
           bc.fillStyle = wg;
           bc.fillRect(0, 0, this.W, this.H);
         }

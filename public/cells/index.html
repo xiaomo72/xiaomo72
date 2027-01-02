@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<meta name="cells-build" content="crimson-cells-2d-r50">
+<meta name="cells-build" content="crimson-cells-2d-r51">
 <title>血月轮回 · 朱汐宫</title>
-<link rel="stylesheet" href="./style.css?v=2d50">
+<link rel="stylesheet" href="./style.css?v=2d51">
 </head>
 <body>
 <div class="app">
@@ -45,70 +45,88 @@
       <div class="canvas-shell" id="canvasShell">
         <canvas id="stage" width="960" height="540" aria-label="血月轮回第一章朱汐宫游戏画布"></canvas>
 
-        <!-- AAA Dark-Edo Title Screen & Multi-Hero Character Select Overlay -->
+        <!-- AAA Dark-Edo Dual-Column Character Showcase & Select Overlay -->
         <div class="title-overlay show" id="titleOverlay" role="dialog" aria-modal="true" aria-label="血月轮回开场与角色选择">
-          <div class="title-card">
-            <div class="title-top">
-              <div class="title-kicker">CRIMSON SAMSARA · 第一章 · 朱汐宫</div>
-              <h2 class="title-logo">血月轮回</h2>
-              <div class="title-meta-row">
-                <span class="title-badge cyan" id="titleCellBank">💠 0 月魄</span>
-                <span class="title-badge gold" id="titleClearStat">轮回初启</span>
+          <div class="title-card" id="titleCard" data-theme="feiyue">
+            <!-- 左侧：大立绘沉浸展示舞台 -->
+            <div class="title-showcase" id="titleShowcase">
+              <div class="showcase-frame">
+                <img id="showcaseImg" src="/feiyue/media/portrait-hero.webp" alt="当前出战角色立绘">
+                <div class="showcase-vignette"></div>
+                <div class="showcase-plaque">
+                  <div class="showcase-kicker" id="showcaseKicker">首位轮回者 · 朱汐剑侍</div>
+                  <div class="showcase-name-row">
+                    <strong id="showcaseName">绯月</strong>
+                    <span id="showcaseTitle">红月剑姬</span>
+                  </div>
+                  <div class="showcase-form-seg" id="showcaseFormSeg" hidden>
+                    <button type="button" data-form="human" class="active">人态 · 紫渊龙裔</button>
+                    <button type="button" data-form="dragon">真龙 · 紫渊龙姬</button>
+                  </div>
+                </div>
               </div>
             </div>
 
-            <div class="hero-roster" id="heroRoster">
-              <button type="button" class="hero-card active" data-hero="feiyue">
-                <div class="hero-portrait-wrap">
-                  <img src="/feiyue/media/portrait-hero.webp" alt="绯月">
-                  <span class="hero-status">已出战</span>
+            <!-- 右侧：整备与出阵面板 -->
+            <div class="title-panel">
+              <div class="title-top">
+                <div class="title-kicker">CRIMSON SAMSARA · 第一章 · 朱汐宫</div>
+                <h2 class="title-logo">血月轮回</h2>
+                <div class="title-meta-row">
+                  <span class="title-badge cyan" id="titleCellBank">💠 0 月魄</span>
+                  <span class="title-badge gold" id="titleClearStat">轮回初启</span>
                 </div>
-                <div class="hero-info">
-                  <div class="hero-name-row">
+              </div>
+
+              <div class="hero-roster" id="heroRoster">
+                <button type="button" class="hero-card active" data-hero="feiyue">
+                  <div class="hero-portrait-wrap">
+                    <img src="/feiyue/media/portrait-hero.webp" alt="绯月">
+                    <span class="hero-status">已出战</span>
+                  </div>
+                  <div class="hero-info">
                     <strong>绯月</strong>
-                    <em>红月剑姬 · 首位轮回者</em>
+                    <em>红月剑姬</em>
+                    <small>四刃词条 · 见切弹反</small>
                   </div>
-                  <p class="hero-trait">极速闪避 · 见切弹反 · 四刃词条随心切</p>
-                  <div class="hero-weapons">
-                    <span>太刀</span><span>双刃</span><span>血镰</span><span>雷枪</span>
-                  </div>
-                </div>
-              </button>
+                </button>
 
-              <div class="hero-card ziyuan-card" data-hero="ziyuan" role="button" tabindex="0">
-                <div class="hero-portrait-wrap">
-                  <img id="ziyuanRosterImg" src="./assets/ziyuan-human-portrait.png" alt="紫苑">
-                  <span class="hero-status" id="ziyuanStatus">可出战</span>
-                  <button type="button" class="hero-form-toggle" id="btnZiyuanPreview" title="切换预览人/龙双形态" aria-label="切换预览紫苑人形态与真龙形态">🐉 龙态</button>
-                </div>
-                <div class="hero-info">
-                  <div class="hero-name-row">
+                <button type="button" class="hero-card ziyuan-card" data-hero="ziyuan">
+                  <div class="hero-portrait-wrap">
+                    <img id="ziyuanRosterImg" src="./assets/ziyuan-human-portrait.png?v=2d51" alt="紫苑">
+                    <span class="hero-status" id="ziyuanStatus">可出战</span>
+                  </div>
+                  <div class="hero-info">
                     <strong>紫苑</strong>
-                    <em>紫渊龙姬 · 双形态轮回者</em>
+                    <em>紫渊龙姬</em>
+                    <small>无兵器 · 龙魂化龙</small>
                   </div>
-                  <p class="hero-trait">无兵器纯身体强化 · 攒龙魂爆发化龙 · 龙翼滑翔</p>
-                  <div class="hero-weapons ziyuan-tags">
-                    <span>龙爪</span><span>龙尾</span><span>龙翼</span><span>逆鳞</span>
-                  </div>
+                </button>
+              </div>
+
+              <div class="hero-detail-box" id="heroDetailBox">
+                <p class="hero-detail-desc" id="heroDetailDesc">极速闪避 · 见切弹反 · 四刃品质词条随心切，长按 J 施放奥义一闪。</p>
+                <div class="hero-weapons" id="heroDetailTags">
+                  <span>1 太刀</span><span>2 双刃</span><span>3 血镰</span><span>4 雷枪</span>
                 </div>
               </div>
-            </div>
 
-            <div class="title-bc-row">
-              <span class="title-bc-label">🔥 轮回阶级</span>
-              <div class="bc-seg title-bc" id="titleBcBar" role="group" aria-label="轮回业火阶级">
-                <button type="button" data-bc="0" class="active">初阶</button>
-                <button type="button" data-bc="1">一阶</button>
-                <button type="button" data-bc="2">二阶</button>
-                <button type="button" data-bc="3">三阶</button>
+              <div class="title-bc-row">
+                <span class="title-bc-label">🔥 轮回阶级</span>
+                <div class="bc-seg title-bc" id="titleBcBar" role="group" aria-label="轮回业火阶级">
+                  <button type="button" data-bc="0" class="active">初阶</button>
+                  <button type="button" data-bc="1">一阶</button>
+                  <button type="button" data-bc="2">二阶</button>
+                  <button type="button" data-bc="3">三阶</button>
+                </div>
               </div>
-            </div>
 
-            <div class="title-actions">
-              <button type="button" id="btnStartRun" class="title-cta">⚔ 踏入朱汐宫 · 开启轮回</button>
-              <button type="button" id="btnTitleAltar" class="title-sub-btn">💠 月魄祭坛</button>
+              <div class="title-actions">
+                <button type="button" id="btnStartRun" class="title-cta">⚔ 踏入朱汐宫 · 开启轮回</button>
+                <button type="button" id="btnTitleAltar" class="title-sub-btn">💠 月魄祭坛</button>
+              </div>
+              <div class="title-hint">按 Enter / Space 立即出阵 · 精英与宝箱将强化对应兵器或龙躯四相</div>
             </div>
-            <div class="title-hint">按 Enter / Space 立即出阵 · 宝箱与精英将掉落随机品质词条武器</div>
           </div>
         </div>
 
@@ -246,10 +264,10 @@
   </main>
 </div>
 
-<script src="./stages-data-r50.js"></script>
-<script src="./feiyue-2d-rig-r50.js"></script>
-<script src="./ziyuan-2d-rig-r50.js"></script>
-<script src="./combat-arena-r50.js"></script>
-<script src="./stage-r50.js"></script>
+<script src="./stages-data-r51.js"></script>
+<script src="./feiyue-2d-rig-r51.js"></script>
+<script src="./ziyuan-2d-rig-r51.js"></script>
+<script src="./combat-arena-r51.js"></script>
+<script src="./stage-r51.js"></script>
 </body>
 </html>

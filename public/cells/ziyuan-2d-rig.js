@@ -130,7 +130,7 @@
         this.humanReady = true;
         this.humanIdleParts = this._bakeHumanIdleParts(this.humanAtlas);
       };
-      this.humanAtlas.src = './assets/ziyuan-human-atlas.png?v=2d62';
+      this.humanAtlas.src = './assets/ziyuan-human-atlas.png?v=2d68';
 
       this.dragonAtlas = new Image();
       this.dragonAtlas.decoding = 'async';
@@ -139,7 +139,7 @@
         this.dragonReady = true;
         this.dragonIdleParts = this._bakeDragonIdleParts(this.dragonAtlas);
       };
-      this.dragonAtlas.src = './assets/ziyuan-dragon-atlas.png?v=2d66';
+      this.dragonAtlas.src = './assets/ziyuan-dragon-atlas.png?v=2d68';
 
       this.curState = this._emptyState(F.idle0);
     }
@@ -957,18 +957,28 @@
           bc.drawImage(atlas, col * spec.cw, row * spec.ch, spec.cw, spec.ch, -spec.footX * spec.scale, -spec.footY * spec.scale, spec.cw * spec.scale, spec.ch * spec.scale);
         }
 
-        // 自然周期眨眼（精确网格坐标）
+        // 自然周期弧形眨眼（告别粗糙矩形 fillRect，贴合肤色软遮罩 + 柔和微翘闭眼弯睫！）
         if (st.frame === F.idle0) {
           const cyc = time % 4.1;
           if (cyc > 3.98) {
             const ep = dragon ? EYES.dragon : EYES.human;
+            const lw = ep.w * 0.5;
+            bc.save();
             bc.fillStyle = ep.skin;
-            bc.fillRect(ep.x - ep.w * 0.5, ep.y - 2.0, ep.w, 3.8);
-            bc.strokeStyle = '#1b0b24'; bc.lineWidth = 1.25;
             bc.beginPath();
-            bc.moveTo(ep.x - ep.w * 0.45, ep.y - 0.2);
-            bc.quadraticCurveTo(ep.x, ep.y + 1.8, ep.x + ep.w * 0.45, ep.y - 0.3);
+            bc.ellipse(ep.x - lw * 0.48, ep.y, lw * 0.54, 2.35, 0, 0, Math.PI * 2);
+            bc.ellipse(ep.x + lw * 0.46, ep.y - 0.25, lw * 0.46, 2.25, 0, 0, Math.PI * 2);
+            bc.fill();
+            bc.strokeStyle = '#240c1e';
+            bc.lineWidth = 1.25;
+            bc.lineCap = 'round';
+            bc.beginPath();
+            bc.moveTo(ep.x - lw * 0.92, ep.y - 0.35);
+            bc.quadraticCurveTo(ep.x - lw * 0.48, ep.y + 1.35, ep.x - lw * 0.06, ep.y + 0.10);
+            bc.moveTo(ep.x + lw * 0.10, ep.y - 0.10);
+            bc.quadraticCurveTo(ep.x + lw * 0.46, ep.y + 1.15, ep.x + lw * 0.84, ep.y - 0.45);
             bc.stroke();
+            bc.restore();
           }
         }
       } else {

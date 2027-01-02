@@ -18,8 +18,8 @@
   };
   const feiyueImg  = loadImg('/cells/assets/feiyue-hd-atlas.png?v=2d5');
   const boss1Img   = loadImg('/cells/assets/stage1-boss-atlas.png?v=2d10');
-  const zHumanImg  = loadImg('/cells/assets/ziyuan-human-atlas.png?v=2d62');
-  const zDragonImg = loadImg('/cells/assets/ziyuan-dragon-atlas.png?v=2d66');
+  const zHumanImg  = loadImg('/cells/assets/ziyuan-human-atlas.png?v=2d68');
+  const zDragonImg = loadImg('/cells/assets/ziyuan-dragon-atlas.png?v=2d68');
   const boss2Img   = loadImg('/cells/assets/stage2-brother-boss-atlas.png?v=2d65');
 
   // 绯月 6x4 (360x320, foot 180,302)

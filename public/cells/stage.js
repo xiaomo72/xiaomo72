@@ -74,14 +74,32 @@
     ac: null,
     filter: null,
     masterGain: null,
+    reverb: null,
+    reverbGain: null,
     muffled: false,
+    dragonStepT: 0,
+    dragonNoteIdx: 0,
     tracks: {
-      palace: './assets/music/cells-palace.m4a',
-      bamboo: './assets/music/cells-bamboo.m4a',
-      cellar: './assets/music/cells-cellar.m4a',
-      elite:  './assets/music/cells-elite.m4a',
-      boss:   './assets/music/cells-boss.m4a',
-      bossP2: './assets/music/cells-boss-p2.m4a',
+      palace:        './assets/music/cells-palace.m4a',
+      bamboo:        './assets/music/cells-bamboo.m4a',
+      cellar:        './assets/music/cells-cellar.m4a',
+      elite:         './assets/music/cells-elite.m4a',
+      boss:          './assets/music/cells-boss.m4a',
+      bossP2:        './assets/music/cells-boss-p2.m4a',
+      dragon_palace: './assets/music/cells-palace.m4a',
+      dragon_coral:  './assets/music/cells-bamboo.m4a',
+      dragon_abyss:  './assets/music/cells-cellar.m4a',
+      dragon_elite:  './assets/music/cells-elite.m4a',
+      dragon_boss:   './assets/music/cells-boss.m4a',
+      dragon_bossP2: './assets/music/cells-boss-p2.m4a',
+    },
+    trackRates: {
+      dragon_palace: 0.88,
+      dragon_coral:  0.94,
+      dragon_abyss:  0.82,
+      dragon_elite:  0.96,
+      dragon_boss:   0.92,
+      dragon_bossP2: 1.05,
     },
     pool: {},
     _ensureGraph() {
@@ -97,7 +115,68 @@
         this.masterGain = this.ac.createGain();
         this.masterGain.gain.value = 1.0;
         this.filter.connect(this.masterGain).connect(this.ac.destination);
+        // Synthesize lightweight 1.8s deep-sea dragon palace impulse response (zero external audio file!)
+        try {
+          const irLen = Math.floor(this.ac.sampleRate * 1.8);
+          const ir = this.ac.createBuffer(2, irLen, this.ac.sampleRate);
+          for (let ch = 0; ch < 2; ch++) {
+            const d = ir.getChannelData(ch);
+            for (let i = 0; i < irLen; i++) {
+              const decay = Math.pow(1 - i / irLen, 2.6);
+              d[i] = (Math.random() * 2 - 1) * decay * 0.42;
+            }
+          }
+          this.reverb = this.ac.createConvolver();
+          this.reverb.buffer = ir;
+          this.reverbGain = this.ac.createGain();
+          this.reverbGain.gain.value = 0.0;
+          this.filter.connect(this.reverb).connect(this.reverbGain).connect(this.ac.destination);
+        } catch { this.reverb = null; this.reverbGain = null; }
       } catch {}
+    },
+    _isDragonTrack(k) { return String(k || '').startsWith('dragon_'); },
+    _stepDragonLayer(dt) {
+      if (!this.ac || !this.on || !this.unlocked || !this._isDragonTrack(this.curKey)) return;
+      if (this.ac.state !== 'running') return;
+      this.dragonStepT -= dt;
+      if (this.dragonStepT > 0) return;
+      const isBoss = this.curKey === 'dragon_boss' || this.curKey === 'dragon_bossP2';
+      const isP2 = this.curKey === 'dragon_bossP2';
+      // D-Yu Chinese pentatonic scale (deep-sea guzheng / jade chime / tragic dragon elegy)
+      const exploreNotes = [293.66, 349.23, 392.00, 440.00, 523.25, 587.33];
+      const bossNotes    = [146.83, 174.61, 220.00, 261.63, 293.66, 349.23, 440.00];
+      const notes = isBoss ? bossNotes : exploreNotes;
+      const idx = (this.dragonNoteIdx++) % notes.length;
+      const f = notes[(idx * 3 + (this.dragonNoteIdx % 2)) % notes.length];
+      const now = this.ac.currentTime;
+      try {
+        const osc = this.ac.createOscillator();
+        const g = this.ac.createGain();
+        osc.type = isBoss ? (isP2 ? 'sawtooth' : 'triangle') : 'sine';
+        osc.frequency.setValueAtTime(f, now);
+        osc.frequency.exponentialRampToValueAtTime(f * (isBoss ? 0.992 : 1.003), now + (isBoss ? 0.52 : 1.4));
+        const vol = this.muffled ? 0.012 : (isBoss ? 0.028 : 0.024);
+        g.gain.setValueAtTime(0.0005, now);
+        g.gain.linearRampToValueAtTime(vol, now + 0.025);
+        g.gain.exponentialRampToValueAtTime(0.0004, now + (isBoss ? 0.65 : 1.65));
+        osc.connect(g).connect(this.reverbGain ? this.reverb : this.filter);
+        osc.start(now);
+        osc.stop(now + (isBoss ? 0.7 : 1.7));
+        // Periodic deep abyssal temple chime
+        if (this.dragonNoteIdx % 4 === 0) {
+          const chOsc = this.ac.createOscillator();
+          const chG = this.ac.createGain();
+          chOsc.type = 'sine';
+          chOsc.frequency.setValueAtTime(isBoss ? 110.0 : 146.83, now);
+          chG.gain.setValueAtTime(0.0004, now);
+          chG.gain.linearRampToValueAtTime(this.muffled ? 0.010 : 0.026, now + 0.06);
+          chG.gain.exponentialRampToValueAtTime(0.0003, now + 2.4);
+          chOsc.connect(chG).connect(this.filter);
+          chOsc.start(now);
+          chOsc.stop(now + 2.45);
+        }
+      } catch {}
+      this.dragonStepT = isP2 ? 0.42 : (isBoss ? 0.62 : 1.25);
     },
     unlock() {
       if (this.unlocked) return;
@@ -152,6 +231,15 @@
         this.pool[key] = a;
       }
       const next = this.pool[key];
+      try {
+        if ('preservesPitch' in next) next.preservesPitch = false;
+        next.playbackRate = this.trackRates[key] || 1.0;
+      } catch {}
+      if (this.reverbGain && this.ac) {
+        try {
+          this.reverbGain.gain.setTargetAtTime(this._isDragonTrack(key) ? 0.34 : 0.0, this.ac.currentTime, 0.25);
+        } catch {}
+      }
       if (this.curAudio && this.curAudio !== next) {
         if (this.fadingOut && this.fadingOut !== this.curAudio) { this.fadingOut.pause(); this.fadingOut.volume = 0; }
         this.fadingOut = this.curAudio;
@@ -160,11 +248,14 @@
       next.play().catch(() => {});
     },
     setBossPhase2(on) {
-      if (on) this.play('bossP2', '业火修罗 · 二阶段天裂（狂化太鼓）');
+      if (!on) return;
+      if (this._isDragonTrack(this.curKey)) this.play('dragon_bossP2', '血渊堕龙 · 二阶段天泣（狂澜终曲）');
+      else this.play('bossP2', '业火修罗 · 二阶段天裂（狂化太鼓）');
     },
     step(dt) {
       if (this.toastT > 0) this.toastT = Math.max(0, this.toastT - dt);
       if (!this.on) return;
+      this._stepDragonLayer(dt);
       const rate = dt * 0.38;
       if (this.curAudio && this.curAudio.volume < this.targetVol) {
         this.curAudio.volume = Math.min(this.targetVol, this.curAudio.volume + rate);
@@ -221,13 +312,35 @@
   }
 
   const canvas = document.getElementById('stage');
-  // 自适应原生高清 DPR：按画布实际 CSS 显示宽度 × 设备像素比计算，彻底告别 540p 拉伸发糊（保底 1.5x，最高 2.25x 兼顾 60FPS 流畅度）
+  // 自适应原生高清 DPR + 动态掉帧保护（上限 1.85x 兼顾锐度与 60FPS 流畅度，连续掉帧自动降档至 1.35x）
+  let _perfDprCap = 1.85;
+  let _lowFpsT = 0, _goodFpsT = 0;
   function computeCanvasDPR() {
     const cssW = (canvas && canvas.clientWidth) || W;
     const devDpr = window.devicePixelRatio || 1;
     const ideal = (cssW * devDpr) / W;
-    return Math.min(2.25, Math.max(1.5, ideal));
+    return Math.min(_perfDprCap, Math.max(1.25, ideal));
   }
+  // 预烘焙 64x64 径向柔光印章缓存（消灭高频循环 createRadialGradient 编译卡顿，边缘严格衰减至 alpha=0）
+  const GLOW_STAMPS = {};
+  (function bakeGlowStamps() {
+    const defs = {
+      warm:   ['rgba(255,214,126,0.92)', 'rgba(255,132,48,0.34)'],
+      cyan:   ['rgba(170,252,255,0.92)', 'rgba(84,186,255,0.32)'],
+      violet: ['rgba(218,142,255,0.90)', 'rgba(130,52,235,0.32)'],
+      crimson:['rgba(255,108,136,0.90)', 'rgba(204,24,62,0.32)'],
+    };
+    Object.keys(defs).forEach((k) => {
+      const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+      const g = c.getContext('2d');
+      const rg = g.createRadialGradient(32, 32, 2, 32, 32, 29);
+      rg.addColorStop(0, defs[k][0]);
+      rg.addColorStop(0.5, defs[k][1]);
+      rg.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = rg; g.fillRect(0, 0, 64, 64);
+      GLOW_STAMPS[k] = c;
+    });
+  })();
   let DPR = computeCanvasDPR();
   function syncCanvasResolution() {
     const nextDpr = computeCanvasDPR();
@@ -744,10 +857,11 @@
         grav: kind === 'petal' ? 105 : (kind === 'ink' ? 520 : 420),
       });
     }
-    if (particles.length > 96) particles.splice(0, particles.length - 96);
-    if (shockwaves.length > 12) shockwaves.splice(0, shockwaves.length - 12);
-    if (slashLines.length > 14) slashLines.splice(0, slashLines.length - 14);
-    if (slashScars.length > 14) slashScars.splice(0, slashScars.length - 14);
+    // 粒子上限优化，避免大群战触发 GC 微卡顿
+    if (particles.length > 72) particles.splice(0, particles.length - 72);
+    if (shockwaves.length > 10) shockwaves.splice(0, shockwaves.length - 10);
+    if (slashLines.length > 12) slashLines.splice(0, slashLines.length - 12);
+    if (slashScars.length > 12) slashScars.splice(0, slashScars.length - 12);
   }
 
   function spawnPopup(x, y, text, col = '#fff4e0', big = false) {
@@ -759,7 +873,7 @@
       py -= 24;
     }
     popups.push({ x, y: py, vy: -52, text, col, big, life: big ? 0.92 : 0.68, max: big ? 0.92 : 0.68 });
-    if (popups.length > 28) popups.shift();
+    if (popups.length > 20) popups.shift();
   }
 
   // Zero-GC Pre-Allocated Offscreen Canvas Ring Buffer Pool for Afterimages (eliminates dash/iai GC stutters!)
@@ -1519,6 +1633,14 @@
   function step(rawDt) {
     const dt0 = Math.min(0.05, rawDt);
     BGM.step(dt0);
+    // 动态 DPR 帧率保护器（连续 1.2s < 48fps 平滑降档至 1.35x，恢复 >= 57fps 满 3s 自动升回 1.85x）
+    if (state.fps < 48) {
+      _lowFpsT += dt0; _goodFpsT = 0;
+      if (_lowFpsT > 1.2 && _perfDprCap > 1.35) { _perfDprCap = 1.35; scheduleCanvasResSync(); }
+    } else if (state.fps >= 57) {
+      _goodFpsT += dt0; _lowFpsT = 0;
+      if (_goodFpsT > 3.0 && _perfDprCap < 1.85) { _perfDprCap = 1.85; scheduleCanvasResSync(); }
+    }
     state.zoom += (state.targetZoom - state.zoom) * Math.min(1, dt0 * 10);
     state.zoomPunch = Math.max(0, state.zoomPunch - dt0 * 0.65);
     state.impactFrame = Math.max(0, state.impactFrame - dt0);
@@ -2697,11 +2819,10 @@
         ctx.strokeStyle = '#9d4eff'; ctx.lineWidth = 2.0;
         ctx.beginPath(); ctx.moveTo(lx, ly + 14); ctx.quadraticCurveTo(lx + sway * 0.6, ly + 22, lx + sway * 1.1, ly + 28); ctx.stroke();
         ctx.globalCompositeOperation = 'screen';
-        const dlg = ctx.createRadialGradient(lx, ly, 4, lx, ly, 134);
-        dlg.addColorStop(0, 'rgba(98, 232, 255, ' + flk + ')');
-        dlg.addColorStop(0.55, 'rgba(148, 72, 255, ' + (flk * 0.52) + ')');
-        dlg.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = dlg; ctx.beginPath(); ctx.arc(lx, ly, 134, 0, Math.PI * 2); ctx.fill();
+        if (GLOW_STAMPS.cyan) {
+          ctx.globalAlpha = flk * 0.95;
+          ctx.drawImage(GLOW_STAMPS.cyan, lx - 124, ly - 124, 248, 248);
+        }
         ctx.restore();
         continue;
       }
@@ -2724,14 +2845,12 @@
       // Fluttering crimson silk tassel beneath lantern
       ctx.strokeStyle = '#c41c38'; ctx.lineWidth = 2.0;
       ctx.beginPath(); ctx.moveTo(lx, ly + 14.5); ctx.quadraticCurveTo(lx + sway * 0.6, ly + 22, lx + sway * 1.1, ly + 27); ctx.stroke();
-      // 2) Warm radial golden lantern glow spill
+      // 2) Warm radial golden lantern glow spill (pre-baked stamp -> zero per-frame createRadialGradient!)
       ctx.globalCompositeOperation = 'screen';
-      const lg = ctx.createRadialGradient(lx, ly, 4, lx, ly, 124);
-      lg.addColorStop(0, 'rgba(255, 224, 138, ' + flk + ')');
-      lg.addColorStop(0.42, 'rgba(255, 146, 62, ' + (flk * 0.42) + ')');
-      lg.addColorStop(1, 'rgba(255, 110, 40, 0)');
-      ctx.fillStyle = lg;
-      ctx.beginPath(); ctx.arc(lx, ly, 124, 0, Math.PI * 2); ctx.fill();
+      if (GLOW_STAMPS.warm) {
+        ctx.globalAlpha = flk * 0.92;
+        ctx.drawImage(GLOW_STAMPS.warm, lx - 118, ly - 118, 236, 236);
+      }
       ctx.restore();
     }
 
@@ -5002,16 +5121,17 @@
       if ((k === 'KeyR' || k === 'Enter' || k === 'Space' || ch === 'r') && !e.repeat) {
         e.preventDefault();
         clearAllKeys();
-        arena.startArena('r1_gate');
+        arena.startArena();
         hero.action = 'idle'; hero.actT = 0;
       }
       return;
     }
     // Block gameplay inputs while 3-choice Scroll/Relic/Shop modal or Victory modal is open (zero stuck-keys!)
     if (arena && arena.active && (arena.scrollPending || arena.victory)) return;
-    // Toggle Interactive 2D Metroidvania World Map (M / Tab) or Cinema Pause & Build Menu (ESC / P)!
+    // Toggle Interactive 2D Metroidvania World Map (M / Tab) — blur active button first so key always fires!
     if ((k === 'KeyM' || k === 'Tab' || ch === 'm') && !e.repeat && arena && arena.active) {
       e.preventDefault();
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
       clearAllKeys();
       arena.toggleWorldMap();
       return;
@@ -5075,7 +5195,7 @@
     }
     if (arena && arena.active && arena.dead) {
       clearAllKeys();
-      arena.startArena('r1_gate');
+      arena.startArena();
       hero.action = 'idle'; hero.actT = 0;
       return;
     }
@@ -5427,6 +5547,8 @@
       activeZoneBanner = { title: '【' + room.code + (room.tierTag ? (' · ' + room.tierTag) : '') + '】' + room.name, sub: room.sub, col: room.col };
       state.stageBannerT = 2.5;
       if (room.bgm) BGM.play(room.bgm, room.bgmTitle || room.name);
+      const roomImg = biomeImages[room.biome || 'palace'];
+      if (roomImg && typeof roomImg.decode === 'function') roomImg.decode().catch(() => {});
       syncStageUi(room.id);
     },
     onZoneChange: (z) => {
@@ -5437,8 +5559,13 @@
     },
     triggerBossIntro: (cg) => {
       state.bossIntro = Object.assign({ t: 0, dur: 2.4 }, cg);
-      if (cg.kind === 'boss') BGM.play('boss', '业火修罗 · 血月太鼓决战');
-      else if (cg.kind === 'elite') BGM.play('elite', '赤甲鬼将 · 武士战鼓（重混版）');
+      if (cg.kind === 'boss') {
+        if (cg.theme === 'dragon') BGM.play('dragon_boss', '血渊堕龙 · 沧溟终战');
+        else BGM.play('boss', '业火修罗 · 血月太鼓决战');
+      } else if (cg.kind === 'elite') {
+        if (cg.theme === 'dragon') BGM.play('dragon_elite', '镇宫龙将 · 紫渊战鼓');
+        else BGM.play('elite', '赤甲鬼将 · 武士战鼓（重混版）');
+      }
     },
     onBossPhase2: () => {
       BGM.setBossPhase2(true);
@@ -5829,7 +5956,7 @@
 
   // Auto-boot directly into playable Stage 1 Metroidvania Central Crossroads!
   if (arena) {
-    arena.startArena('r1_gate');
+    arena.startArena();
   }
 
   // ---------------- 3D Render Pipeline & Custom VRM / GLB Model Controls ----------------

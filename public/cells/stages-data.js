@@ -721,7 +721,7 @@
     d0_sanctuary: {
       id: 'd0_sanctuary', code: '秘阁', name: '龙宫秘宝阁', tier: 1, tierTag: '★ 龙渊安全区',
       sub: '紫渊西翼 · 龙宫行商、紫渊淬龙炉、深渊赌坊与古脉暗壁',
-      chapterId: 'ch2', gridX: 0, gridY: 1, col: '#b68cff', biome: 'dragon_palace', bgm: 'palace', bgmTitle: '紫渊残歌 · 龙宫秘阁',
+      chapterId: 'ch2', gridX: 0, gridY: 1, col: '#b68cff', biome: 'dragon_palace', bgm: 'dragon_palace', bgmTitle: '紫渊残歌 · 龙宫秘阁',
       worldW: 1380, worldMinY: 0, worldMaxY: 560, baseFloorY: 472,
       getFloorY: flatFloor(472),
       hasShop: true, hasForge: true, hasTeleporter: true, eventTag: '🎲赌坊',
@@ -767,7 +767,7 @@
     d1_dragongate: {
       id: 'd1_dragongate', code: '龙门', name: '紫渊龙门枢纽', tier: 1, tierTag: '★ 龙宫序幕',
       sub: '四向沉渊中庭 · ←秘宝阁 / →腐潮龙廊 / ↑珊瑚潮汐塔 / ↓沉渊龙骸窖',
-      chapterId: 'ch2', gridX: 1, gridY: 1, col: '#c074ff', biome: 'dragon_palace', bgm: 'cellar', bgmTitle: '紫渊堕龙宫 · 沉渊龙门',
+      chapterId: 'ch2', gridX: 1, gridY: 1, col: '#c074ff', biome: 'dragon_palace', bgm: 'dragon_palace', bgmTitle: '紫渊堕龙宫 · 沉渊龙门',
       worldW: 1960, worldMinY: -40, worldMaxY: 580, baseFloorY: 472,
       getFloorY: flatFloor(472),
       hasTeleporter: true, eventTag: '⚔龙魂',
@@ -820,7 +820,7 @@
     d2_coralspire: {
       id: 'd2_coralspire', code: '礁塔', name: '珊瑚潮汐塔', tier: 2, tierTag: '★★ 潮汐竖塔',
       sub: '深渊荧光珊瑚竖塔 · 潮汐升流、升降玉台与悬钟直抵龙骨云廊',
-      chapterId: 'ch2', gridX: 1, gridY: 0, col: '#6cf0ff', biome: 'dragon_coral', bgm: 'bamboo', bgmTitle: '珊瑚潮汐塔 · 渊潮回响',
+      chapterId: 'ch2', gridX: 1, gridY: 0, col: '#6cf0ff', biome: 'dragon_coral', bgm: 'dragon_coral', bgmTitle: '珊瑚潮汐塔 · 渊潮回响',
       worldW: 1460, worldMinY: -360, worldMaxY: 560, baseFloorY: 472,
       getFloorY: flatFloor(472), eventTag: '📦伪匣',
       platforms: [
@@ -879,7 +879,7 @@
     d3_bonebridge: {
       id: 'd3_bonebridge', code: '龙骨', name: '龙骨云廊', tier: 2, tierTag: '★★ 潮汐之印',
       sub: '先祖龙肋高空天桥 · 紫渊封印祭坛① 与直降镇魂殿捷径闸',
-      chapterId: 'ch2', gridX: 2, gridY: 0, col: '#b894ff', biome: 'dragon_coral', bgm: 'bamboo', bgmTitle: '龙骨云廊 · 沧溟旧梦',
+      chapterId: 'ch2', gridX: 2, gridY: 0, col: '#b894ff', biome: 'dragon_coral', bgm: 'dragon_coral', bgmTitle: '龙骨云廊 · 沧溟旧梦',
       worldW: 2040, worldMinY: -40, worldMaxY: 560, baseFloorY: 472,
       getFloorY: flatFloor(472),
       hasSealAltar: true, hasTeleporter: true,
@@ -935,7 +935,7 @@
     d4_corruptedhall: {
       id: 'd4_corruptedhall', code: '龙廊', name: '腐潮龙廊', tier: 2, tierTag: '★★ 腐渊主廊',
       sub: '沉没玉柱回廊 · 腐血毒池与龙鳞卫阵 · ↑云廊 / ↓龙池 / →镇魂殿',
-      chapterId: 'ch2', gridX: 2, gridY: 1, col: '#9a58ff', biome: 'dragon_palace', bgm: 'cellar', bgmTitle: '腐潮龙廊 · 堕鳞悲歌',
+      chapterId: 'ch2', gridX: 2, gridY: 1, col: '#9a58ff', biome: 'dragon_palace', bgm: 'dragon_palace', bgmTitle: '腐潮龙廊 · 堕鳞悲歌',
       worldW: 2120, worldMinY: -40, worldMaxY: 560, baseFloorY: 472,
       getFloorY: flatFloor(472),
       platforms: [
@@ -991,7 +991,7 @@
     d5_abyssalcavern: {
       id: 'd5_abyssalcavern', code: '龙骸', name: '沉渊龙骸窖', tier: 3, tierTag: '★★★ 深渊龙窖',
       sub: '历代紫渊先祖沉眠之地 · 诅咒宝箱、堕龙血杯与巨钟摆刃',
-      chapterId: 'ch2', gridX: 1, gridY: 2, col: '#b04cff', biome: 'dragon_abyss', bgm: 'cellar', bgmTitle: '沉渊龙骸 · 幽蓝古窖',
+      chapterId: 'ch2', gridX: 1, gridY: 2, col: '#b04cff', biome: 'dragon_abyss', bgm: 'dragon_abyss', bgmTitle: '沉渊龙骸 · 幽蓝古窖',
       worldW: 2000, worldMinY: 0, worldMaxY: 700, baseFloorY: 590,
       getFloorY: basinFloor(472, 220, 380, 590, 1620, 1780),
       hasTeleporter: true, hasCursedChest: true, eventTag: '🩸血杯',
@@ -1038,7 +1038,7 @@
     d6_bloodpool: {
       id: 'd6_bloodpool', code: '龙池', name: '咒血龙池', tier: 3, tierTag: '★★★ 堕血之印',
       sub: '被血月浸染的龙王血池 · 紫渊封印祭坛② · 潮汐升流直抵镇魂殿',
-      chapterId: 'ch2', gridX: 2, gridY: 2, col: '#ff52b8', biome: 'dragon_abyss', bgm: 'cellar', bgmTitle: '咒血龙池 · 渊底潮鸣',
+      chapterId: 'ch2', gridX: 2, gridY: 2, col: '#ff52b8', biome: 'dragon_abyss', bgm: 'dragon_abyss', bgmTitle: '咒血龙池 · 渊底潮鸣',
       worldW: 2140, worldMinY: 0, worldMaxY: 740, baseFloorY: 620,
       getFloorY: basinFloor(472, 200, 380, 620, 1740, 1920),
       hasSealAltar: true, hasTeleporter: true, eventTag: '📦伪匣',
@@ -1095,7 +1095,7 @@
     d7_dragonelite: {
       id: 'd7_dragonelite', code: '镇魂', name: '龙卫镇魂殿', tier: 4, tierTag: '★★★★ 龙将试炼',
       sub: '三路汇合御前强阵 · 击败《堕鳞镇宫龙将 · 沧玄》直面皇兄宝座',
-      chapterId: 'ch2', gridX: 3, gridY: 1, col: '#ff70c8', biome: 'dragon_palace', bgm: 'elite', bgmTitle: '镇宫龙将 · 紫渊战鼓',
+      chapterId: 'ch2', gridX: 3, gridY: 1, col: '#ff70c8', biome: 'dragon_palace', bgm: 'dragon_elite', bgmTitle: '镇宫龙将 · 紫渊战鼓',
       worldW: 1780, worldMinY: -20, worldMaxY: 560, baseFloorY: 472,
       getFloorY: flatFloor(472),
       hasTeleporter: true, hasShop: true, hasForge: true, eventTag: '🩸血杯',
@@ -1142,7 +1142,7 @@
     d8_brotherboss: {
       id: 'd8_brotherboss', code: '宝座', name: '紫渊堕龙宝座', tier: 4, tierTag: '☠ 皇兄终战',
       sub: '第二章终战 · 紫苑之兄《紫渊堕龙太子 · 沧溟》',
-      chapterId: 'ch2', gridX: 4, gridY: 1, col: '#d858ff', biome: 'dragon_throne', bgm: 'boss', bgmTitle: '血渊堕龙 · 沧溟终战',
+      chapterId: 'ch2', gridX: 4, gridY: 1, col: '#d858ff', biome: 'dragon_throne', bgm: 'dragon_boss', bgmTitle: '血渊堕龙 · 沧溟终战',
       worldW: 1380, worldMinY: -20, worldMaxY: 560, baseFloorY: 472,
       getFloorY: flatFloor(472),
       isBossRoom: true,

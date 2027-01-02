@@ -25,10 +25,10 @@
   const RUN_SEQ_HUMAN  = [F.run0, F.run1, F.run2, F.run3];
   const RUN_SEQ_DRAGON = [F.run0, F.run1, F.run3, F.run2];
 
-  // r62 网格实测精确双眼相对脚底坐标（scale=0.535）
+  // r66 网格实测精确双眼相对脚底坐标（scale=0.535，双形态 100% 对齐 5.2 头身赛璐璐）
   const EYES = {
     human:  { x: 8.6,  y: -130.5, skin: '#fce2d8', w: 12.0 },
-    dragon: { x: 11.2, y: -137.0, skin: '#f7d8de', w: 11.5 },
+    dragon: { x: 10.7, y: -127.3, skin: '#f7d8de', w: 12.0 },
   };
 
   const ASPECT_PALETTES = {
@@ -139,7 +139,7 @@
         this.dragonReady = true;
         this.dragonIdleParts = this._bakeDragonIdleParts(this.dragonAtlas);
       };
-      this.dragonAtlas.src = './assets/ziyuan-dragon-atlas.png?v=2d62';
+      this.dragonAtlas.src = './assets/ziyuan-dragon-atlas.png?v=2d66';
 
       this.curState = this._emptyState(F.idle0);
     }
@@ -206,16 +206,16 @@
       return { core, tailRoot, tailTip };
     }
 
-    // 真龙待机：呼吸双翼 + 轻柔摆尾（带 8–10px 充足重叠隐藏于核心躯干后，零裂痕！）
+    // 真龙待机：呼吸双翼 + 轻柔摆尾（基于 r66 新赛璐璐图集精确网格坐标，充足重叠零裂痕！）
     _bakeDragonIdleParts(img) {
       const cw = DRAGON.cw, ch = DRAGON.ch;
-      const pWingLEx  = [[136, 108], [248, 108], [248, 298], [136, 298]];
-      const pWingREx  = [[300, 106], [376, 106], [376, 296], [300, 296]];
-      const pTailEx   = [[142, 286], [238, 286], [238, 378], [142, 378]];
+      const pWingLEx  = [[128, 138], [244, 138], [244, 304], [128, 304]];
+      const pWingREx  = [[286, 136], [386, 136], [386, 294], [286, 294]];
+      const pTailEx   = [[132, 304], [234, 304], [234, 384], [132, 384]];
 
-      const pWingLCut = [[136, 108], [228, 108], [214, 174], [202, 218], [202, 298], [136, 298]];
-      const pWingRCut = [[318, 106], [376, 106], [376, 296], [322, 296], [318, 210]];
-      const pTailCut  = [[142, 294], [202, 294], [202, 378], [142, 378]];
+      const pWingLCut = [[128, 138], [220, 138], [216, 196], [208, 250], [208, 304], [128, 304]];
+      const pWingRCut = [[308, 136], [386, 136], [386, 294], [308, 294]];
+      const pTailCut  = [[132, 312], [202, 312], [202, 384], [132, 384]];
 
       const wingL = this._makePolyClip(img, cw, ch, pWingLEx);
       const wingR = this._makePolyClip(img, cw, ch, pWingREx);
@@ -945,9 +945,9 @@
           const wingSc  = 1 + br * 0.025;
           const tailRot = Math.sin(time * 1.9 - 0.8) * 0.065;
 
-          this._drawPivotedAtlasPart(bc, dp.wingL, spec, 248, 178, -wingRot, wingSc, wingSc);
-          this._drawPivotedAtlasPart(bc, dp.wingR, spec, 308, 172,  wingRot, wingSc, wingSc);
-          this._drawPivotedAtlasPart(bc, dp.tail,  spec, 230, 306,  tailRot, 1, 1);
+          this._drawPivotedAtlasPart(bc, dp.wingL, spec, 236, 186, -wingRot, wingSc, wingSc);
+          this._drawPivotedAtlasPart(bc, dp.wingR, spec, 296, 184,  wingRot, wingSc, wingSc);
+          this._drawPivotedAtlasPart(bc, dp.tail,  spec, 226, 314,  tailRot, 1, 1);
 
           const s = spec.scale;
           bc.drawImage(dp.core, -spec.footX * s, -spec.footY * s, spec.cw * s, spec.ch * s);

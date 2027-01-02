@@ -326,6 +326,7 @@
       this.shieldT = 0;
       this.bossRef = null;
       this.eliteRef = null;
+      this.bossDialogue = null;
 
       // Multi-frame hand-drawn RGBA sprite atlases + 60FPS Pre-Baked Night-Lit & White-Flash Atlases!
       this.litEnemyAtlas = null;
@@ -1148,6 +1149,11 @@
       const w = this._worldDef();
       if (!w) return false;
       const boxW = 720, boxH = 420, ox = (W - boxW) * 0.5, oy = (H - boxH) * 0.5;
+      // Top-right explicit close button on World Map modal
+      if (cx >= ox + boxW - 108 && cx <= ox + boxW - 16 && cy >= oy + 14 && cy <= oy + 42) {
+        this.mapOpen = false;
+        return true;
+      }
       if (cx < ox || cx > ox + boxW || cy < oy || cy > oy + boxH) {
         this.mapOpen = false;
         return true;
@@ -2948,7 +2954,12 @@
       this.hooks.spawnBurst(b.x, b.y - 90, 52, isBro ? '#b84cff' : '#ff2448', '#ffe38a', 380, -140);
       // Phase 2 blast sends twin shock waves outward!
       for (const dir of [-1, 1]) {
-        this.delayedFx.push({ kind: 'bossFireWave', x: b.x + dir * 32, y: b.y, vx: dir * 480, t: 1.35, max: 1.35, dmg: Math.round(b.dmg * 0.85), hitHero: false });
+        this.delayedFx.push({ kind: isBro ? 'abyssTideWall' : 'bossFireWave', x: b.x + dir * 32, y: b.y, vx: dir * (isBro ? 410 : 480), t: 1.5, max: 1.5, dmg: Math.round(b.dmg * 0.85), hitHero: false });
+      }
+      if (isBro) {
+        this.bossDialogue = this._isZiyuan()
+          ? { speaker: '沧溟', line: '「紫苑……我的龙角早已碎在血渊里，快逃！」', replySpeaker: '紫苑', reply: '「不！皇兄，这一击由我亲手斩断龙咒！」', col: '#d88cff', t: 3.8, max: 3.8 }
+          : { speaker: '沧溟', line: '「既敢踏入死渊，便见识紫渊皇族最后的怒潮！」', replySpeaker: '', reply: '', col: '#d88cff', t: 3.4, max: 3.4 };
       }
       this.hooks.spawnPopup(b.x, b.y - b.h - 32, isBro ? '☠ 二阶段 · 真龙堕天 · 血渊龙脉解放!!' : '🔥 业火修罗 · 二阶段血月狂化!', isBro ? '#d88cff' : '#ff4d6a', true);
     }
@@ -3149,6 +3160,9 @@
         if (triggerKillSlow) triggerKillSlow(1.25);
         if (this.hooks.triggerBossFinisher) {
           if (e.brotherBoss) {
+            this.bossDialogue = this._isZiyuan()
+              ? { speaker: '沧溟', line: '「……谢谢你，紫苑。龙宫的潮水……终于安静了。」', replySpeaker: '', reply: '', col: '#a8f0ff', t: 4.0, max: 4.0 }
+              : { speaker: '沧溟', line: '「……若妹妹还活着，代我告诉她，别再回头……」', replySpeaker: '', reply: '', col: '#a8f0ff', t: 4.0, max: 4.0 };
             this.hooks.triggerBossFinisher(
               this._isZiyuan() ? '龙 咒 斩 断' : '堕 龙 伏 诛',
               this._isZiyuan() ? '皇兄，安息吧……紫渊由我来守护。' : '紫渊堕龙太子 · 沧溟 — 归于长眠'
@@ -3570,10 +3584,40 @@
         if (c.life <= 0) this.corpses.splice(i, 1);
       }
 
+      if (this.bossDialogue) {
+        this.bossDialogue.t -= dtGame;
+        if (this.bossDialogue.t <= 0) this.bossDialogue = null;
+      }
       for (let i = this.delayedFx.length - 1; i >= 0; i--) {
         const fx = this.delayedFx[i];
         fx.t -= dtGame;
-        if (fx.kind === 'bossFireWave') {
+        if (fx.kind === 'dragonScaleWave') {
+          fx.x += fx.vx * dtGame; fx.y = getFloorY(fx.x);
+          if (!fx.hitHero && !this.dead && Math.abs(hero.x - fx.x) < 34 && hero.y > fx.y - 62) {
+            fx.hitHero = true;
+            this.onHeroDamage(fx.dmg, Math.sign(fx.vx) || 1, { tag: '龙鳞震波' });
+          }
+          if (fx.t <= 0 || fx.x < wallL || fx.x > wallR) this.delayedFx.splice(i, 1);
+        } else if (fx.kind === 'abyssTideWall') {
+          fx.x += fx.vx * dtGame; fx.y = getFloorY(fx.x);
+          if (!fx.hitHero && !this.dead && Math.abs(hero.x - fx.x) < 42 && hero.y > fx.y - 122) {
+            fx.hitHero = true;
+            this.onHeroDamage(fx.dmg, Math.sign(fx.vx) || 1, { unparryable: true, upBounce: -290, tag: '深渊潮墙' });
+          }
+          if (fx.t <= 0 || fx.x < wallL - 20 || fx.x > wallR + 20) this.delayedFx.splice(i, 1);
+        } else if (fx.kind === 'tideGeyser') {
+          if (!fx.erupted && fx.t <= 0.42) {
+            fx.erupted = true;
+            SFX.launch(); this.hooks.triggerShake(7);
+            shockwaves.push({ x: fx.x, y: fx.y - 4, r: 8, maxR: 74, col: '#63f0ff', life: 0.28, max: 0.28, kind: 'ground' });
+            spawnBurst(fx.x, fx.y - 40, 18, '#63f0ff', '#b86bff', 220, -240);
+          }
+          if (fx.erupted && !fx.hitHero && !this.dead && fx.t > 0.14 && Math.abs(hero.x - fx.x) < 36 && hero.y > fx.y - 250) {
+            fx.hitHero = true;
+            this.onHeroDamage(fx.dmg, hero.x >= fx.x ? 1 : -1, { unparryable: true, upBounce: -340, tag: '紫渊潮柱' });
+          }
+          if (fx.t <= 0) this.delayedFx.splice(i, 1);
+        } else if (fx.kind === 'bossFireWave') {
           fx.x += fx.vx * dtGame; fx.y = getFloorY(fx.x);
           if (!fx.hitHero && !this.dead && Math.abs(hero.x - fx.x) < 38 && hero.y > fx.y - 68) {
             fx.hitHero = true;
@@ -4251,6 +4295,57 @@
             const minX = Math.min(e.iaiStartX, e.iaiEndX) - 26, maxX = Math.max(e.iaiStartX, e.iaiEndX) + 26;
             if (hero.x >= minX && hero.x <= maxX && Math.abs((hero.y - 68) - e.iaiY) < 68) this.onHeroDamage(Math.round(e.dmg * 1.20), e.facing);
           }
+        } else if (e.state === 'brotherHoverDive') {
+          // 皇兄专属：堕翼盘空锁定狙击 -> 高速斜向龙枪俯冲 -> 落地潮纹!
+          e.stT -= dtGame;
+          if (!e.dove) {
+            e.vx *= 0.82;
+            const hoverY = getFloorY(e.x) - 188;
+            e.y += (hoverY - e.y) * Math.min(1, dtGame * 8);
+            e.vy = 0; e.grounded = false;
+            if (e.stT <= 0.42) {
+              e.dove = true;
+              const dx = hero.x - e.x, dy2 = hero.y - e.y;
+              const dist = Math.hypot(dx, dy2) || 1;
+              e.vx = (dx / dist) * 680; e.vy = (dy2 / dist) * 680;
+              e.facing = dx >= 0 ? 1 : -1;
+              SFX.dragonRoar(); SFX.slash(true);
+              this.hooks.slashLines.push({ x1: e.x, y1: e.y - 60, x2: hero.x, y2: hero.y - 40, life: 0.34, max: 0.34, col: '#d878ff' });
+            }
+          } else {
+            if (!e.hitDealt && !this.dead && Math.abs(hero.x - e.x) < 62 && Math.abs((hero.y - 64) - (e.y - 64)) < 68) {
+              e.hitDealt = true;
+              this.onHeroDamage(Math.round(e.dmg * 1.15), e.facing, { tag: '堕翼俯冲' });
+            }
+            if (e.grounded || e.y >= getFloorY(e.x) - 2 || e.stT <= 0) {
+              e.y = getFloorY(e.x); e.vy = 0; e.grounded = true;
+              SFX.slam(); this.hooks.triggerShake(13);
+              shockwaves.push({ x: e.x, y: e.y - 4, r: 14, maxR: 165, col: '#b84cff', life: 0.34, max: 0.34, kind: 'ground' });
+              this.delayedFx.push({ kind: 'dragonScaleWave', x: e.x - 24, y: e.y, vx: -390, t: 1.1, max: 1.1, dmg: Math.round(e.dmg * 0.78), hitHero: false });
+              this.delayedFx.push({ kind: 'dragonScaleWave', x: e.x + 24, y: e.y, vx: 390, t: 1.1, max: 1.1, dmg: Math.round(e.dmg * 0.78), hitHero: false });
+              e.state = 'recover'; e.stT = e.phase === 2 ? 0.36 : 0.48;
+            }
+          }
+        } else if (e.state === 'brotherBreath') {
+          // 皇兄二阶段招牌：横扫紫渊堕龙低空吐息（鼓励玩家跳台/钩锁空中反击！）
+          e.vx *= 0.80; e.stT -= dtGame;
+          if (!e.breathFired && e.stT <= 0.62) {
+            e.breathFired = true;
+            SFX.dragonBreath(); this.hooks.triggerShake(15);
+            spawnBurst(e.x + e.facing * 42, e.y - 90, 26, '#c858ff', '#ffe38a', 310, -40);
+          }
+          if (e.breathFired && !this.dead) {
+            const bx0 = e.facing > 0 ? e.x + 24 : e.x - 504;
+            const bx1 = e.facing > 0 ? e.x + 504 : e.x - 24;
+            if (hero.x >= bx0 && hero.x <= bx1 && hero.y > e.y - 118 && hero.y < e.y + 8 && !e.breathHit) {
+              e.breathHit = true;
+              this.onHeroDamage(Math.round(e.dmg * 1.25), e.facing, { unparryable: true, tag: '堕龙吐息' });
+            }
+          }
+          if (e.stT <= 0) {
+            e.breathFired = false; e.breathHit = false;
+            e.state = 'recover'; e.stT = 0.56;
+          }
         } else if (e.state === 'bossIaiDash') {
           e.stT -= dtGame;
           if (e.stT <= 0) {
@@ -4277,7 +4372,38 @@
                 { x1: hero.x - 150, y1: fy - 320, x2: hero.x + 150, y2: fy + 10 },
               ];
               SFX.bossRoar(); SFX.warn();
+              if (e.brotherBoss) {
+                const lo = this.activeSeal ? this.activeSeal.sealL + 90 : wallL + 90;
+                const hi = this.activeSeal ? this.activeSeal.sealR - 90 : wallR - 90;
+                for (const gx of [clamp(hero.x - 65, lo, hi), clamp(hero.x + 110, lo, hi)]) {
+                  this.delayedFx.push({ kind: 'tideGeyser', x: gx, y: getFloorY(gx), t: 1.05, max: 1.05, dmg: Math.round(e.dmg * 0.85), erupted: false, hitHero: false });
+                }
+              }
               spawnPopup(e.x, e.y - e.h - 30, e.brotherBoss ? '☠ 奥义 · 紫渊堕龙 · 灭世龙息阵!!' : '☠ 奥义 · 血月修罗·天裂斩!!', e.brotherBoss ? '#d88cff' : '#ff2448', true);
+            } else if (e.brotherBoss && e.phase === 2 && Math.random() < 0.28) {
+              // 皇兄二阶段招牌：横扫紫渊堕龙吐息（退到场地边缘蓄力后低空扫射！）
+              const lo = this.activeSeal ? this.activeSeal.sealL + 96 : wallL + 96;
+              const hi = this.activeSeal ? this.activeSeal.sealR - 96 : wallR - 96;
+              e.x = hero.x > (lo + hi) * 0.5 ? lo : hi;
+              e.facing = hero.x >= e.x ? 1 : -1;
+              e.state = 'brotherBreath'; e.stT = 1.48; e.breathFired = false; e.breathHit = false; e.cd = 1.65;
+              SFX.dragonRoar(); SFX.warn();
+              spawnPopup(e.x, e.y - e.h - 24, '⚠ 紫渊堕龙 · 低空龙息！（跳高台/钩锁规避）', '#d88cff', true);
+            } else if (e.brotherBoss && Math.random() < 0.34) {
+              // 皇兄专属：深渊双潮夹击 或 堕翼盘空俯冲
+              if (absDx > 160 && Math.random() < 0.55) {
+                e.state = 'brotherHoverDive'; e.stT = 0.90; e.dove = false; e.hitDealt = false; e.cd = 1.5;
+                SFX.launch(); SFX.warn();
+                spawnPopup(e.x, e.y - e.h - 20, '⚡ 堕翼盘空 · 龙枪俯冲!', '#a6e8ff', false);
+              } else {
+                const lo = this.activeSeal ? this.activeSeal.sealL + 70 : wallL + 70;
+                const hi = this.activeSeal ? this.activeSeal.sealR - 70 : wallR - 70;
+                this.delayedFx.push({ kind: 'abyssTideWall', x: lo, y: getFloorY(lo), vx: 380, t: 2.2, max: 2.2, dmg: Math.round(e.dmg * 0.9), hitHero: false });
+                this.delayedFx.push({ kind: 'abyssTideWall', x: hi, y: getFloorY(hi), vx: -380, t: 2.2, max: 2.2, dmg: Math.round(e.dmg * 0.9), hitHero: false });
+                SFX.bell(); SFX.dragonRoar(); this.hooks.triggerShake(10);
+                spawnPopup(e.x, e.y - e.h - 24, '🌊 深渊双潮夹击！（二段跳/钩锁闪避）', '#68e8ff', true);
+                e.state = 'recover'; e.stT = 0.48; e.cd = 1.55;
+              }
             } else if (dy < -55 && absDx < 168) {
               // Boss Anti-Air Rising Cleave!
               e.state = 'windup'; e.stT = 0.25; e.hitDealt = false; e.moveKind = 'antiAir'; e.comboLeft = 0; e.cd = 0.75; SFX.warn();
@@ -4570,13 +4696,33 @@
               SFX.slash(true);
               spawnBurst(e.x + e.facing * 28, e.y - 62, 14, '#ff4d6a', '#ffe38a', 210, -35);
             } else if (e.moveKind === 'maidenBolt') {
-              const ang = Math.atan2((hero.y - 68) - (e.y - 78), hero.x - e.x);
-              projectiles.push({
-                x: e.x + e.facing * 20, y: e.y - 78,
-                vx: Math.cos(ang) * 340, vy: clamp(Math.sin(ang) * 340, -200, 200),
-                reflected: false, life: 3.4, trail: [], dmg: e.dmg, kind: 'wisp',
-              });
-              e.hitDealt = true; SFX.bell();
+              if (e.ch2Kind === 'weaver') {
+                // 咒潮巫侍专属：轮流施放「延时紫渊潮汐喷泉柱」或「可弹反追踪龙珠」
+                e.spellStep = ((e.spellStep || 0) + 1) % 2;
+                if (e.spellStep === 0) {
+                  const tx = clamp(hero.x + hero.vx * 0.22, wallL + 50, wallR - 50);
+                  this.delayedFx.push({ kind: 'tideGeyser', x: tx, y: getFloorY(tx), t: 0.98, max: 0.98, dmg: Math.round(e.dmg * 1.1), erupted: false, hitHero: false });
+                  spawnPopup(tx, getFloorY(tx) - 82, '🌊 紫渊潮柱!', '#63f0ff', false);
+                  SFX.bell();
+                } else {
+                  const ang = Math.atan2((hero.y - 68) - (e.y - 78), hero.x - e.x);
+                  projectiles.push({
+                    x: e.x + e.facing * 20, y: e.y - 78,
+                    vx: Math.cos(ang) * 315, vy: clamp(Math.sin(ang) * 315, -200, 200),
+                    reflected: false, life: 3.6, trail: [], dmg: e.dmg, kind: 'wisp',
+                  });
+                  SFX.warn();
+                }
+              } else {
+                const ang = Math.atan2((hero.y - 68) - (e.y - 78), hero.x - e.x);
+                projectiles.push({
+                  x: e.x + e.facing * 20, y: e.y - 78,
+                  vx: Math.cos(ang) * 340, vy: clamp(Math.sin(ang) * 340, -200, 200),
+                  reflected: false, life: 3.4, trail: [], dmg: e.dmg, kind: 'wisp',
+                });
+                SFX.bell();
+              }
+              e.hitDealt = true;
             } else if (e.moveKind === 'ninjaKunai') {
               const baseAng = Math.atan2((hero.y - 64) - (e.y - 72), hero.x - e.x);
               for (const spread of [-0.22, 0, 0.22]) {
@@ -4622,6 +4768,15 @@
             } else {
               e.vx = e.facing * (e.boss ? 460 : (e.elite ? 370 : 285));
               SFX.slash(e.elite || e.boss);
+              // 堕鳞龙卫专属：突刺同时推出一道贴地紫渊龙鳞震波！
+              if (e.ch2Kind === 'guard') {
+                this.delayedFx.push({ kind: 'dragonScaleWave', x: e.x + e.facing * 26, y: getFloorY(e.x), vx: e.facing * 380, t: 1.05, max: 1.05, dmg: Math.round(e.dmg * 0.8), hitHero: false });
+              }
+              // 堕鳞镇宫龙将·沧玄专属：冲刺在身后留下一道延时紫渊潮柱！
+              if (e.ch2Kind === 'elite') {
+                const gx = clamp(hero.x + hero.vx * 0.16, wallL + 50, wallR - 50);
+                this.delayedFx.push({ kind: 'tideGeyser', x: gx, y: getFloorY(gx), t: 0.96, max: 0.96, dmg: Math.round(e.dmg * 0.85), erupted: false, hitHero: false });
+              }
               // Boss Delayed Heavy Overhead Cleave & Phase 2 combos unleash piercing Crimson Demon Blade Waves!
               if (e.boss && (e.moveKind === 'bossDelayed' || (e.phase === 2 && e.comboLeft === 0))) {
                 this.delayedFx.push({
@@ -5084,6 +5239,32 @@
           ctx.beginPath(); ctx.moveTo(e.x, e.iaiY); ctx.lineTo(xEnd, e.iaiY); ctx.stroke();
           ctx.restore();
         }
+        if (e.state === 'brotherHoverDive' && !e.dove) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          ctx.strokeStyle = 'rgba(130, 240, 255, 0.88)'; ctx.lineWidth = 2.8; ctx.setLineDash([10, 6]);
+          ctx.beginPath(); ctx.moveTo(e.x, e.y - 60); ctx.lineTo(hero.x, hero.y - 40); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+        }
+        if (e.state === 'brotherBreath') {
+          const bx0 = e.facing > 0 ? e.x + 24 : e.x - 504;
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          if (!e.breathFired) {
+            ctx.fillStyle = 'rgba(196, 72, 255, 0.22)';
+            ctx.fillRect(bx0, e.y - 118, 480, 114);
+            ctx.strokeStyle = '#ff72d8'; ctx.lineWidth = 2.2; ctx.setLineDash([12, 8]);
+            ctx.strokeRect(bx0, e.y - 118, 480, 114); ctx.setLineDash([]);
+          } else {
+            const bg = ctx.createLinearGradient(0, e.y - 120, 0, e.y - 8);
+            bg.addColorStop(0, 'rgba(180, 60, 255, 0)'); bg.addColorStop(0.28, '#c858ff');
+            bg.addColorStop(0.5, '#fff6d8'); bg.addColorStop(0.72, '#ff48a8'); bg.addColorStop(1, 'rgba(180, 60, 255, 0)');
+            ctx.fillStyle = bg;
+            ctx.fillRect(bx0, e.y - 122, 480, 116);
+          }
+          ctx.restore();
+        }
         if (e.state === 'bossUltCharge' && e.ultLines) {
           const p = clamp(e.stT / 0.96, 0, 1);
           ctx.save();
@@ -5457,7 +5638,51 @@
       for (const fx of this.delayedFx) {
         const p = clamp(fx.t / fx.max, 0, 1);
         ctx.save();
-        if (fx.kind === 'bossFireWave') {
+        if (fx.kind === 'dragonScaleWave') {
+          ctx.translate(fx.x, fx.y);
+          const dir = Math.sign(fx.vx) || 1;
+          ctx.scale(dir, 1);
+          ctx.globalCompositeOperation = 'screen';
+          const dg = ctx.createLinearGradient(-22, -62, 18, 0);
+          dg.addColorStop(0, 'rgba(130, 62, 255, 0)'); dg.addColorStop(0.55, '#c068ff'); dg.addColorStop(1, '#7cf6ff');
+          ctx.fillStyle = dg;
+          ctx.beginPath(); ctx.moveTo(-24, 0); ctx.quadraticCurveTo(0, -68, 22, -26); ctx.lineTo(14, 0); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = '#e8ffff'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(-10, -4); ctx.quadraticCurveTo(2, -62, 20, -24); ctx.stroke();
+        } else if (fx.kind === 'abyssTideWall') {
+          ctx.translate(fx.x, fx.y);
+          const dir = Math.sign(fx.vx) || 1;
+          ctx.scale(dir, 1);
+          const crest = Math.sin(time * 18 + fx.x * 0.04) * 8;
+          ctx.fillStyle = 'rgba(26, 12, 58, 0.82)';
+          ctx.beginPath(); ctx.moveTo(-36, 0); ctx.quadraticCurveTo(-18, -124 + crest, 26, -110 - crest); ctx.lineTo(36, 0); ctx.closePath(); ctx.fill();
+          ctx.globalCompositeOperation = 'screen';
+          const tg = ctx.createLinearGradient(0, -126, 0, 0);
+          tg.addColorStop(0, '#9cf8ff'); tg.addColorStop(0.45, '#7c38ff'); tg.addColorStop(1, 'rgba(54, 18, 128, 0)');
+          ctx.fillStyle = tg;
+          ctx.beginPath(); ctx.moveTo(-28, 0); ctx.quadraticCurveTo(-12, -118 + crest, 24, -104 - crest); ctx.lineTo(28, 0); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = '#e4ffff'; ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.moveTo(-18, -68 + crest); ctx.quadraticCurveTo(6, -118 + crest, 26, -98 - crest); ctx.stroke();
+        } else if (fx.kind === 'tideGeyser') {
+          ctx.translate(fx.x, fx.y);
+          if (!fx.erupted) {
+            const wp = 1 - clamp((fx.t - 0.42) / 0.56, 0, 1);
+            ctx.globalCompositeOperation = 'screen';
+            ctx.strokeStyle = '#63f0ff'; ctx.lineWidth = 2.2;
+            ctx.beginPath(); ctx.ellipse(0, -2, 38, 9, 0, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = 'rgba(99, 240, 255, ' + (0.18 + wp * 0.42) + ')';
+            ctx.beginPath(); ctx.ellipse(0, -2, 38 * wp, 9 * wp, 0, 0, Math.PI * 2); ctx.fill();
+          } else {
+            const ep = clamp(fx.t / 0.42, 0, 1);
+            const hw = 28 * Math.sin(ep * Math.PI * 0.85) + 4;
+            ctx.globalCompositeOperation = 'screen';
+            const pg = ctx.createLinearGradient(-hw, 0, hw, 0);
+            pg.addColorStop(0, 'rgba(96, 52, 224, 0)'); pg.addColorStop(0.28, '#9c4eff');
+            pg.addColorStop(0.5, '#e6ffff'); pg.addColorStop(0.72, '#63f0ff'); pg.addColorStop(1, 'rgba(96, 52, 224, 0)');
+            ctx.fillStyle = pg;
+            ctx.fillRect(-hw, -255, hw * 2, 255);
+          }
+        } else if (fx.kind === 'bossFireWave') {
           const dir = Math.sign(fx.vx) || 1;
           const flick = Math.sin(time * 38 + fx.x * 0.08) * 9;
           ctx.translate(fx.x, fx.y);
@@ -7347,32 +7572,42 @@
           ctx.fillStyle = 'rgba(255, 228, 152, ' + (0.72 * pulse) + ')';
           ctx.font = '900 18px system-ui, sans-serif'; ctx.textAlign = 'center';
           ctx.fillText(d.dir === 'right' ? '»' : '«', x + (d.dir === 'right' ? -10 : 10), y - 64);
-          // Visual Blood-Moon Seal Chains across Boss Gateway (breaks 1 chain per Seal Altar broken!)
-          if (d.toRoom === 'r10_boss' && this.sealsBroken < 2) {
+          // Visual Blood-Moon / Dragon-Seal Chains across Boss Gateway
+          if ((d.toRoom === 'r10_boss' || d.toRoom === 'd8_brotherboss') && this.sealsBroken < 2) {
+            const isD = d.toRoom === 'd8_brotherboss';
             const leftChains = 2 - this.sealsBroken;
             ctx.save();
             for (let c = 0; c < leftChains; c++) {
               const y1 = y - 142 + c * 42, y2 = y - 36 - c * 28;
               ctx.strokeStyle = '#18050c'; ctx.lineWidth = 5.5;
               ctx.beginPath(); ctx.moveTo(x - 36, y1); ctx.lineTo(x + 4, y2); ctx.stroke();
-              ctx.strokeStyle = '#ff385c'; ctx.lineWidth = 2.4; ctx.setLineDash([7, 4]); ctx.stroke(); ctx.setLineDash([]);
+              ctx.strokeStyle = isD ? '#c468ff' : '#ff385c'; ctx.lineWidth = 2.4; ctx.setLineDash([7, 4]); ctx.stroke(); ctx.setLineDash([]);
             }
-            ctx.fillStyle = '#240712'; ctx.strokeStyle = '#ff4d6a'; ctx.lineWidth = 1.6;
+            ctx.fillStyle = isD ? '#1c0a34' : '#240712'; ctx.strokeStyle = isD ? '#c468ff' : '#ff4d6a'; ctx.lineWidth = 1.6;
             ctx.beginPath(); ctx.roundRect(x - 30, y - 104, 24, 26, 4); ctx.fill(); ctx.stroke();
             ctx.fillStyle = '#ffe38a'; ctx.font = '900 12px serif'; ctx.textAlign = 'center';
-            ctx.fillText('印', x - 18, y - 87);
+            ctx.fillText(isD ? '龙' : '印', x - 18, y - 87);
             ctx.restore();
           }
         }
-        if (near || d.dir === 'up' || d.dir === 'down') {
+        // 门牌防遮怪：仅近身时展开完整 F·提示；非近身上/下门显示精简小徽标，旁边有敌人自动上抬避让
+        if (near) {
+          const hasEnemyNear = this.enemies.some((en) => !en.dead && Math.abs(en.x - x) < 92 && Math.abs(en.y - y) < 110);
+          const ly = y - (hasEnemyNear ? 156 : 132);
           ctx.font = '800 10.5px system-ui, sans-serif';
           const lbl = (d.autoEdge ? '' : 'F · ') + d.label;
           const tw = Math.max(106, ctx.measureText(lbl).width + 18);
           ctx.fillStyle = 'rgba(12, 5, 18, 0.90)';
-          ctx.strokeStyle = near ? '#ffe38a' : 'rgba(255, 214, 134, 0.44)'; ctx.lineWidth = 1.2;
-          ctx.beginPath(); ctx.roundRect(x - tw * 0.5, y - 130, tw, 21, 6); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = near ? '#ffe38a' : '#e4ced8'; ctx.textAlign = 'center';
-          ctx.fillText(lbl, x, y - 116);
+          ctx.strokeStyle = '#ffe38a'; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.roundRect(x - tw * 0.5, ly - 14, tw, 21, 6); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ffe38a'; ctx.textAlign = 'center';
+          ctx.fillText(lbl, x, ly);
+        } else if (d.dir === 'up' || d.dir === 'down') {
+          ctx.fillStyle = 'rgba(14, 6, 24, 0.72)';
+          ctx.strokeStyle = 'rgba(255, 214, 134, 0.45)'; ctx.lineWidth = 1.1;
+          ctx.beginPath(); ctx.roundRect(x - 16, y - 122, 32, 18, 5); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ffe38a'; ctx.font = '850 11px system-ui, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(d.dir === 'up' ? '↑门' : '↓门', x, y - 109);
         }
         ctx.restore();
       }
@@ -8339,6 +8574,31 @@
         ctx.restore();
       }
 
+      // 兄妹情感剧情电影横幅（皇兄二阶段 & 斩杀收尾）
+      if (this.bossDialogue && !this.mapOpen && !this.paused) {
+        const dl = this.bossDialogue;
+        const a = Math.min(1, dl.t / 0.45, (dl.max - dl.t) / 0.35 + 0.05);
+        ctx.save();
+        ctx.globalAlpha = clamp(a, 0, 1);
+        const dw = 600, dh = dl.reply ? 68 : 48, dx = (W - dw) * 0.5, dy = H - 146;
+        const dg = ctx.createLinearGradient(dx, dy, dx + dw, dy);
+        dg.addColorStop(0, 'rgba(10, 4, 22, 0)');
+        dg.addColorStop(0.14, 'rgba(14, 5, 28, 0.90)');
+        dg.addColorStop(0.86, 'rgba(14, 5, 28, 0.90)');
+        dg.addColorStop(1, 'rgba(10, 4, 22, 0)');
+        ctx.fillStyle = dg; ctx.fillRect(dx, dy, dw, dh);
+        ctx.strokeStyle = dl.col; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(dx + 68, dy + 1); ctx.lineTo(dx + dw - 68, dy + 1); ctx.moveTo(dx + 68, dy + dh - 1); ctx.lineTo(dx + dw - 68, dy + dh - 1); ctx.stroke();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = dl.col; ctx.font = '850 13px "Noto Serif SC", Georgia, serif';
+        ctx.fillText(dl.speaker + '：' + dl.line, W * 0.5, dy + 25);
+        if (dl.reply) {
+          ctx.fillStyle = '#ffe8b8'; ctx.font = '850 12.5px "Noto Serif SC", Georgia, serif';
+          ctx.fillText(dl.replySpeaker + '：' + dl.reply, W * 0.5, dy + 50);
+        }
+        ctx.restore();
+      }
+
       if (this.mapOpen) this._drawFullWorldMap(ctx, W, H);
       if (this.paused) this._drawPauseOverlay(ctx, W, H);
       if (this.dead) this._drawDefeatSummary(ctx, W, H);
@@ -8379,7 +8639,7 @@
         ['全伤倍率', Math.round(this.stats.dmgMult * 100) + '%', '#ff6e8e'],
         ['暴击增幅', '+' + Math.round((0.42 + this.stats.critBonus) * 100) + '%', '#ffe38a'],
         ['斩杀 / 连击', this.kills + ' / ' + this.maxCombo, '#7ae8ff'],
-        ['红月封印', this.sealsBroken + ' / 2', '#ff8c42'],
+        [this.chapterId === 'ch2' ? '龙渊封印' : '红月封印', this.sealsBroken + ' / 2', this.chapterId === 'ch2' ? '#c878ff' : '#ff8c42'],
       ];
       statCards.forEach(([k, v, col], idx) => {
         const sx = ox + 22 + idx * 126, sy = oy + 74;
@@ -8585,7 +8845,13 @@
       const visCnt = Object.keys(this.visitedRooms).length;
       const clrCnt = Object.keys(this.clearedRooms || {}).length;
       ctx.fillStyle = '#cbb6c8'; ctx.font = '700 11px system-ui, sans-serif';
-      ctx.fillText('已探索 ' + visCnt + '/' + w.roomList.length + ' 房  ·  已肃清 ★' + clrCnt + (isCh2Map ? '  ·  龙渊封印 ' : '  ·  血月封印 ') + this.sealsBroken + '/2  ·  点击任意已探索房间快速传送  ·  按 M / ESC 关闭', ox + 22, oy + 56);
+      ctx.fillText('已探索 ' + visCnt + '/' + w.roomList.length + ' 房  ·  已肃清 ★' + clrCnt + (isCh2Map ? '  ·  龙渊封印 ' : '  ·  血月封印 ') + this.sealsBroken + '/2  ·  点击已探索房传送', ox + 22, oy + 56);
+      // Explicit clickable Close button inside World Map modal
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+      ctx.strokeStyle = 'rgba(255, 224, 152, 0.55)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.roundRect(ox + boxW - 108, oy + 14, 92, 28, 6); ctx.fill(); ctx.stroke();
+      ctx.textAlign = 'center'; ctx.fillStyle = '#ffe38a'; ctx.font = '800 11px system-ui, sans-serif';
+      ctx.fillText('× 关闭 (M)', ox + boxW - 62, oy + 32);
 
       const tierNames = isCh2Map ? ['高空礁塔', '龙宫主层', '沉渊龙窖'] : ['云霄高塔', '宫殿主层', '地下一层', '最深地宫'];
       ctx.font = '750 10px system-ui, sans-serif'; ctx.fillStyle = 'rgba(236, 192, 108, 0.60)'; ctx.textAlign = 'right';

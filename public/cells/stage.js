@@ -734,7 +734,7 @@
   const AFTERIMAGE_POOL_SIZE = 14;
   const afterimagePool = Array.from({ length: AFTERIMAGE_POOL_SIZE }, () => {
     const c = document.createElement('canvas');
-    c.width = 272; c.height = 248;
+    c.width = 304; c.height = 264;
     return c;
   });
   let afterimagePoolIdx = 0;

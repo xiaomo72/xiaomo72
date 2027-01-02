@@ -1,21 +1,27 @@
 /* ============================================================================
- * 血月轮回 · 紫苑（Ziyuan）双形态无兵器龙躯淬炼渲染引擎 (2d-r53)
- * - 双形态同比例同色温同墨线（人屏高 148px / 真龙屏高 154px，头部大小 1:1 严格一致）
- * - 0.30s 电影级「龙魂蜕变」平滑过渡（紫金龙魂剪影交叠淡入，彻底告别硬切跳变）
- * - 移除突兀的矢量卡通能量翼，回归手绘厚涂真龙双翼本体主角
- * - 全套变宽填充贝塞尔弧刃 & 有机 S 形龙爪裂痕 & 波动螺旋龙息洪流（零 shadowBlur）
+ * 血月轮回 · 紫苑（Ziyuan）双形态无兵器龙躯淬炼渲染引擎 (2d-r54)
+ * - 切回同源高精度 4×3 成年 6 头身母版，彻底告别旧版 Q 版大头真龙与畸形动作
+ * - 双形态同比例同色温暗紫墨线（人屏高 148px / 真龙净高 152px，翼展恢宏达 184px）
+ * - 0.30s 电影级「龙魂蜕变」平滑过渡（紫金龙魂剪影交叠淡入）
+ * - 真龙薄纱去白底透光还原 + 口前无静态残火，60FPS 螺旋龙息从嘴唇无缝喷发
+ * - 全套变宽填充贝塞尔弧刃 & 有机 S 形龙爪裂痕（零 shadowBlur）
  * ========================================================================== */
 (function (global) {
   'use strict';
 
-  const HUMAN  = { cols: 4, cw: 360, ch: 340, footX: 180, footY: 326, scale: 0.56 };
-  const DRAGON = { cols: 4, cw: 420, ch: 380, footX: 210, footY: 362, scale: 0.525 };
+  const HUMAN  = { cols: 4, cw: 420, ch: 380, footX: 210, footY: 358, scale: 0.50 };
+  const DRAGON = { cols: 4, cw: 520, ch: 440, footX: 260, footY: 412, scale: 0.50 };
 
-  const F = {
-    idle0: 0, idle1: 1, jump: 2, fall: 3,
-    run0: 4, run1: 5, run2: 6, run3: 7,
-    dash: 8, atk1: 9, atk2: 10, atk3: 11,
-    airAtk: 12, ult: 13, parry: 14, hurt: 15,
+  // 人形态与真龙 4×3 独立帧表
+  const FH = {
+    idle: 0, run0: 1, run1: 2, jump: 3,
+    fall: 4, dash: 5, atk1: 6, atk2: 7,
+    atk3: 8, airAtk: 9, ult: 8, parry: 10, hurt: 11,
+  };
+  const FD = {
+    idle: 0, run0: 1, run1: 2, jump: 3, fall: 3,
+    airAtk: 4, dash: 5, atk1: 6, atk2: 7,
+    atk3: 8, ult: 9, parry: 10, hurt: 11,
   };
 
   const ASPECT_PALETTES = {
@@ -51,10 +57,10 @@
 
   class Ziyuan2DRig {
     constructor() {
-      this.W = 264;
-      this.H = 240;
-      this.AX = 132;
-      this.AY = 222;
+      this.W = 292;
+      this.H = 256;
+      this.AX = 146;
+      this.AY = 232;
       this.DPR = 2;
 
       this.buf = document.createElement('canvas');
@@ -70,8 +76,8 @@
       this.prevBuf.height = this.H * this.DPR;
       this.pBctx = this.prevBuf.getContext('2d');
 
-      this.pixW = 112;
-      this.pixH = 102;
+      this.pixW = 124;
+      this.pixH = 108;
       this.pixCanvas = document.createElement('canvas');
       this.pixCanvas.width = this.pixW;
       this.pixCanvas.height = this.pixH;
@@ -99,15 +105,15 @@
       this.humanAtlas.decoding = 'async';
       this.humanReady = false;
       this.humanAtlas.onload = () => { this.humanReady = true; };
-      this.humanAtlas.src = './assets/ziyuan-human-atlas.png?v=2d53';
+      this.humanAtlas.src = './assets/ziyuan-human-atlas.png?v=2d54';
 
       this.dragonAtlas = new Image();
       this.dragonAtlas.decoding = 'async';
       this.dragonReady = false;
       this.dragonAtlas.onload = () => { this.dragonReady = true; };
-      this.dragonAtlas.src = './assets/ziyuan-dragon-atlas.png?v=2d53';
+      this.dragonAtlas.src = './assets/ziyuan-dragon-atlas.png?v=2d54';
 
-      this.curState = { frame: F.idle0, ox: 0, oy: 0, rot: 0, sx: 1, sy: 1, action: 'idle', u: 0 };
+      this.curState = { frame: FH.idle, ox: 0, oy: 0, rot: 0, sx: 1, sy: 1, action: 'idle', u: 0 };
     }
 
     setRenderStyle(style) { this.renderStyle = style === 'deadcells' ? 'deadcells' : 'hd2d'; }
@@ -156,40 +162,55 @@
 
     _evalFrame(action, u, opts = {}) {
       const dragon = this.dragonForm;
-      let frame = F.idle0;
+      const FM = dragon ? FD : FH;
+      let frame = FM.idle;
       let ox = 0, oy = 0, rot = opts.slopeAng || 0, sx = 1, sy = 1;
-      const breathe = Math.sin(this.t * (dragon ? 2.4 : 2.2));
+      const breathe = Math.sin(this.t * (dragon ? 2.1 : 2.3));
       const uC = clamp(u || 0, 0, 1);
 
       if (action === 'run') {
-        const ph = (uC * 4) % 4;
-        const idx = Math.floor(ph);
-        frame = idx === 0 ? F.run0 : idx === 1 ? F.run1 : idx === 2 ? F.run2 : F.run3;
-        oy = -Math.abs(Math.sin(ph * Math.PI * 0.5)) * (dragon ? 5.0 : 3.8);
-        rot += dragon ? 0.055 : 0.035;
+        // 2 帧大步幅跨步 + 平滑正弦腾空跃动与落地压缩，跑动舒展有重量感
+        const ph = (uC * 2) % 2;
+        frame = ph < 1 ? FM.run0 : FM.run1;
+        const stride = Math.sin(ph * Math.PI);
+        oy = -Math.abs(stride) * (dragon ? 5.5 : 4.2);
+        rot += (dragon ? 0.06 : 0.04) + Math.cos(ph * Math.PI * 2) * 0.015;
+        sx = 1 + Math.abs(stride) * 0.025;
+        sy = 1 - Math.abs(stride) * 0.02;
       } else if (action === 'jump') {
         if (this.gliding) {
-          frame = F.fall; oy = Math.sin(this.t * 6.0) * 3.6; rot = 0.07; sx = 1.03; sy = 0.98;
+          // 真龙展翼滑翔（帧 3），优雅俯倾微浮
+          frame = FM.fall;
+          const hover = Math.sin(this.t * 5.8);
+          oy = hover * 3.8;
+          rot = 0.07;
+          sx = 1.03 - hover * 0.015;
+          sy = 1 + hover * 0.025;
         } else if ((opts.vy || 0) > 60) {
-          frame = F.fall; rot = dragon ? 0.04 : 0;
+          frame = FM.fall;
+          rot = dragon ? 0.05 : 0.02;
         } else {
-          frame = F.jump; if ((opts.vy || 0) < -260) { sx = 0.96; sy = 1.04; }
+          frame = FM.jump;
+          rot = dragon ? -0.04 : -0.02;
+          if ((opts.vy || 0) < -260) { sx = 0.96; sy = 1.05; }
         }
-      } else if (action === 'wall') { frame = F.fall; rot = -0.08; }
-      else if (action === 'roll') { frame = F.dash; oy = 2; sx = 1.09; sy = 0.92; }
-      else if (action === 'slash1') { frame = F.atk1; ox = Math.sin(uC * Math.PI) * (dragon ? 11 : 9); }
-      else if (action === 'slash2') { frame = F.atk2; ox = Math.sin(uC * Math.PI) * (dragon ? 13 : 8); }
-      else if (action === 'slash3') { frame = F.atk3; ox = Math.sin(uC * Math.PI) * (dragon ? 15 : 11); sx = 1.05; sy = 0.96; }
-      else if (action === 'airSlash') { frame = F.airAtk; rot = dragon ? 0.09 : 0.05; }
-      else if (action === 'slam') { frame = F.airAtk; oy = -3; rot = dragon ? 0.20 : 0.14; sx = 0.94; sy = 1.07; }
-      else if (action === 'iai') { frame = F.ult; ox = dragon ? 5 : 6; sx = 1.04; sy = 0.99; }
-      else if (action === 'parry') { frame = F.parry; ox = 2; }
-      else if (action === 'hurt') { frame = F.hurt; ox = -7; rot = -0.05; }
-      else if (action === 'flask') { frame = F.idle1; sy = 1 + breathe * 0.013; }
+      } else if (action === 'wall') { frame = FM.fall; rot = -0.08; }
+      else if (action === 'roll') { frame = FM.dash; oy = 2; sx = 1.08; sy = 0.93; }
+      else if (action === 'slash1') { frame = FM.atk1; ox = Math.sin(uC * Math.PI) * (dragon ? 12 : 9); }
+      else if (action === 'slash2') { frame = FM.atk2; ox = Math.sin(uC * Math.PI) * (dragon ? 13 : 9); }
+      else if (action === 'slash3') { frame = FM.atk3; ox = Math.sin(uC * Math.PI) * (dragon ? 15 : 12); sx = 1.05; sy = 0.96; }
+      else if (action === 'airSlash') { frame = FM.airAtk; rot = dragon ? 0.12 : 0.06; }
+      else if (action === 'slam') { frame = FM.airAtk; oy = -4; rot = dragon ? 0.24 : 0.15; sx = 0.95; sy = 1.06; }
+      else if (action === 'iai') { frame = FM.ult; ox = dragon ? 5 : 6; sx = 1.04; sy = 0.99; }
+      else if (action === 'parry') { frame = FM.parry; ox = 2; }
+      else if (action === 'hurt') { frame = FM.hurt; ox = -7; rot = -0.05; }
+      else if (action === 'flask') { frame = FM.idle; sy = 1 + breathe * 0.014; sx = 1 - breathe * 0.006; }
       else {
-        frame = breathe > 0.22 ? F.idle1 : F.idle0;
-        sy = 1 + breathe * (dragon ? 0.014 : 0.012);
-        sx = 1 - breathe * (dragon ? 0.007 : 0.006);
+        // 单帧高精度待机配合柔滑呼吸伸缩与真龙轻微威压起伏，彻底告别双帧硬跳
+        frame = FM.idle;
+        sy = 1 + breathe * (dragon ? 0.016 : 0.015);
+        sx = 1 - breathe * (dragon ? 0.007 : 0.007);
+        if (dragon) oy = -breathe * 1.4;
       }
 
       if ((opts.landT || 0) > 0) {
@@ -418,11 +439,12 @@
       }
 
       if (!dragon && (action === 'idle' || action === 'flask')) {
+        // 人形态待机改为腰间龙玉印记柔和微光（不再悬空在旧帧抬手处）
         ctx.save(); ctx.globalCompositeOperation = 'screen';
-        ctx.globalAlpha = 0.48 + Math.sin(this.t * 4.5) * 0.16;
-        const pg = ctx.createRadialGradient(28, -74, 1, 28, -74, 13);
-        pg.addColorStop(0, '#fff4cc'); pg.addColorStop(0.45, '#c458ff'); pg.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(28, -74, 13, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 0.34 + Math.sin(this.t * 3.8) * 0.12;
+        const pg = ctx.createRadialGradient(4, -76, 1, 4, -76, 18);
+        pg.addColorStop(0, '#ffeec2'); pg.addColorStop(0.45, '#b850ff'); pg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(4, -76, 18, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
 
@@ -484,30 +506,30 @@
       } else if (action === 'iai' && uc >= 0.14 && uc <= 0.90) {
         const p = clamp((uc - 0.14) / 0.76, 0, 1), a = Math.sin(p * Math.PI);
         if (dragon) {
-          // 真龙终结技：波动火焰边缘多层等离子龙息洪流 + 双股正弦螺旋龙雷
-          const len = 240 + p * 185;
+          // 真龙终结技：从实测张口坐标 (33, -100) 无缝喷发波动火焰边缘等离子龙息洪流 + 双股正弦螺旋龙雷
+          const len = 246 + p * 188;
           ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = a * 0.94;
-          const baseY = -100;
-          const g = ctx.createLinearGradient(30, baseY, 30 + len, baseY);
+          const baseX = 33, baseY = -100;
+          const g = ctx.createLinearGradient(baseX, baseY, baseX + len, baseY);
           g.addColorStop(0, '#fffce0'); g.addColorStop(0.24, '#e072ff'); g.addColorStop(1, 'rgba(130, 32, 230, 0)');
           ctx.fillStyle = g;
           ctx.beginPath();
           const steps = 16;
           for (let i = 0; i <= steps; i++) {
             const f = i / steps;
-            const w = (14 + f * 30) + Math.sin(this.t * 42 + i * 1.9) * (3 + f * 6);
-            if (i === 0) ctx.moveTo(30, baseY - w);
-            else ctx.lineTo(30 + len * f, baseY - w);
+            const w = (10 + f * 32) + Math.sin(this.t * 42 + i * 1.9) * (3 + f * 6);
+            if (i === 0) ctx.moveTo(baseX, baseY - w);
+            else ctx.lineTo(baseX + len * f, baseY - w);
           }
           for (let i = steps; i >= 0; i--) {
             const f = i / steps;
-            const w = (14 + f * 30) + Math.cos(this.t * 40 + i * 2.1) * (3 + f * 6);
-            ctx.lineTo(30 + len * f, baseY + w);
+            const w = (10 + f * 32) + Math.cos(this.t * 40 + i * 2.1) * (3 + f * 6);
+            ctx.lineTo(baseX + len * f, baseY + w);
           }
           ctx.closePath(); ctx.fill();
           // 白金高能内芯
           ctx.fillStyle = '#fff9df';
-          ctx.beginPath(); ctx.moveTo(30, baseY - 6); ctx.lineTo(30 + len * 0.85, baseY - 10); ctx.lineTo(30 + len * 0.85, baseY + 10); ctx.lineTo(30, baseY + 6); ctx.closePath(); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(baseX, baseY - 5); ctx.lineTo(baseX + len * 0.85, baseY - 10); ctx.lineTo(baseX + len * 0.85, baseY + 10); ctx.lineTo(baseX, baseY + 5); ctx.closePath(); ctx.fill();
           // 双股正弦螺旋缠绕龙雷光带
           for (const ph of [0, Math.PI]) {
             ctx.strokeStyle = ph === 0 ? '#ffe688' : '#e898ff';
@@ -515,15 +537,15 @@
             ctx.beginPath();
             for (let i = 0; i <= 22; i++) {
               const f = i / 22;
-              const yOff = Math.sin(f * Math.PI * 5 - this.t * 32 + ph) * (12 + f * 22);
-              if (i === 0) ctx.moveTo(32, baseY + yOff);
-              else ctx.lineTo(32 + len * f * 0.92, baseY + yOff);
+              const yOff = Math.sin(f * Math.PI * 5 - this.t * 32 + ph) * (10 + f * 22);
+              if (i === 0) ctx.moveTo(baseX + 2, baseY + yOff);
+              else ctx.lineTo(baseX + 2 + len * f * 0.92, baseY + yOff);
             }
             ctx.stroke();
           }
           // 龙口曲面脉冲环
-          ctx.strokeStyle = '#ffe89a'; ctx.lineWidth = 2.8;
-          ctx.beginPath(); ctx.ellipse(34, baseY, 10, 26 + p * 12, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = '#ffe89a'; ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.ellipse(baseX + 4, baseY, 9, 24 + p * 11, 0, 0, Math.PI * 2); ctx.stroke();
           ctx.restore();
         } else {
           // 人形态万龙朝宗：双层变宽紫霄旋环 + 星闪

@@ -7590,24 +7590,43 @@
             ctx.restore();
           }
         }
-        // 门牌防遮怪：仅近身时展开完整 F·提示；非近身上/下门显示精简小徽标，旁边有敌人自动上抬避让
+        // 门牌防遮怪与右上角小地图避让：仅近身展开完整 F·提示；非近身上/下门显示精简徽标
+        const vb = this.hooks.getViewBounds ? this.hooks.getViewBounds() : null;
+        const hitsMinimap = (wx, wy, padX = 24) => {
+          if (!vb || !vb.W) return false;
+          const sx = (wx - vb.camX) * vb.zoom + vb.W * 0.5;
+          const sy = (wy - vb.camY) * vb.zoom + vb.H * 0.5;
+          return (sx + padX > vb.W - 232 && sy - 16 < 118);
+        };
         if (near) {
           const hasEnemyNear = this.enemies.some((en) => !en.dead && Math.abs(en.x - x) < 92 && Math.abs(en.y - y) < 110);
-          const ly = y - (hasEnemyNear ? 156 : 132);
+          let ly = y - (hasEnemyNear ? 156 : 132);
           ctx.font = '800 10.5px system-ui, sans-serif';
           const lbl = (d.autoEdge ? '' : 'F · ') + d.label;
-          const tw = Math.max(106, ctx.measureText(lbl).width + 18);
-          ctx.fillStyle = 'rgba(12, 5, 18, 0.90)';
+          const tw = Math.max(106, Math.ceil(ctx.measureText(lbl).width) + 20);
+          if (hitsMinimap(x, ly, tw * 0.5)) ly = y - 38;
+          let drawX = x;
+          if (vb && vb.W) {
+            const sx = (x - vb.camX) * vb.zoom + vb.W * 0.5;
+            const maxRight = hitsMinimap(x, ly, tw * 0.5) ? (vb.W - 236) : (vb.W - 12);
+            const sxClamped = Math.max(tw * 0.5 * vb.zoom + 12, Math.min(maxRight - tw * 0.5 * vb.zoom, sx));
+            drawX = (sxClamped - vb.W * 0.5) / vb.zoom + vb.camX;
+          }
+          ctx.fillStyle = 'rgba(12, 5, 18, 0.92)';
           ctx.strokeStyle = '#ffe38a'; ctx.lineWidth = 1.2;
-          ctx.beginPath(); ctx.roundRect(x - tw * 0.5, ly - 14, tw, 21, 6); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.roundRect(drawX - tw * 0.5, ly - 14, tw, 21, 6); ctx.fill(); ctx.stroke();
           ctx.fillStyle = '#ffe38a'; ctx.textAlign = 'center';
-          ctx.fillText(lbl, x, ly);
+          ctx.fillText(lbl, drawX, ly);
         } else if (d.dir === 'up' || d.dir === 'down') {
-          ctx.fillStyle = 'rgba(14, 6, 24, 0.72)';
-          ctx.strokeStyle = 'rgba(255, 214, 134, 0.45)'; ctx.lineWidth = 1.1;
-          ctx.beginPath(); ctx.roundRect(x - 16, y - 122, 32, 18, 5); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = '#ffe38a'; ctx.font = '850 11px system-ui, sans-serif'; ctx.textAlign = 'center';
-          ctx.fillText(d.dir === 'up' ? '↑门' : '↓门', x, y - 109);
+          let badgeY = y - 122;
+          if (hitsMinimap(x, badgeY, 20)) badgeY = y - 34;
+          if (!hitsMinimap(x, badgeY, 20)) {
+            ctx.fillStyle = 'rgba(14, 6, 24, 0.78)';
+            ctx.strokeStyle = 'rgba(255, 214, 134, 0.50)'; ctx.lineWidth = 1.1;
+            ctx.beginPath(); ctx.roundRect(x - 16, badgeY, 32, 18, 5); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#ffe38a'; ctx.font = '850 11px system-ui, sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText(d.dir === 'up' ? '↑门' : '↓门', x, badgeY + 13);
+          }
         }
         ctx.restore();
       }
@@ -8094,12 +8113,42 @@
       }
       ctx.globalCompositeOperation = 'source-over';
       ctx.shadowBlur = 0;
-      if (!it.used && Math.abs(this.hooks.hero.x - x) < 120) {
-        ctx.fillStyle = 'rgba(14, 5, 18, 0.88)'; ctx.strokeStyle = '#ffe38a'; ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.roundRect(x - 62, y - 96 + bob, 124, 22, 6); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#ffe38a'; ctx.font = '800 11px system-ui, sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('F · ' + it.label, x, y - 81 + bob);
+      ctx.restore();
+    }
+
+    drawWorldPrompts(ctx, time) {
+      if (!this.active || !this.interactables || !this.interactables.length) return;
+      const hero = this.hooks && this.hooks.hero;
+      if (!hero) return;
+      let best = null, bestD = Infinity;
+      for (const it of this.interactables) {
+        if (!it || it.used) continue;
+        if (it.behindWall) {
+          const w = this.secretWalls.find((s) => s.id === it.behindWall);
+          if (w && w.alive) continue;
+        }
+        const dx = Math.abs(hero.x - it.x);
+        const dy = Math.abs(hero.y - it.y);
+        if (dx < 118 && dy < 115) {
+          const d = dx + dy * 0.6;
+          if (d < bestD) { bestD = d; best = it; }
+        }
       }
+      if (!best) return;
+      const x = Math.round(best.x), y = Math.round(best.y);
+      const bob = Math.sin(time * 3.8 + x) * 3;
+      const lbl = 'F · ' + best.label;
+      ctx.save();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.shadowBlur = 0;
+      ctx.font = '800 11px system-ui, sans-serif';
+      const tw = Math.max(116, Math.ceil(ctx.measureText(lbl).width) + 22);
+      const py = y - 114 + bob;
+      ctx.fillStyle = 'rgba(14, 5, 18, 0.94)';
+      ctx.strokeStyle = '#ffe38a'; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.roundRect(x - tw * 0.5, py - 15, tw, 22, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffe38a'; ctx.textAlign = 'center';
+      ctx.fillText(lbl, x, py - 0.5);
       ctx.restore();
     }
 
@@ -8320,9 +8369,14 @@
       const resX = bx + 18 + this.stats.maxFlasks * 16;
       ctx.textAlign = 'left'; ctx.font = '800 11px system-ui, sans-serif';
       if (lowFlaskPulse > 0.2) {
-        ctx.fillStyle = '#ffe38a'; ctx.font = '900 9.5px system-ui, sans-serif';
-        ctx.fillText('按R回血', bx + 4, ry + 11);
-        ctx.font = '800 11px system-ui, sans-serif';
+        const px = bx + bw + 8, py = by;
+        ctx.save();
+        ctx.fillStyle = 'rgba(128, 12, 34, 0.92)';
+        ctx.strokeStyle = '#ffe38a'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.roundRect(px, py, 66, bh, 4); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fff5d4'; ctx.font = '900 9.5px system-ui, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('R 回血', px + 33, py + 10.6);
+        ctx.restore();
       }
       ctx.fillStyle = '#63f5ff'; ctx.fillText('💠 ' + this.cells, resX, ry);
       ctx.fillStyle = '#ff728a'; ctx.fillText('🔥 印' + this.sealsBroken + '/2', resX + 52, ry);
@@ -8342,7 +8396,7 @@
       if (this._isZiyuan()) {
         const dg = clamp(this.hooks.hero.dragonGauge || 0, 0, 100);
         const isD = !!this.hooks.hero.dragonForm;
-        const dxBar = bx, dyBar = 64, dwBar = 186, dhBar = 9;
+        const dxBar = bx, dyBar = 66, dwBar = 186, dhBar = 9;
         ctx.fillStyle = 'rgba(18, 6, 34, 0.86)';
         ctx.beginPath(); ctx.roundRect(dxBar, dyBar, dwBar, dhBar, 5); ctx.fill();
         const fillW = (dwBar - 2) * (dg / 100);

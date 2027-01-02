@@ -798,8 +798,8 @@
       crates: [{ x: 340, y: 472, drop: 'cells' }, { x: 1290, y: 336, drop: 'food' }],
       pots: [{ x: 600, y: 472 }, { x: 1120, y: 472 }, { x: 1520, y: 472 }],
       interactables: [
-        { id: 'relic_d1',  kind: 'relicShrine', x: 525, y: 472, label: '⛩ 择取龙渊圣物（流派三选一）' },
-        { id: 'duel_d1',   kind: 'duelEvent',   x: 690, y: 472, label: '⚔ 龙族残魂碑（修罗试炼/金鳞护体）' },
+        { id: 'relic_d1',  kind: 'relicShrine', x: 485, y: 472, label: '⛩ 择取龙渊圣物（流派三选一）' },
+        { id: 'duel_d1',   kind: 'duelEvent',   x: 705, y: 472, label: '⚔ 龙族残魂碑（修罗试炼/金鳞护体）' },
         { id: 'shrine_d1', kind: 'shrine',      x: 350, y: 338, label: '龙门初阶卷轴' },
       ],
       doors: [

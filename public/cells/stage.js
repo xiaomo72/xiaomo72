@@ -4247,6 +4247,10 @@
       rig.drawFloorReflection(ctx, hero.x, heroFloorY, hero.y, hero.facing);
     }
 
+    if (arena && arena.active && arena.drawWorldPrompts) {
+      arena.drawWorldPrompts(ctx, state.time);
+    }
+
     for (const sl of slashLines) {
       const p = Math.max(0, Math.min(1, sl.life / sl.max));
       const dx = sl.x2 - sl.x1;
@@ -5510,8 +5514,9 @@
     FLOOR_Y, WALL_L, hero, rig, projectiles, particles, shockwaves, slashLines, SFX, haptic,
     getWorldState, setStageById, computeLanternWarmth,
     getViewBounds: () => {
-      const halfW = W / (2 * Math.max(0.75, state.zoom)) + 230;
-      return { left: state.camX - halfW, right: state.camX + halfW };
+      const z = Math.max(0.75, state.zoom);
+      const halfW = W / (2 * z) + 230;
+      return { left: state.camX - halfW, right: state.camX + halfW, camX: state.camX, camY: state.camY, zoom: z, W, H };
     },
     getWeaponState: () => {
       const tbl = hero.heroId === 'ziyuan' ? BODY_ASPECTS : WEAPONS;

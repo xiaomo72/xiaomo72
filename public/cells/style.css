@@ -1117,6 +1117,37 @@ html, body {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 11px;
 }
+.hero-card { cursor: pointer; }
+.hero-card.ziyuan-card.active {
+  border-color: rgba(208, 128, 255, 0.94);
+  background: linear-gradient(155deg, rgba(64, 20, 108, 0.78), rgba(22, 10, 44, 0.94));
+  box-shadow: 0 0 22px rgba(176, 82, 255, 0.36), inset 0 1px 0 rgba(255, 224, 152, 0.28);
+}
+.hero-form-toggle {
+  position: absolute; right: -4px; top: -4px; z-index: 3;
+  padding: 2px 6px; border-radius: 999px;
+  border: 1px solid rgba(255, 216, 128, 0.76);
+  background: rgba(34, 12, 58, 0.94);
+  color: #ffe39a; font: 800 9.5px/1.25 system-ui, sans-serif;
+  cursor: pointer; white-space: nowrap;
+}
+.hero-form-toggle:hover { background: rgba(96, 32, 146, 0.96); }
+.ziyuan-tags span {
+  border-color: rgba(200, 124, 255, 0.48) !important;
+  color: #f0cfff !important;
+  background: rgba(88, 28, 138, 0.38) !important;
+}
+.m-pill.dragon-ready {
+  background: linear-gradient(135deg, #9828e8, #d84898) !important;
+  border-color: #ffe078 !important;
+  color: #fff6d4 !important;
+  box-shadow: 0 0 12px rgba(216, 98, 255, 0.72);
+}
+.m-pill.dragon-on {
+  background: linear-gradient(135deg, #f59e0b, #c026d3) !important;
+  border-color: #fff4b8 !important;
+  color: #fff !important;
+}
 
 .hero-card {
   appearance: none;

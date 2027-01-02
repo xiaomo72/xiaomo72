@@ -245,7 +245,9 @@
 
   const ACTIONS = window.FEIYUE_ACTIONS;
   const CELL = window.FEIYUE_CELL;
-  const rig = new window.FeiyueRig();
+  const feiyueRig = new window.FeiyueRig();
+  const ziyuanRig = window.ZiyuanRig ? new window.ZiyuanRig() : feiyueRig;
+  let rig = feiyueRig;
 
   // ---------------- WebAudio Crisp Action SFX (Pre-Cached Noise Buffer + Crowd-Combat Throttle!) ----------------
   const SFX = {
@@ -427,6 +429,31 @@
         this.tone(f, f * 1.01, 0.45, 'triangle', 0.08, idx * 0.11);
       });
     },
+    dragonRoar() {
+      if (!this._canPlay('dragonRoar', 120)) return;
+      this.tone(118, 46, 0.68, 'sawtooth', 0.16);
+      this.tone(176, 62, 0.56, 'triangle', 0.12, 0.04);
+      this.tone(58, 34, 0.85, 'sine', 0.15, 0.02);
+      this.noise(0.45, 520, 0.13);
+    },
+    dragonClaw() {
+      if (!this._canPlay('dragonClaw', 45)) return;
+      this.noise(0.11, 1450, 0.11);
+      this.tone(360, 125, 0.14, 'sawtooth', 0.09);
+      this.tone(620, 210, 0.10, 'triangle', 0.06, 0.02);
+    },
+    dragonBreath() {
+      if (!this._canPlay('dragonBreath', 150)) return;
+      this.noise(0.55, 1180, 0.14);
+      this.tone(240, 88, 0.58, 'sawtooth', 0.13);
+      this.tone(480, 196, 0.46, 'triangle', 0.09, 0.05);
+      this.tone(960, 620, 0.28, 'sine', 0.06, 0.08);
+    },
+    bodyResonate() {
+      if (!this._canPlay('bodyResonate', 60)) return;
+      this.tone(293, 440, 0.18, 'sine', 0.07);
+      this.tone(587, 880, 0.22, 'triangle', 0.05, 0.04);
+    },
   };
 
   // ---------------- World & Player State ----------------
@@ -487,6 +514,29 @@
     },
   };
   const WEAPON_ORDER = ['katana', 'dual', 'scythe', 'spear'];
+  // 紫苑专属：无冷兵器，纯龙躯淬炼四相（底层复用 ID 以无缝兼容宝箱/词缀/双鸣系统）
+  const BODY_ASPECTS = {
+    katana: {
+      id: 'katana', name: '龙爪·裂魂', short: '爪', col: '#c458ff',
+      spdMult: 1.06, dmgMult: 1.12, reachMult: 1.08, riposteBonus: 1.25, doubleHit: false, airBackCrit: false, lifestealCrit: 0, shieldBreak3: false,
+      desc: '裂魂紫爪 · 弹反反击强化 · 疾速撕裂',
+    },
+    dual: {
+      id: 'dual', name: '龙尾·碎岳', short: '尾', col: '#ff70b8',
+      spdMult: 1.22, dmgMult: 0.90, reachMult: 1.18, riposteBonus: 1.05, doubleHit: true, airBackCrit: true, lifestealCrit: 0, shieldBreak3: false,
+      desc: '双段龙尾横扫 · 空中必暴 · 瞬叠龙印',
+    },
+    scythe: {
+      id: 'scythe', name: '龙翼·御空', short: '翼', col: '#84b8ff',
+      spdMult: 0.96, dmgMult: 1.28, reachMult: 1.42, riposteBonus: 1.10, doubleHit: false, airBackCrit: true, lifestealCrit: 0.08, shieldBreak3: true,
+      desc: '羽刃震荡 · 三段破盾 · 暴击回血',
+    },
+    spear: {
+      id: 'spear', name: '逆鳞·焚渊', short: '鳞', col: '#ffe078',
+      spdMult: 1.08, dmgMult: 1.06, reachMult: 1.50, riposteBonus: 1.18, doubleHit: false, airBackCrit: false, lifestealCrit: 0, shieldBreak3: false, sweetSpot: true, tripleThrust3: true,
+      desc: '龙魂聚能+35% · 三段连贯穿刺 · 远距冲击',
+    },
+  };
 
   const hero = {
     x: 320,
@@ -494,6 +544,13 @@
     vx: 0,
     vy: 0,
     facing: 1,
+    heroId: 'feiyue',
+    dragonForm: false,
+    dragonGauge: 30,
+    dragonCD: 0,
+    dragonInvulnT: 0,
+    gliding: false,
+    wingFeatherT: 0,
     weapon: 'katana',
     echoQueue: [],
     switchStrikeT: 0,
@@ -598,12 +655,13 @@
     ph: i * 1.7, r: 1.5 + (i % 3) * 0.7,
   }));
 
-  const keys = { left: false, right: false, down: false, up: false, atkHeld: false };
-  const heldTouch = { left: false, right: false, down: false };
+  const keys = { left: false, right: false, down: false, up: false, jumpHeld: false, atkHeld: false };
+  const heldTouch = { left: false, right: false, down: false, jump: false };
   const isLeft  = () => keys.left || heldTouch.left;
   const isRight = () => keys.right || heldTouch.right;
   const isDown  = () => keys.down || heldTouch.down;
   const isUp    = () => keys.up;
+  const isJumpHeld = () => keys.up || keys.jumpHeld || heldTouch.jump;
 
   function triggerZoomPunch(amt = 0.09) {
     state.zoomPunch = Math.max(state.zoomPunch, amt);
@@ -750,14 +808,16 @@
         if (gap > 45 && gap < 155) baseStep = Math.max(baseStep, Math.min(315, gap * 2.15));
       }
       hero.vx = hero.facing * Math.max(baseStep, Math.abs(hero.vx) * 0.78);
-      SFX.slash(act === 'slash3', curW.id);
+      if (hero.heroId === 'ziyuan') SFX.dragonClaw();
+      else SFX.slash(act === 'slash3', curW.id);
       const pal = rig._getWeaponPalette ? rig._getWeaponPalette() : { slashCol: '#ff4d6a', slashAccent: '#ffe38a' };
       spawnBurst(hero.x + hero.facing * 56, hero.y - 76, act === 'slash3' ? 10 : 5, pal.slashCol, pal.slashAccent, 145, -30, hero.facing > 0 ? -0.2 : Math.PI + 0.2);
       if (arena && arena.active && arena.onHeroSlash) arena.onHeroSlash(act, hero.x, hero.y, hero.facing);
     } else if (act === 'airSlash') {
       const curW = getWeapon();
       hero.pogoActive = isDown();
-      SFX.slash(false, curW.id);
+      if (hero.heroId === 'ziyuan') SFX.dragonClaw();
+      else SFX.slash(false, curW.id);
       hero.airSlashesLeft = Math.max(0, hero.airSlashesLeft - 1);
       // Real physics! NEVER boost upward; only 1 brief downward-fall damp on first air slash!
       if (!hero.airStallUsed) {
@@ -784,7 +844,8 @@
       SFX.slash(false);
     } else if (act === 'iai') {
       hero.vx *= 0.25;
-      SFX.sheath();
+      if (hero.heroId === 'ziyuan') SFX.bodyResonate();
+      else SFX.sheath();
     } else if (act === 'slam') {
       hero.vx = 0;
       hero.vy = 940;
@@ -815,11 +876,122 @@
   const isSlashAction = (a) => a === 'slash1' || a === 'slash2' || a === 'slash3' || a === 'airSlash';
 
   function getWeapon() {
+    if (hero.heroId === 'ziyuan') {
+      const base = BODY_ASPECTS[hero.weapon] || BODY_ASPECTS.katana;
+      if (hero.dragonForm) {
+        return Object.assign({}, base, {
+          dmgMult: base.dmgMult * 1.35,
+          reachMult: base.reachMult * 1.22,
+        });
+      }
+      return base;
+    }
     return WEAPONS[hero.weapon] || WEAPONS.katana;
   }
 
+  let _lastDragonBtnState = '';
+  function syncHeroHintAndPad() {
+    const isZ = hero.heroId === 'ziyuan';
+    const hint = document.getElementById('hintOverlay');
+    if (hint) {
+      const weapSpan = hint.querySelectorAll('span')[3];
+      if (weapSpan) {
+        weapSpan.innerHTML = isZ
+          ? '<kbd>1</kbd>-<kbd>4</kbd> 龙躯 · <kbd>V</kbd> 化龙'
+          : '<kbd>1</kbd>-<kbd>4</kbd>/<kbd>V</kbd> 切武器';
+      }
+    }
+    const mb = document.querySelector('[data-tap="weapon"]');
+    if (mb) {
+      if (!isZ) {
+        mb.classList.remove('dragon-ready', 'dragon-on');
+        if (_lastDragonBtnState !== 'feiyue') {
+          mb.textContent = '⚔ 切刃';
+          _lastDragonBtnState = 'feiyue';
+        }
+      } else {
+        const pct = Math.floor(hero.dragonGauge || 0);
+        const mode = hero.dragonForm ? 'on' : (pct >= 40 ? 'ready' : 'charge');
+        const sig = mode + ':' + pct;
+        if (_lastDragonBtnState !== sig) {
+          _lastDragonBtnState = sig;
+          mb.classList.toggle('dragon-on', hero.dragonForm);
+          mb.classList.toggle('dragon-ready', !hero.dragonForm && pct >= 40);
+          mb.textContent = hero.dragonForm ? ('🐉 收龙 ' + pct + '%') : ('🐉 化龙 ' + pct + '%');
+        }
+      }
+    }
+  }
+
+  function setHeroId(id) {
+    const next = id === 'ziyuan' ? 'ziyuan' : 'feiyue';
+    hero.heroId = next;
+    hero.dragonForm = false;
+    hero.dragonCD = 0;
+    hero.dragonInvulnT = 0;
+    hero.gliding = false;
+    hero.dragonGauge = next === 'ziyuan' ? 35 : 0;
+    rig = next === 'ziyuan' ? ziyuanRig : feiyueRig;
+    if (rig && rig.setDragonForm) rig.setDragonForm(false, false);
+    if (rig && rig.setWeaponStyle) rig.setWeaponStyle(hero.weapon);
+    if (rig && rig.resetPhysics) rig.resetPhysics(hero.x, hero.y, hero.facing);
+    if (arena && arena.hooks) arena.hooks.rig = rig;
+    const portraitSrc = next === 'ziyuan' ? './assets/ziyuan-human-portrait.png' : '/feiyue/media/portrait-hero.webp';
+    const av = document.querySelector('.brand-avatar');
+    if (av) { av.src = portraitSrc; av.alt = next === 'ziyuan' ? '紫苑' : '绯月'; }
+    if (arena && arena.setHeroPortrait) arena.setHeroPortrait(portraitSrc);
+    hero.jumpsLeft = next === 'ziyuan' ? 3 : 2;
+    _lastDragonBtnState = '';
+    syncHeroHintAndPad();
+  }
+
+  function toggleDragonForm() {
+    if (hero.heroId !== 'ziyuan') return switchWeapon();
+    enterPlayMode();
+    if (hero.dragonForm) {
+      hero.dragonForm = false;
+      hero.dragonCD = 1.2;
+      if (ziyuanRig && ziyuanRig.setDragonForm) ziyuanRig.setDragonForm(false, false);
+      if (arena && arena.setHeroPortrait) arena.setHeroPortrait('./assets/ziyuan-human-portrait.png');
+      SFX.bodyResonate();
+      shockwaves.push({ x: hero.x, y: hero.y - 68, r: 14, maxR: 120, col: '#b858ff', life: 0.28, max: 0.28 });
+      spawnBurst(hero.x, hero.y - 68, 18, '#c876ff', '#ffe078', 210, -60);
+      spawnPopup(hero.x, hero.y - 144, '🐉 收敛龙躯 · 保留 ' + Math.floor(hero.dragonGauge) + '% 龙魂', '#e2b8ff', false);
+      syncHeroHintAndPad();
+      return true;
+    }
+    if (hero.dragonCD > 0) {
+      spawnPopup(hero.x, hero.y - 134, '化龙冷却 ' + hero.dragonCD.toFixed(1) + 's', '#b9a3ae', false);
+      return false;
+    }
+    if ((hero.dragonGauge || 0) < 40) {
+      spawnPopup(hero.x, hero.y - 134, '龙魂不足（需 40%，当前 ' + Math.floor(hero.dragonGauge || 0) + '%）', '#d88cff', false);
+      return false;
+    }
+    hero.dragonForm = true;
+    hero.dragonInvulnT = 0.42;
+    hero.dragonCD = 0.5;
+    if (ziyuanRig && ziyuanRig.setDragonForm) ziyuanRig.setDragonForm(true, true);
+    if (arena && arena.setHeroPortrait) arena.setHeroPortrait('./assets/ziyuan-dragon-portrait.png');
+    SFX.dragonRoar();
+    triggerShake(14);
+    triggerZoomPunch(0.11);
+    triggerImpactFrame('parry', 0.068);
+    state.flashCol = '#d858ff'; state.flashAlpha = Math.max(state.flashAlpha, 0.30);
+    shockwaves.push({ x: hero.x, y: hero.y - 68, r: 18, maxR: 250, col: '#d858ff', life: 0.38, max: 0.38 });
+    shockwaves.push({ x: hero.x, y: hero.y - 68, r: 10, maxR: 170, col: '#ffe078', life: 0.28, max: 0.28 });
+    spawnBurst(hero.x, hero.y - 68, 38, '#d858ff', '#ffe078', 320, -90);
+    spawnPopup(hero.x, hero.y - 152, '🐉 龙魂觉醒 · 紫渊真龙!', '#f0a8ff', true);
+    if (arena && arena.active && arena.triggerDragonBurst) {
+      arena.triggerDragonBurst(hero.x, hero.y - 68, 240, 48);
+    }
+    syncHeroHintAndPad();
+    return true;
+  }
+
   function switchWeapon(id) {
-    const nextId = WEAPONS[id] ? id : WEAPON_ORDER[(WEAPON_ORDER.indexOf(hero.weapon) + 1) % WEAPON_ORDER.length];
+    const tbl = hero.heroId === 'ziyuan' ? BODY_ASPECTS : WEAPONS;
+    const nextId = tbl[id] ? id : WEAPON_ORDER[(WEAPON_ORDER.indexOf(hero.weapon) + 1) % WEAPON_ORDER.length];
     if (nextId === hero.weapon) return false;
     enterPlayMode();
     hero.weapon = nextId;
@@ -839,10 +1011,14 @@
         hero.switchStrikeT = 0.36;
       }
     }
-    SFX.sheath();
+    if (hero.heroId === 'ziyuan') SFX.bodyResonate();
+    else SFX.sheath();
     shockwaves.push({ x: hero.x + hero.facing * 18, y: hero.y - 72, r: 8, maxR: canceled ? 66 : 46, col: w.col, life: 0.22, max: 0.22 });
     spawnBurst(hero.x + hero.facing * 18, hero.y - 72, canceled ? 16 : 9, w.col, '#fff5e0', canceled ? 210 : 140, -35);
-    spawnPopup(hero.x, hero.y - 132, (canceled ? '⚡ 切刃取消 · ' : '⚔ 切刃 · ') + w.name, w.col, canceled);
+    const label = hero.heroId === 'ziyuan'
+      ? (canceled ? '⚡ 共鸣取消 · ' : '🐉 龙躯共鸣 · ')
+      : (canceled ? '⚡ 切刃取消 · ' : '⚔ 切刃 · ');
+    spawnPopup(hero.x, hero.y - 132, label + w.name, w.col, canceled);
     return true;
   }
 
@@ -1151,7 +1327,7 @@
       return true;
     }
     if (hero.grounded || hero.coyote > 0) {
-      hero.vy = -625; hero.grounded = false; hero.coyote = 0; hero.jumpsLeft = 1;
+      hero.vy = -625; hero.grounded = false; hero.coyote = 0; hero.jumpsLeft = hero.heroId === 'ziyuan' ? 2 : 1;
       hero.squashX = 0.85; hero.squashY = 1.16;
       hero.action = 'jump'; hero.actT = 0;
       SFX.jump(false);
@@ -1290,6 +1466,25 @@
     const prevRollCD = hero.rollCD;
     hero.parryCD = Math.max(0, hero.parryCD - dt);
     hero.rollCD = Math.max(0, hero.rollCD - dt);
+    hero.dragonCD = Math.max(0, (hero.dragonCD || 0) - dt);
+    hero.dragonInvulnT = Math.max(0, (hero.dragonInvulnT || 0) - dt);
+    if (hero.heroId === 'ziyuan') {
+      if (hero.dragonForm) {
+        hero.dragonGauge = Math.max(0, (hero.dragonGauge || 0) - 7.5 * dt);
+        if (hero.dragonGauge <= 0) {
+          const hasBlood = arena && arena.stats && arena.stats.perks && arena.stats.perks.dragonBlood;
+          hero.dragonForm = false;
+          hero.dragonCD = 1.6;
+          if (hasBlood) hero.dragonGauge = 25;
+          if (ziyuanRig && ziyuanRig.setDragonForm) ziyuanRig.setDragonForm(false, false);
+          if (arena && arena.setHeroPortrait) arena.setHeroPortrait('./assets/ziyuan-human-portrait.png');
+          SFX.bodyResonate();
+          shockwaves.push({ x: hero.x, y: hero.y - 68, r: 14, maxR: 130, col: '#b858ff', life: 0.30, max: 0.30 });
+          spawnPopup(hero.x, hero.y - 144, hasBlood ? '🐉 龙魂归体 · 龙血返还 25%' : '🐉 龙魂耗尽 · 回归人形态', '#d8a8ff', false);
+        }
+      }
+      syncHeroHintAndPad();
+    }
     // Subtle silver-cyan ankle breeze ring the instant Dash cooldown refreshes!
     if (prevRollCD > 0 && hero.rollCD <= 0 && state.mode === 'play') {
       shockwaves.push({ x: hero.x, y: hero.y - 10, r: 4, maxR: 32, col: '#79f2e6', life: 0.16, max: 0.16, kind: 'ground' });
@@ -1435,7 +1630,7 @@
       }
       if (p >= 1) {
         hero.grapple = null;
-        hero.jumpsLeft = 2; hero.airSlashesLeft = 2; hero.wallJumpsLeft = 2; hero.airStallUsed = false;
+        hero.jumpsLeft = hero.heroId === 'ziyuan' ? 3 : 2; hero.airSlashesLeft = 2; hero.wallJumpsLeft = 2; hero.airStallUsed = false;
         if (gr.kind === 'anchor') {
           hero.vy = -445;
           hero.vx = hero.facing * 220;
@@ -1599,7 +1794,31 @@
           const minW = seal ? seal.sealL + 30 : WALL_L + 30;
           const maxW = seal ? seal.sealR - 30 : WALL_R - 30;
           const startX = hero.x;
-          if (w.id === 'spear') {
+          if (hero.heroId === 'ziyuan' && hero.dragonForm) {
+            // 真龙形态 Q 终结技：「紫渊龙息 · 灭劫光柱！」(420px 贯穿紫金龙息!)
+            const endX = Math.max(minW, Math.min(maxW, hero.x + hero.facing * 420));
+            SFX.dragonBreath();
+            triggerShake(15, hero.facing * 10, 4); triggerZoomPunch(0.12); triggerImpactFrame('parry', 0.072);
+            state.flashCol = '#d858ff'; state.flashAlpha = Math.max(state.flashAlpha, 0.28);
+            slashLines.push({ x1: startX + hero.facing * 26, y1: hero.y - 78, x2: endX, y2: hero.y - 78, life: 0.44, max: 0.44, col: '#d858ff' });
+            slashLines.push({ x1: startX + hero.facing * 26, y1: hero.y - 68, x2: endX, y2: hero.y - 68, life: 0.38, max: 0.38, col: '#ffe078' });
+            slashLines.push({ x1: startX + hero.facing * 26, y1: hero.y - 88, x2: endX, y2: hero.y - 88, life: 0.36, max: 0.36, col: '#f2b8ff' });
+            shockwaves.push({ x: startX + hero.facing * 44, y: hero.y - 76, r: 12, maxR: 158, col: '#d858ff', life: 0.32, max: 0.32 });
+            spawnBurst(startX + hero.facing * 48, hero.y - 76, 36, '#d858ff', '#ffe078', 360, -40, hero.facing > 0 ? 0 : Math.PI);
+            spawnPopup(hero.x, hero.y - 148, '🐉 紫渊龙息 · 灭劫光柱!', '#f0a8ff', true);
+            applyStrikeHit(96, true, hero.facing, { x: 0, y: -146, w: 420, h: 148 }, { kind: 'iai', shieldBreak: true, shockStun: true, scarAng: 0.0, weapon: w });
+          } else if (hero.heroId === 'ziyuan') {
+            // 人形态 Q 奥义：「万龙朝宗 · 紫霄阵！」(+45 龙魂 + 260px 范围爆发!)
+            hero.dragonGauge = Math.min(100, (hero.dragonGauge || 0) + 45);
+            SFX.dragonRoar();
+            triggerShake(12); triggerZoomPunch(0.09); triggerImpactFrame('parry', 0.058);
+            shockwaves.push({ x: hero.x, y: hero.y - 64, r: 16, maxR: 260, col: '#b842f5', life: 0.36, max: 0.36 });
+            shockwaves.push({ x: hero.x, y: hero.y - 64, r: 10, maxR: 165, col: '#ffe078', life: 0.28, max: 0.28 });
+            spawnBurst(hero.x, hero.y - 64, 34, '#c458ff', '#ffe078', 290, -100);
+            spawnPopup(hero.x, hero.y - 148, '🐉 万龙朝宗 · 紫霄阵! (+45% 龙魂)', '#e8a8ff', true);
+            applyStrikeHit(68, true, hero.facing, { x: -130, y: -148, w: 260, h: 156 }, { kind: 'iai', shieldBreak: true, scarAng: 0.25, weapon: w });
+            syncHeroHintAndPad();
+          } else if (w.id === 'spear') {
             // Thunder Dragon Spear Q Ultimate: 「🌩 天雷落枪 · 雷狱天降!」
             SFX.slash(true, 'spear'); SFX.explode();
             triggerShake(13, hero.facing * 8, 5); triggerZoomPunch(0.10); triggerImpactFrame('parry', 0.064);
@@ -1654,14 +1873,18 @@
             applyStrikeHit(ACTIONS.iai.dmg, true, hero.facing, { x: -(Math.abs(endX - startX) + 42), y: -136, w: span + 42, h: 150 }, { kind: 'iai', shieldBreak: true, scarAng: -0.22, weapon: w });
           }
         }
-        if (u >= 0.72 && !hero.iaiSheathed) { hero.iaiSheathed = true; SFX.sheath(); }
+        if (u >= 0.72 && !hero.iaiSheathed) {
+          hero.iaiSheathed = true;
+          if (hero.heroId === 'ziyuan') SFX.bodyResonate();
+          else SFX.sheath();
+        }
       } else if (hero.action === 'parry' || hero.action === 'flask') {
         hero.vx *= Math.pow(0.80, dt * 60);
       }
 
       if (u >= 1) {
         if (hero.action === 'slash1' || hero.action === 'slash2') hero.comboResetT = 0.45;
-        else if (hero.action === 'slash3') { hero.comboStep = 0; SFX.sheath(); }
+        else if (hero.action === 'slash3') { hero.comboStep = 0; if (hero.heroId !== 'ziyuan') SFX.sheath(); }
         hero.action = hero.grounded ? (moveDir ? 'run' : 'idle') : 'jump';
         hero.actT = 0;
       }
@@ -1749,6 +1972,23 @@
         hero.wallSlideT = 0;
       }
       hero.vy = Math.min(1220, hero.vy);
+      // 紫苑真龙/龙翼滑翔：滞空下落时按住跳跃键（W/Space/跳）展开双翼缓降 + 横向加速！
+      if (hero.heroId === 'ziyuan' && !hero.grounded && hero.vy > 40 && isJumpHeld() && hero.action !== 'slam') {
+        hero.gliding = true;
+        hero.vy = Math.min(hero.vy, hero.dragonForm ? 78 : 95);
+        if (moveDir !== 0) hero.vx = moveDir * Math.max(Math.abs(hero.vx), hero.dragonForm ? 420 : 375);
+        hero.wingFeatherT = (hero.wingFeatherT || 0) - dt;
+        if (hero.wingFeatherT <= 0) {
+          hero.wingFeatherT = 0.14;
+          particles.push({
+            x: hero.x + (Math.random() - 0.5) * 44, y: hero.y - 68,
+            vx: (Math.random() - 0.5) * 42, vy: 28 + Math.random() * 26,
+            life: 0.48, max: 0.48, col: Math.random() > 0.35 ? '#d876ff' : '#ffe078', len: 6, kind: 'spark', rot: 0, grav: 90,
+          });
+        }
+      } else {
+        hero.gliding = false;
+      }
     }
 
     hero.x += hero.vx * dt;
@@ -1829,7 +2069,7 @@
             SFX.land(heavy);
             spawnBurst(hero.x, pl.y - 2, Math.round(4 + heavy * 6), '#d9b8a8', '#ff5c78', 70 + heavy * 45, -24);
           }
-          hero.vy = 0; hero.grounded = true; hero.jumpsLeft = 2; hero.wallJumpsLeft = 2; hero.lastWallSide = 0; hero.wallSlideT = 0; hero.airSlashesLeft = 2; hero.airStallUsed = false;
+          hero.vy = 0; hero.grounded = true; hero.jumpsLeft = hero.heroId === 'ziyuan' ? 3 : 2; hero.wallJumpsLeft = 2; hero.lastWallSide = 0; hero.wallSlideT = 0; hero.airSlashesLeft = 2; hero.airStallUsed = false; hero.gliding = false;
         }
       }
     }
@@ -1855,7 +2095,7 @@
         spawnWaterRipple(hero.x, curFloorY + 1, 44 + heavy * 32, 'rgba(255, 224, 186, 0.68)');
         spawnBurst(hero.x, curFloorY - 2, wasSlam ? 12 : Math.round(5 + heavy * 7), '#d9b8a8', '#ff5c78', 75 + heavy * 55, -28);
       }
-      hero.vy = 0; hero.grounded = true; hero.jumpsLeft = 2; hero.wallJumpsLeft = 2; hero.lastWallSide = 0; hero.wallSlideT = 0; hero.airSlashesLeft = 2; hero.airStallUsed = false;
+      hero.vy = 0; hero.grounded = true; hero.jumpsLeft = hero.heroId === 'ziyuan' ? 3 : 2; hero.wallJumpsLeft = 2; hero.lastWallSide = 0; hero.wallSlideT = 0; hero.airSlashesLeft = 2; hero.airStallUsed = false; hero.gliding = false;
       if (wasSlam) {
         hero.slamLanded = true;
         hero.actT = ACTIONS.slam.dur * 0.45;
@@ -1896,7 +2136,7 @@
         if (Math.abs(hero.x - pad.x) < 34 && Math.abs(hero.y - pad.y) < 22) {
           hero.vy = -(pad.power || 770);
           hero.grounded = false;
-          hero.jumpsLeft = 2; hero.airSlashesLeft = 2; hero.wallJumpsLeft = 2; hero.airStallUsed = false;
+          hero.jumpsLeft = hero.heroId === 'ziyuan' ? 3 : 2; hero.airSlashesLeft = 2; hero.wallJumpsLeft = 2; hero.airStallUsed = false;
           hero.squashX = 0.80; hero.squashY = 1.24;
           hero.action = 'jump'; hero.actT = 0; hero.doubleSpin = 1.0;
           pad.pulse = 1.0;
@@ -1918,7 +2158,7 @@
       : 0;
     rig.updatePhysics(hero.x, hero.y, hero.facing, hero.vx, hero.vy, hero.action, uNow, dt, state.time, {
       preview: false, doubleJumpSpin: hero.doubleSpin, slamLanded: hero.slamLanded, parryFlash: hero.parryFlash,
-      landT: hero.landT, turnT: hero.turnT, startT: hero.runStartT, stopT: hero.runStopT, slopeAng,
+      landT: hero.landT, turnT: hero.turnT, startT: hero.runStartT, stopT: hero.runStopT, slopeAng, gliding: hero.gliding,
     });
   }
 
@@ -3623,6 +3863,7 @@
       squashY: hero.squashY,
       hurtFlash: hero.hurtFlash,
       parryFlash: hero.parryFlash,
+      gliding: hero.gliding,
     });
 
     if (isPalace) {
@@ -4419,8 +4660,8 @@
   }
 
   function clearAllKeys() {
-    keys.left = false; keys.right = false; keys.down = false; keys.up = false; keys.atkHeld = false;
-    heldTouch.left = false; heldTouch.right = false; heldTouch.down = false;
+    keys.left = false; keys.right = false; keys.down = false; keys.up = false; keys.jumpHeld = false; keys.atkHeld = false;
+    heldTouch.left = false; heldTouch.right = false; heldTouch.down = false; heldTouch.jump = false;
     hero.chargeT = 0; hero.chargeReadyChime = false;
   }
 
@@ -4477,6 +4718,7 @@
     if (k === 'KeyD' || k === 'ArrowRight' || ch === 'd') { keys.right = true; enterPlayMode(); }
     if (k === 'KeyS' || k === 'ArrowDown' || ch === 's')  { keys.down = true; }
     if (k === 'KeyW' || k === 'ArrowUp' || ch === 'w')    { keys.up = true; }
+    if (k === 'Space')                                     { keys.jumpHeld = true; }
     if ((k === 'KeyW' || k === 'ArrowUp' || k === 'Space' || ch === 'w') && !e.repeat) triggerJump();
     if ((k === 'KeyJ' || k === 'KeyZ' || ch === 'j' || ch === 'z') && !e.repeat) { keys.atkHeld = true; triggerAttack(); }
     if ((k === 'ShiftLeft' || k === 'ShiftRight' || k === 'KeyK' || k === 'KeyL' || ch === 'k' || ch === 'l') && !e.repeat) triggerRoll();
@@ -4490,7 +4732,10 @@
     if ((k === 'Digit2' || ch === '2') && !e.repeat) switchWeapon('dual');
     if ((k === 'Digit3' || ch === '3') && !e.repeat) switchWeapon('scythe');
     if ((k === 'Digit4' || ch === '4') && !e.repeat) switchWeapon('spear');
-    if ((k === 'KeyV' || ch === 'v') && !e.repeat) switchWeapon();
+    if ((k === 'KeyV' || ch === 'v') && !e.repeat) {
+      if (hero.heroId === 'ziyuan') toggleDragonForm();
+      else switchWeapon();
+    }
     if ((k === 'KeyR' || ch === 'r') && !e.repeat) { enterPlayMode(); startAction('flask'); }
   });
   window.addEventListener('keyup', (e) => {
@@ -4500,6 +4745,7 @@
     if (k === 'KeyD' || k === 'ArrowRight' || ch === 'd') keys.right = false;
     if (k === 'KeyS' || k === 'ArrowDown' || ch === 's')  keys.down = false;
     if (k === 'KeyW' || k === 'ArrowUp' || ch === 'w')    keys.up = false;
+    if (k === 'Space')                                     keys.jumpHeld = false;
     if (k === 'KeyJ' || k === 'KeyZ' || ch === 'j' || ch === 'z') { keys.atkHeld = false; releaseChargedDraw(); }
     if ((k === 'KeyW' || k === 'ArrowUp' || k === 'Space' || ch === 'w') && hero.vy < -230) hero.vy *= 0.58;
   });
@@ -4631,7 +4877,7 @@
       e.preventDefault();
       BGM.unlock();
       const t = btn.dataset.tap;
-      if (t === 'jump') triggerJump();
+      if (t === 'jump') { heldTouch.jump = true; triggerJump(); }
       else if (t === 'roll') triggerRoll();
       else if (t === 'attack') triggerAttack();
       else if (t === 'parry') triggerParry();
@@ -4640,10 +4886,16 @@
       else if (t === 'grapple') triggerGrapple();
       else if (t === 'kunai') triggerKunai();
       else if (t === 'talisman') triggerTalisman();
-      else if (t === 'weapon') switchWeapon();
+      else if (t === 'weapon') { if (hero.heroId === 'ziyuan') toggleDragonForm(); else switchWeapon(); }
       else if (t === 'execute') triggerExecute();
       else if (t === 'flask') { enterPlayMode(); startAction('flask'); }
     });
+    if (btn.dataset.tap === 'jump') {
+      const stopJump = () => { heldTouch.jump = false; };
+      btn.addEventListener('pointerup', stopJump);
+      btn.addEventListener('pointerleave', stopJump);
+      btn.addEventListener('pointercancel', stopJump);
+    }
   });
 
   // One-Tap Fullscreen + Landscape Lock Button for Mobile Devices
@@ -4807,7 +5059,10 @@
       const halfW = W / (2 * Math.max(0.75, state.zoom)) + 230;
       return { left: state.camX - halfW, right: state.camX + halfW };
     },
-    getWeaponState: () => ({ current: getWeapon(), list: WEAPON_ORDER.map((id) => WEAPONS[id]) }),
+    getWeaponState: () => {
+      const tbl = hero.heroId === 'ziyuan' ? BODY_ASPECTS : WEAPONS;
+      return { current: getWeapon(), list: WEAPON_ORDER.map((id) => tbl[id]) };
+    },
     switchWeapon,
     triggerBossFinisher: (title, sub) => {
       state.bossFinisher = { t: 0, dur: 1.38, title, sub };
@@ -4891,6 +5146,43 @@
   }
 
   if (btnStartRunEl) btnStartRunEl.addEventListener('click', dismissTitleOverlay);
+  // 标题界面：轮回者花名册切换（绯月 / 紫苑）与紫苑人/龙立绘预览切换
+  const heroRosterEl = document.getElementById('heroRoster');
+  const btnZiyuanPreviewEl = document.getElementById('btnZiyuanPreview');
+  const ziyuanRosterImgEl = document.getElementById('ziyuanRosterImg');
+  let ziyuanPreviewDragon = false;
+  if (btnZiyuanPreviewEl && ziyuanRosterImgEl) {
+    btnZiyuanPreviewEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+      ziyuanPreviewDragon = !ziyuanPreviewDragon;
+      ziyuanRosterImgEl.src = ziyuanPreviewDragon
+        ? './assets/ziyuan-dragon-portrait.png'
+        : './assets/ziyuan-human-portrait.png';
+      btnZiyuanPreviewEl.textContent = ziyuanPreviewDragon ? '👤 人态' : '🐉 龙态';
+    });
+  }
+  if (heroRosterEl) {
+    const cards = heroRosterEl.querySelectorAll('[data-hero]');
+    cards.forEach((card) => {
+      const pick = () => {
+        const hid = card.dataset.hero;
+        if (!hid) return;
+        cards.forEach((c) => {
+          const on = c.dataset.hero === hid;
+          c.classList.toggle('active', on);
+          const st = c.querySelector('.hero-status');
+          if (st) st.textContent = on ? '已出战' : '可出战';
+        });
+        setHeroId(hid);
+        if (hid === 'ziyuan') SFX.bodyResonate();
+        else SFX.sheath();
+      };
+      card.addEventListener('click', pick);
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); }
+      });
+    });
+  }
   if (btnTitleAltarEl) {
     btnTitleAltarEl.addEventListener('click', () => {
       BGM.unlock();

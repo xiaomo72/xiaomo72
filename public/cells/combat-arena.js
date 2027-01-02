@@ -38,6 +38,32 @@
     scythe: { name: '业火血镰·断魂', short: '血镰', kanji: '镰' },
     spear:  { name: '天雷绯枪·穿云', short: '雷枪', kanji: '枪' },
   };
+  const ASPECT_NAMES = {
+    katana: { name: '龙爪·裂魂', short: '龙爪', kanji: '爪' },
+    dual:   { name: '龙尾·碎岳', short: '龙尾', kanji: '尾' },
+    scythe: { name: '龙翼·御空', short: '龙翼', kanji: '翼' },
+    spear:  { name: '逆鳞·焚渊', short: '逆鳞', kanji: '鳞' },
+  };
+  const ZIYUAN_PERKS = [
+    { id: 'dragonFury', school: 'r', tag: '🔴 暴虐 · 逆鳞狂怒', title: '龙印引爆强化', col: '#d858ff',
+      desc: '真龙形态攻速 +20%，引爆紫渊龙印伤害 +50%，全伤 +10%',
+      apply(s) { s.perks.dragonFury = (s.perks.dragonFury || 0) + 1; s.dmgMult += 0.10; s.scrolls.r++; } },
+    { id: 'abyssBreath', school: 'r', tag: '🔴 暴虐 · 焚天龙息', title: '紫渊龙息灼烧', col: '#ff5298',
+      desc: '龙息与天龙坠击附加猛烈灼烧与破甲，全伤 +14%',
+      apply(s) { s.perks.abyssBreath = (s.perks.abyssBreath || 0) + 1; s.dmgMult += 0.14; s.scrolls.r++; } },
+    { id: 'wingFeathers', school: 'p', tag: '🟣 战术 · 游龙惊鸿', title: '滑翔追踪鳞羽', col: '#b878ff',
+      desc: '龙翼滑翔时自动向下方发射追踪紫金鳞羽，空战伤 +18%',
+      apply(s) { s.perks.wingFeathers = (s.perks.wingFeathers || 0) + 1; s.dmgMult += 0.08; s.scrolls.p++; } },
+    { id: 'soulFlow', school: 'p', tag: '🟣 战术 · 龙脉贯通', title: '龙魂疾聚强化', col: '#8fa4ff',
+      desc: '人形态积攒龙魂速度 +45%，化龙冷却减半，奥义冷却 -18%',
+      apply(s) { s.perks.soulFlow = (s.perks.soulFlow || 0) + 1; s.iaiCdMult *= 0.82; s.scrolls.p++; } },
+    { id: 'goldenScales', school: 'g', tag: '🟢 生存 · 金鳞护心', title: '真龙铁鳞减伤', col: '#ffd868',
+      desc: '真龙形态减伤提升至 38%，生命上限 +25 并立刻回满额外生命',
+      apply(s) { s.perks.goldenScales = (s.perks.goldenScales || 0) + 1; s.maxHp += 25; s.hp = Math.min(s.maxHp, s.hp + 25); s.scrolls.g++; } },
+    { id: 'dragonBlood', school: 'g', tag: '🟢 生存 · 龙血复苏', title: '龙印汲血续航', col: '#4ee69a',
+      desc: '引爆龙印与真龙击杀额外回复 +6 HP，解龙保留至少 25% 龙魂',
+      apply(s) { s.perks.dragonBlood = (s.perks.dragonBlood || 0) + 1; s.maxHp += 15; s.hp = Math.min(s.maxHp, s.hp + 15); s.scrolls.g++; } },
+  ];
 
   // Hades-Inspired Duo Blessings (圣物 × 词条共鸣 或 锻刀炉主动觉醒的流派终极质变!)
   const DUO_BLESSINGS = [
@@ -504,6 +530,21 @@
       return { rarity: g.rarity || 0, mult: tierDef.mult, tierDef, affixes: g.affixes || [] };
     }
 
+    _isZiyuan() {
+      return !!(this.hooks.hero && this.hooks.hero.heroId === 'ziyuan');
+    }
+    _itemName(id) {
+      const tbl = this._isZiyuan() ? ASPECT_NAMES : WEAPON_NAMES;
+      return tbl[id] || tbl.katana;
+    }
+    _perkPool() {
+      return this._isZiyuan() ? PERK_POOL.concat(ZIYUAN_PERKS) : PERK_POOL;
+    }
+    setHeroPortrait(src) {
+      if (!this.heroPortrait) this.heroPortrait = new Image();
+      if (this.heroPortrait.getAttribute('src') === src) return;
+      this.heroPortrait.src = src;
+    }
     _curHeroWeaponId() {
       return (this.hooks.hero && this.hooks.hero.weapon) || 'katana';
     }
@@ -553,10 +594,10 @@
       this.weaponDrops.push(drop);
       const rs = this.roomStates[this.currentRoomId];
       if (rs && rs.weaponDrops && rs.weaponDrops !== this.weaponDrops) rs.weaponDrops.push(drop);
-      const wn = WEAPON_NAMES[weaponId] || WEAPON_NAMES.katana;
+      const wn = this._itemName(weaponId);
       this.hooks.SFX.portal();
       this.hooks.spawnBurst(sx, sy - 16, 22, tierDef.col, '#fff5e0', 220, -110);
-      this.hooks.spawnPopup(sx, sy - 64, '⚔ 掉落【' + tierDef.name + tierDef.tag + '】' + wn.short + '!', tierDef.col, true);
+      this.hooks.spawnPopup(sx, sy - 64, (this._isZiyuan() ? '🐉 凝炼【' : '⚔ 掉落【') + tierDef.name + tierDef.tag + '】' + wn.short + '!', tierDef.col, true);
       return drop;
     }
 
@@ -594,7 +635,7 @@
 
     _openForgePicker(it) {
       const wId = this._curHeroWeaponId();
-      const wn = WEAPON_NAMES[wId] || WEAPON_NAMES.katana;
+      const wn = this._itemName(wId);
       const g = this.getWeaponGear(wId);
       const upgCosts = [18, 28, 42];
       const nextTier = g.rarity < 3 ? RARITY_TIERS[g.rarity + 1] : null;
@@ -682,6 +723,16 @@
       this.kunaiMax = 3;
       this.kunaiRegenT = 0;
       this.talismanCD = 0;
+      if (this._isZiyuan()) {
+        const h = this.hooks.hero;
+        h.dragonForm = false;
+        h.dragonGauge = 35;
+        h.dragonCD = 0;
+        h.dragonInvulnT = 0;
+        h.gliding = false;
+        if (this.hooks.rig && this.hooks.rig.setDragonForm) this.hooks.rig.setDragonForm(false, false);
+        this.setHeroPortrait('./assets/ziyuan-human-portrait.png');
+      }
       this.shieldT = 0;
       this.sealsBroken = 0;
       this.curseKillsLeft = 0;
@@ -705,7 +756,8 @@
       this.enterRoom(targetId, null, true);
 
       if ((this.meta.startScroll || 0) >= 1) {
-        const free = PERK_POOL[Math.floor(Math.random() * PERK_POOL.length)];
+        const curPool = this._perkPool();
+      const free = curPool[Math.floor(Math.random() * curPool.length)];
         free.apply(this.stats);
         this.hooks.spawnPopup(this.hooks.hero.x, this.hooks.hero.y - 168, '初阶秘卷 · ' + free.title, free.col, true);
       }
@@ -942,15 +994,16 @@
     _openScrollPicker() {
       const pool = [];
       const bySchool = { r: [], p: [], g: [] };
-      for (const sc of PERK_POOL) {
+      const curPool = this._perkPool();
+      for (const sc of curPool) {
         if (bySchool[sc.school]) bySchool[sc.school].push(sc);
       }
       for (const k of ['r', 'p', 'g']) {
         const arr = bySchool[k];
         if (arr && arr.length) pool.push(arr[Math.floor(Math.random() * arr.length)]);
       }
-      while (pool.length < 3 && PERK_POOL.length > pool.length) {
-        const cand = PERK_POOL[Math.floor(Math.random() * PERK_POOL.length)];
+      while (pool.length < 3 && curPool.length > pool.length) {
+        const cand = curPool[Math.floor(Math.random() * curPool.length)];
         if (!pool.includes(cand)) pool.push(cand);
       }
       this.scrollPending = true;
@@ -1227,12 +1280,12 @@
           this.weaponGear[wd.weaponId] = { rarity: wd.rarity, mult: wd.tierDef.mult, affixes: wd.affixes };
           if (this.hooks.switchWeapon) this.hooks.switchWeapon(wd.weaponId);
           SFX.portal(); SFX.sheath(); triggerShake(7);
-          const wn = WEAPON_NAMES[wd.weaponId] || WEAPON_NAMES.katana;
+          const wn = this._itemName(wd.weaponId);
           shockwaves.push({ x: hero.x, y: hero.y - 54, r: 10, maxR: 118, col: wd.tierDef.col, life: 0.30, max: 0.30 });
           spawnBurst(hero.x, hero.y - 58, 30, wd.tierDef.col, '#fff9e6', 260, -100);
           const afStr = wd.affixes.map((a) => a.short).join(' · ');
-          spawnPopup(hero.x, hero.y - 140, '⚔ 装备【' + wd.tierDef.name + wd.tierDef.tag + '】' + wn.short + '!', wd.tierDef.col, true);
-          this.triggerMilestone('⚔ 神兵入鞘 · 【' + wd.tierDef.name + wd.tierDef.tag + '】' + wn.name, afStr, wd.tierDef.col);
+          spawnPopup(hero.x, hero.y - 140, (this._isZiyuan() ? '🐉 龙躯淬炼【' : '⚔ 装备【') + wd.tierDef.name + wd.tierDef.tag + '】' + wn.short + '!', wd.tierDef.col, true);
+          this.triggerMilestone((this._isZiyuan() ? '🐉 龙魂共鸣 · 【' : '⚔ 神兵入鞘 · 【') + wd.tierDef.name + wd.tierDef.tag + '】' + wn.name, afStr, wd.tierDef.col);
           this._checkDuoResonance();
           return true;
         }
@@ -1530,7 +1583,7 @@
         }
         this.cells -= (opt.cost || 0);
         const wId = this._curHeroWeaponId();
-        const wn = WEAPON_NAMES[wId] || WEAPON_NAMES.katana;
+        const wn = this._itemName(wId);
         const g = this.getWeaponGear(wId);
         if (opt.id === 'forge_upgrade') {
           const nextR = Math.min(3, g.rarity + 1);
@@ -1738,7 +1791,7 @@
         this.hooks.spawnPopup(this.hooks.hero.x, this.hooks.hero.y - 140, '🛒 购买成功 · ' + opt.title, opt.col, true);
         return;
       }
-      const sc = (this.currentChoices || PERK_POOL).find((x) => x.id === id);
+      const sc = (this.currentChoices || this._perkPool()).find((x) => x.id === id);
       if (!sc) return;
       sc.apply(this.stats);
       this.unlockedPerks.push({ title: sc.title, col: sc.col, tag: sc.tag });
@@ -2034,6 +2087,7 @@
     onHeroDamage(amount, knockDir, opts = {}) {
       if (!this.active || this.dead || this.victory) return;
       const { hero, SFX, spawnPopup, spawnBurst, triggerShake, triggerZoomPunch, triggerImpactFrame, flash, shockwaves } = this.hooks;
+      if (hero.dragonInvulnT > 0) return;
 
       // Crisp iFrame Dodge window
       if (!opts.ignoreDodge && hero.action === 'roll') {
@@ -2120,7 +2174,10 @@
       }
 
       const curseMult = this.curseKillsLeft > 0 ? 1.85 : 1.0;
-      const finalAmt = Math.max(1, Math.round((this.shieldT > 0 ? amount * 0.5 : amount) * curseMult));
+      const dragonGuard = (this._isZiyuan() && hero.dragonForm)
+        ? (this.stats.perks.goldenScales ? 0.62 : 0.72)
+        : 1.0;
+      const finalAmt = Math.max(1, Math.round((this.shieldT > 0 ? amount * 0.5 : amount) * curseMult * dragonGuard));
       this.noHitStreak = 0;
       this.stats.rallyHp = Math.max(this.stats.rallyHp, this.stats.hp);
       this.stats.rallyTimer = this.stats.rallyDur;
@@ -2556,6 +2613,36 @@
             e.frostT = Math.max(e.frostT || 0, 2.2);
             this.perfectCritReady = true;
           }
+          // 紫苑专属：紫渊龙印（人形态叠印 → 真龙形态引爆真伤 + 龙魂续航！）
+          if (this._isZiyuan() && e.hp > 0) {
+            const soulMult = (this.stats.perks.soulFlow ? 1.45 : 1.0) * (this._curHeroWeaponId() === 'spear' ? 1.35 : 1.0);
+            if (!hero.dragonForm) {
+              e.dragonMark = Math.min(3, (e.dragonMark || 0) + 1);
+              e.dragonMarkT = 7.0;
+              hero.dragonGauge = Math.min(100, (hero.dragonGauge || 0) + 5.5 * soulMult);
+            } else {
+              hero.dragonGauge = Math.min(100, (hero.dragonGauge || 0) + 3.0);
+              if (this.stats.perks.abyssBreath && (strikeMeta.kind === 'iai' || strikeMeta.kind === 'slam')) {
+                e.burnT = Math.max(e.burnT || 0, 3.2);
+              }
+              if ((e.dragonMark || 0) > 0) {
+                const stacks = e.dragonMark;
+                e.dragonMark = 0; e.dragonMarkT = 0;
+                const markBonus = this.stats.perks.dragonFury ? 1.5 : 1.0;
+                const popDmg = Math.max(16, Math.round(dmg * 0.24 * stacks * markBonus));
+                e.hp -= popDmg;
+                const heal = (stacks >= 3 ? 8 : 0) + (this.stats.perks.dragonBlood ? 6 : 0);
+                if (heal > 0) {
+                  this.stats.hp = Math.min(this.stats.maxHp, this.stats.hp + heal);
+                  this.stats.rallyHp = Math.max(this.stats.rallyHp, this.stats.hp);
+                }
+                if (stacks >= 3) hero.dragonGauge = Math.min(100, (hero.dragonGauge || 0) + 12);
+                shockwaves.push({ x: e.x, y: e.y - e.h * 0.52, r: 10, maxR: 96 + stacks * 16, col: '#d858ff', life: 0.26, max: 0.26 });
+                spawnBurst(e.x, e.y - e.h * 0.52, 16 + stacks * 4, '#d858ff', '#ffe078', 240, -70);
+                spawnPopup(e.x, e.y - e.h - 38, '🐉 引爆' + stacks + '层龙印 +' + popDmg + (heal ? (' +' + heal + 'HP') : ''), '#f0a8ff', true);
+              }
+            }
+          }
           if (e.hp <= 0) { killedAny = true; this._killEnemy(e, knockDir, false); }
         }
       }
@@ -2582,6 +2669,40 @@
         if (hadCrit) flash(this._pal().slashCol, 0.12);
       }
       return hitCount;
+    }
+
+    triggerDragonBurst(x, y, radius = 240, dmg = 48) {
+      if (!this.active) return 0;
+      const { hero, shockwaves, spawnBurst, spawnPopup } = this.hooks;
+      let hit = 0;
+      const markBonus = this.stats.perks.dragonFury ? 1.5 : 1.0;
+      for (const e of this.enemies) {
+        if (e.dead) continue;
+        const dx = e.x - x;
+        const dy = (e.y - e.h * 0.5) - y;
+        if (Math.hypot(dx, dy) > radius + (e.w || 32) * 0.5) continue;
+        hit++;
+        const kDir = dx >= 0 ? 1 : -1;
+        e.alerted = true;
+        e.vx = kDir * (e.boss ? 160 : 340);
+        if (!e.boss && e.grounded) e.vy = -180;
+        e.poise = Math.max(0, (e.poise || 0) - 2);
+        if (e.frontShield) e.shieldBrokenT = Math.max(e.shieldBrokenT || 0, 3.5);
+        if (e.poise <= 0 && !e.boss) { e.state = 'stun'; e.stT = Math.max(e.stT || 0, 1.5); }
+        let total = Math.round(dmg * this.stats.dmgMult);
+        if ((e.dragonMark || 0) > 0) {
+          const st = e.dragonMark;
+          e.dragonMark = 0; e.dragonMarkT = 0;
+          const pop = Math.max(18, Math.round(total * 0.42 * st * markBonus));
+          total += pop;
+          if (st >= 3 && hero) hero.dragonGauge = Math.min(100, (hero.dragonGauge || 0) + 10);
+          spawnPopup(e.x, e.y - e.h - 36, '🐉 龙吼引爆' + st + '印 +' + pop, '#f0a8ff', true);
+        }
+        shockwaves.push({ x: e.x, y: e.y - e.h * 0.5, r: 8, maxR: 88, col: '#d858ff', life: 0.24, max: 0.24 });
+        spawnBurst(e.x, e.y - e.h * 0.5, 16, '#d858ff', '#ffe078', 240, -70);
+        this._damageEnemyDirect(e, total, true, kDir, '龙吼!');
+      }
+      return hit;
     }
 
     _damageEnemyDirect(e, dmg, crit, knockDir, tag) {
@@ -2859,6 +2980,19 @@
         this.hooks.shockwaves.push({ x: e.x, y: e.y - e.h * 0.5, r: 12, maxR: 138, col: '#ff4268', life: 0.28, max: 0.28 });
         this.hooks.spawnBurst(e.x, e.y - e.h * 0.5, 16, '#ff4268', '#ffe38a', 240, -85);
         this.hooks.spawnPopup(this.hooks.hero.x, this.hooks.hero.y - 148, '🔥🩸 修罗血焰! 永久攻+' + Math.round(this.hellbloodStacks * 1.5) + '% & +5HP', '#ff6484', true);
+      }
+      if (this._isZiyuan()) {
+        const h = this.hooks.hero;
+        if (h.dragonForm) {
+          h.dragonGauge = Math.min(100, (h.dragonGauge || 0) + 14);
+          if (this.stats.perks.dragonBlood && this.stats.hp < this.stats.maxHp) {
+            this.stats.hp = Math.min(this.stats.maxHp, this.stats.hp + 6);
+            this.stats.rallyHp = Math.max(this.stats.rallyHp, this.stats.hp);
+          }
+        } else {
+          const soulMult = (this.stats.perks.soulFlow ? 1.45 : 1.0) * (this._curHeroWeaponId() === 'spear' ? 1.35 : 1.0);
+          h.dragonGauge = Math.min(100, (h.dragonGauge || 0) + 11 * soulMult);
+        }
       }
       if (this.curseKillsLeft > 0) {
         this.curseKillsLeft--;
@@ -3769,6 +3903,10 @@
           e.frostT = Math.max(0, e.frostT - dtGame);
           e.vx *= 0.86;
         }
+        if ((e.dragonMarkT || 0) > 0) {
+          e.dragonMarkT = Math.max(0, e.dragonMarkT - dtGame);
+          if (e.dragonMarkT <= 0) e.dragonMark = 0;
+        }
         const dtEnemy = ((e.frostT || 0) > 0 ? 0.58 : 1.0) * ((e.enrageT || 0) > 0 ? 1.28 : 1.0) * dtGame;
         e.cd = Math.max(0, e.cd - dtEnemy);
         e.enrageT = Math.max(0, (e.enrageT || 0) - dtGame);
@@ -4592,7 +4730,7 @@
         const col = wd.tierDef.col;
         const bob = Math.sin(time * 4.5 + (wd.phase || 0)) * 5;
         const wx = Math.round(wd.x), wy = Math.round(wd.y);
-        const wn = WEAPON_NAMES[wd.weaponId] || WEAPON_NAMES.katana;
+        const wn = this._itemName(wd.weaponId);
         ctx.save();
         // Rarity vertical light pillar (Dead Cells / Diablo loot beacon!)
         ctx.globalCompositeOperation = 'screen';
@@ -5034,6 +5172,33 @@
             // Fills outward from center just like Sekiro's posture bar!
             const halfW = (bw * 0.5) * pDmgFrac;
             ctx.fillRect(x - halfW, py + 0.6, halfW * 2, 2.0);
+          }
+
+          // 紫苑专属：敌人头顶紫渊龙印（1~3枚菱形龙魂印记，满3层金边闪烁提示化龙引爆！）
+          if ((e.dragonMark || 0) > 0) {
+            const st = Math.min(3, e.dragonMark);
+            const my = by - (e.affix ? 20 : 10);
+            const gap = 12;
+            const mx0 = x - ((st - 1) * gap) * 0.5;
+            ctx.save();
+            const full = st >= 3;
+            const pulse = full ? (0.8 + 0.2 * Math.sin(time * 12)) : 1.0;
+            for (let m = 0; m < st; m++) {
+              const mx = mx0 + m * gap;
+              const r = (full ? 5.2 : 4.2) * pulse;
+              ctx.fillStyle = full ? '#e468ff' : '#b842f5';
+              ctx.strokeStyle = full ? '#ffe27a' : '#f2c8ff';
+              ctx.lineWidth = full ? 1.8 : 1.2;
+              ctx.beginPath();
+              ctx.moveTo(mx, my - r);
+              ctx.lineTo(mx + r * 0.85, my);
+              ctx.lineTo(mx, my + r);
+              ctx.lineTo(mx - r * 0.85, my);
+              ctx.closePath();
+              ctx.fill();
+              ctx.stroke();
+            }
+            ctx.restore();
           }
 
           if (e.affix) {
@@ -7491,7 +7656,35 @@
         ctx.fillText('✦' + d0.short, resX + 198, ry);
       }
 
-      // Circular Feiyue Portrait Medallion (drawn LAST on top so it cleanly overlaps bar start!)
+      // 紫苑专属：血条下方紫金「龙魂仪」能量槽（≥40% 可按 V 爆发化龙）
+      if (this._isZiyuan()) {
+        const dg = clamp(this.hooks.hero.dragonGauge || 0, 0, 100);
+        const isD = !!this.hooks.hero.dragonForm;
+        const dxBar = bx, dyBar = 64, dwBar = 186, dhBar = 9;
+        ctx.fillStyle = 'rgba(18, 6, 34, 0.86)';
+        ctx.beginPath(); ctx.roundRect(dxBar, dyBar, dwBar, dhBar, 5); ctx.fill();
+        const fillW = (dwBar - 2) * (dg / 100);
+        if (fillW > 1) {
+          const dGrad = ctx.createLinearGradient(dxBar, 0, dxBar + dwBar, 0);
+          if (isD) { dGrad.addColorStop(0, '#c026d3'); dGrad.addColorStop(0.55, '#f59e0b'); dGrad.addColorStop(1, '#fff3b0'); }
+          else if (dg >= 40) { dGrad.addColorStop(0, '#7c24e8'); dGrad.addColorStop(0.65, '#d858ff'); dGrad.addColorStop(1, '#ffe078'); }
+          else { dGrad.addColorStop(0, '#4c1d95'); dGrad.addColorStop(1, '#9333ea'); }
+          ctx.fillStyle = dGrad;
+          ctx.beginPath(); ctx.roundRect(dxBar + 1, dyBar + 1, fillW, dhBar - 2, 4); ctx.fill();
+        }
+        // 40% 化龙阈值刻度线
+        ctx.strokeStyle = 'rgba(255, 224, 128, 0.72)'; ctx.lineWidth = 1.2;
+        const tx40 = dxBar + dwBar * 0.4;
+        ctx.beginPath(); ctx.moveTo(tx40, dyBar); ctx.lineTo(tx40, dyBar + dhBar); ctx.stroke();
+        ctx.strokeStyle = isD ? '#ffe078' : (dg >= 40 ? '#e888ff' : 'rgba(200, 148, 255, 0.42)');
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.roundRect(dxBar, dyBar, dwBar, dhBar, 5); ctx.stroke();
+        ctx.textAlign = 'left'; ctx.font = '900 9.5px system-ui, sans-serif';
+        ctx.fillStyle = isD ? '#ffe38a' : (dg >= 40 ? '#f0c8ff' : '#bda0d8');
+        ctx.fillText(isD ? ('🐉 真龙解放 ' + Math.round(dg) + '% · [V] 解龙') : (dg >= 40 ? ('🐉 龙魂 ' + Math.round(dg) + '% · 按[V]化龙!') : ('🐉 龙魂 ' + Math.round(dg) + '% / 40%')), dxBar + 4, dyBar + 20);
+      }
+
+      // Circular Hero Portrait Medallion (drawn LAST on top so it cleanly overlaps bar start!)
       ctx.save();
       ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
       ctx.fillStyle = '#18091a'; ctx.fill();
@@ -7518,7 +7711,9 @@
       ctx.save();
       const baseX = 16;
       const wState = this.hooks.getWeaponState ? this.hooks.getWeaponState() : null;
-      const kanjiMap = { katana: '刀', dual: '刃', scythe: '镰', spear: '枪' };
+      const kanjiMap = this._isZiyuan()
+        ? { katana: '爪', dual: '尾', scythe: '翼', spear: '鳞' }
+        : { katana: '刀', dual: '刃', scythe: '镰', spear: '枪' };
 
       // Tier A (Bottom): 4 Primary Weapon Slots (1 太刀 / 2 双刃 / 3 血镰 / 4 雷枪)
       const slotW = 58, slotH = 42, slotGap = 6;

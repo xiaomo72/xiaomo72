@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<meta name="cells-build" content="crimson-cells-2d-r48">
+<meta name="cells-build" content="crimson-cells-2d-r49">
 <title>血月轮回 · 朱汐宫</title>
-<link rel="stylesheet" href="./style.css?v=2d48">
+<link rel="stylesheet" href="./style.css?v=2d49">
 </head>
 <body>
 <div class="app">
@@ -75,19 +75,20 @@
                 </div>
               </button>
 
-              <div class="hero-card locked" aria-disabled="true">
-                <div class="hero-portrait-wrap locked-sil">
-                  <div class="sil-moon">☾</div>
-                  <span class="hero-status soon">敬请期待</span>
+              <div class="hero-card ziyuan-card" data-hero="ziyuan" role="button" tabindex="0">
+                <div class="hero-portrait-wrap">
+                  <img id="ziyuanRosterImg" src="./assets/ziyuan-human-portrait.png" alt="紫苑">
+                  <span class="hero-status" id="ziyuanStatus">可出战</span>
+                  <button type="button" class="hero-form-toggle" id="btnZiyuanPreview" title="切换预览人/龙双形态" aria-label="切换预览紫苑人形态与真龙形态">🐉 龙态</button>
                 </div>
                 <div class="hero-info">
                   <div class="hero-name-row">
-                    <strong>下一位轮回者</strong>
-                    <em>第二章 · 封印中</em>
+                    <strong>紫苑</strong>
+                    <em>紫渊龙姬 · 双形态轮回者</em>
                   </div>
-                  <p class="hero-trait">全新武器体系与专属奥义正在锻造中，敬请期待后续更新</p>
-                  <div class="hero-weapons">
-                    <span>神秘武装</span><span>专属流派</span>
+                  <p class="hero-trait">无兵器纯身体强化 · 攒龙魂爆发化龙 · 龙翼滑翔</p>
+                  <div class="hero-weapons ziyuan-tags">
+                    <span>龙爪</span><span>龙尾</span><span>龙翼</span><span>逆鳞</span>
                   </div>
                 </div>
               </div>
@@ -245,9 +246,10 @@
   </main>
 </div>
 
-<script src="./stages-data-r48.js"></script>
-<script src="./feiyue-2d-rig-r48.js"></script>
-<script src="./combat-arena-r48.js"></script>
-<script src="./stage-r48.js"></script>
+<script src="./stages-data-r49.js"></script>
+<script src="./feiyue-2d-rig-r49.js"></script>
+<script src="./ziyuan-2d-rig-r49.js"></script>
+<script src="./combat-arena-r49.js"></script>
+<script src="./stage-r49.js"></script>
 </body>
 </html>

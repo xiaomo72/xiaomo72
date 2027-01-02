@@ -517,22 +517,22 @@
   // 紫苑专属：无冷兵器，纯龙躯淬炼四相（底层复用 ID 以无缝兼容宝箱/词缀/双鸣系统）
   const BODY_ASPECTS = {
     katana: {
-      id: 'katana', name: '龙爪·裂魂', short: '爪', col: '#c458ff',
+      id: 'katana', key: '1', name: '龙爪·裂魂', short: '爪', col: '#c458ff',
       spdMult: 1.06, dmgMult: 1.12, reachMult: 1.08, riposteBonus: 1.25, doubleHit: false, airBackCrit: false, lifestealCrit: 0, shieldBreak3: false,
       desc: '裂魂紫爪 · 弹反反击强化 · 疾速撕裂',
     },
     dual: {
-      id: 'dual', name: '龙尾·碎岳', short: '尾', col: '#ff70b8',
+      id: 'dual', key: '2', name: '龙尾·碎岳', short: '尾', col: '#ff70b8',
       spdMult: 1.22, dmgMult: 0.90, reachMult: 1.18, riposteBonus: 1.05, doubleHit: true, airBackCrit: true, lifestealCrit: 0, shieldBreak3: false,
       desc: '双段龙尾横扫 · 空中必暴 · 瞬叠龙印',
     },
     scythe: {
-      id: 'scythe', name: '龙翼·御空', short: '翼', col: '#84b8ff',
-      spdMult: 0.96, dmgMult: 1.28, reachMult: 1.42, riposteBonus: 1.10, doubleHit: false, airBackCrit: true, lifestealCrit: 0.08, shieldBreak3: true,
+      id: 'scythe', key: '3', name: '龙翼·御空', short: '翼', col: '#84b8ff',
+      spdMult: 0.96, dmgMult: 1.28, reachMult: 1.42, riposteBonus: 1.10, doubleHit: false, airBackCrit: true, lifestealCrit: 3, shieldBreak3: true,
       desc: '羽刃震荡 · 三段破盾 · 暴击回血',
     },
     spear: {
-      id: 'spear', name: '逆鳞·焚渊', short: '鳞', col: '#ffe078',
+      id: 'spear', key: '4', name: '逆鳞·焚渊', short: '鳞', col: '#ffe078',
       spdMult: 1.08, dmgMult: 1.06, reachMult: 1.50, riposteBonus: 1.18, doubleHit: false, airBackCrit: false, lifestealCrit: 0, shieldBreak3: false, sweetSpot: true, tripleThrust3: true,
       desc: '龙魂聚能+35% · 三段连贯穿刺 · 远距冲击',
     },

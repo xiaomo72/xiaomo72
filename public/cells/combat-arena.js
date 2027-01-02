@@ -2486,7 +2486,7 @@
             this.lifestealCd = 0.55;
             this.stats.hp = Math.min(this.stats.maxHp, this.stats.hp + wObj.lifestealCrit);
             this.stats.rallyHp = Math.max(this.stats.rallyHp, this.stats.hp);
-            spawnPopup(hero.x, hero.y - 114, '+' + wObj.lifestealCrit + ' 血镰吸血', '#e08aff', false);
+            spawnPopup(hero.x, hero.y - 114, '+' + wObj.lifestealCrit + (this._isZiyuan() ? ' 龙翼汲魂' : ' 血镰吸血'), '#e08aff', false);
             // Visual Blood-Drain Spirit Orb curving from enemy chest back into Feiyue!
             this.delayedFx.push({
               kind: 'bloodDrainOrb', x: e.x, y: e.y - e.h * 0.55,
@@ -7747,7 +7747,7 @@
           // Keycap Badge top-left
           ctx.fillStyle = isAct ? wp.col : 'rgba(236, 192, 108, 0.55)';
           ctx.font = '900 9.5px ui-monospace, Consolas, monospace'; ctx.textAlign = 'left';
-          ctx.fillText(wp.key, sx + 5, wY + 11);
+          ctx.fillText(wp.key || String(idx + 1), sx + 5, wY + 11);
 
           // Rarity Level Badge top-right (+1 / +2 / +3)
           if (hasRarity) {

@@ -314,6 +314,22 @@ async function recordSaveHistory(db, username, revision, saveJson, force) {
   await db.prepare(`DELETE FROM save_history WHERE username=? AND id NOT IN
     (SELECT id FROM save_history WHERE username=? ORDER BY id DESC LIMIT 5)`).bind(username, username).run();
 }
+async function resetSaveHistoryBaseline(db, username, revision, saveJson) {
+  await ensureSaveHistorySchema(db);
+  await db.prepare('DELETE FROM save_history WHERE username=?').bind(username).run();
+  if (saveJson) await recordSaveHistory(db, username, revision, saveJson, true);
+}
+function sameServerEntitlements(restored, currentSave) {
+  const normSupplies = s => {
+    const src = s?.eclipseSupplies;
+    if (!src || typeof src !== 'object' || Array.isArray(src)) return {};
+    return Object.fromEntries(Object.keys(src).sort().filter(k => Number(src[k]) > 0).map(k => [k, Number(src[k])]));
+  };
+  return JSON.stringify(feiStoreRecord(restored)) === JSON.stringify(feiStoreRecord(currentSave)) &&
+    JSON.stringify(roomLedger(restored)) === JSON.stringify(roomLedger(currentSave)) &&
+    JSON.stringify(feiPalaceCatalogue(restored)) === JSON.stringify(feiPalaceCatalogue(currentSave)) &&
+    JSON.stringify(normSupplies(restored)) === JSON.stringify(normSupplies(currentSave));
+}
 
 const SelfGrants=(()=>{
 // Cloudflare Access + out-of-band D1 role. No public game session can grant this role.
@@ -871,8 +887,11 @@ async function eclipseRequest(request,env,action){
     const save=JSON.stringify(base),st=extractStats(base);
     if(save.length>300000)return noStore({ok:false,error:'仓库容量不足，未扣券。'},409);
     if(action==='draw'&&!eclipseSchedule(env).open)return noStore({ok:false,error:'活动已经结束。'},403);
-    changed=await env.DB.prepare('UPDATE players SET eclipse_ledger=?,save_json=?,money=?,stash_value=?,total_wealth=?,updated_at=MAX(?,updated_at+1) WHERE token=? AND updated_at=? AND eclipse_ledger IS ? RETURNING updated_at').bind(JSON.stringify(l),save,st.money,st.stashValue,st.totalWealth,Date.now(),token,row.updated_at,row.eclipse_ledger).first();
+    const txRev=Math.max(Date.now(),(row.updated_at||0)+1);
+    l.lastSpendRev=txRev;
+    changed=await env.DB.prepare('UPDATE players SET eclipse_ledger=?,save_json=?,money=?,stash_value=?,total_wealth=?,updated_at=MAX(?,updated_at+1) WHERE token=? AND updated_at=? AND eclipse_ledger IS ? RETURNING updated_at').bind(JSON.stringify(l),save,st.money,st.stashValue,st.totalWealth,txRev,token,row.updated_at,row.eclipse_ledger).first();
     if(!changed)return noStore({ok:false,error:'云档刚刚更新，未重复扣券。'},409);
+    try{await resetSaveHistoryBaseline(env.DB,row.username,changed.updated_at,save);}catch{}
     boardCache.clear();
     return noStore({ok:true,...state(l,eclipseSchedule(env)),draw,saveData:base,updatedAt:changed.updated_at});
   }
@@ -978,7 +997,7 @@ async function expandCollectionRoom(request,env){
   if(saveJson.length>300000||!Number.isSafeInteger(st.totalWealth))return jsonRes({ok:false,error:'存档过大或金额异常，未扣费。'},409);
   const change=await env.DB.prepare('UPDATE players SET save_json=?,money=?,total_wealth=?,stash_value=?,updated_at=MAX(?,updated_at+1) WHERE token=? AND updated_at=? AND save_json=? RETURNING updated_at')
     .bind(saveJson,st.money,st.totalWealth,st.stashValue,Date.now(),token,row.updated_at,row.save_json).first();
-  if(change){boardCache.clear();return receipt(change,next,ROOM_BASE+ledger.length,false);}
+  if(change){try{await resetSaveHistoryBaseline(env.DB,row.username,change.updated_at,saveJson);}catch{}boardCache.clear();return receipt(change,next,ROOM_BASE+ledger.length,false);}
   const latest=await get();
   if(latest){
     const current=JSON.parse(latest.save_json),list=roomLedger(current);
@@ -1090,7 +1109,7 @@ async function feiStoreRequest(request,env){
   const frozenCheck=guarded?' AND NOT EXISTS(SELECT 1 FROM guard_state g WHERE g.username=players.username AND g.frozen=1)':'';
   const changed=await env.DB.prepare('UPDATE players SET save_json=?,skin_id=?,money=?,total_wealth=?,stash_value=?,updated_at=MAX(?,updated_at+1) WHERE token=? AND updated_at=? AND save_json=?'+frozenCheck+' RETURNING updated_at')
     .bind(saveJson,st.skinId,st.money,st.totalWealth,st.stashValue,Date.now(),token,row.updated_at,row.save_json).first();
-  if(changed){boardCache.clear();return reply(next,changed.updated_at,receipt,false);}
+  if(changed){try{await resetSaveHistoryBaseline(env.DB,row.username,changed.updated_at,saveJson);}catch{}boardCache.clear();return reply(next,changed.updated_at,receipt,false);}
   const latest=await get();
   if(guarded&&latest&&await frozen(env.DB,latest.username))return blocked();
   return latest&&replay(JSON.parse(latest.save_json),latest.updated_at)||jsonRes({ok:false,error:'云档已经更新，未重复扣款。'},409);
@@ -1306,6 +1325,7 @@ async function feiPalaceFinish(request,env){
     ]);
     const updatedAt=result[0].results?.[0]?.updated_at;
     if(Number.isSafeInteger(updatedAt)){
+      try{await resetSaveHistoryBaseline(db,first.username,updatedAt,saveJson);}catch{}
       boardCache.clear();return reply({save_json:saveJson,updated_at:updatedAt},receipt,false);
     }
   }
@@ -2798,6 +2818,7 @@ export default {
             FROM save_history WHERE username=? ORDER BY id DESC LIMIT 5`).bind(player.username).all();
           return jsonRes({ ok: true, username: player.username, history: rows.results || [] });
         }
+        if (guarded && await frozen(env.DB, player.username)) return blocked();
         const historyId = Number(body?.historyId ?? body?.id);
         if (!Number.isSafeInteger(historyId) || historyId <= 0) return jsonRes({ ok: false, error: '缺少要恢复的版本' }, 400);
         const target = await env.DB.prepare(`SELECT id,revision,save_json FROM save_history WHERE id=? AND username=?`)
@@ -2806,13 +2827,22 @@ export default {
         if (body.expectedUpdatedAt !== undefined && body.expectedUpdatedAt !== player.updated_at)
           return jsonRes({ ok: false, error: '云档已更新，请先拉取再恢复。' }, 409);
         let restored; try { restored = JSON.parse(target.save_json); } catch { return jsonRes({ ok: false, error: '历史版本不可读取' }, 503); }
-        // 恢复不能复活已领取/已消耗的服务端权益:与 /api/save 同样保留当前档的这些字段。
+        // 恢复不能复活已领取/已消耗的服务端权益，也不能回滚到不可逆的服务端付费/活动消费之前。
         const currentSave = JSON.parse(player.save_json);
+        let eclipseSpendRev = 0;
+        try {
+          const ec = await env.DB.prepare(`SELECT eclipse_ledger FROM players WHERE username=?`).bind(player.username).first();
+          eclipseSpendRev = Number(eclipseLedger(ec?.eclipse_ledger)?.lastSpendRev || 0);
+        } catch {}
+        if (!sameServerEntitlements(restored, currentSave) || (eclipseSpendRev > 0 && (target.revision || 0) < eclipseSpendRev)) {
+          return jsonRes({ ok: false, error: '该历史版本早于近期的商店购买、锻造、扩建或活动消费，无法恢复。' }, 409);
+        }
         restored.cornCashClaimedAt = player.corn_cash_claimed_at || 0;
         if (Object.hasOwn(currentSave, 'feiPalaceV1')) restored.feiPalaceV1 = currentSave.feiPalaceV1; else delete restored.feiPalaceV1;
         if (env.FEIYUE_STORE_ENABLED === 'true' || Object.hasOwn(currentSave, 'feiStoreV1')) preserveFeiEntitlements(restored, currentSave);
         delete restored.eclipseTickets; delete restored.eclipseCopies; delete restored.eclipseEquipped;
         if (Object.hasOwn(currentSave, 'eclipseSupplies')) restored.eclipseSupplies = { ...currentSave.eclipseSupplies }; else delete restored.eclipseSupplies;
+        normalizeRoomSave(restored, currentSave);
         try { await recordSaveHistory(env.DB, player.username, player.updated_at, player.save_json, true); } catch {}
         const st = extractStats(restored), now = Date.now();
         const saved = await env.DB.prepare(`UPDATE players SET save_json=?,skin_id=?,money=?,stash_value=?,
@@ -2820,6 +2850,7 @@ export default {
           WHERE username=? AND updated_at=? RETURNING updated_at`)
           .bind(JSON.stringify(restored), st.skinId, st.money, st.stashValue, st.totalWealth, st.bestRun, st.extracts, st.kills, st.discoveredCount, now, now, player.username, player.updated_at).first();
         if (!saved) return jsonRes({ ok: false, error: '恢复失败，请重试' }, 409);
+        boardCache.clear();
         return jsonRes({ ok: true, username: player.username, saveData: restored, updatedAt: saved.updated_at, restoredFrom: target.id });
       }
 

@@ -93,5 +93,36 @@ const emptySave={money:15000,stash:[],discovered:[],ownedSkins:['azure'],
   a.equal(mem.prepare("SELECT count(*) n FROM players WHERE username LIKE '819921505_%'").get().n,0);
   a.equal(mem.prepare('SELECT username FROM discord_identity_link WHERE discord_id=?').get(dcIdentity.id).username,'819921505');
 
-  console.log('Save protection: weak-save block, normal spending, history(5), restore, discord auto-claim passed');
+  // 4) 付费扩建/服务端权益变更后：旧历史被重置为新基线，不能恢复到扣款前白嫖金币
+  const preExpand = await call('/api/load', null, token);
+  const expandSave = { ...bigSave, money: 5000000 };
+  const updBig = await call('/api/save', { saveData: expandSave, expectedUpdatedAt: preExpand.body.updatedAt }, token);
+  a.equal(updBig.status, 200);
+  const expReqId = crypto.randomUUID();
+  const expanded = await call('/api/collection-room/expand', { wing: 0, requestId: expReqId, expectedUpdatedAt: updBig.body.updatedAt }, token);
+  a.equal(expanded.status, 200, JSON.stringify(expanded.body));
+  a.equal(expanded.body.saveData.money, 4000000);
+  const histAfterExpand = await call('/api/save/history', null, token);
+  a.equal(histAfterExpand.body.history.length, 1);
+  a.equal(histAfterExpand.body.history[0].money, 4000000);
+  // 即使历史表里残留一条扣款前的快照，restore 也必须拒绝（409）
+  mem.prepare(`INSERT INTO save_history(username,revision,save_json,money,total_wealth,extracts,discovered_count,created_at)
+    VALUES('819921505',1,?,?,?,?,?,?)`).run(JSON.stringify(expandSave), 5000000, 5185000, 50, 1, Date.now() - 10000);
+  const forgedRow = mem.prepare(`SELECT id FROM save_history WHERE username='819921505' AND money=5000000 ORDER BY id DESC LIMIT 1`).get();
+  const cheatRestore = await call('/api/save/restore', { historyId: forgedRow.id }, token);
+  a.equal(cheatRestore.status, 409);
+  a.equal((await call('/api/load', null, token)).body.saveData.money, 4000000);
+
+  // 5) 封禁账号在 GAME_GUARD 开启时无法调用 /api/save/restore
+  mem.prepare(`INSERT OR REPLACE INTO guard_state(username,frozen) VALUES('819921505',1)`).run();
+  const guardedEnv = { ...env, GAME_GUARD: 'true' };
+  const frozenRes = await cx.worker.fetch(new Request(origin + '/api/save/restore', {
+    method: 'POST',
+    headers: { Origin: origin, 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+    body: JSON.stringify({ historyId: histAfterExpand.body.history[0].id })
+  }), guardedEnv);
+  a.equal(frozenRes.status, 423);
+  mem.prepare(`DELETE FROM guard_state WHERE username='819921505'`).run();
+
+  console.log('Save protection: weak-save block, normal spending, history(5), restore, anti-dupe, frozen guard, discord auto-claim passed');
 })().catch(e=>{console.error(e);process.exitCode=1});

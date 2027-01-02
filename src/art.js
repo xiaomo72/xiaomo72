@@ -1057,6 +1057,7 @@ const Art = (() => {
       ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
       const edge='#281d38',steel='#34405b',milk='#fff8e4',gold='#ffbc58';
       function shape(path,color,width=.78,line=edge){
+        if(typeof Path2D==='undefined')return;
         let s=new Path2D(path);ctx.fillStyle=color;ctx.fill(s);if(width){ctx.lineWidth=width;ctx.strokeStyle=line;ctx.stroke(s)}
       }
       function box(x,y,w,h,r,color,l=.8){

@@ -4,7 +4,8 @@ const read=path=>fs.readFileSync(__dirname+'/../'+path);
 const source=['data','diva','honors','ui'].map(id=>read('src/'+id+'.js').toString()).join('\n')
   .replace('    inspectArt,exhibit,','    artCells,legacyMaterialArt,lootPicture,inspectArt,exhibit,');
 const {app,items}=vm.runInNewContext(source+'\n;({app:App,items:LOOT_ITEMS})',{
-  Image:class {},window:{addEventListener(){}},localStorage:{getItem(){return null}}
+  Image:class {},window:{addEventListener(){}},localStorage:{getItem(){return null}},
+  QueenEdition:{id:'tide_queen_memento',is:()=>false,picture:()=>'',forDisplay:()=>null,owned:()=>null,numberName:x=>x?.name||'',serialBadge:()=>'',stopMotion(){},replay(){},limit:99}
 });
 const cells=new Set();
 for(const item of items){

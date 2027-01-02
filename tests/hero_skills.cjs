@@ -48,9 +48,9 @@ function createHarness() {
 }
 
 const { RaidEngine, HEROES, MAPS } = createHarness();
-assert.equal(HEROES.length, 4);
-assert(HEROES.every(h => h.passiveName && h.passiveDesc), '四位英雄均应拥有独立被动');
-assert.equal(new Set(HEROES.map(h => h.skillName)).size, 4, '四位英雄主动技能名称应各不相同');
+assert.equal(HEROES.length, 5);
+assert(HEROES.every(h => h.passiveName && h.passiveDesc), '每位英雄均应拥有独立被动');
+assert.equal(new Set(HEROES.map(h => h.skillName)).size, HEROES.length, '每位英雄主动技能名称应各不相同');
 
 function startHero(skinId) {
   RaidEngine.startRaid({

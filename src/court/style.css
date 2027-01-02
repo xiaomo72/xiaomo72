@@ -287,6 +287,9 @@ body.perf-low .lqc-cut,body.perf-low .lqc-refract{animation:none!important}
    justify-items:end;align-items:end;width:120px;gap:4px;
  }
  body:not(.compact-landscape):not(.virtual-landscape) #raidView.courtComfort #minimapCanvas{grid-column:1/-1}
+ body:not(.compact-landscape):not(.virtual-landscape) #raidView.courtComfort .raid-right-bar{
+   grid-column:1/-1;display:grid;grid-template-columns:64px 52px;width:100%;gap:4px;align-items:center;justify-items:end;
+ }
  body:not(.compact-landscape):not(.virtual-landscape) #raidView.courtComfort #raidViewBtn{
    width:64px;height:36px;padding:0 2px;font-size:11px;white-space:nowrap
  }

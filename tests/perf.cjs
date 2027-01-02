@@ -97,6 +97,11 @@ const engCtx = {
     drawEnemy() { enemyDrawCalls++; },
   },
   Diva: {}, CornArt: { charm() {} },
+  WinterWardrobe: { enabled: false, winterMap() {} },
+  WinterCombat: { enabled: () => false, draw() {}, canopy() {}, cornVest() {}, corn() {}, withActor(c, e, t, fn) { fn(c, e, t); } },
+  PearlEcho: { floor() {} },
+  CourtVisuals: { software: () => false, throttled: () => false, reset() {}, cadence() {} },
+  TideCourt: { type: () => null },
 };
 const patched = read('engine').replace('    startRaid,', '    _get:()=>state, update, render, startRaid,');
 const { RaidEngine, MAPS } = vm.runInNewContext(read('data') + '\n' + read('arena') + '\n' + patched + '\n;({RaidEngine, MAPS})', engCtx);

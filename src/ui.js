@@ -112,24 +112,34 @@ const App = (() => {
   try{localDiskVersion=readLocalDisk();}catch{}
   let localSyncDirty=false,localSyncConflict=false,localConflictCopy=null;
   let save = loadSave();
-  const currentForge43=()=>TideActors.forge43.grade(save.feiStoreV1?.rank);
+  const currentForge43=()=>typeof TideActors!=='undefined'&&TideActors?.forge43?TideActors.forge43.grade(save.feiStoreV1?.rank):Math.max(0,Math.min(7,Math.floor(Number(save.feiStoreV1?.rank)||0)));
   globalThis.readFeiForge43=currentForge43;
-  function forgeName43(rank){return (rank?['','一','二','三','四','五','六','七'][rank]+'阶':'未锻')+' · '+TideActors.forge43.tags[rank]}
-  customElements.define('feiyue-steel',class extends HTMLElement{
-    connectedCallback(){
-      const r=currentForge43(),sea=save.equipped.skinId==='feiyue_summer';
-      const cv=document.createElement('canvas');cv.width=1080;cv.height=254;
-      cv.style.cssText='display:block;width:100%;border-radius:12px;margin-top:10px';
-      const ctx=cv.getContext('2d');const g=ctx.createLinearGradient(0,0,1080,260);
-      g.addColorStop(0,sea?'#16374d':'#442837');g.addColorStop(1,'#0a1e32');
-      ctx.fillStyle=g;ctx.fillRect(0,0,1080,254);
-      ctx.translate(240,140);ctx.scale(18.15,18.15);
-      TideActors.forge43.paint(ctx,sea,r,false,0,false);
-      cv.setAttribute('aria-label','绯樱 · '+forgeName43(r));
-      const note=document.createElement('p');note.textContent=forgeName43(r)+'　'+TideActors.forge43.detail[r];
-      this.style.display='block';this.replaceChildren(cv,note)
-    }
-  });
+  const FORGE_FALLBACK_TAGS=['初坯','潮纹','赤樱','霜锋','月魄','汐鸣','流火','绯华'];
+  function forgeName43(rank){
+    const tags=typeof TideActors!=='undefined'&&TideActors?.forge43?.tags?TideActors.forge43.tags:FORGE_FALLBACK_TAGS;
+    return (rank?['','一','二','三','四','五','六','七'][rank]+'阶':'未锻')+' · '+(tags[rank]||'初坯');
+  }
+  if(typeof customElements!=='undefined'&&typeof HTMLElement!=='undefined'&&!customElements.get('feiyue-steel')){
+    customElements.define('feiyue-steel',class extends HTMLElement{
+      connectedCallback(){
+        const r=currentForge43(),sea=save.equipped.skinId==='feiyue_summer';
+        const note=document.createElement('p');
+        const detail=typeof TideActors!=='undefined'&&TideActors?.forge43?.detail?TideActors.forge43.detail[r]:'';
+        note.textContent=forgeName43(r)+(detail?'　'+detail:'');
+        this.style.display='block';
+        if(typeof TideActors==='undefined'||!TideActors?.forge43?.paint){this.replaceChildren(note);return;}
+        const cv=document.createElement('canvas');cv.width=1080;cv.height=254;
+        cv.style.cssText='display:block;width:100%;border-radius:12px;margin-top:10px';
+        const ctx=cv.getContext('2d');const g=ctx.createLinearGradient(0,0,1080,260);
+        g.addColorStop(0,sea?'#16374d':'#442837');g.addColorStop(1,'#0a1e32');
+        ctx.fillStyle=g;ctx.fillRect(0,0,1080,254);
+        ctx.translate(240,140);ctx.scale(18.15,18.15);
+        TideActors.forge43.paint(ctx,sea,r,false,0,false);
+        cv.setAttribute('aria-label','绯樱 · '+forgeName43(r));
+        this.replaceChildren(cv,note)
+      }
+    });
+  }
   let activeTab = 'deploy', shopPage='med', ownedOnly=false, lobbyPreviewSkinId=null;
   function getDisplaySkinId(){
     if(activeTab==='skins'&&lobbyPreviewSkinId&&SKIN_BY_ID[lobbyPreviewSkinId])return lobbyPreviewSkinId;
@@ -144,8 +154,12 @@ const App = (() => {
     const h=HERO_BY_ID[s.heroId];
     mascotLine=(s.heroId===save.equipped.heroId&&skinId===save.equipped.skinId)
       ?((h?.lines&&h.lines[0])||WHALE_LINES.lobby[0])
-      :`✨ 正在试穿【${s.name.split('（')[0]}】 · 轻触左侧舞台可互动`;
+      :`✨ 正在试穿【${s.name.split('（')[0]}】 · 轻触舞台可互动`;
     renderLobby();
+    const scroller=document.querySelector('#lobbyView .lobby-body');
+    if(scroller&&scroller.scrollTop>40){
+      try{scroller.scrollTo({top:0,behavior:'smooth'});}catch{scroller.scrollTop=0;}
+    }
   }
   function clearLobbyPreview(){
     if(!lobbyPreviewSkinId)return;
@@ -327,6 +341,14 @@ const App = (() => {
   let lbRows = null, lbMe = null, lbTotalCount = null, lbRequest = 0;
   let lbLoading = false;
   let lbError = '';
+  let cloudHistoryRows = null;
+  function renderCloudHistoryMarkup(rows) {
+    if (!rows) return '';
+    return rows.length
+      ? `<div style="margin-top:8px;font-size:12px;line-height:1.6"><b>云端历史版本（最近${rows.length}份）</b><br>` +
+        rows.map(r => `${new Date(r.created_at).toLocaleString('zh-CN', { hour12: false })} · ¥${Number(r.total_wealth).toLocaleString()} · 撤离${r.extracts}次 <button class="btn btn-sm" onclick="App.cloudRestore(${r.id})">恢复这份</button>`).join('<br>') + '</div>'
+      : '<div style="margin-top:8px;font-size:12px">暂无历史版本，保存几次后这里会出现。</div>';
+  }
 
   function canUse(s,id){
     const w=WEAPONS.find(w=>w.id===id);
@@ -709,10 +731,9 @@ const App = (() => {
   const MOTION_CARD_SKINS = new Set(['azure', 'gpt_lotus', 'gem_star', 'claude_amber', 'feiyue_court', 'feiyue_summer', 'butler', 'sakura', 'aurora', 'royal', 'gpt_eclipse', 'gem_candy', 'claude_crimson', 'noel_whale', 'noel_dragon', 'noel_cat', 'noel_scribe']);
   function renderMotionCard(skinId) {
     if(skinId==='diva')return Diva.portrait();
-    if(Folio38.ids.includes(skinId))return '<whale-portrait class="motion-card-cel" data-skin-id="'+skinId+'"></whale-portrait>';
-
-    if (!MOTION_CARD_SKINS.has(skinId)) return Art.renderWhalePortraitSVG(skinId, 'default');
-    return `<img class="motion-card-cel" src="/motion-r1/cards/${skinId}.webp" alt="" width="160" height="176" decoding="async">`;
+    if(typeof Folio38!=='undefined'&&Array.isArray(Folio38?.ids)&&Folio38.ids.includes(skinId))
+      return '<whale-portrait class="motion-card-cel" data-skin-id="'+skinId+'"></whale-portrait>';
+    return Art.renderWhalePortraitSVG(skinId, 'default');
   }
 
   function renderLobbyMascot(curHero) {
@@ -767,7 +788,7 @@ const App = (() => {
       });
     }
     const previous=stage.dataset.weapon41,chosen=save.equipped.weaponId;
-    if(previous&&chosen!==previous&&stage.dataset.lobbyMotionSkin===id&&TideActors.supports(id)){
+    if(previous&&chosen!==previous&&stage.dataset.lobbyMotionSkin===id&&typeof TideActors!=='undefined'&&TideActors?.supports?.(id)){
       const actor=stage.querySelector('canvas.whale-motion-cel');if(actor)actor.equip41=chosen
     }
     stage.dataset.weapon41=chosen;
@@ -779,7 +800,7 @@ const App = (() => {
     guardGear(save);
     $('lobbyView').classList.remove('hidden');
     $('raidView').classList.add('hidden');
-    if($('courtQuickSettings')&&!$('courtQuickSettings').hidden)courtControls(false);
+    if($('raidView')?.classList.contains('courtComfort')||$('courtQuickSettings')?.open)courtControls(false);
     $('resultModal').classList.add('hidden');
     $('bagModal').classList.add('hidden');
 
@@ -1906,31 +1927,40 @@ Net.sendHello(true);SFX.pickup();renderLobby();if($('adornmentDialog')?.open){re
     if(RaidEngine.isRunning())return;
     if(!id)id=skinViewHeroId===save.equipped.heroId?save.equipped.skinId:SKINS.find(s=>s.heroId===skinViewHeroId&&!s.holiday)?.id;
     if(id==='diva')return showDiva();
-    const d=$('lookbook41'),c=d.querySelector('canvas'),ctx=c.getContext('2d'),ids=Folio38.ids;
+    if(typeof Folio38==='undefined'||!Array.isArray(Folio38?.ids)||typeof TideActors==='undefined'||!TideActors?.portrait41){
+      showToast('高清立绘资源尚未就绪，可先在左侧舞台试穿查看。','info',2600);
+      return;
+    }
+    const d=$('lookbook41'),c=d?.querySelector('canvas'),ctx=c?.getContext('2d');
+    if(!d||!c||!ctx)return;
+    const rawIds=Folio38.ids;
+    const ids=feiVisible()?rawIds:rawIds.filter(x=>x!=='feiyue_court'&&x!=='feiyue_summer');
+    if(!ids.length)return;
     const [exit,prev,next]=d.querySelectorAll('button'),name=d.querySelector('strong'),meta=d.querySelector('small'),caption=d.querySelector('output');
-    const lines=[
-     ['欢迎回来，指挥官。','要和我一起潜下去吗？','下一颗，送给你！'],
-     ['怀表刚好慢了一秒。','茶还热着，先歇一歇。','好，按你的时间出发。'],
-     ['看，头发上落了片樱花。','再近些，我帮你摘。','别动，好像又落了一片。'],
-     ['北边的海亮起来了。','把眼睛闭上，数到三。','你看，极光追上我们了。'],
-     ['今天的舞会缺一位领舞。','借我一只手，可以吗？','这一步跳得不错。'],
-     ['别碰角尖，痒。','云缝里藏着一颗星。','牵好我的袖口，我们上去看看。'],
-     ['龙纹醒了，你看。','墨迹还湿，小心衣袖。','这枚印记，算我们的约定。'],
-     ['左爪，还是右爪？','猜对啦，星星归你。','再来一局，喵？'],
-     ['想尝尝这颗糖吗？','是海盐味的。','还有一颗，藏在蝴蝶结里！'],
-     ['刚好读到你喜欢的那段。','嘘，故事里的灯还亮着。','下一页由你来翻吧。'],
-     ['印泥调好了。','手伸过来，盖个小小的章。','好啦，你也是守卷人了。'],
-     ['这一声铃是为你摇的。','围巾分你一半。','走吧，趁雪还没停。'],
-     ['雪花落在角上了？','吹一口气试试。','呀，变成星星了。'],
-     ['我把铃铛藏好啦。','喵？还是被听见了。','礼物当然是你的。'],
-     ['你的信，刚从海对岸寄来。','拆开看看吧。','嗯，最后一笔是我写的。'],
-     ['退后半步，看清绯樱的刀尖。','刀已归鞘，陪我走走吧。','下次别一个人走夜路。'],
-     ['这一刀，借的是潮头的力。','你听，浪声像不像刀鸣？','这一程，换我护着你。'],
-    ];
+    const linesById={
+     azure:['欢迎回来，指挥官。','要和我一起潜下去吗？','下一颗，送给你！'],
+     butler:['怀表刚好慢了一秒。','茶还热着，先歇一歇。','好，按你的时间出发。'],
+     sakura:['看，头发上落了片樱花。','再近些，我帮你摘。','别动，好像又落了一片。'],
+     aurora:['北边的海亮起来了。','把眼睛闭上，数到三。','你看，极光追上我们了。'],
+     royal:['今天的舞会缺一位领舞。','借我一只手，可以吗？','这一步跳得不错。'],
+     gpt_lotus:['别碰角尖，痒。','云缝里藏着一颗星。','牵好我的袖口，我们上去看看。'],
+     gpt_eclipse:['龙纹醒了，你看。','墨迹还湿，小心衣袖。','这枚印记，算我们的约定。'],
+     gem_star:['左爪，还是右爪？','猜对啦，星星归你。','再来一局，喵？'],
+     gem_candy:['想尝尝这颗糖吗？','是海盐味的。','还有一颗，藏在蝴蝶结里！'],
+     claude_amber:['刚好读到你喜欢的那段。','嘘，故事里的灯还亮着。','下一页由你来翻吧。'],
+     claude_crimson:['印泥调好了。','手伸过来，盖个小小的章。','好啦，你也是守卷人了。'],
+     noel_whale:['这一声铃是为你摇的。','围巾分你一半。','走吧，趁雪还没停。'],
+     noel_dragon:['雪花落在角上了？','吹一口气试试。','呀，变成星星了。'],
+     noel_cat:['我把铃铛藏好啦。','喵？还是被听见了。','礼物当然是你的。'],
+     noel_scribe:['你的信，刚从海对岸寄来。','拆开看看吧。','嗯，最后一笔是我写的。'],
+     feiyue_court:['退后半步，看清绯樱的刀尖。','刀已归鞘，陪我走走吧。','下次别一个人走夜路。'],
+     feiyue_summer:['这一刀，借的是潮头的力。','你听，浪声像不像刀鸣？','这一程，换我护着你。'],
+    };
     let i=Math.max(0,ids.indexOf(id)),down=null,raf=0,last=0,time=0,count=0,placed=false;
     d.stop41?.();
     const stop=()=>{cancelAnimationFrame(raf);raf=0;down=null};
     d.stop41=stop;
+    const isFeiSkin=sid=>sid==='feiyue_court'||sid==='feiyue_summer';
     function select(n){
       i=(n+ids.length)%ids.length;id=ids[i];const skin=SKIN_BY_ID[id];
       count=0;c.tap40=false;c.skin41=null;placed=false;
@@ -1938,14 +1968,14 @@ Net.sendHello(true);SFX.pickup();renderLobby();if($('adornmentDialog')?.open){re
       name.textContent=full.split('（')[0].replace(/^.+? · /,'');
       const hero=HERO_BY_ID[skin?.heroId||'whale']?.name;
       meta.textContent=[hero,full.split('（')[1]?.replace('）','')||skin?.fxName].filter(Boolean).join('　·　');
-      if(i===15||i===16)meta.textContent='绯月　·　'+forgeName43(currentForge43());
-      caption.textContent=(i===15||i===16)?'轻触绯月看挥斩　·　再次轻触看持刀礼':'轻触角色互动　·　左右滑动切换';caption.dataset.hint='';
+      if(isFeiSkin(id))meta.textContent='绯月　·　'+forgeName43(currentForge43());
+      caption.textContent=isFeiSkin(id)?'轻触绯月看挥斩　·　再次轻触看持刀礼':'轻触角色互动　·　左右滑动切换';caption.dataset.hint='';
       c.setAttribute('aria-label','和'+name.textContent+'互动');d.dataset.skin=id;last=0
     }
     function tap(){
       delete caption.dataset.hint;
       if(id==='diva')caption.textContent=Diva.react();
-      else {caption.textContent=lines[i][count++%3];c.tap40=true}
+      else {const pool=linesById[id]||linesById.azure;caption.textContent=pool[count++%pool.length];c.tap40=true}
       SFX.uiClick();last=0
     }
     function frame(ms){
@@ -1956,7 +1986,7 @@ Net.sendHello(true);SFX.pickup();renderLobby();if($('adornmentDialog')?.open){re
       const dp=Math.min(3,Math.max(1.75,devicePixelRatio)),w=Math.round(c.clientWidth*dp),h=Math.round(c.clientHeight*dp);
       if(!w||!h)return;
       if(c.width!==w||c.height!==h){c.width=w;c.height=h}
-      if(i===15||i===16){
+      if(isFeiSkin(id)){
         const label='绯月　·　'+forgeName43(currentForge43());
         if(meta.textContent!==label)meta.textContent=label
       }
@@ -2522,7 +2552,7 @@ Net.sendHello(true);SFX.pickup();renderLobby();if($('adornmentDialog')?.open){re
               <button class="btn btn-sm" onclick="App.cloudHistory()">🕘 历史版本</button>
               <button class="btn btn-sm btn-pink" onclick="App.cloudLogout()">退出</button>
             </div>
-            <div id="cloudHistoryBox"></div>
+            <div id="cloudHistoryBox">${renderCloudHistoryMarkup(cloudHistoryRows)}</div>
           </div>
         `}
 
@@ -4561,7 +4591,7 @@ $('raidView').classList.remove('courtComfort','court-focus-on');
       lb.textContent = activeLandscape ? '📱 退出横屏' : '📱 横屏';
       lb.setAttribute('aria-pressed',String(activeLandscape));
     }
-    if (rb) rb.textContent = activeLandscape ? '📱竖屏' : '📱横屏';
+    if (rb) rb.textContent = activeLandscape ? '竖屏' : '横屏';
 
     if (typeof RaidEngine !== 'undefined' && RaidEngine.resize) {
       RaidEngine.resize();
@@ -5007,7 +5037,7 @@ $('raidView').classList.remove('courtComfort','court-focus-on');
       btn.setAttribute('aria-pressed',String(m));
     }
     const rm = $('muteRaidBtn');
-    if (rm) setText(rm, m ? '🔇' : '🔊');
+    if (rm) setText(rm, m ? '已静音' : '静音');
   }
 
   function toggleMute() {
@@ -5457,6 +5487,18 @@ fireBtn.addEventListener('touchcancel',up,{passive:false});
       showToast('存档已上传','good',2200);
       loadLeaderboard(lbSortBy,true);
     }catch(err){
+      if(err.code==='save_too_weak'){
+        try{
+          await Cloud.pullSave(prepareCloudAdoption({backup:true}));
+          applyHudLayout();
+          Net.setName(displayNickname(save.nickname,Cloud.getSession().username));
+          showToast('本机接近空档，已自动拉取云端大档，未覆盖。','good',4200);
+          return;
+        }catch(pullErr){
+          showToast('已阻止空档覆盖云端：'+(pullErr?.message||err.message),'warn',4200);
+          return;
+        }
+      }
       showToast('上传失败：'+err.message,'warn',4200);
     }finally{manualCloudBusy=false;renderLobby();}
   }
@@ -5466,6 +5508,7 @@ fireBtn.addEventListener('touchcancel',up,{passive:false});
     try {
       clearTimeout(cloudSyncTimer);
       await Cloud.pullSave(prepareCloudAdoption({ask:true,backup:true}));
+      cloudHistoryRows=null;
       applyHudLayout();
       Net.setName(displayNickname(save.nickname,Cloud.getSession().username));
       showToast('已拉取云档，本机旧进度保留在恢复备份。','good',2600);
@@ -5478,10 +5521,9 @@ fireBtn.addEventListener('touchcancel',up,{passive:false});
     SFX.uiClick();manualCloudBusy=true;
     try{
       const rows=await Cloud.saveHistory();
+      cloudHistoryRows=Array.isArray(rows)?rows:[];
       const box=$('cloudHistoryBox');
-      if(box)box.innerHTML=rows.length?`<div style="margin-top:8px;font-size:12px;line-height:1.6"><b>云端历史版本（最近${rows.length}份）</b><br>`+
-        rows.map(r=>`${new Date(r.created_at).toLocaleString('zh-CN',{hour12:false})} · ¥${Number(r.total_wealth).toLocaleString()} · 撤离${r.extracts}次 <button class="btn btn-sm" onclick="App.cloudRestore(${r.id})">恢复这份</button>`).join('<br>')+'</div>'
-        :'<div style="margin-top:8px;font-size:12px">暂无历史版本，保存几次后这里会出现。</div>';
+      if(box)box.innerHTML=renderCloudHistoryMarkup(cloudHistoryRows);
     }catch(err){showToast('读取历史失败：'+err.message,'warn',4200);}
     finally{manualCloudBusy=false;}
   }
@@ -5492,6 +5534,7 @@ fireBtn.addEventListener('touchcancel',up,{passive:false});
     try{
       clearTimeout(cloudSyncTimer);
       await Cloud.restoreSave(id,prepareCloudAdoption({backup:true}));
+      cloudHistoryRows=null;
       applyHudLayout();renderLobby();
       showToast('已恢复历史版本，恢复前的进度已存入历史。','good',3200);
     }catch(err){showToast('恢复失败：'+err.message,'warn',4200);}
@@ -5502,11 +5545,22 @@ fireBtn.addEventListener('touchcancel',up,{passive:false});
     SFX.uiClick();
     clearTimeout(cloudSyncTimer);
     if(Cloud.logout()===false)return showToast('账号状态已在另一页面变化，请先保留进度再重开本页。','warn');
+    cloudHistoryRows = null;
+    localSyncDirty = false;
+    localSyncConflict = false;
+    localConflictCopy = null;
+    lobbyPreviewSkinId = null;
+    try { localDiskVersion = readLocalDisk(); } catch { localDiskVersion = null; }
+    save = loadSave();
+    skinViewHeroId = save.equipped.heroId || 'whale';
+    registerHeroId = skinViewHeroId;
+    applyHudLayout();
+    Net.setName(displayNickname(save.nickname, ''));
     lbRows = null;
     lbMe = null;
     lbTotalCount = null;
     if (typeof Presence !== 'undefined' && Presence.pulse) Presence.pulse(false);
-    showToast('已退出云端账号（本地进度仍保留）', 'info', 2000);
+    showToast('已退出云端账号，已切回本机游客档（账号存档仍保留）', 'info', 2400);
     renderLobby();
   }
 

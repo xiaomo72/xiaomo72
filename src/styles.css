@@ -1691,21 +1691,6 @@ button.loot-pic:focus-visible {outline:3px solid #0cd4cf;outline-offset:2px}
 .try-skin .doll {height:auto;aspect-ratio:1}
 .try-skin b,.fx-label {font-size:12px;color:#075b84;font-weight:800}
 .fx-label {margin-top:5px}
-#skinDialog {padding:0;margin:auto;width:min(92vw,386px);max-height:94dvh;border:1px solid #abe5ff;border-radius:20px;background:#0b1c3b;color:#fff;text-align:center}
-#skinDialog::backdrop {background:#031329ca}
-#skinDialog article {position:relative;padding:18px 12px;background:radial-gradient(ellipse at 50% 25%,#437999,#162e59 48%,#08172f)}
-#skinPoster {width:min(100%,46dvh);aspect-ratio:1;margin:auto}
-#skinPoster .doll {filter:drop-shadow(0 0 9px var(--glow))}
-#skinTitle {font-size:18px;margin:12px 0 6px}
-#skinCaption {color:#ffda93;font-weight:800;font-size:14px}
-#previewShot {width:100%;display:block;background:#031733a8;border-radius:16px;margin:12px 0}
-#skinDialog small {color:#bad9f9}
-@media(max-height:500px) and (orientation:landscape){
-  #skinDialog {width:min(94vw,630px)}
-  #skinDialog article {display:grid;grid-template-columns:43% 57%;align-items:center}
-  #skinPoster {width:min(100%,77dvh)}
-  #skinTitle {margin-top:24px}
-}
 
 .doll-head {transform-origin:110px 153px;animation:nod var(--beat) ease-in-out infinite}
 .doll-body {transform-origin:110px 216px;animation:breathe var(--beat) ease-in-out infinite}
@@ -1742,16 +1727,6 @@ body.perf-low .star-iris-light{animation:none}
 @keyframes study {30%,65%{transform:translateY(4px) rotate(7deg)}}
 @keyframes command {30%,55%{transform:rotate(-64deg)}}
 @media(prefers-reduced-motion:reduce){.doll g{animation:none}}
-#poseModes {display:flex;gap:7px;margin:0 0 9px}
-#poseModes button {flex:1;border:1px solid #6899bd;border-radius:10px;background:#123559;color:#d8ebff;font-size:14px;font-weight:700;padding:9px 0;cursor:pointer}
-#poseModes [aria-pressed=true] {background:#92ebff;color:#09284c}
-#skinPoster {width:min(100%,40dvh)}
-@media(max-height:500px) and (orientation:landscape){
-  #skinPoster{width:min(100%,72dvh)}
-  #previewShot{margin:6px 0}
-  #skinDialog article{padding-block:6px}
-  #skinTitle{font-size:16px;margin:12px 30px 5px 0}
-}
 /* The left sleeve is mirrored at the shoulder. Fold toward the chest. */
 .bow .right {animation-name:salute}
 .petal .doll-arm {animation:heartHands var(--beat) ease-in-out infinite;animation-delay:0s}
@@ -4073,6 +4048,24 @@ body.compact-landscape #lobbyView .trial-copy{flex-flow:row wrap;align-items:cen
   color:#e8f6ff;text-shadow:0 1px 6px rgba(2,10,22,.5);
 }
 #lobbyView .hero-col .mascot-card.large-idle:not(.singerHome) .hero-top-copy small{color:#8ad8e8}
+@media(max-width:780px){
+  body:not(.compact-landscape) #lobbyView .hero-col .mascot-card .mascot-preview-bar{
+    grid-column:1/-1;margin:2px 0 4px;
+  }
+  body:not(.compact-landscape) #lobbyView .hero-col .mascot-card.singerHome{
+    flex-wrap:wrap;
+  }
+  body:not(.compact-landscape) #lobbyView .hero-col .mascot-card.singerHome .mascot-preview-bar{
+    flex:0 0 100%;margin:6px 0 2px 9px;width:calc(100% - 9px);
+  }
+  body:not(.compact-landscape) #lobbyView .hero-col .mascot-card.large-idle:not(.singerHome) #mascotSpeech{
+    color:#e8f7ff;
+    background:rgba(8,26,44,.62);
+    border:1px solid rgba(126,216,238,.32);
+    padding:4px 8px;
+    border-radius:10px;
+  }
+}
 
 /* 衣柜皮肤网格重构：1280px 下稳排舒展 2 列（星猫 4 套正好 2×2 满格无空白） */
 #wardrobeLooksPane .shop-grid{

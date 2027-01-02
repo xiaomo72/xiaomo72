@@ -5,11 +5,13 @@ const {engine,skins,heroes,weapons}=vm.runInNewContext(read('data')+read('art')+
   read('engine').replace('    startRaid,','    set:s=>state=s,openContainer,spawnWeaponBullets,checkSecretBossTrigger,startRaid,')+
   '\n;({engine:RaidEngine,skins:SKINS,heroes:HEROES,weapons:WEAPONS})',
   {SFX:{secretBossSpawn(){},uiClick(){},openBox(){}},Net:{sendGame:m=>sent.push(m)}});
-assert.equal(skins.length,12);
-assert.equal(new Set(skins.map(s=>s.frame)).size,12);
-assert.equal(new Set(skins.map(s=>s.fxName)).size,12);
+const coreSkins=skins.filter(s=>!s.holiday&&s.heroId!=='feiyue');
+assert.equal(coreSkins.length,12);
+assert.equal(new Set(coreSkins.map(s=>s.frame)).size,12);
+assert.equal(new Set(coreSkins.map(s=>s.fxName)).size,12);
 for(const s of skins){
-  assert.equal(s.price,s.id==='diva'?200000000:heroes.some(h=>h.defaultSkin===s.id)?0:1280000);
+  const expectedPrice=s.id==='diva'?200000000:s.holiday?3060000:s.id==='feiyue_summer'?20000000:heroes.some(h=>h.defaultSkin===s.id)?0:1280000;
+  assert.equal(s.price,expectedPrice,s.id);
   for(const w of weapons){
     const raid={bullets:[],skinId:s.id};
     engine.set(raid);

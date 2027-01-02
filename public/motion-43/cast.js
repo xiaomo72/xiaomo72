@@ -278,10 +278,13 @@ ctx.drawImage(c,(w-216*k)/2,(h-280*k)*.9,216*k,280*k);return true;}};})();
             else if(p>0)rate+=boost.amount*Math.sin(Math.PI*p)**2;
           }
           elapsed+=dt*rate;
+          const perfLow=document.body?.classList.contains('perf-low');
+          const minStep=perfLow?66:33;
           const time=elapsed,n=rec?celAt(rec,time)+1:1;
           const changedFit=!painted||painted.w!==w||painted.h!==h||painted.dp!==dp;
           const first=!rec?.ok;
-          const needDraw=hasTide?(!motion.matches||resized||changedFit||!hasDrawn||canvas.dataset.paint40===''):(resized||changedFit||!hasDrawn||(first?canvas.dataset.motionFallback!=='first':canvas.dataset.motionFrame!==String(n)||canvas.dataset.motionFallback==='first'));
+          const throttled=hasDrawn&&!resized&&!changedFit&&painted&&typeof painted.at==='number'&&(t-painted.at)<minStep;
+          const needDraw=!throttled&&(hasTide?(!motion.matches||resized||changedFit||!hasDrawn):(resized||changedFit||!hasDrawn||(first?canvas.dataset.motionFallback!=='first':canvas.dataset.motionFrame!==String(n)||canvas.dataset.motionFallback==='first')));
           if(needDraw){
             if(resized){canvas.width=rw;canvas.height=rh;}
             context.setTransform(dp,0,0,dp,0,0);
@@ -292,10 +295,8 @@ ctx.drawImage(c,(w-216*k)/2,(h-280*k)*.9,216*k,280*k);return true;}};})();
                 hasDrawn=true;
                 if(canvas.hidden){for(const e of old){e.style.display='none';e.dataset.motionFallback='yes';}
                   canvas.hidden=false;stage.classList.add('whale-painted-motion');}
-                canvas.dataset.paint40=String(Math.floor(time*60));
-                canvas.dataset.motionFrame=String(Math.floor(time*30)%36+1);
                 delete canvas.dataset.motionFallback;
-                painted={w,h,dp};
+                painted={w,h,dp,at:t};
               }else if(!hasDrawn&&window.WhaleFirstPose?.has(id)){
                 context.clearRect(0,0,rw/dp,rh/dp);
                 if(window.WhaleFirstPose.draw(context,id,w,h)){
@@ -303,7 +304,7 @@ ctx.drawImage(c,(w-216*k)/2,(h-280*k)*.9,216*k,280*k);return true;}};})();
                   if(canvas.hidden){for(const e of old){e.style.display='none';e.dataset.motionFallback='yes';}
                     canvas.hidden=false;stage.classList.add('whale-painted-motion');}
                   canvas.dataset.motionFallback='first';
-                  painted={w,h,dp};
+                  painted={w,h,dp,at:t};
                 }
               }
             }else{
@@ -312,9 +313,8 @@ ctx.drawImage(c,(w-216*k)/2,(h-280*k)*.9,216*k,280*k);return true;}};})();
                 hasDrawn=true;
                 if(canvas.hidden){for(const e of old){e.style.display='none';e.dataset.motionFallback='yes';}
                   canvas.hidden=false;stage.classList.add('whale-painted-motion');}
-                canvas.dataset.paint40=String(Math.floor(time*30));
                 if(first)canvas.dataset.motionFallback='first';else delete canvas.dataset.motionFallback;
-                painted={w,h,dp};
+                painted={w,h,dp,at:t};
               }
             }
           }

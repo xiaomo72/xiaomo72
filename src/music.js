@@ -9,14 +9,25 @@ let ctx=null,bus=null,warnGain=null,warnEQ=null,active=null,dying=null,epoch=0,p
 // Only a music preference; no interaction with accounts, map data or rewards.
 try{const v=localStorage.getItem('coral.score.mix.volume');if(v!==null&&Number.isFinite(+v))level=Math.min(1,Math.max(0,+v));}catch{}
 function label(){
- const pct=Math.round(level*100);
- for(const e of document.querySelectorAll('[onclick="Music.toggle()"]')){e.textContent=mute()?'♫ 配乐 · 静音':'♫ 配乐';e.setAttribute('aria-label','王廷配乐设置');}
+ const pct=inCourtScore?Math.round(level*100):(typeof HarborScore!=='undefined'&&HarborScore.volume?HarborScore.volume():Math.round(level*100));
+ for(const e of document.querySelectorAll('[onclick="Music.toggle()"]')){e.textContent=mute()?'配乐·静音':'配乐';e.setAttribute('aria-label',inCourtScore?'王廷配乐设置':'配乐设置');}
+ const dlg=$('courtAudioDialog');
+ if(dlg){
+  const sub=dlg.querySelector('.courtAudioTop p');
+  const desc=dlg.querySelector('h2 + p');
+  if(sub)sub.textContent=inCourtScore?'珊瑚王廷 · 原创配乐':'鲸渊行动 · 局内配乐';
+  if(desc)desc.textContent=inCourtScore
+    ?'循三声空贝，听远处海螺作答。觐见女王时，独奏换成三拍行进的弦乐与低声合唱。'
+    :'调节当前行动与大厅的背景音乐音量，战斗音效与提示音不受配乐静音影响。';
+ }
  for(const [id,out] of [['courtAudioLevel','courtAudioValue']]){
   const a=$(id),b=$(out);if(a&&Number(a.value)!==pct)a.value=pct;if(b)b.textContent=pct+'%';
  }
  const hands=$('courtAudioMute');if(hands)hands.textContent=mute()?'开启游戏声音':'静音游戏';
 
- const note=$('courtAudioNote');if(note)note.textContent=bad?'本机未能解码配乐，游戏可以继续。':mute()?'游戏已静音。':!level?'配乐音量为 0%，战斗提示音不受影响。':'下潜时播放探索曲，进入女王战后自动换曲。';
+ const note=$('courtAudioNote');if(note)note.textContent=inCourtScore
+  ?(bad?'本机未能解码配乐，游戏可以继续。':mute()?'游戏已静音。':!level?'配乐音量为 0%，战斗提示音不受影响。':'下潜时播放探索曲，进入女王战后自动换曲。')
+  :(mute()?'游戏已静音。':!pct?'配乐音量为 0%，战斗提示音不受影响。':'设置会同步保存至大厅背景配乐音量。');
 }
 async function decode(url){
   const r=await fetch(url);if(!r.ok)throw Error('score');
@@ -136,6 +147,9 @@ const HarborScore=(()=>{
     if(!Number.isFinite(+n))return;
     volume=Math.max(0,Math.min(100,Math.round(+n)));
     try{localStorage.setItem('whale.music.v1',String(volume));}catch{}
+    const slider=document.getElementById('bgmLevel'),out=document.getElementById('bgmValue');
+    if(slider&&Number(slider.value)!==volume)slider.value=volume;
+    if(out)out.textContent=volume+'%';
     gain();sync();
   }
   function buffer(name){
@@ -202,14 +216,26 @@ const HarborScore=(()=>{
     slider.value=volume;label.textContent=volume+'%';
     slider.oninput=()=>{level(slider.value);label.textContent=volume+'%';};
   }
-  return {init,play,sync,level,unlock,scene:()=>scene};
+  return {init,play,sync,level,unlock,volume:()=>volume,scene:()=>scene};
 })();
 const Music={...RoyalScore,
  init(){HarborScore.init();RoyalScore.init()},
+ toggle(){
+   if(inCourtScore){RoyalScore.toggle();return;}
+   const d=document.getElementById('courtAudioDialog');
+   if(!d)return;
+   HarborScore.unlock();
+   if(!d.open)d.showModal();
+   RoyalScore.init();
+ },
+ level(n){
+   if(inCourtScore)RoyalScore.level(n);
+   else{HarborScore.level(n);RoyalScore.init();}
+ },
  play(id,phase){
    const was=inCourtScore;inCourtScore=id==='deep_tide';
    if(inCourtScore){HarborScore.sync();RoyalScore.unlock();RoyalScore.play(id,phase)}
-   else{RoyalScore.play(id);HarborScore.play(id);if(was)HarborScore.sync()}
+   else{RoyalScore.play(id);HarborScore.play(id);if(was)HarborScore.sync();RoyalScore.init()}
  },
  sync(){HarborScore.sync();RoyalScore.sync()},
  scene(){return inCourtScore?RoyalScore.scene():HarborScore.scene()}

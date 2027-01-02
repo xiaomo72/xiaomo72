@@ -1741,21 +1741,6 @@ button.loot-pic:focus-visible {outline:3px solid #0cd4cf;outline-offset:2px}
 .try-skin .doll {height:auto;aspect-ratio:1}
 .try-skin b,.fx-label {font-size:12px;color:#075b84;font-weight:800}
 .fx-label {margin-top:5px}
-#skinDialog {padding:0;margin:auto;width:min(92vw,386px);max-height:94dvh;border:1px solid #abe5ff;border-radius:20px;background:#0b1c3b;color:#fff;text-align:center}
-#skinDialog::backdrop {background:#031329ca}
-#skinDialog article {position:relative;padding:18px 12px;background:radial-gradient(ellipse at 50% 25%,#437999,#162e59 48%,#08172f)}
-#skinPoster {width:min(100%,46dvh);aspect-ratio:1;margin:auto}
-#skinPoster .doll {filter:drop-shadow(0 0 9px var(--glow))}
-#skinTitle {font-size:18px;margin:12px 0 6px}
-#skinCaption {color:#ffda93;font-weight:800;font-size:14px}
-#previewShot {width:100%;display:block;background:#031733a8;border-radius:16px;margin:12px 0}
-#skinDialog small {color:#bad9f9}
-@media(max-height:500px) and (orientation:landscape){
-  #skinDialog {width:min(94vw,630px)}
-  #skinDialog article {display:grid;grid-template-columns:43% 57%;align-items:center}
-  #skinPoster {width:min(100%,77dvh)}
-  #skinTitle {margin-top:24px}
-}
 
 .doll-head {transform-origin:110px 153px;animation:nod var(--beat) ease-in-out infinite}
 .doll-body {transform-origin:110px 216px;animation:breathe var(--beat) ease-in-out infinite}
@@ -1792,16 +1777,6 @@ body.perf-low .star-iris-light{animation:none}
 @keyframes study {30%,65%{transform:translateY(4px) rotate(7deg)}}
 @keyframes command {30%,55%{transform:rotate(-64deg)}}
 @media(prefers-reduced-motion:reduce){.doll g{animation:none}}
-#poseModes {display:flex;gap:7px;margin:0 0 9px}
-#poseModes button {flex:1;border:1px solid #6899bd;border-radius:10px;background:#123559;color:#d8ebff;font-size:14px;font-weight:700;padding:9px 0;cursor:pointer}
-#poseModes [aria-pressed=true] {background:#92ebff;color:#09284c}
-#skinPoster {width:min(100%,40dvh)}
-@media(max-height:500px) and (orientation:landscape){
-  #skinPoster{width:min(100%,72dvh)}
-  #previewShot{margin:6px 0}
-  #skinDialog article{padding-block:6px}
-  #skinTitle{font-size:16px;margin:12px 30px 5px 0}
-}
 /* The left sleeve is mirrored at the shoulder. Fold toward the chest. */
 .bow .right {animation-name:salute}
 .petal .doll-arm {animation:heartHands var(--beat) ease-in-out infinite;animation-delay:0s}
@@ -4123,6 +4098,24 @@ body.compact-landscape #lobbyView .trial-copy{flex-flow:row wrap;align-items:cen
   color:#e8f6ff;text-shadow:0 1px 6px rgba(2,10,22,.5);
 }
 #lobbyView .hero-col .mascot-card.large-idle:not(.singerHome) .hero-top-copy small{color:#8ad8e8}
+@media(max-width:780px){
+  body:not(.compact-landscape) #lobbyView .hero-col .mascot-card .mascot-preview-bar{
+    grid-column:1/-1;margin:2px 0 4px;
+  }
+  body:not(.compact-landscape) #lobbyView .hero-col .mascot-card.singerHome{
+    flex-wrap:wrap;
+  }
+  body:not(.compact-landscape) #lobbyView .hero-col .mascot-card.singerHome .mascot-preview-bar{
+    flex:0 0 100%;margin:6px 0 2px 9px;width:calc(100% - 9px);
+  }
+  body:not(.compact-landscape) #lobbyView .hero-col .mascot-card.large-idle:not(.singerHome) #mascotSpeech{
+    color:#e8f7ff;
+    background:rgba(8,26,44,.62);
+    border:1px solid rgba(126,216,238,.32);
+    padding:4px 8px;
+    border-radius:10px;
+  }
+}
 
 /* 衣柜皮肤网格重构：1280px 下稳排舒展 2 列（星猫 4 套正好 2×2 满格无空白） */
 #wardrobeLooksPane .shop-grid{
@@ -4997,6 +4990,9 @@ body.perf-low .lqc-cut,body.perf-low .lqc-refract{animation:none!important}
    justify-items:end;align-items:end;width:120px;gap:4px;
  }
  body:not(.compact-landscape):not(.virtual-landscape) #raidView.courtComfort #minimapCanvas{grid-column:1/-1}
+ body:not(.compact-landscape):not(.virtual-landscape) #raidView.courtComfort .raid-right-bar{
+   grid-column:1/-1;display:grid;grid-template-columns:64px 52px;width:100%;gap:4px;align-items:center;justify-items:end;
+ }
  body:not(.compact-landscape):not(.virtual-landscape) #raidView.courtComfort #raidViewBtn{
    width:64px;height:36px;padding:0 2px;font-size:11px;white-space:nowrap
  }
@@ -5675,39 +5671,6 @@ html.snowtide{--st-fir:#2b675d;--st-ink:#243b3c;--st-red:#984f58;--st-brass:#dcb
   @media(max-width:440px){.holiday-shop-strip .noel-closet-btn{padding-inline:7px;font-size:11px}}
 
 
- #skinDialog{width:min(92vw,440px);max-height:min(94svh,650px);overscroll-behavior:contain;border:1px solid #87b2ce;border-radius:18px;background:#101f31}
- #skinDialog .art-close{top:8px;right:8px;z-index:3;width:42px;height:42px;color:#fff8e7;background:#13283b;border-color:#aac9d8}
- #skinDialog article{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:9px;padding:12px;background:linear-gradient(155deg,#20394b,#121e31 80%)}
- #skinDialog #skinTitle{margin:0;color:#fff2dc;line-height:1.2;font-size:clamp(18px,4.8vw,23px)}
- #skinDialog #skinCaption{color:#d3e0e8;margin:4px 0 8px;line-height:1.19;font-size:12px}
- #skinDialog .skin-controls{min-width:0}
- #skinDialog #poseModes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
- #skinDialog #poseModes button{padding:4px 0;min-height:41px;line-height:1.2;color:#edf7f7;background:#1e4055;border-color:#7192a4}
- #skinDialog #poseModes button[aria-pressed=true]{background:#ecdaa8;color:#243238;border-color:#f4e3bb}
- #skinDialog #poseModes button:focus-visible,#skinDialog .art-close:focus-visible{outline:2px solid #fff0c8;outline-offset:2px}
- #skinDialog .skin-stats-note{display:block;margin-top:8px;max-width:100%;font-size:11px;line-height:1.24;color:#b8cdd4}
- #skinStage{--cone:rgba(130,194,212,.21);--wave:#59849a;--back:#183347;position:relative;isolation:isolate;overflow:hidden;border-radius:12px;border:1px solid #597b8b;min-width:0;background:radial-gradient(ellipse at 50% 33%,var(--cone),transparent 69%),linear-gradient(170deg,var(--back),#111f32 78%)}
- #skinStage[data-costume=noel_whale]{--cone:#e5b37944;--wave:#b68b71;--back:#26404d}
- #skinStage[data-costume=noel_dragon]{--cone:#a7ade957;--wave:#a3a5cf;--back:#273b5a}
- #skinStage[data-costume=noel_cat]{--cone:#a9cb9f49;--wave:#759d8e;--back:#244342}
- #skinStage[data-costume=noel_scribe]{--cone:#e1aa8350;--wave:#b28b80;--back:#44304a}
- #skinStage::before{content:"";position:absolute;inset:72% 0 0;background:radial-gradient(ellipse at 50% 0,var(--wave),transparent 68%);opacity:.24;pointer-events:none;z-index:-1}
- #skinStage::after{content:"";position:absolute;bottom:13%;left:10%;right:10%;height:15%;border:1px solid var(--wave);border-radius:50%;opacity:.4;pointer-events:none;z-index:-1}
- #skinDialog #previewShot{width:100%;height:min(49svh,370px);margin:0;border-radius:0;background:none;display:block}
- .snowtide #skinDialog{border-color:#b69774;box-shadow:0 16px 56px #132927b8}
- .snowtide #skinDialog article{background:linear-gradient(151deg,#284843,#162a34 86%)}
- .snowtide #skinDialog #poseModes button[aria-pressed=true]{background:#f3db9f;color:#423131}
- @media(max-height:490px) and (orientation:landscape){
-  #skinDialog{width:min(94vw,710px);max-height:92svh;}
-  #skinDialog article{grid-template-columns:minmax(0,1.58fr) minmax(145px,1fr);gap:13px;padding:8px;align-items:center}
-  #skinDialog #previewShot{height:min(77svh,340px);}
-  #skinDialog #skinTitle{font-size:20px}
- }
- @media(max-height:360px) and (orientation:portrait){
-  #skinDialog #previewShot{height:38svh}
-  #skinDialog article{gap:5px;padding:7px}
-  #skinDialog .skin-stats-note{display:none}
- }
  .snowtide #lobbyView .holiday-shop-strip{background:repeating-linear-gradient(135deg,#ac4e60 0 4px,#f7e3b8 4px 8px) 0 0/5px 100% no-repeat,linear-gradient(90deg,#f2dfaa,#fff0ce 51%,#ecd5ad);border-color:#c6a374}
  .snowtide #lobbyView .noel-closet-btn{background:linear-gradient(158deg,#ac485c,#74293e);border-color:#c69569;box-shadow:inset 0 1px #ffffff33,0 1px 3px #72574252}
  .snowtide #lobbyView .mascot-card{outline:1px solid #debb7e8c;outline-offset:-4px}
@@ -5717,37 +5680,6 @@ html.snowtide{--st-fir:#2b675d;--st-ink:#243b3c;--st-red:#984f58;--st-brass:#dcb
  .snowtide.moonsea #lobbyView .shop-card.festive-skin{background:linear-gradient(155deg,#e8e0c5,#e2dce6 65%,#cdded6)}
  #lobbyView .noel-closet-btn .noel-mini-bell{width:13px;height:13px;vertical-align:-2px;margin-right:3px;overflow:visible;}
  @media(max-width:440px){#lobbyView .noel-closet-btn .noel-mini-bell{width:11px;height:11px;margin-right:2px}}
-
-
-/* The same stage always reserves the native canvas box, including when hidden. */
-#skinDialog #wardrobe2DSlot{position:absolute;inset:0;display:grid;place-items:center;visibility:hidden;pointer-events:none;overflow:hidden}
-#skinDialog .wardrobe-2d-portrait{display:block;min-width:0;min-height:0;width:100%;height:100%;object-fit:contain;object-position:center;image-rendering:auto}
-#skinDialog #skinStage[data-wardrobe-view=art] #wardrobe2DSlot{visibility:visible}
-#skinDialog #skinStage[data-wardrobe-view=art] #previewShot{visibility:hidden}
-#skinDialog #skinStage[data-wardrobe-view=art]::before,#skinDialog #skinStage[data-wardrobe-view=art]::after{display:none}
-#skinDialog #wardrobe2DTabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:8px 0 7px}
-#skinDialog #wardrobe2DTabs[hidden],#skinDialog #poseModes[hidden]{display:none!important}
-#skinDialog #wardrobe2DTabs button{font:inherit;font-size:13px;font-weight:700;min-height:44px;min-width:0;padding:4px 4px;line-height:1.2;color:#f0f5e8;background:#24434d;border:1px solid #7d9f9e;border-radius:7px;cursor:pointer}
-#skinDialog #wardrobe2DTabs button[aria-pressed=true]{color:#242f2d;background:#e8d9b5;border-color:#f3e8cf}
-#skinDialog #wardrobe2DTabs button:focus-visible{outline:2px solid #fff2ca;outline-offset:2px}
-#skinDialog[data-holiday-2d] .art-close{width:44px;height:44px}
-#skinDialog[data-holiday-2d] #poseModes button{min-height:44px}
-@media (max-width:520px) and (orientation:portrait){
-  #skinDialog[data-holiday-2d] #previewShot{height:min(49svh,400px)}
-  #skinDialog[data-holiday-2d] article{gap:8px;padding:10px}
-}
-@media (max-height:490px) and (orientation:landscape){
-  #skinDialog[data-holiday-2d] article{align-items:center;padding-right:54px}
-  #skinDialog[data-holiday-2d] #previewShot{height:min(76svh,330px)}
-}
-@media (max-height:370px) and (orientation:portrait){
-  #skinDialog[data-holiday-2d] #previewShot{height:36svh}
-}
-
-#skinDialog #skinStage[data-wardrobe-view=pending] #previewShot{visibility:hidden}
-#skinDialog #skinStage[data-wardrobe-view=pending]::after{content:"正在载入立绘";border:0;border-radius:0;color:#dfede5;top:45%;bottom:auto;opacity:1;font-size:14px}
-
-
 
 
 /* Holiday-only: a cold glass harbor with warm working lights and dark painted copper. */
@@ -5901,48 +5833,6 @@ html.snowtide{--st-fir:#2b675d;--st-ink:#243b3c;--st-red:#984f58;--st-brass:#dcb
 @media(max-width:520px) and (orientation:portrait){
   .snowtide #lobbyView.sea-lobby:not(.museum-active) .holiday-glass-shore{opacity:.87}
   .snowtide #lobbyView .holiday-glass-central-rail{display:inline}
-}
-
-/* Four-look preview stays separate from the real catalog and purchase flow. */
-#skinDialog[data-holiday-gallery]{
-  border-color:#b49a74;
-}
-#skinDialog[data-holiday-gallery] article{
-  background:radial-gradient(ellipse at 92% 0,#31515d 0,transparent 49%),linear-gradient(145deg,#142c3d,#142434 66%,#282a3a);
-}
-#skinDialog[data-holiday-gallery] .skin-controls{
-  min-width:0;
-}
-#skinDialog #holidayGallery[hidden]{display:none}
-#skinDialog #holidayGallery{border-top:1px solid #a29a7169;padding-top:8px;margin:6px 0;min-width:0}
-#skinDialog .gallery-people{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
-#skinDialog #holidayGallery button{
-  appearance:none;cursor:pointer;border:1px solid #849da5;border-radius:7px;
-  padding:3px 4px;min-width:0;min-height:44px;background:#213f50;color:#e3f0f0;
-  font-family:inherit;font-size:13px;font-weight:700;line-height:1.1
-}
-#skinDialog #holidayGallery button[aria-pressed=true]{
-  color:#2e2333;background:#efdcb2;border-color:#fff0d1;box-shadow:0 1px 0 #141b27
-}
-#skinDialog #holidayGallery button:focus-visible{outline:2px solid #fff0c8;outline-offset:2px}
-#skinDialog .gallery-own-row{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-top:5px}
-#skinDialog #holidayGalleryStatus{font-size:13px;letter-spacing:.02em;color:#ffe4ac;font-variant-numeric:tabular-nums;font-weight:750}
-#skinDialog #holidayGalleryStatus[data-owned=true]{color:#b6e5cc}
-#skinDialog #holidayGalleryItem{background:none;color:#cae6f0;padding:3px 9px}
-#skinDialog[data-holiday-gallery] #previewShot{height:min(43svh,395px)}
-@media (orientation: landscape) and (max-height:540px){
- #skinDialog[data-holiday-gallery] article{grid-template-columns:minmax(0,1.36fr) minmax(190px,1fr);gap:12px;padding-right:56px}
- #skinDialog[data-holiday-gallery] #previewShot{height:min(84svh,330px)}
-}
-@media (orientation:landscape) and (max-height:350px){
- #skinDialog[data-holiday-gallery] .skin-stats-note{display:none}
- #skinDialog[data-holiday-gallery] #skinCaption{margin:3px 0 4px}
- #skinDialog[data-holiday-gallery] #wardrobe2DTabs{margin:4px 0}
- #skinDialog[data-holiday-gallery] #holidayGallery{margin:4px 0;padding-top:4px}
-}
-@media (max-width:520px) and (orientation:portrait){
- #skinDialog[data-holiday-gallery] article{gap:7px}
- #skinDialog[data-holiday-gallery] #skinCaption{margin:3px 0 0}
 }
 
 .fei-portrait{display:block;width:100%;height:100%;aspect-ratio:19/20;background-repeat:no-repeat;background-size:contain;background-position:center}
@@ -7307,6 +7197,59 @@ body.perf-low #lobbyView .tide-launch .btn-deploy::after {
     padding: 0 6px;
     font-size: 10px;
   }
+  body:not(.compact-landscape) #raidView .bars-wrap {
+    min-width: 112px;
+    max-width: 37vw;
+    padding: 5px 7px;
+    gap: 3px;
+  }
+  body:not(.compact-landscape) #raidView .bar-track {
+    height: 7px;
+  }
+  body:not(.compact-landscape) #raidView #raidValText {
+    font-size: 10px;
+    padding: 2px 6px;
+    gap: 4px;
+    white-space: normal;
+    line-height: 1.25;
+  }
+  body:not(.compact-landscape) #raidView .weapon-hud {
+    padding: 6px 8px;
+    gap: 6px;
+    min-width: 0;
+  }
+  body:not(.compact-landscape) #raidView .ammo-big {
+    font-size: 15.5px;
+  }
+  body:not(.compact-landscape) #raidView .quick-tools .btn {
+    min-height: 30px;
+    padding: 3px 7px;
+    font-size: 11px;
+  }
+}
+body.compact-landscape #raidView .bars-wrap {
+  min-width: 128px;
+  padding: 5px 8px;
+  gap: 3px;
+}
+body.compact-landscape #raidView .bar-track {
+  height: 7px;
+}
+body.compact-landscape #raidView #raidValText {
+  font-size: 10px;
+  padding: 2px 6px;
+}
+body.compact-landscape #raidView .weapon-hud {
+  padding: 5px 8px;
+  gap: 7px;
+}
+body.compact-landscape #raidView .ammo-big {
+  font-size: 16px;
+}
+body.compact-landscape #raidView .quick-tools .btn {
+  min-height: 30px;
+  padding: 3px 7px;
+  font-size: 11px;
 }
 body.compact-landscape #raidView .action-pad {
   grid-template-columns: 48px 54px 64px;
@@ -10545,14 +10488,25 @@ let ctx=null,bus=null,warnGain=null,warnEQ=null,active=null,dying=null,epoch=0,p
 // Only a music preference; no interaction with accounts, map data or rewards.
 try{const v=localStorage.getItem('coral.score.mix.volume');if(v!==null&&Number.isFinite(+v))level=Math.min(1,Math.max(0,+v));}catch{}
 function label(){
- const pct=Math.round(level*100);
- for(const e of document.querySelectorAll('[onclick="Music.toggle()"]')){e.textContent=mute()?'♫ 配乐 · 静音':'♫ 配乐';e.setAttribute('aria-label','王廷配乐设置');}
+ const pct=inCourtScore?Math.round(level*100):(typeof HarborScore!=='undefined'&&HarborScore.volume?HarborScore.volume():Math.round(level*100));
+ for(const e of document.querySelectorAll('[onclick="Music.toggle()"]')){e.textContent=mute()?'配乐·静音':'配乐';e.setAttribute('aria-label',inCourtScore?'王廷配乐设置':'配乐设置');}
+ const dlg=$('courtAudioDialog');
+ if(dlg){
+  const sub=dlg.querySelector('.courtAudioTop p');
+  const desc=dlg.querySelector('h2 + p');
+  if(sub)sub.textContent=inCourtScore?'珊瑚王廷 · 原创配乐':'鲸渊行动 · 局内配乐';
+  if(desc)desc.textContent=inCourtScore
+    ?'循三声空贝，听远处海螺作答。觐见女王时，独奏换成三拍行进的弦乐与低声合唱。'
+    :'调节当前行动与大厅的背景音乐音量，战斗音效与提示音不受配乐静音影响。';
+ }
  for(const [id,out] of [['courtAudioLevel','courtAudioValue']]){
   const a=$(id),b=$(out);if(a&&Number(a.value)!==pct)a.value=pct;if(b)b.textContent=pct+'%';
  }
  const hands=$('courtAudioMute');if(hands)hands.textContent=mute()?'开启游戏声音':'静音游戏';
 
- const note=$('courtAudioNote');if(note)note.textContent=bad?'本机未能解码配乐，游戏可以继续。':mute()?'游戏已静音。':!level?'配乐音量为 0%，战斗提示音不受影响。':'下潜时播放探索曲，进入女王战后自动换曲。';
+ const note=$('courtAudioNote');if(note)note.textContent=inCourtScore
+  ?(bad?'本机未能解码配乐，游戏可以继续。':mute()?'游戏已静音。':!level?'配乐音量为 0%，战斗提示音不受影响。':'下潜时播放探索曲，进入女王战后自动换曲。')
+  :(mute()?'游戏已静音。':!pct?'配乐音量为 0%，战斗提示音不受影响。':'设置会同步保存至大厅背景配乐音量。');
 }
 async function decode(url){
   const r=await fetch(url);if(!r.ok)throw Error('score');
@@ -10672,6 +10626,9 @@ const HarborScore=(()=>{
     if(!Number.isFinite(+n))return;
     volume=Math.max(0,Math.min(100,Math.round(+n)));
     try{localStorage.setItem('whale.music.v1',String(volume));}catch{}
+    const slider=document.getElementById('bgmLevel'),out=document.getElementById('bgmValue');
+    if(slider&&Number(slider.value)!==volume)slider.value=volume;
+    if(out)out.textContent=volume+'%';
     gain();sync();
   }
   function buffer(name){
@@ -10738,14 +10695,26 @@ const HarborScore=(()=>{
     slider.value=volume;label.textContent=volume+'%';
     slider.oninput=()=>{level(slider.value);label.textContent=volume+'%';};
   }
-  return {init,play,sync,level,unlock,scene:()=>scene};
+  return {init,play,sync,level,unlock,volume:()=>volume,scene:()=>scene};
 })();
 const Music={...RoyalScore,
  init(){HarborScore.init();RoyalScore.init()},
+ toggle(){
+   if(inCourtScore){RoyalScore.toggle();return;}
+   const d=document.getElementById('courtAudioDialog');
+   if(!d)return;
+   HarborScore.unlock();
+   if(!d.open)d.showModal();
+   RoyalScore.init();
+ },
+ level(n){
+   if(inCourtScore)RoyalScore.level(n);
+   else{HarborScore.level(n);RoyalScore.init();}
+ },
  play(id,phase){
    const was=inCourtScore;inCourtScore=id==='deep_tide';
    if(inCourtScore){HarborScore.sync();RoyalScore.unlock();RoyalScore.play(id,phase)}
-   else{RoyalScore.play(id);HarborScore.play(id);if(was)HarborScore.sync()}
+   else{RoyalScore.play(id);HarborScore.play(id);if(was)HarborScore.sync();RoyalScore.init()}
  },
  sync(){HarborScore.sync();RoyalScore.sync()},
  scene(){return inCourtScore?RoyalScore.scene():HarborScore.scene()}
@@ -11587,7 +11556,7 @@ const CornArt = (() => {
       shape('M 0 -181 L 0 -68',null,'#eff5b1',7);
       shape('M 0 -202 Q -70 -190 -86 -231 Q -34 -242 0 -202 Q 34 -265 96 -249 Q 74 -197 0 -202 Z','#90c26d');
       shape('M -17 -202 Q 0 -222 17 -202 L 12 -193 L -12 -193 Z','#ffe59b');
-      WinterCombat.canopy(g);
+      if (typeof WinterCombat !== 'undefined' && WinterCombat.canopy) WinterCombat.canopy(g);
       for(const x of [-326,-200,-68,68,200,326]){
         const cy=Math.abs(x)>300?22:Math.abs(x)>100?-14:-24;
         g.beginPath();g.arc(x,cy,r,0,Math.PI*2);g.fillStyle='#ffe296';g.fill();g.strokeStyle='#364e56';g.lineWidth=3;g.stroke();
@@ -11622,7 +11591,7 @@ const CornArt = (() => {
     P('M-59 -207 L0 -151 L59 -207 L45 -220 L-48 -220Z',blue);
     P('M-37 -174 Q-22 -190 0 -169 Q28 -193 39 -168 L30 -146 L11 -158 L26 -123 L-5 -130 L0 -160 Q-34 -140 -37 -174Z','#304576',ink,4);
     O(1,-165,10,10,honey,ink,4);
-    WinterCombat.cornVest(g);
+    if (typeof WinterCombat !== 'undefined' && WinterCombat.cornVest) WinterCombat.cornVest(g);
     g.save();g.translate(0,-293);g.rotate(ready?-.11:hit?.14:.038*Math.sin(t*2.8));
     O(0,-4,133,114,fade('#52699d','#24365d',-106,86),ink,7);
     P('M-107 -42 Q-140 101 0 101 Q134 99 104 -50Z',skin,ink,6);
@@ -11645,7 +11614,7 @@ const CornArt = (() => {
     for(let k=-1;k<2;k++)O(k*21,-36+4*Math.abs(k),12,11,'#ffe790','#d8983d',2);
     side(()=>{O(32,1,8,4,'#f6a979');P('M13 -10 Q21 -4 29 -12',null,'#745337',4);O(34,20,10,9,creamColor(),ink,3)});
     P('M-8 -3 Q-6 4 0 -2 Q8 4 9 -4',null,'#745337',3.5);
-    g.restore();WinterCombat.corn(g);g.restore();
+    g.restore();if (typeof WinterCombat !== 'undefined' && WinterCombat.corn) WinterCombat.corn(g);g.restore();
     function creamColor(){return '#fff5dc'}
     let hx=hit?130:ready?-83:run?58:27,hy=hit?-135:ready?-181:-133;
     for(let j of [-1,1]){
@@ -16334,6 +16303,7 @@ const Art = (() => {
       ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
       const edge='#281d38',steel='#34405b',milk='#fff8e4',gold='#ffbc58';
       function shape(path,color,width=.78,line=edge){
+        if(typeof Path2D==='undefined')return;
         let s=new Path2D(path);ctx.fillStyle=color;ctx.fill(s);if(width){ctx.lineWidth=width;ctx.strokeStyle=line;ctx.stroke(s)}
       }
       function box(x,y,w,h,r,color,l=.8){
@@ -21795,7 +21765,7 @@ const MapSync=(()=>{
 // ----- engine.js -----
 // ==================== 《鲸渊搜打撤》局内核心战斗与搜刮引擎 ====================
 const CourtFocusHUD=(()=>{
- const $=id=>document.getElementById(id), media=matchMedia('(max-width:780px), (orientation:landscape) and (max-height:540px)');
+ const $=id=>document.getElementById(id), media=typeof matchMedia==='function'?matchMedia('(max-width:780px), (orientation:landscape) and (max-height:540px)'):{matches:false,addEventListener(){},removeEventListener(){}};
  const guard=['鲨卫','狮鱼','砗磲','电鳗'], tags=['tide_shark','tide_lion','tide_clam','tide_eel'];
  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), put=(e,s)=>{if(e&&e.textContent!==s)e.textContent=s;};
  let latest=null,heroWrap=null,root=null,raid=null,lastMode=null,ro=null;
@@ -21858,7 +21828,7 @@ const CourtFocusHUD=(()=>{
   new MutationObserver(layout).observe(document.body,{attributes:true,attributeFilter:['class']});
  }
 
- window.addEventListener('DOMContentLoaded',setup);
+ if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener('DOMContentLoaded',setup);
  return Object.freeze({sync});
 })();
 
@@ -21967,7 +21937,7 @@ const RaidEngine = (() => {
       typeof window !== 'undefined' && Math.min(window.innerWidth || 999, window.innerHeight || 999) <= 780;
     if (perfMode === 'low') return { dprCap: 1.15, maxParticles: 85, miniInterval: 115, navInterval: 0.36 };
     if (perfMode === 'high') return { dprCap: 2, maxParticles: 220, miniInterval: 65, navInterval: 0.24 };
-    return { dprCap: 2, maxParticles: 145, miniInterval: 85, navInterval: 0.28 };
+    return { dprCap: mobile ? 1.5 : 1.75, maxParticles: 145, miniInterval: 85, navInterval: 0.28 };
   }
 
   // 输入状态（同时支持 PC 键鼠 + 手机双摇杆 + 自动瞄准）
@@ -22905,7 +22875,7 @@ const accessoryId=typeof CourtAdornment!=='undefined'?CourtAdornment.raidSlot(co
 if(baseMap.cornOnly&&accessoryId!=='corn_charm'){cbs?.onToast?.('要佩戴玉米棒饰品才能进入糯玉米空降谷。','info');return false;}
     callbacks = cbs || {};
     canvas = document.getElementById('gameCanvas');
-ctx = canvas.getContext('2d',{alpha:false,willReadFrequently:CourtVisuals.software()});
+ctx = canvas.getContext('2d',{alpha:false,willReadFrequently:typeof CourtVisuals!=='undefined'&&CourtVisuals.software()});
     miniCanvas = document.getElementById('minimapCanvas');
 miniCtx = miniCanvas.getContext('2d',{willReadFrequently:true});
     const mapDef = raidMap(baseMap, config.online || config.roster);
@@ -23312,8 +23282,9 @@ if(state?.mapDef.deepTide){
     const { vw, vh } = getViewportSize();
 const keep=state?.mapDef.deepTide&&input.aimMode==='touch'&&state.touchSize&&Math.abs(vw-state.touchSize.vw)<2&&Math.abs(vh-state.touchSize.vh)<156&&((vw>vh)===(state.touchSize.vw>state.touchSize.vh));
 if(state?.mapDef.deepTide)state.touchSize={vw,vh};
-    const budget=state?.mapDef.deepTide&&CourtVisuals.throttled()&&perfMode!=='high'?1.15:getPerfLimits().dprCap;
-    const dpr = Math.min(Math.max(window.devicePixelRatio||1,perfMode==="low"?1:1.35),budget,Math.max(1,Math.sqrt(3600000/(vw*vh))));
+    const budget=state?.mapDef.deepTide&&typeof CourtVisuals!=='undefined'&&CourtVisuals.throttled()&&perfMode!=='high'?1.15:getPerfLimits().dprCap;
+    const rawDpr = window.devicePixelRatio || 1;
+    const dpr = Math.min(rawDpr, budget, Math.max(1, Math.sqrt(3600000 / (vw * vh))));
     if(canvas.width!==Math.round(vw*dpr))canvas.width=Math.round(vw*dpr);
     if(canvas.height!==Math.round(vh*dpr))canvas.height=Math.round(vh*dpr);
     canvas.style.width = vw + 'px';
@@ -23418,7 +23389,7 @@ if(state?.mapDef.deepTide&&(e.sourceCapabilities?.firesTouchEvents||input.courtG
   function onTouchStart(e) {
     if (!running || !state || state.ended) return;
     if (e.target !== canvas) return;
-if(state.mapDef.deepTide&&e.cancelable)e.preventDefault();
+if(state?.mapDef?.deepTide&&e.cancelable)e.preventDefault();
     SFX.unlock();
     input.aimMode = 'touch';
     const { vw } = getViewportSize();
@@ -24175,7 +24146,7 @@ if(typeof CourtAdornment!=='undefined'&&CourtAdornment.is(list[idx])&&(!held||st
     }
   }
 const CourtPulse=(()=>{
- const quiet=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const quiet=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
  const tau=Math.PI*2,stop=(v,l=0,h=1)=>Math.max(l,Math.min(v,h));
  function fracture(e,who){
   e.shatter={at:state.time,x:e.x,y:e.y,who};
@@ -24481,7 +24452,7 @@ if(a.stalled>.24){a.path=null;a.retry=t+.12;a.stalled=0;}
 return true;
 }
 function enemyDeathboxDrops(e,raidSeed,deathId) {
-if(e.typeId==='corn'||e.isBoss||e.isElite||e.isSecretBoss||TideCourt.type(e))return true;
+if(e.typeId==='corn'||e.isBoss||e.isElite||e.isSecretBoss||(typeof TideCourt!=='undefined'&&TideCourt.type(e)))return true;
 const oldState=prngState,wasSeeded=seededMode;
 setSeed((raidSeed||'solo')+'|ordinary-deathbox|'+deathId);
 const allowed=rnd()<.50;
@@ -24768,7 +24739,7 @@ if(won.seenAt===null){
 }
 const age=match.time-won.seenAt, span=2.3;
 if(age<0||age>=span)return;
-const mild=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const mild=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rate=age/span, power=Math.min(1,.48+age*4)*(1-rate)**1.25;
 ctx.save();ctx.translate(chest.x,chest.y);
 ctx.globalAlpha=power*(mild?.66:.85);
@@ -24949,7 +24920,7 @@ if(blocked){dmg-=blocked;spawnFloatText(p.x,p.y-53,'暮潮回响 · 抵挡 '+blo
         distLeft: w.range,
         type: w.type,
       });
-      if(actor||!fromRemote)window.WhaleBattleMotion?.noteShot(state.bullets.at(-1),actor||state.player,state.time,skinId);
+      if(actor||!fromRemote)globalThis.WhaleBattleMotion?.noteShot(state.bullets.at(-1),actor||state.player,state.time,skinId);
     }
   }
 
@@ -27175,7 +27146,7 @@ function drawEclipseTwins(ctx,x,y,time,level,still,x0,x1,y0,y1){
     ctx.fillStyle='#fff5dc';ctx.beginPath();ctx.arc(-10,-1,1.25,0,Math.PI*2);ctx.fill();ctx.restore();
   }
 }
-const courtCalm=matchMedia('(prefers-reduced-motion: reduce)');
+const courtCalm=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):{matches:false};
   function render() {
     const {vw:displayW,vh:displayH}=state.touchSize||getViewportSize();
     const zoom=raidCameraZoom(displayW,displayH),vw=displayW/zoom,vh=displayH/zoom;
@@ -29544,24 +29515,34 @@ const App = (() => {
   try{localDiskVersion=readLocalDisk();}catch{}
   let localSyncDirty=false,localSyncConflict=false,localConflictCopy=null;
   let save = loadSave();
-  const currentForge43=()=>TideActors.forge43.grade(save.feiStoreV1?.rank);
+  const currentForge43=()=>typeof TideActors!=='undefined'&&TideActors?.forge43?TideActors.forge43.grade(save.feiStoreV1?.rank):Math.max(0,Math.min(7,Math.floor(Number(save.feiStoreV1?.rank)||0)));
   globalThis.readFeiForge43=currentForge43;
-  function forgeName43(rank){return (rank?['','一','二','三','四','五','六','七'][rank]+'阶':'未锻')+' · '+TideActors.forge43.tags[rank]}
-  customElements.define('feiyue-steel',class extends HTMLElement{
-    connectedCallback(){
-      const r=currentForge43(),sea=save.equipped.skinId==='feiyue_summer';
-      const cv=document.createElement('canvas');cv.width=1080;cv.height=254;
-      cv.style.cssText='display:block;width:100%;border-radius:12px;margin-top:10px';
-      const ctx=cv.getContext('2d');const g=ctx.createLinearGradient(0,0,1080,260);
-      g.addColorStop(0,sea?'#16374d':'#442837');g.addColorStop(1,'#0a1e32');
-      ctx.fillStyle=g;ctx.fillRect(0,0,1080,254);
-      ctx.translate(240,140);ctx.scale(18.15,18.15);
-      TideActors.forge43.paint(ctx,sea,r,false,0,false);
-      cv.setAttribute('aria-label','绯樱 · '+forgeName43(r));
-      const note=document.createElement('p');note.textContent=forgeName43(r)+'　'+TideActors.forge43.detail[r];
-      this.style.display='block';this.replaceChildren(cv,note)
-    }
-  });
+  const FORGE_FALLBACK_TAGS=['初坯','潮纹','赤樱','霜锋','月魄','汐鸣','流火','绯华'];
+  function forgeName43(rank){
+    const tags=typeof TideActors!=='undefined'&&TideActors?.forge43?.tags?TideActors.forge43.tags:FORGE_FALLBACK_TAGS;
+    return (rank?['','一','二','三','四','五','六','七'][rank]+'阶':'未锻')+' · '+(tags[rank]||'初坯');
+  }
+  if(typeof customElements!=='undefined'&&typeof HTMLElement!=='undefined'&&!customElements.get('feiyue-steel')){
+    customElements.define('feiyue-steel',class extends HTMLElement{
+      connectedCallback(){
+        const r=currentForge43(),sea=save.equipped.skinId==='feiyue_summer';
+        const note=document.createElement('p');
+        const detail=typeof TideActors!=='undefined'&&TideActors?.forge43?.detail?TideActors.forge43.detail[r]:'';
+        note.textContent=forgeName43(r)+(detail?'　'+detail:'');
+        this.style.display='block';
+        if(typeof TideActors==='undefined'||!TideActors?.forge43?.paint){this.replaceChildren(note);return;}
+        const cv=document.createElement('canvas');cv.width=1080;cv.height=254;
+        cv.style.cssText='display:block;width:100%;border-radius:12px;margin-top:10px';
+        const ctx=cv.getContext('2d');const g=ctx.createLinearGradient(0,0,1080,260);
+        g.addColorStop(0,sea?'#16374d':'#442837');g.addColorStop(1,'#0a1e32');
+        ctx.fillStyle=g;ctx.fillRect(0,0,1080,254);
+        ctx.translate(240,140);ctx.scale(18.15,18.15);
+        TideActors.forge43.paint(ctx,sea,r,false,0,false);
+        cv.setAttribute('aria-label','绯樱 · '+forgeName43(r));
+        this.replaceChildren(cv,note)
+      }
+    });
+  }
   let activeTab = 'deploy', shopPage='med', ownedOnly=false, lobbyPreviewSkinId=null;
   function getDisplaySkinId(){
     if(activeTab==='skins'&&lobbyPreviewSkinId&&SKIN_BY_ID[lobbyPreviewSkinId])return lobbyPreviewSkinId;
@@ -29576,8 +29557,12 @@ const App = (() => {
     const h=HERO_BY_ID[s.heroId];
     mascotLine=(s.heroId===save.equipped.heroId&&skinId===save.equipped.skinId)
       ?((h?.lines&&h.lines[0])||WHALE_LINES.lobby[0])
-      :`✨ 正在试穿【${s.name.split('（')[0]}】 · 轻触左侧舞台可互动`;
+      :`✨ 正在试穿【${s.name.split('（')[0]}】 · 轻触舞台可互动`;
     renderLobby();
+    const scroller=document.querySelector('#lobbyView .lobby-body');
+    if(scroller&&scroller.scrollTop>40){
+      try{scroller.scrollTo({top:0,behavior:'smooth'});}catch{scroller.scrollTop=0;}
+    }
   }
   function clearLobbyPreview(){
     if(!lobbyPreviewSkinId)return;
@@ -29759,6 +29744,14 @@ const App = (() => {
   let lbRows = null, lbMe = null, lbTotalCount = null, lbRequest = 0;
   let lbLoading = false;
   let lbError = '';
+  let cloudHistoryRows = null;
+  function renderCloudHistoryMarkup(rows) {
+    if (!rows) return '';
+    return rows.length
+      ? `<div style="margin-top:8px;font-size:12px;line-height:1.6"><b>云端历史版本（最近${rows.length}份）</b><br>` +
+        rows.map(r => `${new Date(r.created_at).toLocaleString('zh-CN', { hour12: false })} · ¥${Number(r.total_wealth).toLocaleString()} · 撤离${r.extracts}次 <button class="btn btn-sm" onclick="App.cloudRestore(${r.id})">恢复这份</button>`).join('<br>') + '</div>'
+      : '<div style="margin-top:8px;font-size:12px">暂无历史版本，保存几次后这里会出现。</div>';
+  }
 
   function canUse(s,id){
     const w=WEAPONS.find(w=>w.id===id);
@@ -30141,10 +30134,9 @@ const App = (() => {
   const MOTION_CARD_SKINS = new Set(['azure', 'gpt_lotus', 'gem_star', 'claude_amber', 'feiyue_court', 'feiyue_summer', 'butler', 'sakura', 'aurora', 'royal', 'gpt_eclipse', 'gem_candy', 'claude_crimson', 'noel_whale', 'noel_dragon', 'noel_cat', 'noel_scribe']);
   function renderMotionCard(skinId) {
     if(skinId==='diva')return Diva.portrait();
-    if(Folio38.ids.includes(skinId))return '<whale-portrait class="motion-card-cel" data-skin-id="'+skinId+'"></whale-portrait>';
-
-    if (!MOTION_CARD_SKINS.has(skinId)) return Art.renderWhalePortraitSVG(skinId, 'default');
-    return `<img class="motion-card-cel" src="/motion-r1/cards/${skinId}.webp" alt="" width="160" height="176" decoding="async">`;
+    if(typeof Folio38!=='undefined'&&Array.isArray(Folio38?.ids)&&Folio38.ids.includes(skinId))
+      return '<whale-portrait class="motion-card-cel" data-skin-id="'+skinId+'"></whale-portrait>';
+    return Art.renderWhalePortraitSVG(skinId, 'default');
   }
 
   function renderLobbyMascot(curHero) {
@@ -30199,7 +30191,7 @@ const App = (() => {
       });
     }
     const previous=stage.dataset.weapon41,chosen=save.equipped.weaponId;
-    if(previous&&chosen!==previous&&stage.dataset.lobbyMotionSkin===id&&TideActors.supports(id)){
+    if(previous&&chosen!==previous&&stage.dataset.lobbyMotionSkin===id&&typeof TideActors!=='undefined'&&TideActors?.supports?.(id)){
       const actor=stage.querySelector('canvas.whale-motion-cel');if(actor)actor.equip41=chosen
     }
     stage.dataset.weapon41=chosen;
@@ -30211,7 +30203,7 @@ const App = (() => {
     guardGear(save);
     $('lobbyView').classList.remove('hidden');
     $('raidView').classList.add('hidden');
-    if($('courtQuickSettings')&&!$('courtQuickSettings').hidden)courtControls(false);
+    if($('raidView')?.classList.contains('courtComfort')||$('courtQuickSettings')?.open)courtControls(false);
     $('resultModal').classList.add('hidden');
     $('bagModal').classList.add('hidden');
 
@@ -31338,31 +31330,40 @@ Net.sendHello(true);SFX.pickup();renderLobby();if($('adornmentDialog')?.open){re
     if(RaidEngine.isRunning())return;
     if(!id)id=skinViewHeroId===save.equipped.heroId?save.equipped.skinId:SKINS.find(s=>s.heroId===skinViewHeroId&&!s.holiday)?.id;
     if(id==='diva')return showDiva();
-    const d=$('lookbook41'),c=d.querySelector('canvas'),ctx=c.getContext('2d'),ids=Folio38.ids;
+    if(typeof Folio38==='undefined'||!Array.isArray(Folio38?.ids)||typeof TideActors==='undefined'||!TideActors?.portrait41){
+      showToast('高清立绘资源尚未就绪，可先在左侧舞台试穿查看。','info',2600);
+      return;
+    }
+    const d=$('lookbook41'),c=d?.querySelector('canvas'),ctx=c?.getContext('2d');
+    if(!d||!c||!ctx)return;
+    const rawIds=Folio38.ids;
+    const ids=feiVisible()?rawIds:rawIds.filter(x=>x!=='feiyue_court'&&x!=='feiyue_summer');
+    if(!ids.length)return;
     const [exit,prev,next]=d.querySelectorAll('button'),name=d.querySelector('strong'),meta=d.querySelector('small'),caption=d.querySelector('output');
-    const lines=[
-     ['欢迎回来，指挥官。','要和我一起潜下去吗？','下一颗，送给你！'],
-     ['怀表刚好慢了一秒。','茶还热着，先歇一歇。','好，按你的时间出发。'],
-     ['看，头发上落了片樱花。','再近些，我帮你摘。','别动，好像又落了一片。'],
-     ['北边的海亮起来了。','把眼睛闭上，数到三。','你看，极光追上我们了。'],
-     ['今天的舞会缺一位领舞。','借我一只手，可以吗？','这一步跳得不错。'],
-     ['别碰角尖，痒。','云缝里藏着一颗星。','牵好我的袖口，我们上去看看。'],
-     ['龙纹醒了，你看。','墨迹还湿，小心衣袖。','这枚印记，算我们的约定。'],
-     ['左爪，还是右爪？','猜对啦，星星归你。','再来一局，喵？'],
-     ['想尝尝这颗糖吗？','是海盐味的。','还有一颗，藏在蝴蝶结里！'],
-     ['刚好读到你喜欢的那段。','嘘，故事里的灯还亮着。','下一页由你来翻吧。'],
-     ['印泥调好了。','手伸过来，盖个小小的章。','好啦，你也是守卷人了。'],
-     ['这一声铃是为你摇的。','围巾分你一半。','走吧，趁雪还没停。'],
-     ['雪花落在角上了？','吹一口气试试。','呀，变成星星了。'],
-     ['我把铃铛藏好啦。','喵？还是被听见了。','礼物当然是你的。'],
-     ['你的信，刚从海对岸寄来。','拆开看看吧。','嗯，最后一笔是我写的。'],
-     ['退后半步，看清绯樱的刀尖。','刀已归鞘，陪我走走吧。','下次别一个人走夜路。'],
-     ['这一刀，借的是潮头的力。','你听，浪声像不像刀鸣？','这一程，换我护着你。'],
-    ];
+    const linesById={
+     azure:['欢迎回来，指挥官。','要和我一起潜下去吗？','下一颗，送给你！'],
+     butler:['怀表刚好慢了一秒。','茶还热着，先歇一歇。','好，按你的时间出发。'],
+     sakura:['看，头发上落了片樱花。','再近些，我帮你摘。','别动，好像又落了一片。'],
+     aurora:['北边的海亮起来了。','把眼睛闭上，数到三。','你看，极光追上我们了。'],
+     royal:['今天的舞会缺一位领舞。','借我一只手，可以吗？','这一步跳得不错。'],
+     gpt_lotus:['别碰角尖，痒。','云缝里藏着一颗星。','牵好我的袖口，我们上去看看。'],
+     gpt_eclipse:['龙纹醒了，你看。','墨迹还湿，小心衣袖。','这枚印记，算我们的约定。'],
+     gem_star:['左爪，还是右爪？','猜对啦，星星归你。','再来一局，喵？'],
+     gem_candy:['想尝尝这颗糖吗？','是海盐味的。','还有一颗，藏在蝴蝶结里！'],
+     claude_amber:['刚好读到你喜欢的那段。','嘘，故事里的灯还亮着。','下一页由你来翻吧。'],
+     claude_crimson:['印泥调好了。','手伸过来，盖个小小的章。','好啦，你也是守卷人了。'],
+     noel_whale:['这一声铃是为你摇的。','围巾分你一半。','走吧，趁雪还没停。'],
+     noel_dragon:['雪花落在角上了？','吹一口气试试。','呀，变成星星了。'],
+     noel_cat:['我把铃铛藏好啦。','喵？还是被听见了。','礼物当然是你的。'],
+     noel_scribe:['你的信，刚从海对岸寄来。','拆开看看吧。','嗯，最后一笔是我写的。'],
+     feiyue_court:['退后半步，看清绯樱的刀尖。','刀已归鞘，陪我走走吧。','下次别一个人走夜路。'],
+     feiyue_summer:['这一刀，借的是潮头的力。','你听，浪声像不像刀鸣？','这一程，换我护着你。'],
+    };
     let i=Math.max(0,ids.indexOf(id)),down=null,raf=0,last=0,time=0,count=0,placed=false;
     d.stop41?.();
     const stop=()=>{cancelAnimationFrame(raf);raf=0;down=null};
     d.stop41=stop;
+    const isFeiSkin=sid=>sid==='feiyue_court'||sid==='feiyue_summer';
     function select(n){
       i=(n+ids.length)%ids.length;id=ids[i];const skin=SKIN_BY_ID[id];
       count=0;c.tap40=false;c.skin41=null;placed=false;
@@ -31370,14 +31371,14 @@ Net.sendHello(true);SFX.pickup();renderLobby();if($('adornmentDialog')?.open){re
       name.textContent=full.split('（')[0].replace(/^.+? · /,'');
       const hero=HERO_BY_ID[skin?.heroId||'whale']?.name;
       meta.textContent=[hero,full.split('（')[1]?.replace('）','')||skin?.fxName].filter(Boolean).join('　·　');
-      if(i===15||i===16)meta.textContent='绯月　·　'+forgeName43(currentForge43());
-      caption.textContent=(i===15||i===16)?'轻触绯月看挥斩　·　再次轻触看持刀礼':'轻触角色互动　·　左右滑动切换';caption.dataset.hint='';
+      if(isFeiSkin(id))meta.textContent='绯月　·　'+forgeName43(currentForge43());
+      caption.textContent=isFeiSkin(id)?'轻触绯月看挥斩　·　再次轻触看持刀礼':'轻触角色互动　·　左右滑动切换';caption.dataset.hint='';
       c.setAttribute('aria-label','和'+name.textContent+'互动');d.dataset.skin=id;last=0
     }
     function tap(){
       delete caption.dataset.hint;
       if(id==='diva')caption.textContent=Diva.react();
-      else {caption.textContent=lines[i][count++%3];c.tap40=true}
+      else {const pool=linesById[id]||linesById.azure;caption.textContent=pool[count++%pool.length];c.tap40=true}
       SFX.uiClick();last=0
     }
     function frame(ms){
@@ -31388,7 +31389,7 @@ Net.sendHello(true);SFX.pickup();renderLobby();if($('adornmentDialog')?.open){re
       const dp=Math.min(3,Math.max(1.75,devicePixelRatio)),w=Math.round(c.clientWidth*dp),h=Math.round(c.clientHeight*dp);
       if(!w||!h)return;
       if(c.width!==w||c.height!==h){c.width=w;c.height=h}
-      if(i===15||i===16){
+      if(isFeiSkin(id)){
         const label='绯月　·　'+forgeName43(currentForge43());
         if(meta.textContent!==label)meta.textContent=label
       }
@@ -31954,7 +31955,7 @@ Net.sendHello(true);SFX.pickup();renderLobby();if($('adornmentDialog')?.open){re
               <button class="btn btn-sm" onclick="App.cloudHistory()">🕘 历史版本</button>
               <button class="btn btn-sm btn-pink" onclick="App.cloudLogout()">退出</button>
             </div>
-            <div id="cloudHistoryBox"></div>
+            <div id="cloudHistoryBox">${renderCloudHistoryMarkup(cloudHistoryRows)}</div>
           </div>
         `}
 
@@ -33993,7 +33994,7 @@ $('raidView').classList.remove('courtComfort','court-focus-on');
       lb.textContent = activeLandscape ? '📱 退出横屏' : '📱 横屏';
       lb.setAttribute('aria-pressed',String(activeLandscape));
     }
-    if (rb) rb.textContent = activeLandscape ? '📱竖屏' : '📱横屏';
+    if (rb) rb.textContent = activeLandscape ? '竖屏' : '横屏';
 
     if (typeof RaidEngine !== 'undefined' && RaidEngine.resize) {
       RaidEngine.resize();
@@ -34439,7 +34440,7 @@ $('raidView').classList.remove('courtComfort','court-focus-on');
       btn.setAttribute('aria-pressed',String(m));
     }
     const rm = $('muteRaidBtn');
-    if (rm) setText(rm, m ? '🔇' : '🔊');
+    if (rm) setText(rm, m ? '已静音' : '静音');
   }
 
   function toggleMute() {
@@ -34889,6 +34890,18 @@ fireBtn.addEventListener('touchcancel',up,{passive:false});
       showToast('存档已上传','good',2200);
       loadLeaderboard(lbSortBy,true);
     }catch(err){
+      if(err.code==='save_too_weak'){
+        try{
+          await Cloud.pullSave(prepareCloudAdoption({backup:true}));
+          applyHudLayout();
+          Net.setName(displayNickname(save.nickname,Cloud.getSession().username));
+          showToast('本机接近空档，已自动拉取云端大档，未覆盖。','good',4200);
+          return;
+        }catch(pullErr){
+          showToast('已阻止空档覆盖云端：'+(pullErr?.message||err.message),'warn',4200);
+          return;
+        }
+      }
       showToast('上传失败：'+err.message,'warn',4200);
     }finally{manualCloudBusy=false;renderLobby();}
   }
@@ -34898,6 +34911,7 @@ fireBtn.addEventListener('touchcancel',up,{passive:false});
     try {
       clearTimeout(cloudSyncTimer);
       await Cloud.pullSave(prepareCloudAdoption({ask:true,backup:true}));
+      cloudHistoryRows=null;
       applyHudLayout();
       Net.setName(displayNickname(save.nickname,Cloud.getSession().username));
       showToast('已拉取云档，本机旧进度保留在恢复备份。','good',2600);
@@ -34910,10 +34924,9 @@ fireBtn.addEventListener('touchcancel',up,{passive:false});
     SFX.uiClick();manualCloudBusy=true;
     try{
       const rows=await Cloud.saveHistory();
+      cloudHistoryRows=Array.isArray(rows)?rows:[];
       const box=$('cloudHistoryBox');
-      if(box)box.innerHTML=rows.length?`<div style="margin-top:8px;font-size:12px;line-height:1.6"><b>云端历史版本（最近${rows.length}份）</b><br>`+
-        rows.map(r=>`${new Date(r.created_at).toLocaleString('zh-CN',{hour12:false})} · ¥${Number(r.total_wealth).toLocaleString()} · 撤离${r.extracts}次 <button class="btn btn-sm" onclick="App.cloudRestore(${r.id})">恢复这份</button>`).join('<br>')+'</div>'
-        :'<div style="margin-top:8px;font-size:12px">暂无历史版本，保存几次后这里会出现。</div>';
+      if(box)box.innerHTML=renderCloudHistoryMarkup(cloudHistoryRows);
     }catch(err){showToast('读取历史失败：'+err.message,'warn',4200);}
     finally{manualCloudBusy=false;}
   }
@@ -34924,6 +34937,7 @@ fireBtn.addEventListener('touchcancel',up,{passive:false});
     try{
       clearTimeout(cloudSyncTimer);
       await Cloud.restoreSave(id,prepareCloudAdoption({backup:true}));
+      cloudHistoryRows=null;
       applyHudLayout();renderLobby();
       showToast('已恢复历史版本，恢复前的进度已存入历史。','good',3200);
     }catch(err){showToast('恢复失败：'+err.message,'warn',4200);}
@@ -34934,11 +34948,22 @@ fireBtn.addEventListener('touchcancel',up,{passive:false});
     SFX.uiClick();
     clearTimeout(cloudSyncTimer);
     if(Cloud.logout()===false)return showToast('账号状态已在另一页面变化，请先保留进度再重开本页。','warn');
+    cloudHistoryRows = null;
+    localSyncDirty = false;
+    localSyncConflict = false;
+    localConflictCopy = null;
+    lobbyPreviewSkinId = null;
+    try { localDiskVersion = readLocalDisk(); } catch { localDiskVersion = null; }
+    save = loadSave();
+    skinViewHeroId = save.equipped.heroId || 'whale';
+    registerHeroId = skinViewHeroId;
+    applyHudLayout();
+    Net.setName(displayNickname(save.nickname, ''));
     lbRows = null;
     lbMe = null;
     lbTotalCount = null;
     if (typeof Presence !== 'undefined' && Presence.pulse) Presence.pulse(false);
-    showToast('已退出云端账号（本地进度仍保留）', 'info', 2000);
+    showToast('已退出云端账号，已切回本机游客档（账号存档仍保留）', 'info', 2400);
     renderLobby();
   }
 

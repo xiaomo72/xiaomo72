@@ -1,6 +1,6 @@
 // ==================== 《鲸渊搜打撤》局内核心战斗与搜刮引擎 ====================
 const CourtFocusHUD=(()=>{
- const $=id=>document.getElementById(id), media=matchMedia('(max-width:780px), (orientation:landscape) and (max-height:540px)');
+ const $=id=>document.getElementById(id), media=typeof matchMedia==='function'?matchMedia('(max-width:780px), (orientation:landscape) and (max-height:540px)'):{matches:false,addEventListener(){},removeEventListener(){}};
  const guard=['鲨卫','狮鱼','砗磲','电鳗'], tags=['tide_shark','tide_lion','tide_clam','tide_eel'];
  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), put=(e,s)=>{if(e&&e.textContent!==s)e.textContent=s;};
  let latest=null,heroWrap=null,root=null,raid=null,lastMode=null,ro=null;
@@ -63,7 +63,7 @@ const CourtFocusHUD=(()=>{
   new MutationObserver(layout).observe(document.body,{attributes:true,attributeFilter:['class']});
  }
 
- window.addEventListener('DOMContentLoaded',setup);
+ if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener('DOMContentLoaded',setup);
  return Object.freeze({sync});
 })();
 
@@ -172,7 +172,7 @@ const RaidEngine = (() => {
       typeof window !== 'undefined' && Math.min(window.innerWidth || 999, window.innerHeight || 999) <= 780;
     if (perfMode === 'low') return { dprCap: 1.15, maxParticles: 85, miniInterval: 115, navInterval: 0.36 };
     if (perfMode === 'high') return { dprCap: 2, maxParticles: 220, miniInterval: 65, navInterval: 0.24 };
-    return { dprCap: 2, maxParticles: 145, miniInterval: 85, navInterval: 0.28 };
+    return { dprCap: mobile ? 1.5 : 1.75, maxParticles: 145, miniInterval: 85, navInterval: 0.28 };
   }
 
   // 输入状态（同时支持 PC 键鼠 + 手机双摇杆 + 自动瞄准）
@@ -1110,7 +1110,7 @@ const accessoryId=typeof CourtAdornment!=='undefined'?CourtAdornment.raidSlot(co
 if(baseMap.cornOnly&&accessoryId!=='corn_charm'){cbs?.onToast?.('要佩戴玉米棒饰品才能进入糯玉米空降谷。','info');return false;}
     callbacks = cbs || {};
     canvas = document.getElementById('gameCanvas');
-ctx = canvas.getContext('2d',{alpha:false,willReadFrequently:CourtVisuals.software()});
+ctx = canvas.getContext('2d',{alpha:false,willReadFrequently:typeof CourtVisuals!=='undefined'&&CourtVisuals.software()});
     miniCanvas = document.getElementById('minimapCanvas');
 miniCtx = miniCanvas.getContext('2d',{willReadFrequently:true});
     const mapDef = raidMap(baseMap, config.online || config.roster);
@@ -1517,8 +1517,9 @@ if(state?.mapDef.deepTide){
     const { vw, vh } = getViewportSize();
 const keep=state?.mapDef.deepTide&&input.aimMode==='touch'&&state.touchSize&&Math.abs(vw-state.touchSize.vw)<2&&Math.abs(vh-state.touchSize.vh)<156&&((vw>vh)===(state.touchSize.vw>state.touchSize.vh));
 if(state?.mapDef.deepTide)state.touchSize={vw,vh};
-    const budget=state?.mapDef.deepTide&&CourtVisuals.throttled()&&perfMode!=='high'?1.15:getPerfLimits().dprCap;
-    const dpr = Math.min(Math.max(window.devicePixelRatio||1,perfMode==="low"?1:1.35),budget,Math.max(1,Math.sqrt(3600000/(vw*vh))));
+    const budget=state?.mapDef.deepTide&&typeof CourtVisuals!=='undefined'&&CourtVisuals.throttled()&&perfMode!=='high'?1.15:getPerfLimits().dprCap;
+    const rawDpr = window.devicePixelRatio || 1;
+    const dpr = Math.min(rawDpr, budget, Math.max(1, Math.sqrt(3600000 / (vw * vh))));
     if(canvas.width!==Math.round(vw*dpr))canvas.width=Math.round(vw*dpr);
     if(canvas.height!==Math.round(vh*dpr))canvas.height=Math.round(vh*dpr);
     canvas.style.width = vw + 'px';
@@ -1623,7 +1624,7 @@ if(state?.mapDef.deepTide&&(e.sourceCapabilities?.firesTouchEvents||input.courtG
   function onTouchStart(e) {
     if (!running || !state || state.ended) return;
     if (e.target !== canvas) return;
-if(state.mapDef.deepTide&&e.cancelable)e.preventDefault();
+if(state?.mapDef?.deepTide&&e.cancelable)e.preventDefault();
     SFX.unlock();
     input.aimMode = 'touch';
     const { vw } = getViewportSize();
@@ -2380,7 +2381,7 @@ if(typeof CourtAdornment!=='undefined'&&CourtAdornment.is(list[idx])&&(!held||st
     }
   }
 const CourtPulse=(()=>{
- const quiet=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const quiet=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
  const tau=Math.PI*2,stop=(v,l=0,h=1)=>Math.max(l,Math.min(v,h));
  function fracture(e,who){
   e.shatter={at:state.time,x:e.x,y:e.y,who};
@@ -2686,7 +2687,7 @@ if(a.stalled>.24){a.path=null;a.retry=t+.12;a.stalled=0;}
 return true;
 }
 function enemyDeathboxDrops(e,raidSeed,deathId) {
-if(e.typeId==='corn'||e.isBoss||e.isElite||e.isSecretBoss||TideCourt.type(e))return true;
+if(e.typeId==='corn'||e.isBoss||e.isElite||e.isSecretBoss||(typeof TideCourt!=='undefined'&&TideCourt.type(e)))return true;
 const oldState=prngState,wasSeeded=seededMode;
 setSeed((raidSeed||'solo')+'|ordinary-deathbox|'+deathId);
 const allowed=rnd()<.50;
@@ -2973,7 +2974,7 @@ if(won.seenAt===null){
 }
 const age=match.time-won.seenAt, span=2.3;
 if(age<0||age>=span)return;
-const mild=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const mild=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rate=age/span, power=Math.min(1,.48+age*4)*(1-rate)**1.25;
 ctx.save();ctx.translate(chest.x,chest.y);
 ctx.globalAlpha=power*(mild?.66:.85);
@@ -3154,7 +3155,7 @@ if(blocked){dmg-=blocked;spawnFloatText(p.x,p.y-53,'暮潮回响 · 抵挡 '+blo
         distLeft: w.range,
         type: w.type,
       });
-      if(actor||!fromRemote)window.WhaleBattleMotion?.noteShot(state.bullets.at(-1),actor||state.player,state.time,skinId);
+      if(actor||!fromRemote)globalThis.WhaleBattleMotion?.noteShot(state.bullets.at(-1),actor||state.player,state.time,skinId);
     }
   }
 
@@ -5380,7 +5381,7 @@ function drawEclipseTwins(ctx,x,y,time,level,still,x0,x1,y0,y1){
     ctx.fillStyle='#fff5dc';ctx.beginPath();ctx.arc(-10,-1,1.25,0,Math.PI*2);ctx.fill();ctx.restore();
   }
 }
-const courtCalm=matchMedia('(prefers-reduced-motion: reduce)');
+const courtCalm=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):{matches:false};
   function render() {
     const {vw:displayW,vh:displayH}=state.touchSize||getViewportSize();
     const zoom=raidCameraZoom(displayW,displayH),vw=displayW/zoom,vh=displayH/zoom;

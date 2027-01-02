@@ -1,5 +1,5 @@
 /* ============================================================================
- * 血月轮回 · 紫苑（Ziyuan）60FPS Vanillaware 双形态 Live2D 分层骨骼引擎 (2d-r58)
+ * 血月轮回 · 紫苑（Ziyuan）60FPS Vanillaware 双形态 Live2D 分层骨骼引擎 (2d-r59)
  * 对标《胧村正》《龙之皇冠》与绯月 feiyue-2d-rig.js 顶配架构：
  * - 主角光感提纯 + 顶前月光高光边 + scale=0.535（在暗夜朱汐宫中与绯月同样醒目立体）
  * - 60FPS Live2D 活体待机：人态双段羽化高马尾随风轻拂 / 真龙双翼呼吸起伏 + 龙尾缓摆
@@ -275,94 +275,129 @@
       bc.restore();
     }
 
-    // ==================== 60FPS 生物力学双骨动画腿（紫苑双形态专属） ====================
+    // ==================== 60FPS 生物力学双骨动画腿（柔滑曲面 + 手绘龙鳞立体光影） ====================
     _drawHumanRunLeg(bc, hx, hy, p, amp, isRear) {
-      const aThigh = -0.06 + Math.sin(p) * 0.72 * amp;
-      const kneeFlex = (0.20 + 0.56 * (1 - Math.cos(p - 0.58))) * (0.55 + 0.45 * amp);
+      const aThigh = -0.06 + Math.sin(p) * 0.68 * amp;
+      const kneeFlex = (0.22 + 0.52 * (1 - Math.cos(p - 0.58))) * (0.55 + 0.45 * amp);
       const aShin = aThigh - kneeFlex;
-      const h0x = hx, h0y = hy - 5;
-      const L1 = 35.5, L2 = 30.5;
+      const h0x = hx, h0y = hy - 7;
+      const L1 = 36.0, L2 = 30.5;
       const kx = h0x + Math.sin(aThigh) * L1, ky = h0y + Math.cos(aThigh) * L1;
       const ax = kx + Math.sin(aShin) * L2,  ay = ky + Math.cos(aShin) * L2;
       const tfx = Math.cos(aThigh), tfy = -Math.sin(aThigh);
       const sfx = Math.cos(aShin),  sfy = -Math.sin(aShin);
       let bfx = tfx + sfx, bfy = tfy + sfy;
       const bl = Math.hypot(bfx, bfy) || 1; bfx /= bl; bfy /= bl;
-      const rHip = 7.4, rKnee = 4.9, rCalf = 5.2, rAnk = 2.9;
+      const rHip = 8.4, rKnee = 5.6, rCalf = 5.9, rAnk = 3.2;
       const cmx = lerp(kx, ax, 0.36), cmy = lerp(ky, ay, 0.36);
 
       bc.save();
-      const legCol = isRear ? '#dfc0bc' : '#fae0d6';
-      const legShd = isRear ? '#c09ca2' : '#e0b8b8';
-      const g = bc.createLinearGradient(h0x, h0y, ax, ay);
-      g.addColorStop(0, legShd); g.addColorStop(0.55, legCol); g.addColorStop(1, legShd);
-      bc.fillStyle = g; bc.strokeStyle = '#1b0b24'; bc.lineWidth = 1.45; bc.lineJoin = 'round';
+      const legHi  = isRear ? '#e6c8c4' : '#fff0ea';
+      const legMid = isRear ? '#d6b2b0' : '#f7d8cc';
+      const legShd = isRear ? '#b48d94' : '#d6a8aa';
+      const g = bc.createLinearGradient(h0x + tfx * 7, h0y, ax - sfx * 4, ay);
+      g.addColorStop(0, legMid); g.addColorStop(0.32, legHi); g.addColorStop(0.75, legMid); g.addColorStop(1, legShd);
+      bc.fillStyle = g; bc.strokeStyle = '#1b0b24'; bc.lineWidth = 1.4; bc.lineJoin = 'round';
       bc.beginPath();
       bc.moveTo(h0x + tfx * rHip, h0y + tfy * rHip);
-      bc.quadraticCurveTo(lerp(h0x, kx, 0.5) + tfx * 6.4, lerp(h0y, ky, 0.5) + tfy * 6.4, kx + bfx * rKnee, ky + bfy * rKnee);
-      bc.lineTo(cmx + sfx * rCalf * 0.85, cmy + sfy * rCalf * 0.85);
+      bc.quadraticCurveTo(lerp(h0x, kx, 0.52) + tfx * 7.6, lerp(h0y, ky, 0.52) + tfy * 7.6, kx + bfx * rKnee, ky + bfy * rKnee);
+      bc.quadraticCurveTo(lerp(kx, cmx, 0.5) + sfx * rCalf, lerp(ky, cmy, 0.5) + sfy * rCalf, cmx + sfx * rCalf * 0.90, cmy + sfy * rCalf * 0.90);
       bc.lineTo(ax + sfx * rAnk, ay + sfy * rAnk);
       bc.lineTo(ax - sfx * rAnk, ay - sfy * rAnk);
-      bc.quadraticCurveTo(cmx - sfx * rCalf * 1.15, cmy - sfy * rCalf * 1.15, kx - bfx * (rKnee - 0.5), ky - bfy * (rKnee - 0.5));
-      bc.lineTo(h0x - tfx * rHip, h0y - tfy * rHip);
+      bc.quadraticCurveTo(cmx - sfx * rCalf * 1.18, cmy - sfy * rCalf * 1.18, kx - bfx * (rKnee * 0.92), ky - bfy * (rKnee * 0.92));
+      bc.quadraticCurveTo(lerp(h0x, kx, 0.55) - tfx * 7.0, lerp(h0y, ky, 0.55) - tfy * 7.0, h0x - tfx * rHip, h0y - tfy * rHip);
       bc.closePath(); bc.fill(); bc.stroke();
+
+      // 圆柱柔和肌肤高光条
+      bc.strokeStyle = isRear ? 'rgba(255,236,230,0.22)' : 'rgba(255,252,248,0.48)'; bc.lineWidth = 1.8; bc.lineCap = 'round';
+      bc.beginPath(); bc.moveTo(lerp(h0x, kx, 0.22) + tfx * 2.2, lerp(h0y, ky, 0.22) + tfy * 2.2);
+      bc.lineTo(lerp(h0x, kx, 0.85) + tfx * 1.6, lerp(h0y, ky, 0.85) + tfy * 1.6); bc.stroke();
 
       // 绯金大腿饰链
       const gx = lerp(h0x, kx, 0.42), gy = lerp(h0y, ky, 0.42);
       bc.strokeStyle = '#f2c86c'; bc.lineWidth = 1.5;
-      bc.beginPath(); bc.moveTo(gx - tfx * 5.8, gy - tfy * 5.8); bc.lineTo(gx + tfx * 5.8, gy + tfy * 5.8); bc.stroke();
+      bc.beginPath(); bc.moveTo(gx - tfx * 6.6, gy - tfy * 6.6); bc.lineTo(gx + tfx * 6.6, gy + tfy * 6.6); bc.stroke();
 
       // 蓝金绑带高跟鞋
       bc.save(); bc.translate(ax, ay); bc.rotate(-(aShin + 0.12));
       bc.fillStyle = '#262b68'; bc.strokeStyle = '#1b0b24'; bc.lineWidth = 1.3;
-      bc.beginPath(); bc.moveTo(-4, -1); bc.lineTo(10, 3); bc.lineTo(9, 6.5); bc.lineTo(-4, 5.5); bc.closePath(); bc.fill(); bc.stroke();
-      bc.fillStyle = '#f2c86c'; bc.fillRect(-3.8, 4.5, 2.2, 5.2); // 金色细高跟
-      bc.strokeStyle = '#d42e4e'; bc.lineWidth = 1.2;
+      bc.beginPath(); bc.moveTo(-4, -1); bc.lineTo(10.5, 3); bc.lineTo(9.5, 6.8); bc.lineTo(-4.2, 5.6); bc.closePath(); bc.fill(); bc.stroke();
+      bc.fillStyle = '#f2c86c'; bc.fillRect(-3.8, 4.5, 2.2, 5.2);
+      bc.strokeStyle = '#d42e4e'; bc.lineWidth = 1.25;
       bc.beginPath(); bc.moveTo(-3, -2); bc.lineTo(3, -1); bc.stroke();
       bc.restore();
       bc.restore();
     }
 
     _drawDragonRunLeg(bc, hx, hy, p, amp, isRear) {
-      const aThigh = -0.02 + Math.sin(p) * 0.76 * amp;
-      const kneeFlex = (0.24 + 0.58 * (1 - Math.cos(p - 0.55))) * (0.55 + 0.45 * amp);
+      const aThigh = -0.02 + Math.sin(p) * 0.72 * amp;
+      const kneeFlex = (0.24 + 0.54 * (1 - Math.cos(p - 0.55))) * (0.55 + 0.45 * amp);
       const aShin = aThigh - kneeFlex;
-      const h0x = hx, h0y = hy - 5;
-      const L1 = 35.5, L2 = 30.0;
+      const h0x = hx, h0y = hy - 8;
+      const L1 = 36.0, L2 = 30.0;
       const kx = h0x + Math.sin(aThigh) * L1, ky = h0y + Math.cos(aThigh) * L1;
       const ax = kx + Math.sin(aShin) * L2,  ay = ky + Math.cos(aShin) * L2;
       const tfx = Math.cos(aThigh), tfy = -Math.sin(aThigh);
       const sfx = Math.cos(aShin),  sfy = -Math.sin(aShin);
       let bfx = tfx + sfx, bfy = tfy + sfy;
       const bl = Math.hypot(bfx, bfy) || 1; bfx /= bl; bfy /= bl;
-      const rHip = 7.6, rKnee = 5.0, rCalf = 5.3, rAnk = 3.0;
+      // 更丰满柔和的龙姬大腿与小腿弧度（彻底消除细瘪折角膝盖！）
+      const rHip = 8.8, rKnee = 6.0, rCalf = 6.2, rAnk = 3.3;
       const cmx = lerp(kx, ax, 0.36), cmy = lerp(ky, ay, 0.36);
 
       bc.save();
-      const g = bc.createLinearGradient(h0x, h0y, ax, ay);
-      if (isRear) { g.addColorStop(0, '#442468'); g.addColorStop(0.55, '#683aa0'); g.addColorStop(1, '#3b1d5e'); }
-      else        { g.addColorStop(0, '#6c38b0'); g.addColorStop(0.5,  '#9a64dc'); g.addColorStop(1, '#582894'); }
+      const g = bc.createLinearGradient(h0x + tfx * 7, h0y, ax - sfx * 5, ay);
+      if (isRear) { g.addColorStop(0, '#3e1e62'); g.addColorStop(0.42, '#7442ae'); g.addColorStop(0.78, '#552a88'); g.addColorStop(1, '#2f1450'); }
+      else        { g.addColorStop(0, '#5a2b96'); g.addColorStop(0.36, '#b882f2'); g.addColorStop(0.72, '#7f44c4'); g.addColorStop(1, '#461f7c'); }
       bc.fillStyle = g; bc.strokeStyle = '#1b0b24'; bc.lineWidth = 1.45; bc.lineJoin = 'round';
       bc.beginPath();
       bc.moveTo(h0x + tfx * rHip, h0y + tfy * rHip);
-      bc.quadraticCurveTo(lerp(h0x, kx, 0.5) + tfx * 6.5, lerp(h0y, ky, 0.5) + tfy * 6.5, kx + bfx * rKnee, ky + bfy * rKnee);
-      bc.lineTo(cmx + sfx * rCalf * 0.85, cmy + sfy * rCalf * 0.85);
+      bc.quadraticCurveTo(lerp(h0x, kx, 0.52) + tfx * 7.8, lerp(h0y, ky, 0.52) + tfy * 7.8, kx + bfx * rKnee, ky + bfy * rKnee);
+      bc.quadraticCurveTo(lerp(kx, cmx, 0.5) + sfx * rCalf, lerp(ky, cmy, 0.5) + sfy * rCalf, cmx + sfx * rCalf * 0.90, cmy + sfy * rCalf * 0.90);
       bc.lineTo(ax + sfx * rAnk, ay + sfy * rAnk);
       bc.lineTo(ax - sfx * rAnk, ay - sfy * rAnk);
-      bc.quadraticCurveTo(cmx - sfx * rCalf * 1.15, cmy - sfy * rCalf * 1.15, kx - bfx * (rKnee - 0.5), ky - bfy * (rKnee - 0.5));
-      bc.lineTo(h0x - tfx * rHip, h0y - tfy * rHip);
+      bc.quadraticCurveTo(cmx - sfx * rCalf * 1.18, cmy - sfy * rCalf * 1.18, kx - bfx * (rKnee * 0.92), ky - bfy * (rKnee * 0.92));
+      bc.quadraticCurveTo(lerp(h0x, kx, 0.55) - tfx * 7.2, lerp(h0y, ky, 0.55) - tfy * 7.2, h0x - tfx * rHip, h0y - tfy * rHip);
       bc.closePath(); bc.fill(); bc.stroke();
 
-      // 鎏金龙鳞胫骨护脊
-      bc.strokeStyle = isRear ? '#c8a052' : '#ffe088'; bc.lineWidth = 1.7; bc.lineCap = 'round';
-      bc.beginPath(); bc.moveTo(kx + bfx * 3.8, ky + bfy * 3.8); bc.lineTo(ax + sfx * 2.1, ay + sfy * 2.1); bc.stroke();
+      // 手绘菱形紫金龙鳞高光纹路（告别扁平色块！）
+      bc.save(); bc.clip();
+      bc.strokeStyle = isRear ? 'rgba(218, 178, 255, 0.28)' : 'rgba(248, 224, 255, 0.44)';
+      bc.lineWidth = 0.9;
+      for (const frac of [0.22, 0.44, 0.66, 0.84]) {
+        const sx = lerp(h0x, kx, frac), sy = lerp(h0y, ky, frac);
+        bc.beginPath();
+        bc.moveTo(sx - tfx * 7, sy - tfy * 7);
+        bc.quadraticCurveTo(sx + tfx * 1, sy + tfy * 1 + 4, sx + tfx * 7, sy + tfy * 7);
+        bc.stroke();
+      }
+      for (const frac of [0.24, 0.52, 0.78]) {
+        const sx = lerp(kx, ax, frac), sy = lerp(ky, ay, frac);
+        bc.beginPath();
+        bc.moveTo(sx - sfx * 5, sy - sfy * 5);
+        bc.quadraticCurveTo(sx + sfx * 1, sy + sfy * 1 + 3.5, sx + sfx * 5, sy + sfy * 5);
+        bc.stroke();
+      }
+      // 圆柱前缘高光带
+      bc.strokeStyle = isRear ? 'rgba(255,228,176,0.22)' : 'rgba(255,238,196,0.52)';
+      bc.lineWidth = 2.0; bc.lineCap = 'round';
+      bc.beginPath(); bc.moveTo(lerp(h0x, kx, 0.16) + tfx * 2.6, lerp(h0y, ky, 0.16) + tfy * 2.6);
+      bc.lineTo(lerp(h0x, kx, 0.88) + tfx * 2.0, lerp(h0y, ky, 0.88) + tfy * 2.0); bc.stroke();
+      bc.restore();
+
+      // 鎏金龙鳞护膝 + 胫骨护脊
+      bc.fillStyle = isRear ? '#b89248' : '#ffe28a'; bc.strokeStyle = '#1b0b24'; bc.lineWidth = 1.0;
+      bc.beginPath(); bc.moveTo(kx + bfx * 5.2, ky + bfy * 5.2); bc.lineTo(kx + bfx * 1.5 - tfy * 3.5, ky + bfy * 1.5 + tfx * 3.5);
+      bc.lineTo(kx + bfx * 1.5 + tfy * 3.5, ky + bfy * 1.5 - tfx * 3.5); bc.closePath(); bc.fill(); bc.stroke();
+      bc.strokeStyle = isRear ? '#c8a052' : '#ffe088'; bc.lineWidth = 1.8; bc.lineCap = 'round';
+      bc.beginPath(); bc.moveTo(kx + bfx * 4.4, ky + bfy * 4.4); bc.lineTo(ax + sfx * 2.4, ay + sfy * 2.4); bc.stroke();
 
       // 金爪龙靴
       bc.save(); bc.translate(ax, ay); bc.rotate(-(aShin + 0.14));
       bc.fillStyle = '#4e247e'; bc.strokeStyle = '#1b0b24'; bc.lineWidth = 1.3;
-      bc.beginPath(); bc.moveTo(-4, -1); bc.lineTo(11, 2.5); bc.lineTo(10, 6.5); bc.lineTo(-4, 5.5); bc.closePath(); bc.fill(); bc.stroke();
+      bc.beginPath(); bc.moveTo(-4.2, -1); bc.lineTo(11.5, 2.5); bc.lineTo(10.5, 6.8); bc.lineTo(-4.2, 5.6); bc.closePath(); bc.fill(); bc.stroke();
       bc.fillStyle = '#ffe088';
-      bc.beginPath(); bc.moveTo(9, 2.5); bc.lineTo(14.5, 5.5); bc.lineTo(8.5, 6.5); bc.closePath(); bc.fill();
+      bc.beginPath(); bc.moveTo(9.5, 2.5); bc.lineTo(15.0, 5.5); bc.lineTo(8.8, 6.8); bc.closePath(); bc.fill();
       bc.fillRect(-3.6, 4.5, 2.2, 5.2);
       bc.restore();
       bc.restore();
@@ -450,20 +485,22 @@
     _stepSilkChain(nodes, ax, ay, facing, vx, vy, dt, time, segLen, phaseOff) {
       if (!nodes[0].init || Math.hypot(nodes[0].x - ax, nodes[0].y - ay) > 140) {
         for (let i = 0; i < nodes.length; i++) {
-          nodes[i].x = ax - facing * i * segLen * 0.82;
-          nodes[i].y = ay + i * segLen * 0.44;
+          nodes[i].x = ax - facing * i * segLen * 0.72;
+          nodes[i].y = ay + i * segLen * 0.56 + Math.sin(i * 0.9) * 4;
           nodes[i].init = true;
         }
         return;
       }
       nodes[0].x = ax; nodes[0].y = ay;
       const spd = Math.hypot(vx, vy);
-      const windX = -facing * (58 + Math.min(270, Math.abs(vx) * 0.64));
+      // 柔和自然 S 波浪布料物理（告别水平硬直尖刺！）
+      const windX = -facing * (36 + Math.min(168, Math.abs(vx) * 0.42));
       for (let i = 1; i < nodes.length; i++) {
         const n = nodes[i], prev = nodes[i - 1];
-        const flutter = Math.sin(time * (5.8 + Math.min(7.5, spd * 0.015)) - i * 0.78 + phaseOff) * (30 + Math.min(82, spd * 0.16));
-        n.x += windX * dt * 0.84;
-        n.y += (80 + flutter - vy * 0.22) * dt;
+        const waveAmp = (52 + Math.min(118, spd * 0.24)) * (0.55 + i * 0.14);
+        const flutter = Math.sin(time * (6.4 + Math.min(7.0, spd * 0.014)) - i * 1.15 + phaseOff) * waveAmp;
+        n.x += windX * dt * 0.72;
+        n.y += (116 + flutter - vy * 0.20) * dt;
         const dx = n.x - prev.x, dy = n.y - prev.y;
         const dist = Math.hypot(dx, dy) || 0.001;
         n.x = prev.x + (dx / dist) * segLen;
@@ -490,8 +527,8 @@
       const ay = worldY - (this.dragonForm ? 86 : 82) + offY;
       this._stepSilkChain(this.ribbonMain, ax, ay, f, vx, vy, dtC, this.t, 11.0, 0);
       this._stepSilkChain(this.ribbonSub,  ax + f * 3, ay + 4, f, vx, vy, dtC, this.t, 9.5, 1.8);
-      const hx = worldX - f * (this.dragonForm ? 15 : 17) + offX;
-      const hy = worldY - (this.dragonForm ? 132 : 130) + offY;
+      const hx = worldX - f * (this.dragonForm ? 12 : 17) + offX;
+      const hy = worldY - (this.dragonForm ? 118 : 126) + offY;
       this._stepSilkChain(this.hairTail,   hx, hy, f, vx, vy, dtC, this.t, 9.0, 3.0);
     }
 
@@ -1117,9 +1154,9 @@
             bc.drawImage(live.runCore, -spec.footX * s, -spec.footY * s, spec.cw * s, spec.ch * s);
             this._drawPart(bc, live.runArm, spec, 292, 186, -Math.sin(ph) * 0.24 * amp, Math.sin(ph * 2 - 0.7) * 0.06 * amp, 0);
           } else {
-            // ===== 真龙形态 60FPS Vanillaware 展翼疾驰 =====
-            this._drawPart(bc, live.runWing, spec, 286, 224, Math.sin(ph * 2 - 0.3) * 0.15 * amp, 0, Math.cos(ph * 2) * 0.06 * amp);
-            this._drawPart(bc, live.runTail, spec, 246, 286, Math.sin(ph * 2 - 0.8) * 0.14 * amp, 0, Math.sin(ph * 2 - 1.2) * 0.05 * amp);
+            // ===== 真龙形态 60FPS Vanillaware 大幅振翅疾驰 =====
+            this._drawPart(bc, live.runWing, spec, 286, 224, Math.sin(ph * 2 - 0.3) * 0.22 * amp, 0, Math.cos(ph * 2) * 0.08 * amp);
+            this._drawPart(bc, live.runTail, spec, 246, 286, Math.sin(ph * 2 - 0.8) * 0.15 * amp, 0, Math.sin(ph * 2 - 1.2) * 0.05 * amp);
             this._drawDragonRunVeil(bc, ph, amp);
             this._drawDragonRunLeg(bc, -3.5, -60, ph + Math.PI, amp, true);
             this._drawDragonRunLeg(bc,  3.5, -58, ph, amp, false);

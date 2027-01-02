@@ -533,12 +533,46 @@
     _isZiyuan() {
       return !!(this.hooks.hero && this.hooks.hero.heroId === 'ziyuan');
     }
+    _z(feiyueTxt, ziyuanTxt) {
+      return this._isZiyuan() ? ziyuanTxt : feiyueTxt;
+    }
     _itemName(id) {
       const tbl = this._isZiyuan() ? ASPECT_NAMES : WEAPON_NAMES;
       return tbl[id] || tbl.katana;
     }
+    _localizePerk(p) {
+      if (!p || !this._isZiyuan() || p.id.startsWith('dragon') || p.id === 'abyssBreath' || p.id === 'wingFeathers' || p.id === 'soulFlow' || p.id === 'goldenScales') return p;
+      const rep = (s) => String(s || '')
+        .replace(/绯月斩Ⅲ/g, '龙躯三击')
+        .replace(/红月剑气/g, '紫渊龙气')
+        .replace(/血樱刻印/g, '龙火烙印')
+        .replace(/血樱爆裂/g, '龙火爆裂')
+        .replace(/血樱印/g, '龙火印')
+        .replace(/绯月忍杀/g, '紫渊噬魂')
+        .replace(/忍杀/g, '噬魂')
+        .replace(/绯月影分身/g, '紫渊龙魂影')
+        .replace(/穿透剑气/g, '贯穿龙爪气')
+        .replace(/红月居合/g, '龙阵/龙息')
+        .replace(/疾雷居合/g, '紫雷龙啸')
+        .replace(/居合/g, 'Q龙技')
+        .replace(/绯樱飞刃/g, '追踪龙羽')
+        .replace(/飞刃折返/g, '龙羽追猎')
+        .replace(/空月斩/g, '空爪/飞踢')
+        .replace(/红蝶刃环/g, '逆鳞震环')
+        .replace(/绯红刃环/g, '紫金龙鳞震环')
+        .replace(/断月重斩/g, '裂渊重击')
+        .replace(/红月霸体盾/g, '紫金龙鳞盾')
+        .replace(/挥刀/g, '挥爪/出掌');
+      return Object.assign({}, p, {
+        tag: rep(p.tag),
+        title: rep(p.title),
+        desc: rep(p.desc),
+      });
+    }
     _perkPool() {
-      return this._isZiyuan() ? PERK_POOL.concat(ZIYUAN_PERKS) : PERK_POOL;
+      if (!this._isZiyuan()) return PERK_POOL;
+      // 紫苑专属 6 大龙脉秘卷权重翻倍，且通用秘卷自动转为紫苑龙脉表述
+      return ZIYUAN_PERKS.concat(ZIYUAN_PERKS, PERK_POOL.map((p) => this._localizePerk(p)));
     }
     setHeroPortrait(src) {
       if (!this.heroPortrait) this.heroPortrait = new Image();
@@ -677,8 +711,8 @@
       this.forgeOpen = it;
       this.currentChoices = opts;
       this.hooks.onScrollChoice(opts, {
-        kicker: '🔥 朱汐锻刀炉 · 当前手持【' + g.tierDef.name + g.tierDef.tag + '】' + wn.name,
-        title: '以月魄引燃炉火：淬火升阶、重洗词条或觉醒双重祝福',
+        kicker: this._z('🔥 朱汐锻刀炉 · 当前手持【', '🔥 紫渊淬龙炉 · 当前共鸣【') + g.tierDef.name + g.tierDef.tag + '】' + wn.name,
+        title: this._z('以月魄引燃炉火：淬火升阶、重洗词条或觉醒双重祝福', '以月魄引燃龙焰：淬炼龙躯、重洗灵纹或觉醒双重祝福'),
       });
     }
 
@@ -1066,10 +1100,10 @@
       const opts = [
         { id: 'shop_heal',   school: 'g', tag: '🛒 行商补给 · 💠 10 月魄', title: '补满血瓶 & 恢复 45% 生命', col: '#4ee69a', cost: 10,
           desc: '当前持有 💠 ' + this.cells + ' 月魄 · 立即回血 45% 并补满朱汐血瓶' },
-        { id: 'shop_forge',  school: 'r', tag: '🛒 行商淬刃 · 💠 15 月魄', title: '绯月淬火（全伤 +18%）', col: '#ff4d6a', cost: 15,
-          desc: '当前持有 💠 ' + this.cells + ' 月魄 · 本局所有斩击/苦无/爆符永久增伤 +18%' },
-        { id: 'shop_kunai',  school: 'p', tag: '🛒 忍具扩充 · 💠 16 月魄', title: '苦无袋扩容 +1 & 血上限 +25', col: '#c468ff', cost: 16,
-          desc: '当前持有 💠 ' + this.cells + ' 月魄 · 苦无上限 +1 且最大生命 +25 并回血' },
+        { id: 'shop_forge',  school: 'r', tag: this._z('🛒 行商淬刃 · 💠 15 月魄', '🛒 行商淬体 · 💠 15 月魄'), title: this._z('绯月淬火（全伤 +18%）', '紫渊龙髓（全伤 +18%）'), col: this._z('#ff4d6a', '#c458ff'), cost: 15,
+          desc: '当前持有 💠 ' + this.cells + ' 月魄 · ' + this._z('本局所有斩击/苦无/爆符永久增伤 +18%', '本局所有体术/龙爪/龙牙/龙雷永久增伤 +18%') },
+        { id: 'shop_kunai',  school: 'p', tag: this._z('🛒 忍具扩充 · 💠 16 月魄', '🛒 龙牙扩容 · 💠 16 月魄'), title: this._z('苦无袋扩容 +1 & 血上限 +25', '龙牙上限 +1 & 血上限 +25'), col: '#c468ff', cost: 16,
+          desc: '当前持有 💠 ' + this.cells + ' 月魄 · ' + this._z('苦无上限 +1 且最大生命 +25 并回血', '龙牙上限 +1 且最大生命 +25 并回血') },
       ];
       this.scrollPending = true;
       this.shopOpen = true;
@@ -1147,8 +1181,8 @@
       hero.comboCount++; hero.comboFade = 3.2; this.rankScore += 14;
       SFX.hit(false); triggerShake(5.5);
       shockwaves.push({ x: e.x, y: e.y - e.h * 0.55, r: 8, maxR: 62, col: '#ff5274', life: 0.20, max: 0.20 });
-      spawnBurst(e.x, e.y - e.h * 0.55, 16, '#ff4d6a', '#ffe38a', 230, -60);
-      spawnPopup(e.x, e.y - e.h - 16, dmg + ' 忍丝突袭!', '#ffe38a', false);
+      spawnBurst(e.x, e.y - e.h * 0.55, 16, this._z('#ff4d6a', '#c452ff'), '#ffe38a', 230, -60);
+      spawnPopup(e.x, e.y - e.h - 16, dmg + this._z(' 忍丝突袭!', ' 龙索突袭!'), '#ffe38a', false);
       if (e.boss && e.phase === 1 && e.hp > 0 && e.hp <= e.maxHp * 0.55) this._triggerBossPhase2(e);
       if (e.hp <= 0) this._killEnemy(e, hero.facing, false);
     }
@@ -1156,7 +1190,7 @@
     throwHeroKunai() {
       if (!this.active || this.dead || this.scrollPending) return false;
       if (this.kunaiCharges <= 0) {
-        this.hooks.spawnPopup(this.hooks.hero.x, this.hooks.hero.y - 120, '苦无充能中', '#b9a3ae', false);
+        this.hooks.spawnPopup(this.hooks.hero.x, this.hooks.hero.y - 120, this._z('苦无充能中', '龙牙聚能中'), '#b9a3ae', false);
         return false;
       }
       this.kunaiCharges--;
@@ -1192,7 +1226,7 @@
         return true;
       }
       if (this.talismanCD > 0) {
-        spawnPopup(hero.x, hero.y - 122, '起爆符冷却 ' + this.talismanCD.toFixed(1) + 's', '#b9a3ae', false);
+        spawnPopup(hero.x, hero.y - 122, this._z('起爆符冷却 ', '龙雷冷却 ') + this.talismanCD.toFixed(1) + 's', '#b9a3ae', false);
         return false;
       }
       this.talismanCD = 5.2;
@@ -1213,7 +1247,7 @@
       triggerShake(4.5);
       shockwaves.push({ x: fxX, y: fxY, r: 6, maxR: 54, col: '#ff4268', life: 0.22, max: 0.22 });
       spawnBurst(fxX, fxY, 14, '#ff4268', '#ffe38a', 190, -40);
-      spawnPopup(fxX, fxY - 46, '🧧 贴附起爆符! 再按 I 主动引爆!', '#ff8da4', true);
+      spawnPopup(fxX, fxY - 46, this._z('🧧 贴附起爆符! 再按 I 主动引爆!', '⚡ 种下紫渊龙雷! 再按 I 主动引爆!'), this._z('#ff8da4', '#e8a8ff'), true);
       return true;
     }
 
@@ -1230,14 +1264,14 @@
         shockwaves.push({ x: fx.x, y: fx.y, r: 12, maxR: 168, col: '#ff2b52', life: 0.34, max: 0.34 });
         shockwaves.push({ x: fx.x, y: fx.y, r: 8, maxR: 112, col: '#ffe38a', life: 0.26, max: 0.26 });
         spawnBurst(fx.x, fx.y, 38, '#ff3458', '#ffe38a', 340, -110);
-        spawnPopup(fx.x, fx.y - 54, '💥 血樱起爆 · 破防爆裂!', '#ffe38a', true);
+        spawnPopup(fx.x, fx.y - 54, this._z('💥 血樱起爆 · 破防爆裂!', '⚡ 紫渊龙雷 · 破防爆裂!'), this._z('#ffe38a', '#f0a8ff'), true);
         for (const e of this.enemies) {
           if (e.dead) continue;
           if (Math.hypot(e.x - fx.x, (e.y - e.h * 0.5) - fx.y) < 168) {
             if (e.frontShield) { e.shieldBrokenT = 4.2; }
             if (!e.boss) { e.state = 'stun'; e.stT = 1.8; e.poise = 0; }
             else { e.poise = Math.max(0, e.poise - 3); }
-            this._damageEnemyDirect(e, fx.dmg, true, e.x >= fx.x ? 1 : -1, '爆符!');
+            this._damageEnemyDirect(e, fx.dmg, true, e.x >= fx.x ? 1 : -1, this._z('爆符!', '龙雷!'));
           }
         }
         for (const sw of this.secretWalls) {
@@ -1457,14 +1491,15 @@
       let meta = { kicker: '血月奇遇 · 命运抉择', title: '择一条轮回之路' };
       let opts = [];
       if (it.kind === 'foxGambler') {
-        meta = { kicker: '🎲 朱汐奇遇 · 妖狐血赌坊', title: '白面妖狐摇响骰盅：敢下注吗，剑姬？' };
+        meta = { kicker: '🎲 朱汐奇遇 · 妖狐血赌坊', title: this._z('白面妖狐摇响骰盅：敢下注吗，剑姬？', '白面妖狐摇响骰盅：敢下注吗，龙姬？') };
         const canBet = this.cells >= 30;
+        const lootW = this._z('传说词条神兵', '传说龙髓灵蕴');
         opts = [
           {
             id: 'evt_fox_bet', col: '#ffe38a',
             tag: canBet ? '🎲 豪赌 · 消耗 30 月魄' : '🎲 月魄不足（需 30 月魄）',
-            title: '孤注一掷 · 押注神器',
-            desc: '55% 概率当场爆出【传说词条神兵 + 65 月魄】；45% 概率惊动妖狐召出变异守卫（斩杀必掉传说神兵）！',
+            title: this._z('孤注一掷 · 押注神器', '孤注一掷 · 押注龙髓'),
+            desc: '55% 概率当场爆出【' + lootW + ' + 65 月魄】；45% 概率惊动妖狐召出变异守卫（斩杀必掉' + lootW + '）！',
           },
           {
             id: 'evt_fox_blood', col: '#ff4d6a',
@@ -1480,13 +1515,14 @@
           },
         ];
       } else if (it.kind === 'bloodAltar') {
-        meta = { kicker: '🩸 深渊奇遇 · 绯月恶魔血杯', title: '双蛇血杯翻涌着狂暴煞气，是否饮下？' };
+        meta = { kicker: this._z('🩸 深渊奇遇 · 绯月恶魔血杯', '🩸 深渊奇遇 · 古龙逆血尊'), title: this._z('双蛇血杯翻涌着狂暴煞气，是否饮下？', '双龙血尊翻涌着紫渊煞气，是否饮下？') };
+        const lootW = this._z('传说词条神兵', '传说龙髓灵蕴');
         opts = [
           {
             id: 'evt_blood_pact', col: '#ff2b52',
             tag: '☠ 恶魔契约 · -22% 最大生命上限',
             title: '割腕立契 · 煞气永驻',
-            desc: '牺牲 22% 最大生命上限，永久获得【全伤 +35% · 暴击 +20%】，并当场锻造一件【传说词条神兵】！',
+            desc: '牺牲 22% 最大生命上限，永久获得【全伤 +35% · 暴击 +20%】，并当场凝成一件【' + lootW + '】！',
           },
           {
             id: 'evt_blood_curse', col: '#c468ff',
@@ -1497,18 +1533,20 @@
           {
             id: 'evt_blood_cleanse', col: '#7ae8ff',
             tag: '💠 零风险 · 净化邪坛',
-            title: '斩碎血杯 · 凝练月魄',
-            desc: '摧毁恶魔血杯，安全获得【+35 月魄】并回复【35% 最大生命】！',
+            title: this._z('斩碎血杯 · 凝练月魄', '震碎血尊 · 凝练月魄'),
+            desc: '摧毁邪坛，安全获得【+35 月魄】并回复【35% 最大生命】！',
           },
         ];
       } else if (it.kind === 'duelEvent') {
-        meta = { kicker: '⚔ 剑魂奇遇 · 浪人残魂双神碑', title: '古剑冢中浮现两位剑圣残魂，向你发出邀战' };
+        meta = { kicker: this._z('⚔ 剑魂奇遇 · 浪人残魂双神碑', '🐉 龙魂奇遇 · 上古龙圣双神碑'), title: this._z('古剑冢中浮现两位剑圣残魂，向你发出邀战', '龙渊碑前浮现两位战魂虚影，向你发出邀战') };
+        const qLabel = this._z('居合', 'Q龙技');
+        const lootW = this._z('史诗神兵', '史诗龙髓');
         opts = [
           {
             id: 'evt_duel_shura', col: '#ff4d6a',
-            tag: '⚔ 修罗之魂 · 剑豪单挑试炼',
+            tag: '⚔ 修罗之魂 · 死斗单挑试炼',
             title: '迎战血影镜姬 · 夺取极速',
-            desc: '召出 1 名【血影变异 · 绯樱镜姬】1v1 决斗；胜出永久获【全伤 +18% · 居合冷却 -25% + 史诗神兵】！',
+            desc: '召出 1 名【血影变异 · 绯樱镜姬】1v1 决斗；胜出永久获【全伤 +18% · ' + qLabel + '冷却 -25% + ' + lootW + '】！',
           },
           {
             id: 'evt_duel_fudo', col: '#7ce8a8',
@@ -1518,8 +1556,8 @@
           },
           {
             id: 'evt_duel_toast', col: '#ffe38a',
-            tag: '🍶 剑意传承 · 消耗 1 瓶血瓶',
-            title: '以酒敬剑魂 · 领悟奥义',
+            tag: this._z('🍶 剑意传承 · 消耗 1 瓶血瓶', '🍶 龙魂共鸣 · 消耗 1 瓶血瓶'),
+            title: this._z('以酒敬剑魂 · 领悟奥义', '以酒敬战魂 · 领悟龙威'),
             desc: '倾倒 1 瓶血瓶祭奠先贤（若无血瓶则免费获得 +12% 伤），立刻获【全伤 +24% + 秘卷三选一】！',
           },
         ];
@@ -1649,8 +1687,8 @@
             this.spawnWeaponDrop(it.x + 28, it.y - 26, 3);
             SFX.bell(); SFX.portal(); triggerShake(10);
             shockwaves.push({ x: it.x, y: it.y - 42, r: 12, maxR: 175, col: '#ffe38a', life: 0.34, max: 0.34 });
-            spawnPopup(it.x, it.y - 124, '🎲 豹子通杀! 爆出传说神兵 + 65 月魄!', '#ffe38a', true);
-            this.triggerMilestone('🎲 妖狐血赌坊 · 大获全胜!', '获得传说级词条神兵 + 65 月魄!', '#ffe38a');
+            spawnPopup(it.x, it.y - 124, this._z('🎲 豹子通杀! 爆出传说神兵 + 65 月魄!', '🎲 豹子通杀! 爆出传说龙髓 + 65 月魄!'), '#ffe38a', true);
+            this.triggerMilestone('🎲 妖狐血赌坊 · 大获全胜!', this._z('获得传说级词条神兵 + 65 月魄!', '获得传说级龙髓灵蕴 + 65 月魄!'), '#ffe38a');
           } else {
             SFX.bossRoar(); triggerShake(11);
             spawnPopup(it.x, it.y - 124, '🦊 赌局炸庄! 击杀变异狱卒夺传说神兵!', '#ff4d6a', true);
@@ -1690,8 +1728,8 @@
           this.spawnWeaponDrop(it.x + 28, it.y - 26, 3);
           SFX.bossRoar(); SFX.portal(); triggerShake(12);
           shockwaves.push({ x: it.x, y: it.y - 48, r: 12, maxR: 185, col: '#ff2448', life: 0.38, max: 0.38 });
-          spawnPopup(it.x, it.y - 132, '🩸 恶魔血契生效! 全伤+35% 暴击+20% & 传说神兵!', '#ff4d6a', true);
-          this.triggerMilestone('🩸 绯月恶魔血契!', '全伤 +35% · 暴击 +20% · 赐予传说神兵!', '#ff385c');
+          spawnPopup(it.x, it.y - 132, this._z('🩸 恶魔血契生效! 全伤+35% 暴击+20% & 传说神兵!', '🐉 古龙血契生效! 全伤+35% 暴击+20% & 传说龙髓!'), this._z('#ff4d6a', '#d876ff'), true);
+          this.triggerMilestone(this._z('🩸 绯月恶魔血契!', '🐉 紫渊古龙血契!'), this._z('全伤 +35% · 暴击 +20% · 赐予传说神兵!', '全伤 +35% · 暴击 +20% · 赐予传说龙髓!'), this._z('#ff385c', '#c452ff'));
           return;
         }
         if (id === 'evt_blood_curse') {
@@ -1720,9 +1758,9 @@
         if (id === 'evt_duel_shura') {
           SFX.bell(); SFX.bossRoar(); triggerShake(10);
           spawnPopup(it.x, it.y - 124, '⚔ 修罗残魂降临! 击败血影镜姬夺极速赐福!', '#ff4d6a', true);
-          this._startEventAmbush('duel_shura_' + it.id, '⚔ 双神试炼 · 血影镜姬 1v1 剑决!', it.x, it.y, sealL, sealR, [
+          this._startEventAmbush('duel_shura_' + it.id, this._z('⚔ 双神试炼 · 血影镜姬 1v1 剑决!', '🐉 双碑试炼 · 血影镜姬 1v1 龙决!'), it.x, it.y, sealL, sealR, [
             { type: 'mirrorDancer', dx: 165, dy: 0, affix: 'phantom' },
-          ], { rarity: 2, cells: 24, scroll: false, buffShura: true, title: '⚔ 修罗剑决胜出!', sub: '全伤 +18% · 居合冷却 -25% + 史诗神兵!', col: '#ff6e8e' });
+          ], { rarity: 2, cells: 24, scroll: false, buffShura: true, title: this._z('⚔ 修罗剑决胜出!', '🐉 修罗龙决胜出!'), sub: this._z('全伤 +18% · 居合冷却 -25% + 史诗神兵!', '全伤 +18% · Q龙技冷却 -25% + 史诗龙髓!'), col: this._z('#ff6e8e', '#d888ff') });
           return;
         }
         if (id === 'evt_duel_fudo') {
@@ -1740,12 +1778,12 @@
             this.stats.flasks--;
             this.stats.dmgMult += 0.24;
             SFX.bell(); SFX.portal();
-            spawnPopup(hero.x, hero.y - 138, '🍶 敬酒剑魂 · 全伤 +24% & 秘卷三选一!', '#ffe38a', true);
+            spawnPopup(hero.x, hero.y - 138, this._z('🍶 敬酒剑魂 · 全伤 +24% & 秘卷三选一!', '🍶 敬酒龙魂 · 全伤 +24% & 秘卷三选一!'), '#ffe38a', true);
             setTimeout(() => { if (this.active && !this.dead) this._openScrollPicker(); }, 180);
           } else {
             this.stats.dmgMult += 0.12;
             SFX.bell();
-            spawnPopup(hero.x, hero.y - 138, '⚔ 剑魂嘉许 · 无酒亦赐全伤 +12%!', '#ffe38a', true);
+            spawnPopup(hero.x, hero.y - 138, this._z('⚔ 剑魂嘉许 · 无酒亦赐全伤 +12%!', '🐉 龙魂嘉许 · 无酒亦赐全伤 +12%!'), '#ffe38a', true);
           }
           return;
         }
@@ -2077,7 +2115,8 @@
       this.maxCombo = Math.max(this.maxCombo, hero.comboCount);
       hero.comboFade = 3.5;
 
-      spawnPopup(target.x, target.y - target.h - 28, '◆ 绯月忍杀 · 处决! +' + heal + ' HP', '#ffe38a', true);
+      if (this._isZiyuan()) hero.dragonGauge = Math.min(100, (hero.dragonGauge || 0) + 18);
+      spawnPopup(target.x, target.y - target.h - 28, this._z('◆ 绯月忍杀 · 处决! +', '🐉 紫渊噬魂 · 处决! +') + heal + (this._isZiyuan() ? ' HP +18%龙魂' : ' HP'), this._z('#ffe38a', '#f0a8ff'), true);
       if (target.boss && target.phase === 1 && target.hp > 0 && target.hp <= target.maxHp * 0.55) this._triggerBossPhase2(target);
       if (target.hp <= 0) this._killEnemy(target, dir, true);
       return true;
@@ -2127,16 +2166,17 @@
           if (this._weaponHasAffix(this._curHeroWeaponId(), 'parryEcho')) {
             this.iaiCD = 0;
             this.kunaiCharges = Math.min(this.kunaiMax, this.kunaiCharges + 1);
-            spawnPopup(hero.x, hero.y - 160, '🦋 见切回响 · Q就绪 +1苦无!', '#7aefff', true);
+            spawnPopup(hero.x, hero.y - 160, this._z('🦋 见切回响 · Q就绪 +1苦无!', '🐉 龙鳞回响 · Q就绪 +1龙牙!'), '#7aefff', true);
           }
           triggerImpactFrame('parry', 0.068);
           triggerZoomPunch(0.10);
           this.hooks.setHitstop(0.088);
-          flash('#ffe38a', 0.26);
+          flash(this._z('#ffe38a', '#d858ff'), 0.26);
           triggerShake(12);
-          spawnBurst(hero.x + hero.facing * 30, hero.y - 84, 28, '#ffe38a', '#ff4d6a', 300, -70);
-          shockwaves.push({ x: hero.x + hero.facing * 26, y: hero.y - 80, r: 10, maxR: 118, col: '#ffe38a', life: 0.26, max: 0.26 });
-          spawnPopup(hero.x, hero.y - 138, '🦋 完美弹反! +' + heal + ' HP', '#ffe38a', true);
+          spawnBurst(hero.x + hero.facing * 30, hero.y - 84, 28, '#ffe38a', this._z('#ff4d6a', '#c452ff'), 300, -70);
+          shockwaves.push({ x: hero.x + hero.facing * 26, y: hero.y - 80, r: 10, maxR: 118, col: this._z('#ffe38a', '#d858ff'), life: 0.26, max: 0.26 });
+          if (this._isZiyuan()) hero.dragonGauge = Math.min(100, (hero.dragonGauge || 0) + 14);
+          spawnPopup(hero.x, hero.y - 138, this._z('🦋 完美弹反! +', '🐉 龙翼震反! +') + heal + (this._isZiyuan() ? ' HP +14%龙魂' : ' HP'), this._z('#ffe38a', '#f0a8ff'), true);
 
           const stunRadius = this.stats.perks.parryRing ? 245 : 195;
           for (const e of this.enemies) {
@@ -2158,7 +2198,7 @@
                 if (this.stats.perks.parryRing) {
                   const rdmg = Math.round(48 * this.stats.dmgMult * this.stats.perks.parryRing);
                   e.hp -= rdmg;
-                  spawnPopup(e.x, e.y - e.h - 24, rdmg + ' 刃环震伤!', '#4ee69a', true);
+                  spawnPopup(e.x, e.y - e.h - 24, rdmg + this._z(' 刃环震伤!', ' 龙鳞震伤!'), '#4ee69a', true);
                   if (e.hp <= 0) this._killEnemy(e, e.x >= hero.x ? 1 : -1, false);
                 } else {
                   spawnPopup(e.x, e.y - e.h - 14, '破防! 按 F 处决', '#ffe38a', false);
@@ -2516,7 +2556,7 @@
             if (e.poise <= 0) {
               if (e.boss || e.elite) {
                 e.state = 'stun'; e.stT = 2.0; e.poise = 0;
-                spawnPopup(e.x, e.y - e.h - 24, '🔥 架势崩解! 按 F 忍杀处决!', '#ffe38a', true);
+                spawnPopup(e.x, e.y - e.h - 24, this._z('🔥 架势崩解! 按 F 忍杀处决!', '🐉 架势崩解! 按 F 噬魂处决!'), '#ffe38a', true);
               } else if (!inArmor) {
                 e.state = 'hurt'; e.stT = 0.28; e.poise = e.poiseMax;
               }
@@ -2546,7 +2586,7 @@
           for (const m of [15, 30, 50]) {
             if (hero.comboCount >= m && !this.comboMilestones[m]) {
               this.comboMilestones[m] = true;
-              this.triggerMilestone('🔥 ' + m + ' 连斩达成!', m >= 30 ? '剑意如虹 · 绯月无双态全开!' : '行云流水 · 保持攻势冲击更高评级!', '#ffe38a');
+              this.triggerMilestone(this._z('🔥 ' + m + ' 连斩达成!', '🐉 ' + m + ' 连击达成!'), this._z(m >= 30 ? '剑意如虹 · 绯月无双态全开!' : '行云流水 · 保持攻势冲击更高评级!', m >= 30 ? '龙威盖世 · 紫渊真龙无双全开!' : '龙气澎湃 · 积攒龙魂化身真龙!'), this._z('#ffe38a', '#e89eff'));
             }
           }
 
@@ -2559,11 +2599,11 @@
             : inArmor
               ? (dmg + ' 霸体')
               : strikeMeta.switchStrike
-                ? (dmg + ' 切刃派生!')
+                ? (dmg + this._z(' 切刃派生!', ' 共鸣派生!'))
                 : strikeMeta.dashStrike
-                  ? (dmg + ' 疾影突刺!')
+                  ? (dmg + this._z(' 疾影突刺!', ' 龙影奔袭!'))
                   : isSpearTipCrit
-                    ? (dmg + ' 枪尖穿刺!')
+                    ? (dmg + this._z(' 枪尖穿刺!', ' 逆鳞贯穿!'))
                     : (strikeMeta.launch && !e.boss && !e.elite ? (dmg + ' 挑空!') : isStunCrit ? (dmg + ' 破招暴击!') : isBackstab ? (dmg + ' 背刺暴击!') : crit ? (dmg + ' 暴击!') : String(dmg));
           // Directional blade-vector ink-splatter + white-hot cooling sparks (crowd-throttled for 60FPS multi-target strikes!)
           const sprayAng = knockDir > 0 ? cutAng * 0.5 : (Math.PI - cutAng * 0.5);
@@ -2649,7 +2689,7 @@
 
       if (killedAny && strikeMeta.kind === 'iai' && this.stats.perks.thunderIai) {
         this.iaiCD = 0;
-        spawnPopup(hero.x, hero.y - 148, '⚡ 疾雷居合 · 冷却重置!', '#d482ff', true);
+        spawnPopup(hero.x, hero.y - 148, this._z('⚡ 疾雷居合 · 冷却重置!', '⚡ 紫雷龙啸 · Q冷却重置!'), '#d482ff', true);
       }
 
       if (hitCount > 0) {
@@ -3084,7 +3124,7 @@
           SFX.portal();
           this.pickups.push({ x: e.x, y: e.y - 24, vy: -240, kind: 'food', heal: 42 });
           this.spawnWeaponDrop(e.x + 28, e.y - 26, 2);
-          spawnPopup(e.x, e.y - 140, '🔓 精英结界解除! 掉落史诗神兵、红月卷轴与烤肉!', '#ffe38a', true);
+          spawnPopup(e.x, e.y - 140, this._z('🔓 精英结界解除! 掉落史诗神兵、红月卷轴与烤肉!', '🔓 精英结界解除! 掉落史诗龙髓、红月卷轴与烤肉!'), '#ffe38a', true);
           setTimeout(() => { if (this.active && !this.dead) this._openScrollPicker(); }, 650);
         }
       } else if (e.arenaId === 'boss') {
@@ -3129,8 +3169,8 @@
             }
             this.spawnWeaponDrop(ax + 34, ay - 26, 2);
             SFX.bell(); SFX.portal();
-            this.triggerMilestone('🏆 血月试炼大胜!', '满血恢复 + 史诗神兵 + 28 月魄雨 & 红月秘卷!', '#ffe38a');
-            spawnPopup(ax, ay - 134, '🏆 试炼大捷! 满血 + 史诗神兵 & 红月秘卷!', '#ffe38a', true);
+            this.triggerMilestone('🏆 血月试炼大胜!', this._z('满血恢复 + 史诗神兵 + 28 月魄雨 & 红月秘卷!', '满血恢复 + 史诗龙髓 + 28 月魄雨 & 红月秘卷!'), '#ffe38a');
+            spawnPopup(ax, ay - 134, this._z('🏆 试炼大捷! 满血 + 史诗神兵 & 红月秘卷!', '🏆 试炼大捷! 满血 + 史诗龙髓 & 红月秘卷!'), '#ffe38a', true);
             setTimeout(() => { if (this.active && !this.dead && !this.scrollPending) this._openScrollPicker(); }, 550);
           }
         }
@@ -5495,37 +5535,75 @@
           const ang = Math.atan2(fx.vy, fx.vx);
           ctx.translate(fx.x, fx.y); ctx.rotate(ang);
           ctx.globalCompositeOperation = 'lighter';
-          ctx.strokeStyle = 'rgba(255, 72, 108, 0.72)'; ctx.lineWidth = 2.6;
-          ctx.beginPath(); ctx.moveTo(-26, 0); ctx.lineTo(10, 0); ctx.stroke();
-          ctx.fillStyle = '#fff5e0';
-          ctx.beginPath(); ctx.moveTo(15, 0); ctx.lineTo(-2, -3.5); ctx.lineTo(-6, 0); ctx.lineTo(-2, 3.5); ctx.closePath(); ctx.fill();
+          if (this._isZiyuan()) {
+            // 紫苑专属：发光紫金龙牙灵刺 + 紫电尾焰
+            ctx.strokeStyle = 'rgba(196, 82, 255, 0.85)'; ctx.lineWidth = 3.6;
+            ctx.beginPath(); ctx.moveTo(-30, 0); ctx.lineTo(12, 0); ctx.stroke();
+            ctx.fillStyle = '#ffe278';
+            ctx.beginPath(); ctx.moveTo(19, 0); ctx.lineTo(-4, -5.2); ctx.lineTo(-10, 0); ctx.lineTo(-4, 5.2); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#f2b8ff';
+            ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(-2, -2.5); ctx.lineTo(-2, 2.5); ctx.closePath(); ctx.fill();
+          } else {
+            ctx.strokeStyle = 'rgba(255, 72, 108, 0.72)'; ctx.lineWidth = 2.6;
+            ctx.beginPath(); ctx.moveTo(-26, 0); ctx.lineTo(10, 0); ctx.stroke();
+            ctx.fillStyle = '#fff5e0';
+            ctx.beginPath(); ctx.moveTo(15, 0); ctx.lineTo(-2, -3.5); ctx.lineTo(-6, 0); ctx.lineTo(-2, 3.5); ctx.closePath(); ctx.fill();
+          }
         } else if (fx.kind === 'heroTalisman') {
           const pulse = 1 + Math.sin(time * 24) * 0.16;
           ctx.translate(fx.x, fx.y); ctx.scale(pulse, pulse);
           ctx.globalCompositeOperation = 'screen';
-          const tg = ctx.createRadialGradient(0, 0, 2, 0, 0, 34);
-          tg.addColorStop(0, 'rgba(255, 78, 108, 0.78)'); tg.addColorStop(1, 'rgba(255, 34, 72, 0)');
-          ctx.fillStyle = tg; ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI * 2); ctx.fill();
-          ctx.globalCompositeOperation = 'source-over';
-          ctx.fillStyle = '#fff0d6'; ctx.strokeStyle = '#ff244c'; ctx.lineWidth = 1.8;
-          ctx.fillRect(-9, -15, 18, 30); ctx.strokeRect(-9, -15, 18, 30);
-          ctx.fillStyle = '#c81034'; ctx.font = '900 13px serif'; ctx.textAlign = 'center';
-          ctx.fillText('爆', 0, 5);
-          ctx.fillStyle = '#ffe38a'; ctx.font = '800 10px system-ui, sans-serif';
-          ctx.fillText('按 I 引爆', 0, -20);
+          if (this._isZiyuan()) {
+            // 紫苑专属：旋转紫金菱形龙雷法印（「雷」）
+            const tg = ctx.createRadialGradient(0, 0, 2, 0, 0, 38);
+            tg.addColorStop(0, 'rgba(204, 88, 255, 0.82)'); tg.addColorStop(1, 'rgba(130, 32, 230, 0)');
+            ctx.fillStyle = tg; ctx.beginPath(); ctx.arc(0, 0, 38, 0, Math.PI * 2); ctx.fill();
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.save(); ctx.rotate(time * 2.2);
+            ctx.fillStyle = '#2c0b48'; ctx.strokeStyle = '#ffe278'; ctx.lineWidth = 2.2;
+            ctx.beginPath(); ctx.moveTo(0, -17); ctx.lineTo(17, 0); ctx.lineTo(0, 17); ctx.lineTo(-17, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.restore();
+            ctx.fillStyle = '#ffe278'; ctx.font = '900 13px serif'; ctx.textAlign = 'center';
+            ctx.fillText('雷', 0, 5);
+            ctx.fillStyle = '#f0c8ff'; ctx.font = '800 10px system-ui, sans-serif';
+            ctx.fillText('按 I 引爆龙雷', 0, -24);
+          } else {
+            const tg = ctx.createRadialGradient(0, 0, 2, 0, 0, 34);
+            tg.addColorStop(0, 'rgba(255, 78, 108, 0.78)'); tg.addColorStop(1, 'rgba(255, 34, 72, 0)');
+            ctx.fillStyle = tg; ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI * 2); ctx.fill();
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.fillStyle = '#fff0d6'; ctx.strokeStyle = '#ff244c'; ctx.lineWidth = 1.8;
+            ctx.fillRect(-9, -15, 18, 30); ctx.strokeRect(-9, -15, 18, 30);
+            ctx.fillStyle = '#c81034'; ctx.font = '900 13px serif'; ctx.textAlign = 'center';
+            ctx.fillText('爆', 0, 5);
+            ctx.fillStyle = '#ffe38a'; ctx.font = '800 10px system-ui, sans-serif';
+            ctx.fillText('按 I 引爆', 0, -20);
+          }
         } else if (fx.kind === 'sakuraMark') {
-          // Rotating 5-petal Japanese Blood-Sakura Crest Seal (replaces plain circle!)
           ctx.translate(fx.x, fx.y); ctx.rotate((1 - p) * 4.2);
           const r = 10 + p * 18;
           ctx.globalCompositeOperation = 'screen';
-          for (let k = 0; k < 5; k++) {
-            const a = (k / 5) * Math.PI * 2;
-            ctx.save(); ctx.rotate(a);
-            ctx.fillStyle = '#ff3860';
-            ctx.beginPath(); ctx.moveTo(0, -3); ctx.quadraticCurveTo(5, -r * 0.7, 0, -r); ctx.quadraticCurveTo(-5, -r * 0.7, 0, -3); ctx.fill();
-            ctx.restore();
+          if (this._isZiyuan()) {
+            // 紫苑专属：旋转紫金龙火六角印
+            ctx.strokeStyle = '#c452ff'; ctx.lineWidth = 3.0;
+            ctx.beginPath();
+            for (let k = 0; k < 6; k++) {
+              const a = (k / 6) * Math.PI * 2;
+              if (k === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+              else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+            }
+            ctx.closePath(); ctx.stroke();
+            ctx.fillStyle = '#ffe278'; ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill();
+          } else {
+            for (let k = 0; k < 5; k++) {
+              const a = (k / 5) * Math.PI * 2;
+              ctx.save(); ctx.rotate(a);
+              ctx.fillStyle = '#ff3860';
+              ctx.beginPath(); ctx.moveTo(0, -3); ctx.quadraticCurveTo(5, -r * 0.7, 0, -r); ctx.quadraticCurveTo(-5, -r * 0.7, 0, -3); ctx.fill();
+              ctx.restore();
+            }
+            ctx.fillStyle = '#fff5e0'; ctx.beginPath(); ctx.arc(0, 0, 3.2, 0, Math.PI * 2); ctx.fill();
           }
-          ctx.fillStyle = '#fff5e0'; ctx.beginPath(); ctx.arc(0, 0, 3.2, 0, Math.PI * 2); ctx.fill();
         } else if (fx.kind === 'dashClone') {
           // Real Feiyue Violet Spirit Silhouette + Glowing Katana Glint (replaces purple egg oval!)
           ctx.translate(fx.x, fx.y); ctx.scale(fx.facing, 1);
@@ -7772,11 +7850,13 @@
 
       // Tier B (Above Weapons): 4 Compact Ninja Skill Slots (C 钩锁 / U 苦无 / I 爆符 / Q 大招)
       const hasTal = this.delayedFx.some((f) => f.kind === 'heroTalisman');
+      const isZ = this._isZiyuan();
+      const isD = isZ && !!(this.hooks.hero && this.hooks.hero.dragonForm);
       const skills = [
-        { key: 'C', name: '钩锁', ready: this.grappleCD <= 0, cdFrac: clamp(this.grappleCD / 1.55, 0, 1), sub: this.grappleCD <= 0 ? (this.lockTarget ? '锁定' : '就绪') : this.grappleCD.toFixed(1), col: '#ffe38a' },
-        { key: 'U', name: '苦无', ready: this.kunaiCharges > 0, cdFrac: this.kunaiCharges > 0 ? 0 : clamp(1 - this.kunaiRegenT / 2.2, 0, 1), sub: this.kunaiCharges + '/' + this.kunaiMax, col: '#ff8da4' },
-        { key: 'I', name: '爆符', ready: hasTal || this.talismanCD <= 0, cdFrac: hasTal ? 0 : clamp(this.talismanCD / 5.2, 0, 1), sub: hasTal ? '引爆!' : (this.talismanCD <= 0 ? '就绪' : this.talismanCD.toFixed(1)), col: hasTal ? '#ff385c' : '#d482ff' },
-        { key: 'Q', name: '大招', ready: this.iaiCD <= 0, cdFrac: clamp(this.iaiCD / (4.6 * this.stats.iaiCdMult), 0, 1), sub: this.iaiCD <= 0 ? '就绪' : this.iaiCD.toFixed(1), col: '#63f5ff' },
+        { key: 'C', name: isZ ? '龙索' : '钩锁', ready: this.grappleCD <= 0, cdFrac: clamp(this.grappleCD / 1.55, 0, 1), sub: this.grappleCD <= 0 ? (this.lockTarget ? '锁定' : '就绪') : this.grappleCD.toFixed(1), col: isZ ? '#d898ff' : '#ffe38a' },
+        { key: 'U', name: isZ ? '龙牙' : '苦无', ready: this.kunaiCharges > 0, cdFrac: this.kunaiCharges > 0 ? 0 : clamp(1 - this.kunaiRegenT / 2.2, 0, 1), sub: this.kunaiCharges + '/' + this.kunaiMax, col: isZ ? '#e2a8ff' : '#ff8da4' },
+        { key: 'I', name: isZ ? '龙雷' : '爆符', ready: hasTal || this.talismanCD <= 0, cdFrac: hasTal ? 0 : clamp(this.talismanCD / 5.2, 0, 1), sub: hasTal ? '引爆!' : (this.talismanCD <= 0 ? '就绪' : this.talismanCD.toFixed(1)), col: hasTal ? '#ffe278' : '#d482ff' },
+        { key: 'Q', name: isZ ? (isD ? '龙息' : '龙阵') : '大招', ready: this.iaiCD <= 0, cdFrac: clamp(this.iaiCD / (4.6 * this.stats.iaiCdMult), 0, 1), sub: this.iaiCD <= 0 ? '就绪' : this.iaiCD.toFixed(1), col: isD ? '#ffe278' : (isZ ? '#c868ff' : '#63f5ff') },
       ];
       const skY = wY - 30;
       skills.forEach((sk, idx) => {

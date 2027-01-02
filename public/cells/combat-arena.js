@@ -1461,7 +1461,9 @@
             SFX.bell(); SFX.portal(); triggerShake(12);
             shockwaves.push({ x: it.x, y: it.y - 48, r: 12, maxR: 185, col: '#ff385c', life: 0.40, max: 0.40 });
             spawnBurst(it.x, it.y - 54, 42, '#ff385c', '#ffe38a', 300, -140);
-            spawnPopup(it.x, it.y - 118, '🔥 破除血月封印 (' + this.sealsBroken + '/2) · 全伤+15% & 削弱鬼门将!', '#ffe38a', true);
+            spawnPopup(it.x, it.y - 118, (this.chapterId === 'ch2'
+              ? ('🔥 破除龙渊封印 (' + this.sealsBroken + '/2) · 全伤+15% & 削弱沧溟太子!')
+              : ('🔥 破除血月封印 (' + this.sealsBroken + '/2) · 全伤+15% & 削弱鬼门将!')), '#ffe38a', true);
             this._openScrollPicker();
           } else if (it.kind === 'cursedChest') {
             this.curseKillsLeft += 5;
@@ -4483,7 +4485,7 @@
             if (e.canGuard && absDx > 155 && absDx < 290 && absDy < 65 && e.cd <= 0 && Math.random() < 0.42) {
               e.state = 'windup'; e.stT = 0.46; e.hitDealt = false; e.moveKind = 'roninIai'; e.comboLeft = 0; e.cd = 1.4;
               SFX.sheath(); SFX.warn();
-              spawnPopup(e.x, e.y - e.h - 18, '⚡ 浪人拔刀居合!', '#ff6e8e', false);
+              spawnPopup(e.x, e.y - e.h - 18, e.ch2Kind === 'guard' ? '⚡ 堕鳞龙卫 · 寒戟突刺!' : '⚡ 浪人拔刀居合!', e.ch2Kind ? '#b88cff' : '#ff6e8e', false);
             } else if (!e.elite && dy < -52 && absDx < 125 && e.cd <= 0) {
               // Anti-Air punishment for Ronin & Hound if Feiyue tries to cheese by jumping over them!
               e.state = 'windup'; e.stT = e.hound ? 0.22 : 0.28; e.hitDealt = false; e.moveKind = 'antiAir'; e.comboLeft = 0; SFX.warn();
@@ -8450,7 +8452,7 @@
         ['区域肃清', '★ ' + clrCnt + ' 房', '#ffe38a'],
         ['总斩杀数', this.kills + ' 敌', '#ff8da4'],
         ['最高连击', this.maxCombo + ' 连', '#d482ff'],
-        ['血月封印', this.sealsBroken + ' / 2', '#ff647e'],
+        [this.chapterId === 'ch2' ? '龙渊封印' : '血月封印', this.sealsBroken + ' / 2', this.chapterId === 'ch2' ? '#c878ff' : '#ff647e'],
         ['本局耗时', timeStr, '#e8d8e0'],
       ];
       items.forEach(([k, v, col], idx) => {

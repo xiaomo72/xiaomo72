@@ -4525,9 +4525,9 @@
       const tw = Math.max(210, ctx.measureText(label).width + 24);
       ctx.fillStyle = 'rgba(10, 5, 16, 0.72)';
       ctx.strokeStyle = 'rgba(236, 192, 108, 0.34)'; ctx.lineWidth = 1.0;
-      ctx.beginPath(); ctx.roundRect(18, 76, tw, 22, 6); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(18, 118, tw, 22, 6); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#f6dca6'; ctx.textAlign = 'left';
-      ctx.fillText(label, 28, 91);
+      ctx.fillText(label, 28, 133);
       ctx.restore();
     }
 
@@ -5612,6 +5612,9 @@
     const curR = (w && w.rooms && w.rooms[rId]) || currentStage;
     const chTagEl = document.querySelector('.chapter-tag');
     if (chTagEl && ch) chTagEl.textContent = ch.fullTitle || ch.name;
+    const titleKickEl = document.querySelector('.title-kicker');
+    if (titleKickEl && ch) titleKickEl.textContent = 'CRIMSON SAMSARA · ' + (ch.fullTitle || ch.name);
+    if (canvas && ch) canvas.setAttribute('aria-label', '血月轮回' + (ch.fullTitle || ch.name) + '游戏画布');
     const curChId = (ch && ch.id) || 'ch1';
     for (const cbar of [document.getElementById('titleChapterBar'), document.getElementById('drawerChapterBar')]) {
       if (!cbar) continue;

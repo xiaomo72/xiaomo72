@@ -1439,6 +1439,19 @@ html, body {
   background: rgba(12, 6, 18, 0.72);
   border: 1px solid rgba(236, 192, 108, 0.20);
 }
+.title-chapter-row {
+  border-color: rgba(182, 108, 255, 0.36);
+  background: rgba(58, 22, 104, 0.32);
+}
+.title-chapter-row .title-bc {
+  grid-template-columns: repeat(2, minmax(112px, 1fr));
+  border-color: rgba(196, 128, 255, 0.34);
+}
+.title-chapter-row .bc-seg button[data-chapter="ch2"].active {
+  background: linear-gradient(135deg, #6e2cc8, #a848ff);
+  color: #fff6ff;
+  border-color: rgba(226, 174, 255, 0.78);
+}
 .title-bc-label {
   font-size: 12px;
   font-weight: 800;

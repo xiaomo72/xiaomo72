@@ -715,15 +715,498 @@
     { bc: 3, name: '三阶 · 绝境血月', hpMult: 2.25, dmgMult: 1.85, cellMult: 2.80, desc: '敌血×2.25 · 攻+85% · 月魄×2.8' },
   ];
 
-  // Backward-compatible exports + brand-new Metroidvania World export!
-  global.FEIYUE_WORLD = {
-    startRoom: 'r1_gate',
-    rooms: ROOMS,
-    roomList: ROOM_LIST,
-    edges: WORLD_EDGES,
-    totalWidthPx: ROOM_LIST.reduce((s, r) => s + r.worldW, 0),
+  // ==================== CHAPTER 2: 紫渊堕龙宫 (9-Room Corrupted Dragon Clan Labyrinth!) ====================
+  const CH2_ROOMS = {
+    // ROW 1, COL 0: 龙宫秘宝阁 (West Safe Sanctuary)
+    d0_sanctuary: {
+      id: 'd0_sanctuary', code: '秘阁', name: '龙宫秘宝阁', tier: 1, tierTag: '★ 龙渊安全区',
+      sub: '紫渊西翼 · 龙宫行商、紫渊淬龙炉、深渊赌坊与古脉暗壁',
+      chapterId: 'ch2', gridX: 0, gridY: 1, col: '#b68cff', biome: 'dragon_palace', bgm: 'palace', bgmTitle: '紫渊残歌 · 龙宫秘阁',
+      worldW: 1380, worldMinY: 0, worldMaxY: 560, baseFloorY: 472,
+      getFloorY: flatFloor(472),
+      hasShop: true, hasForge: true, hasTeleporter: true, eventTag: '🎲赌坊',
+      platforms: [
+        { x: 140, y: 332, w: 240, style: 'dragon_jade' },
+        { x: 520, y: 266, w: 260, style: 'dragon_jade' },
+        { x: 890, y: 342, w: 220, style: 'dragon_jade' },
+      ],
+      pillars: [],
+      grappleAnchors: [
+        { id: 'ga_d0_1', x: 430, y: 215 },
+        { id: 'ga_d0_2', x: 840, y: 215 },
+      ],
+      secretWalls: [
+        { id: 'sw_d0_coral', x: 260, y: 472, w: 28, h: 130, hp: 2, maxHp: 2, style: 'stone', label: '珊瑚裂纹暗壁' },
+      ],
+      gates: [], levers: [], spikes: [],
+      teleporters: [{ id: 'tp_d0', x: 1080, y: 472, name: '龙宫秘阁石碑', activated: false }],
+      shops: [{ id: 'shop_d0', x: 640, y: 472, label: '龙宫月魄行商' }],
+      braziers: [{ x: 460, y: 472 }],
+      crates: [
+        { x: 350, y: 472, drop: 'cells' },
+        { x: 650, y: 266, drop: 'cells' },
+        { x: 980, y: 342, drop: 'food' },
+      ],
+      pots: [{ x: 520, y: 472 }, { x: 920, y: 472 }],
+      interactables: [
+        { id: 'shrine_d0_sec', kind: 'shrine',     x: 155, y: 472, label: '古老龙脉暗壁卷轴', behindWall: 'sw_d0_coral' },
+        { id: 'spring_d0',     kind: 'spring',     x: 185, y: 332, label: '净渊灵泉' },
+        { id: 'forge_d0',      kind: 'forgeAnvil', x: 825, y: 472, label: '🔥 紫渊淬龙炉（升阶/重铸/双重祝福）' },
+        { id: 'gamble_d0',     kind: 'foxGambler', x: 650, y: 266, label: '🎲 深渊血赌坊（豪赌神器/掀桌）' },
+      ],
+      doors: [
+        { id: 'east', x: 1315, y: 472, dir: 'right', toRoom: 'd1_dragongate', toDoor: 'west', label: '→ 紫渊龙门枢纽', autoEdge: true },
+      ],
+      spawns: [
+        { type: 'corruptedScaleGuard', x: 1040, y: 472, pMin: 950, pMax: 1200 },
+      ],
+      lanterns: [{ x: 240, y: 308 }, { x: 640, y: 308 }, { x: 1060, y: 308 }],
+    },
+
+    // ROW 1, COL 1: 紫渊龙门枢纽 (Chapter 2 Central 4-Way Crossroads!)
+    d1_dragongate: {
+      id: 'd1_dragongate', code: '龙门', name: '紫渊龙门枢纽', tier: 1, tierTag: '★ 龙宫序幕',
+      sub: '四向沉渊中庭 · ←秘宝阁 / →腐潮龙廊 / ↑珊瑚潮汐塔 / ↓沉渊龙骸窖',
+      chapterId: 'ch2', gridX: 1, gridY: 1, col: '#c074ff', biome: 'dragon_palace', bgm: 'cellar', bgmTitle: '紫渊堕龙宫 · 沉渊龙门',
+      worldW: 1960, worldMinY: -40, worldMaxY: 580, baseFloorY: 472,
+      getFloorY: flatFloor(472),
+      hasTeleporter: true, eventTag: '⚔龙魂',
+      platforms: [
+        { x: 260,  y: 338, w: 220, style: 'dragon_jade' },
+        { x: 520,  y: 266, w: 120, style: 'dragon_coral' },
+        { x: 650,  y: 330, w: 240, style: 'dragon_jade' },
+        { x: 820,  y: 196, w: 300, style: 'dragon_throne' },
+        { x: 1180, y: 336, w: 240, style: 'dragon_jade' },
+        { x: 1520, y: 356, w: 210, style: 'dragon_coral' },
+      ],
+      pillars: [{ x: 750, y: 196, w: 26, h: 140 }],
+      grappleAnchors: [
+        { id: 'ga_d1_1', x: 560,  y: 225 },
+        { id: 'ga_d1_2', x: 1150, y: 210 },
+        { id: 'ga_d1_3', x: 1470, y: 245 },
+      ],
+      secretWalls: [], gates: [], levers: [], spikes: [],
+      teleporters: [{ id: 'tp_d1', x: 430, y: 472, name: '紫渊龙门石碑', activated: true }],
+      shops: [],
+      braziers: [{ x: 760, y: 472 }, { x: 1420, y: 472 }],
+      hangingBraziers: [{ x: 1320, y: 232, chainTop: 80 }],
+      slamFloors: [{ id: 'sf_d1', x: 1465, y: 472, w: 96, rarity: 2 }],
+      signposts: [
+        { x: 170,  y: 472, lines: ['← 龙宫秘宝阁', '行商 · 淬龙炉'] },
+        { x: 1770, y: 472, lines: ['→ 腐潮龙廊', '龙骸 · 堕血池'] },
+      ],
+      crates: [{ x: 340, y: 472, drop: 'cells' }, { x: 1290, y: 336, drop: 'food' }],
+      pots: [{ x: 600, y: 472 }, { x: 1120, y: 472 }, { x: 1520, y: 472 }],
+      interactables: [
+        { id: 'relic_d1',  kind: 'relicShrine', x: 525, y: 472, label: '⛩ 择取龙渊圣物（流派三选一）' },
+        { id: 'duel_d1',   kind: 'duelEvent',   x: 690, y: 472, label: '⚔ 龙族残魂碑（修罗试炼/金鳞护体）' },
+        { id: 'shrine_d1', kind: 'shrine',      x: 350, y: 338, label: '龙门初阶卷轴' },
+      ],
+      doors: [
+        { id: 'west', x: 72,   y: 472, dir: 'left',  toRoom: 'd0_sanctuary',     toDoor: 'east',   label: '← 龙宫秘宝阁（商贩）', autoEdge: true },
+        { id: 'up',   x: 970,  y: 196, dir: 'up',    toRoom: 'd2_coralspire',    toDoor: 'bottom', label: '↑ 攀登 · 珊瑚潮汐塔' },
+        { id: 'down', x: 1030, y: 472, dir: 'down',  toRoom: 'd5_abyssalcavern', toDoor: 'up',     label: '↓ 下潜 · 沉渊龙骸窖' },
+        { id: 'east', x: 1895, y: 472, dir: 'right', toRoom: 'd4_corruptedhall', toDoor: 'west',   label: '→ 腐潮龙廊', autoEdge: true },
+      ],
+      spawns: [
+        { type: 'corruptedScaleGuard', x: 860,  y: 472, pMin: 700,  pMax: 1060 },
+        { type: 'abyssalTideWeaver',   x: 1290, y: 336, pMin: 1180, pMax: 1420 },
+        { type: 'blightDragonStalker', x: 1620, y: 472, pMin: 1440, pMax: 1800 },
+      ],
+      lanterns: [{ x: 240, y: 320 }, { x: 640, y: 320 }, { x: 1030, y: 320 }, { x: 1480, y: 320 }, { x: 1780, y: 320 }],
+    },
+
+    // ROW 0, COL 1: 珊瑚潮汐塔 (Vertical Coral Spire!)
+    d2_coralspire: {
+      id: 'd2_coralspire', code: '礁塔', name: '珊瑚潮汐塔', tier: 2, tierTag: '★★ 潮汐竖塔',
+      sub: '深渊荧光珊瑚竖塔 · 潮汐升流、升降玉台与悬钟直抵龙骨云廊',
+      chapterId: 'ch2', gridX: 1, gridY: 0, col: '#6cf0ff', biome: 'dragon_coral', bgm: 'bamboo', bgmTitle: '珊瑚潮汐塔 · 渊潮回响',
+      worldW: 1460, worldMinY: -360, worldMaxY: 560, baseFloorY: 472,
+      getFloorY: flatFloor(472), eventTag: '📦伪匣',
+      platforms: [
+        { x: 160, y: 342, w: 320, style: 'dragon_coral' },
+        { x: 640, y: 330, w: 280, style: 'dragon_jade', moveAxis: 'y', amp: 76, spd: 1.7, ph: 0 },
+        { x: 960, y: 240, w: 330, style: 'dragon_coral' },
+        { x: 260, y: 150, w: 360, style: 'dragon_coral' },
+        { x: 720, y: 48,  w: 280, style: 'dragon_jade', moveAxis: 'x', amp: 95, spd: 1.45, ph: 0.5 },
+        { x: 180, y: -76, w: 340, style: 'dragon_throne' },
+        { x: 540, y: -112, w: 125, style: 'crumble', crumble: true },
+        { x: 680, y: -150, w: 640, style: 'dragon_throne' },
+      ],
+      pillars: [
+        { x: 540, y: -76, w: 26, h: 240 },
+        { x: 1020, y: 48, w: 26, h: 192 },
+      ],
+      grappleAnchors: [
+        { id: 'ga_d2_1', x: 560, y: 240 },
+        { id: 'ga_d2_2', x: 860, y: 120 },
+        { id: 'ga_d2_3', x: 460, y: 10 },
+        { id: 'ga_d2_4', x: 620, y: -175 },
+        { id: 'ga_d2_5', x: 760, y: -185 },
+      ],
+      jumpPads: [{ x: 520, y: 472, power: 790 }, { x: 1180, y: 240, power: 760 }],
+      updrafts: [{ x: 615, yTop: -165, yBot: 472, w: 88 }],
+      pogoBells: [
+        { id: 'pb_d2_1', x: 540, y: 215, chainTop: 60 },
+        { id: 'pb_d2_2', x: 605, y: -168, chainTop: -310 },
+      ],
+      secretWalls: [
+        { id: 'sw_d2_top', x: 295, y: -76, w: 28, h: 124, hp: 2, maxHp: 2, style: 'stone', label: '塔顶珊瑚秘壁' },
+      ],
+      gates: [], levers: [], spikes: [], teleporters: [], shops: [],
+      braziers: [{ x: 350, y: 150 }, { x: 980, y: -150 }],
+      pendulums: [{ x: 960, y: -305, len: 138, amp: 0.72, spd: 2.05, ph: 0 }],
+      crates: [{ x: 1120, y: 240, drop: 'cells' }, { x: 430, y: 342, drop: 'food' }],
+      pots: [{ x: 260, y: 342 }, { x: 1050, y: -150 }],
+      interactables: [
+        { id: 'chest_d2_sec', kind: 'chest',      x: 225,  y: -76, label: '潮汐塔顶龙宝', behindWall: 'sw_d2_top' },
+        { id: 'mimic_d2',     kind: 'mimicChest', x: 1150, y: 240, label: '幽蓝珊瑚秘匣' },
+      ],
+      doors: [
+        { id: 'bottom', x: 720,  y: 472,  dir: 'down',  toRoom: 'd1_dragongate', toDoor: 'up',   label: '↓ 返回 · 紫渊龙门枢纽' },
+        { id: 'east',   x: 1275, y: -150, dir: 'right', toRoom: 'd3_bonebridge', toDoor: 'west', label: '→ 龙骨云廊（龙印①）' },
+      ],
+      spawns: [
+        { type: 'abyssalTideWeaver',   x: 310,  y: 342,  pMin: 180, pMax: 450 },
+        { type: 'blightDragonStalker', x: 1060, y: 240,  pMin: 980, pMax: 1240 },
+        { type: 'corruptedScaleGuard', x: 440,  y: 150,  pMin: 280, pMax: 590 },
+        { type: 'abyssalTideWeaver',   x: 920,  y: -150, pMin: 710, pMax: 1180, affix: 'storm' },
+      ],
+      lanterns: [{ x: 320, y: 260 }, { x: 1080, y: 160 }, { x: 400, y: 60 }, { x: 920, y: -210 }],
+    },
+
+    // ROW 0, COL 2: 龙骨云廊 (Seal Altar ① + Brother Lore Bench!)
+    d3_bonebridge: {
+      id: 'd3_bonebridge', code: '龙骨', name: '龙骨云廊', tier: 2, tierTag: '★★ 潮汐之印',
+      sub: '先祖龙肋高空天桥 · 紫渊封印祭坛① 与直降镇魂殿捷径闸',
+      chapterId: 'ch2', gridX: 2, gridY: 0, col: '#b894ff', biome: 'dragon_coral', bgm: 'bamboo', bgmTitle: '龙骨云廊 · 沧溟旧梦',
+      worldW: 2040, worldMinY: -40, worldMaxY: 560, baseFloorY: 472,
+      getFloorY: flatFloor(472),
+      hasSealAltar: true, hasTeleporter: true,
+      platforms: [
+        { x: 140,  y: 310, w: 320, style: 'dragon_coral' },
+        { x: 560,  y: 235, w: 300, style: 'dragon_jade', moveAxis: 'y', amp: 56, spd: 1.8, ph: 0.4 },
+        { x: 960,  y: 176, w: 360, style: 'dragon_throne' },
+        { x: 1420, y: 268, w: 340, style: 'dragon_coral' },
+        { x: 640,  y: 368, w: 260, style: 'dragon_jade' },
+        { x: 1180, y: 368, w: 175, style: 'crumble', crumble: true },
+      ],
+      pillars: [{ x: 1365, y: 176, w: 26, h: 200 }],
+      grappleAnchors: [
+        { id: 'ga_d3_1', x: 500,  y: 185 },
+        { id: 'ga_d3_2', x: 900,  y: 130 },
+        { id: 'ga_d3_3', x: 1370, y: 145 },
+        { id: 'ga_d3_4', x: 1760, y: 205 },
+      ],
+      jumpPads: [{ x: 450, y: 472, power: 760 }, { x: 1450, y: 472, power: 760 }],
+      secretWalls: [],
+      gates: [{ id: 'gate_d3_short', x: 1860, y: 472, w: 26, h: 150, open: false, openFrac: 0, label: '龙骨直降捷径闸' }],
+      levers: [{ id: 'lev_d3_short', x: 1775, y: 472, gateId: 'gate_d3_short', pulled: false, label: '开启龙骨单向捷径' }],
+      pogoBells: [
+        { id: 'pb_d3_1', x: 575,  y: 382, chainTop: 240 },
+        { id: 'pb_d3_2', x: 655,  y: 368, chainTop: 240 },
+        { id: 'pb_d3_3', x: 1235, y: 382, chainTop: 200 },
+      ],
+      spikes: [{ x: 520, y: 472, w: 180 }, { x: 1180, y: 472, w: 180 }],
+      teleporters: [{ id: 'tp_d3', x: 260, y: 472, name: '龙骨云廊石碑', activated: false }],
+      shops: [],
+      braziers: [{ x: 1040, y: 176 }, { x: 1620, y: 472 }],
+      crates: [{ x: 760, y: 368, drop: 'food' }, { x: 1520, y: 268, drop: 'cells' }],
+      interactables: [
+        { id: 'seal_d_tide', kind: 'sealAltar', x: 1140, y: 176, label: '紫渊封印祭坛① · 潮汐之印' },
+        { id: 'shrine_d3',   kind: 'shrine',    x: 1595, y: 268, label: '先祖龙骨卷轴' },
+        { id: 'bench_d3',    kind: 'restBench', x: 1715, y: 268, label: '🍵 观渊古石凳', quote: '沧溟皇兄曾独自镇守此桥三百载，直至血月蚀碎他的逆鳞。' },
+      ],
+      doors: [
+        { id: 'west', x: 72,   y: 310, dir: 'left',  toRoom: 'd2_coralspire',    toDoor: 'east',  label: '← 返回 · 珊瑚潮汐塔' },
+        { id: 'down', x: 840,  y: 472, dir: 'down',  toRoom: 'd4_corruptedhall', toDoor: 'up',    label: '↓ 跃下 · 腐潮龙廊' },
+        { id: 'east', x: 1970, y: 472, dir: 'right', toRoom: 'd7_dragonelite',   toDoor: 'upper', label: '→ 空降突入 · 龙卫镇魂殿上层', autoEdge: true },
+      ],
+      spawns: [
+        { type: 'blightDragonStalker', x: 340,  y: 310, pMin: 160,  pMax: 440 },
+        { type: 'corruptedScaleGuard', x: 740,  y: 368, pMin: 650,  pMax: 880 },
+        { type: 'abyssalTideWeaver',   x: 1540, y: 268, pMin: 1440, pMax: 1730 },
+        { type: 'corruptedScaleGuard', x: 1620, y: 472, pMin: 1420, pMax: 1860, affix: 'frost' },
+      ],
+      lanterns: [{ x: 280, y: 240 }, { x: 860, y: 260 }, { x: 1140, y: 120 }, { x: 1640, y: 210 }],
+    },
+
+    // ROW 1, COL 2: 腐潮龙廊 (Corrupted Colonnade Hub)
+    d4_corruptedhall: {
+      id: 'd4_corruptedhall', code: '龙廊', name: '腐潮龙廊', tier: 2, tierTag: '★★ 腐渊主廊',
+      sub: '沉没玉柱回廊 · 腐血毒池与龙鳞卫阵 · ↑云廊 / ↓龙池 / →镇魂殿',
+      chapterId: 'ch2', gridX: 2, gridY: 1, col: '#9a58ff', biome: 'dragon_palace', bgm: 'cellar', bgmTitle: '腐潮龙廊 · 堕鳞悲歌',
+      worldW: 2120, worldMinY: -40, worldMaxY: 560, baseFloorY: 472,
+      getFloorY: flatFloor(472),
+      platforms: [
+        { x: 240,  y: 344, w: 220, style: 'dragon_jade', moveAxis: 'y', amp: 60, spd: 1.85, ph: 0 },
+        { x: 540,  y: 256, w: 360, style: 'dragon_throne' },
+        { x: 1040, y: 256, w: 360, style: 'dragon_throne' },
+        { x: 920,  y: 368, w: 150, style: 'dragon_coral' },
+        { x: 1520, y: 332, w: 260, style: 'dragon_jade' },
+      ],
+      pillars: [{ x: 960, y: 256, w: 26, h: 120 }],
+      grappleAnchors: [
+        { id: 'ga_d4_1', x: 480,  y: 210 },
+        { id: 'ga_d4_2', x: 980,  y: 175 },
+        { id: 'ga_d4_3', x: 1480, y: 215 },
+      ],
+      secretWalls: [],
+      gates: [{ id: 'gate_d4_east', x: 1860, y: 472, w: 26, h: 156, open: false, openFrac: 0, label: '镇魂东翼玉闸' }],
+      levers: [{ id: 'lev_d4_east', x: 1320, y: 256, gateId: 'gate_d4_east', pulled: false, label: '龙廊东闸机关' }],
+      spikes: [{ x: 640, y: 472, w: 130 }, { x: 1240, y: 472, w: 130 }],
+      toxicPools: [{ x: 860, y: 472, w: 120 }],
+      pressureTraps: [{ id: 'pt_d4_1', x: 810, y: 472, shooterX: 1170, shooterY: 426, dir: -1, cd: 0, pressT: 0 }],
+      teleporters: [], shops: [],
+      braziers: [{ x: 520, y: 472 }, { x: 1580, y: 472 }],
+      hangingBraziers: [{ x: 960, y: 204, chainTop: 60 }, { x: 1620, y: 210, chainTop: 60 }],
+      slamFloors: [{ id: 'sf_d4', x: 990, y: 472, w: 100, rarity: 2 }],
+      signposts: [
+        { x: 185, y: 472, lines: ['← 龙门枢纽'] },
+        { x: 1930, y: 472, lines: ['→ 龙卫镇魂殿', '2:30 速通门'] },
+      ],
+      crates: [{ x: 740, y: 256, drop: 'cells' }, { x: 1640, y: 332, drop: 'food' }],
+      pots: [{ x: 460, y: 472 }, { x: 1460, y: 472 }],
+      interactables: [
+        { id: 'chal_d4',  kind: 'challengeAltar', x: 1490, y: 472, label: '⚔ 紫渊死斗试炼碑（双波龙卫·大赏）' },
+        { id: 'chest_d4', kind: 'chest',          x: 1590, y: 332, label: '腐潮龙鳞宝箱' },
+        { id: 'bench_d4', kind: 'restBench',      x: 1735, y: 332, label: '🍵 赏渊龙纹凳', quote: '曾经珠帘映月的紫渊祖庭，如今只剩幽潮与低吼。' },
+      ],
+      doors: [
+        { id: 'west', x: 72,   y: 472, dir: 'left',  toRoom: 'd1_dragongate',  toDoor: 'east', label: '← 返回 · 紫渊龙门枢纽', autoEdge: true },
+        { id: 'up',   x: 700,  y: 256, dir: 'up',    toRoom: 'd3_bonebridge',  toDoor: 'down', label: '↑ 攀上 · 龙骨云廊' },
+        { id: 'down', x: 1120, y: 472, dir: 'down',  toRoom: 'd6_bloodpool',   toDoor: 'up',   label: '↓ 深入 · 咒血龙池' },
+        { id: 'east', x: 2055, y: 472, dir: 'right', toRoom: 'd7_dragonelite', toDoor: 'west', label: '→ 龙卫镇魂殿', autoEdge: true },
+      ],
+      spawns: [
+        { type: 'corruptedScaleGuard', x: 420,  y: 472, pMin: 220,  pMax: 600 },
+        { type: 'blightDragonStalker', x: 900,  y: 256, pMin: 560,  pMax: 900 },
+        { type: 'abyssalTideWeaver',   x: 1200, y: 256, pMin: 1060, pMax: 1360 },
+        { type: 'blightDragonStalker', x: 1620, y: 472, pMin: 1420, pMax: 1820, affix: 'phantom' },
+      ],
+      lanterns: [{ x: 280, y: 320 }, { x: 720, y: 170 }, { x: 1180, y: 170 }, { x: 1680, y: 320 }],
+    },
+
+    // ROW 2, COL 1: 沉渊龙骸窖 (Subterranean Dragon Bone Basin!)
+    d5_abyssalcavern: {
+      id: 'd5_abyssalcavern', code: '龙骸', name: '沉渊龙骸窖', tier: 3, tierTag: '★★★ 深渊龙窖',
+      sub: '历代紫渊先祖沉眠之地 · 诅咒宝箱、堕龙血杯与巨钟摆刃',
+      chapterId: 'ch2', gridX: 1, gridY: 2, col: '#b04cff', biome: 'dragon_abyss', bgm: 'cellar', bgmTitle: '沉渊龙骸 · 幽蓝古窖',
+      worldW: 2000, worldMinY: 0, worldMaxY: 700, baseFloorY: 590,
+      getFloorY: basinFloor(472, 220, 380, 590, 1620, 1780),
+      hasTeleporter: true, hasCursedChest: true, eventTag: '🩸血杯',
+      platforms: [
+        { x: 460,  y: 452, w: 230, style: 'dragon_coral' },
+        { x: 820,  y: 382, w: 280, style: 'dragon_jade' },
+        { x: 680,  y: 510, w: 165, style: 'dragon_coral', moveAxis: 'x', amp: 95, spd: 1.5, ph: 0.4 },
+        { x: 1220, y: 446, w: 260, style: 'dragon_jade' },
+      ],
+      pillars: [{ x: 1135, y: 382, w: 26, h: 208 }],
+      grappleAnchors: [
+        { id: 'ga_d5_1', x: 760,  y: 310 },
+        { id: 'ga_d5_2', x: 1180, y: 300 },
+        { id: 'ga_d5_3', x: 1560, y: 365 },
+      ],
+      secretWalls: [], gates: [], levers: [], spikes: [],
+      teleporters: [{ id: 'tp_d5', x: 520, y: 590, name: '龙骸古窖石碑', activated: false }],
+      shops: [],
+      braziers: [{ x: 820, y: 590 }, { x: 1380, y: 590 }],
+      hangingBells: [{ x: 735, y: 392, chainTop: 160 }, { x: 1465, y: 365, chainTop: 160 }],
+      pendulums: [{ x: 1155, y: 382, len: 186, amp: 0.78, spd: 1.9, ph: 0.5 }],
+      toxicPools: [{ x: 1185, y: 590, w: 120 }],
+      crates: [{ x: 640, y: 590, drop: 'food' }, { x: 960, y: 382, drop: 'cells' }],
+      pots: [{ x: 710, y: 590 }, { x: 1460, y: 590 }],
+      interactables: [
+        { id: 'blood_d5',  kind: 'bloodAltar',  x: 565,  y: 452, label: '🩸 堕龙血杯（立契/血咒/净化）' },
+        { id: 'cursed_d5', kind: 'cursedChest', x: 1005, y: 590, label: '☠ 龙骸诅咒秘匣（双倍奖励）' },
+        { id: 'spring_d5', kind: 'spring',      x: 1350, y: 446, label: '深渊寒泉' },
+      ],
+      doors: [
+        { id: 'up',   x: 960,  y: 382, dir: 'up',    toRoom: 'd1_dragongate', toDoor: 'down', label: '↑ 返回 · 紫渊龙门枢纽' },
+        { id: 'east', x: 1935, y: 472, dir: 'right', toRoom: 'd6_bloodpool',  toDoor: 'west', label: '→ 咒血龙池（龙印②）', autoEdge: true },
+      ],
+      spawns: [
+        { type: 'clockGolem',          x: 760,  y: 590, pMin: 560,  pMax: 980 },
+        { type: 'abyssalTideWeaver',   x: 960,  y: 382, pMin: 830,  pMax: 1080 },
+        { type: 'blightDragonStalker', x: 1350, y: 446, pMin: 1240, pMax: 1460 },
+        { type: 'corruptedScaleGuard', x: 1480, y: 590, pMin: 1240, pMax: 1600, affix: 'flame' },
+      ],
+      lanterns: [{ x: 340, y: 380 }, { x: 820, y: 440 }, { x: 1280, y: 440 }, { x: 1720, y: 380 }],
+    },
+
+    // ROW 2, COL 2: 咒血龙池 (Seal Altar ② + Shortcut Lift to Dragon Elite!)
+    d6_bloodpool: {
+      id: 'd6_bloodpool', code: '龙池', name: '咒血龙池', tier: 3, tierTag: '★★★ 堕血之印',
+      sub: '被血月浸染的龙王血池 · 紫渊封印祭坛② · 潮汐升流直抵镇魂殿',
+      chapterId: 'ch2', gridX: 2, gridY: 2, col: '#ff52b8', biome: 'dragon_abyss', bgm: 'cellar', bgmTitle: '咒血龙池 · 渊底潮鸣',
+      worldW: 2140, worldMinY: 0, worldMaxY: 740, baseFloorY: 620,
+      getFloorY: basinFloor(472, 200, 380, 620, 1740, 1920),
+      hasSealAltar: true, hasTeleporter: true, eventTag: '📦伪匣',
+      platforms: [
+        { x: 460,  y: 472, w: 230, style: 'dragon_jade' },
+        { x: 780,  y: 380, w: 280, style: 'dragon_throne' },
+        { x: 960,  y: 525, w: 170, style: 'dragon_coral', moveAxis: 'x', amp: 95, spd: 1.55, ph: 0.2 },
+        { x: 1220, y: 425, w: 280, style: 'dragon_jade' },
+        { x: 1090, y: 518, w: 145, style: 'crumble', crumble: true },
+        { x: 1580, y: 500, w: 145, style: 'dragon_jade', moveAxis: 'y', amp: 92, spd: 1.5, ph: 0.8 },
+      ],
+      pillars: [{ x: 1140, y: 380, w: 26, h: 240 }],
+      grappleAnchors: [
+        { id: 'ga_d6_1', x: 720,  y: 315 },
+        { id: 'ga_d6_2', x: 1150, y: 310 },
+        { id: 'ga_d6_3', x: 1560, y: 335 },
+      ],
+      jumpPads: [{ x: 580, y: 620, power: 780 }, { x: 1680, y: 620, power: 780 }],
+      updrafts: [{ x: 1755, yTop: 410, yBot: 620, w: 92 }],
+      pogoBells: [
+        { id: 'pb_d6_1', x: 845,  y: 515, chainTop: 380 },
+        { id: 'pb_d6_2', x: 1515, y: 515, chainTop: 380 },
+      ],
+      secretWalls: [],
+      gates: [{ id: 'gate_d6_short', x: 1965, y: 472, w: 26, h: 150, open: false, openFrac: 0, label: '龙池升流捷径闸' }],
+      levers: [{ id: 'lev_d6_short', x: 1890, y: 472, gateId: 'gate_d6_short', pulled: false, label: '开启龙池单向捷径' }],
+      spikes: [{ x: 640, y: 620, w: 130 }, { x: 1320, y: 620, w: 130 }],
+      teleporters: [{ id: 'tp_d6', x: 455, y: 620, name: '咒血龙池石碑', activated: false }],
+      shops: [],
+      braziers: [{ x: 920, y: 620 }, { x: 1520, y: 620 }],
+      pendulums: [{ x: 980, y: 416, len: 184, amp: 0.78, spd: 2.0, ph: 0.2 }],
+      toxicPools: [{ x: 810, y: 620, w: 140 }, { x: 1485, y: 620, w: 140 }],
+      signposts: [{ x: 1815, y: 472, lines: ['→ 龙卫镇魂殿', '升流捷径直抵'] }],
+      crates: [{ x: 540, y: 472, drop: 'cells' }, { x: 1360, y: 425, drop: 'food' }],
+      interactables: [
+        { id: 'seal_d_blood', kind: 'sealAltar',  x: 1080, y: 620, label: '紫渊封印祭坛② · 堕血之印' },
+        { id: 'mimic_d6',     kind: 'mimicChest', x: 1360, y: 425, label: '血渊秘藏宝箱' },
+      ],
+      doors: [
+        { id: 'west', x: 72,   y: 472, dir: 'left',  toRoom: 'd5_abyssalcavern', toDoor: 'east',  label: '← 返回 · 沉渊龙骸窖', autoEdge: true },
+        { id: 'up',   x: 910,  y: 380, dir: 'up',    toRoom: 'd4_corruptedhall', toDoor: 'down',  label: '↑ 攀回 · 腐潮龙廊' },
+        { id: 'east', x: 2075, y: 472, dir: 'right', toRoom: 'd7_dragonelite',   toDoor: 'lower', label: '↑ 潮汐升流 · 直抵龙卫镇魂殿', autoEdge: true },
+      ],
+      spawns: [
+        { type: 'corruptedScaleGuard', x: 840,  y: 620, pMin: 780,  pMax: 1120 },
+        { type: 'abyssalTideWeaver',   x: 900,  y: 380, pMin: 800,  pMax: 1040 },
+        { type: 'blightDragonStalker', x: 1350, y: 425, pMin: 1240, pMax: 1480, affix: 'storm' },
+        { type: 'miasmaToad',          x: 1560, y: 620, pMin: 1460, pMax: 1710 },
+      ],
+      lanterns: [{ x: 360, y: 420 }, { x: 880, y: 480 }, { x: 1360, y: 480 }, { x: 1800, y: 420 }],
+    },
+
+    // ROW 1, COL 3: 龙卫镇魂殿 (Elite Boss Hall + Final Prep!)
+    d7_dragonelite: {
+      id: 'd7_dragonelite', code: '镇魂', name: '龙卫镇魂殿', tier: 4, tierTag: '★★★★ 龙将试炼',
+      sub: '三路汇合御前强阵 · 击败《堕鳞镇宫龙将 · 沧玄》直面皇兄宝座',
+      chapterId: 'ch2', gridX: 3, gridY: 1, col: '#ff70c8', biome: 'dragon_palace', bgm: 'elite', bgmTitle: '镇宫龙将 · 紫渊战鼓',
+      worldW: 1780, worldMinY: -20, worldMaxY: 560, baseFloorY: 472,
+      getFloorY: flatFloor(472),
+      hasTeleporter: true, hasShop: true, hasForge: true, eventTag: '🩸血杯',
+      platforms: [
+        { x: 280,  y: 326, w: 220, style: 'dragon_jade' },
+        { x: 960,  y: 326, w: 220, style: 'dragon_jade' },
+        { x: 1340, y: 346, w: 220, style: 'dragon_throne' },
+      ],
+      pillars: [],
+      grappleAnchors: [
+        { id: 'ga_d7_1', x: 560, y: 195 },
+        { id: 'ga_d7_2', x: 900, y: 195 },
+      ],
+      secretWalls: [], gates: [], levers: [], spikes: [],
+      teleporters: [{ id: 'tp_d7', x: 1590, y: 472, name: '宝座御前石碑', activated: false }],
+      shops: [{ id: 'shop_d7', x: 1365, y: 472, label: '御前龙魄行商' }],
+      braziers: [{ x: 680, y: 472 }, { x: 860, y: 472 }],
+      hangingBraziers: [{ x: 780, y: 218, chainTop: 60 }],
+      crates: [{ x: 200, y: 472, drop: 'food' }, { x: 1440, y: 346, drop: 'cells' }],
+      interactables: [
+        { id: 'timed_d7',  kind: 'timedVault', x: 255,  y: 472, limitSec: 150, label: '⏱ 2:30 破渊速通宝门' },
+        { id: 'forge_d7',  kind: 'forgeAnvil', x: 1495, y: 472, label: '🔥 御前淬龙炉（升阶传说/双重祝福）' },
+        { id: 'blood_d7',  kind: 'bloodAltar', x: 1380, y: 346, label: '🩸 御前堕龙血杯（决战前赌命强化）' },
+        { id: 'spring_d7', kind: 'spring',     x: 1660, y: 472, label: '御前净渊灵泉' },
+      ],
+      arenas: {
+        elite: { id: 'elite', triggerX: 360, sealL: 160, sealR: 1240, title: '⚔ 镇魂结界 · 堕鳞镇宫龙将 · 沧玄' },
+      },
+      doors: [
+        { id: 'west',  x: 72,   y: 472, dir: 'left',  toRoom: 'd4_corruptedhall', toDoor: 'east', label: '← 返回 · 腐潮龙廊', autoEdge: true },
+        { id: 'upper', x: 120,  y: 326, dir: 'up',    toRoom: 'd3_bonebridge',    toDoor: 'east', label: '↑ 返回 · 龙骨云廊' },
+        { id: 'lower', x: 185,  y: 472, dir: 'down',  toRoom: 'd6_bloodpool',     toDoor: 'east', label: '↓ 升流捷径 · 咒血龙池' },
+        { id: 'east',  x: 1715, y: 472, dir: 'right', toRoom: 'd8_brotherboss',   toDoor: 'west', label: '→ 紫渊堕龙宝座（最终 Boss · 皇兄）', autoEdge: true },
+      ],
+      spawns: [
+        { type: 'dragonElite',         x: 820,  y: 472, pMin: 260, pMax: 1180, arenaId: 'elite' },
+        { type: 'blightDragonStalker', x: 380,  y: 326, pMin: 295, pMax: 485,  arenaId: 'elite', affix: 'storm' },
+        { type: 'abyssalTideWeaver',   x: 1060, y: 326, pMin: 975, pMax: 1165, arenaId: 'elite' },
+      ],
+      lanterns: [{ x: 340, y: 310 }, { x: 760, y: 310 }, { x: 1120, y: 310 }, { x: 1540, y: 310 }],
+    },
+
+    // ROW 1, COL 4: 紫渊堕龙宝座 (Chapter 2 Final Boss — Ziyuan's Corrupted Brother!)
+    d8_brotherboss: {
+      id: 'd8_brotherboss', code: '宝座', name: '紫渊堕龙宝座', tier: 4, tierTag: '☠ 皇兄终战',
+      sub: '第二章终战 · 紫苑之兄《紫渊堕龙太子 · 沧溟》',
+      chapterId: 'ch2', gridX: 4, gridY: 1, col: '#d858ff', biome: 'dragon_throne', bgm: 'boss', bgmTitle: '血渊堕龙 · 沧溟终战',
+      worldW: 1380, worldMinY: -20, worldMaxY: 560, baseFloorY: 472,
+      getFloorY: flatFloor(472),
+      isBossRoom: true,
+      platforms: [
+        { x: 200, y: 326, w: 205, style: 'dragon_throne' },
+        { x: 965, y: 326, w: 205, style: 'dragon_throne' },
+      ],
+      pillars: [],
+      grappleAnchors: [
+        { id: 'ga_d8_1', x: 460, y: 195 },
+        { id: 'ga_d8_2', x: 910, y: 195 },
+      ],
+      secretWalls: [], gates: [], levers: [], spikes: [], teleporters: [], shops: [],
+      braziers: [{ x: 340, y: 472 }, { x: 1030, y: 472 }],
+      crates: [{ x: 140, y: 472, drop: 'food' }],
+      interactables: [],
+      arenas: {
+        boss: { id: 'boss', triggerX: 280, sealL: 80, sealR: 1320, title: '☠ 最终 Boss · 紫渊堕龙太子 · 沧溟' },
+      },
+      doors: [
+        { id: 'west', x: 64, y: 472, dir: 'left', toRoom: 'd7_dragonelite', toDoor: 'east', label: '← 返回 · 龙卫镇魂殿', autoEdge: true },
+      ],
+      spawns: [
+        { type: 'dragonBrotherBoss', x: 1040, y: 472, pMin: 160, pMax: 1280, arenaId: 'boss' },
+      ],
+      lanterns: [{ x: 280, y: 320 }, { x: 690, y: 320 }, { x: 1100, y: 320 }],
+    },
   };
+
+  const CH2_ROOM_LIST = Object.values(CH2_ROOMS);
+  const CH2_EDGES = [
+    ['d0_sanctuary', 'd1_dragongate'],
+    ['d1_dragongate', 'd2_coralspire'],
+    ['d1_dragongate', 'd4_corruptedhall'],
+    ['d1_dragongate', 'd5_abyssalcavern'],
+    ['d2_coralspire', 'd3_bonebridge'],
+    ['d3_bonebridge', 'd4_corruptedhall'],
+    ['d3_bonebridge', 'd7_dragonelite'],
+    ['d4_corruptedhall', 'd6_bloodpool'],
+    ['d4_corruptedhall', 'd7_dragonelite'],
+    ['d5_abyssalcavern', 'd6_bloodpool'],
+    ['d6_bloodpool', 'd7_dragonelite'],
+    ['d7_dragonelite', 'd8_brotherboss'],
+  ];
+
+  // Backward-compatible exports + Multi-Chapter Registry!
+  const CHAPTERS = {
+    ch1: {
+      id: 'ch1', num: '第一章', name: '朱汐宫', fullTitle: '第一章 · 朱汐宫',
+      startRoom: 'r1_gate', rooms: ROOMS, roomList: ROOM_LIST, edges: WORLD_EDGES,
+      themeCol: '#ff4d6a', bossName: '绯铠鬼门将 · 业火修罗',
+      totalWidthPx: ROOM_LIST.reduce((s, r) => s + r.worldW, 0),
+    },
+    ch2: {
+      id: 'ch2', num: '第二章', name: '紫渊堕龙宫', fullTitle: '第二章 · 紫渊堕龙宫',
+      startRoom: 'd1_dragongate', rooms: CH2_ROOMS, roomList: CH2_ROOM_LIST, edges: CH2_EDGES,
+      themeCol: '#b65cff', bossName: '紫渊堕龙太子 · 沧溟',
+      totalWidthPx: CH2_ROOM_LIST.reduce((s, r) => s + r.worldW, 0),
+    },
+  };
+
+  global.FEIYUE_CHAPTERS = CHAPTERS;
+  global.FEIYUE_WORLD = CHAPTERS.ch1;
   global.FEIYUE_STAGE1 = ROOMS.r1_gate;
-  global.FEIYUE_STAGES = ROOM_LIST;
+  global.FEIYUE_STAGES = ROOM_LIST.concat(CH2_ROOM_LIST);
   global.FEIYUE_BC_TIERS = BC_TIERS;
 })(window);

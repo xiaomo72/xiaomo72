@@ -108,6 +108,9 @@
       this.ribbonSub    = Array.from({ length: 5 }, () => ({ x: 0, y: 0, init: false }));
       this.hairLockMain = Array.from({ length: 6 }, () => ({ x: 0, y: 0, init: false }));
       this.hairLockSub  = Array.from({ length: 5 }, () => ({ x: 0, y: 0, init: false }));
+      this._needChainSnap = false;
+      this._lastFacing = 1;
+      this._turnDampT = 0;
 
       // 60FPS 零裂痕羽化 Live2D 待机分层缓存
       this.humanIdleParts = null;
@@ -258,15 +261,18 @@
 
     setDragonForm(on, withBurst = false) {
       const next = !!on;
-      if (next !== this.dragonForm && withBurst) {
-        this.pBctx.clearRect(0, 0, this.prevBuf.width, this.prevBuf.height);
-        this.pBctx.drawImage(this.buf, 0, 0);
-        this.pBctx.globalCompositeOperation = 'source-atop';
-        this.pBctx.fillStyle = next ? 'rgba(220, 128, 255, 0.85)' : 'rgba(255, 224, 148, 0.85)';
-        this.pBctx.fillRect(0, 0, this.prevBuf.width, this.prevBuf.height);
-        this.pBctx.globalCompositeOperation = 'source-over';
-        this.morphT = 0.30;
-        this.transformBurstT = 0.48;
+      if (next !== this.dragonForm) {
+        this._needChainSnap = true;
+        if (withBurst) {
+          this.pBctx.clearRect(0, 0, this.prevBuf.width, this.prevBuf.height);
+          this.pBctx.drawImage(this.buf, 0, 0);
+          this.pBctx.globalCompositeOperation = 'source-atop';
+          this.pBctx.fillStyle = next ? 'rgba(220, 128, 255, 0.85)' : 'rgba(255, 224, 148, 0.85)';
+          this.pBctx.fillRect(0, 0, this.prevBuf.width, this.prevBuf.height);
+          this.pBctx.globalCompositeOperation = 'source-over';
+          this.morphT = 0.30;
+          this.transformBurstT = 0.48;
+        }
       }
       this.dragonForm = next;
     }
@@ -314,8 +320,9 @@
       nodes[0].x = ax;
       nodes[0].y = ay;
       const spd = Math.hypot(vx, vy);
-      // 静态微风 44 + 奔跑风力（静态重力 92 -> 优雅 ~60° 自然垂坠轻摆，绝不僵直横伸！）
-      const windX = -facing * (44 + Math.min(275, Math.abs(vx) * 0.64));
+      // 静态微风 44 + 奔跑风力（静态重力 92 -> 优雅 ~60° 自然垂坠轻摆；转身期间阻尼 0.45→1.0）
+      const turnDamp = this._turnDampT > 0 ? lerp(1.0, 0.45, clamp(this._turnDampT / 0.14, 0, 1)) : 1.0;
+      const windX = -facing * (44 + Math.min(275, Math.abs(vx) * 0.64)) * turnDamp;
       const grav = 92;
       for (let i = 1; i < nodes.length; i++) {
         const n = nodes[i], prev = nodes[i - 1];
@@ -413,6 +420,21 @@
       this.curState = this._evalFrame(action, u, Object.assign({ vx, vy }, opts));
 
       const f = facing >= 0 ? 1 : -1;
+      if (this._needChainSnap) {
+        this._needChainSnap = false;
+        const mT = this.morphT, bT = this.transformBurstT;
+        this.resetPhysics(worldX, worldY, f);
+        this.morphT = mT; this.transformBurstT = bT;
+        this._lastFacing = f;
+        this._turnDampT = 0;
+      } else {
+        if (f !== this._lastFacing) {
+          this._lastFacing = f;
+          this._turnDampT = 0.14;
+        } else if (this._turnDampT > 0) {
+          this._turnDampT = Math.max(0, this._turnDampT - dtC);
+        }
+      }
       const ox = (this.curState.ox || 0) * f;
       const oy = this.curState.oy || 0;
       // 步进世界空间 Verlet 链（隐藏于身体/发结/龙翼背后）

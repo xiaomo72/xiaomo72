@@ -215,6 +215,32 @@
       w: 80, h: 102, maxHp: 218, speed: 140, patrolSpd: 52, range: 220, dmg: 24, cells: 16,
       windup: 0.44, strike: 0.24, recover: 0.52, poise: 3, elite: false, boss: false, toad: true,
     },
+    // === Chapter 2: Corrupted Dragon Clan Roster (r63) ===
+    corruptedScaleGuard: {
+      name: '堕鳞龙卫 · 寒戟', atlas: 'ch2Enemies', row: 0, drawW: 176, drawH: 176, footY: 168,
+      w: 58, h: 132, maxHp: 175, speed: 172, patrolSpd: 68, range: 118, dmg: 24, cells: 11,
+      windup: 0.36, strike: 0.19, recover: 0.40, poise: 3, elite: false, boss: false, canGuard: true, frontShield: true, ch2Kind: 'guard',
+    },
+    abyssalTideWeaver: {
+      name: '咒潮巫侍 · 噬渊灯', atlas: 'ch2Enemies', row: 1, drawW: 166, drawH: 166, footY: 156,
+      w: 52, h: 124, maxHp: 135, speed: 126, patrolSpd: 50, range: 430, dmg: 22, cells: 12,
+      windup: 0.46, strike: 0.18, recover: 0.62, poise: 1, elite: false, boss: false, ranged: true, float: true, ch2Kind: 'weaver',
+    },
+    blightDragonStalker: {
+      name: '腐渊龙刺 · 影爪', atlas: 'ch2Enemies', row: 2, drawW: 168, drawH: 168, footY: 160,
+      w: 54, h: 122, maxHp: 152, speed: 264, patrolSpd: 96, range: 126, dmg: 25, cells: 13,
+      windup: 0.28, strike: 0.17, recover: 0.35, poise: 2, elite: false, boss: false, ninja: true, ch2Kind: 'stalker',
+    },
+    dragonElite: {
+      name: '堕鳞镇宫龙将 · 沧玄', atlas: 'ch2Enemies', row: 3, drawW: 214, drawH: 214, footY: 204,
+      w: 78, h: 156, maxHp: 820, speed: 196, patrolSpd: 70, range: 164, dmg: 36, cells: 28,
+      windup: 0.34, strike: 0.22, recover: 0.38, poise: 7, elite: true, boss: false, hyperArmor: true, ch2Kind: 'elite',
+    },
+    dragonBrotherBoss: {
+      name: '紫渊堕龙太子 · 沧溟', atlas: 'ch2Boss', row: -1, drawW: 318, drawH: 268, footY: 258,
+      w: 108, h: 190, maxHp: 3200, speed: 278, patrolSpd: 76, range: 192, dmg: 40, cells: 110,
+      windup: 0.30, strike: 0.19, recover: 0.28, poise: 20, elite: true, boss: true, brotherBoss: true, hyperArmor: true, ch2Kind: 'brother',
+    },
   };
 
   // Pixel-audited per-frame X pivot & scale normalization so Boss & Enemies NEVER jump or shrink across poses!
@@ -268,6 +294,7 @@
       this.grappleAnchors = [];
       this.roomStates = {};
       this.visitedRooms = {};
+      this.chapterId = 'ch1';
       this.currentRoomId = 'r1_gate';
       this.sealsBroken = 0;
       this.curseKillsLeft = 0;
@@ -352,6 +379,35 @@
       };
       this.bossAtlas.src = './assets/stage1-boss-atlas.png?v=2d10';
 
+      // Chapter 2 optional hand-drawn atlases (seamlessly falls back to cel-shaded dragon rendering if not yet generated!)
+      this.ch2EnemiesAtlas = new Image();
+      this.ch2EnemiesAtlas.decoding = 'async';
+      this.ch2EnemiesReady = false;
+      this.litCh2EnemiesAtlas = null;
+      this.whiteCh2EnemiesAtlas = null;
+      this.ch2EnemiesAtlas.onload = () => {
+        if (this.ch2EnemiesAtlas.naturalWidth > 0) {
+          this.ch2EnemiesReady = true;
+          this.litCh2EnemiesAtlas = this._bakeNightAtlas(this.ch2EnemiesAtlas, 400, 400);
+          this.whiteCh2EnemiesAtlas = this._bakeWhiteAtlas(this.ch2EnemiesAtlas);
+        }
+      };
+      this.ch2EnemiesAtlas.onerror = () => { this.ch2EnemiesReady = false; };
+
+      this.ch2BossAtlas = new Image();
+      this.ch2BossAtlas.decoding = 'async';
+      this.ch2BossReady = false;
+      this.litCh2BossAtlas = null;
+      this.whiteCh2BossAtlas = null;
+      this.ch2BossAtlas.onload = () => {
+        if (this.ch2BossAtlas.naturalWidth > 0) {
+          this.ch2BossReady = true;
+          this.litCh2BossAtlas = this._bakeNightAtlas(this.ch2BossAtlas, 520, 440);
+          this.whiteCh2BossAtlas = this._bakeWhiteAtlas(this.ch2BossAtlas);
+        }
+      };
+      this.ch2BossAtlas.onerror = () => { this.ch2BossReady = false; };
+
       this.heroPortrait = new Image();
       this.heroPortrait.decoding = 'async';
       this.heroPortrait.src = '/feiyue/media/portrait-hero.webp';
@@ -397,7 +453,24 @@
       return c;
     }
 
-    _worldDef() { return global.FEIYUE_WORLD || null; }
+    _worldDef() {
+      if (global.FEIYUE_CHAPTERS && global.FEIYUE_CHAPTERS[this.chapterId]) {
+        return global.FEIYUE_CHAPTERS[this.chapterId];
+      }
+      return global.FEIYUE_WORLD || null;
+    }
+    getChapter() {
+      return this._worldDef() || { id: 'ch1', num: '第一章', name: '朱汐宫', fullTitle: '第一章 · 朱汐宫', startRoom: 'r1_gate', themeCol: '#ff4d6a' };
+    }
+    selectChapter(chapterId) {
+      const next = (global.FEIYUE_CHAPTERS && global.FEIYUE_CHAPTERS[chapterId]) ? chapterId : 'ch1';
+      this.chapterId = next;
+      if (this.active) {
+        const w = this._worldDef();
+        this.startArena((w && w.startRoom) || 'r1_gate');
+      }
+      return this.getChapter();
+    }
     currentRoom() {
       const w = this._worldDef();
       if (w && w.rooms) return w.rooms[this.currentRoomId] || w.rooms[w.startRoom];
@@ -716,10 +789,11 @@
       });
     }
 
-    // ==================== Start / 11-Room Metroidvania World Persistence ====================
-    startArena(roomId = 'r1_gate') {
+    // ==================== Start / Multi-Chapter Metroidvania World Persistence ====================
+    startArena(roomId = null) {
       const w = this._worldDef();
-      const targetId = (w && w.rooms && w.rooms[roomId]) ? roomId : ((w && w.startRoom) || 'r1_gate');
+      const fallbackStart = (w && w.startRoom) || 'r1_gate';
+      const targetId = (roomId && w && w.rooms && w.rooms[roomId]) ? roomId : fallbackStart;
       this.active = true;
       this.dead = false;
       this.victory = false;
@@ -866,7 +940,7 @@
           speed: tpl.speed, patrolSpd: tpl.patrolSpd, range: tpl.range,
           cells: Math.max(2, Math.round((tpl.cells + (affix ? 10 : 0)) * bc.cellMult * ts.cell)),
           poise: tpl.poise + (affix ? 1 : 0), poiseMax: tpl.poise + (affix ? 1 : 0),
-          elite: tpl.elite, boss: tpl.boss, ranged: !!tpl.ranged, hound: !!tpl.hound,
+          elite: tpl.elite, boss: tpl.boss, brotherBoss: !!tpl.brotherBoss, ch2Kind: tpl.ch2Kind || null, ranged: !!tpl.ranged, hound: !!tpl.hound,
           ninja: !!tpl.ninja, golem: !!tpl.golem, wraith: !!tpl.wraith, frontShield: !!tpl.frontShield,
           kamikaze: !!tpl.kamikaze, tengu: !!tpl.tengu, maiden: !!tpl.maiden, float: !!tpl.float,
           pyro: !!tpl.pyro, warden: !!tpl.warden, dancer: !!tpl.dancer, toad: !!tpl.toad,
@@ -1071,12 +1145,12 @@
       if (!this.mapOpen) return false;
       const w = this._worldDef();
       if (!w) return false;
-      const boxW = 700, boxH = 408, ox = (W - boxW) * 0.5, oy = (H - boxH) * 0.5;
+      const boxW = 720, boxH = 420, ox = (W - boxW) * 0.5, oy = (H - boxH) * 0.5;
       if (cx < ox || cx > ox + boxW || cy < oy || cy > oy + boxH) {
         this.mapOpen = false;
         return true;
       }
-      const cellW = 122, cellH = 68, gx0 = ox + 56, gy0 = oy + 82;
+      const cellW = 124, cellH = 68, gx0 = ox + 64, gy0 = oy + 84;
       for (const r of w.roomList) {
         const rx = gx0 + r.gridX * cellW, ry = gy0 + r.gridY * cellH, rw = 104, rh = 48;
         if (cx >= rx && cx <= rx + rw && cy >= ry && cy <= ry + rh) {
@@ -1849,6 +1923,7 @@
     _triggerStage1Victory() {
       this.victory = true;
       this.activeSeal = null;
+      const ch = this.getChapter();
       const bc = this._curBcTier();
       const tiers = this._bcTiers();
       let unlockedNewBc = false;
@@ -1867,6 +1942,9 @@
       const rk = this.getRankLabel();
       if (this.hooks.onVictory) {
         this.hooks.onVictory({
+          chapterId: ch.id, chapterName: ch.fullTitle || ch.name,
+          bossName: ch.bossName || '关底首领',
+          hasNextChapter: ch.id === 'ch1' && !!(global.FEIYUE_CHAPTERS && global.FEIYUE_CHAPTERS.ch2),
           timeStr, rank: rk.g, rankSub: rk.sub, rankCol: rk.col,
           kills: this.kills, cells: this.cells, maxCombo: this.maxCombo,
           bcName: bc.name, unlockedNewBc, nextBcName,
@@ -2850,6 +2928,7 @@
     }
 
     _triggerBossPhase2(b) {
+      const isBro = !!b.brotherBoss;
       b.phase = 2;
       b.speed = Math.round(b.speed * 1.24);
       b.windupDur *= 0.80;
@@ -2861,13 +2940,13 @@
       this.hooks.triggerShake(18);
       this.hooks.triggerZoomPunch(0.14);
       this.hooks.triggerImpactFrame('crimson', 0.11);
-      this.hooks.shockwaves.push({ x: b.x, y: b.y - 4, r: 16, maxR: 300, col: '#ff2448', life: 0.44, max: 0.44, kind: 'ground' });
-      this.hooks.spawnBurst(b.x, b.y - 90, 52, '#ff2448', '#ffe38a', 380, -140);
-      // Phase 2 blast sends twin shock flame waves outward!
+      this.hooks.shockwaves.push({ x: b.x, y: b.y - 4, r: 16, maxR: 300, col: isBro ? '#b84cff' : '#ff2448', life: 0.44, max: 0.44, kind: 'ground' });
+      this.hooks.spawnBurst(b.x, b.y - 90, 52, isBro ? '#b84cff' : '#ff2448', '#ffe38a', 380, -140);
+      // Phase 2 blast sends twin shock waves outward!
       for (const dir of [-1, 1]) {
         this.delayedFx.push({ kind: 'bossFireWave', x: b.x + dir * 32, y: b.y, vx: dir * 480, t: 1.35, max: 1.35, dmg: Math.round(b.dmg * 0.85), hitHero: false });
       }
-      this.hooks.spawnPopup(b.x, b.y - b.h - 32, '🔥 业火修罗 · 二阶段血月狂化!', '#ff4d6a', true);
+      this.hooks.spawnPopup(b.x, b.y - b.h - 32, isBro ? '☠ 二阶段 · 真龙堕天 · 血渊龙脉解放!!' : '🔥 业火修罗 · 二阶段血月狂化!', isBro ? '#d88cff' : '#ff4d6a', true);
     }
 
     _cutHangingBrazier(hb) {
@@ -3064,15 +3143,24 @@
         if (this.hooks.haptic) this.hooks.haptic([45, 30, 65]);
         triggerZoomPunch(0.18); triggerImpactFrame('execute', 0.18); this.hooks.setHitstop(0.14);
         if (triggerKillSlow) triggerKillSlow(1.25);
-        if (this.hooks.triggerBossFinisher) this.hooks.triggerBossFinisher('斩 · 业火修罗', '第一章 · 朱汐宫天守肃清');
+        if (this.hooks.triggerBossFinisher) {
+          if (e.brotherBoss) {
+            this.hooks.triggerBossFinisher(
+              this._isZiyuan() ? '龙 咒 斩 断' : '堕 龙 伏 诛',
+              this._isZiyuan() ? '皇兄，安息吧……紫渊由我来守护。' : '紫渊堕龙太子 · 沧溟 — 归于长眠'
+            );
+          } else {
+            this.hooks.triggerBossFinisher('斩 · 业火修罗', '第一章 · 朱汐宫天守肃清');
+          }
+        }
       } else if (e.elite) {
         if (this.hooks.haptic) this.hooks.haptic([24, 20, 32]);
         triggerZoomPunch(0.12); triggerImpactFrame('crimson', 0.10);
         if (triggerKillSlow) triggerKillSlow(0.38);
       }
-      spawnBurst(e.x, e.y - e.h * 0.52, e.boss ? 60 : (e.elite ? 36 : 22), '#ff2e52', '#ffe38a', e.boss ? 390 : 300, -120);
-      shockwaves.push({ x: e.x, y: e.y - e.h * 0.5, r: 12, maxR: e.boss ? 240 : (e.elite ? 124 : 76), col: '#ff4264', life: 0.34, max: 0.34 });
-      spawnPopup(e.x, e.y - e.h - 26, e.boss ? '🏆 绯铠鬼门将 · 斩首讨伐!' : (e.elite ? '☠ 赤甲鬼将击破!' : (e.affix ? '👑 精英变异击破!' : '斩杀!')), '#ffe38a', e.elite || e.boss || !!e.affix);
+      spawnBurst(e.x, e.y - e.h * 0.52, e.boss ? 60 : (e.elite ? 36 : 22), e.brotherBoss ? '#b84cff' : '#ff2e52', '#ffe38a', e.boss ? 390 : 300, -120);
+      shockwaves.push({ x: e.x, y: e.y - e.h * 0.5, r: 12, maxR: e.boss ? 240 : (e.elite ? 124 : 76), col: e.brotherBoss ? '#c05cff' : '#ff4264', life: 0.34, max: 0.34 });
+      spawnPopup(e.x, e.y - e.h - 26, e.brotherBoss ? '🏆 紫渊堕龙太子 · 沧溟 · 龙咒解除!' : (e.boss ? '🏆 绯铠鬼门将 · 斩首讨伐!' : (e.elite ? ('☠ ' + e.name + ' 击破!') : (e.affix ? '👑 精英变异击破!' : '斩杀!'))), '#ffe38a', e.elite || e.boss || !!e.affix);
       if (e.affix) {
         this.pickups.push({ x: e.x, y: e.y - 20, vy: -230, kind: 'food', heal: 24 });
         if (Math.random() < 0.78) this.spawnWeaponDrop(e.x + 18, e.y - 24, 1);
@@ -3364,39 +3452,72 @@
         const ea = st.arenas && st.arenas.elite;
         if (ea && !this.clearedArenas.elite && hero.x >= ea.triggerX && hero.x < ea.sealR) {
           this.activeSeal = ea; SFX.bossRoar(); this.hooks.triggerShake(10);
-          spawnPopup(hero.x, hero.y - 150, ea.title, '#ff9642', true);
+          const isCh2 = this.chapterId === 'ch2';
+          spawnPopup(hero.x, hero.y - 150, ea.title, isCh2 ? '#c474ff' : '#ff9642', true);
           this.enemies.forEach((e) => { if (e.arenaId === 'elite') e.alerted = true; });
           if (this.hooks.triggerBossIntro) {
-            this.hooks.triggerBossIntro({
-              kind: 'elite',
-              kicker: '【朱汐精英结界 · 守关恶将】',
-              name: '赤甲执戟鬼将',
-              epithet: '— 血 戟 镇 门 —',
-              quote: '「未经赤甲试炼者，休想踏近鬼门半步。」',
-              accent: '#ff9642',
-              dur: 1.55,
-              img: this.enemyAtlas,
-              srcRect: { x: 0, y: 1200, w: 400, h: 400 },
-            });
+            if (isCh2) {
+              this.hooks.triggerBossIntro({
+                kind: 'elite', theme: 'dragon', stamp: ['龙', '将'],
+                kicker: '【紫渊龙卫镇魂殿 · 守宫恶将】',
+                name: '堕鳞镇宫龙将 · 沧玄',
+                epithet: '— 寒 戟 镇 魂 —',
+                quote: '「太子沉沦龙渊已久，尔等岂可惊扰堕龙御殿！」',
+                accent: '#c068ff',
+                dur: 1.75,
+                img: this.ch2EnemiesReady ? this.ch2EnemiesAtlas : null,
+                srcRect: this.ch2EnemiesReady ? { x: 0, y: 1200, w: 400, h: 400 } : null,
+              });
+            } else {
+              this.hooks.triggerBossIntro({
+                kind: 'elite',
+                kicker: '【朱汐精英结界 · 守关恶将】',
+                name: '赤甲执戟鬼将',
+                epithet: '— 血 戟 镇 门 —',
+                quote: '「未经赤甲试炼者，休想踏近鬼门半步。」',
+                accent: '#ff9642',
+                dur: 1.55,
+                img: this.enemyAtlas,
+                srcRect: { x: 0, y: 1200, w: 400, h: 400 },
+              });
+            }
           }
         }
         const ba = st.arenas && st.arenas.boss;
         if (ba && !this.clearedArenas.boss && hero.x >= ba.triggerX) {
-          this.activeSeal = ba; SFX.bell(); SFX.bossRoar(); this.hooks.triggerShake(14); this.hooks.flash('#ff2248', 0.25);
-          spawnPopup(hero.x, hero.y - 156, ba.title, '#ff4d6a', true);
+          this.activeSeal = ba; SFX.bell(); SFX.bossRoar(); this.hooks.triggerShake(14);
+          const isCh2 = this.chapterId === 'ch2';
+          this.hooks.flash(isCh2 ? '#a84cff' : '#ff2248', 0.25);
+          spawnPopup(hero.x, hero.y - 156, ba.title, isCh2 ? '#d88cff' : '#ff4d6a', true);
           this.enemies.forEach((e) => { if (e.arenaId === 'boss') e.alerted = true; });
           if (this.hooks.triggerBossIntro) {
-            this.hooks.triggerBossIntro({
-              kind: 'boss',
-              kicker: '【第一关 · 关底首领】',
-              name: '绯铠鬼门将',
-              epithet: '— 业 火 修 罗 —',
-              quote: '「凡踏朱汐鬼门者，皆化血月余烬。」',
-              accent: '#ff2e54',
-              dur: 2.55,
-              img: this.bossAtlas,
-              srcRect: { x: 1040, y: 0, w: 520, h: 440 }, // Iconic Overhead Odachi Windup Portrait!
-            });
+            if (isCh2) {
+              this.hooks.triggerBossIntro({
+                kind: 'boss', theme: 'dragon', stamp: ['堕', '龙'],
+                kicker: '【第二章 · 紫渊堕龙终战】',
+                name: '紫渊堕龙太子 · 沧溟',
+                epithet: '— 血 渊 堕 龙 —',
+                quote: this._isZiyuan()
+                  ? '「紫苑……你终究踏进了死渊。若真想救紫渊一族，就亲手斩了我！」'
+                  : '「外来剑客，也敢窥视我紫渊龙族的宿命？化作渊底枯骨吧！」',
+                accent: '#c45cff',
+                dur: 2.75,
+                img: this.ch2BossReady ? this.ch2BossAtlas : null,
+                srcRect: this.ch2BossReady ? { x: 1040, y: 0, w: 520, h: 440 } : null,
+              });
+            } else {
+              this.hooks.triggerBossIntro({
+                kind: 'boss',
+                kicker: '【第一关 · 关底首领】',
+                name: '绯铠鬼门将',
+                epithet: '— 业 火 修 罗 —',
+                quote: '「凡踏朱汐鬼门者，皆化血月余烬。」',
+                accent: '#ff2e54',
+                dur: 2.55,
+                img: this.bossAtlas,
+                srcRect: { x: 1040, y: 0, w: 520, h: 440 },
+              });
+            }
           }
         }
       }
@@ -4138,10 +4259,10 @@
         } else if (e.state === 'chase' || e.state === 'patrol') {
           e.state = 'chase'; e.facing = dirToHero;
           if (e.boss && e.cd <= 0) {
-            // Phase 2 Desperation Ultimate at <= 35% HP!
+            // Phase 2 Desperation Ultimate at <= 38% HP!
             if (e.phase === 2 && e.hp <= e.maxHp * 0.38 && (!e.ultUsed || e.ultCd <= 0)) {
               e.ultUsed = true; e.ultCd = 15.0;
-              e.state = 'bossUltCharge'; e.stT = 0.96; e.cd = 1.6;
+              e.state = 'bossUltCharge'; e.stT = e.brotherBoss ? 1.0 : 0.96; e.cd = 1.6;
               const cx = this.activeSeal ? (this.activeSeal.sealL + this.activeSeal.sealR) * 0.5 : e.x;
               const fy = getFloorY(cx);
               e.x = clamp(cx, this.activeSeal ? this.activeSeal.sealL + 80 : wallL + 80, this.activeSeal ? this.activeSeal.sealR - 80 : wallR - 80);
@@ -4152,7 +4273,7 @@
                 { x1: hero.x - 150, y1: fy - 320, x2: hero.x + 150, y2: fy + 10 },
               ];
               SFX.bossRoar(); SFX.warn();
-              spawnPopup(e.x, e.y - e.h - 30, '☠ 奥义 · 血月修罗·天裂斩!!', '#ff2448', true);
+              spawnPopup(e.x, e.y - e.h - 30, e.brotherBoss ? '☠ 奥义 · 紫渊堕龙 · 灭世龙息阵!!' : '☠ 奥义 · 血月修罗·天裂斩!!', e.brotherBoss ? '#d88cff' : '#ff2448', true);
             } else if (dy < -55 && absDx < 168) {
               // Boss Anti-Air Rising Cleave!
               e.state = 'windup'; e.stT = 0.25; e.hitDealt = false; e.moveKind = 'antiAir'; e.comboLeft = 0; e.cd = 0.75; SFX.warn();
@@ -4867,9 +4988,9 @@
       for (const c of this.corpses) {
         const a = clamp(c.life / c.max, 0, 1);
         const tpl = c.tpl;
-        if (tpl.atlas === 'procedural') continue;
+        if (tpl.atlas === 'procedural' || (tpl.atlas === 'ch2Enemies' && !this.ch2EnemiesReady) || (tpl.atlas === 'ch2Boss' && !this.ch2BossReady)) continue;
         const isBoss = tpl.row === -1;
-        const img = isBoss ? this.bossAtlas : (tpl.atlas === 'biome' ? this.biomeAtlas : (tpl.atlas === 'r34' ? this.r34Atlas : (tpl.atlas === 'r44' ? this.r44Atlas : this.enemyAtlas)));
+        const img = tpl.atlas === 'ch2Boss' ? this.ch2BossAtlas : (tpl.atlas === 'ch2Enemies' ? this.ch2EnemiesAtlas : (isBoss ? this.bossAtlas : (tpl.atlas === 'biome' ? this.biomeAtlas : (tpl.atlas === 'r34' ? this.r34Atlas : (tpl.atlas === 'r44' ? this.r44Atlas : this.enemyAtlas)))));
         if (!img || !img.complete || img.naturalWidth === 0) continue;
         const sy = isBoss ? 0 : tpl.row * 400;
         const sw = isBoss ? 520 : 400, sh = isBoss ? 440 : 400;
@@ -5771,17 +5892,31 @@
         this._drawCryptBellWraith(ctx, e);
         return;
       }
+      if (tpl.atlas === 'ch2Boss' && !this.ch2BossReady) {
+        this._drawDragonBrotherFallback(ctx, e);
+        return;
+      }
+      if (tpl.atlas === 'ch2Enemies' && !this.ch2EnemiesReady) {
+        this._drawCh2EnemyFallback(ctx, e);
+        return;
+      }
       const isBoss = tpl.row === -1;
+      const isCh2Boss = tpl.atlas === 'ch2Boss';
+      const isCh2En = tpl.atlas === 'ch2Enemies';
       const isBiome = tpl.atlas === 'biome';
       const isR34 = tpl.atlas === 'r34';
       const isR44 = tpl.atlas === 'r44';
-      const litImg = isBoss
-        ? (this.litBossAtlas || this.bossAtlas)
-        : (isBiome
-          ? (this.litBiomeAtlas || this.biomeAtlas)
-          : (isR34
-            ? (this.litR34Atlas || this.r34Atlas)
-            : (isR44 ? (this.litR44Atlas || this.r44Atlas) : (this.litEnemyAtlas || this.enemyAtlas))));
+      const litImg = isCh2Boss
+        ? (this.litCh2BossAtlas || this.ch2BossAtlas)
+        : (isCh2En
+          ? (this.litCh2EnemiesAtlas || this.ch2EnemiesAtlas)
+          : (isBoss
+            ? (this.litBossAtlas || this.bossAtlas)
+            : (isBiome
+              ? (this.litBiomeAtlas || this.biomeAtlas)
+              : (isR34
+                ? (this.litR34Atlas || this.r34Atlas)
+                : (isR44 ? (this.litR44Atlas || this.r44Atlas) : (this.litEnemyAtlas || this.enemyAtlas))))));
       if (!litImg || !(litImg.width || litImg.naturalWidth)) return;
 
       let col = 0;
@@ -5860,9 +5995,11 @@
       // Zero-cost crisp white impact flash blit when struck!
       const isKamikazeFlash = e.kamikaze && e.state === 'kamikazePrime' && Math.sin(performance.now() * 0.05) > 0.3;
       if (e.flash > 0.14 || isKamikazeFlash) {
-        const wImg = isBoss
-          ? this.whiteBossAtlas
-          : (isBiome ? this.whiteBiomeAtlas : (isR34 ? this.whiteR34Atlas : (isR44 ? this.whiteR44Atlas : this.whiteEnemyAtlas)));
+        const wImg = isCh2Boss
+          ? this.whiteCh2BossAtlas
+          : (isCh2En ? this.whiteCh2EnemiesAtlas : (isBoss
+            ? this.whiteBossAtlas
+            : (isBiome ? this.whiteBiomeAtlas : (isR34 ? this.whiteR34Atlas : (isR44 ? this.whiteR44Atlas : this.whiteEnemyAtlas)))));
         if (wImg) {
           ctx.save();
           ctx.globalAlpha = clamp((isKamikazeFlash ? 0.58 : e.flash * 0.82), 0, 0.82);
@@ -5870,6 +6007,226 @@
           ctx.restore();
         }
       }
+    }
+
+    // 精绘赛璐璐第二章腐化龙族敌人（堕鳞龙卫 / 咒潮巫侍 / 腐渊龙刺 / 堕鳞镇宫龙将·沧玄）
+    _drawCh2EnemyFallback(ctx, e) {
+      const t = performance.now() * 0.001;
+      const kind = e.ch2Kind || 'guard';
+      const isElite = kind === 'elite';
+      const bob = Math.sin(t * (kind === 'weaver' ? 3.2 : 4.4) + e.x * 0.03) * (kind === 'weaver' ? 6 : 2.5);
+      const stride = Math.abs(e.vx) > 20 ? Math.sin(e.walkPh || t * 9) * 8 : 0;
+      const wind = (e.state === 'windup' || e.state === 'bossIaiWarn') ? 1 : 0;
+      const atk = e.state === 'strike' ? 1 : 0;
+      const sc = isElite ? 1.24 : 1.0;
+
+      ctx.save();
+      ctx.translate(0, bob);
+      ctx.scale(sc, sc);
+      const ink = '#150820';
+
+      if (kind === 'weaver') {
+        // 咒潮巫侍 · 噬渊灯（浮空深海紫袍龙巫 + 发光噬渊提灯）
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        const aura = ctx.createRadialGradient(0, -68, 8, 0, -68, 62);
+        aura.addColorStop(0, wind ? 'rgba(130, 245, 255, 0.55)' : 'rgba(156, 76, 255, 0.40)');
+        aura.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = aura; ctx.beginPath(); ctx.arc(0, -68, 62, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        // Flowing robe
+        const rg = ctx.createLinearGradient(0, -108, 0, -12);
+        rg.addColorStop(0, '#4c267e'); rg.addColorStop(0.55, '#25144a'); rg.addColorStop(1, '#140c2c');
+        ctx.fillStyle = rg; ctx.strokeStyle = ink; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-16, -98); ctx.quadraticCurveTo(-28, -56, -24 + Math.sin(t * 4) * 5, -14);
+        ctx.lineTo(24 + Math.sin(t * 4 + 1) * 4, -18); ctx.quadraticCurveTo(22, -62, 14, -98); ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Gold dragon trim
+        ctx.strokeStyle = '#d8a852'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(-8, -94); ctx.lineTo(-4, -22); ctx.moveTo(8, -94); ctx.lineTo(10, -24); ctx.stroke();
+        // Head & curved jade dragon horns
+        ctx.fillStyle = '#e8d8f0'; ctx.strokeStyle = ink; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.arc(2, -110, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#4ef2ff'; ctx.beginPath(); ctx.arc(6, -111, 2.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#8ef5ff'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(-4, -118); ctx.quadraticCurveTo(-18, -138, -8, -146); ctx.moveTo(4, -118); ctx.quadraticCurveTo(18, -138, 12, -144); ctx.stroke();
+        // Abyssal Lantern
+        const lx = 32 + atk * 12, ly = -74 - wind * 10;
+        ctx.strokeStyle = '#d8a852'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(14, -84); ctx.lineTo(lx, ly - 10); ctx.stroke();
+        ctx.fillStyle = wind ? '#84f6ff' : '#c868ff'; ctx.strokeStyle = ink; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.ellipse(lx, ly, 9, 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      } else {
+        // 堕鳞龙卫 / 腐渊龙刺 / 堕鳞镇宫龙将·沧玄
+        const isStalker = kind === 'stalker';
+        // Dragon tail
+        ctx.strokeStyle = isStalker ? '#3d1c68' : '#32205e'; ctx.lineWidth = isElite ? 12 : 9; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(-10, -48); ctx.quadraticCurveTo(-40, -30 + Math.sin(t * 4) * 8, -56, -44); ctx.stroke();
+        ctx.strokeStyle = '#c89844'; ctx.lineWidth = 2; ctx.stroke();
+        // Small tattered dragon wings (for stalker/elite)
+        if (isElite || isStalker) {
+          const wg = ctx.createLinearGradient(-48, -138, -6, -70);
+          wg.addColorStop(0, '#6a2ca8'); wg.addColorStop(1, '#1d0d36');
+          ctx.fillStyle = wg; ctx.strokeStyle = ink; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(-6, -90); ctx.quadraticCurveTo(-48, -136 - wind * 10, -64, -96);
+          ctx.lineTo(-42, -92); ctx.lineTo(-34, -76); ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
+        // Armored legs
+        ctx.strokeStyle = ink; ctx.lineWidth = 2;
+        ctx.fillStyle = '#251a46';
+        ctx.beginPath(); ctx.roundRect(-14 - stride * 0.5, -48, 12, 46, 4); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.roundRect(4 + stride * 0.5, -48, 12, 46, 4); ctx.fill(); ctx.stroke();
+        // Scale-armored torso
+        const ag = ctx.createLinearGradient(-18, -104, 18, -44);
+        ag.addColorStop(0, isElite ? '#7e38c4' : (isStalker ? '#522284' : '#3a3478'));
+        ag.addColorStop(0.55, '#26184a'); ag.addColorStop(1, '#120a24');
+        ctx.fillStyle = ag;
+        ctx.beginPath(); ctx.roundRect(-20, -102, 40, 58, 8); ctx.fill(); ctx.stroke();
+        // Gold breastplate crest
+        ctx.strokeStyle = isElite ? '#ffd868' : '#7ae8ff'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-12, -92); ctx.lineTo(0, -72); ctx.lineTo(12, -92); ctx.stroke();
+        // Helmet & Dragon horns
+        ctx.fillStyle = '#1e1238'; ctx.strokeStyle = ink; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(2, -114, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = isElite ? '#ff58b8' : '#63f0ff';
+        ctx.beginPath(); ctx.ellipse(9, -114, 4.5, 2.2, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#e0aa4e'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(-4, -124); ctx.quadraticCurveTo(-20, -148, -10, -158); ctx.moveTo(8, -124); ctx.quadraticCurveTo(22, -146, 16, -156); ctx.stroke();
+        // Weapon: Corrupted Dragon Halberd / Shadow Claws
+        ctx.save();
+        ctx.translate(14, -78);
+        ctx.rotate(wind ? -1.15 : (atk ? 0.52 : -0.25));
+        if (isStalker) {
+          ctx.strokeStyle = '#d47cff'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(0, -4); ctx.lineTo(34, -8); ctx.moveTo(2, 2); ctx.lineTo(38, 2); ctx.moveTo(0, 8); ctx.lineTo(30, 12); ctx.stroke();
+        } else {
+          ctx.fillStyle = '#381e54'; ctx.strokeStyle = ink; ctx.lineWidth = 1.6;
+          ctx.fillRect(-16, -2.5, isElite ? 104 : 84, 5); ctx.strokeRect(-16, -2.5, isElite ? 104 : 84, 5);
+          const bl = isElite ? 84 : 66;
+          const bg = ctx.createLinearGradient(bl, -16, bl + 28, 12);
+          bg.addColorStop(0, '#c868ff'); bg.addColorStop(0.5, '#7ef6ff'); bg.addColorStop(1, '#ffffff');
+          ctx.fillStyle = bg;
+          ctx.beginPath(); ctx.moveTo(bl - 6, -4); ctx.lineTo(bl + 26, 0); ctx.lineTo(bl - 6, 4); ctx.quadraticCurveTo(bl + 6, 16, bl - 14, 18); ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
+        ctx.restore();
+        // Front Dragon-Scale Tower Shield (guard)
+        if (kind === 'guard' && !e.shieldBrokenT) {
+          ctx.fillStyle = 'rgba(72, 34, 128, 0.90)'; ctx.strokeStyle = '#7ce8ff'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.roundRect(16, -104, 14, 72, 5); ctx.fill(); ctx.stroke();
+        }
+      }
+      if (e.flash > 0.16) {
+        ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = clamp(e.flash * 0.65, 0, 0.65);
+        ctx.fillStyle = '#fff5ff'; ctx.beginPath(); ctx.ellipse(0, -76, 36, 62, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    // 精绘赛璐璐最终 Boss：紫苑亲兄长《紫渊堕龙太子 · 沧溟》（断金龙角 · 残破暗紫龙翼 · 紫银长发 · 堕龙金纹戟）
+    _drawDragonBrotherFallback(ctx, e) {
+      const t = performance.now() * 0.001;
+      const p2 = e.phase === 2;
+      const hover = Math.sin(t * 2.8) * 5;
+      const stun = e.state === 'stun';
+      const wind = (e.state === 'windup' || e.state === 'bossIaiWarn' || e.state === 'bossUltCharge' || e.state === 'bossJump') ? 1 : 0;
+      const atk = (e.state === 'strike' || e.state === 'bossIaiDash') ? 1 : 0;
+      const wingFlap = Math.sin(t * (p2 ? 5.2 : 2.9)) * 0.12 + wind * 0.18;
+      const ink = '#14061e';
+
+      ctx.save();
+      ctx.translate(0, stun ? 28 : hover);
+
+      // 二阶段血渊龙脉光环
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const aura = ctx.createRadialGradient(0, -104, 16, 0, -104, p2 ? 128 : 96);
+      aura.addColorStop(0, p2 ? 'rgba(212, 82, 255, 0.52)' : 'rgba(138, 66, 224, 0.34)');
+      aura.addColorStop(0.6, p2 ? 'rgba(255, 62, 138, 0.22)' : 'rgba(64, 168, 255, 0.12)');
+      aura.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = aura; ctx.beginPath(); ctx.arc(0, -104, p2 ? 128 : 96, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      // 残破暗紫巨型堕龙双翼
+      for (const side of [-1, 1]) {
+        ctx.save();
+        ctx.translate(side * 16, -124);
+        ctx.rotate(side * (0.28 + wingFlap));
+        const wg = ctx.createLinearGradient(0, -60, side * 110, 40);
+        wg.addColorStop(0, p2 ? '#a834e8' : '#642ea8');
+        wg.addColorStop(0.55, '#2b124c');
+        wg.addColorStop(1, '#140826');
+        ctx.fillStyle = wg; ctx.strokeStyle = ink; ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(side * 58, -76, side * 112, -38);
+        ctx.lineTo(side * 96, 6); ctx.lineTo(side * 76, -8); ctx.lineTo(side * 58, 24);
+        ctx.lineTo(side * 38, 8); ctx.lineTo(side * 14, 34); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        // 金骨翼脉
+        ctx.strokeStyle = p2 ? '#ff84ca' : '#d8a852'; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(side * 56, -68, side * 108, -36); ctx.stroke();
+        ctx.restore();
+      }
+
+      // 粗壮紫金堕龙长尾
+      ctx.strokeStyle = '#32145a'; ctx.lineWidth = 18; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-12, -62); ctx.bezierCurveTo(-58, -28, -92, -68 + Math.sin(t * 3.4) * 14, -120, -46); ctx.stroke();
+      ctx.strokeStyle = '#d9a44c'; ctx.lineWidth = 3.2; ctx.stroke();
+
+      // 战袍下摆 & 龙鳞长腿
+      const cg = ctx.createLinearGradient(-34, -108, 34, 0);
+      cg.addColorStop(0, '#441a78'); cg.addColorStop(0.5, '#220e3c'); cg.addColorStop(1, '#10061e');
+      ctx.fillStyle = cg; ctx.strokeStyle = ink; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(-26, -108); ctx.lineTo(-42, -12); ctx.lineTo(0, -28); ctx.lineTo(26, -12); ctx.lineTo(22, -108); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#241448';
+      ctx.beginPath(); ctx.roundRect(-22, -66, 17, 64, 6); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(6, -66, 17, 64, 6); ctx.fill(); ctx.stroke();
+
+      // 黑紫裂纹太子龙铠
+      const ag = ctx.createLinearGradient(-28, -142, 28, -72);
+      ag.addColorStop(0, p2 ? '#9838dc' : '#58329e'); ag.addColorStop(0.55, '#261448'); ag.addColorStop(1, '#120824');
+      ctx.fillStyle = ag; ctx.strokeStyle = ink; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.roundRect(-28, -140, 56, 76, 12); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#ffd872'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(-18, -128); ctx.lineTo(0, -96); ctx.lineTo(18, -128); ctx.stroke();
+      // 腐化心核
+      ctx.fillStyle = p2 ? '#ff428e' : '#c068ff';
+      ctx.beginPath(); ctx.moveTo(0, -118); ctx.lineTo(8, -106); ctx.lineTo(0, -94); ctx.lineTo(-8, -106); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+      // 飘逸紫银长发（与紫苑一脉相承的家族特征）
+      ctx.fillStyle = '#8b68c8'; ctx.strokeStyle = ink; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(-12, -162); ctx.quadraticCurveTo(-52, -132, -66 + Math.sin(t * 4) * 8, -76);
+      ctx.quadraticCurveTo(-34, -92, -18, -140); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+      // 头部、红瞳与标志性「断金龙角」
+      ctx.fillStyle = '#f2e4ec'; ctx.strokeStyle = ink; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(2, -158, 17, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = p2 ? '#ff2a6a' : '#e64cff';
+      ctx.beginPath(); ctx.ellipse(10, -158, 5, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+      // 左角完整高耸，右角齐半断落（沧溟太子剧情印记！）
+      ctx.strokeStyle = '#e8b654'; ctx.lineWidth = 5.0; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-6, -172); ctx.quadraticCurveTo(-28, -206, -10, -220); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(10, -172); ctx.quadraticCurveTo(22, -188, 22, -196); ctx.stroke();
+      ctx.strokeStyle = '#ff487a'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(18, -196); ctx.lineTo(26, -196); ctx.stroke();
+
+      // 堕龙雷戟（大幅高举蓄力 / 挥劈）
+      ctx.save();
+      ctx.translate(22, -108);
+      ctx.rotate(stun ? 1.1 : (wind ? -1.25 : (atk ? 0.56 : -0.34)));
+      ctx.fillStyle = '#2d124c'; ctx.strokeStyle = ink; ctx.lineWidth = 2;
+      ctx.fillRect(-34, -3.5, 168, 7); ctx.strokeRect(-34, -3.5, 168, 7);
+      const hg = ctx.createLinearGradient(112, -24, 158, 24);
+      hg.addColorStop(0, '#c05cff'); hg.addColorStop(0.55, '#ffe896'); hg.addColorStop(1, '#ffffff');
+      ctx.fillStyle = hg;
+      ctx.beginPath(); ctx.moveTo(118, -5); ctx.lineTo(164, 0); ctx.lineTo(118, 5);
+      ctx.quadraticCurveTo(132, 26, 98, 30); ctx.quadraticCurveTo(114, 10, 106, -5); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+
+      if (e.flash > 0.14) {
+        ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = clamp(e.flash * 0.68, 0, 0.68);
+        ctx.fillStyle = '#fff5ff'; ctx.beginPath(); ctx.ellipse(0, -104, 62, 92, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      }
+      ctx.restore();
     }
 
     // Museum-Grade Painterly Oxidized Bronze Bonsho Bell Wraith (沉月悬魂鬼钟 — 双龙蒲牢钮 + 乳钉阵 + 铜绿斑驳!)
@@ -8209,15 +8566,16 @@
       ctx.moveTo(ox + boxW - cL, oy + boxH); ctx.lineTo(ox + boxW, oy + boxH); ctx.lineTo(ox + boxW, oy + boxH - cL);
       ctx.stroke();
 
+      const isCh2Map = this.chapterId === 'ch2';
       ctx.textAlign = 'left';
-      ctx.fillStyle = '#ffe38a'; ctx.font = '900 18px "Noto Serif SC", Georgia, serif';
-      ctx.fillText('🗺 朱汐宫 · 四层立体绘卷大地图', ox + 22, oy + 34);
+      ctx.fillStyle = isCh2Map ? '#d8a8ff' : '#ffe38a'; ctx.font = '900 18px "Noto Serif SC", Georgia, serif';
+      ctx.fillText(isCh2Map ? '🗺 紫渊堕龙宫 · 深渊立体绘卷大地图' : '🗺 朱汐宫 · 四层立体绘卷大地图', ox + 22, oy + 34);
       const visCnt = Object.keys(this.visitedRooms).length;
       const clrCnt = Object.keys(this.clearedRooms || {}).length;
       ctx.fillStyle = '#cbb6c8'; ctx.font = '700 11px system-ui, sans-serif';
-      ctx.fillText('已探索 ' + visCnt + '/' + w.roomList.length + ' 房  ·  已肃清 ★' + clrCnt + '  ·  血月封印 ' + this.sealsBroken + '/2  ·  点击任意已探索房间快速传送  ·  按 M / ESC 关闭', ox + 22, oy + 56);
+      ctx.fillText('已探索 ' + visCnt + '/' + w.roomList.length + ' 房  ·  已肃清 ★' + clrCnt + (isCh2Map ? '  ·  龙渊封印 ' : '  ·  血月封印 ') + this.sealsBroken + '/2  ·  点击任意已探索房间快速传送  ·  按 M / ESC 关闭', ox + 22, oy + 56);
 
-      const tierNames = ['云霄高塔', '宫殿主层', '地下一层', '最深地宫'];
+      const tierNames = isCh2Map ? ['高空礁塔', '龙宫主层', '沉渊龙窖'] : ['云霄高塔', '宫殿主层', '地下一层', '最深地宫'];
       ctx.font = '750 10px system-ui, sans-serif'; ctx.fillStyle = 'rgba(236, 192, 108, 0.60)'; ctx.textAlign = 'right';
       tierNames.forEach((tn, row) => ctx.fillText(tn, gx0 - 12, gy0 + row * cellH + 28));
 
@@ -8272,9 +8630,13 @@
       }
 
       // Dynamic Smart Route Guidance Banner at Map Bottom!
-      const tip = this.sealsBroken < 2
-        ? '🎯 难度递升路线：先在 ★正门/工坊 择圣物 → ↑★★高塔/云梢（封印①）发育 → ↓★★★古窖/血池（封印②）→ ★★★★地宫与天守！'
-        : '🎯 双印已破！推荐路线：速冲东侧【★★★★赤甲精英结界厅】（2:30内可开速通宝门）→ 直抵【☠血月天守御殿】斩首鬼门将！';
+      const tip = isCh2Map
+        ? (this.sealsBroken < 2
+          ? '🎯 推荐路线：★龙门枢纽/秘宝阁 择圣物 → ↑★★珊瑚塔/龙骨云廊（龙印①） → ↓★★★龙骸窖/咒血龙池（龙印②）→ 镇魂殿与皇兄宝座！'
+          : '🎯 双龙印已破！直冲东侧【★★★★龙卫镇魂殿】→ 踏入【☠紫渊堕龙宝座】直面皇兄《沧溟》！')
+        : (this.sealsBroken < 2
+          ? '🎯 难度递升路线：先在 ★正门/工坊 择圣物 → ↑★★高塔/云梢（封印①）发育 → ↓★★★古窖/血池（封印②）→ ★★★★地宫与天守！'
+          : '🎯 双印已破！推荐路线：速冲东侧【★★★★赤甲精英结界厅】（2:30内可开速通宝门）→ 直抵【☠血月天守御殿】斩首鬼门将！');
       ctx.fillStyle = 'rgba(236, 192, 108, 0.12)';
       ctx.beginPath(); ctx.roundRect(ox + 22, oy + boxH - 42, boxW - 44, 26, 6); ctx.fill();
       ctx.textAlign = 'center';

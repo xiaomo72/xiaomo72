@@ -46,8 +46,12 @@
     bamboo:     './assets/stage-bamboo-bg.jpg?v=2d1',
     clocktower: './assets/stage-clocktower-bg.jpg?v=2d1',
     vault:      './assets/stage-vault-bg.jpg?v=2d26',
-    crypt:      './assets/stage-crypt-bg.jpg?v=2d33',
-    tenshu:     './assets/stage-tenshu-bg.jpg?v=2d1',
+    crypt:          './assets/stage-crypt-bg.jpg?v=2d33',
+    tenshu:         './assets/stage-tenshu-bg.jpg?v=2d1',
+    dragon_palace:  './assets/stage2-dragon-palace-bg.jpg?v=2d63',
+    dragon_coral:   './assets/stage2-dragon-coral-bg.jpg?v=2d63',
+    dragon_abyss:   './assets/stage2-dragon-abyss-bg.jpg?v=2d63',
+    dragon_throne:  './assets/stage2-dragon-throne-bg.jpg?v=2d63',
   };
 
   Object.keys(BIOME_SRCS).forEach((k) => {
@@ -2606,7 +2610,8 @@
     const bKey = state.mode === 'showcase' ? 'palace' : (st.biome || 'palace');
 
     // Deep atmospheric dark backing covering any tower height (-400) or abyss depth (+900)!
-    ctx.fillStyle = bKey === 'bamboo' ? '#081210' : (bKey === 'clocktower' ? '#0c0616' : '#0c0612');
+    const isDragonBiome = String(bKey).startsWith('dragon_');
+    ctx.fillStyle = isDragonBiome ? '#070818' : (bKey === 'bamboo' ? '#081210' : (bKey === 'clocktower' ? '#0c0616' : '#0c0612'));
     ctx.fillRect(camLeft - 60, camTop - 60, (camRight - camLeft) + 120, (camBot - camTop) + 120);
 
     // Room-Adaptive Hand-Painted Backdrop with Golden-Composition Framing for Workshop/Tower/Vault & 0.78x Parallax!
@@ -2642,7 +2647,7 @@
     }
 
     // Live Physical Swaying Red Edo Paper Lanterns + Overhead Shimenawa Sacred Ropes with Fluttering Shide!
-    if (state.mode !== 'showcase' && (bKey === 'palace' || bKey === 'workshop' || bKey === 'tower' || bKey === 'crypt' || bKey === 'tenshu')) {
+    if (state.mode !== 'showcase' && !isDragonBiome && (bKey === 'palace' || bKey === 'workshop' || bKey === 'tower' || bKey === 'crypt' || bKey === 'tenshu')) {
       ctx.save();
       for (let sx = 280; sx < WORLD_W - 240; sx += 540) {
         if (sx + 220 < camLeft || sx - 220 > camRight) continue;
@@ -2676,6 +2681,30 @@
       const sway = Math.sin(state.time * 2.1 + ln.x * 0.025) * 4.5;
       const lx = Math.round(ln.x + sway), ly = Math.round(ln.y);
       const flk = 0.22 + Math.sin(state.time * 4.6 + ln.x * 0.03) * 0.045;
+      if (isDragonBiome) {
+        // 深海青紫龙珠宫灯（悬链 + 发光龙珠核心 + 紫渊流苏）
+        ctx.save();
+        ctx.strokeStyle = 'rgba(130, 152, 220, 0.48)'; ctx.lineWidth = 1.6;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.moveTo(ln.x, ly - 96); ctx.lineTo(lx, ly - 15); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#c89a48';
+        ctx.fillRect(lx - 7, ly - 17, 14, 4); ctx.fillRect(lx - 6, ly + 11, 12, 3.5);
+        const dbg = ctx.createRadialGradient(lx - 2, ly - 4, 2, lx, ly - 2, 14);
+        dbg.addColorStop(0, '#e8ffff'); dbg.addColorStop(0.5, '#62e8ff'); dbg.addColorStop(1, '#5d24b8');
+        ctx.fillStyle = dbg; ctx.strokeStyle = '#1b0c34'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(lx, ly - 2, 11.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#9d4eff'; ctx.lineWidth = 2.0;
+        ctx.beginPath(); ctx.moveTo(lx, ly + 14); ctx.quadraticCurveTo(lx + sway * 0.6, ly + 22, lx + sway * 1.1, ly + 28); ctx.stroke();
+        ctx.globalCompositeOperation = 'screen';
+        const dlg = ctx.createRadialGradient(lx, ly, 4, lx, ly, 134);
+        dlg.addColorStop(0, 'rgba(98, 232, 255, ' + flk + ')');
+        dlg.addColorStop(0.55, 'rgba(148, 72, 255, ' + (flk * 0.52) + ')');
+        dlg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = dlg; ctx.beginPath(); ctx.arc(lx, ly, 134, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        continue;
+      }
       // 1) Physical swaying vermilion chochin lantern body hanging from rafters
       ctx.save();
       ctx.strokeStyle = 'rgba(20, 8, 16, 0.72)'; ctx.lineWidth = 1.6;
@@ -2985,10 +3014,29 @@
       ctx.fillStyle = `rgba(${Math.round(ma[0])},${Math.round(ma[1])},${Math.round(ma[2])},${a.toFixed(3)})`;
       ctx.beginPath(); ctx.arc(mx, my, m.r, 0, Math.PI * 2); ctx.fill();
     }
+    const isDragonAtmos = String(currentStage.biome || '').startsWith('dragon_');
     for (const p of bgPetals) {
       const px = p.x % Math.max(960, WORLD_W);
       if (px < camLeft - 40 || px > camRight + 40) continue;
-      drawPetalShape(px, p.y + Math.min(0, state.camY - H * 0.5), p.sz, p.rot, _rgbHex(pa), 0.78);
+      if (isDragonAtmos) {
+        // 缓缓上升的深海幽蓝气泡与紫金腐鳞微尘
+        const by = (H - ((p.y + state.time * (18 + (p.sz * 2))) % (H - 40))) + Math.min(0, state.camY - H * 0.5);
+        const bx = px + Math.sin(state.time * 1.9 + p.rot) * 10;
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        if (p.sz > 5.0) {
+          ctx.strokeStyle = 'rgba(128, 240, 255, 0.52)'; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.arc(bx, by, p.sz * 0.85, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = 'rgba(220, 255, 255, 0.55)';
+          ctx.beginPath(); ctx.arc(bx - p.sz * 0.28, by - p.sz * 0.28, p.sz * 0.24, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.fillStyle = 'rgba(196, 108, 255, 0.58)';
+          ctx.beginPath(); ctx.arc(bx, by, p.sz * 0.42, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      } else {
+        drawPetalShape(px, p.y + Math.min(0, state.camY - H * 0.5), p.sz, p.rot, _rgbHex(pa), 0.78);
+      }
     }
 
     // Dynamic Water Ripples across Wet Flagstone Floor + Taiko Jump Pads!
@@ -3345,6 +3393,62 @@
       for (let rx = x + 16; rx < x + w - 12; rx += 32) {
         ctx.beginPath(); ctx.arc(rx, y + 6.5, 1.6, 0, Math.PI * 2); ctx.fill();
       }
+      ctx.restore();
+      return;
+    }
+
+    if (style === 'dragon_jade') {
+      // Chapter 2: 古海青玉黑金龙鳞梁 + 悬垂紫珠穗
+      const jg = ctx.createLinearGradient(0, y, 0, y + 14);
+      jg.addColorStop(0, '#44b8b4'); jg.addColorStop(0.5, '#1d4d5e'); jg.addColorStop(1, '#0e1e30');
+      ctx.fillStyle = jg; ctx.strokeStyle = '#090e1c'; ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(x - 10, y - 2); ctx.lineTo(x + w + 10, y - 2);
+      ctx.lineTo(x + w + 4, y + 12); ctx.lineTo(x - 4, y + 12); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#d8aa54'; ctx.fillRect(x - 2, y + 1, w + 4, 2);
+      ctx.fillStyle = 'rgba(130, 248, 255, 0.38)'; ctx.fillRect(x + 6, y + 5, w - 12, 2);
+      // Corner dragon pearl tassels
+      ctx.strokeStyle = '#9c52ff'; ctx.lineWidth = 1.8;
+      for (const tx of [x + 10, x + w - 10]) {
+        ctx.beginPath(); ctx.moveTo(tx, y + 12); ctx.lineTo(tx, y + 21); ctx.stroke();
+        ctx.fillStyle = '#6cf0ff'; ctx.beginPath(); ctx.arc(tx, y + 22, 2.2, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+      return;
+    }
+
+    if (style === 'dragon_coral') {
+      // Chapter 2: 暗紫深渊珊瑚 + 幽青荧光礁檐
+      const cg = ctx.createLinearGradient(0, y, 0, y + 14);
+      cg.addColorStop(0, '#8842a8'); cg.addColorStop(0.55, '#3b195a'); cg.addColorStop(1, '#1a0a2e');
+      ctx.fillStyle = cg; ctx.strokeStyle = '#0d051a'; ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(x - 8, y); ctx.lineTo(x + w + 8, y);
+      ctx.lineTo(x + w + 2, y + 11);
+      for (let rx = x + w - 18; rx > x + 8; rx -= 26) {
+        ctx.lineTo(rx, y + 16 + ((rx * 7) % 5));
+        ctx.lineTo(rx - 12, y + 10);
+      }
+      ctx.lineTo(x - 2, y + 11); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(116, 246, 255, 0.72)'; ctx.fillRect(x + 2, y + 1, w - 4, 2);
+      ctx.restore();
+      return;
+    }
+
+    if (style === 'dragon_throne') {
+      // Chapter 2: 裂纹黑曜金龙纹御道 + 紫渊灵脉暗光
+      const tg = ctx.createLinearGradient(0, y, 0, y + 16);
+      tg.addColorStop(0, '#5a2d88'); tg.addColorStop(0.45, '#26143c'); tg.addColorStop(1, '#0d0618');
+      ctx.fillStyle = tg; ctx.strokeStyle = '#080310'; ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(x - 16, y - 4); ctx.quadraticCurveTo(x - 4, y + 1, x, y);
+      ctx.lineTo(x + w, y); ctx.quadraticCurveTo(x + w + 4, y + 1, x + w + 16, y - 4);
+      ctx.lineTo(x + w + 6, y + 13); ctx.lineTo(x - 6, y + 13); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#e6b858'; ctx.fillRect(x - 2, y + 1, w + 4, 2.2);
+      ctx.fillStyle = 'rgba(208, 92, 255, 0.65)'; ctx.fillRect(x + 8, y + 9, w - 16, 2.5);
       ctx.restore();
       return;
     }
@@ -4222,9 +4326,21 @@
     drawParticles();
 
     if (isPalace) {
-      const fgCol = _rgbHex(_getCurrentRoomAtmos().petal);
-      for (const p of fgPetals) {
-        drawPetalShape(p.x % Math.max(960, WORLD_W), p.y + Math.min(0, state.camY - H * 0.5), p.sz, p.rot, fgCol, 0.58);
+      if (String(currentStage.biome || '').startsWith('dragon_')) {
+        for (const p of fgPetals) {
+          const by = (H - ((p.y + state.time * 28) % H)) + Math.min(0, state.camY - H * 0.5);
+          const bx = (p.x % Math.max(960, WORLD_W)) + Math.sin(state.time * 1.4 + p.rot) * 14;
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          ctx.strokeStyle = 'rgba(130, 240, 255, 0.34)'; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.arc(bx, by, p.sz * 0.72, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+        }
+      } else {
+        const fgCol = _rgbHex(_getCurrentRoomAtmos().petal);
+        for (const p of fgPetals) {
+          drawPetalShape(p.x % Math.max(960, WORLD_W), p.y + Math.min(0, state.camY - H * 0.5), p.sz, p.rot, fgCol, 0.58);
+        }
       }
     }
 
@@ -4481,13 +4597,18 @@
     const inF = ease(p / 0.16);
     const outF = p > 0.84 ? Math.max(0, 1 - (p - 0.84) / 0.16) : 1;
     const isBoss = cg.kind === 'boss';
+    const isDragonCG = cg.theme === 'dragon';
 
     ctx.save();
-    // 1) Darkened atmospheric backdrop + Blood-Moon Tenshu sky illustration!
-    ctx.fillStyle = 'rgba(6, 2, 10, ' + (0.86 * inF * outF) + ')';
+    // 1) Darkened atmospheric backdrop + Blood-Moon / Corrupted Dragon Palace sky illustration!
+    ctx.fillStyle = isDragonCG
+      ? 'rgba(5, 3, 14, ' + (0.88 * inF * outF) + ')'
+      : 'rgba(6, 2, 10, ' + (0.86 * inF * outF) + ')';
     ctx.fillRect(0, 0, W, H);
 
-    const bgImg = isBoss ? biomeImages.tenshu : biomeImages.palace;
+    const bgImg = isDragonCG
+      ? (isBoss ? (biomeImages.dragon_throne || biomeImages.dragon_palace) : biomeImages.dragon_palace)
+      : (isBoss ? biomeImages.tenshu : biomeImages.palace);
     if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
       ctx.save();
       ctx.globalAlpha = 0.48 * inF * outF;
@@ -4508,9 +4629,9 @@
     ctx.lineTo(0, H * 0.5 + bandH * 0.42);
     ctx.closePath();
     const bgG = ctx.createLinearGradient(0, 0, W, 0);
-    bgG.addColorStop(0, 'rgba(18, 4, 12, 0.96)');
-    bgG.addColorStop(0.52, isBoss ? 'rgba(96, 8, 28, 0.92)' : 'rgba(84, 24, 14, 0.92)');
-    bgG.addColorStop(1, 'rgba(20, 4, 12, 0.96)');
+    bgG.addColorStop(0, isDragonCG ? 'rgba(12, 4, 28, 0.96)' : 'rgba(18, 4, 12, 0.96)');
+    bgG.addColorStop(0.52, isDragonCG ? (isBoss ? 'rgba(78, 18, 128, 0.92)' : 'rgba(38, 22, 92, 0.92)') : (isBoss ? 'rgba(96, 8, 28, 0.92)' : 'rgba(84, 24, 14, 0.92)'));
+    bgG.addColorStop(1, isDragonCG ? 'rgba(12, 4, 28, 0.96)' : 'rgba(20, 4, 12, 0.96)');
     ctx.fillStyle = bgG;
     ctx.fill();
 
@@ -4543,8 +4664,25 @@
       ctx.save();
       ctx.globalAlpha = inF * outF;
       ctx.translate(W * 0.73 + slideX + driftX, H * 0.54);
-      ctx.scale(-1, 1); // Face menacingly LEFT toward Feiyue & the title calligraphy!
+      ctx.scale(-1, 1);
       ctx.drawImage(cg.img, sr.x, sr.y, sr.w, sr.h, -dw * 0.5, -dh * 0.52, dw, dh);
+      ctx.restore();
+    } else if (isDragonCG) {
+      // Dramatic Fallen Dragon Prince Silhouette Bust (Broken Gold Horn + Tattered Wings + Violet Eyes)
+      const slideX = (1 - inF) * 180;
+      ctx.save();
+      ctx.globalAlpha = inF * outF;
+      ctx.translate(W * 0.74 + slideX - p * 20, H * 0.56);
+      ctx.fillStyle = '#140624'; ctx.strokeStyle = '#d482ff'; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(-22, -40); ctx.quadraticCurveTo(-130, -138, -210, -70); ctx.lineTo(-150, -30); ctx.lineTo(-120, 20); ctx.lineTo(-50, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(22, -40); ctx.quadraticCurveTo(130, -138, 210, -70); ctx.lineTo(150, -30); ctx.lineTo(120, 20); ctx.lineTo(50, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, -48, 36, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-64, 120); ctx.quadraticCurveTo(-50, -6, 0, -14); ctx.quadraticCurveTo(50, -6, 64, 120); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#f0be58'; ctx.lineWidth = 8; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-18, -76); ctx.quadraticCurveTo(-60, -142, -26, -168); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(18, -76); ctx.quadraticCurveTo(40, -108, 42, -122); ctx.stroke();
+      ctx.fillStyle = '#ff5cc8';
+      ctx.beginPath(); ctx.ellipse(-14, -48, 9, 3.6, 0.14, 0, Math.PI * 2); ctx.ellipse(14, -48, 9, 3.6, -0.14, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
     ctx.restore();
@@ -4609,13 +4747,13 @@
       ctx.globalAlpha = sp * outF;
       ctx.translate(sx, sy); ctx.rotate(-0.08); ctx.scale(stampSc, stampSc);
       ctx.fillStyle = 'rgba(196, 18, 42, 0.92)';
-      ctx.strokeStyle = '#ff8a9e'; ctx.lineWidth = 2.0;
+      ctx.strokeStyle = isDragonCG ? '#d89aff' : '#ff8a9e'; ctx.lineWidth = 2.0;
       ctx.beginPath(); ctx.roundRect(-22, -22, 44, 44, 4); ctx.fill(); ctx.stroke();
       ctx.strokeStyle = 'rgba(255, 240, 224, 0.75)'; ctx.lineWidth = 1.2;
       ctx.strokeRect(-18, -18, 36, 36);
       ctx.fillStyle = '#fff5e6'; ctx.textAlign = 'center';
       ctx.font = '900 16px "Noto Serif SC", Georgia, serif';
-      const sealChars = isBoss ? ['修', '罗'] : ['鬼', '将'];
+      const sealChars = (cg.stamp && cg.stamp.length >= 2) ? cg.stamp : (isBoss ? ['修', '罗'] : ['鬼', '将']);
       ctx.fillText(sealChars[0], 0, -2);
       ctx.fillText(sealChars[1], 0, 14);
       ctx.restore();
@@ -5183,13 +5321,30 @@
   const btnVictoryNext = document.getElementById('btnVictoryNext');
   const btnVictoryClose = document.getElementById('btnVictoryClose');
 
+  let lastVictorySummary = null;
   function showVictoryModal(summary) {
     if (!victoryOverlay) return;
-    if (!summary) { victoryOverlay.classList.remove('show'); return; }
+    if (!summary) { lastVictorySummary = null; victoryOverlay.classList.remove('show'); return; }
+    lastVictorySummary = summary;
+    const vTitle = victoryOverlay.querySelector('h3');
+    const vKick = victoryOverlay.querySelector('.scroll-kicker');
+    if (vKick) vKick.textContent = (summary.chapterName || '第一章 · 朱汐宫') + ' · 全境肃清';
+    if (vTitle) {
+      vTitle.textContent = summary.chapterId === 'ch2'
+        ? '🏆 龙咒斩断 · 紫渊堕龙宫通关！'
+        : '🏆 斩首鬼门将 · 第一章通关！';
+    }
+    if (btnVictoryNext) {
+      btnVictoryNext.textContent = summary.hasNextChapter
+        ? '🐉 前往第二章 · 紫渊堕龙宫'
+        : '⚔ 挑战下一轮回阶级';
+    }
     if (victorySubEl) {
-      victorySubEl.textContent = summary.unlockedNewBc
-        ? ('🎉 恭喜解锁高难阶级：' + summary.nextBcName + '！')
-        : ('已征服 ' + summary.bcName + ' · 四大朱汐关卡全部肃清！');
+      victorySubEl.textContent = summary.hasNextChapter
+        ? ('已斩破 ' + (summary.bossName || '鬼门将') + ' · 第二章《紫渊堕龙宫》已开启！')
+        : (summary.unlockedNewBc
+          ? ('🎉 恭喜解锁高难阶级：' + summary.nextBcName + '！')
+          : ('已征服 ' + summary.bcName + ' · ' + (summary.bossName || '关底首领') + ' 伏诛！'));
     }
     if (victoryStatsEl) {
       victoryStatsEl.innerHTML =
@@ -5205,10 +5360,16 @@
 
   if (btnVictoryNext) {
     btnVictoryNext.addEventListener('click', () => {
+      const goCh2 = !!(lastVictorySummary && lastVictorySummary.hasNextChapter);
       showVictoryModal(null);
       if (arena) {
-        if (arena.selectNextBc) arena.selectNextBc();
-        arena.startArena('r1_gate');
+        if (goCh2) {
+          selectChapterUi('ch2');
+          arena.selectChapter('ch2');
+        } else {
+          if (arena.selectNextBc) arena.selectNextBc();
+          arena.startArena();
+        }
         syncStageUi();
         syncAltarUi();
       }
@@ -5445,9 +5606,24 @@
   }
 
   function syncStageUi(activeRoomId) {
-    const w = window.FEIYUE_WORLD;
-    const rId = activeRoomId || (arena && arena.currentRoomId) || 'r1_gate';
+    const ch = (arena && arena.getChapter) ? arena.getChapter() : null;
+    const w = ch || window.FEIYUE_WORLD;
+    const rId = activeRoomId || (arena && arena.currentRoomId) || (w && w.startRoom) || 'r1_gate';
     const curR = (w && w.rooms && w.rooms[rId]) || currentStage;
+    const chTagEl = document.querySelector('.chapter-tag');
+    if (chTagEl && ch) chTagEl.textContent = ch.fullTitle || ch.name;
+    const curChId = (ch && ch.id) || 'ch1';
+    for (const cbar of [document.getElementById('titleChapterBar'), document.getElementById('drawerChapterBar')]) {
+      if (!cbar) continue;
+      cbar.querySelectorAll('[data-chapter]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.chapter === curChId);
+      });
+    }
+    if (btnStartRunEl) {
+      btnStartRunEl.textContent = curChId === 'ch2'
+        ? '🐉 踏入紫渊堕龙宫 · 破除龙咒'
+        : '⚔ 踏入朱汐宫 · 开启轮回';
+    }
     if (stageBarEl) {
       stageBarEl.querySelectorAll('[data-zone]').forEach((b) => {
         b.classList.toggle('active', b.dataset.zone === rId);
@@ -5477,6 +5653,29 @@
           : '初入朱汐宫 · 首位轮回者出阵';
       }
     }
+  }
+
+  function selectChapterUi(chId) {
+    if (!arena || !arena.selectChapter) return;
+    arena.selectChapter(chId);
+    const ch = arena.getChapter();
+    if (titleCardEl && chId === 'ch2' && showcaseHeroCur === 'feiyue') {
+      titleCardEl.dataset.theme = 'ziyuan';
+    }
+    syncStageUi(ch.startRoom);
+    syncAltarUi();
+  }
+
+  for (const cbar of [document.getElementById('titleChapterBar'), document.getElementById('drawerChapterBar')]) {
+    if (!cbar) continue;
+    cbar.querySelectorAll('[data-chapter]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const chId = b.dataset.chapter;
+        selectChapterUi(chId);
+        if (chId === 'ch2') SFX.bodyResonate(); else SFX.sheath();
+        if (cbar.id === 'drawerChapterBar') toggleDrawer(false);
+      });
+    });
   }
 
   if (stageBarEl) {
@@ -5593,12 +5792,12 @@
       enterPlayMode();
       state.targetZoom = 1;
       document.querySelectorAll('[data-zoom]').forEach((x) => x.classList.toggle('active', x.dataset.zoom === '1'));
-      arena.startArena('r1_gate');
+      arena.startArena();
     } else {
       enterPlayMode();
       state.targetZoom = 1;
       document.querySelectorAll('[data-zoom]').forEach((x) => x.classList.toggle('active', x.dataset.zoom === '1'));
-      arena.startArena('r1_gate');
+      arena.startArena();
       if (btnArena) { btnArena.classList.add('on'); btnArena.textContent = '↺ 重开'; }
       if (btnArenaPanel) { btnArenaPanel.classList.add('on'); btnArenaPanel.textContent = '⚔ 退出闯关'; }
     }

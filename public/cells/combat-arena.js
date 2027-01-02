@@ -765,7 +765,7 @@
         h.dragonInvulnT = 0;
         h.gliding = false;
         if (this.hooks.rig && this.hooks.rig.setDragonForm) this.hooks.rig.setDragonForm(false, false);
-        this.setHeroPortrait('./assets/ziyuan-human-portrait.png?v=2d51');
+        this.setHeroPortrait('./assets/ziyuan-human-portrait.png?v=2d56');
       }
       this.shieldT = 0;
       this.sealsBroken = 0;
@@ -7770,8 +7770,11 @@
         ctx.save();
         ctx.beginPath(); ctx.arc(cx, cy, r - 1.5, 0, Math.PI * 2); ctx.clip();
         const iw = this.heroPortrait.naturalWidth, ih = this.heroPortrait.naturalHeight;
-        const side = Math.min(iw, ih) * 0.72;
-        ctx.drawImage(this.heroPortrait, (iw - side) * 0.5, ih * 0.04, side, side, cx - r, cy - r, r * 2, r * 2);
+        const pSrc = this.heroPortrait.getAttribute('src') || '';
+        const isDragonPort = pSrc.indexOf('ziyuan-dragon-portrait') !== -1;
+        const side = Math.min(iw, ih) * (isDragonPort ? 0.56 : 0.72);
+        const sy = ih * (isDragonPort ? 0.09 : 0.04);
+        ctx.drawImage(this.heroPortrait, (iw - side) * 0.5, sy, side, side, cx - r, cy - r, r * 2, r * 2);
         ctx.restore();
       }
       // Double Edo Gold-Crimson Ring (pulses crimson on low HP, glows gold on S/SS Unmatched Rank!)

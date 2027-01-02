@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<meta name="cells-build" content="crimson-cells-2d-r55">
+<meta name="cells-build" content="crimson-cells-2d-r56">
 <title>血月轮回 · 朱汐宫</title>
-<link rel="stylesheet" href="./style.css?v=2d53">
+<link rel="stylesheet" href="./style.css?v=2d56">
 </head>
 <body>
 <div class="app">
@@ -50,11 +50,14 @@
           <div class="title-card" id="titleCard" data-theme="feiyue">
             <!-- 左侧：大立绘沉浸展示舞台 -->
             <div class="title-showcase" id="titleShowcase">
-              <div class="showcase-frame">
-                <img id="showcaseImg" src="/feiyue/media/portrait-hero.webp" alt="当前出战角色立绘">
+              <div class="showcase-frame" id="showcaseFrame">
+                <img id="showcaseImg" class="showcase-img" src="/feiyue/media/portrait-hero.webp" alt="当前出战角色立绘">
                 <div class="showcase-vignette"></div>
+                <div class="showcase-top-bar">
+                  <span class="showcase-top-badge" id="showcaseTopBadge">首位轮回者 · 朱汐剑侍</span>
+                  <span class="showcase-tap-hint" id="showcaseTapHint" hidden>点击立绘切换形态</span>
+                </div>
                 <div class="showcase-plaque">
-                  <div class="showcase-kicker" id="showcaseKicker">首位轮回者 · 朱汐剑侍</div>
                   <div class="showcase-name-row">
                     <strong id="showcaseName">绯月</strong>
                     <span id="showcaseTitle">红月剑姬</span>
@@ -93,11 +96,11 @@
 
                 <button type="button" class="hero-card ziyuan-card" data-hero="ziyuan">
                   <div class="hero-portrait-wrap">
-                    <img id="ziyuanRosterImg" src="./assets/ziyuan-human-portrait.png?v=2d51" alt="紫苑">
+                    <img id="ziyuanRosterImg" src="./assets/ziyuan-human-portrait.png?v=2d56" alt="紫苑">
                     <span class="hero-status" id="ziyuanStatus">可出战</span>
                   </div>
                   <div class="hero-info">
-                    <strong>紫苑</strong>
+                    <div class="hero-name-row"><strong>紫苑</strong><span class="dual-form-pill">双形态</span></div>
                     <em>紫渊龙姬</em>
                     <small>无兵器 · 龙魂化龙</small>
                   </div>
@@ -264,10 +267,10 @@
   </main>
 </div>
 
-<script src="./stages-data-r55.js"></script>
-<script src="./feiyue-2d-rig-r55.js"></script>
-<script src="./ziyuan-2d-rig-r55.js"></script>
-<script src="./combat-arena-r55.js"></script>
-<script src="./stage-r55.js"></script>
+<script src="./stages-data-r56.js"></script>
+<script src="./feiyue-2d-rig-r56.js"></script>
+<script src="./ziyuan-2d-rig-r56.js"></script>
+<script src="./combat-arena-r56.js"></script>
+<script src="./stage-r56.js"></script>
 </body>
 </html>

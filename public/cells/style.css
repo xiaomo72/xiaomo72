@@ -83,7 +83,7 @@ html, body {
   height: 100%;
   border-radius: 50%;
   object-fit: cover;
-  object-position: 50% 16%;
+  object-position: 50% 20%;
   display: block;
   background: #140814;
 }
@@ -1061,7 +1061,7 @@ html, body {
 }
 
 .title-card {
-  width: min(94vw, 860px);
+  width: min(94vw, 920px);
   margin: auto;
   padding: 16px;
   border-radius: 18px;
@@ -1069,8 +1069,8 @@ html, body {
   border: 1.5px solid rgba(236, 192, 108, 0.48);
   box-shadow: 0 30px 88px rgba(0, 0, 0, 0.86), 0 0 48px rgba(224, 36, 74, 0.22), inset 0 1px 0 rgba(255, 232, 174, 0.16);
   display: grid;
-  grid-template-columns: 292px minmax(0, 1fr);
-  gap: 18px;
+  grid-template-columns: 324px minmax(0, 1fr);
+  gap: 20px;
   align-items: stretch;
   transition: border-color 0.25s ease, box-shadow 0.25s ease;
 }
@@ -1091,13 +1091,14 @@ html, body {
 .showcase-frame {
   position: relative;
   flex: 1;
-  min-height: 386px;
+  min-height: 432px;
   border-radius: 13px;
   overflow: hidden;
   border: 1.5px solid rgba(236, 192, 108, 0.45);
   background: #120618;
-  box-shadow: inset 0 0 34px rgba(0, 0, 0, 0.45);
+  box-shadow: inset 0 0 34px rgba(0, 0, 0, 0.42);
 }
+.showcase-frame.is-ziyuan { cursor: pointer; }
 .title-card[data-theme="ziyuan"] .showcase-frame { border-color: rgba(196, 128, 255, 0.65); }
 .title-card[data-theme="dragon"] .showcase-frame { border-color: rgba(255, 214, 124, 0.78); }
 .showcase-frame img {
@@ -1106,17 +1107,54 @@ html, body {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 8%;
+  object-position: 50% 16%;
   display: block;
-  transition: transform 0.35s ease, opacity 0.2s ease;
+  transition: transform 0.35s ease, opacity 0.22s ease;
 }
-.showcase-frame:hover img { transform: scale(1.025); }
+.showcase-frame img.switching { opacity: 0.28; transform: scale(1.03); }
+.showcase-frame:hover img { transform: scale(1.02); }
 .showcase-vignette {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(8, 3, 14, 0.16) 0%, rgba(8, 3, 14, 0) 40%, rgba(10, 4, 18, 0.82) 82%, rgba(8, 3, 14, 0.96) 100%);
+  background: linear-gradient(180deg, rgba(8, 3, 14, 0.34) 0%, rgba(8, 3, 14, 0) 18%, rgba(8, 3, 14, 0) 68%, rgba(10, 4, 18, 0.78) 86%, rgba(8, 3, 14, 0.96) 100%);
 }
+.showcase-top-bar {
+  position: absolute;
+  top: 10px; left: 10px; right: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  pointer-events: none;
+}
+.showcase-top-badge {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #ffe2a4;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: rgba(14, 6, 22, 0.72);
+  border: 1px solid rgba(236, 192, 108, 0.38);
+  backdrop-filter: blur(6px);
+}
+.title-card[data-theme="ziyuan"] .showcase-top-badge,
+.title-card[data-theme="dragon"] .showcase-top-badge {
+  color: #ebd0ff;
+  border-color: rgba(208, 134, 255, 0.50);
+}
+.showcase-tap-hint {
+  font-size: 9px;
+  font-weight: 750;
+  color: #f6e6ff;
+  padding: 3px 7px;
+  border-radius: 99px;
+  background: rgba(88, 26, 138, 0.62);
+  border: 1px solid rgba(236, 192, 108, 0.42);
+  backdrop-filter: blur(6px);
+}
+.showcase-tap-hint[hidden] { display: none; }
 .showcase-plaque {
   position: absolute;
   left: 0; right: 0; bottom: 0;
@@ -1279,7 +1317,7 @@ html, body {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 12%;
+  object-position: 50% 20%;
   display: block;
 }
 .hero-status {
@@ -1303,6 +1341,22 @@ html, body {
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+}
+.hero-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.dual-form-pill {
+  font-size: 9px;
+  font-weight: 850;
+  line-height: 1;
+  padding: 2px 5px;
+  border-radius: 99px;
+  color: #fff6d8;
+  background: linear-gradient(135deg, rgba(146, 46, 224, 0.9), rgba(208, 74, 152, 0.9));
+  border: 1px solid rgba(255, 222, 138, 0.65);
+  white-space: nowrap;
 }
 .hero-info strong {
   font-family: "Noto Serif SC", Georgia, serif;

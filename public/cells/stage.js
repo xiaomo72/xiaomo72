@@ -731,7 +731,7 @@
   const AFTERIMAGE_POOL_SIZE = 14;
   const afterimagePool = Array.from({ length: AFTERIMAGE_POOL_SIZE }, () => {
     const c = document.createElement('canvas');
-    c.width = CELL.W; c.height = CELL.H;
+    c.width = 248; c.height = 228;
     return c;
   });
   let afterimagePoolIdx = 0;
@@ -739,18 +739,22 @@
   function addAfterimage(spriteCanvas, x, y, facing, tint = '#e8294b') {
     const snap = afterimagePool[afterimagePoolIdx];
     afterimagePoolIdx = (afterimagePoolIdx + 1) % AFTERIMAGE_POOL_SIZE;
+    const rw = (rig && rig.W) || CELL.W;
+    const rh = (rig && rig.H) || CELL.H;
+    const rax = (rig && rig.AX) || CELL.AX;
+    const ray = (rig && rig.AY) || CELL.AY;
     const sc = snap.getContext('2d');
     sc.globalCompositeOperation = 'source-over';
     sc.globalAlpha = 1;
     sc.clearRect(0, 0, snap.width, snap.height);
-    sc.drawImage(spriteCanvas, 0, 0, CELL.W, CELL.H);
+    sc.drawImage(spriteCanvas, 0, 0, rw, rh);
     sc.globalCompositeOperation = 'source-atop';
     sc.fillStyle = tint;
     sc.globalAlpha = 0.64;
-    sc.fillRect(0, 0, snap.width, snap.height);
+    sc.fillRect(0, 0, rw, rh);
     sc.globalCompositeOperation = 'source-over';
     sc.globalAlpha = 1;
-    afterimages.push({ img: snap, x: Math.round(x), y: Math.round(y), facing, alpha: 0.50 });
+    afterimages.push({ img: snap, x: Math.round(x), y: Math.round(y), facing, alpha: 0.50, ax: rax, ay: ray, w: rw, h: rh });
     if (afterimages.length > AFTERIMAGE_POOL_SIZE) afterimages.shift();
   }
 
@@ -3793,7 +3797,9 @@
       ctx.save();
       ctx.globalAlpha = ag.alpha;
       ctx.translate(ag.x, ag.y); ctx.scale(ag.facing, 1);
-      ctx.drawImage(ag.img, -CELL.AX, -CELL.AY, CELL.W, CELL.H);
+      const aw = ag.w || CELL.W, ah = ag.h || CELL.H;
+      const aax = ag.ax != null ? ag.ax : CELL.AX, aay = ag.ay != null ? ag.ay : CELL.AY;
+      ctx.drawImage(ag.img, 0, 0, aw, ah, -aax, -aay, aw, ah);
       ctx.restore();
     }
 

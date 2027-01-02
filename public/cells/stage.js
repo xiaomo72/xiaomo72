@@ -217,8 +217,24 @@
   }
 
   const canvas = document.getElementById('stage');
-  // Smart Adaptive DPR (1.0x on standard displays, up to 1.5x crisp HiDPI on Retina/mobile -> cuts fill-rate 44%-75%!)
-  const DPR = Math.min(1.5, Math.max(1, window.devicePixelRatio || 1));
+  // 自适应原生高清 DPR：按画布实际 CSS 显示宽度 × 设备像素比计算，彻底告别 540p 拉伸发糊（保底 1.5x，最高 2.25x 兼顾 60FPS 流畅度）
+  function computeCanvasDPR() {
+    const cssW = (canvas && canvas.clientWidth) || W;
+    const devDpr = window.devicePixelRatio || 1;
+    const ideal = (cssW * devDpr) / W;
+    return Math.min(2.25, Math.max(1.5, ideal));
+  }
+  let DPR = computeCanvasDPR();
+  function syncCanvasResolution() {
+    const nextDpr = computeCanvasDPR();
+    const targetW = Math.round(W * nextDpr);
+    const targetH = Math.round(H * nextDpr);
+    if (Math.abs(canvas.width - targetW) >= 2 || Math.abs(canvas.height - targetH) >= 2) {
+      DPR = nextDpr;
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+  }
   canvas.width = Math.round(W * DPR);
   canvas.height = Math.round(H * DPR);
   const ctx = canvas.getContext('2d', { alpha: false });
@@ -230,10 +246,22 @@
     ctx.shadowOffsetX = 0;
     ctx.shadowOffsetY = 0;
     ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'medium';
+    ctx.imageSmoothingQuality = 'high';
   }
   resetCanvasState();
   canvas.addEventListener('contextrestored', resetCanvasState);
+  let _resSyncTimer = 0;
+  function scheduleCanvasResSync() {
+    if (_resSyncTimer) clearTimeout(_resSyncTimer);
+    _resSyncTimer = setTimeout(() => {
+      _resSyncTimer = 0;
+      syncCanvasResolution();
+      resetCanvasState();
+    }, 80);
+  }
+  window.addEventListener('resize', scheduleCanvasResSync);
+  document.addEventListener('fullscreenchange', scheduleCanvasResSync);
+  requestAnimationFrame(() => { syncCanvasResolution(); resetCanvasState(); });
 
   // Pre-cached screen vignette gradients (zero per-frame gradient allocation!)
   const vignetteNormal = ctx.createRadialGradient(W / 2, H / 2, W * 0.34, W / 2, H / 2, W * 0.65);

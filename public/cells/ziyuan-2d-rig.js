@@ -1,5 +1,5 @@
 /* ============================================================================
- * 血月轮回 · 紫苑（Ziyuan）双形态无兵器龙躯淬炼渲染引擎 (2d-r54)
+ * 血月轮回 · 紫苑（Ziyuan）双形态无兵器龙躯淬炼渲染引擎 (2d-r55)
  * - 切回同源高精度 4×3 成年 6 头身母版，彻底告别旧版 Q 版大头真龙与畸形动作
  * - 双形态同比例同色温暗紫墨线（人屏高 148px / 真龙净高 152px，翼展恢宏达 184px）
  * - 0.30s 电影级「龙魂蜕变」平滑过渡（紫金龙魂剪影交叠淡入）
@@ -105,13 +105,13 @@
       this.humanAtlas.decoding = 'async';
       this.humanReady = false;
       this.humanAtlas.onload = () => { this.humanReady = true; };
-      this.humanAtlas.src = './assets/ziyuan-human-atlas.png?v=2d54';
+      this.humanAtlas.src = './assets/ziyuan-human-atlas.png?v=2d55';
 
       this.dragonAtlas = new Image();
       this.dragonAtlas.decoding = 'async';
       this.dragonReady = false;
       this.dragonAtlas.onload = () => { this.dragonReady = true; };
-      this.dragonAtlas.src = './assets/ziyuan-dragon-atlas.png?v=2d54';
+      this.dragonAtlas.src = './assets/ziyuan-dragon-atlas.png?v=2d55';
 
       this.curState = { frame: FH.idle, ox: 0, oy: 0, rot: 0, sx: 1, sy: 1, action: 'idle', u: 0 };
     }

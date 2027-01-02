@@ -1,11 +1,12 @@
 /* ============================================================================
- * 血月轮回 · 紫苑（Ziyuan）纯净 4×4 高清手绘双形态引擎 (2d-r61)
- * - 100% 废除一切矩形切图、矢量画腿、假薄纱、管状飘带与多余漂浮贴片
- * - 每一帧均为 100% 完整、纯净、未经切割的赛璐璐精修手绘全身原画
- * - 4 帧完整手绘奔跑循环（双形态骨盆/头部与脚底像素级对齐，零抖动零断腿）
- * - 主角光感提纯 + 顶前月光高光边 + scale=0.535（暗夜朱汐宫鲜明立体）
- * - 保留完整物理信号管线（landT/turnT/startT/stopT/slopeAng/parryFlash）、
- *   三段式打击编排、变宽贝塞尔弧刃/爪裂/波动螺旋龙息、自然眨眼与 0.30s 蜕变过渡
+ * 血月轮回 · 紫苑（Ziyuan）60FPS 活态动态骨架双形态引擎 (2d-r62 · 对标绯月)
+ * - 人态全面升级至绯月同画风 5.2 头身厚发赛璐璐 4×4 原画（v3），4 帧原生大步幅奔跑
+ * - 真龙保留成人比例 4×3 双母版并完成发束形态学闭运算厚实赛璐璐化
+ * - 100% 严守零切腿、零矢量火柴腿、零僵直横杆：非待机全部为完整单 Pass 手绘整图
+ * - 60FPS 零裂痕羽化 Live2D 待机：人态双段羽化 S 弯高马尾；真龙双翼呼吸 + 龙尾摆动
+ * - 60FPS 世界空间 Verlet 物理链（全部置于角色图层之后，自然垂坠 ~60° 轻摆）：
+ *     * 人态：绯红金线腰带 ×2 + 赛璐璐尖尾紫发锁 ×2
+ *     * 真龙：赛璐璐尖尾紫发锁 ×2
  * - 零正值 shadowBlur
  * ========================================================================== */
 (function (global) {
@@ -21,14 +22,13 @@
     airAtk: 12, ult: 13, parry: 14, hurt: 15,
   };
 
-  // 奔跑 4 帧左右交替大步幅序列
-  const RUN_SEQ_HUMAN  = [F.run0, F.run1, F.run2, F.run3]; // 屈膝→跨步→屈膝→跨步
-  const RUN_SEQ_DRAGON = [F.run0, F.run1, F.run3, F.run2]; // 伸展→收腿→伸展→收腿
+  const RUN_SEQ_HUMAN  = [F.run0, F.run1, F.run2, F.run3];
+  const RUN_SEQ_DRAGON = [F.run0, F.run1, F.run3, F.run2];
 
-  // 按 scale=0.535 精确对齐的双眼相对脚底坐标
+  // r62 网格实测精确双眼相对脚底坐标（scale=0.535）
   const EYES = {
-    human:  { x: 9.7, y: -135.7, skin: '#fce2d8', w: 12.5 },
-    dragon: { x: 7.4, y: -133.0, skin: '#f7d8de', w: 11.5 },
+    human:  { x: 8.6,  y: -130.5, skin: '#fce2d8', w: 12.0 },
+    dragon: { x: 11.2, y: -137.0, skin: '#f7d8de', w: 11.5 },
   };
 
   const ASPECT_PALETTES = {
@@ -103,7 +103,16 @@
       this.breathing = false;
       this.t = 0;
 
-      // 真龙低调微光龙火星（仅 5 粒，衬托龙魂氛围不喧宾夺主）
+      // 4 条 60FPS 世界空间 Verlet 物理链（全部渲染在角色图层之后，自然垂坠轻摆）
+      this.ribbonMain   = Array.from({ length: 7 }, () => ({ x: 0, y: 0, init: false }));
+      this.ribbonSub    = Array.from({ length: 5 }, () => ({ x: 0, y: 0, init: false }));
+      this.hairLockMain = Array.from({ length: 6 }, () => ({ x: 0, y: 0, init: false }));
+      this.hairLockSub  = Array.from({ length: 5 }, () => ({ x: 0, y: 0, init: false }));
+
+      // 60FPS 零裂痕羽化 Live2D 待机分层缓存
+      this.humanIdleParts = null;
+      this.dragonIdleParts = null;
+
       this.embers = Array.from({ length: 5 }, (_, i) => ({
         phase: i * 1.26,
         rx: 24 + (i % 3) * 14,
@@ -114,16 +123,116 @@
       this.humanAtlas = new Image();
       this.humanAtlas.decoding = 'async';
       this.humanReady = false;
-      this.humanAtlas.onload = () => { this.humanReady = true; };
-      this.humanAtlas.src = './assets/ziyuan-human-atlas.png?v=2d61';
+      this.humanAtlas.onload = () => {
+        this.humanReady = true;
+        this.humanIdleParts = this._bakeHumanIdleParts(this.humanAtlas);
+      };
+      this.humanAtlas.src = './assets/ziyuan-human-atlas.png?v=2d62';
 
       this.dragonAtlas = new Image();
       this.dragonAtlas.decoding = 'async';
       this.dragonReady = false;
-      this.dragonAtlas.onload = () => { this.dragonReady = true; };
-      this.dragonAtlas.src = './assets/ziyuan-dragon-atlas.png?v=2d61';
+      this.dragonAtlas.onload = () => {
+        this.dragonReady = true;
+        this.dragonIdleParts = this._bakeDragonIdleParts(this.dragonAtlas);
+      };
+      this.dragonAtlas.src = './assets/ziyuan-dragon-atlas.png?v=2d62';
 
       this.curState = this._emptyState(F.idle0);
+    }
+
+    // ==================== 60FPS 零裂痕羽化 Live2D 待机分层提取 ====================
+    _makePolyClip(img, cw, ch, pts) {
+      const c = document.createElement('canvas');
+      c.width = cw; c.height = ch;
+      const g = c.getContext('2d');
+      g.beginPath();
+      pts.forEach(([x, y], i) => { if (i === 0) g.moveTo(x, y); else g.lineTo(x, y); });
+      g.closePath();
+      g.clip();
+      g.drawImage(img, 0, 0, cw, ch, 0, 0, cw, ch);
+      return c;
+    }
+
+    // 人态待机：羽化双段 S 弯高马尾（严格基于 grid_human_idle0.png 实测坐标）
+    _bakeHumanIdleParts(img) {
+      const cw = HUMAN.cw, ch = HUMAN.ch;
+      const pTailEx  = [[118, 66], [202, 66], [204, 108], [188, 148], [180, 182], [166, 224], [118, 224]];
+      const pTailCut = [[118, 66], [190, 66], [186, 118], [176, 152], [170, 186], [160, 220], [118, 220]];
+
+      const fullTail = this._makePolyClip(img, cw, ch, pTailEx);
+
+      // 上段发根 tailRoot（y=130..162 平滑羽化过渡到透明）
+      const tailRoot = document.createElement('canvas');
+      tailRoot.width = cw; tailRoot.height = ch;
+      const gtr = tailRoot.getContext('2d');
+      gtr.drawImage(fullTail, 0, 0);
+      gtr.globalCompositeOperation = 'destination-in';
+      const grRoot = gtr.createLinearGradient(0, 130, 0, 162);
+      grRoot.addColorStop(0, 'rgba(0,0,0,1)');
+      grRoot.addColorStop(1, 'rgba(0,0,0,0)');
+      gtr.fillStyle = grRoot;
+      gtr.fillRect(0, 0, cw, ch);
+      gtr.globalCompositeOperation = 'source-over';
+
+      // 下段飘尾 tailTip（y=130..162 平滑羽化显现）
+      const tailTip = document.createElement('canvas');
+      tailTip.width = cw; tailTip.height = ch;
+      const gtt = tailTip.getContext('2d');
+      gtt.drawImage(fullTail, 0, 0);
+      gtt.globalCompositeOperation = 'destination-in';
+      const grTip = gtt.createLinearGradient(0, 130, 0, 162);
+      grTip.addColorStop(0, 'rgba(0,0,0,0)');
+      grTip.addColorStop(1, 'rgba(0,0,0,1)');
+      gtt.fillStyle = grTip;
+      gtt.fillRect(0, 0, cw, ch);
+      gtt.globalCompositeOperation = 'source-over';
+
+      const core = document.createElement('canvas');
+      core.width = cw; core.height = ch;
+      const gc = core.getContext('2d');
+      gc.drawImage(img, 0, 0, cw, ch, 0, 0, cw, ch);
+      gc.globalCompositeOperation = 'destination-out';
+      gc.fillStyle = '#000';
+      gc.beginPath();
+      pTailCut.forEach(([x, y], i) => { if (i === 0) gc.moveTo(x, y); else gc.lineTo(x, y); });
+      gc.closePath();
+      gc.fill();
+      gc.globalCompositeOperation = 'source-over';
+
+      return { core, tailRoot, tailTip };
+    }
+
+    // 真龙待机：呼吸双翼 + 轻柔摆尾（带 8–10px 充足重叠隐藏于核心躯干后，零裂痕！）
+    _bakeDragonIdleParts(img) {
+      const cw = DRAGON.cw, ch = DRAGON.ch;
+      const pWingLEx  = [[136, 108], [248, 108], [248, 298], [136, 298]];
+      const pWingREx  = [[300, 106], [376, 106], [376, 296], [300, 296]];
+      const pTailEx   = [[142, 286], [238, 286], [238, 378], [142, 378]];
+
+      const pWingLCut = [[136, 108], [228, 108], [214, 174], [202, 218], [202, 298], [136, 298]];
+      const pWingRCut = [[318, 106], [376, 106], [376, 296], [322, 296], [318, 210]];
+      const pTailCut  = [[142, 294], [202, 294], [202, 378], [142, 378]];
+
+      const wingL = this._makePolyClip(img, cw, ch, pWingLEx);
+      const wingR = this._makePolyClip(img, cw, ch, pWingREx);
+      const tail  = this._makePolyClip(img, cw, ch, pTailEx);
+
+      const core = document.createElement('canvas');
+      core.width = cw; core.height = ch;
+      const gc = core.getContext('2d');
+      gc.drawImage(img, 0, 0, cw, ch, 0, 0, cw, ch);
+      gc.globalCompositeOperation = 'destination-out';
+      gc.fillStyle = '#000';
+      for (const poly of [pWingLCut, pWingRCut, pTailCut]) {
+        gc.beginPath();
+        poly.forEach(([x, y], i) => { if (i === 0) gc.moveTo(x, y); else gc.lineTo(x, y); });
+        gc.closePath();
+        gc.fill();
+      }
+      gc.globalCompositeOperation = 'source-over';
+
+      return { core, wingL, wingR, tail };
     }
 
     _emptyState(frame) {
@@ -132,6 +241,7 @@
         dragonStep: 0, dashLines: 0, fallWind: 0, flaskAura: 0,
         glint: 0, sheathGlint: 0, parryWard: 0, slamAura: 0,
         slashKind: null, slashP: 0, action: 'idle', u: 0,
+        landT: 0, stopT: 0,
       };
     }
 
@@ -167,7 +277,130 @@
       return asp;
     }
     _getWeaponPalette() { return this.getVfxPalette(); }
-    resetPhysics() { this.transformBurstT = 0; this.morphT = 0; }
+
+    // ==================== 60FPS 世界空间自然垂坠 Verlet 物理链 ====================
+    resetPhysics(worldX = 0, worldY = 0, facing = 1) {
+      this.transformBurstT = 0;
+      this.morphT = 0;
+      const f = facing >= 0 ? 1 : -1;
+      const snap = (nodes, sx, sy, segLen, dxF, dyF) => {
+        for (let i = 0; i < nodes.length; i++) {
+          nodes[i].x = sx - f * i * segLen * dxF;
+          nodes[i].y = sy + i * segLen * dyF;
+          nodes[i].init = true;
+        }
+      };
+      // 自然 ~60° 垂坠初始化，避免横伸
+      snap(this.ribbonMain,   worldX - f * 10, worldY - 76, 10.0, 0.52, 0.85);
+      snap(this.ribbonSub,    worldX - f * 13, worldY - 72, 8.6,  0.48, 0.88);
+      if (this.dragonForm) {
+        snap(this.hairLockMain, worldX - f * 18, worldY - 104, 9.4, 0.50, 0.87);
+        snap(this.hairLockSub,  worldX - f * 14, worldY - 100, 8.0, 0.46, 0.89);
+      } else {
+        snap(this.hairLockMain, worldX - f * 24, worldY - 114, 9.4, 0.52, 0.85);
+        snap(this.hairLockSub,  worldX - f * 20, worldY - 110, 8.0, 0.48, 0.88);
+      }
+    }
+
+    _stepSilkChain(nodes, ax, ay, facing, vx, vy, dt, time, segLen, phaseOff) {
+      if (!nodes[0].init || Math.hypot(nodes[0].x - ax, nodes[0].y - ay) > 135) {
+        for (let i = 0; i < nodes.length; i++) {
+          nodes[i].x = ax - facing * i * segLen * 0.50;
+          nodes[i].y = ay + i * segLen * 0.86;
+          nodes[i].init = true;
+        }
+        return;
+      }
+      nodes[0].x = ax;
+      nodes[0].y = ay;
+      const spd = Math.hypot(vx, vy);
+      // 静态微风 44 + 奔跑风力（静态重力 92 -> 优雅 ~60° 自然垂坠轻摆，绝不僵直横伸！）
+      const windX = -facing * (44 + Math.min(275, Math.abs(vx) * 0.64));
+      const grav = 92;
+      for (let i = 1; i < nodes.length; i++) {
+        const n = nodes[i], prev = nodes[i - 1];
+        const flutter = Math.sin(time * (4.8 + Math.min(7.5, spd * 0.015)) - i * 0.82 + phaseOff) * (18 + Math.min(72, spd * 0.14));
+        const swayX   = Math.cos(time * (3.6 + Math.min(5.0, spd * 0.010)) - i * 0.65 + phaseOff) * (12 + Math.min(28, spd * 0.06));
+        n.x += (windX + swayX) * dt * 0.85;
+        n.y += (grav + flutter - vy * 0.20) * dt;
+        const dx = n.x - prev.x, dy = n.y - prev.y;
+        const dist = Math.hypot(dx, dy) || 0.001;
+        n.x = prev.x + (dx / dist) * segLen;
+        n.y = prev.y + (dy / dist) * segLen;
+      }
+    }
+
+    // 绘制角色背后的绯红金线腰带 + 赛璐璐宽根尖尾紫发锁
+    _drawWorldBackChains(ctx) {
+      const drawTaperedRibbon = (nodes, wBase, c0, c1, c2, strokeCol, midCol, midAlpha) => {
+        if (!nodes[0].init) return;
+        const left = [], right = [];
+        for (let i = 0; i < nodes.length; i++) {
+          const p = nodes[i];
+          const nxt = nodes[Math.min(nodes.length - 1, i + 1)];
+          const prv = nodes[Math.max(0, i - 1)];
+          const tx = nxt.x - prv.x, ty = nxt.y - prv.y;
+          const l = Math.hypot(tx, ty) || 1;
+          const nx = -ty / l, ny = tx / l;
+          const f = i / (nodes.length - 1);
+          const halfW = wBase * (1 - f * 0.78) * (i === nodes.length - 1 ? 0.18 : 1);
+          left.push([p.x + nx * halfW, p.y + ny * halfW]);
+          right.push([p.x - nx * halfW, p.y - ny * halfW]);
+        }
+        ctx.save();
+        const g = ctx.createLinearGradient(nodes[0].x, nodes[0].y, nodes[nodes.length - 1].x, nodes[nodes.length - 1].y);
+        g.addColorStop(0, c0); g.addColorStop(0.58, c1); g.addColorStop(1, c2);
+        ctx.fillStyle = g;
+        ctx.strokeStyle = strokeCol;
+        ctx.lineWidth = 1.25;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(left[0][0], left[0][1]);
+        for (let i = 1; i < left.length; i++) {
+          const prev = left[i - 1], cur = left[i];
+          ctx.quadraticCurveTo(prev[0], prev[1], (prev[0] + cur[0]) * 0.5, (prev[1] + cur[1]) * 0.5);
+        }
+        const tip = nodes[nodes.length - 1];
+        ctx.lineTo(tip.x, tip.y);
+        for (let i = right.length - 1; i >= 0; i--) {
+          const cur = right[i];
+          if (i === right.length - 1) ctx.lineTo(cur[0], cur[1]);
+          else {
+            const nxt = right[i + 1];
+            ctx.quadraticCurveTo(nxt[0], nxt[1], (nxt[0] + cur[0]) * 0.5, (nxt[1] + cur[1]) * 0.5);
+          }
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 精细丝绣中线 / 赛璐璐淡紫高光丝线
+        if (midCol) {
+          ctx.strokeStyle = midCol;
+          ctx.globalAlpha = midAlpha;
+          ctx.lineWidth = 0.95;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(nodes[0].x, nodes[0].y);
+          for (let i = 1; i < nodes.length - 1; i++) {
+            const p = nodes[i], n = nodes[i + 1];
+            ctx.quadraticCurveTo(p.x, p.y, (p.x + n.x) * 0.5, (p.y + n.y) * 0.5);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+      };
+
+      // 人态额外绘制 2 条绯红金线腰带飘带（严格在人物图层后）
+      if (!this.dragonForm) {
+        drawTaperedRibbon(this.ribbonSub,  4.0, '#780e24', '#b81c3e', '#4c0716', '#190922', '#f0c468', 0.58);
+        drawTaperedRibbon(this.ribbonMain, 5.2, '#8e1028', '#d8284c', '#540818', '#190922', '#f0c468', 0.70);
+      }
+
+      // 人态 & 真龙双形态：宽根→贝塞尔平滑收尖的赛璐璐紫发锁（严格在人物/龙翼图层后）
+      drawTaperedRibbon(this.hairLockSub,  4.4, '#240c3c', '#522084', '#8a48cc', '#190922', '#caa0ff', 0.48);
+      drawTaperedRibbon(this.hairLockMain, 5.6, '#260d3f', '#5c2490', '#9652d8', '#190922', '#d2a6ff', 0.60);
+    }
 
     updatePhysics(worldX, worldY, facing, vx, vy, action, u, dt, time, opts = {}) {
       const dtC = Math.min(0.035, Math.max(0.004, dt || 0.016));
@@ -178,6 +411,23 @@
       this.gliding = !!(this.dragonForm && opts.gliding);
       this.breathing = !!(action === 'iai' && this.dragonForm);
       this.curState = this._evalFrame(action, u, Object.assign({ vx, vy }, opts));
+
+      const f = facing >= 0 ? 1 : -1;
+      const ox = (this.curState.ox || 0) * f;
+      const oy = this.curState.oy || 0;
+      // 步进世界空间 Verlet 链（隐藏于身体/发结/龙翼背后）
+      if (!this.dragonForm) {
+        const rx = worldX - f * 10 + ox, ry = worldY - 76 + oy;
+        this._stepSilkChain(this.ribbonMain,   rx,         ry,     f, vx, vy, dtC, this.t, 10.0, 0.0);
+        this._stepSilkChain(this.ribbonSub,    rx - f * 3, ry + 4, f, vx, vy, dtC, this.t, 8.6,  1.8);
+        const hx = worldX - f * 24 + ox, hy = worldY - 114 + oy;
+        this._stepSilkChain(this.hairLockMain, hx,         hy,     f, vx, vy, dtC, this.t, 9.4,  2.7);
+        this._stepSilkChain(this.hairLockSub,  hx + f * 4, hy + 4, f, vx, vy, dtC, this.t, 8.0,  4.1);
+      } else {
+        const hx = worldX - f * 18 + ox, hy = worldY - 104 + oy;
+        this._stepSilkChain(this.hairLockMain, hx,         hy,     f, vx, vy, dtC, this.t, 9.4,  2.4);
+        this._stepSilkChain(this.hairLockSub,  hx + f * 4, hy + 4, f, vx, vy, dtC, this.t, 8.0,  3.8);
+      }
     }
 
     _evalFrame(action, u, opts = {}) {
@@ -188,6 +438,7 @@
       const parryFlash = opts.parryFlash || 0;
       const st = this._emptyState(F.idle0);
       st.action = action; st.u = t;
+      st.landT = landT; st.stopT = stopT;
 
       if (action === 'idle') {
         st.frame = F.idle0;
@@ -203,7 +454,7 @@
           st.sx *= 1 + lk * 0.09; st.sy *= 1 - lk * 0.08; st.oy += lk * 4.2;
         }
       } else if (action === 'run') {
-        // 100% 完整手绘 4 帧大步幅连贯迈步循环（零切腿、零拼接、零漂浮物！）
+        // 100% 完整手绘 4 帧大步幅连贯迈步循环（零切腿、零矢量腿、零拼接！）
         const seq = dragon ? RUN_SEQ_DRAGON : RUN_SEQ_HUMAN;
         const ph = (t * 4) % 4;
         st.frame = seq[Math.floor(ph) % 4];
@@ -213,6 +464,12 @@
         const slopeTilt = clamp((opts.slopeAng || 0) * 0.50, -0.16, 0.16);
         st.oy = -bounce * (dragon ? 4.2 : 3.4) * spdFrac;
         st.rot = (dragon ? 0.04 : 0.03) * spdFrac * startRamp + slopeTilt;
+        if (dragon) {
+          // 真龙跑动微幅振翅呼吸弹性（整帧安全缩放，绝不切分身体）
+          const wingBeat = Math.sin(ph * Math.PI);
+          st.sx = 1 + wingBeat * 0.016 * spdFrac;
+          st.sy = 1 - wingBeat * 0.012 * spdFrac;
+        }
         if (turnT > 0.01) {
           const tk = clamp(turnT / 0.10, 0, 1);
           st.rot = -0.07 * tk; st.sx = 1 - 0.05 * tk; st.sy = 1 + 0.04 * tk;
@@ -227,6 +484,7 @@
           st.frame = F.fall;
           const hover = Math.sin(this.t * 5.6);
           st.oy = hover * 3.5; st.rot = 0.06;
+          st.sx = 1 + hover * 0.02; st.sy = 1 - hover * 0.015;
           st.fallWind = 0.42;
         } else if (lotus) {
           const p = opts.preview ? clamp((t - 0.36) / 0.34, 0, 1) : clamp(1 - opts.doubleJumpSpin, 0, 1);
@@ -330,6 +588,19 @@
         st.frame = F.hurt; st.ox = -9 * k; st.rot = -0.09 * k;
       }
       return st;
+    }
+
+    _drawPivotedAtlasPart(bc, part, spec, pxAtlas, pyAtlas, rot, sx = 1, sy = 1) {
+      const s = spec.scale;
+      const dx = -spec.footX * s, dy = -spec.footY * s;
+      const dw = spec.cw * s, dh = spec.ch * s;
+      const px = dx + pxAtlas * s, py = dy + pyAtlas * s;
+      bc.save();
+      bc.translate(px, py);
+      if (rot) bc.rotate(rot);
+      if (sx !== 1 || sy !== 1) bc.scale(sx, sy);
+      bc.drawImage(part, -px + dx, -py + dy, dw, dh);
+      bc.restore();
     }
 
     _renderDeadCellsPixelPass() {
@@ -605,7 +876,11 @@
       this.curState = st;
       const time = opts.time || this.t;
 
-      // 100% 完整单 Pass 高清渲染（绝无任何切腿/拼接/杂乱层！）
+      // 0) 在角色图层之前绘制世界空间 Verlet 绯红腰带与赛璐璐尖尾紫发锁（严格隐藏锚点，零穿帮压翼！）
+      if (!opts.preview && isReady) {
+        this._drawWorldBackChains(ctx);
+      }
+
       const bc = this.bctx;
       bc.setTransform(1, 0, 0, 1, 0, 0);
       bc.clearRect(0, 0, this.buf.width, this.buf.height);
@@ -614,11 +889,53 @@
       bc.translate(this.AX + st.ox, this.AY + st.oy);
       if (st.rot) bc.rotate(st.rot);
       bc.scale(st.sx * (opts.squashX || 1), st.sy * (opts.squashY || 1));
+
       if (isReady) {
-        const col = st.frame % spec.cols, row = Math.floor(st.frame / spec.cols);
         bc.imageSmoothingEnabled = true;
         bc.imageSmoothingQuality = 'high';
-        bc.drawImage(atlas, col * spec.cw, row * spec.ch, spec.cw, spec.ch, -spec.footX * spec.scale, -spec.footY * spec.scale, spec.cw * spec.scale, spec.ch * spec.scale);
+        const useLiveIdle = (action === 'idle' && st.frame === F.idle0 && (st.stopT || 0) <= 0.01 && (st.landT || 0) <= 0.01);
+
+        if (useLiveIdle && !dragon && this.humanIdleParts) {
+          // 人态 60FPS 零裂痕羽化双段 S 弯高马尾待机！
+          const hp = this.humanIdleParts;
+          const r1 = Math.sin(time * 2.5) * 0.052;
+          const r2 = Math.sin(time * 2.5 - 1.1) * 0.072;
+          const s = spec.scale, dx = -spec.footX * s, dy = -spec.footY * s;
+          const dw = spec.cw * s, dh = spec.ch * s;
+          const kx = dx + 198 * s, ky = dy + 92 * s;
+          const mx = (176 - 198) * s, my = (146 - 92) * s;
+
+          bc.save();
+          bc.translate(kx, ky);
+          bc.rotate(r1);
+          bc.drawImage(hp.tailRoot, -kx + dx, -ky + dy, dw, dh);
+          bc.translate(mx, my);
+          bc.rotate(r2);
+          bc.drawImage(hp.tailTip, -kx - mx + dx, -ky - my + dy, dw, dh);
+          bc.restore();
+
+          bc.drawImage(hp.core, dx, dy, dw, dh);
+        } else if (useLiveIdle && dragon && this.dragonIdleParts) {
+          // 真龙 60FPS 零裂痕呼吸双翼 + 轻柔摆尾待机！
+          const dp = this.dragonIdleParts;
+          const br = Math.sin(time * 2.1);
+          const wingRot = br * 0.055;
+          const wingSc  = 1 + br * 0.025;
+          const tailRot = Math.sin(time * 1.9 - 0.8) * 0.065;
+
+          this._drawPivotedAtlasPart(bc, dp.wingL, spec, 248, 178, -wingRot, wingSc, wingSc);
+          this._drawPivotedAtlasPart(bc, dp.wingR, spec, 308, 172,  wingRot, wingSc, wingSc);
+          this._drawPivotedAtlasPart(bc, dp.tail,  spec, 230, 306,  tailRot, 1, 1);
+
+          const s = spec.scale;
+          bc.drawImage(dp.core, -spec.footX * s, -spec.footY * s, spec.cw * s, spec.ch * s);
+        } else {
+          // 非待机动作：100% 完整单 Pass 手绘整图（绝不切腿、绝无拼接痕迹！）
+          const col = st.frame % spec.cols, row = Math.floor(st.frame / spec.cols);
+          bc.drawImage(atlas, col * spec.cw, row * spec.ch, spec.cw, spec.ch, -spec.footX * spec.scale, -spec.footY * spec.scale, spec.cw * spec.scale, spec.ch * spec.scale);
+        }
+
+        // 自然周期眨眼（精确网格坐标）
         if (st.frame === F.idle0) {
           const cyc = time % 4.1;
           if (cyc > 3.98) {

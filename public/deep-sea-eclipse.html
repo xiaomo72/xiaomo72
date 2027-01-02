@@ -305,7 +305,17 @@ function render(dt,snapshot=false){
  if(!base&&mode==='idle')arc(210,155,34,-1.2,-.15,gold,.7,.24);
 }
 function resize(){const r=cv.getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1);if(r.width<1||r.height<1)return;vw=cv.width=Math.round(r.width*d);vh=cv.height=Math.round(r.height*d)}
-function loop(t){now=t;render((t-start)/1000);requestAnimationFrame(loop)}
+let previewRaf=0,rangeRaf=0;
+function activePanel(){return !eclipseHidden&&!document.hidden;}
+function loop(t){previewRaf=0;if(!activePanel())return;now=t;render((t-start)/1000);previewRaf=requestAnimationFrame(loop);}
+function syncPanelFrames(){
+ if(!activePanel()){
+   if(previewRaf)cancelAnimationFrame(previewRaf);if(rangeRaf)cancelAnimationFrame(rangeRaf);
+   previewRaf=rangeRaf=0;keys.clear();pointers.clear();lastFrame=0;return;
+ }
+ resize();if(!previewRaf)previewRaf=requestAnimationFrame(loop);
+ if(!rangeRaf)rangeRaf=requestAnimationFrame(arenaLoop);
+}
 const modeButtons=[...document.querySelectorAll('[data-mode]')], baseButton=document.getElementById('base'), reducedButton=document.getElementById('reduced');
 function sync(){
  if(reduced&&sel==='auto')sel='idle';
@@ -478,13 +488,13 @@ addEventListener('message',e=>{
    launchBatch(results,official.copies);
  }
 });
-let drawSerial=0,eclipseHidden=false;
+let drawSerial=0,eclipseHidden=linkedEclipse;
 if(linkedEclipse){
  byEclipseHideReset();
  window.addEventListener('message',e=>{
   if(e.source!==parent||e.data?.type!=='eclipse-panel-visible')return;
   eclipseHidden=e.data.visible!==true;
-  if(eclipseHidden){keys.clear();pointers.clear();}
+  syncPanelFrames();
  });
 }
 let eclipseWearState={owned:0,equipped:false};
@@ -801,7 +811,7 @@ function renderReveal(r){
  c.fillText(done?'深海日蚀':t<.26?'双鲸入渊':t<.56?'极夜全蚀':'鲸冠破晓',center,288);c.restore();
 }
 updateLottery();
-addEventListener('resize',resize);resize();sync();requestAnimationFrame(loop);
+addEventListener('resize',resize);resize();sync();
 // Deterministic stage rendering is used only to capture sample frames.
 const SKINS=[{
     id: 'azure', frame: 0, fxName: '潮泡涟漪',
@@ -3453,7 +3463,14 @@ function arenaStep(dt){
 function ellipse(ctx,x,y,rx,ry,fill,stroke=null,w=1){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.lineWidth=w;ctx.strokeStyle=stroke;ctx.stroke()}}
 function aglow(ctx,x,y,r,color,alpha=1){const grad=ctx.createRadialGradient(x,y,0,x,y,r);grad.addColorStop(0,color);grad.addColorStop(1,'transparent');ctx.save();ctx.globalAlpha=alpha;ctx.fillStyle=grad;ctx.fillRect(x-r,y-r,2*r,2*r);ctx.restore();}
 function trail(ctx,d,col,w){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.stroke(new Path2D(d))}
+let arenaFloor=null;
 function terrain(){
+ if(arenaFloor){g.drawImage(arenaFloor,0,0);return;}
+ arenaFloor=document.createElement('canvas');arenaFloor.width=720;arenaFloor.height=410;
+ paintArenaFloor(arenaFloor.getContext('2d'));g.drawImage(arenaFloor,0,0);
+}
+function paintArenaFloor(g){
+ g.lineCap=g.lineJoin='round';
  const l=g.createLinearGradient(0,0,720,410);l.addColorStop(0,'#17354b');l.addColorStop(.60,'#14273d');l.addColorStop(1,'#0c1e2d');g.fillStyle=l;g.fillRect(0,0,720,410);
  aglow(g,230,41,198,'#3c829a',.45);aglow(g,572,317,182,'#324065',.59);
  for(let j=0;j<8;j++){const k=j*47;
@@ -3598,6 +3615,8 @@ ac.addEventListener?.('pointerdown',e=>{focused=true;const r=ac.getBoundingClien
 });
 document.getElementById('arenaMode').addEventListener('click',()=>{focused=true;autoAim=!autoAim;if(autoAim)targetId=-1;const x=document.getElementById('arenaMode');x.setAttribute('aria-pressed',String(autoAim));x.textContent=autoAim?'锁定最近怪':'点怪瞄准';});
 document.getElementById('arenaReset').addEventListener('click',()=>{keys.clear();pointers.clear();focused=true;arenaReset();});
-function arenaLoop(t){const dt=lastFrame?Math.min(.031,Math.max(0,(t-lastFrame)/1000)):0;lastFrame=t;if(!eclipseHidden&&(focused||keys.size))arenaStep(dt);drawArena();requestAnimationFrame(arenaLoop);}
-arenaReset();requestAnimationFrame(arenaLoop);
+function arenaLoop(t){rangeRaf=0;if(!activePanel())return;const dt=lastFrame?Math.min(.031,Math.max(0,(t-lastFrame)/1000)):0;lastFrame=t;if(focused||keys.size)arenaStep(dt);drawArena();rangeRaf=requestAnimationFrame(arenaLoop);}
+arenaReset();
+document.addEventListener('visibilitychange',syncPanelFrames);
+syncPanelFrames();
 </script></html>

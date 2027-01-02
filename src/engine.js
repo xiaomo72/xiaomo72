@@ -151,6 +151,19 @@ const WreckPassage=(()=>{
  return Object.freeze({install,nearby,begin,tick,floor,gate,wheel});
 })();
 
+// Main maps and same-origin palace share the current battle body, not the legacy actor.
+function paintRaidActor(ctx,p,skinId,t,input,lowFx){
+  if(skinId==='diva'){Diva.player(ctx,p,t);return true;}
+  const move=input.joyMove,stick=input.joyAim,k=input.keys||{},mouse=input.aimMode==='mouse';
+  const dx=Number(!!(k.d||k.arrowright))-Number(!!(k.a||k.arrowleft)),dy=Number(!!(k.s||k.arrowdown))-Number(!!(k.w||k.arrowup));
+  const aimPressure=Math.hypot(stick?.dx||0,stick?.dy||0),aimDrag=!!input.courtGrip?.drag;
+  const look={mouse,local:true,firing:!!input.touchFireBtn,held:mouse&&input.mouseDown,
+    aim:!mouse&&(aimDrag||!!stick?.active&&aimPressure>.18),
+    drive:!!(dx||dy||move?.active&&Math.hypot(move.dx||0,move.dy||0)>.08),
+    pressure:aimDrag?1:aimPressure,mx:input.mouseX,my:input.mouseY,lowFx};
+  return window.WhaleBattleMotion?.draw(ctx,p,skinId,t,!look.held&&!look.firing&&!look.aim,look)===true;
+}
+
 const RaidEngine = (() => {
   let canvas = null;
   let ctx = null;
@@ -808,8 +821,12 @@ return { W, H, coreW:W, wing:null, walls, rooms, decors, containers, extractZone
   }
 
   function hasLineOfSight(x1, y1, x2, y2, walls) {
+    // Reject only definitely disjoint boxes. Exact edge/door/corner checks stay unchanged.
+    const l=Math.min(x1,x2),r=Math.max(x1,x2),t=Math.min(y1,y2),b=Math.max(y1,y2);
     for (let i = 0; i < walls.length; i++) {
-      if (segmentHitsRect(x1, y1, x2, y2, walls[i])) return false;
+      const w=walls[i];
+      if (w.x>r || w.x+w.w<l || w.y>b || w.y+w.h<t) continue;
+      if (segmentHitsRect(x1, y1, x2, y2, w)) return false;
     }
     return true;
   }
@@ -918,7 +935,10 @@ return { W, H, coreW:W, wing:null, walls, rooms, decors, containers, extractZone
     const tc = clamp(Math.floor(targetX / NAV_CELL), 0, cols - 1);
     const tr = clamp(Math.floor(targetY / NAV_CELL), 0, rows - 1);
     const free = findNearestFreeCell(field, tc, tr, 10, targetX, targetY, walls);
-    if (!free) return;
+    // A player near a wall may occupy a cell blocked for this enemy's clearance.
+    // The actual goal is the nearest reachable cell. Recheck line-of-sight as
+    // they move within that cell, but never flood the same immutable grid twice.
+    if (!free || (field.targetC === free[0] && field.targetR === free[1])) return false;
     field.targetC = free[0];
     field.targetR = free[1];
     dist.fill(-1);
@@ -948,6 +968,7 @@ return { W, H, coreW:W, wing:null, walls, rooms, decors, containers, extractZone
         if (!blocked[ni] && dist[ni] === -1) { dist[ni] = nd; queue[qt++] = ni; }
       }
     }
+    return true;
   }
 
   // 实体所在格被安全边距判为“不可走”时，从周围挑选流场距离最近且能直线到达的可走格
@@ -1080,16 +1101,13 @@ return { W, H, coreW:W, wing:null, walls, rooms, decors, containers, extractZone
     const pr = clamp(Math.floor(p.y / NAV_CELL), 0, state.navSmall.rows - 1);
     let updated = false;
     if (needSmall && (state.navSmall.targetC !== pc || state.navSmall.targetR !== pr)) {
-      computeFlowField(state.navSmall, p.x, p.y, walls);
-      updated = true;
+      updated = computeFlowField(state.navSmall, p.x, p.y, walls) || updated;
     }
     if (needMid && (state.navMid.targetC !== pc || state.navMid.targetR !== pr)) {
-      computeFlowField(state.navMid, p.x, p.y, walls);
-      updated = true;
+      updated = computeFlowField(state.navMid, p.x, p.y, walls) || updated;
     }
     if (needBig && (state.navBig.targetC !== pc || state.navBig.targetR !== pr)) {
-      computeFlowField(state.navBig, p.x, p.y, walls);
-      updated = true;
+      updated = computeFlowField(state.navBig, p.x, p.y, walls) || updated;
     }
     if (updated) state.navVersion = (state.navVersion || 0) + 1;
   }
@@ -5773,14 +5791,7 @@ atDepth(state.player.y,3,()=>{
       ctx.globalAlpha = (state.player.bushRevealTimer || 0) > 0 ? 0.78 : 0.48;
     }
     if(eclipseLevel===4)drawEclipseHalo(ctx,state.player.x,state.player.y,state.time,eclipseStill);
-    const move=input.joyMove,stick=input.joyAim,k=input.keys||{},mouse=input.aimMode==='mouse';
-    const dx=Number(!!(k.d||k.arrowright))-Number(!!(k.a||k.arrowleft)),dy=Number(!!(k.s||k.arrowdown))-Number(!!(k.w||k.arrowup));
-    const aimPressure=Math.hypot(stick?.dx||0,stick?.dy||0),aimDrag=!!input.courtGrip?.drag;
-    const look={mouse,local:true,firing:!!input.touchFireBtn,held:mouse&&input.mouseDown,
-      aim:!mouse&&(aimDrag||!!stick?.active&&aimPressure>.18),
-      drive:!!(dx||dy||move?.active&&Math.hypot(move.dx||0,move.dy||0)>.08),
-      pressure:aimDrag?1:aimPressure,mx:input.mouseX,my:input.mouseY};
-    if(!window.WhaleBattleMotion?.draw(ctx,state.player,state.skinId,state.time,!look.held&&!look.firing&&!look.aim,look))
+    if(!paintRaidActor(ctx,state.player,state.skinId,state.time,input,perfMode==='low'))
       Art.drawChibiWhalePlayer(ctx, state.player, state.skinId, state.time);
     if(state.cornCharm)CornArt.charm(ctx,state.player,state.time);
     if (state.heroDef?.id === 'gpt') {

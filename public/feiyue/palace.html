@@ -13896,8 +13896,12 @@ return { W, H, coreW:W, wing:null, walls, rooms, decors, containers, extractZone
   }
 
   function hasLineOfSight(x1, y1, x2, y2, walls) {
+    // Reject only definitely disjoint boxes. Exact edge/door/corner checks stay unchanged.
+    const l=Math.min(x1,x2),r=Math.max(x1,x2),t=Math.min(y1,y2),b=Math.max(y1,y2);
     for (let i = 0; i < walls.length; i++) {
-      if (segmentHitsRect(x1, y1, x2, y2, walls[i])) return false;
+      const w=walls[i];
+      if (w.x>r || w.x+w.w<l || w.y>b || w.y+w.h<t) continue;
+      if (segmentHitsRect(x1, y1, x2, y2, w)) return false;
     }
     return true;
   }
@@ -16285,6 +16289,7 @@ if(blocked){dmg-=blocked;spawnFloatText(p.x,p.y-53,'暮潮回响 · 抵挡 '+blo
         distLeft: w.range,
         type: w.type,
       });
+      if(!fromRemote)PalaceHost?.noteBattleShot?.(state.bullets.at(-1),state.player,state.time,skinId);
     }
   }
 
@@ -18555,6 +18560,12 @@ if(!bound&&!state.ended)bindInputs();
       // A render-only resize must not cancel held movement, aim or fire.
       if(wasLimited!==CourtVisuals.throttled()&&perfMode==='balanced')resizeCanvas(true);
     }
+    if(state.pal && !state.ended && state.paused && !state.pal.cinematic){
+      const key=canvas.width+'x'+canvas.height;
+      if(state.pauseSurfaceKey!==key){render();state.pauseSurfaceKey=key;}
+      rafId=requestAnimationFrame(loop);return;
+    }
+    state.pauseSurfaceKey=null;
     tunePalace(rawDt);
     if(state.pal){
       if(!state.ended&&!state.paused&&!state.pal.choice&&!state.pal.cinematic){palAcc+=Math.min(.25,Math.max(0,rawDt));while(palAcc+1e-9>=1/30){palAcc-=1/30;if(!pTick(readPad()))break;}}
@@ -20128,7 +20139,9 @@ atDepth(state.player.y,3,()=>{
     FeiRaid.renderPlayer(ctx,state);
     FeiRaid.renderFX(ctx,state,true);
     FeiRaid.marks(ctx,state);
-    }else Art.drawChibiWhalePlayer(ctx, state.player, state.skinId, state.time);
+    }else if(!PalaceHost?.paintRaidActor?.(ctx,state.player,state.skinId,state.time,input,perfMode==='low')){
+      Art.drawChibiWhalePlayer(ctx,state.player,state.skinId,state.time);
+    }
     if(state.cornCharm)CornArt.charm(ctx,state.player,state.time);
     if (state.heroDef?.id === 'gpt') {
       // 星龙专属被动：浮游冰晶小光团伴飞
@@ -20975,7 +20988,7 @@ function palacePreflight(){
  h('pal-loadout-warning',PalaceHost.warningsOn?.()?'预警：开':'预警：关');
  grid.replaceChildren();
  const rows=blade?[['武器','绯樱'],['装备','刀阶与刀铠沿用绯月的锻刀进度']]:g?.valid
-  ?[['主武器',g.weaponName+' · 耐久 '+g.weaponDurability+'/'+g.weaponMax],['护甲',g.armorName+' · 耐久 '+g.armorDurability+'/'+g.armorMax],['收纳',g.backpackName+' / '+g.safeboxName],['饰品',g.accessoryName],['随行药品',g.medLabel]]
+  ?[['主武器',g.weaponName+' · 耐久 '+g.weaponDurability+'/'+g.weaponMax],['护甲',g.armorName+' · 耐久 '+g.armorDurability+'/'+g.armorMax],['收纳',g.backpackName+' / '+g.safeboxName],['饰品',g.accessoryName||'未佩戴'],['随行药品',g.medLabel||'未携带']]
   :[['装备','当前配装不完整，请回大厅调整。']];
  for(const [label,value] of rows){const row=node('div','pal-gear-line');row.append(node('small','',label),node('span','',value));grid.append(row);}
 }
@@ -21214,7 +21227,10 @@ async function start(resume=false){
  }
  sessionBusy=true;by('start').disabled=true;
  let ticket;
- try{ticket=await PalaceHost.beginRaid();}catch{}
+ try{
+  if(load?.skinId)await PalaceHost.warmBattleActor?.(load.skinId);
+  ticket=await PalaceHost.beginRaid();
+ }catch{}
  finally{sessionBusy=false;}
  if(!ticket?.ok||typeof ticket.run!=='string'||typeof ticket.seed!=='string'){
   h('settled-loot','未能创建正式对局，请核对账号和网络后重试。');by('start').disabled=false;return;
@@ -21254,7 +21270,14 @@ for(let i=0;i<3;i++)by('peak-dose'+i).onclick=()=>RaidEngine.useMedicine(i);
 by('closebag').onclick=closeBag;
 by('inspect-close').onclick=closeDetail;
 by('lootAll').onclick=()=>{if(openBox)RaidEngine.lootAllRevealed(openBox.id);};
-by('perf').onclick=()=>{low=!low;RaidEngine.setPerfMode(low?'low':'balanced');h('perf','动效：'+(low?'精简':'标准'));};
+// Use the same three display presets as the lobby, without rewriting its saved preference.
+const palaceModes=['balanced','low','high'],palaceModeNames={low:'精简',balanced:'标准',high:'高清'};
+function applyPalaceMode(mode){
+ const actual=RaidEngine.setPerfMode(palaceModes.includes(mode)?mode:'balanced');
+ low=actual==='low';h('perf','动效：'+palaceModeNames[actual]);
+}
+applyPalaceMode(PalaceHost?.displayQuality?.());
+by('perf').onclick=()=>applyPalaceMode(palaceModes[(palaceModes.indexOf(RaidEngine.getPerfMode())+1)%palaceModes.length]);
 const fieldDisplayR45=by('field-display');
 document.addEventListener('pointerdown',e=>{if(fieldDisplayR45.open&&!fieldDisplayR45.contains(e.target))fieldDisplayR45.open=false;},{passive:true});
 for(const id of ['view','theme','perf','reset'])by(id).addEventListener('click',()=>{fieldDisplayR45.open=false;});

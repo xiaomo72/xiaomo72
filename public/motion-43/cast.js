@@ -3777,7 +3777,7 @@ function drawJoined(ctx,upper,lower,U,L,mirror,legMirror,cut){
    if(!anyClassic(id)||!p||!p.weapon||!Number.isFinite(p.angle)||!Number.isFinite(p.x)||!Number.isFinite(p.y)){footWarmJob=null;return false;}
    const i=regularRole(id),sheet=drawSet[i],img=atlas[i];
    if(!TideActors.supports(id)||!TideActors.ready(id))return false;
-    const speed=Math.hypot(p.vx||0,p.vy||0),moving=speed>15,dash=p.dashTimer>0,reload=p.reloadTimer>0,fire=p.muzzleFlash>0,lowFx=document.body?.classList.contains('perf-low');
+    const speed=Math.hypot(p.vx||0,p.vy||0),moving=speed>15,dash=p.dashTimer>0,reload=p.reloadTimer>0,fire=p.muzzleFlash>0,lowFx=look?.lowFx??document.body?.classList.contains('perf-low');
    const nativeAim=p.angle,travel=moving?Math.atan2(p.vy||0,p.vx||0):nativeAim;
    let aim=nativeAim;
    const chosen=dash?Math.atan2(p.dashDy||0,p.dashDx||0):travelFacing&&moving&&!reload&&!fire?travel:aim;
@@ -3859,5 +3859,14 @@ function drawJoined(ctx,upper,lower,U,L,mirror,legMirror,cut){
     }
     ctx.restore();return false;
   }
-  return {draw,noteBubble,noteShot:noteBubble,inkShow,inkOffset,supports:anyClassic,prepare(id){if(id==="diva"){void TideActors.images.solo;void TideActors.images.strike;return}const i=TideActors.keys.indexOf(id);if(i>=0)for(const key of [Math.floor(i/3),'act'+Math.floor(i/3),'guns','hold'])TideActors.images[key].fetchPriority='high'},warm(){}};
+  async function warmActor(id){
+    const i=TideActors.keys.indexOf(id);
+    if(i<0)return;
+    const sheet=TideActors.images[Math.floor(i/3)];
+    if(!sheet||sheet._ready43||typeof sheet.decode!=='function')return;
+    let timeout;
+    try{await Promise.race([sheet.decode().catch(()=>{}),new Promise(resolve=>{timeout=setTimeout(resolve,1100);})]);}
+    finally{clearTimeout(timeout);}
+  }
+  return {draw,noteBubble,noteShot:noteBubble,inkShow,inkOffset,supports:anyClassic,warmActor,prepare(id){if(id==="diva"){void TideActors.images.solo;void TideActors.images.strike;return}const i=TideActors.keys.indexOf(id);if(i>=0)for(const key of [Math.floor(i/3),'act'+Math.floor(i/3),'guns','hold'])TideActors.images[key].fetchPriority='high'},warm(){}};
 })();

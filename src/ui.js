@@ -796,6 +796,9 @@ const App = (() => {
   }
 
   function renderLobby() {
+    // A background presence/account refresh must not repaint the hall under the palace.
+    // The close handler rebuilds it from the latest save when it is visible again.
+    if(feiFrame?.open)return;
     if(window===window.top)void CourtAccount.refresh();
     guardGear(save);
     $('lobbyView').classList.remove('hidden');
@@ -1231,7 +1234,10 @@ const warningsOn=()=>save.warnings===true;
     if(!$('eclipseDialog')?.addEventListener)return;
     $('eclipseDialog').addEventListener('cancel',e=>{e.preventDefault();closeEclipse();});
     $('eclipseMail').addEventListener('cancel',e=>{if(eclipseBusy)e.preventDefault();});
-    eclipseFrame().addEventListener('load',()=>{paintEclipse();eclipsePost({type:'eclipse-panel-visible',visible:true});});
+    eclipseFrame().addEventListener('load',()=>{
+      paintEclipse();
+      eclipseFrame().contentWindow?.postMessage({type:'eclipse-panel-visible',visible:!!$('eclipseDialog').open},'*');
+    });
     window.addEventListener('message',ev=>{
       if(!$('eclipseDialog').open||ev.source!==eclipseFrame().contentWindow||ev.origin!=='null')return;
       if(ev.data?.type==='official-eclipse-draw')drawEclipse(ev.data.count);
@@ -2950,12 +2956,14 @@ Net.sendHello(true);SFX.pickup();renderLobby();if($('adornmentDialog')?.open){re
   function palaceLoadout(){
     const e=save.equipped,w=getItemDurability('weapon',e.weaponId),a=getItemDurability('armor',e.armorId);
     const b=BACKPACKS.find(x=>x.id===e.backpackId),z=SAFEBOXES.find(x=>x.id===e.safeboxId);
+    const equippedAccessory=wornAdornment(),medicines=Object.fromEntries(MEDICINES.map(m=>[m.id,Math.min(2,save.medicines?.[m.id]||0)]));
     return {valid:!!(WEAPONS.some(x=>x.id===e.weaponId)&&ARMORS.some(x=>x.id===e.armorId)&&b&&z&&
       save.ownedWeapons.includes(e.weaponId)&&save.ownedArmors.includes(e.armorId)&&w.cur>0&&a.cur>0),
       skinId:e.skinId,weaponId:e.weaponId,armorId:e.armorId,backpackId:e.backpackId,safeboxId:e.safeboxId,
       weaponName:w.def?.name,armorName:a.def?.name,backpackName:b?.name,safeboxName:z?.name,
       weaponDurability:w.cur,weaponMax:w.max,armorDurability:a.cur,armorMax:a.max,
-      accessoryId:wornAdornment(),medicines:Object.fromEntries(MEDICINES.map(m=>[m.id,Math.min(2,save.medicines?.[m.id]||0)]))};
+      accessoryId:equippedAccessory,accessoryName:adornmentName(equippedAccessory),
+      medicines,medLabel:MEDICINES.filter(m=>medicines[m.id]>0).map(m=>m.label+' ×'+medicines[m.id]).join('、')||'未携带'};
   }
   async function enterFeiPalace(){
     if(!feiVisible()||feiFrame||RaidEngine.isRunning()||RaidEngine.isSettling())return;
@@ -2977,17 +2985,18 @@ Net.sendHello(true);SFX.pickup();renderLobby();if($('adornmentDialog')?.open){re
     if(isFei&&save.feiStoreV1?.hero!==true)return showToast('请先解锁绯月。','warn');
     const gear=isFei?null:palaceLoadout();
     if(gear&&!gear.valid)return showToast('请在补给检查武器与护甲，再出击。','warn');
+    if(gear)window.WhaleBattleMotion?.prepare(gear.skinId);
     const record=save.feiStoreV1||{}, profile={hero:record.hero===true,skin:record.skin===true,
       activeHero:save.equipped.heroId,activeName:getCurrentHero().name,gear,activeWeapon:save.equipped.weaponId,
       selected:save.equipped.skinId==='feiyue_summer'?'summer':'court',rank:Math.trunc(record.rank||0),gold:save.money};
     const dlg=document.createElement('dialog');dlg.className='fei-palace-shell';
-    const frame=document.createElement('iframe');frame.title='沉都朱汐宫';frame.src='/feiyue/palace.html';
+    const frame=document.createElement('iframe');frame.title='沉都朱汐宫';frame.src='/feiyue/palace.html?v=shared-raid-actor-1';
     const close=document.createElement('button');close.type='button';close.className='btn btn-sm';close.textContent='返回整备';
     const controls=document.createElement('div');controls.className='fei-palace-controls';
     const recover=document.createElement('button');recover.type='button';recover.className='btn btn-sm btn-danger';
     recover.textContent='放弃上局（无奖励）';recover.title='其他设备正在玩的上一局也会结束';recover.hidden=true;
     controls.append(close,recover);
-    let beginId=null,active=null,blockedRun=null,busy=false;const accountValid=()=>dlg.open&&sameAccount();
+    let beginId=null,active=null,blockedRun=null,busy=false,openWarningsOnReturn=false;const accountValid=()=>dlg.open&&sameAccount();
     let raidMedicine=Object.create(null);
     recover.onclick=async()=>{
       if(!accountValid()||busy||active||!blockedRun)return;
@@ -3007,6 +3016,7 @@ Net.sendHello(true);SFX.pickup();renderLobby();if($('adornmentDialog')?.open){re
     const quit=async()=>{
       if(busy)return;
       if(active&&!Cloud.palacePending()){
+        if(!window.confirm('放弃这次朱汐宫行动并返回整备？本次不会获得通关奖励。'))return;
         busy=true;close.disabled=true;
         try{await Cloud.palaceFinish({run:active,success:false});}
         catch(e){showToast(e.message||'上局尚未退出，请重试。','warn');return;}
@@ -3015,10 +3025,22 @@ Net.sendHello(true);SFX.pickup();renderLobby();if($('adornmentDialog')?.open){re
       dlg.close();
     };
     dlg.addEventListener('cancel',event=>{event.preventDefault();void quit();});
-    dlg.addEventListener('close',()=>{if(feiFrame!==dlg)return;delete window.PalaceNativeHost;feiFrame=null;dlg.remove();renderLobby();});
+    dlg.addEventListener('close',()=>{if(feiFrame!==dlg)return;delete window.PalaceNativeHost;feiFrame=null;dlg.remove();
+      if(!openWarningsOnReturn){renderLobby();return;}
+      setTab('deploy');const details=$('lobbyWarningDetails');
+      if(details){details.open=true;details.querySelector('summary')?.focus();details.scrollIntoView({block:'center'});}
+    });
     close.onclick=()=>void quit();
     window.PalaceNativeHost=Object.freeze({
       palaceProfile:()=>accountValid()?structuredClone(profile):null,
+      displayQuality:()=>RaidEngine.getPerfMode(),
+      paintRaidActor,
+      noteBattleShot:(...args)=>window.WhaleBattleMotion?.noteShot?.(...args),
+      warmBattleActor:(id)=>window.WhaleBattleMotion?.warmActor?.(id),
+      goWarnings:()=>{
+        if(!accountValid()||active||busy)return;
+        openWarningsOnReturn=true;dlg.close();
+      },
       warningsOn:()=>accountValid()&&warningsOn(),
       media:id=>{
         if(!accountValid()||typeof id!=='string')return null;
@@ -3059,6 +3081,7 @@ Net.sendHello(true);SFX.pickup();renderLobby();if($('adornmentDialog')?.open){re
       }
     });
     feiFrame=dlg;dlg.append(controls,frame);document.body.append(dlg);dlg.showModal();
+    $('lobbyView').classList.add('hidden');
   }
 
   function renderMuseumTab() {

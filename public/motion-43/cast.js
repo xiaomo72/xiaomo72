@@ -232,7 +232,7 @@ ctx.drawImage(c,(w-216*k)/2,(h-280*k)*.9,216*k,280*k);return true;}};})();
     // Unregistered portraits keep their original static art.
     if(mood!=='default')return false;
     const hasTide=TideActors.supports(id)||TideActors.extraKeys.includes(id);
-    const rec=get(id);if(!rec&&!hasTide)return false;
+    const rec=hasTide?null:get(id);if(!rec&&!hasTide)return false;
     TideActors.preparePortrait(id);
     const old=[...stage.children],canvas=document.createElement('canvas'),context=canvas.getContext('2d');
     if(!context)return false;
@@ -279,11 +279,11 @@ ctx.drawImage(c,(w-216*k)/2,(h-280*k)*.9,216*k,280*k);return true;}};})();
           }
           elapsed+=dt*rate;
           const perfLow=document.body?.classList.contains('perf-low');
-          const minStep=perfLow?66:33;
+          const minStep=perfLow?46:0;
           const time=elapsed,n=rec?celAt(rec,time)+1:1;
           const changedFit=!painted||painted.w!==w||painted.h!==h||painted.dp!==dp;
           const first=!rec?.ok;
-          const throttled=hasDrawn&&!resized&&!changedFit&&painted&&typeof painted.at==='number'&&(t-painted.at)<minStep;
+          const throttled=minStep>0&&hasDrawn&&!resized&&!changedFit&&!canvas.tap40&&painted&&typeof painted.at==='number'&&(t-painted.at)<minStep;
           const needDraw=!throttled&&(hasTide?(!motion.matches||resized||changedFit||!hasDrawn):(resized||changedFit||!hasDrawn||(first?canvas.dataset.motionFallback!=='first':canvas.dataset.motionFrame!==String(n)||canvas.dataset.motionFallback==='first')));
           if(needDraw){
             if(resized){canvas.width=rw;canvas.height=rh;}

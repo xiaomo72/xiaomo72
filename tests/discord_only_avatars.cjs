@@ -289,7 +289,7 @@ if(require.main===module)(async () => {
   const inlineScripts = [...fighterHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
   assert.equal(inlineScripts.length, 3);
   for (const sc of inlineScripts) {
-    const h = "'sha256-" + crypto.createHash('sha256').update(sc).digest('base64') + "'";
+    const h = "'sha256-" + crypto.createHash('sha256').update(sc.replace(/\r\n/g, '\n')).digest('base64') + "'";
     assert.ok(cspMatch[1].includes(h), 'Fighter inline script hash mismatch: ' + h);
   }
 

@@ -98,7 +98,7 @@ function queen(n){if(!onMap||n===phase)return;phase=n;mix();}
 function preview(k){
  if(k!==0&&k!==1)return;show=show===k?null:k;resumePoint=null;unlock();mix();label();
 }
-function toggle(){const d=$('courtAudioDialog');if(!d)return;unlock();if(!d.open)d.showModal();label();}
+function toggle(){const gear=document.getElementById('courtQuickSettings');if(gear)gear.open=false;const d=$('courtAudioDialog');if(!d)return;unlock();if(!d.open)d.showModal();label();}
 function sync(){if(touched&&!ctx&&!mute())unlock();mix();label();}
 function volume(n){level=Math.max(0,Math.min(1,(Number(n)||0)/100));
  try{localStorage.setItem('coral.score.mix.volume',String(level));}catch{}
@@ -221,6 +221,7 @@ const HarborScore=(()=>{
 const Music={...RoyalScore,
  init(){HarborScore.init();RoyalScore.init()},
  toggle(){
+   const gear=document.getElementById('courtQuickSettings');if(gear)gear.open=false;
    if(inCourtScore){RoyalScore.toggle();return;}
    const d=document.getElementById('courtAudioDialog');
    if(!d)return;

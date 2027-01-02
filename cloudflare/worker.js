@@ -775,6 +775,8 @@ async function redeemCornCash(request,db){
     if(latest?.corn_cash_claimed_at>=weekStart)return replay(latest);
     return jsonRes({ok:false,error:'云档刚刚同步，没有扣费。请先拉取云档再试。'},409);
   }
+  try{await resetSaveHistoryBaseline(db,row.username,changed.updated_at,payload);}catch{}
+  boardCache.clear();
   return jsonRes({ok:true,alreadyClaimed:false,saveData:next,updatedAt:changed.updated_at});
 }
 
@@ -2834,7 +2836,11 @@ export default {
           const ec = await env.DB.prepare(`SELECT eclipse_ledger FROM players WHERE username=?`).bind(player.username).first();
           eclipseSpendRev = Number(eclipseLedger(ec?.eclipse_ledger)?.lastSpendRev || 0);
         } catch {}
-        if (!sameServerEntitlements(restored, currentSave) || (eclipseSpendRev > 0 && (target.revision || 0) < eclipseSpendRev)) {
+        const claimedCorn = Number(player.corn_cash_claimed_at || 0);
+        const restoredCorn = Number(restored.cornCashClaimedAt || 0);
+        if (!sameServerEntitlements(restored, currentSave) ||
+            (eclipseSpendRev > 0 && (target.revision || 0) < eclipseSpendRev) ||
+            (claimedCorn > 0 && restoredCorn < claimedCorn)) {
           return jsonRes({ ok: false, error: '该历史版本早于近期的商店购买、锻造、扩建或活动消费，无法恢复。' }, 409);
         }
         restored.cornCashClaimedAt = player.corn_cash_claimed_at || 0;

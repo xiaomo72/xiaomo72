@@ -48,10 +48,10 @@
     vault:      './assets/stage-vault-bg.jpg?v=2d26',
     crypt:          './assets/stage-crypt-bg.jpg?v=2d33',
     tenshu:         './assets/stage-tenshu-bg.jpg?v=2d1',
-    dragon_palace:  './assets/stage2-dragon-palace-bg.jpg?v=2d63',
-    dragon_coral:   './assets/stage2-dragon-coral-bg.jpg?v=2d63',
-    dragon_abyss:   './assets/stage2-dragon-abyss-bg.jpg?v=2d63',
-    dragon_throne:  './assets/stage2-dragon-throne-bg.jpg?v=2d63',
+    dragon_palace:  './assets/stage2-dragon-palace-bg.jpg?v=2d65',
+    dragon_coral:   './assets/stage2-dragon-coral-bg.jpg?v=2d65',
+    dragon_abyss:   './assets/stage2-dragon-abyss-bg.jpg?v=2d65',
+    dragon_throne:  './assets/stage2-dragon-throne-bg.jpg?v=2d65',
   };
 
   Object.keys(BIOME_SRCS).forEach((k) => {

@@ -393,6 +393,7 @@
         }
       };
       this.ch2EnemiesAtlas.onerror = () => { this.ch2EnemiesReady = false; };
+      this.ch2EnemiesAtlas.src = './assets/stage2-dragon-enemies-atlas.png?v=2d65';
 
       this.ch2BossAtlas = new Image();
       this.ch2BossAtlas.decoding = 'async';
@@ -407,6 +408,7 @@
         }
       };
       this.ch2BossAtlas.onerror = () => { this.ch2BossReady = false; };
+      this.ch2BossAtlas.src = './assets/stage2-brother-boss-atlas.png?v=2d65';
 
       this.heroPortrait = new Image();
       this.heroPortrait.decoding = 'async';
@@ -5299,7 +5301,13 @@
 
         // Subtle wet-stone palace floor reflection under Elites & Boss (grounds them into the floor!)
         if ((e.boss || e.elite) && e.grounded) {
-          const rImg = e.boss ? (this.litBossAtlas || this.bossAtlas) : (this.litEnemyAtlas || this.enemyAtlas);
+          const isCh2B = e.tpl.atlas === 'ch2Boss';
+          const isCh2E = e.tpl.atlas === 'ch2Enemies';
+          const rImg = isCh2B
+            ? (this.ch2BossReady ? (this.litCh2BossAtlas || this.ch2BossAtlas) : null)
+            : (isCh2E
+              ? (this.ch2EnemiesReady ? (this.litCh2EnemiesAtlas || this.ch2EnemiesAtlas) : null)
+              : (e.boss ? (this.litBossAtlas || this.bossAtlas) : (this.litEnemyAtlas || this.enemyAtlas)));
           if (rImg && (rImg.width || rImg.naturalWidth)) {
             const sw = e.boss ? 520 : 400, sh = e.boss ? 440 : 400;
             const sy = e.boss ? 0 : e.tpl.row * 400;
@@ -5947,9 +5955,11 @@
       const sx = col * sw;
       const sy = isBoss ? 0 : tpl.row * 400;
 
-      // Per-frame pivot & scale normalization so Boss & Monsters NEVER jump or shrink across poses!
-      const badj = isBoss ? BOSS_FRAME_ADJ[col] : null;
-      const eox = isBoss ? badj.ox : ((isBiome || isR34 || isR44) ? 0 : ((ENEMY_FRAME_ADJ[tpl.row] && ENEMY_FRAME_ADJ[tpl.row][col]) || 0));
+      // Per-frame pivot & scale normalization (only Ch1 Boss uses BOSS_FRAME_ADJ; Ch2 atlases are pre-centered!)
+      const badj = (isBoss && !isCh2Boss) ? BOSS_FRAME_ADJ[col] : null;
+      const eox = isBoss
+        ? (badj ? badj.ox : 0)
+        : ((isBiome || isR34 || isR44 || isCh2En) ? 0 : ((ENEMY_FRAME_ADJ[tpl.row] && ENEMY_FRAME_ADJ[tpl.row][col]) || 0));
       let dw = tpl.drawW * (badj ? badj.sx : 1);
       let dh = tpl.drawH * (badj ? badj.sy : 1);
       let fy = tpl.footY * (badj ? badj.sy : 1);
